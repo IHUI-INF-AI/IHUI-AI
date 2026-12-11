@@ -1,0 +1,302 @@
+{
+  "engine": "app.services.tool_search.ToolSearchIndex.search (offline bm25+signals)",
+  "embedding": false,
+  "cases": 200,
+  "recall@1": 0.635,
+  "recall@5": 0.885,
+  "mrr": 0.746,
+  "misses": [
+    {
+      "id": "held-web-004",
+      "domain": "web",
+      "user": "在搜索框里输入豆包",
+      "expected": "browser_type_text",
+      "rank": 9,
+      "top5": ["search_codebase", "image_search", "search_web", "file_search", "search_knowledge"]
+    },
+    {
+      "id": "held-office-008",
+      "domain": "office",
+      "user": "给新员工写一份入职指引，分步骤那种",
+      "expected": "generate_content",
+      "rank": 20,
+      "top5": [
+        "hr_lifecycle_ops",
+        "workbook_write_cells",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance"
+      ]
+    },
+    {
+      "id": "held-office-010",
+      "domain": "office",
+      "user": "帮我把这篇稿子做一次合规预检，看看有没有敏感词",
+      "expected": "precheck_content",
+      "rank": null,
+      "top5": [
+        "terminal",
+        "read_file",
+        "list_symbol_definitions",
+        "get_publish_acceptance",
+        "subagent_job"
+      ]
+    },
+    {
+      "id": "held-publish-003",
+      "domain": "publish",
+      "user": "看看我昨天那条推文的阅读量和点赞数",
+      "expected": "get_publish_stats",
+      "rank": null,
+      "top5": [
+        "terminal",
+        "read_file",
+        "subagent_job",
+        "read_tool_output",
+        "computer_clipboard_get"
+      ]
+    },
+    {
+      "id": "held-publish-008",
+      "domain": "publish",
+      "user": "发布前帮我做一次预检，看看会不会被限流",
+      "expected": "publish_preflight",
+      "rank": null,
+      "top5": [
+        "list_publish_accounts",
+        "terminal",
+        "get_publish_task",
+        "get_publish_acceptance",
+        "read_tool_output"
+      ]
+    },
+    {
+      "id": "held-kb-002",
+      "domain": "knowledge",
+      "user": "查一下知识库里关于请假流程的说明",
+      "expected": "knowledge_lookup",
+      "rank": null,
+      "top5": [
+        "browser_network_requests",
+        "list_publish_accounts",
+        "get_publish_acceptance",
+        "get_publish_task",
+        "terminal"
+      ]
+    },
+    {
+      "id": "held-kb-004",
+      "domain": "knowledge",
+      "user": "这个项目有哪些必须遵守的编码规范",
+      "expected": "list_project_rules",
+      "rank": 10,
+      "top5": [
+        "proactive_suggestion",
+        "team_task",
+        "browser_selfcheck_screenshot",
+        "subagent_tools",
+        "bg_task_status"
+      ]
+    },
+    {
+      "id": "held-kb-007",
+      "domain": "knowledge",
+      "user": "看看 auth 模块被哪些文件引用了",
+      "expected": "find_import_edges",
+      "rank": null,
+      "top5": ["read_file", "git_operations", "terminal", "subagent_tools", "subagent_job"]
+    },
+    {
+      "id": "held-sheet-005",
+      "domain": "sheet",
+      "user": "检查一下表里的公式有没有引用错误",
+      "expected": "sheet_formula_validate",
+      "rank": 29,
+      "top5": [
+        "get_publish_acceptance",
+        "terminal",
+        "workbook_read_range",
+        "get_diagnostics",
+        "workbook_open"
+      ]
+    },
+    {
+      "id": "held-sheet-006",
+      "domain": "sheet",
+      "user": "把刚才打开的表关掉，别保存",
+      "expected": "workbook_close",
+      "rank": null,
+      "top5": [
+        "terminal",
+        "read_file",
+        "subagent_job",
+        "browser_network_requests",
+        "get_tool_schema"
+      ]
+    },
+    {
+      "id": "held-sheet-008",
+      "domain": "sheet",
+      "user": "把这张表的 B 列改成日期格式",
+      "expected": "workbook_write_cells",
+      "rank": 15,
+      "top5": ["team_task", "image_edit", "file_edit", "notebook_edit", "todo_write"]
+    },
+    {
+      "id": "held-tool-003",
+      "domain": "tooling",
+      "user": "把刚才那个后台任务的完整输出读出来",
+      "expected": "read_tool_output",
+      "rank": 6,
+      "top5": [
+        "run_in_background",
+        "bg_command_output",
+        "run_command_background",
+        "run_workflow",
+        "subagent_job"
+      ]
+    },
+    {
+      "id": "held-adv-002",
+      "domain": "business",
+      "user": "帮我发起一个采购申请单，走审批流",
+      "expected": "request_business_form",
+      "rank": 20,
+      "top5": [
+        "hr_settle_ops",
+        "edu_create_refund",
+        "ai_payroll_handoff",
+        "hr_org_ops",
+        "agent_registry"
+      ]
+    },
+    {
+      "id": "held-auto-018",
+      "domain": "automation",
+      "user": "把下午三点的那个提醒改到四点",
+      "expected": "schedule_task",
+      "rank": null,
+      "top5": [
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "master_memory",
+        "edu_list_arrears"
+      ]
+    },
+    {
+      "id": "held-auto-020",
+      "domain": "automation",
+      "user": "提前十分钟提醒我参加评审",
+      "expected": "schedule_wakeup",
+      "rank": 11,
+      "top5": [
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "hr_lifecycle_ops",
+        "review_pr"
+      ]
+    },
+    {
+      "id": "held-auto-022",
+      "domain": "automation",
+      "user": "看看这个工作流的历史执行记录",
+      "expected": "workflow_instance_status",
+      "rank": null,
+      "top5": ["terminal", "subagent_tools", "tool_pack", "subagent_job", "read_file"]
+    },
+    {
+      "id": "held-team-016",
+      "domain": "team",
+      "user": "让子代理把这份报告翻译成英文",
+      "expected": "subagent_job",
+      "rank": 11,
+      "top5": [
+        "resolve_conflict",
+        "send_team_message",
+        "generate_report",
+        "subagent_tools",
+        "browser_selfcheck"
+      ]
+    },
+    {
+      "id": "held-browser-101",
+      "domain": "web",
+      "user": "打开这个链接，把页面加载出来",
+      "expected": "browser_navigate",
+      "rank": 13,
+      "top5": [
+        "browser_console_messages",
+        "screenshot_url",
+        "read_file",
+        "computer_clipboard_get",
+        "browser_network_requests"
+      ]
+    },
+    {
+      "id": "held-browser-103",
+      "domain": "web",
+      "user": "把鼠标移到那个菜单上，展开子菜单",
+      "expected": "browser_hover",
+      "rank": 7,
+      "top5": [
+        "computer_mouse_move",
+        "computer_mouse_click",
+        "computer_mouse_scroll",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey"
+      ]
+    },
+    {
+      "id": "held-browser-108",
+      "domain": "web",
+      "user": "检查一下浏览器插件是否正常",
+      "expected": "browser_selfcheck",
+      "rank": null,
+      "top5": [
+        "browser_network_requests",
+        "list_publish_accounts",
+        "browser_console_messages",
+        "terminal",
+        "read_file"
+      ]
+    },
+    {
+      "id": "held-desktop-101",
+      "domain": "desktop",
+      "user": "按 Ctrl+S 保存当前文档",
+      "expected": "computer_keyboard_hotkey",
+      "rank": null,
+      "top5": ["workbook_open", "file_search", "parse_document", "read_file", "find_import_edges"]
+    },
+    {
+      "id": "held-hr-101",
+      "domain": "finance_hr",
+      "user": "算一下我这个月工资扣完五险一金还剩多少",
+      "expected": "hr_payroll_calc",
+      "rank": 6,
+      "top5": [
+        "hr_my_payroll",
+        "hr_insurance_readiness",
+        "social_insurance_calc",
+        "hr_my_payroll_periods",
+        "ai_payroll_handoff"
+      ]
+    },
+    {
+      "id": "held-edu-105",
+      "domain": "education",
+      "user": "给张三录一笔学费缴费记录",
+      "expected": "edu_create_payment_record",
+      "rank": 9,
+      "top5": [
+        "edu_list_payment_records",
+        "edu_my_bills",
+        "edu_list_fee_reminders",
+        "edu_list_refunds",
+        "edu_list_arrears"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 4.0,
+  "avg_elapsed_s": 18.17,
+  "by_domain": {
+    "media": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-media-url-shot-read",
+      "domain": "media",
+      "goal": "给 https://example.com 截一张图，再读取这张截图。",
+      "expected_tools": ["screenshot_url", "read_image"],
+      "http_status": 200,
+      "elapsed_s": 18.17,
+      "status": "failed",
+      "iterations": 4,
+      "error": "cannot import name 'has_action_intent' from 'app.services.tool_search' (C:\\IHUI-AI\\apps\\ai-service\\app\\services\\tool_search.py)",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "assistant", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "screenshot_url",
+          "tool_args": {
+            "url": "https://example.com",
+            "width": 1280,
+            "height": 720,
+            "full_page": false,
+            "save_path": "C:/IHUI-AI/example-com-screenshot.png",
+            "wait_until": "load",
+            "timeout": 15000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'screenshot_url', 'ok': True, 'url': 'https://example.com/', 'title': 'Example Domain', 'can_embed': True, 'screenshot_length': 50972, 'captured_at': 1796704238846, 'file_"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "read_image",
+          "tool_args": {
+            "file_path": "C:/IHUI-AI/example-com-screenshot.png"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_image', 'ok': True, 'path': 'C:\\\\IHUI-AI\\\\example-com-screenshot.png', 'image': {'content_id': 'img_8b1873784493', 'media_type': 'image/png', 'bytes': 37816, 'width'"
+        }
+      ],
+      "successful_tools": ["screenshot_url", "read_image"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

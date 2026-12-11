@@ -1,0 +1,130 @@
+{
+  "engine": "app.services.tool_search.ToolSearchIndex.search (offline bm25+signals)",
+  "embedding": false,
+  "cases": 200,
+  "recall@1": 0.725,
+  "recall@5": 0.955,
+  "mrr": 0.8278,
+  "misses": [
+    {
+      "id": "held-office-008",
+      "domain": "office",
+      "user": "给新员工写一份入职指引，分步骤那种",
+      "expected": "generate_content",
+      "rank": 20,
+      "top5": [
+        "hr_lifecycle_ops",
+        "workbook_write_cells",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance"
+      ]
+    },
+    {
+      "id": "held-tool-003",
+      "domain": "tooling",
+      "user": "把刚才那个后台任务的完整输出读出来",
+      "expected": "read_tool_output",
+      "rank": 9,
+      "top5": [
+        "bg_command_output",
+        "run_in_background",
+        "run_command_background",
+        "voice_tts",
+        "run_workflow"
+      ]
+    },
+    {
+      "id": "held-auto-018",
+      "domain": "automation",
+      "user": "把下午三点的那个提醒改到四点",
+      "expected": "schedule_task",
+      "rank": null,
+      "top5": [
+        "schedule_wakeup",
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "create_artifact"
+      ]
+    },
+    {
+      "id": "held-auto-022",
+      "domain": "automation",
+      "user": "看看这个工作流的历史执行记录",
+      "expected": "workflow_instance_status",
+      "rank": 17,
+      "top5": ["workflow_resume", "session_search", "tool_pack", "review_pr", "run_workflow"]
+    },
+    {
+      "id": "held-team-015",
+      "domain": "team",
+      "user": "看看这个代理最近一次执行用了多少 token",
+      "expected": "agent_ops",
+      "rank": 10,
+      "top5": [
+        "get_publish_stats",
+        "read_file",
+        "review_pr",
+        "list_publish_tasks",
+        "find_import_edges"
+      ]
+    },
+    {
+      "id": "held-team-016",
+      "domain": "team",
+      "user": "让子代理把这份报告翻译成英文",
+      "expected": "subagent_job",
+      "rank": 9,
+      "top5": [
+        "generate_report",
+        "send_team_message",
+        "create_artifact",
+        "resolve_conflict",
+        "orchestrate_agents"
+      ]
+    },
+    {
+      "id": "held-browser-103",
+      "domain": "web",
+      "user": "把鼠标移到那个菜单上，展开子菜单",
+      "expected": "browser_hover",
+      "rank": 7,
+      "top5": [
+        "computer_mouse_move",
+        "computer_mouse_scroll",
+        "computer_mouse_click",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey"
+      ]
+    },
+    {
+      "id": "held-hr-101",
+      "domain": "finance_hr",
+      "user": "算一下我这个月工资扣完五险一金还剩多少",
+      "expected": "hr_payroll_calc",
+      "rank": 7,
+      "top5": [
+        "hr_my_payroll",
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "hr_my_leaves",
+        "ai_payroll_handoff"
+      ]
+    },
+    {
+      "id": "held-edu-105",
+      "domain": "education",
+      "user": "给张三录一笔学费缴费记录",
+      "expected": "edu_create_payment_record",
+      "rank": 9,
+      "top5": [
+        "edu_list_payment_records",
+        "edu_my_bills",
+        "edu_list_fee_reminders",
+        "edu_list_refunds",
+        "edu_list_arrears"
+      ]
+    }
+  ]
+}

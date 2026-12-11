@@ -1,0 +1,317 @@
+{
+  "suite": "task-suite",
+  "total": 5,
+  "valid": 5,
+  "passed": 3,
+  "pass_rate": 0.6,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 3,
+  "raw_pass_rate": 0.6,
+  "avg_iterations": 2.4,
+  "avg_elapsed_s": 38.28,
+  "by_domain": {
+    "browser": {
+      "total": 5,
+      "passed": 3
+    }
+  },
+  "results": [
+    {
+      "id": "task-browser-open-extract",
+      "domain": "browser",
+      "goal": "打开 https://example.com，提取页面正文和标题。",
+      "expected_tools": ["browser_navigate", "browser_extract_dom"],
+      "http_status": 200,
+      "elapsed_s": 27.38,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_extract_dom",
+          "tool_args": {
+            "selector": "all",
+            "attributes": ["text", "href", "src", "value"],
+            "maxNodes": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_extract_dom', 'ok': True, 'category': 'browser', 'action': 'extract_dom', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c3"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_extract_dom"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**页面标题**: `Example Domain`\n\n**页面正文内容** (摘要):\n- 该域名仅用于文档示例，无需获得许可\n- 这并非一项服务，请勿将其用于测试和监控目的\n- 该说明以中文、英文、阿拉伯文、法文、俄文、西班牙文等多语言呈现\n- 页面底部有一个 **Learn more** 链接，指向 <https://iana.org/help/example-domains>",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-shot-console",
+      "domain": "browser",
+      "goal": "打开 https://example.com，截一张图，并看看控制台有没有报错。",
+      "expected_tools": ["browser_navigate", "browser_screenshot", "browser_console_messages"],
+      "http_status": 200,
+      "elapsed_s": 39.76,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "viewport",
+            "selector": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_console_messages",
+          "tool_args": {
+            "session_id": "default",
+            "level": "all",
+            "limit": 50,
+            "textContains": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_console_messages', 'ok': False, 'error': '浏览器会话不存在或无权访问', 'errorCode': 'SESSION_NOT_FOUND'}"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_screenshot"],
+      "missing": ["browser_console_messages"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "已完成导航和截图。页面标题为 **Example Domain**，HTTP 状态 200，截图如下：\n\n![screenshot.png](browser:screenshot)\n\n不过获取控制台日志时返回 **SESSION_NOT_FOUND**，说明当前浏览器会话已失效或无权访问。这通常发生在会话超时或上下文切换后。如果需要控制台信息，可以重新打开页面再抓取一次日志。",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-network-title",
+      "domain": "browser",
+      "goal": "打开 https://example.com，列出页面发出的网络请求，再读页面标题。",
+      "expected_tools": ["browser_navigate", "browser_network_requests", "browser_extract_dom"],
+      "http_status": 200,
+      "elapsed_s": 46.72,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "browser_navigate",
+                "arguments": {
+                  "url": "https://example.com",
+                  "waitUntil": "networkidle2",
+                  "timeout": 30000
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "browser_network_requests",
+                "arguments": {
+                  "session_id": "default",
+                  "limit": 50,
+                  "urlContains": "",
+                  "method": "",
+                  "statusMin": 0,
+                  "failedOnly": false
+                }
+              },
+              {
+                "id": "step-3",
+                "tool": "browser_extract_dom",
+                "arguments": {
+                  "selector": "title",
+                  "attributes": ["text"],
+                  "maxNodes": 10
+                }
+              }
+            ],
+            "parallel": false,
+            "fail_fast": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'parallel': False, 'count': 3, 'success_count': 1, 'failed_count': 2, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'browser_navigate', 'ok': True, 're"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "browser_network_requests",
+                "arguments": {
+                  "session_id": "mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35",
+                  "limit": 50,
+                  "urlContains": "",
+                  "method": "",
+                  "statusMin": 0,
+                  "failedOnly": false
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "browser_extract_dom",
+                "arguments": {
+                  "selector": "title",
+                  "attributes": ["text"],
+                  "maxNodes": 10
+                }
+              }
+            ],
+            "parallel": false,
+            "fail_fast": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'browser_network_requests', 'ok': Tr"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_network_requests", "browser_extract_dom"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成。以下是结果摘要：\n\n## 页面标题\n**Example Domain**\n\n## 网络请求列表（共 8 个请求）\n\n| # | 方法 | URL | 资源类型 | 状态码 | 大小 | 耗时 |\n|---|------|-----|----------|--------|------|------|\n| 1 | GET | https://example.com/ | Document | 200 | 522 B | 243 m",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-selfcheck-shot",
+      "domain": "browser",
+      "goal": "先做一次浏览器自检，再截一张当前页面图。",
+      "expected_tools": ["browser_selfcheck", "browser_screenshot"],
+      "http_status": 200,
+      "elapsed_s": 40.78,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_selfcheck",
+          "tool_args": {
+            "url": "",
+            "checks": ["页面正常加载", "无白屏", "无控制台报错"]
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_selfcheck', 'ok': False, 'error': '缺少 url 参数'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "viewport"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        }
+      ],
+      "successful_tools": ["browser_screenshot"],
+      "missing": ["browser_selfcheck"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "浏览器自检失败（缺少 `url` 参数），但截图已成功获取。当前页面截图如下：\n\n![screenshot](attachment:img_6f6ac627dba3)\n\n截图信息：\n- 分辨率：1280 × 720\n- 会话 ID：`mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35`\n- 图片大小：约 37.8 KB\n\n如果需要对特定 URL 进行自检，请提供目标网址，我可以再次尝试。",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-attr-shot",
+      "domain": "browser",
+      "goal": "打开 https://example.com，读取页面 body 的属性并截图。",
+      "expected_tools": ["browser_navigate", "browser_get_attribute", "browser_screenshot"],
+      "http_status": 200,
+      "elapsed_s": 36.77,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_get_attribute",
+          "tool_args": {
+            "selector": "body",
+            "attribute": "outerHTML"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_get_attribute', 'ok': True, 'category': 'browser', 'action': 'get_attribute', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "fullpage",
+            "selector": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_get_attribute", "browser_screenshot"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成操作：\n\n1. **导航到 https://example.com** - 成功（状态码 200）\n2. **读取 `<body>` 属性** - 返回 `null`（页面 body 标签未设置额外属性，如 id、class 等）\n3. **全页面截图** - 已生成（1280×771 px，PNG 格式）\n\n![截图](browser:screenshot)\n\n示例页面内容极简，仅包含标准的 HTML 结构，body 标签无额外",
+      "attempts": 1
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 29.63,
+  "by_domain": {
+    "tool": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-tool-invoke-batch",
+      "domain": "tool",
+      "goal": "一次把两件事做了：列出 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures 目录，再读 formula-demo.docx 的文件大小。",
+      "expected_tools": ["invoke_tools_batch", "list_files", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 29.63,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures', 'ok': True, 'entries': [{'name': 'formula-demo.docx', 'type': 'file', 'size': 37243}, {'name': 'formul"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx",
+            "offset": 0,
+            "limit": 1
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.docx', 'content': '', 'ok': False, 'error': \"'utf-8' codec can't decode byte 0xa4 in positi"
+        }
+      ],
+      "successful_tools": ["list_files"],
+      "missing": ["invoke_tools_batch", "read_file"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "**C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures 目录内容：**\n\n| 文件名 | 类型 | 大小 |\n|--------|------|------|\n| formula-demo.docx | file | **37,243 字节** (≈ 36.4 KB) |\n| formula-demo.xlsx | file | 4,941 字节 (≈ 4.8 KB) |\n\n**formula-demo.do",
+      "attempts": 1
+    }
+  ]
+}

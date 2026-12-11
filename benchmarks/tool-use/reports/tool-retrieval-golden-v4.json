@@ -1,0 +1,18 @@
+{
+  "engine": "app.services.tool_search.ToolSearchIndex.search (offline bm25+signals)",
+  "embedding": false,
+  "cases": 100,
+  "recall@1": 0.78,
+  "recall@5": 0.99,
+  "mrr": 0.8722,
+  "misses": [
+    {
+      "id": "code-001",
+      "domain": "code",
+      "user": "读一下 apps/web/src/app.tsx",
+      "expected": "read_file",
+      "rank": 10,
+      "top5": ["todo_read", "hr_org_ops", "desktop_browser", "hr_payout_ops", "hr_lifecycle_ops"]
+    }
+  ]
+}

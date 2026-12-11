@@ -1,0 +1,68 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 1,
+  "transport_errors": 0,
+  "budget_hard_stops": 1,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.0,
+  "by_domain": {},
+  "results": [
+    {
+      "id": "task-fin-tax-social",
+      "domain": "finance_hr",
+      "goal": "按月薪 12000、长春、有一个 3 岁孩子，先算专项附加扣除，再算社保和公积金合计。",
+      "expected_tools": ["special_deduction_calc", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 14.06,
+      "status": "failed",
+      "iterations": 2,
+      "error": "已达硬停止阈值(103.3% ≥ 100%)",
+      "transport_error": false,
+      "infra_error": true,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "special_deduction_calc",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'special_deduction_calc', 'ok': True, 'period': '2026-11', 'progress': {'phase': 'validate', 'phaseIndex': 3, 'of': 4, 'completed': 0.75, 'next': 'persist'}, 'phases': ['p"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': False, 'errorCode': 'INVALID_INPUT', 'message': 'employees[0].gross: 金额缺失或形态非法'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "special_deduction_calc",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "AGENT_RESUME_RECEIPT_UNAVAILABLE: 续跑回执无法耐久落盘,有副作用工具未执行(避免崩溃后无法判定是否已产生副作用)"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "social_insurance_calc",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "AGENT_RESUME_RECEIPT_UNAVAILABLE: 续跑回执无法耐久落盘,有副作用工具未执行(避免崩溃后无法判定是否已产生副作用)"
+        }
+      ],
+      "successful_tools": ["special_deduction_calc"],
+      "missing": ["social_insurance_calc"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

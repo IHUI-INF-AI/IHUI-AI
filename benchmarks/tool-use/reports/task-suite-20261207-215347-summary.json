@@ -1,0 +1,119 @@
+{
+  "suite": "task-suite",
+  "total": 3,
+  "valid": 2,
+  "passed": 2,
+  "pass_rate": 1.0,
+  "infra_failures": 1,
+  "transport_errors": 1,
+  "budget_hard_stops": 0,
+  "raw_passed": 2,
+  "raw_pass_rate": 0.6667,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 24.48,
+  "by_domain": {
+    "code": {
+      "total": 2,
+      "passed": 2
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": ["list_files", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 19.22,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result': "
+        }
+      ],
+      "successful_tools": ["list_files", "read_file"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "### C:\\IHUI-AI 根目录文件\n已列出根目录内容，共 **141 个条目**，包括多个目录、配置文件和文档文件（如 `README.md`、`AGENTS.md`、`package.json`、`pnpm-lock.yaml` 等）。\n\n### README 前 20 行\n已读取 [README.md](C:\\IHUI-AI\\README.md) 的前 20 行。\n\n**README 第一行是：**\n\n```markdown\n",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-search-read",
+      "domain": "code",
+      "goal": "在仓库里搜索包含 tool_search 的文件，再读 apps/ai-service/app/services/tool_search.py 前 40 行，说明这个模块负责什么。",
+      "expected_tools": ["file_search", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 29.74,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["assistant", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "file_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'file_search', 'query': 'tool_search', 'path': 'C:\\\\IHUI-AI', 'pattern': '*.py', 'matches': [{'path': 'benchmarks/tool-use/tool_retrieval.py', 'file': 'tool_retrieval.py',"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service\\\\app\\\\services\\\\tool_search.py', 'content': '1: # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top"
+        }
+      ],
+      "successful_tools": ["file_search", "read_file"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "搜索与读取已完成，以下是结论。\n\n## 一、仓库中包含 `tool_search` 的文件（节选）\n\n共 20 个匹配（已截断），按相关度归类：\n\n**生产模块本体**\n- `apps/ai-service/app/services/tool_search.py` — 工具检索内核（本次读取对象）\n- `apps/ai-service/app/services/tool_search_data/` — 配套数据目录（别名表、embedd",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-list-search",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI\\apps\\ai-service 目录，再搜索该目录里所有名字带 test_tool_search 的文件。",
+      "expected_tools": ["list_files", "file_search"],
+      "http_status": 200,
+      "elapsed_s": 14.79,
+      "status": "failed",
+      "iterations": 2,
+      "error": "[PROVIDER_QUOTA_EXHAUSTED] litellm.RateLimitError: RateLimitError: OpenAIException - You’ve reached the API rate limit for free users. Upgrade to an Agent Plan to unlock higher limits and continue using the API without interruption. (request id: 20261207135455879485484P6mbXY8y) LiteLLM Retried: 1 times",
+      "transport_error": true,
+      "infra_error": false,
+      "step_count": 1,
+      "step_types": ["tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN_ARGUMENTS', 'error': \"参数校验失败: $: 'max_results' is a required property\", 'path': '$', 'expected': 'required', 'got': {}, 'retryable': True, "
+        }
+      ],
+      "successful_tools": [],
+      "missing": ["list_files", "file_search"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

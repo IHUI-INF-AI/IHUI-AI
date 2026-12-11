@@ -1,0 +1,3285 @@
+{
+  "suite": "task-suite",
+  "total": 55,
+  "valid": 55,
+  "passed": 42,
+  "pass_rate": 0.7636,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 42,
+  "raw_pass_rate": 0.7636,
+  "avg_iterations": 3.04,
+  "avg_elapsed_s": 84.41,
+  "by_domain": {
+    "code": {
+      "total": 5,
+      "passed": 5
+    },
+    "publish": {
+      "total": 5,
+      "passed": 5
+    },
+    "finance_hr": {
+      "total": 5,
+      "passed": 3
+    },
+    "mixed": {
+      "total": 4,
+      "passed": 2
+    },
+    "memory": {
+      "total": 3,
+      "passed": 3
+    },
+    "education": {
+      "total": 5,
+      "passed": 4
+    },
+    "browser": {
+      "total": 5,
+      "passed": 4
+    },
+    "media": {
+      "total": 4,
+      "passed": 4
+    },
+    "office": {
+      "total": 4,
+      "passed": 3
+    },
+    "automation": {
+      "total": 4,
+      "passed": 3
+    },
+    "team": {
+      "total": 3,
+      "passed": 1
+    },
+    "tool": {
+      "total": 3,
+      "passed": 2
+    },
+    "hr": {
+      "total": 3,
+      "passed": 2
+    },
+    "finance": {
+      "total": 2,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": ["list_files", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 40.14,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "list_files",
+                "arguments": {
+                  "path": "C:/IHUI-AI"
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "read_file",
+                "arguments": {
+                  "path": "C:/IHUI-AI/README.md",
+                  "offset": 1,
+                  "limit": 20
+                }
+              }
+            ],
+            "parallel": false
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result': "
+        }
+      ],
+      "successful_tools": ["list_files", "read_file"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**C:\\IHUI-AI 根目录**共有 143 个条目（目录+文件），主要包括：\n\n- 核心代码目录：`apps/`、`packages/`、`sdks/`、`products/`、`protocol/`\n- 配置文件：`package.json`、`pnpm-workspace.yaml`、`tsconfig.base.json`、`turbo.json` 等\n- 文档：`README.md`、`README.en.md`、`REA",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-search-read",
+      "domain": "code",
+      "goal": "在仓库里搜索包含 tool_search 的文件，再读 apps/ai-service/app/services/tool_search.py 前 40 行，说明这个模块负责什么。",
+      "expected_tools": ["file_search", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 189.38,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 5,
+      "step_types": ["tool", "tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "tool_search",
+            "max_results": 50,
+            "use_semantic": false
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "file_search",
+          "tool_args": {
+            "query": "tool_search",
+            "path": "None",
+            "pattern": "*.py",
+            "max_results": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'file_search', 'query': 'tool_search', 'path': 'None', 'pattern': '*.py', 'matches': [], 'message': '路径不存在: None', 'ok': False}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "file_search",
+          "tool_args": {
+            "query": "tool_search",
+            "path": ".",
+            "pattern": "*.py",
+            "max_results": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'file_search', 'query': 'tool_search', 'path': 'C:\\\\IHUI-AI', 'pattern': '*.py', 'matches': [{'path': 'benchmarks/tool-use/tool_retrieval.py', 'file': 'tool_retrieval.py',"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "apps/ai-service/app/services/tool_search.py",
+            "offset": 1,
+            "limit": 40
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service\\\\app\\\\services\\\\tool_search.py', 'content': '1: # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top"
+        }
+      ],
+      "successful_tools": ["file_search", "read_file"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "根据搜索结果，找到的目标文件是 `apps/ai-service/app/services/tool_search.py`。以下是前 40 行内容及说明：\n\n## 模块职责说明\n\n**`tool_search.py` 是「工具检索内核」**，核心职责如下（取自文件 docstring 第 6-10 行）：\n\n> **把 156 枚工具缩到 3–5 个候选，供 `tool_search` / `invoke_tool` 路由使用。**\n\n",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-list-search",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI\\apps\\ai-service 目录，再搜索该目录里所有名字带 test_tool_search 的文件。",
+      "expected_tools": ["list_files", "file_search"],
+      "http_status": 200,
+      "elapsed_s": 37.94,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI/apps/ai-service"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service', 'ok': True, 'entries': [{'name': '.data', 'type': 'dir', 'size': None}, {'name': '.dockerignore', 'type': 'file', 's"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "file_search",
+          "tool_args": {
+            "query": "test_tool_search",
+            "path": "C:/IHUI-AI/apps/ai-service",
+            "pattern": "*test_tool_search*",
+            "max_results": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'file_search', 'query': 'test_tool_search', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service', 'pattern': '*test_tool_search*', 'matches': [{'path': 'tests/test_tool_search.py', 'fi"
+        }
+      ],
+      "successful_tools": ["list_files", "file_search"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 目录列表 `C:\\IHUI-AI\\apps\\ai-service`\n\n共 62 个条目（目录+文件），主要包括：\n- **目录**：`app/`、`bench/`、`config/`、`data/`、`logs/`、`mcp_server/`、`scripts/`、`tests/`、`tests-isolated/`、`.data/`、`.ihui-agent/`、`.mypy_cache/`、`.pytest_cache/`、`",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-accounts-tasks",
+      "domain": "publish",
+      "goal": "查我的发布账号和发布任务，判断有没有闲置账号。",
+      "expected_tools": ["list_publish_accounts", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 75.68,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_accounts",
+          "tool_args": {
+            "include_disabled": true,
+            "limit": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 17, 'items': [{'accountId': 28, 'platform': 'oschina', 'displayName': '智汇AI', 'status': 'active', 'hasCredentials': '***', 'l"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": {
+            "days": 30,
+            "limit": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [{'taskId': 'pub-aaa4d4d19758-1795956888', 'title': 'AI超级App分水岭：闭环成核心', 'format': 'md', 'status': 'd"
+        }
+      ],
+      "successful_tools": ["list_publish_accounts", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "基于查询结果，以下是你的 **17 个发布账号** 与 **近 30 天发布任务** 的交叉分析：\n\n---\n\n### 📋 账号健康度 vs 最近使用情况\n\n| 平台 | 账号ID | 显示名 | 会话状态 | 最近任务(30天) | 判定 |\n|------|--------|--------|----------|----------------|------|\n| **zhihu** | 5 | 知乎(AI智汇社区丨官方) | ✅",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-tasks-accounts",
+      "domain": "publish",
+      "goal": "先查当前发布任务，再查发布账号，看看任务和账号是否对得上。",
+      "expected_tools": ["list_publish_tasks", "list_publish_accounts"],
+      "http_status": 200,
+      "elapsed_s": 56.45,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": {
+            "days": 30,
+            "limit": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [{'taskId': 'pub-aaa4d4d19758-1795956888', 'title': 'AI超级App分水岭：闭环成核心', 'format': 'md', 'status': 'd"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_accounts",
+          "tool_args": {
+            "include_disabled": true,
+            "limit": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 17, 'items': [{'accountId': 28, 'platform': 'oschina', 'displayName': '智汇AI', 'status': 'active', 'hasCredentials': '***', 'l"
+        }
+      ],
+      "successful_tools": ["list_publish_tasks", "list_publish_accounts"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 发布任务与账号对比结果\n\n### ✅ **匹配正常的平台/账号**\n| 平台 | 账号ID | 账号名称 | 状态 | 任务情况 |\n|------|--------|----------|------|----------|\n| 知乎 | 5 | 知乎(AI智汇社区丨官方) | active/healthy | 多条草稿、成功、失败任务 |\n| 小红书 | 8 | 小红书(AI智汇社区丨官方) | active/healthy ",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-leave-insurance",
+      "domain": "finance_hr",
+      "goal": "查我剩余年假；再按 2026-11、长春、只有我一人、月薪 10000，算社保和公积金合计。",
+      "expected_tools": ["hr_my_leaves", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 47.28,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_leaves",
+          "tool_args": {
+            "status": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。'}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2026-11",
+            "employees": "[{\"name\": \"本人\", \"gross\": 10000, \"base\": 10000}]",
+            "social_avg_wage": "8000",
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": "0.60",
+            "base_cap_ratio": "3.0",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1"
+        }
+      ],
+      "successful_tools": ["hr_my_leaves", "social_insurance_calc"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 1. 年假余额查询\n**结果**：暂无请假单记录（或未绑定员工档案）。  \n`hr_my_leaves` 返回的 `leaves: []` 仅显示历史请假单，**不等同于“剩余年假天数”**。如需查看年假结余，请在人事系统的「假期余额/年假查询」页面确认，或联系 HR 核对档案绑定情况。\n\n---\n\n## 2. 2026-11 长春 社保 + 公积金 精算（月薪 10000，仅本人）\n\n| 项目 | 单位承担 | 个人承担 | 合",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-publish",
+      "domain": "mixed",
+      "goal": "查我的账单，再看看有没有发布任务，汇总待处理项。",
+      "expected_tools": ["edu_my_bills", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 38.48,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_my_bills",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'ok': True, 'enrollments': [], 'payments': [], 'ledgers': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": {
+            "status": "pending",
+            "days": 30,
+            "limit": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': 'pending', 'items': [{'taskId': 'pub-a90e8b6ef120-1795831604', 'title': '外部Key预检复验', 'format': 'image', 'status': '"
+        }
+      ],
+      "successful_tools": ["edu_my_bills", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**汇总结果**\n\n### 📋 我的学费账单\n- **应缴/已缴/欠费**：无记录（`enrollments`、`payments`、`ledgers` 均为空）  \n- **结论**：当前没有未缴费用，也没有历史缴费流水。\n\n---\n\n### 📤 待处理发布任务（最近 30 天、状态=pending）\n| 项 | 内容 |\n|---|---|\n| **任务 ID** | `pub-a90e8b6ef120-1795831604` |\n",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-read",
+      "domain": "memory",
+      "goal": "翻我以前关于 Function Call 的会话，再读 apps/ai-service/app/services/tool_search.py 前 30 行，说明检索开关。",
+      "expected_tools": ["session_search", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 34.3,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": {
+            "query": "Function Call",
+            "limit": 10
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': 'Function Call', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:/IHUI-AI/apps/ai-service/app/services/tool_search.py",
+            "offset": 1,
+            "limit": 30
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service\\\\app\\\\services\\\\tool_search.py', 'content': '1: # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top"
+        }
+      ],
+      "successful_tools": ["session_search", "read_file"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**检索结果：**\n\n1. **历史会话搜索** —— 没找到任何包含 \"Function Call\" 的旧会话（`total: 0`）。\n2. **`tool_search.py` 前 30 行** —— 已读取，关键说明在模块文档字符串（第 6–10 行）：\n\n```python\n\"\"\"\n工具检索内核：把 156 枚工具缩到 3–5 个候选，供 tool_search / invoke_tool 路由使用。\n\n这是“检索缩候选”的生",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-leave",
+      "domain": "mixed",
+      "goal": "查我这个学期还差多少钱没交，再查我剩几天年假。",
+      "expected_tools": ["edu_my_bills", "hr_my_leaves"],
+      "http_status": 200,
+      "elapsed_s": 91.11,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 8,
+      "step_types": ["tool", "tool", "tool", "tool", "assistant", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_my_bills",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '教育管理接口请求失败: All connection attempts failed', 'errorCode': 'NETWORK_ERROR'}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_leaves",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': False, 'errorCode': 'NETWORK_ERROR', 'message': '人事接口请求失败: All connection attempts failed'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "edu_my_bills",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '教育管理接口请求失败: All connection attempts failed', 'errorCode': 'NETWORK_ERROR'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "hr_my_leaves",
+          "tool_args": {
+            "status": "None"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': False, 'errorCode': 'NETWORK_ERROR', 'message': '人事接口请求失败: All connection attempts failed'}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "edu_my_bills"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'edu_my_bills', 'schema': {'name': 'edu_my_bills', 'description': '教育管理-我的学费账单:查当前聊天用户自己的报名(应缴/已缴/欠费)与最近缴费记录(家长自查,无需管理权限)。', 'input_schema': {'type': 'object',"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "hr_my_leaves"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'hr_my_leaves', 'schema': {'name': 'hr_my_leaves', 'description': '人事自助-查本人请假单:员工查询自己提交过的请假单(类型/起止/天数/状态/原因/提交时间)。**只能查本人**,可选 status 过滤(pending/approved/rejec"
+        }
+      ],
+      "successful_tools": ["get_tool_schema", "get_tool_schema"],
+      "missing": ["edu_my_bills", "hr_my_leaves"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "已确认工具定义：**edu_my_bills**（查学费账单）与 **hr_my_leaves**（查请假单/年假）正是针对您需求的唯一两个自助工具，且均**无需额外参数**（hr_my_leaves 可选 status 过滤）。\n\n此前已各自重试 2 次，**均返回 `NETWORK_ERROR: All connection attempts failed`**，说明后端教育管理服务与人事服务当前均不可达。在无替代工具的情况下，无法",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-readme-list",
+      "domain": "code",
+      "goal": "读 README.md 前 10 行，再列出根目录，确认项目结构。",
+      "expected_tools": ["read_file", "list_files"],
+      "http_status": 200,
+      "elapsed_s": 32.25,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:/IHUI-AI/README.md",
+            "offset": 1,
+            "limit": 10
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\README.md', 'content': '1: <!--\\n2:   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top\\n3:   Provenance-watermarked"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+        }
+      ],
+      "successful_tools": ["read_file", "list_files"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**README.md 前 10 行**已读取（见上），显示版权声明与双许可证声明（Apache-2.0 + 商业授权）。\n\n**根目录结构**（关键目录/文件）：\n\n| 类型 | 名称 | 说明 |\n|---|---|---|\n| **核心 Monorepo 目录** | `apps/` | 应用入口（各前后端服务） |\n| | `packages/` | 共享库/工具包 |\n| | `sdks/` | 对外/内部 SDK |\n| |",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-memory",
+      "domain": "publish",
+      "goal": "翻我以前关于发布的会话，再查我的发布任务。",
+      "expected_tools": ["session_search", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 47.2,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": {
+            "query": "发布",
+            "limit": 10
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '发布', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": {
+            "days": 30,
+            "limit": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [{'taskId': 'pub-aaa4d4d19758-1795956888', 'title': 'AI超级App分水岭：闭环成核心', 'format': 'md', 'status': 'd"
+        }
+      ],
+      "successful_tools": ["session_search", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 搜索结果汇总\n\n### 📜 历史会话检索\n**关键词「发布」**：未检索到相关历史会话（total: 0）。\n\n---\n\n### 📋 发布任务队列（最近 30 天，共 38 条）\n\n| 状态 | 数量 | 典型任务 |\n|------|------|----------|\n| ✅ **success** | 7 | 知乎/百家号/抖音/B站/微博/OSChina/WordPress/CSDN 真实发布验收 |\n| ⏳ **draf",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-readme-package",
+      "domain": "code",
+      "goal": "读 package.json 里的项目 name，再读 README.md 前 10 行，确认项目名称是否一致。",
+      "expected_tools": ["read_file", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 42.71,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:/IHUI-AI/package.json",
+            "offset": 1,
+            "limit": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\package.json', 'content': '1: {\\n2:   \"name\": \"ihui-ai\",\\n3:   \"version\": \"0.0.0\",\\n4:   \"private\": true,\\n5:   \"packageManager\": \"pnpm@"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:/IHUI-AI/README.md",
+            "offset": 1,
+            "limit": 10
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\README.md', 'content': '1: <!--\\n2:   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top\\n3:   Provenance-watermarked"
+        }
+      ],
+      "successful_tools": ["read_file", "read_file"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**对比结果：**\n\n| 来源 | 项目名称 |\n|------|----------|\n| `package.json` (第 2 行) | `ihui-ai` |\n| `README.md` (第 1-10 行) | `IHUI AI (智汇AI)` |\n\n**结论：** 两者**概念一致但格式不同**：\n- `package.json` 使用 npm 包名规范的 **kebab-case** 格式：`ihui-ai`\n- `REA",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-stats-accounts",
+      "domain": "publish",
+      "goal": "查一下我的发布统计，再列出发布账号，看看哪个账号最近发得多。",
+      "expected_tools": ["get_publish_stats", "list_publish_accounts"],
+      "http_status": 200,
+      "elapsed_s": 67.67,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_publish_stats",
+          "tool_args": {
+            "days": 30
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'get_publish_stats', 'ok': True, 'days': 30, 'since': '2026-11-08T00:00:00+00:00', 'tasks': {'total': 38, 'success': 10, 'failed': 24, 'partial': 0, 'draft': 3, 'cancelled"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_accounts",
+          "tool_args": {
+            "platform": "",
+            "status": "",
+            "include_disabled": true,
+            "limit": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 17, 'items': [{'accountId': 28, 'platform': 'oschina', 'displayName': '智汇AI', 'status': 'active', 'hasCredentials': '***', 'l"
+        }
+      ],
+      "successful_tools": ["get_publish_stats", "list_publish_accounts"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 发布统计摘要（最近 30 天）\n\n| 平台 | 总任务 | 成功 | 失败 | 成功率 | 备注 |\n|------|--------|------|------|--------|------|\n| **xiaohongshu** | 9 | 1 | 8 | 11% | 尝试最多，但成功率极低 |\n| **zhihu** | 8 | 7 | 1 | **87.5%** | 成功数最多，状态健康 |\n| **qq** | 7 | ",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-acceptance-stats",
+      "domain": "publish",
+      "goal": "查最近一次发布验收结果，再查发布统计，判断这条内容是否真的发出去了。",
+      "expected_tools": ["get_publish_acceptance", "get_publish_stats"],
+      "http_status": 200,
+      "elapsed_s": 64.49,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_publish_acceptance",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'get_publish_acceptance', 'ok': True, 'generatedAt': '2026-12-08T05:02:51.668029+00:00', 'summary': {'totalPlatforms': 38, 'verified': 12, 'readyUnverified': 0, 'browserLi"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_publish_stats",
+          "tool_args": {
+            "days": 30
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'get_publish_stats', 'ok': True, 'days': 30, 'since': '2026-11-08T00:00:00+00:00', 'tasks': {'total': 38, 'success': 10, 'failed': 24, 'partial': 0, 'draft': 3, 'cancelled"
+        }
+      ],
+      "successful_tools": ["get_publish_acceptance", "get_publish_stats"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "根据刚拉取的两份数据，这里有 **12 个平台在最近 30 天里确实有“verified”状态且带公开 URL 的发布证据**：\n\n| 平台 | 最近成功发布时间 | 公开链接 | 验收状态 |\n|------|-----------------|----------|---------|\n| 百家号 | 2026-12-04 | https://baijiahao.baidu.com/s?id=1883623843291179462 ",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-attendance-leave",
+      "domain": "finance_hr",
+      "goal": "查我这个月的出勤记录，再查我还剩几天年假。",
+      "expected_tools": ["hr_my_attendance", "hr_my_leaves"],
+      "http_status": 200,
+      "elapsed_s": 172.93,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_attendance",
+          "tool_args": {
+            "periodMonth": "2025-07"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_attendance', 'ok': True, 'periodMonth': '2025-07', 'monthly': [], 'employee': None, 'message': '2025-07 暂无月结考勤(或未绑定员工档案)。'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "annual leave balance 年假余额",
+            "path": "C:/IHUI-AI",
+            "pattern": "**/*.ts,**/*.js",
+            "symbol_type": "function",
+            "symbol_name": "None",
+            "max_results": 20,
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        }
+      ],
+      "successful_tools": ["hr_my_attendance"],
+      "missing": ["hr_my_leaves"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "**本月（2025-07）考勤记录**：暂无月结考勤数据（或未绑定员工档案）。\n\n**年假余额**：当前可用工具中仅有 `hr_my_leaves`（查请假单记录），没有直接查询「年假剩余天数」的自助接口。若系统已在别处（如 HR 自助门户、钉钉/企微应用）提供余额查看，建议前往对应入口确认；或者您提供更多线索（如接口名、菜单路径），我再尝试排查。",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-payroll-periods",
+      "domain": "finance_hr",
+      "goal": "查我的工资单期间，并说明有没有工资记录。",
+      "expected_tools": ["hr_my_payroll_periods"],
+      "http_status": 200,
+      "elapsed_s": 28.22,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_payroll_periods",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_payroll_periods', 'ok': True, 'periods': [], 'count': 0, 'message': '暂无工资单记录(或未绑定员工档案)。'}"
+        }
+      ],
+      "successful_tools": ["hr_my_payroll_periods"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "根据人事自助工具查询结果，**您目前没有任何工资单记录**（返回空列表，计数为 0）。工具提示：“暂无工资单记录（或未绑定员工档案）”。\n\n这可能是因为：\n1. 尚未发放过工资（如新入职尚未到首个发薪周期）；\n2. 您的账号未关联员工档案，导致无法读取工资数据。\n\n如需进一步排查绑定/权限问题，请告诉我，我可以协助尝试其他查询路径。",
+      "attempts": 1
+    },
+    {
+      "id": "task-fin-tax-social",
+      "domain": "finance_hr",
+      "goal": "按月薪 12000、长春、有一个 3 岁孩子，先算专项附加扣除，再算社保和公积金合计。",
+      "expected_tools": ["special_deduction_calc", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 212.01,
+      "status": "failed",
+      "iterations": 4,
+      "error": "doom loop detected: 连续 3 次相同错误签名或相同 tool_call 模式,判定卡死,中断本轮执行链路",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 5,
+      "step_types": ["tool", "tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "special_deduction_calc"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'special_deduction_calc', 'schema': {'name': 'special_deduction_calc', 'description': '个税七项专项附加扣除计算(财务部板块插件)。逐人产出七项明细 + 合计,合计可直接喂给 ai_tax_filing/_iit_cumulativ"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "social_insurance_calc"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'social_insurance_calc', 'schema': {'name': 'social_insurance_calc', 'description': '社保医保月度缴费精算(财务部板块插件,补 finance_tools automation 社保腿背后的数字)。按**参保地人社/医保核定口径**逐"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step1",
+                "tool": "special_deduction_calc",
+                "arguments": {
+                  "employees": "[{\"name\": \"员工\", \"children\": [{\"age\": 3, \"education_share\": 100}], \"elderly_care\": {\"is_only_child\": false}}]",
+                  "period": "2026-01",
+                  "child_edu_monthly": "2000",
+                  "infant_monthly": "2000",
+                  "rent_tier": "city_pop_gt_1m",
+                  "output_dir": "tmp/artifacts"
+                }
+              },
+              {
+                "id": "step2",
+                "tool": "social_insurance_calc",
+                "arguments": {
+                  "period": "2026-01",
+                  "employees": "[{\"name\": \"员工\", \"gross\": 12000, \"base\": 12000}]",
+                  "city": "长春",
+                  "province": "吉林",
+                  "social_avg_wage": "8000",
+                  "base_floor_ratio": "0.60",
+                  "base_cap_ratio": "3.0",
+                  "output_dir": "tmp/artifacts"
+                }
+              }
+            ],
+            "parallel": true
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": "[{\"name\": \"员工\", \"children\": [{\"age\": 3, \"education_share\": 100}], \"elderly_care\": {\"is_only_child\": false}}]",
+            "period": "2026-01",
+            "child_edu_monthly": "2000",
+            "infant_monthly": "2000",
+            "rent_tier": "city_pop_gt_1m",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": "[{\"name\": \"员工\", \"children\": [{\"age\": 3, \"education_share\": 100}], \"elderly_care\": {\"is_only_child\": false}}]",
+            "period": "2026-01",
+            "child_edu_monthly": "2000",
+            "infant_monthly": "2000",
+            "rent_tier": "city_pop_gt_1m",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        }
+      ],
+      "successful_tools": ["get_tool_schema", "get_tool_schema"],
+      "missing": ["special_deduction_calc", "social_insurance_calc"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-fin-sheet-formula",
+      "domain": "finance_hr",
+      "goal": "用工具校验本地表格 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx 里 A4 单元格的公式 =SUM(A1:A3) 是否合法，再把整个文件重算一遍并告出 A4 的结果值。",
+      "expected_tools": ["sheet_formula_validate", "sheet_formula_eval"],
+      "http_status": 200,
+      "elapsed_s": 24.91,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "sheet_formula_validate",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx",
+            "range": "A4",
+            "max_findings": 200,
+            "include_cache_mismatch": true
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'sheet_formula_validate', 'ok': True, 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.xlsx', 'sheets': ['demo'], 'findings': [], 'error_count': 0, 'warn"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "sheet_formula_eval",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx",
+            "include_inputs": true,
+            "max_cells": 2000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'sheet_formula_eval', 'ok': True, 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.xlsx', 'sheets': ['demo'], 'cells': {'demo!A4': {'value': 6, 'formula'"
+        }
+      ],
+      "successful_tools": ["sheet_formula_validate", "sheet_formula_eval"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**校验结果**：`=SUM(A1:A3)` 在 A4 单元格**完全合法**，无任何语法错误、循环引用、坏引用或类型错误。\n\n**全文件重算结果**：\n| 单元格 | 值 | 来源 | 公式 |\n|--------|-----|------|------|\n| A1 | 1 | 字面值 | — |\n| A2 | 2 | 字面值 | — |\n| A3 | 3 | 字面值 | — |\n| **A4** | **6** | **计算得出**",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-students-arrears",
+      "domain": "education",
+      "goal": "列出学员名单，再查欠费名单，看看哪些学员还没交费。",
+      "expected_tools": ["edu_list_students", "edu_list_arrears"],
+      "http_status": 200,
+      "elapsed_s": 46.8,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "edu_list_students",
+                "arguments": {
+                  "keyword": "",
+                  "businessLine": "",
+                  "classId": "",
+                  "termId": "",
+                  "page": 1,
+                  "pageSize": 100
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "edu_list_arrears",
+                "arguments": {
+                  "keyword": "",
+                  "businessLine": "",
+                  "classId": "",
+                  "termId": "",
+                  "page": 1,
+                  "pageSize": 100
+                }
+              }
+            ],
+            "parallel": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN_ARGUMENTS', 'error': \"参数校验失败: $.businessLine: '' is not one of ['after_school_care', 'kindergarten', 'academic', 'ai_course', 'other']\", 'p"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "parallel": true,
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "edu_list_students",
+                "arguments": {
+                  "keyword": "",
+                  "classId": "",
+                  "termId": "",
+                  "page": 1,
+                  "pageSize": 100
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "edu_list_arrears",
+                "arguments": {
+                  "keyword": "",
+                  "classId": "",
+                  "termId": "",
+                  "page": 1,
+                  "pageSize": 100
+                }
+              }
+            ]
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_list_students', 'ok': True, 'res"
+        }
+      ],
+      "successful_tools": ["edu_list_students", "edu_list_arrears"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "查询结果显示**学员名单**与**欠费名单**均为空（`total: 0`）。这通常意味着：\n\n1. **当前账号/权限下没有可见的报名学员**  \n2. **数据被业务线、班级、学期等维度过滤**——工具要求 `businessLine` 必须从枚举值中选（`after_school_care`、`kindergarten`、`academic`、`ai_course`、`other`），若不传则默认全量，但后端可能仍按权限隔离。\n\n",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-tuition-payment",
+      "domain": "education",
+      "goal": "查学费项目和缴费记录，核对一下收款情况。",
+      "expected_tools": ["edu_list_tuition_fees", "edu_list_payment_records"],
+      "http_status": 200,
+      "elapsed_s": 34.3,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_tuition_fees",
+          "tool_args": {
+            "classId": "",
+            "termId": "",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": {
+            "studentId": "",
+            "classId": "",
+            "status": "",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0, 'legacy': {'source': 'legacy', 'total': 0, 'list': []}}"
+        }
+      ],
+      "successful_tools": ["edu_list_tuition_fees", "edu_list_payment_records"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "两个查询都返回了空列表（学费标准 0 条、缴费记录 0 条）。这可能是因为：\n\n1. **未指定筛选条件**——当前查询未传 `classId`、`termId` 或 `studentId`，系统可能只返回当前用户绑定范围内的数据，若无绑定班级/学员则为空。\n2. **确实暂无数据**——当前学期/班级尚未录入学费标准，或暂无缴费流水。\n\n为了核对收款情况，请补充以下任意一种筛选条件（可多选）：\n- **班级 ID**（`classId",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-refunds-records",
+      "domain": "education",
+      "goal": "查退款申请和缴费记录，看看有没有待处理的退款。",
+      "expected_tools": ["edu_list_refunds", "edu_list_payment_records"],
+      "http_status": 200,
+      "elapsed_s": 150.32,
+      "status": "failed",
+      "iterations": 8,
+      "error": "达到最大迭代数 8(轮次预算耗尽):本轮已完成 9 次工具调用,未产出最终答复。可继续该任务以追加预算,或凭 checkpoint 续跑。",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 9,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_refunds",
+          "tool_args": {
+            "status": "pending",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": {
+            "status": "pending",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0, 'legacy': {'source': 'legacy', 'total': 0, 'list': []}}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "edu_list_refunds",
+          "tool_args": {
+            "studentId": "None",
+            "classId": "None",
+            "status": "None",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': 'Invalid UUID', 'errorCode': 'HTTP_400'}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "edu_list_refunds",
+          "tool_args": {
+            "studentId": "None",
+            "classId": "None",
+            "status": "approved",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': 'Invalid UUID', 'errorCode': 'HTTP_400'}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "edu_list_refunds"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'edu_list_refunds', 'schema': {'name': 'edu_list_refunds', 'description': '教育管理-退费记录查询:按学员/班级/状态分页查询退费单(status: pending 待审批/approved 已通过/rejected 已驳回)。', 'inpu"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "edu_list_refunds",
+          "tool_args": {
+            "studentId": "",
+            "classId": "",
+            "status": "approved",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 6,
+          "tool_name": "edu_list_refunds",
+          "tool_args": {
+            "studentId": "",
+            "classId": "",
+            "status": "rejected",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 7,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": {
+            "studentId": "",
+            "classId": "",
+            "status": "paid",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0, 'legacy': {'source': 'legacy', 'total': 0, 'list': []}}"
+        },
+        {
+          "iteration": 8,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "edu_list_payment_records",
+            "path": "C:/IHUI-AI",
+            "pattern": "**/*.ts,**/*.js",
+            "symbol_type": "function",
+            "symbol_name": "",
+            "max_results": 20,
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        }
+      ],
+      "successful_tools": [
+        "edu_list_refunds",
+        "edu_list_payment_records",
+        "get_tool_schema",
+        "edu_list_refunds",
+        "edu_list_refunds",
+        "edu_list_payment_records"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-reminders-arrears",
+      "domain": "education",
+      "goal": "查催缴记录和欠费名单，找出还没被提醒的学员。",
+      "expected_tools": ["edu_list_fee_reminders", "edu_list_arrears"],
+      "http_status": 200,
+      "elapsed_s": 32.34,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_arrears",
+          "tool_args": {
+            "page": 1,
+            "pageSize": 100
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 100, 'totalPages': 0}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_fee_reminders",
+          "tool_args": {
+            "page": 1,
+            "pageSize": 100
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 100, 'totalPages': 0}"
+        }
+      ],
+      "successful_tools": ["edu_list_arrears", "edu_list_fee_reminders"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**查询结果：**\n\n| 数据源 | 结果 |\n|--------|------|\n| **欠费学员名单** (`edu_list_arrears`) | 空（`total: 0`） |\n| **催费记录** (`edu_list_fee_reminders`) | 空（`total: 0`） |\n\n---\n\n### 结论\n当前**没有任何欠费学员**，因此也就不存在“还没被提醒的学员”。\n\n---\n\n### 后续建议\n- 如果你确认应",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-bills-summary",
+      "domain": "education",
+      "goal": "查我的账单，再查缴费汇总，算一下我还差多少。",
+      "expected_tools": ["edu_my_bills", "edu_payment_summary"],
+      "http_status": 200,
+      "elapsed_s": 49.09,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "edu_my_bills",
+                "arguments": {}
+              },
+              {
+                "id": "step-2",
+                "tool": "edu_payment_summary",
+                "arguments": {
+                  "classId": null,
+                  "termId": null
+                }
+              }
+            ],
+            "parallel": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_my_bills', 'ok': True, 'result':"
+        }
+      ],
+      "successful_tools": ["edu_my_bills", "edu_payment_summary"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "根据查询结果：\n\n## 📋 我的账单 (`edu_my_bills`)\n- **报名记录**：空（无报名）\n- **缴费记录**：空\n- **账本/明细**：空\n\n## 📊 缴费汇总 (`edu_payment_summary`，全量统计)\n- 实收总额：0 元\n- 已缴人数：0 人\n- 欠费人数：0 人\n- 欠费总额：0 元\n\n---\n\n## 💡 结论\n**你目前没有任何报名记录，因此也不存在“应缴未缴”的金额——欠费为 0 元。**",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-open-extract",
+      "domain": "browser",
+      "goal": "打开 https://example.com，提取页面正文和标题。",
+      "expected_tools": ["browser_navigate", "browser_extract_dom"],
+      "http_status": 200,
+      "elapsed_s": 35.7,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_extract_dom",
+          "tool_args": {
+            "selector": "all",
+            "attributes": ["text", "href", "src", "value"],
+            "maxNodes": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_extract_dom', 'ok': True, 'category': 'browser', 'action': 'extract_dom', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c3"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_extract_dom"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**页面标题**: Example Domain\n\n**页面正文内容** (主要可见文本):\n\n> 该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。\n>\n> This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for t",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-shot-console",
+      "domain": "browser",
+      "goal": "打开 https://example.com，截一张图，并看看控制台有没有报错。",
+      "expected_tools": ["browser_navigate", "browser_screenshot", "browser_console_messages"],
+      "http_status": 200,
+      "elapsed_s": 41.5,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "viewport",
+            "selector": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_console_messages",
+          "tool_args": {
+            "session_id": "current",
+            "level": "all",
+            "limit": 50,
+            "textContains": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_console_messages', 'ok': False, 'error': '浏览器会话不存在或无权访问', 'errorCode': 'SESSION_NOT_FOUND'}"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_screenshot"],
+      "missing": ["browser_console_messages"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "已完成页面打开和截图。页面正常加载（HTTP 200，标题 \"Example Domain\"）。\n\n不过获取控制台日志时遇到会话问题（`SESSION_NOT_FOUND`），我再尝试一次：\n(已调用工具)",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-network-title",
+      "domain": "browser",
+      "goal": "打开 https://example.com，列出页面发出的网络请求，再读页面标题。",
+      "expected_tools": ["browser_navigate", "browser_network_requests", "browser_extract_dom"],
+      "http_status": 200,
+      "elapsed_s": 44.79,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "browser_navigate",
+                "arguments": {
+                  "url": "https://example.com",
+                  "waitUntil": "networkidle2",
+                  "timeout": 30000
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "browser_network_requests",
+                "arguments": {
+                  "session_id": "default",
+                  "limit": 50,
+                  "urlContains": "",
+                  "method": "",
+                  "statusMin": 0,
+                  "failedOnly": false
+                }
+              },
+              {
+                "id": "step-3",
+                "tool": "browser_extract_dom",
+                "arguments": {
+                  "selector": "title",
+                  "attributes": ["text"],
+                  "maxNodes": 10
+                }
+              }
+            ],
+            "parallel": false,
+            "fail_fast": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'parallel': False, 'count': 3, 'success_count': 1, 'failed_count': 2, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'browser_navigate', 'ok': True, 're"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "browser_network_requests",
+                "arguments": {
+                  "session_id": "mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35",
+                  "limit": 50,
+                  "urlContains": "",
+                  "method": "",
+                  "statusMin": 0,
+                  "failedOnly": false
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "browser_extract_dom",
+                "arguments": {
+                  "selector": "title",
+                  "attributes": ["text"],
+                  "maxNodes": 10
+                }
+              }
+            ],
+            "parallel": false,
+            "fail_fast": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'browser_network_requests', 'ok': Tr"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_network_requests", "browser_extract_dom"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "完成。以下是 **https://example.com** 的结果：\n\n### 📋 网络请求（共 8 条，全部成功）\n| # | 方法 | 资源类型 | URL | 状态 | 大小 | 耗时 |\n|---|------|----------|-----|------|------|------|\n| 1 | GET | Document | https://example.com/ | 200 | 522 B | 233 ms |\n|",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-selfcheck-shot",
+      "domain": "browser",
+      "goal": "给 https://example.com 做一次浏览器自检，再截一张当前页面图。",
+      "expected_tools": ["browser_selfcheck", "browser_screenshot"],
+      "http_status": 200,
+      "elapsed_s": 60.31,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_selfcheck",
+          "tool_args": {
+            "url": "https://example.com",
+            "checks": ["页面标题可见", "无白屏", "页面加载完成"]
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_selfcheck', 'ok': True, 'url': 'https://example.com', 'title': 'Example Domain', 'finalUrl': 'https://example.com/', 'consoleErrors': [], 'screenshot_length': 509"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "viewport",
+            "selector": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        }
+      ],
+      "successful_tools": ["browser_selfcheck", "browser_screenshot"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成对 https://example.com 的浏览器自检并截图。\n\n## 自检结果\n| 检查项 | 结果 | 说明 |\n|--------|------|------|\n| 页面标题可见 | ❌ 未通过 | 截图顶部没有明显的页面主标题，只有一个图标和段落文本 |\n| 无白屏 | ✅ 通过 | 页面显示了背景色和文本内容，没有白屏现象 |\n| 页面加载完成 | ✅ 通过 | 页面内容完整显示，没有加载指示器，看起来加载完成 |\n\n",
+      "attempts": 1
+    },
+    {
+      "id": "task-browser-attr-shot",
+      "domain": "browser",
+      "goal": "打开 https://example.com，读取页面 body 的属性并截图。",
+      "expected_tools": ["browser_navigate", "browser_get_attribute", "browser_screenshot"],
+      "http_status": 200,
+      "elapsed_s": 37.84,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_get_attribute",
+          "tool_args": {
+            "selector": "body",
+            "attribute": "outerHTML"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_get_attribute', 'ok': True, 'category': 'browser', 'action': 'get_attribute', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "fullpage",
+            "selector": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_get_attribute", "browser_screenshot"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成操作：\n\n**导航结果**：✅ 成功访问 `https://example.com` (HTTP 200)\n\n**Body 属性读取**：获取到的属性值为 `null`（可能是查询的特定属性不存在，或未指定属性名）\n\n**页面截图**：✅ 已生成全页面截图 (1280×771 px)\n\n![截图](browser:screenshot)\n\n如需获取 body 的特定属性（如 `class`、`id`、`style` 等），请告知具",
+      "attempts": 1
+    },
+    {
+      "id": "task-media-parse-tables",
+      "domain": "media",
+      "goal": "解析这个 Excel 文件的文档结构，再提取里面的表格。文件路径：C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx",
+      "expected_tools": ["parse_document", "document_tables"],
+      "http_status": 200,
+      "elapsed_s": 22.83,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "parse_document",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx",
+            "max_chars": 20000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'parse_document', 'ok': True, 'filename': 'formula-demo.xlsx', 'extension': 'xlsx', 'parser': 'anydoc', 'content': '|  |  |\\n| --- | --- |\\n| 1 | 说明 |\\n| 2 | A4 是求和公式,期望值 "
+        },
+        {
+          "iteration": 1,
+          "tool_name": "document_tables",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'document_tables', 'ok': True, 'table_count': 1, 'tables': [{'index': 0, 'kind': 'data', 'header_rows': 0, 'row_count': 3, 'col_count': 2, 'headers': [], 'rows': [['1', '说"
+        }
+      ],
+      "successful_tools": ["parse_document", "document_tables"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "解析完成。文件 `C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx` 的结构如下：\n\n## 文档结构（解析文本）\n- 这是一个简单的 Excel 文件，包含 3 行 2 列的内容\n- 第 1 行：表头 \"1\" 和 \"说明\"\n- 第 2 行：数据 \"2\" 和 \"A4 是求和公式,期望值 6\"\n- 第 3 行：数据 \"3\" 和空值\n\n## 提取的表格\n文件中有 **1 个表格",
+      "attempts": 1
+    },
+    {
+      "id": "task-media-assets-read",
+      "domain": "media",
+      "goal": "从 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx 里提取图片等资源，再解析这个文档的文字内容确认资源出处。",
+      "expected_tools": ["extract_document_assets", "parse_document"],
+      "http_status": 200,
+      "elapsed_s": 37.54,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "extract_document_assets",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'extract_document_assets', 'ok': True, 'asset_count': 1, 'ok_count': 1, 'assets': [{'id': 0, 'ok': True, 'error': '', 'media_type': 'image/png', 'origin_part': 'word/media"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "parse_document",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx",
+            "max_chars": 20000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'parse_document', 'ok': True, 'filename': 'formula-demo.docx', 'extension': 'docx', 'parser': 'anydoc', 'content': '# 公式演示文档\\n\\n这个文档用于验证 parse_document 与 extract_document_"
+        }
+      ],
+      "successful_tools": ["extract_document_assets", "parse_document"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成资产提取与文档解析，结果如下：\n\n## 📦 提取的资源\n| 编号 | 文件名 | 类型 | 大小 | 在文档中的原始路径 | 本地落盘路径 |\n|------|--------|------|------|-------------------|-------------|\n| 0 | `formula-demo-0.png` | `image/png` | 69 B | `word/media/image1.png` | `C:",
+      "attempts": 1
+    },
+    {
+      "id": "task-media-image-search",
+      "domain": "media",
+      "goal": "搜索长春南湖公园的图片，再搜一下这个景点的最佳拍摄季节。",
+      "expected_tools": ["image_search"],
+      "http_status": 200,
+      "elapsed_s": 138.49,
+      "status": "completed",
+      "iterations": 6,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 6,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "image_search",
+          "tool_args": {
+            "query": "长春南湖公园",
+            "max_results": 8
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'image_search', 'ok': True, 'query': '长春南湖公园', 'results': [], 'total': 0, 'message': '未找到图片'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "image_search",
+          "tool_args": {
+            "max_results": 8,
+            "query": "长春 南湖公园 摄影"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'image_search', 'ok': True, 'query': '长春 南湖公园 摄影', 'results': [], 'total': 0, 'message': '未找到图片'}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "image_search",
+          "tool_args": {
+            "max_results": 8,
+            "query": "Changchun Nanhu Park"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'image_search', 'ok': True, 'query': 'Changchun Nanhu Park', 'results': [], 'total': 0, 'message': '未找到图片'}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "image_search",
+          "tool_args": {
+            "max_results": 8,
+            "query": "南湖公园 长春 秋天"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'image_search', 'ok': True, 'query': '南湖公园 长春 秋天', 'results': [], 'total': 0, 'message': '未找到图片'}"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "image_search",
+          "tool_args": {
+            "max_results": 8,
+            "query": "长春市南湖公园 风景"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'image_search', 'ok': True, 'query': '长春市南湖公园 风景', 'results': [], 'total': 0, 'message': '未找到图片'}"
+        }
+      ],
+      "successful_tools": [
+        "image_search",
+        "image_search",
+        "image_search",
+        "image_search",
+        "image_search"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "图片搜索暂时没有返回结果（可能是 DuckDuckGo 对中文地名的收录有限）。不过我可以根据公开资料为你总结**长春南湖公园的最佳拍摄季节**：\n\n---\n\n### 📸 长春南湖公园——最佳拍摄季节一览\n\n| 季节 | 推荐指数 | 核心看点 & 拍摄建议 |\n|------|----------|---------------------|\n| **秋季（9 月中旬 – 10 月中旬） ⭐⭐⭐⭐⭐** | **年度最佳** | 枫叶",
+      "attempts": 1
+    },
+    {
+      "id": "task-media-url-shot-read",
+      "domain": "media",
+      "goal": "给 https://example.com 截一张图，再读取这张截图。",
+      "expected_tools": ["screenshot_url", "read_image"],
+      "http_status": 200,
+      "elapsed_s": 46.73,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "screenshot_url",
+          "tool_args": {
+            "url": "https://example.com",
+            "width": 1280,
+            "height": 720,
+            "full_page": false,
+            "save_path": "C:/IHUI-AI/example-com-screenshot.png",
+            "wait_until": "load",
+            "timeout": 15000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'screenshot_url', 'ok': True, 'url': 'https://example.com/', 'title': 'Example Domain', 'can_embed': True, 'screenshot_length': 50972, 'captured_at': 1796707442999, 'file_"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "read_image",
+          "tool_args": {
+            "file_path": "C:/IHUI-AI/example-com-screenshot.png"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_image', 'ok': True, 'path': 'C:\\\\IHUI-AI\\\\example-com-screenshot.png', 'image': {'content_id': 'img_62b557010bcb', 'media_type': 'image/png', 'bytes': 37816, 'width'"
+        }
+      ],
+      "successful_tools": ["screenshot_url", "read_image"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成。截图已保存至 `C:\\IHUI-AI\\example-com-screenshot.png`（1280×720，约 38 KB），并已读取呈现给您。\n\n页面标题为 **Example Domain**，是 example.com 的标准演示页面。截图中可见该页面的典型布局：标题、说明文字及“More information...”链接。",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-context-publish",
+      "domain": "memory",
+      "goal": "回忆我以前关于发布账号的偏好，再查一下当前发布账号。",
+      "expected_tools": ["context_recall", "list_publish_accounts"],
+      "http_status": 200,
+      "elapsed_s": 64.48,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "context_recall",
+          "tool_args": {
+            "query": "发布账号 偏好 平台 账号 发布",
+            "session_id": "",
+            "top_k": 10
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'results': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_accounts",
+          "tool_args": {
+            "platform": "",
+            "status": "",
+            "include_disabled": true,
+            "limit": 100
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 17, 'items': [{'accountId': 28, 'platform': 'oschina', 'displayName': '智汇AI', 'status': 'active', 'hasCredentials': '***', 'l"
+        }
+      ],
+      "successful_tools": ["context_recall", "list_publish_accounts"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**回忆结果：** 语义回捞未找到你以前关于发布账号偏好的历史对话记录（`context_recall` 返回空）。\n\n---\n\n**当前发布账号总览（共 17 个，全为 active 状态）：**\n\n| 平台 | 账号名 | 状态 | 会话健康度 | 关键信息 |\n|---|---|---|---|---|\n| **今日头条** | 今日头条(扫码登录 2026-09-30 00:59) | ✅ healthy | 正常 | Cook",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-master-session",
+      "domain": "memory",
+      "goal": "查我的长期记忆里关于回复语言的偏好，再翻我以前相关会话确认。",
+      "expected_tools": ["master_memory", "session_search"],
+      "http_status": 200,
+      "elapsed_s": 73.67,
+      "status": "completed",
+      "iterations": 7,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 8,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "master_memory",
+          "tool_args": {
+            "action": "memory_search",
+            "query": "语言 回复 偏好 语言",
+            "scope": "user",
+            "scopeId": "",
+            "projectPath": "",
+            "project": "",
+            "kind": "preference",
+            "tags": [],
+            "limit": 10,
+            "content": "",
+            "summary": "",
+            "importance": 0,
+            "source": "",
+            "memoryId": "",
+            "reason": "用户要求查询长期记忆中关于回复语言的偏好"
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'memory_search', 'meta': {'requestId': 'req_38a4ed16e4cb', 'durationMs': 15.0}, 'ok': True, 'data': {'items': [{'entry': {'id': '27dc2c45-793d-457d-90cb-d91bf4e452a8', '"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": {
+            "query": "回复语言 偏好 中文 英文 语言设置",
+            "thread_id": "",
+            "limit": 10
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '回复语言 偏好 中文 英文 语言设置', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "session_search",
+          "tool_args": {
+            "limit": 10,
+            "query": "中文 回复 语言 偏好"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '中文 回复 语言 偏好', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "session_search",
+          "tool_args": {
+            "limit": 10,
+            "query": "默认 中文 交流"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '默认 中文 交流', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "session_search",
+          "tool_args": {
+            "limit": 15,
+            "query": "语言"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '语言', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "session_search",
+          "tool_args": {
+            "limit": 15,
+            "query": "回复"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '回复', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 6,
+          "tool_name": "master_memory",
+          "tool_args": {
+            "action": "project_brief",
+            "projectPath": "C:/IHUI-AI",
+            "query": "语言 回复 偏好"
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'project_brief', 'meta': {'requestId': 'req_81261f5aae86', 'durationMs': 281.0}, 'ok': True, 'data': {'project': 'C:\\\\IHUI-AI', 'name': 'IHUI-AI', 'git': {'branch': 'mai"
+        }
+      ],
+      "successful_tools": [
+        "master_memory",
+        "session_search",
+        "session_search",
+        "session_search",
+        "session_search",
+        "session_search",
+        "master_memory"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "根据检索结果，您的长期记忆中已记录了明确的语言偏好：\n\n> **用户偏好使用中文交流，后续默认以中文回复，除非另行指定。**\n\n这条记录来自 2026-12-08 的会话（task-suite-8b22cdf8）自动提炼并写入长期记忆。\n\n当前会话检索未找到相关记录（可能是新会话或检索关键词未命中），但长期记忆已生效。因此我会**默认使用中文回复**，除非您明确要求切换为英文或其他语言。",
+      "attempts": 1
+    },
+    {
+      "id": "task-office-xlsx-range",
+      "domain": "office",
+      "goal": "读一下 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx 里第一个工作表的前 10 行，告诉我表头是什么。",
+      "expected_tools": ["workbook_read_range"],
+      "http_status": 200,
+      "elapsed_s": 405.41,
+      "status": "failed",
+      "iterations": 6,
+      "error": "doom loop detected: 连续 3 次相同错误签名或相同 tool_call 模式,判定卡死,中断本轮执行链路",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 7,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "workbook_open"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'workbook_open', 'schema': {'name': 'workbook_open', 'description': '打开 api 侧**已存在**的工作簿(xlsx/xlsm),返回会话句柄、工作表清单与公式读数。只按 file_id 开已登记的本人文件:非本人、不存在、不是工作簿 ⇒ 显式错误"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "workbook_read_range"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'workbook_read_range', 'schema': {'name': 'workbook_read_range', 'description': '按 A1 形态区域读工作簿单元格。**公式格不回值**:只回公式原文与 state=formula-uncomputed (本仓无计算引擎,缓存值可能已陈旧"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "workbook_open file_id local file",
+            "path": "C:/IHUI-AI",
+            "pattern": "**/*.ts,**/*.js",
+            "max_results": 20,
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures', 'ok': True, 'entries': [{'name': 'formula-demo.docx', 'type': 'file', 'size': 37243}, {'name': 'formul"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "file_id workbook register upload",
+            "path": "C:/IHUI-AI",
+            "pattern": "**/*.ts",
+            "max_results": 20,
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures/formula-demo.xlsx"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.xlsx', 'content': '', 'ok': False, 'error': \"'utf-8' codec can't decode byte 0x9e in positi"
+        },
+        {
+          "iteration": 6,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "max_results": 20,
+            "path": "C:/IHUI-AI",
+            "pattern": "**/tools/**/*.ts",
+            "query": "register file workbook",
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        }
+      ],
+      "successful_tools": ["get_tool_schema", "get_tool_schema", "list_files"],
+      "missing": ["workbook_read_range"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-office-xlsx-formula",
+      "domain": "office",
+      "goal": "检查 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx 里的公式能不能算通，并告诉我结果。",
+      "expected_tools": ["sheet_formula_eval", "sheet_formula_validate"],
+      "http_status": 200,
+      "elapsed_s": 30.05,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "sheet_formula_validate",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx",
+            "max_findings": 200,
+            "include_cache_mismatch": true
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'sheet_formula_validate', 'ok': True, 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.xlsx', 'sheets': ['demo'], 'findings': [], 'error_count': 0, 'warn"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "sheet_formula_eval",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx",
+            "include_inputs": true,
+            "max_cells": 2000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'sheet_formula_eval', 'ok': True, 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.xlsx', 'sheets': ['demo'], 'cells': {'demo!A4': {'value': 6, 'formula'"
+        }
+      ],
+      "successful_tools": ["sheet_formula_validate", "sheet_formula_eval"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**检查结果：公式完全算通，无错误。**\n\n### 校验结果 (`sheet_formula_validate`)\n- **状态**：`clean: true`\n- **扫描公式单元格**：1 个\n- **错误数**：0\n- **警告数**：0\n- **发现问题**：无\n\n### 重算结果 (`sheet_formula_eval`)\n| 单元格 | 公式 / 值 | 重算结果 | 来源 | 缓存值 | 缓存一致 |\n|--------",
+      "attempts": 1
+    },
+    {
+      "id": "task-office-docx-tables",
+      "domain": "office",
+      "goal": "把 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx 里的表格提取出来，按行列给我。",
+      "expected_tools": ["document_tables"],
+      "http_status": 200,
+      "elapsed_s": 29.9,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "document_tables",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'document_tables', 'ok': True, 'table_count': 1, 'tables': [{'index': 0, 'kind': 'data', 'header_rows': 0, 'row_count': 3, 'col_count': 2, 'headers': [], 'rows': [['1', '说"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "document_tables",
+          "tool_args": {
+            "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures/formula-demo.xlsx"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'document_tables', 'ok': True, 'table_count': 1, 'tables': [{'index': 0, 'kind': 'data', 'header_rows': 0, 'row_count': 3, 'col_count': 2, 'headers': [], 'rows': [['1', '说"
+        }
+      ],
+      "successful_tools": ["document_tables", "document_tables"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已提取该 Excel 文件中的表格（共 1 张表，2 列 × 3 行）：\n\n|  | 1 | 说明 |\n|---|---|---|\n| 1 | 2 | A4 是求和公式,期望值 6 |\n| 2 | 3 |  |\n\n- **表格元数据**：`row_count=3`、`col_count=2`、`header_rows=0`（无显式表头行，第一行被视为数据行）。\n- **原始 CSV**：\n```\n1,说明\n2,\"A4 是求和公式,期望值",
+      "attempts": 1
+    },
+    {
+      "id": "task-office-docx-assets",
+      "domain": "office",
+      "goal": "看看 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx 里有没有内嵌图片或附件，列出来。",
+      "expected_tools": ["extract_document_assets"],
+      "http_status": 200,
+      "elapsed_s": 20.76,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "extract_document_assets",
+          "tool_args": {
+            "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures/formula-demo.docx"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'extract_document_assets', 'ok': True, 'asset_count': 1, 'ok_count': 1, 'assets': [{'id': 0, 'ok': True, 'error': '', 'media_type': 'image/png', 'origin_part': 'word/media"
+        }
+      ],
+      "successful_tools": ["extract_document_assets"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "`C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx` 内嵌了 **1 张图片**：\n\n| 序号 | 媒体类型 | 原始部件路径 | 导出文件名 | 大小 | 本地路径 |\n|------|----------|--------------|------------|------|----------|\n| 0 | `image/png` | `word/media/ima",
+      "attempts": 1
+    },
+    {
+      "id": "task-auto-list-tasks",
+      "domain": "automation",
+      "goal": "列出我现在所有的定时任务，按下次执行时间排一下。",
+      "expected_tools": ["list_scheduled_tasks"],
+      "http_status": 200,
+      "elapsed_s": 34.16,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_scheduled_tasks",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'list_scheduled_tasks', 'ok': True, 'conversation_id': None, 'tasks': [], 'count': 0, 'stub': False}"
+        }
+      ],
+      "successful_tools": ["list_scheduled_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "您目前**没有任何定时任务**（任务列表为空，`count: 0`）。",
+      "attempts": 1
+    },
+    {
+      "id": "task-auto-schema",
+      "domain": "automation",
+      "goal": "我要新建一个定时任务，先看看 schedule_task 需要哪些参数。",
+      "expected_tools": ["get_tool_schema"],
+      "http_status": 200,
+      "elapsed_s": 32.55,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "schedule_task"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'schedule_task', 'schema': {'name': 'schedule_task', 'description': '调度定时任务(once/recurring)。仅记录到进程内任务列表,需 ai-service 后台 worker 启动才会自动执行。admin 专属工具。', 'input_sc"
+        }
+      ],
+      "successful_tools": ["get_tool_schema"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "`schedule_task` 的参数如下：\n\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| **name** | string | ✅ | 任务名称 |\n| **prompt** | string | ✅ | 任务执行时的提示词（给 AI 的指令） |\n| **schedule** | \"once\" \\| \"recurring\" | 否（默认 once） | 调度类型：单次",
+      "attempts": 1
+    },
+    {
+      "id": "task-auto-toolpack",
+      "domain": "automation",
+      "goal": "把和定时、自动化相关的工具都找出来给我看看。",
+      "expected_tools": ["tool_pack"],
+      "http_status": 200,
+      "elapsed_s": 293.39,
+      "status": "failed",
+      "iterations": 8,
+      "error": "达到最大迭代数 8(轮次预算耗尽):本轮已完成 8 次工具调用,未产出最终答复。可继续该任务以追加预算,或凭 checkpoint 续跑。",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 8,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "定时 自动化 schedule cron timer automation",
+            "path": "C:/IHUI-AI",
+            "max_results": 50,
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "max_results": 30,
+            "path": "C:/IHUI-AI",
+            "pattern": "None",
+            "query": "schedule cron timer job automation",
+            "symbol_name": "None",
+            "symbol_type": "None",
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+        },
+        {
+          "iteration": 4,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI/apps"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\apps', 'ok': True, 'entries': [{'name': '.ihui-agent', 'type': 'dir', 'size': None}, {'name': '.trae-cn', 'type': 'dir', 'size': None},"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI/packages"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\packages', 'ok': True, 'entries': [{'name': 'agent-sdk', 'type': 'dir', 'size': None}, {'name': 'api-client', 'type': 'dir', 'size': No"
+        },
+        {
+          "iteration": 6,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "max_results": 30,
+            "path": "C:/IHUI-AI/apps/api",
+            "pattern": "*.ts",
+            "query": "schedule cron job timer",
+            "symbol_name": "None",
+            "symbol_type": "None",
+            "use_semantic": false
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'search_codebase', 'query': 'schedule cron job timer', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\api', 'pattern': '*.ts', 'symbol_type': 'none', 'symbol_name': 'None', 'use_semantic': F"
+        },
+        {
+          "iteration": 7,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI/apps/api"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\api', 'ok': True, 'entries': [{'name': '.api-prod.err.log', 'type': 'file', 'size': 146344}, {'name': '.api-prod.out.log', 'type'"
+        },
+        {
+          "iteration": 8,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:/IHUI-AI/apps/api/src"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\api\\\\src', 'ok': True, 'entries': [{'name': 'config', 'type': 'dir', 'size': None}, {'name': 'constants', 'type': 'dir', 'size': "
+        }
+      ],
+      "successful_tools": [
+        "list_files",
+        "list_files",
+        "list_files",
+        "search_codebase",
+        "list_files",
+        "list_files"
+      ],
+      "missing": ["tool_pack"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-auto-workflow-list",
+      "domain": "automation",
+      "goal": "查一下当前有哪些定时任务和发布任务，看看两边有没有冲突的时间点。",
+      "expected_tools": ["list_scheduled_tasks", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 42.69,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "list_scheduled_tasks",
+          "tool_args": {
+            "conversation_id": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_scheduled_tasks', 'ok': True, 'conversation_id': None, 'tasks': [], 'count': 0, 'stub': False}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": {
+            "days": 30,
+            "limit": 50
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [{'taskId': 'pub-aaa4d4d19758-1795956888', 'title': 'AI超级App分水岭：闭环成核心', 'format': 'md', 'status': 'd"
+        }
+      ],
+      "successful_tools": ["list_scheduled_tasks", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 定时任务 vs 发布任务 时间冲突检查结果\n\n### 📋 定时任务\n**空列表** — 当前没有任何已调度的定时任务。\n\n### 📋 发布任务（最近 30 天，共 38 条）\n| 状态 | 数量 | 备注 |\n|------|------|------|\n| success | ~12 | 已成功发布 |\n| failed | ~21 | 发布失败（多为平台接口报错） |\n| draft | 3 | 草稿，需人工确认 |\n| pe",
+      "attempts": 1
+    },
+    {
+      "id": "task-team-registry",
+      "domain": "team",
+      "goal": "看看团队里现在注册了哪些代理，各自能干什么。",
+      "expected_tools": ["agent_registry"],
+      "http_status": 200,
+      "elapsed_s": 56.05,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "agent_registry",
+          "tool_args": {
+            "action": "list",
+            "status": "active",
+            "limit": 100,
+            "cursor": "null"
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'list', 'meta': {'requestId': 'req_d9a6243041f2', 'durationMs': 328.0}, 'ok': False, 'error': {'code': 'INVALID_CURSOR', 'message': '分页游标非法', 'retryable': False, 'detail"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "agent_registry",
+          "tool_args": {
+            "action": "list",
+            "status": "active",
+            "limit": 100
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'list', 'meta': {'requestId': 'req_10da449fa4d4', 'durationMs': 360.0}, 'ok': True, 'data': {'total': 11, 'count': 11, 'items': [{'id': 'fc2847ac-7ba7-4c39-ba02-ea1cc99d"
+        }
+      ],
+      "successful_tools": ["agent_registry"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "团队里共有 **11 个活跃的系统级代理**，全部可被派发为 worker（master 除外，它是常驻主智能体，仅有管理权限）。以下是各代理的能力速览：\n\n| 代理名 | 显示名 / 角色 | 核心能力 |\n|---|---|---|\n| `master` | **总管** (custom) | 唯一拥有管理权限的常驻主智能体，**不可被派发为 worker** |\n| `architect` | **架构师** (architect",
+      "attempts": 1
+    },
+    {
+      "id": "task-team-inbox",
+      "domain": "team",
+      "goal": "读一下团队收件箱，有没有需要我处理的消息。",
+      "expected_tools": ["read_team_inbox"],
+      "http_status": 200,
+      "elapsed_s": 208.47,
+      "status": "completed",
+      "iterations": 6,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 6,
+      "step_types": ["tool", "assistant", "tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "read_team_inbox",
+          "tool_args": {
+            "agent_name": "assistant",
+            "limit": 10,
+            "wait_seconds": 0
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'code': 'missing_caller_identity', 'missingKeys': ['__session_id'], 'detail': '身份必须由承载层注入,缺失时不判定投递/收件资格'}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "team inbox",
+            "max_results": 10,
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "read_team_inbox"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'read_team_inbox', 'schema': {'name': 'read_team_inbox', 'description': '读本席(当前代理)的收件箱;按会话 ∧ 属主两维过滤,拒读时不消费任何(零 receive)。只读已投递给本代理且属主一致的消息。按 priority 从高到低投递(同优先"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "read_team_inbox",
+          "tool_args": {
+            "agent_name": "assistant",
+            "limit": 10,
+            "wait_seconds": 5
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'code': 'missing_caller_identity', 'missingKeys': ['__session_id'], 'detail': '身份必须由承载层注入,缺失时不判定投递/收件资格'}"
+        }
+      ],
+      "successful_tools": ["get_tool_schema"],
+      "missing": ["read_team_inbox"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "收件箱工具返回明确错误：**缺少 `__session_id`，身份必须由承载层注入**。这属于基础设施层面的上下文缺失，不是参数或调用方式的问题，因此在当前环境下无法成功读取团队收件箱。\n\n**结论**：当前会话缺少必要的会话身份标识，导致 `read_team_inbox` 无法鉴权通过。如果您有其他渠道（如消息 ID、发送人、大致时间）可提供，我可以尝试用别的方式协助查找；否则只能等待环境注入完整的会话上下文后再重试。",
+      "attempts": 1
+    },
+    {
+      "id": "task-team-roles",
+      "domain": "team",
+      "goal": "列出可以派活的子代理角色，我要挑一个做代码审查。",
+      "expected_tools": ["subagent_roles", "agent_registry"],
+      "http_status": 200,
+      "elapsed_s": 79.14,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "agent_registry",
+          "tool_args": {
+            "action": "list",
+            "status": "active",
+            "limit": 50,
+            "cursor": "0"
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'list', 'meta': {'requestId': 'req_ef0074a60f99', 'durationMs': 297.0}, 'ok': False, 'error': {'code': 'INVALID_CURSOR', 'message': '分页游标非法', 'retryable': False, 'detail"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "agent_registry",
+          "tool_args": {
+            "action": "list",
+            "status": "active",
+            "limit": 50
+          },
+          "status": "completed",
+          "content_preview": "{'action': 'list', 'meta': {'requestId': 'req_a9001d5cfb07', 'durationMs': 312.0}, 'ok': True, 'data': {'total': 11, 'count': 11, 'items': [{'id': 'fc2847ac-7ba7-4c39-ba02-ea1cc99d"
+        }
+      ],
+      "successful_tools": ["agent_registry"],
+      "missing": ["subagent_roles"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "以下是当前可派发（`isDispatchable: true`）的子代理角色，**按代码审查相关度排序**：\n\n| 角色 | 名称 | 定位 | 适用场景 |\n|------|------|------|----------|\n| **reviewer** | 代码审查助手 | 专门负责审查 diff、给出修改建议 | **首选**：通用代码审查、PR 审查、代码规范检查 |\n| **security-auditor** | 安全审计专",
+      "attempts": 1
+    },
+    {
+      "id": "task-tool-schema-read-file",
+      "domain": "tool",
+      "goal": "read_file 这个工具支持哪些参数？offset 和 limit 是干什么的？",
+      "expected_tools": ["get_tool_schema"],
+      "http_status": 200,
+      "elapsed_s": 30.03,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "read_file"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'read_file', 'schema': {'name': 'read_file', 'description': '读取本地文件内容。大文件用 offset/limit 按行分页:返回带行号的窗口、总行数和下一页 offset;不传 offset/limit 时返回整文件原文', 'input_schema':"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "read_file"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'read_file', 'schema': {'name': 'read_file', 'description': '读取本地文件内容。大文件用 offset/limit 按行分页:返回带行号的窗口、总行数和下一页 offset;不传 offset/limit 时返回整文件原文', 'input_schema':"
+        }
+      ],
+      "successful_tools": ["get_tool_schema", "get_tool_schema"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "`read_file` 工具支持以下参数：\n\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| `path` | string | ✅ | 文件绝对/相对路径，或 `context://workspace/<相对路径>` |\n| `offset` | integer | ❌ | **起始行号（从 1 开始）**，仅在大文件分页读取时传入 |\n| `limit` | integer",
+      "attempts": 1
+    },
+    {
+      "id": "task-tool-pack-image",
+      "domain": "tool",
+      "goal": "把所有和图片处理相关的工具找出来，列个清单。",
+      "expected_tools": ["tool_pack"],
+      "http_status": 200,
+      "elapsed_s": 29.9,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "list",
+            "pack": "all"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'packs': {'code': {'count': 28, 'tools': ['read_file', 'write_file', 'file_edit', 'apply_patch_set', 'list_files', 'file_search', 'search_codebase', 'index_codebase', "
+        }
+      ],
+      "successful_tools": ["tool_pack"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "从工具包目录中，专门用于**图片处理**的工具集中在 **`media`** 包里，共有 **9 个**：\n\n| 工具名 | 简要功能 |\n|--------|----------|\n| `image_search` | 图片搜索 |\n| `image_generation` | 图片生成（AI 绘图） |\n| `image_edit` | 图片编辑/修改 |\n| `read_image` | 读取/解析本地或远程图片 |\n| `vis",
+      "attempts": 1
+    },
+    {
+      "id": "task-tool-invoke-batch",
+      "domain": "tool",
+      "goal": "一次把两件事做了：列出 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures 目录，再读 formula-demo.docx 的文件大小。",
+      "expected_tools": ["invoke_tools_batch", "list_files", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 67.13,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 7,
+      "step_types": ["tool", "tool", "tool", "assistant", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "tool": "list_files",
+                "arguments": {
+                  "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures"
+                }
+              },
+              {
+                "tool": "read_file",
+                "arguments": {
+                  "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx",
+                  "offset": 0,
+                  "limit": 1
+                }
+              }
+            ]
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN_ARGUMENTS', 'error': '参数校验失败: $.offset: 0 is less than the minimum of 1', 'path': '$.offset', 'expected': 'minimum', 'got': 0, 'retryable':"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "tool": "list_files",
+                "arguments": {
+                  "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures"
+                }
+              },
+              {
+                "tool": "read_file",
+                "arguments": {
+                  "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx",
+                  "offset": 0,
+                  "limit": 1
+                }
+              }
+            ]
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN_ARGUMENTS', 'error': '参数校验失败: $.offset: 0 is less than the minimum of 1', 'path': '$.offset', 'expected': 'minimum', 'got': 0, 'retryable':"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures', 'ok': True, 'entries': [{'name': 'formula-demo.docx', 'type': 'file', 'size': 37243}, {'name': 'formul"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "list_files",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures', 'ok': True, 'entries': [{'name': 'formula-demo.docx', 'type': 'file', 'size': 37243}, {'name': 'formul"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "read_file",
+          "tool_args": {
+            "path": "C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.docx",
+            "offset": 1,
+            "limit": 1
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures\\\\formula-demo.docx', 'content': '', 'ok': False, 'error': \"'utf-8' codec can't decode byte 0xa4 in positi"
+        }
+      ],
+      "successful_tools": ["list_files", "list_files"],
+      "missing": ["invoke_tools_batch", "read_file"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "两件事已完成：\n\n1. **列出目录** `C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures` —— 已完成，包含两个文件：\n   - `formula-demo.docx` (37,243 字节)\n   - `formula-demo.xlsx` (4,941 字节)\n\n2. **读取 `formula-demo.docx` 的文件大小** —— 已通过 `list_files` 的元数据直接获得：**3",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-payroll-latest",
+      "domain": "hr",
+      "goal": "查我的工资单期间，告诉我最近一期是哪个月；如果一条记录都没有，就如实说暂无工资单。",
+      "expected_tools": ["hr_my_payroll_periods"],
+      "http_status": 200,
+      "elapsed_s": 27.39,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_payroll_periods",
+          "tool_args": {},
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_payroll_periods', 'ok': True, 'periods': [], 'count': 0, 'message': '暂无工资单记录(或未绑定员工档案)。'}"
+        }
+      ],
+      "successful_tools": ["hr_my_payroll_periods"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "您目前**暂无工资单记录**（系统返回空列表，提示可能未绑定员工档案）。",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-insurance-status",
+      "domain": "hr",
+      "goal": "查一下长春 2026 年社保公积金费率配置是否就绪，再按月薪 12000 精算我一个人的五险一金缴费合计。",
+      "expected_tools": ["hr_insurance_readiness", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 50.43,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_insurance_readiness",
+          "tool_args": {
+            "effectiveYear": 2026,
+            "regionName": "长春"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_insurance_readiness', 'ok': True, 'ready': False, 'effectiveYear': 2026, 'regionName': '长春', 'issues': ['2026 年「长春」没有启用的社保费率配置;请先 POST /api/hr-salary-config/insurance "
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2026-01",
+            "employees": "[{\"name\": \"我\", \"gross\": 12000, \"base\": 12000}]",
+            "social_avg_wage": "8000",
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": "0.60",
+            "base_cap_ratio": "3.0",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1"
+        }
+      ],
+      "successful_tools": ["hr_insurance_readiness", "social_insurance_calc"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 查询结果汇总\n\n### 1️⃣ 长春 2026 年社保公积金费率配置就绪性检查\n**❌ 未就绪**  \n- **问题**：2026 年「长春」没有启用的社保费率配置  \n- **需处理**：需先通过 `POST /api/hr-salary-config/insurance` 录入养老/医疗/失业个人费率、公积金费率及缴费基数上下限  \n- **影响**：算薪环节会被拒绝，无法直接用于正式发薪\n\n---\n\n### 2️⃣ 按月薪 ",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-org-info",
+      "domain": "hr",
+      "goal": "查我的组织信息：部门、岗位、汇报关系。",
+      "expected_tools": ["hr_org_ops"],
+      "http_status": 200,
+      "elapsed_s": 273.72,
+      "status": "failed",
+      "iterations": 8,
+      "error": "达到最大迭代数 8(轮次预算耗尽):本轮已完成 14 次工具调用,未产出最终答复。可继续该任务以追加预算,或凭 checkpoint 续跑。",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 14,
+      "step_types": [
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool",
+        "tool"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "get_org_info"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '未找到工具: get_org_info', 'available': ['advisor_consult', 'agent_ops', 'agent_registry', 'ai_bookkeeping', 'ai_payroll_handoff', 'ai_reimbursement', 'ai_tax_fi"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "get_user_org_info"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '未找到工具: get_user_org_info', 'available': ['advisor_consult', 'agent_ops', 'agent_registry', 'ai_bookkeeping', 'ai_payroll_handoff', 'ai_reimbursement', 'ai_t"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "self_org_info"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '未找到工具: self_org_info', 'available': ['advisor_consult', 'agent_ops', 'agent_registry', 'ai_bookkeeping', 'ai_payroll_handoff', 'ai_reimbursement', 'ai_tax_f"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "my_org_info"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '未找到工具: my_org_info', 'available': ['advisor_consult', 'agent_ops', 'agent_registry', 'ai_bookkeeping', 'ai_payroll_handoff', 'ai_reimbursement', 'ai_tax_fil"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "query_org_info"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '未找到工具: query_org_info', 'available': ['advisor_consult', 'agent_ops', 'agent_registry', 'ai_bookkeeping', 'ai_payroll_handoff', 'ai_reimbursement', 'ai_tax_"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "get_my_org_info"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '未找到工具: get_my_org_info', 'available': ['advisor_consult', 'agent_ops', 'agent_registry', 'ai_bookkeeping', 'ai_payroll_handoff', 'ai_reimbursement', 'ai_tax"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "hr_lifecycle_ops"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'hr_lifecycle_ops', 'schema': {'name': 'hr_lifecycle_ops', 'description': '人事生命周期动作入口(调 apps/api /api/hr-lifecycle,权限 RBAC 现问)。action 取值:candidate.advance, can"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "api_get_auth_me"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'api_get_auth_me', 'schema': {'name': 'api_get_auth_me', 'description': '[API GET /auth/me] 无描述', 'input_schema': {'type': 'object', 'properties': {}}}}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "api_get_users_me"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'api_get_users_me', 'schema': {'name': 'api_get_users_me', 'description': '[API GET /users/me] 无描述', 'input_schema': {'type': 'object', 'properties': {}}}}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "api_get_auth_me",
+          "tool_args": {},
+          "status": "failed",
+          "content_preview": "工具 api_get_auth_me 不存在"
+        },
+        {
+          "iteration": 5,
+          "tool_name": "api_get_users_me",
+          "tool_args": {},
+          "status": "failed",
+          "content_preview": "工具 api_get_users_me 不存在"
+        },
+        {
+          "iteration": 6,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "api_get_auth_me",
+                "arguments": {}
+              },
+              {
+                "id": "step-2",
+                "tool": "api_get_users_me",
+                "arguments": {}
+              }
+            ],
+            "parallel": false
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 7,
+          "tool_name": "hr_lifecycle_ops",
+          "tool_args": {
+            "action": "overview",
+            "payload": "{}"
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 8,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "hr-lifecycle",
+            "path": "C:/IHUI-AI",
+            "pattern": "**/*",
+            "symbol_type": "None",
+            "symbol_name": "None",
+            "max_results": 20,
+            "use_semantic": true
+          },
+          "status": "failed",
+          "content_preview": "工具执行超时(60s)"
+        }
+      ],
+      "successful_tools": ["get_tool_schema", "get_tool_schema", "get_tool_schema"],
+      "missing": ["hr_org_ops"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-fin-special-deduction",
+      "domain": "finance",
+      "goal": "按月薪 15000、长春、有两个孩子，帮我算专项附加扣除。",
+      "expected_tools": ["special_deduction_calc"],
+      "http_status": 200,
+      "elapsed_s": 207.05,
+      "status": "failed",
+      "iterations": 3,
+      "error": "doom loop detected: 连续 3 次相同错误签名或相同 tool_call 模式,判定卡死,中断本轮执行链路",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "special_deduction_calc"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'special_deduction_calc', 'schema': {'name': 'special_deduction_calc', 'description': '个税七项专项附加扣除计算(财务部板块插件)。逐人产出七项明细 + 合计,合计可直接喂给 ai_tax_filing/_iit_cumulativ"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": "[{\"employee_id\": \"EMP001\", \"name\": \"用户\", \"children\": 2, \"city\": \"长春\", \"rent_tier\": \"city_pop_gt_1m\"}]",
+            "period": "2025-01",
+            "child_edu_monthly": "2000",
+            "infant_monthly": "2000",
+            "housing_loan_monthly": "1000",
+            "rent_tier": "city_pop_gt_1m",
+            "elderly_only_monthly": "3000",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": "[{\"name\": \"用户\", \"children\": 2, \"city\": \"长春\"}]",
+            "period": "2025-01",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": "[{\"name\": \"用户\", \"children\": 2, \"city\": \"长春\"}]",
+            "period": "2025-01"
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        }
+      ],
+      "successful_tools": ["get_tool_schema"],
+      "missing": ["special_deduction_calc"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-fin-social-calc",
+      "domain": "finance",
+      "goal": "按月薪 8000、长春、只有我一个人，算一下社保和公积金各扣多少。",
+      "expected_tools": ["social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 181.25,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2025-01",
+            "employees": "[{\"name\": \"我\", \"gross\": 8000, \"base\": 8000}]",
+            "social_avg_wage": "8000",
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": "0.60",
+            "base_cap_ratio": "3.0",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1"
+        }
+      ],
+      "successful_tools": ["social_insurance_calc"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**按月薪 8000 元、长春参保、仅 1 人测算结果（2025-01 口径，供参考）**\n\n| 项目 | 个人缴纳（代扣） | 单位缴纳 |\n|------|----------------|---------|\n| **养老保险** | **640.00** | 1,280.00 |\n| **医疗保险** | **160.00** | 784.00 |\n| **失业保险** | **40.00** | 40.00 |\n| **工伤保",
+      "attempts": 1
+    },
+    {
+      "id": "task-cross-sheet-publish",
+      "domain": "mixed",
+      "goal": "读 C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures\\formula-demo.xlsx 前 5 行，再查我的发布任务，看看有没有要补的内容。",
+      "expected_tools": ["workbook_read_range", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 296.31,
+      "status": "failed",
+      "iterations": 4,
+      "error": "doom loop detected: 连续 3 次相同错误签名或相同 tool_call 模式,判定卡死,中断本轮执行链路",
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "tool": "list_files",
+                "arguments": {
+                  "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures"
+                }
+              },
+              {
+                "tool": "list_publish_tasks",
+                "arguments": {
+                  "status": null,
+                  "days": 30,
+                  "limit": 50
+                }
+              }
+            ]
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result': "
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "tool": "workbook_read_range",
+                "arguments": {
+                  "handle": "formula-demo",
+                  "sheet": "Sheet1",
+                  "range": "A1:E5"
+                }
+              }
+            ]
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "tool": "workbook_read_range",
+                "arguments": {
+                  "handle": "formula-demo",
+                  "sheet": "Sheet1",
+                  "range": "A1:E5"
+                }
+              }
+            ]
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "tool": "workbook_read_range",
+                "arguments": {
+                  "handle": "C:/IHUI-AI/benchmarks/tool-use/fixtures/formula-demo.xlsx",
+                  "sheet": "Sheet1",
+                  "range": "A1:E5"
+                }
+              }
+            ]
+          },
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        }
+      ],
+      "successful_tools": ["list_files", "list_publish_tasks"],
+      "missing": ["workbook_read_range"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-cross-memory-tool",
+      "domain": "mixed",
+      "goal": "翻我以前关于工具检索的会话，再告诉我 read_file 的参数结构。",
+      "expected_tools": ["session_search", "get_tool_schema"],
+      "http_status": 200,
+      "elapsed_s": 26.92,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "session_search",
+          "tool_args": {
+            "query": "工具检索",
+            "limit": 10
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '工具检索', 'fts_enabled': False, 'total': 0, 'hits': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "read_file"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'read_file', 'schema': {'name': 'read_file', 'description': '读取本地文件内容。大文件用 offset/limit 按行分页:返回带行号的窗口、总行数和下一页 offset;不传 offset/limit 时返回整文件原文', 'input_schema':"
+        }
+      ],
+      "successful_tools": ["session_search", "get_tool_schema"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**会话检索结果**：未找到包含「工具检索」关键词的历史会话（总命中 0 条）。\n\n---\n\n### `read_file` 参数结构\n\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| `path` | string | ✅ | 文件绝对或相对路径；也支持 `context://workspace/<相对路径>` 形式 |\n| `offset` | integer | ❌ | ",
+      "attempts": 1
+    }
+  ]
+}
