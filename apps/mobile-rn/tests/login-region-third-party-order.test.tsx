@@ -80,11 +80,6 @@ vi.mock('@ihui/api-client', async (importOriginal) => {
 })
 
 vi.mock('../src/components/BottomPops', () => ({ appAlert: vi.fn() }))
-vi.mock('../src/lib/sso', () => ({
-  openSsoLogin: vi.fn(async () => null),
-  extractSsoCode: vi.fn(() => null),
-  exchangeSsoCode: vi.fn(async () => null),
-}))
 
 vi.mock('@ihui/rn-app', async () => {
   const tokens = await import('../../../packages/app/src/theme/tokens')

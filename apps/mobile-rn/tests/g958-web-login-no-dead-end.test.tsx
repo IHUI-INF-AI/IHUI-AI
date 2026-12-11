@@ -14,9 +14,13 @@
 //
 // 本文件判据(能区分"引导存在但点下去被拒"与"引导不再出现/文案如实"):
 // ① 任何平台点第三方登录后,appAlert 文案不得再指向网页授权出路;
-// ② 执行弹窗内所有非 cancel 按钮后,不得触发 SSO 链路(lib/sso 零调用);
+// ② 执行弹窗内所有非 cancel 按钮后,不得出现"点下去必然被拒"的自我拒绝错误;
 // ③ H5 文案必须给出真实可行的出路(验证码/账号密码);
 // ④ 共享登录屏在 web 与原生端都拿不到 onSsoLogin(网页授权按钮整体不渲染)。
+//
+// 2026-12-11 后续:App 端的 SSO 链路(src/lib/sso、sso-exchange-once 与 AuthContext 的
+// loginBySso/deep-link)已整体摘除,本套件不再需要"偷看 lib/sso 有没有被调用"——链路本身
+// 已不存在,判据落在"入口不透出 + 文案不指向"上。
 //
 // 取材纪律:@ihui/shared/hooks 的 useLoginForm 走真实源(vitest 别名面里该 barrel
 // 是手写替身且不含 useLoginForm,见 tests/__mocks__/ihui-shared-hooks.ts 自述),
@@ -30,18 +34,13 @@ import { createElement } from 'react'
 import { Platform } from 'react-native'
 import type * as I18nModule from '../src/i18n'
 
-const { sharedPropsCaptured, appAlertCalls, ssoLib } = vi.hoisted(() => ({
+const { sharedPropsCaptured, appAlertCalls } = vi.hoisted(() => ({
   sharedPropsCaptured: [] as Array<Record<string, unknown>>,
   appAlertCalls: [] as Array<{
     title: string
     message?: string
     buttons?: Array<{ text: string; style?: string; onPress?: () => void }>
   }>,
-  ssoLib: {
-    openSsoLogin: vi.fn(async () => null as unknown),
-    extractSsoCode: vi.fn(() => null as unknown),
-    exchangeSsoCode: vi.fn(async () => null as unknown),
-  },
 }))
 
 vi.mock('../src/components/BottomPops', () => ({
@@ -49,8 +48,6 @@ vi.mock('../src/components/BottomPops', () => ({
     appAlertCalls.push({ title, message, buttons: buttons as never })
   },
 }))
-
-vi.mock('../src/lib/sso', () => ssoLib)
 
 vi.mock('@ihui/rn-app', async () => {
   const tokens = await import('../../../packages/app/src/theme/tokens')
@@ -208,9 +205,6 @@ describe('G-958 web(H5)登录引导不得指向被自己拒绝的死路', () => 
   beforeEach(() => {
     sharedPropsCaptured.length = 0
     appAlertCalls.length = 0
-    ssoLib.openSsoLogin.mockClear()
-    ssoLib.extractSsoCode.mockClear()
-    ssoLib.exchangeSsoCode.mockClear()
   })
 
   it('web 点 GitHub 登录:弹窗文案不再引导网页授权', () => {
@@ -235,8 +229,6 @@ describe('G-958 web(H5)登录引导不得指向被自己拒绝的死路', () => 
     await act(async () => {
       await Promise.resolve()
     })
-    expect(ssoLib.openSsoLogin).not.toHaveBeenCalled()
-    expect(ssoLib.exchangeSsoCode).not.toHaveBeenCalled()
     const error = String(latestSharedProps().error ?? '')
     expect(error).not.toMatch(/暂不支持一键授权登录/)
   })
@@ -251,7 +243,6 @@ describe('G-958 web(H5)登录引导不得指向被自己拒绝的死路', () => 
     const message = appAlertCalls.at(-1)?.message ?? ''
     expect(message).not.toMatch(/网页授权|跳转网页端|前往网页端/)
     pressNonCancelButtons()
-    expect(ssoLib.openSsoLogin).not.toHaveBeenCalled()
     const error = String(latestSharedProps().error ?? '')
     expect(error).not.toMatch(/暂不支持一键授权登录/)
   })
@@ -310,9 +301,6 @@ describe('App 端(iOS/Android)不提供网页授权登录入口', () => {
   beforeEach(() => {
     sharedPropsCaptured.length = 0
     appAlertCalls.length = 0
-    ssoLib.openSsoLogin.mockClear()
-    ssoLib.extractSsoCode.mockClear()
-    ssoLib.exchangeSsoCode.mockClear()
   })
 
   afterEach(() => {
@@ -344,7 +332,6 @@ describe('App 端(iOS/Android)不提供网页授权登录入口', () => {
     // 只留「知道了」这类 cancel 按钮 —— 不存在任何跳去浏览器授权的非 cancel 按钮
     expect(call?.buttons?.filter((b) => b.style !== 'cancel') ?? []).toHaveLength(0)
     pressNonCancelButtons()
-    expect(ssoLib.openSsoLogin).not.toHaveBeenCalled()
   })
 
   it('原生端第三方登录不再被 web 那句如实提示挡住(收窄严格限于 web)', async () => {
