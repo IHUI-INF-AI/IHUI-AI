@@ -96,9 +96,6 @@ from ..core.budget_reason import (
     scope_for_budget_reason,
 )
 from ..core.env_flags import flag_enabled
-# 2026-12-09:枚举同义词归一(批准→approve、紧急→urgent)在执行器入射前兜一层,
-# 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
-from ..utils.enum_aliases import coerce_enum_args
 
 # 429 重试 gap 收口(2026-11-16 立):_classify_error 的文本启发式把 429 归 http_4xx
 # → 误判 terminal。此处接线 classify_error_structured_first,让 ProviderError.status_code
@@ -156,6 +153,10 @@ from ..core.permission_mode import (
 from ..core.token_baseline import CHAIN_SUBAGENT, CHAIN_UNKNOWN_LABEL
 from ..core.turn_stop_reason import TurnStopReason
 from ..core.usage_cache import normalize_usage
+
+# 2026-12-09:枚举同义词归一(批准→approve、紧急→urgent)在执行器入射前兜一层,
+# 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
+from ..utils.enum_aliases import coerce_enum_args
 from .agent_checkpoint import (
     AgentCheckpointManager,
     AgentLoopCheckpoint,
@@ -184,6 +185,7 @@ from .agent_resume_semantics import (
     resolve_confirmations,
     result_digest,
 )
+from .answer_evidence import build_evidence_nudge, unsupported_claims
 from .approval_generation_cas import (
     REASON_SNAPSHOT_MISMATCH,
     STATE_RESOLVED,
@@ -217,14 +219,13 @@ from .multi_action_guard import (
     is_write_intent_goal,
     tool_names_of,
 )
-from .tool_approval_descriptor import is_mutating_tool
 from .task_contract import (
     build_contract_nudge,
     derive_requirements,
     missing_requirements,
 )
 from .task_reasoning import PlanLedger, build_plan_nudge
-from .answer_evidence import build_evidence_nudge, unsupported_claims
+from .tool_approval_descriptor import is_mutating_tool
 from .tool_plan_policy import (
     plan_has_write_steps,
     plan_requires_user_approval,
@@ -5195,7 +5196,12 @@ class AgentLoopV2:
             # 落进 metadata（不改 checkpoint 表结构），resume 时原样恢复。
             if self._plan_ledger.steps:
                 merged = dict(metadata) if metadata else {}
-                merged[PLAN_LEDGER_METADATA_KEY] = self._plan_ledger.to_dict()
+                _plan_snapshot = self._plan_ledger.to_dict()
+                # 跨轮相关性判据要有目标文本；登记路径已写 goal，这里再兜一层，
+                # 防止中途异常/旧快照把 goal 留空导致下一轮无法继承。
+                if not _plan_snapshot.get("goal"):
+                    _plan_snapshot["goal"] = self._run_goal.strip()
+                merged[PLAN_LEDGER_METADATA_KEY] = _plan_snapshot
                 metadata = merged
             # 幂等键跨断点：只存键，不存结果体（结果可能很大且含业务数据）。
             # 续跑时同键写调用被识别为“已执行过”并只回执核验提示。
@@ -6250,6 +6256,9 @@ class AgentLoopV2:
             nudge = (
                 f"【{marker}】检测到多步只读请求：优先调用 run_tool_plan，"
                 "把 2–8 个只读步骤一次编排；需要写操作时再逐条调用工具。"
+                "后一步要用前一步结果时，在参数里写 "
+                "{{steps.<步骤id>.result.<字段路径>}}；"
+                "失败后仍要通知/清理的步骤，标 allow_failed_dependency=true。"
             )
             if (
                 messages

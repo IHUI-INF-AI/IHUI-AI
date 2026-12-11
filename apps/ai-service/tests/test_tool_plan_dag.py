@@ -12,6 +12,7 @@ import pytest
 
 from app.routers.agents import _build_run_tool_plan_tool
 from app.services.mcp_server import mcp_server
+from app.services.tool_plan_policy import plan_write_approval
 
 
 def _tool() -> object:
@@ -19,9 +20,23 @@ def _tool() -> object:
         "list_a": SimpleNamespace(input_schema={"type": "object", "properties": {}}),
         "list_b": SimpleNamespace(input_schema={"type": "object", "properties": {}}),
         "list_c": SimpleNamespace(input_schema={"type": "object", "properties": {}}),
+        "list_r": SimpleNamespace(
+            input_schema={
+                "type": "object",
+                "properties": {"reason": {"type": "string"}},
+                "required": ["reason"],
+            }
+        ),
+        "update_document": SimpleNamespace(
+            input_schema={
+                "type": "object",
+                "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
+                "required": ["path", "content"],
+            }
+        ),
     }
     return _build_run_tool_plan_tool(
-        scope={"list_a", "list_b", "list_c"},
+        scope={"list_a", "list_b", "list_c", "list_r", "update_document"},
         by_name=by_name,
         user_role=1,
         user_id="00000000-0000-0000-0000-000000000001",
@@ -96,5 +111,297 @@ async def test_dag_rejects_cycle(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert result["ok"] is False
     assert result["errorCode"] == "INVALID_PLAN_GRAPH"
+
+
+@pytest.mark.asyncio
+async def test_plan_resolves_step_result_reference(monkeypatch: pytest.MonkeyPatch) -> None:
+    """后一步参数可引用前一步真实回执，并自动形成依赖。"""
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        calls.append((name, args))
+        if name == "list_a":
+            return {"ok": True, "data": {"id": "TKT-1", "count": 2}}
+        return {"ok": True, "received": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {
+            "parallel": True,
+            "steps": [
+                {"id": "list_a", "tool": "list_a", "arguments": {}},
+                {
+                    "id": "list_b",
+                    "tool": "list_b",
+                    "arguments": {
+                        "id": "{{steps.list_a.result.data.id}}",
+                        "count": "{{steps.list_a.result.data.count}}",
+                    },
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True
+    assert [name for name, _ in calls] == ["list_a", "list_b"]
+    assert calls[1][1] == {"id": "TKT-1", "count": 2}
+    assert result["results"][1]["ok"] is True
+
+
+@pytest.mark.asyncio
+async def test_plan_rejects_unresolved_reference(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        raise AssertionError("引用无法解析时不应执行")
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {
+            "steps": [
+                {
+                    "id": "list_b",
+                    "tool": "list_b",
+                    "arguments": {"id": "{{steps.missing.result.id}}"},
+                }
+            ]
+        }
+    )
+    assert result["ok"] is False
+    assert result["errorCode"] == "INVALID_PLAN_GRAPH"
+
+
+@pytest.mark.asyncio
+async def test_plan_treats_error_code_as_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """业务回执带 errorCode 时不能记成成功（与主循环同一判据）。"""
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        return {"ok": True, "errorCode": "NOT_FOUND", "error": "文件不存在"}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {"steps": [{"id": "list_a", "tool": "list_a", "arguments": {}}]}
+    )
+    assert result["ok"] is False
+    assert result["results"][0]["ok"] is False
+    assert result["results"][0]["error"] == "文件不存在"
+
+
+@pytest.mark.asyncio
+async def test_plan_runs_compensation_after_failed_dependency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """失败补偿：前置失败仍可按 allow_failed_dependency 执行并读取 error。"""
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        if name == "list_a":
+            return {"ok": False, "errorCode": "E_BOOM", "error": "炸了"}
+        calls.append((name, args))
+        return {"ok": True, "notified": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {
+            "fail_fast": False,
+            "steps": [
+                {"id": "list_a", "tool": "list_a", "arguments": {}},
+                {
+                    "id": "list_r",
+                    "tool": "list_r",
+                    "arguments": {"reason": "{{steps.list_a.error}}"},
+                    "depends_on": ["list_a"],
+                    "allow_failed_dependency": True,
+                },
+            ],
+        }
+    )
+    assert calls == [("list_r", {"reason": "炸了"})]
+    assert result["results"][0]["ok"] is False
+    assert result["results"][1]["ok"] is True
+    assert result["success_count"] == 1
+    assert result["failed_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_plan_dedupes_identical_write_steps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同一计划内参数等价的写步骤只执行一次，后来者回放并标记来源。"""
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        calls.append((name, args))
+        return {"ok": True, "id": "DOC-1"}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    tool = _tool()
+    with plan_write_approval():
+        result = await tool.executor(
+            {
+                "parallel": True,
+                "steps": [
+                    {
+                        "id": "w1",
+                        "tool": "update_document",
+                        "arguments": {"path": "a.txt", "content": "x"},
+                    },
+                    {
+                        "id": "w2",
+                        "tool": "update_document",
+                        # 键序不同但参数等价，规范化后必须命中同一缓存键。
+                        "arguments": {"content": "x", "path": "a.txt"},
+                    },
+                ],
+            }
+        )
+    assert len(calls) == 1
+    assert all(item["ok"] for item in result["results"])
+    assert result["results"][1]["duplicate_skipped"] is True
+    assert result["results"][1]["idempotency_replay_of"] == "w1"
+
+
+@pytest.mark.asyncio
+async def test_plan_dedupes_same_write_plan_across_calls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同一循环实例内重复提交同一写计划，第二次整单回放，不再落第二次副作用。"""
+    calls: list[str] = []
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        calls.append(name)
+        return {"ok": True, "id": "DOC-1"}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    tool = _tool()
+    plan = {
+        "steps": [
+            {
+                "id": "w1",
+                "tool": "update_document",
+                "arguments": {"path": "a.txt", "content": "x"},
+            }
+        ]
+    }
+    with plan_write_approval():
+        first = await tool.executor(plan)
+        second = await tool.executor(plan)
+    assert calls == ["update_document"]
+    assert first["ok"] is True and second["ok"] is True
+    assert second["results"][0]["duplicate_skipped"] is True
+
+
+@pytest.mark.asyncio
+async def test_plan_accepts_json_string_steps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """弱模型把数组写成 JSON 字符串时，能无损还原就不该整单失败。"""
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {
+            "steps": '[{"id":"a","tool":"list_a","arguments":"{}"}]'
+        }
+    )
+    assert result["ok"] is True
+
+
+@pytest.mark.asyncio
+async def test_plan_coerces_string_boolean_flags(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """弱模型把 false 写成字符串时，不能被 python 的 bool('false') 反转成开。"""
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {
+            "parallel": "false",
+            "fail_fast": "false",
+            "steps": [{"id": "a", "tool": "list_a", "arguments": {}}],
+        }
+    )
+    assert result["ok"] is True
+    assert result["parallel"] is False
+
+
+@pytest.mark.asyncio
+async def test_plan_accepts_string_dependency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """弱模型把单个前置写成字符串时，按一个依赖处理，不要静默丢弃。"""
+    calls: list[str] = []
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        calls.append(name)
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {
+            "parallel": True,
+            "steps": [
+                {"id": "a", "tool": "list_a", "arguments": {}},
+                {
+                    "id": "b",
+                    "tool": "list_b",
+                    "arguments": {},
+                    "depends_on": "a",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True
+    assert calls == ["list_a", "list_b"]
+
+
+@pytest.mark.asyncio
+async def test_plan_treats_verifier_suspect_as_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """工具回执被 verifier 判 suspect 时不能因为 ok=true 就记成功。"""
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        return {"ok": True, "_verify": {"verdict": "suspect", "reason": "证据不足"}}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {"steps": [{"id": "list_a", "tool": "list_a", "arguments": {}}]}
+    )
+    assert result["ok"] is False
+    assert result["results"][0]["ok"] is False
+    assert result["results"][0]["error"] == "证据不足"
+
+
+@pytest.mark.asyncio
+async def test_plan_strips_step_id_whitespace_for_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """步骤 id 两侧空白不能在拓扑批与 by_id 之间形成两套键。"""
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        calls.append((name, args))
+        if name == "list_a":
+            return {"ok": True, "data": {"id": "X"}}
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await _tool().executor(
+        {
+            "steps": [
+                {"id": " a ", "tool": "list_a", "arguments": {}},
+                {
+                    "id": "b",
+                    "tool": "list_b",
+                    "arguments": {"id": "{{steps.a.result.data.id}}"},
+                },
+            ]
+        }
+    )
+    assert result["ok"] is True
+    assert calls[1] == ("list_b", {"id": "X"})
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

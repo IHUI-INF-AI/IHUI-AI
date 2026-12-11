@@ -815,6 +815,8 @@ async def test_resume_restores_plan_ledger():
             {"id": "w2", "tool": "get_weather", "arguments": {"city": "上海"}, "depends_on": ["w1"]},
         ]
     )
+    loop._plan_ledger.goal = ""
+    loop._run_goal = "查天气"
     loop._plan_ledger.mark_result_items(
         [{"id": "w1", "tool": "get_weather", "ok": True}]
     )
@@ -826,6 +828,7 @@ async def test_resume_restores_plan_ledger():
     assert cid is not None
     cp = await mgr.load_checkpoint(cid)
     assert cp is not None
+    assert cp.metadata["plan_ledger"]["goal"] == "查天气"
     assert cp.metadata["plan_ledger"]["steps"][0]["tool"] == "get_weather"
     assert cp.metadata["plan_ledger"]["steps"][1]["depends_on"] == ["w1"]
 
