@@ -138,6 +138,25 @@ export const GLASS_SHEET_SURFACE: ViewStyle = Object.defineProperties(
 export const GLASS_MODAL_SCRIM = 'rgba(3, 10, 22, 0.46)'
 
 /**
+ * 底栏玻璃的**亮色 tint**(冷蓝底,材质色不是语义色)。
+ *
+ * 为什么单列在这:它只在「原生玻璃 + 亮色主题」这一条分支里用,既不对应 surface/text/border
+ * 任何语义档,也不随品牌色变化 —— 是玻璃材质本身的底色。放在材质文件里,别处不再散写这个值;
+ * 暗色档取 `tokens.surface.dark`(比页底略亮一档,边界看得出来)。
+ */
+export const GLASS_TAB_TINT_LIGHT = '#dbe9f6'
+
+/**
+ * 底栏玻璃在「有模糊」分支上再压的一层叠加底色(材质色)。
+ *
+ * 暗色取页面底色压 42%(仍透一点背景),亮色取冷蓝压 55%(把高饱和横幅压成可读的灰蓝)。
+ * 这两枚是玻璃叠加层的材质参数,不是语义色 —— 与上面的 tint 各自负责"另一条分支",
+ * 值不同是有意的(一条给原生玻璃,一条给 BlurView 兜底)。
+ */
+export const GLASS_TAB_SCRIM_DARK = 'rgba(26,26,26,0.42)'
+export const GLASS_TAB_SCRIM_LIGHT = 'rgba(217,231,246,0.55)'
+
+/**
  * 玻璃面的圆角裁剪层:只裁内部 BlurView / GlassBarLighting / 图标，阴影由外层 `GLASS_BAR_SURFACE` 投。
  * 两者必须成对使用:直接给面层加 `overflow: hidden` 会把投影关回盒子里(本缺陷的起点)。
  */

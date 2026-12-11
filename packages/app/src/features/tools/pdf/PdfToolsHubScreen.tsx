@@ -195,6 +195,7 @@ export function PdfToolsHubScreen({
   const [wmFile, setWmFile] = useState<PdfPickedFile | null>(null)
   const [wmText, setWmText] = useState(t('pdfToolsPage.defaultText'))
   const [wmFontSize, setWmFontSize] = useState('48')
+  // color-literal-exempt: 水印颜色的**用户默认值**(数据,会原样发给服务端),不是渲染色
   const [wmColor, setWmColor] = useState('#888888')
   const [wmOpacity, setWmOpacity] = useState('20')
   const [wmPosition, setWmPosition] = useState('middle-center')
@@ -551,6 +552,7 @@ export function PdfToolsHubScreen({
       </View>
       <View style={styles.field}>
         <Text style={styles.fieldLabel}>{t('pdfToolsPage.wmColor')}</Text>
+        {/* color-literal-exempt: 占位提示沿用上面的用户默认值,是给用户看的输入样例,不是渲染色 */}
         <TextField
           colorScheme={colorScheme}
           style={styles.input}

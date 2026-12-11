@@ -388,6 +388,7 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
       // 0.92/0.97 实拍仍能看到背后"选择金额 / ￥99"的字形;Modal 无背景模糊,只能推到 0.99,
       // 靠深遮罩 + 冷蓝磨砂 + 顶部受光层交代玻璃质感,不再透出可读正文。
+      // color-literal-exempt: 弹层的冷蓝磨砂玻璃材质色(材质底,不是语义色;surface/text/border 都不对位)
       backgroundColor: withAlpha('#edf5fd', 0.99),
       borderRadius: rnRadius['2xl'],
       borderWidth: 0,

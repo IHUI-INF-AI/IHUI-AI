@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useMemo } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityItem, ActivityScreenProps } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -112,7 +112,7 @@ export function ActivityScreen({
                 </Text>
               ) : null}
               {/*
-                历史上这里是 `<TouchableOpacity style={styles.joinBtn}>`(没有按压反馈属性) —— 没有 onPress。
+                历史上这里是 Touchable 系容器(`style={styles.joinBtn}`,没有按压反馈属性) —— 没有 onPress。
                 伤害不止"点不动":Pressability 的 onStartShouldSetResponder 返回 !disabled,
                 所以这个内层 Touchable 一定抢走 responder,松手时自己无 onPress、外层卡片的
                 跳转也收不到事件 ⇒ 整块「立即参与」是点击死区。现在有 onJoin 才是按钮,

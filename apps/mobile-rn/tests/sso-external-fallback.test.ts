@@ -13,7 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const { linkingMock } = vi.hoisted(() => ({
   linkingMock: {
-    openURL: vi.fn(async () => true),
+    openURL: vi.fn(async (_url: string) => true),
     openAuthSessionAsync: vi.fn(),
     addEventListener: vi.fn(() => ({ remove: vi.fn() })),
     getInitialURL: vi.fn(async () => null),

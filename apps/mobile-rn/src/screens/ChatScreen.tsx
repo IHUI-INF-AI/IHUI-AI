@@ -4857,6 +4857,7 @@ function mapConversationToDrawer(
 
 // 代码块恒用暗底(gray[800]/gray[700]),不随明暗主题翻面 —— 仿 IDE 暗色代码块的固定观感。
 // 语言标签取固定语法高亮蓝(VSCode 默认),压暗底对比度 ≥4.5:1。收为命名常量避免散写 hex。
+// color-literal-exempt: IDE 暗色代码块的固定语法高亮蓝,不随明暗主题翻面(压暗底对比度 ≥4.5:1)
 const CODE_BLOCK_LANG_COLOR = '#9cdcfe'
 
 const styles = StyleSheet.create({

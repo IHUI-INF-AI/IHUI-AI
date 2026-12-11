@@ -28,7 +28,7 @@ import type {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useHostPorts } from '../host/use-host-ports'
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnDarkTokens, rnLightTokens, rnSpacing } from '@ihui/design-tokens'
 
 interface SourceOption {
   source: CliConfigSource
@@ -58,6 +58,8 @@ export function CliImportPanel() {
   const { resolvedTheme } = useTheme()
   const { onToast } = useHostPorts()
   const isDark = resolvedTheme === 'dark'
+  // 勾选图标取主题的第三档文字灰(与相邻 text-neutral-500 同档),不再写死色值
+  const checkColor = (isDark ? rnDarkTokens : rnLightTokens).text.tertiary
 
   const [sources, setSources] = useState<SourceOption[]>([])
   const [history, setHistory] = useState<ImportHistoryItem[]>([])
@@ -319,7 +321,7 @@ export function CliImportPanel() {
                   <Text className="mr-2 flex-1 text-xs font-medium text-neutral-900 dark:text-neutral-100">
                     {provider.name}
                   </Text>
-                  {checked ? <Check size={14} color="#6b7280" /> : null}
+                  {checked ? <Check size={14} color={checkColor} /> : null}
                 </View>
                 <Text className="mt-1 text-xs text-neutral-500" numberOfLines={1}>
                   {provider.baseUrl || provider.providerCode}
