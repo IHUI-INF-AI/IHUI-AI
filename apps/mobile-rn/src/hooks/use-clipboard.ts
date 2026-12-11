@@ -4,6 +4,7 @@
 
 import { createUseClipboard } from '@ihui/shared/hooks/use-clipboard'
 import Clipboard from '@react-native-clipboard/clipboard'
+import { log } from '@ihui/ui-native'
 
 /**
  * 剪贴板 Hook(mobile-rn 平台实现)
@@ -20,7 +21,7 @@ export const useClipboard = createUseClipboard({
       }
       return false
     } catch (err) {
-      console.warn('[useClipboard] setString failed:', err)
+      log.warn('[useClipboard] setString failed:', err)
       return false
     }
   },
@@ -31,7 +32,7 @@ export const useClipboard = createUseClipboard({
       }
       return ''
     } catch (err) {
-      console.warn('[useClipboard] getString failed:', err)
+      log.warn('[useClipboard] getString failed:', err)
       return ''
     }
   },

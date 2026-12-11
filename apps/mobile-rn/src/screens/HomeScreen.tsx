@@ -159,8 +159,7 @@ import {
   taroSpacing,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { KeyboardAware, Loading, Tappable, Refreshable } from '@ihui/ui-native'
-
+import { KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -1601,7 +1600,7 @@ export function HomeScreen() {
       }
     } catch (error) {
       // 原始异常(如 Failed to fetch)只做诊断,不进 UI:首页红字直出英文原文即此型
-      console.warn('[home] 首页数据加载失败', error)
+      log.warn('[home] 首页数据加载失败', error)
       if (isCancelled()) return
       setError(toUserFriendlyMessage(error))
     } finally {

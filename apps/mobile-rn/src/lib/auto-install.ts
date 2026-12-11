@@ -22,6 +22,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NativeModules, Platform } from 'react-native'
 import { applyApkUpdate, apkSnapshot } from './apk-update'
 import { otaSnapshot } from './ota-update'
+import { log } from '@ihui/ui-native'
 
 /** 本进程内已经自动拉起过安装器的版本;同一版本不重复拉起,换版本立刻重新自动。 */
 let autoStartedVersion: string | null = null
@@ -159,7 +160,7 @@ export async function getAutoInstallStatus(): Promise<AutoInstallStatus> {
     // 诊断(2026-11-23):原生两条判据(settings / AMS)各自读到的原始值只进 logcat ——
     // 排查「设置里明明开着、App 却读成没开」时,`adb logcat -s ReactNativeJS | grep ihui-auto-install` 一眼可判。
     if (typeof console !== 'undefined' && raw && typeof raw === 'object') {
-      console.info('[ihui-auto-install:raw]', JSON.stringify(raw))
+      log.info('[ihui-auto-install:raw]', JSON.stringify(raw))
     }
     return normalizeAutoInstallStatus(
       raw,

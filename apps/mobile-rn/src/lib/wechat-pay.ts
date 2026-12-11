@@ -20,6 +20,7 @@ import {
 } from '@ihui/api-client'
 import type * as WeChatMod from 'react-native-wechat-lib'
 import appJson from '../../app.json'
+import { log } from '@ihui/ui-native'
 
 // 动态 require + try-catch:react-native-wechat-lib 入口顶层执行
 // `wrapRegisterApp(WeChat.registerApp)`,Expo Go 中 NativeModules.WeChat 为 undefined,
@@ -29,7 +30,7 @@ try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   WeChat = require('react-native-wechat-lib')
 } catch (e) {
-  console.warn('[wechat-pay] react-native-wechat-lib 不可用(Expo Go,需 EAS Build):', e)
+  log.warn('[wechat-pay] react-native-wechat-lib 不可用(Expo Go,需 EAS Build):', e)
 }
 
 // 微信开放平台移动应用 AppID(取值链:构建期 env → app.json extra,见 wechat.ts 同名说明)
@@ -99,7 +100,7 @@ export async function registerWeChat(): Promise<void> {
     registered = true
   } catch (e) {
     // Expo Go 中原生模块不可用,EAS Build 后正常
-    console.warn('[wechat-pay] registerApp failed (need EAS Build):', e)
+    log.warn('[wechat-pay] registerApp failed (need EAS Build):', e)
     throw new Error('WECHAT_NATIVE_UNAVAILABLE')
   }
 }

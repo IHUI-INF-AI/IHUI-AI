@@ -19,6 +19,7 @@ import { getInitialSsoCode, subscribeSsoDeepLink, exchangeSsoCode } from '../lib
 import { exchangeSsoCodeOnce } from '../lib/sso-exchange-once'
 import { shouldPromptSessionExpired } from '../lib/session-expired'
 import { rnAuthStore, useAuthStore, hydrateAuth } from '../stores/auth-store'
+import { log } from '@ihui/ui-native'
 
 export type { AuthUser }
 
@@ -118,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // 启动门 fail-open:上限一到先放 UI(凭据镜像若随后才完成,登录态会自己追上;
     // 只是这一轮可能少一次主动续期 —— 401 拦截器仍在,不会把已登录用户判成未登录)。
     const gate = setTimeout(() => {
-      console.warn(
+      log.warn(
         `[boot] initApi 超过 ${INIT_GATE_TIMEOUT_MS}ms 未落定,先放行 UI(启动门 fail-open)`,
       )
       if (alive) setReady(true)
@@ -155,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // 兜到最后一道:initApi 自身已 catch 了它知道的失败,这里接的是"它之外的意外"。
         // 失败也不许把用户钉在启动页(§0.3:不静默降级,所以照旧喊出来)。
         clearTimeout(gate)
-        console.error('[boot] initApi 意外失败,按无凭据继续启动:', e)
+        log.error('[boot] initApi 意外失败,按无凭据继续启动:', e)
         if (alive) setReady(true)
       })
     return () => {

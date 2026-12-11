@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { HostNavigateOptions, OnNavigate, OnToast } from '@ihui/types'
 import { showHostToast } from '@ihui/shared/utils/host-toast'
 import { navigationRef } from '../navigation/navigation-ref'
+import { log } from '@ihui/ui-native'
 
 /**
  * `useNavigation()` 的静态类型绑定到 RootParamList 的某个具体导航器,
@@ -90,7 +91,7 @@ export function performHostNavigate(
  * 走既有的轻提示通道即可,渲染层缺位时 `host-toast` 只 dev warn、不抛错。
  */
 function reportHostPortError(detail: string): void {
-  console.error(`[host-port] ${detail}`)
+  log.error(`[host-port] ${detail}`)
   showHostToast(detail, { kind: 'error' })
 }
 

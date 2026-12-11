@@ -21,6 +21,7 @@ import {
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
+import { log } from '@ihui/ui-native'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
@@ -172,7 +173,7 @@ export default function AigcListScreen() {
         setPage(nextPage)
       }
     } catch (e) {
-      console.error('loadMore error', e)
+      log.error('loadMore error', e)
     } finally {
       setLoadingMore(false)
     }

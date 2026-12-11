@@ -34,6 +34,7 @@ import {
 } from '@ihui/shared/chat'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
+import { log } from '@ihui/ui-native'
 
 /** useSyncExternalStore 的两个口必须是**稳定引用**,所以提在模块级而不是每次渲染新建 */
 const subscribeMcpStatus = (onStoreChange: () => void): (() => void) =>
@@ -95,7 +96,7 @@ export function McpStatusStrip() {
     if (view.undeterminedServers.length > 0) {
       // 只打 server 名,不打载荷内容。日志面一律 ASCII:本端 src 在「硬编码中文基线棘轮」
       // (守门 70)射程内,而新建文件的 HEAD 存量是 0 —— 中文串会把一行诊断文本变成新账。
-      console.warn(`${LOG_TAG} unmapped state rows: ${view.undeterminedServers.join(',')}`)
+      log.warn(`${LOG_TAG} unmapped state rows: ${view.undeterminedServers.join(',')}`)
     }
   }, [view])
 

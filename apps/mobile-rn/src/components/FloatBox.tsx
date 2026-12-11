@@ -28,7 +28,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { log, Tappable } from '@ihui/ui-native'
 import { AlertCircle, AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
@@ -220,7 +220,7 @@ export function FloatBox({
     // 判据取 wantsShow 而非 shown:被抢占时 visible 仍为 true 而 shown 已为 false,
     // 用 shown 会把「被顶掉」误报成「空白文案」。
     if (visible && !wantsShow && __DEV__) {
-      console.warn(
+      log.warn(
         `[FloatBox] 收到空白文案(type=${type})已不出图 —— 请修生产者,不要在本组件补兜底文案`,
       )
     }

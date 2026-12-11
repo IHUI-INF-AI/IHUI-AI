@@ -24,6 +24,7 @@ import { Platform } from 'react-native'
 import { Updates } from '@/platform/updates'
 import RNRestart from 'react-native-restart'
 import { useSyncExternalStore } from 'react'
+import { log } from '@ihui/ui-native'
 
 export type OtaUpdateState =
   | 'idle'
@@ -182,7 +183,7 @@ export async function applyOtaUpdate(): Promise<boolean> {
     // 执行成功时进程当场被换掉,这行之后不会再跑;能返回说明原生模块没动手
     return true
   } catch (e) {
-    console.warn('[ota] 原生真重启不可用:', e)
+    log.warn('[ota] 原生真重启不可用:', e)
     patch({ state: 'ready', lastError: e instanceof Error ? e.message : String(e) })
     return false
   }
@@ -199,7 +200,7 @@ export function forceRestart(): void {
   try {
     RNRestart.restart('ota-fallback')
   } catch (e) {
-    console.warn('[ota] 原生重启失败:', e)
+    log.warn('[ota] 原生重启失败:', e)
   }
 }
 

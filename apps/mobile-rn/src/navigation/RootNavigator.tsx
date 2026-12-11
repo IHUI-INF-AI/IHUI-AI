@@ -4,7 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { rnSpacing } from '@ihui/design-tokens'
-import { Loading } from '@ihui/ui-native'
+import { Loading, log } from '@ihui/ui-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -971,7 +971,7 @@ function RootNavigatorInner() {
         ctx.url.includes('/api/agent-control/') ||
         ctx.url.includes('/api/statistics/user-center')
       ) {
-        console.warn(`[rn-auth] 非会话级 401 已隔离,不结束会话(来源 ${ctx.method} ${ctx.url})`)
+        log.warn(`[rn-auth] 非会话级 401 已隔离,不结束会话(来源 ${ctx.method} ${ctx.url})`)
         return
       }
       /**
@@ -984,7 +984,7 @@ function RootNavigatorInner() {
        * 跨域请求自己失败自己报错,不许一票否决本机登录态。
        */
       if (/^https?:\/\//i.test(ctx.url) && !ctx.url.startsWith(API_BASE_URL)) {
-        console.warn(`[rn-auth] 跨站请求 401 已隔离,不结束本机会话(来源 ${ctx.method} ${ctx.url})`)
+        log.warn(`[rn-auth] 跨站请求 401 已隔离,不结束本机会话(来源 ${ctx.method} ${ctx.url})`)
         return
       }
       /**
@@ -1000,12 +1000,12 @@ function RootNavigatorInner() {
        * 反之(access 也过期 / 被拒原因不明 / 凭据被明确否定)照旧结束会话开登录页。
        */
       if (wasLastRefreshReuse() && isAccessTokenUsable()) {
-        console.warn(
+        log.warn(
           `[rn-auth] 续期链被 reuse 拒绝,但 access 仍有效 ⇒ 保留会话,不打开登录页(来源 ${ctx.method} ${ctx.url})`,
         )
         return
       }
-      console.warn(`[rn-auth] 会话失效 → 打开登录页(来源 ${ctx.method} ${ctx.url})`)
+      log.warn(`[rn-auth] 会话失效 → 打开登录页(来源 ${ctx.method} ${ctx.url})`)
       navigateTo('Login')
       void Promise.race([
         expireAuth().then(() => 'done'),
@@ -1013,14 +1013,14 @@ function RootNavigatorInner() {
       ])
         .then((outcome) => {
           if (outcome !== 'done') {
-            console.warn(
+            log.warn(
               `[rn-auth] 结束本地会话未在 8s 内完成(${outcome})—— 登录页已打开,不受影响;` +
                 '但"凭据有两个数据源"这一格需要单独修(auth-store 持久化 vs SecureStore 缓存)',
             )
           }
         })
         .catch((err: unknown) => {
-          console.warn('[rn-auth] expireAuth failed (login screen already open)', err)
+          log.warn('[rn-auth] expireAuth failed (login screen already open)', err)
         })
     })
     return () => setUnauthorizedHandler(null)

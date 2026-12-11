@@ -32,6 +32,7 @@ import {
 } from './policy'
 import { redactText, type RedactOptions } from './redact'
 import type { OnDeviceEngine, OnDeviceIntentSignals, OnDeviceStatus } from './types'
+import { log as rlog } from '@ihui/ui-native'
 
 const MODEL = DEFAULT_ON_DEVICE_MODEL
 
@@ -53,7 +54,7 @@ const intentCache = new Map<string, OnDeviceIntentSignals>()
 
 function log(message: string, data?: Record<string, unknown>): void {
   if (typeof __DEV__ !== 'undefined' && __DEV__) {
-    console.info(`[on-device] ${message}`, data ?? '')
+    rlog.info(`[on-device] ${message}`, data ?? '')
   }
 }
 
@@ -255,14 +256,14 @@ function stripThink(raw: string): string {
  * 不改变任何既有失败面。
  */
 export async function tryOfflineReply(text: string): Promise<string | null> {
-  console.warn('[on-device] offline start', { ready: isOnDeviceReady(), busy: engineBusy })
+  rlog.warn('[on-device] offline start', { ready: isOnDeviceReady(), busy: engineBusy })
   const ready = isOnDeviceReady() ? true : await ensureOnDeviceReady()
   if (!ready || !engine) {
-    console.warn('[on-device] offline skip: not ready', { ready, hasEngine: !!engine })
+    rlog.warn('[on-device] offline skip: not ready', { ready, hasEngine: !!engine })
     return null
   }
   if (engineBusy) {
-    console.warn('[on-device] offline skip: engine busy')
+    rlog.warn('[on-device] offline skip: engine busy')
     return null
   }
   engineBusy = true
@@ -275,10 +276,10 @@ export async function tryOfflineReply(text: string): Promise<string | null> {
       timeoutMs: 45_000,
     })
     const reply = stripThink(raw)
-    console.warn('[on-device] offline done', { chars: reply.length })
+    rlog.warn('[on-device] offline done', { chars: reply.length })
     return reply || null
   } catch (err) {
-    console.warn('[on-device] offline failed', {
+    rlog.warn('[on-device] offline failed', {
       reason: err instanceof Error ? err.message : 'unknown',
     })
     return null

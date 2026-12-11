@@ -33,6 +33,7 @@ import {
   resetRnUiBridge,
   type RnUiActionResult,
 } from '../lib/ui-action-registry'
+import { log } from '@ihui/ui-native'
 
 /**
  * AI 对话操控 RN 端的桥接层(2026-09-21 立)。
@@ -164,9 +165,9 @@ function reportCapability(): void {
       // 先走端内唯一续期出口,别拿过期 access token 硬撞(否则后台心跳自己把会话打成 401)
       void ensureFreshToken()
       const res = await reportAgentControlCapability(buildCapability())
-      if (!res.success) console.warn(`${LOG_TAG} 上报移动端能力失败:${res.error ?? '接口返回失败'}`)
+      if (!res.success) log.warn(`${LOG_TAG} 上报移动端能力失败:${res.error ?? '接口返回失败'}`)
     } catch (err) {
-      console.warn(`${LOG_TAG} 上报移动端能力异常:`, err)
+      log.warn(`${LOG_TAG} 上报移动端能力异常:`, err)
     }
   })()
 }
@@ -178,10 +179,10 @@ function reportResult(response: AgentActionResponse): void {
     try {
       const res = await reportAgentControlResult(payload)
       if (!res.success) {
-        console.warn(`${LOG_TAG} 回传移动端执行结果失败:${res.error ?? '接口返回失败'}`)
+        log.warn(`${LOG_TAG} 回传移动端执行结果失败:${res.error ?? '接口返回失败'}`)
       }
     } catch (err) {
-      console.warn(`${LOG_TAG} 回传移动端执行结果异常:`, err)
+      log.warn(`${LOG_TAG} 回传移动端执行结果异常:`, err)
     }
   })()
 }
@@ -194,7 +195,7 @@ export function handleAgentAction(
 ): void {
   // 定址过滤(2026-09-26):非指派到本实例不得执行,且留可诊断痕迹(不得静默 return)
   if (!isAgentActionAssignedToInstance(assignment, selfIdentity())) {
-    console.warn(
+    log.warn(
       `${LOG_TAG} ${unassignedAgentActionLogMessage(request.requestId, assignment, selfIdentity())}`,
     )
     return

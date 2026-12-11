@@ -11,6 +11,7 @@ import { getHuaweiPushToken } from '@/platform/huawei-push'
 import { fetchApi } from '@ihui/api-client'
 import { buildAndroidChannelSpecs } from '@/lib/notification-channels'
 import { APP_VERSION } from '@/lib/config'
+import { log } from '@ihui/ui-native'
 
 export interface PushState {
   token: string | null
@@ -91,7 +92,7 @@ export function usePush() {
             await Notifications.setNotificationChannelAsync(spec.channelId, spec)
           } catch (channelErr) {
             // 个别 ROM 拒绝创建某条渠道时只告警继续下一条;绝不能因单条失败让 register 整体失败。
-            console.warn(`[push] 创建通知渠道 ${spec.channelId} 失败`, channelErr)
+            log.warn(`[push] 创建通知渠道 ${spec.channelId} 失败`, channelErr)
           }
         }
       }
@@ -137,7 +138,7 @@ export function usePush() {
       }
       setState({ token: deviceToken, permission: finalStatus, error: null, registered: true })
     } catch (err) {
-      console.warn('[push] register failed', err)
+      log.warn('[push] register failed', err)
       setState({
         token: null,
         permission: 'unknown',

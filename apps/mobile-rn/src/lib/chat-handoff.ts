@@ -4,6 +4,7 @@
 
 import { redeemChatSessionHandoff } from '@ihui/api-client'
 import { navigationRef } from '../navigation/navigation-ref'
+import { log } from '@ihui/ui-native'
 
 /**
  * 跨设备会话接力深链消费。
@@ -40,7 +41,7 @@ export async function consumeChatHandoffToken(token: string): Promise<boolean> {
     })
     return true
   } catch (e) {
-    console.warn('[chat-handoff] 兑换失败:', e)
+    log.warn('[chat-handoff] 兑换失败:', e)
     return false
   }
 }

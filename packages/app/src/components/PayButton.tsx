@@ -9,6 +9,7 @@ import type { TFunction, AppIcon } from '@ihui/types'
 import { Crown, Gift, Clock, CreditCard, Check, X, Minus, Plus, Bot } from 'lucide-react'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { log } from '@ihui/ui-native'
 
 /**
  * 支付按钮 — 跨端共享层。
@@ -272,7 +273,7 @@ export function PayButton({
   const showToast = useCallback(
     (msg: string) => {
       if (onShowToast) onShowToast(msg)
-      else if (typeof console !== 'undefined') console.info(`[PayButton] ${msg}`)
+      else if (typeof console !== 'undefined') log.info(`[PayButton] ${msg}`)
     },
     [onShowToast],
   )
