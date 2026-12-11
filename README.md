@@ -88,6 +88,14 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-11**
+- 🐞 修复:定时提醒 list 在 stub 模式也不许报「0 条」——调度器没持久化时查不了就是查不了，补测试 (68f10384f)
+- 🔧 工程/其他:收编基准报告/评测脚本/文档新增（纯新增批次） (69677a66a)
+- 🔧 工程/其他:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (a8a12c0d5)
+- 🔧 工程/其他:R11 基线转零容忍(R1..R11 全 0)+ README 十一档 (14d667740)
+- 🚀 新功能/改进:R11 档 console 收敛到唯一出口 log(118 处 → 0) (18bfbb67c)
+- 📚 文档:补 RN 侧按钮现状对账——149 个可点标签仅 8 个写固定高、109 个用 py 撑且全在 2px 栅格，故不立同型门 (54f5a62f9)
+- 🐞 修复:后台「更多」菜单加就地搜索 (c436e6c23)
+- 🔧 工程/其他:R10 基线转零容忍(R1..R10 全 0)+ README 十档 (560847a44)
 - 🐞 修复:R10 补齐两个漏落文件 + 组件本体留痕 (1a6977c90)
 - ♻️ 重构:末位兜底链三份合一，llm_gateway 复用 default_model 单一真相源 (fd52bc81f)
 - 🚀 新功能/改进:键盘避让收成唯一出口 KeyboardAware —— R10 档 21 处归零,九档扩为十档零容忍 (94c9ce255)
@@ -7035,7 +7043,7 @@ scan-web-dead-i18n-keys
 - `check-a11y-suite.mjs`:共享屏可访问性套件聚合判定;自查 `node scripts/check-a11y-suite.mjs`。
 - `check-control-height-tokens.mjs`:控件高度 token 档位对账;自查 `node scripts/check-control-height-tokens.mjs`。
 - `check-rn-interaction-hygiene.mjs`:RN 交互卫生(命中尺寸 / 按压反馈 / 键盘点击穿透 / 按压档位漂移 / 内容字号缩放);自查 `node scripts/check-rn-interaction-hygiene.mjs`。
-- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable / 语义色字面量 / 裸 RefreshControl / 远程图无失败兜底 / 裸 KeyboardAvoidingView / 直接调 console 十一档,十一档均已归零并转零容忍,差值棘轮只拦新增;R6 豁免函数 children、手势类与遮罩关闭层,R7 豁免中性叠加、token 本体与玻璃材质文件,R8 豁免组件本体 refreshable.tsx 与行内留痕 refresh-exempt,R9 豁免本地资源、自带 onError 与行内留痕 image-exempt,R10 豁免测试文件里的字符串断言与行内留痕 keyboard-exempt,R11 豁免测试文件、`.bind(console)`、日志本体(log.ts 与 DevErrorToast)与块注释留痕 log-exempt;品牌色转圈走 Refreshable 的 tone="brand",远程图统一走 AppImage,键盘避让统一走 KeyboardAware,日志统一走 log(开发全开/生产只留 warn·error));自查 `node scripts/check-rn-ui-single-source.mjs`;自测 `--self-test`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
+- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable / 语义色字面量 / 裸 RefreshControl / 远程图无失败兜底 / 裸 KeyboardAvoidingView / 直接调 console / 静态取屏高 十二档,十二档均已归零并转零容忍,差值棘轮只拦新增;R6 豁免函数 children、手势类与遮罩关闭层,R7 豁免中性叠加、token 本体与玻璃材质文件,R8 豁免组件本体 refreshable.tsx 与行内留痕 refresh-exempt,R9 豁免本地资源、自带 onError 与行内留痕 image-exempt,R10 豁免测试文件里的字符串断言与行内留痕 keyboard-exempt,R11 豁免测试文件、`.bind(console)`、日志本体(log.ts 与 DevErrorToast)与块注释留痕 log-exempt,R12 豁免设备指纹与锁横屏矮屏判定(device-fingerprint / TabBar.styles)及块注释留痕 dimension-exempt;品牌色转圈走 Refreshable 的 tone="brand",远程图统一走 AppImage,键盘避让统一走 KeyboardAware,日志统一走 log(开发全开/生产只留 warn·error),弹层高度统一走 useDialogMaxHeightStyle + DIALOG_HEIGHT_RATIOS(该表与 hook 已上移到 @ihui/ui-native 共享底座,端内 lib 只做 re-export));自查 `node scripts/check-rn-ui-single-source.mjs`;自测 `--self-test`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
 - `check-sanitizer-bypass.mjs`:消毒器旁路调用拦截;自查 `node scripts/check-sanitizer-bypass.mjs`。
 - `check-selftest-registrant-evaluates.mjs`:自检注册器可求值判定;自查 `node scripts/check-selftest-registrant-evaluates.mjs`。
 - `check-sequence-lag.mjs`:序列滞后与断档判定;自查 `node scripts/check-sequence-lag.mjs`。

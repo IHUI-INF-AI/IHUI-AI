@@ -355,6 +355,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       gap: rnSpacing['sm-loose'],
+      /* dimension-exempt: 这是列表项卡片(不是弹层),限高只为超长内容不外溢;改成 hook 得把卡片抽成组件,收益不及风险 */
       maxHeight: Dimensions.get('window').height * 0.8,
     },
     sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },

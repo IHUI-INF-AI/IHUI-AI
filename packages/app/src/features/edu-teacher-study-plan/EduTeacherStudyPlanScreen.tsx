@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View, Dimensions, type TextStyle, type ViewStyle } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Check } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -28,6 +28,8 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
 import { KeyboardAware, AppModal, Loading, Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
+import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 export type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -122,6 +124,8 @@ export function EduTeacherStudyPlanScreen({
   onToggleItem,
   colorScheme = 'light',
 }: EduTeacherStudyPlanScreenProps) {
+  // 弹层高度单一出口(R12):不在样式表里写 Dimensions.get
+  const formPanelMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const [picker, setPicker] = useState<'term' | 'class' | null>(null)
@@ -696,7 +700,7 @@ export function EduTeacherStudyPlanScreen({
             style={styles.formAvoid}
             pointerEvents="box-none"
           >
-            <View style={styles.formPanel}>
+            <View style={[styles.formPanel, formPanelMaxStyle]}>
               <ScrollView keyboardShouldPersistTaps="handled">
                 <Text style={styles.modalTitle}>
                   {editingPlanId
@@ -1153,7 +1157,7 @@ function createStyles(tk: AppThemeTokens) {
     modalCancelText: { fontSize: rnType.body.size, color: tk.text.secondary },
     formAvoid: { flex: 1, justifyContent: 'flex-end' },
     formPanel: {
-      maxHeight: Dimensions.get('window').height * 0.88,
+      maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加
       backgroundColor: tk.surface.card,
       borderTopLeftRadius: rnRadiusFor.panel,
       borderTopRightRadius: rnRadiusFor.panel,

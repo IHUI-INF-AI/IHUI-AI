@@ -16,6 +16,16 @@
       "types": "./src/tappable.tsx",
       "import": "./src/tappable.tsx",
       "default": "./src/tappable.tsx"
+    },
+    "./dialog-geometry": {
+      "types": "./src/dialog-geometry.ts",
+      "import": "./src/dialog-geometry.ts",
+      "default": "./src/dialog-geometry.ts"
+    },
+    "./use-dialog-height": {
+      "types": "./src/use-dialog-height.ts",
+      "import": "./src/use-dialog-height.ts",
+      "default": "./src/use-dialog-height.ts"
     }
   },
   "scripts": {
