@@ -456,7 +456,8 @@
     "toolMasterMemory": "마스터 메모리",
     "toolAgentRegistryActivity": "{state, select, running {에이전트 레지스트리를 조회 중} completed {에이전트 레지스트리를 조회함} other {에이전트 레지스트리 조회}}",
     "toolAgentOpsActivity": "{state, select, running {실행 원장을 조회 중} completed {실행 원장을 조회함} other {실행 원장 조회}}",
-    "toolMasterMemoryActivity": "{state, select, running {마스터 메모리를 조회 중} completed {마스터 메모리를 조회함} other {마스터 메모리 조회}}"
+    "toolMasterMemoryActivity": "{state, select, running {마스터 메모리를 조회 중} completed {마스터 메모리를 조회함} other {마스터 메모리 조회}}",
+    "toolReadDouyinAccount": "더우인 계정 정보 읽기"
   },
   "a11y": {
     "addAttachment": "첨부 파일 추가(이미지/동영상/파일)",
@@ -4578,6 +4579,10 @@
         "TERMINAL_WRITE_FAILED": {
           "title": "터미널 쓰기 실패",
           "action": "쓰기를 다시 시도하세요"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "해당 작업을 조작할 권한이 없습니다",
+          "action": "본인이 만든 작업으로 전환한 후 다시 시도"
         }
       },
       "traceStatusError": "추적 오류",

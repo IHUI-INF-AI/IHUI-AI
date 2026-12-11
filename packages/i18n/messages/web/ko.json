@@ -9642,6 +9642,10 @@
         "WAIT_TIMEOUT": {
           "title": "Timed out waiting for the page to change",
           "action": "Retry or relax the wait condition"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "해당 작업을 조작할 권한이 없습니다",
+          "action": "본인이 만든 작업으로 전환한 후 다시 시도"
         }
       },
       "worktree": {

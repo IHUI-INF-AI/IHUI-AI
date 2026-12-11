@@ -570,7 +570,8 @@
     "toolHrMyPayrollPeriodsCard": "查工資月份",
     "toolHrPayrollCalcCard": "月度算薪",
     "toolSocialInsuranceCalc": "社保計算",
-    "toolSpecialDeductionCalc": "專項扣除計算"
+    "toolSpecialDeductionCalc": "專項扣除計算",
+    "toolReadDouyinAccount": "讀取抖音帳號資訊"
   },
   "a11y": {
     "addAttachment": "新增附件(圖片/影片/檔案)",
@@ -4692,6 +4693,10 @@
         "TERMINAL_WRITE_FAILED": {
           "title": "終端機寫入失敗",
           "action": "重試寫入"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "沒有權限操作該任務",
+          "action": "切回自己建立的定時任務再試"
         }
       },
       "traceStatusError": "追蹤錯誤",

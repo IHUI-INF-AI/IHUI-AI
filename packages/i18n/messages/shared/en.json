@@ -570,7 +570,8 @@
     "toolHrMyPayrollPeriodsCard": "My pay periods",
     "toolHrPayrollCalcCard": "Monthly payroll calc",
     "toolSocialInsuranceCalc": "Social insurance calc",
-    "toolSpecialDeductionCalc": "Special deduction calc"
+    "toolSpecialDeductionCalc": "Special deduction calc",
+    "toolReadDouyinAccount": "Reading Douyin account info"
   },
   "a11y": {
     "addAttachment": "Add attachment (image/video/file)",
@@ -4692,6 +4693,10 @@
         "TERMINAL_WRITE_FAILED": {
           "title": "Terminal write failed",
           "action": "Retry the write"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "You don't have permission to modify this task",
+          "action": "Switch to a task you created and retry"
         }
       },
       "traceStatusError": "Trace Error",

@@ -9612,6 +9612,10 @@
         "WAIT_TIMEOUT": {
           "title": "等待页面变化超时",
           "action": "重试或放宽等待条件"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "没有权限操作该任务",
+          "action": "切回自己创建的定时任务再试"
         }
       },
       "worktree": {

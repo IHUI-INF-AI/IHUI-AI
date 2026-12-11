@@ -598,6 +598,14 @@ modules:
       - './super-agent'
       - './artifact/*'
       - './social/*'
+      # 2026-12-11 补登(门 103 D3):两条真实 exports 入口未进申报表 ⇒ 全量档多枚 D3。
+      #   · @ihui/shared/agent-teams          ← web lib/agent-team.ts 3 处 + shared-agent-teams-page
+      #   · @ihui/shared/agent-teams/model    ← 同一族的模型档定义
+      #   · @ihui/shared/super-agent/agent-health ← web master-agent-health.ts
+      # 三者在 packages/shared/package.json#exports 里逐字存在。
+      - './agent-teams'
+      - './agent-teams/model'
+      - './super-agent/agent-health'
       # 2026-10-17 补登(门 103 D3):@ihui/shared/ui-control 下沉的 UI 控件安全判据单一真相源,
       # 两端 registry 改引 '@ihui/shared/ui-control',而本表未登记 ⇒ D3 当场判红。
       # 三个入口在 packages/shared 的 package.json#exports 里真实存在(精确名 + 通配,与 ./ui 同构)。
