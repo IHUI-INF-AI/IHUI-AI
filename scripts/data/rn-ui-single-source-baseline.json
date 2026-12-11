@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T23:39:14.584Z",
-  "fileCount": 652,
+  "generatedAt": "2026-12-11T00:05:48.987Z",
+  "fileCount": 653,
   "rules": [
     {
       "id": "R1",
@@ -40,7 +40,7 @@
     "R2": 65,
     "R3": 0,
     "R4": 0,
-    "R5": 9,
+    "R5": 0,
     "R6": 33
   },
   "files": {
@@ -96,12 +96,7 @@
     },
     "R3": {},
     "R4": {},
-    "R5": {
-      "components/ModelList.tsx": 2,
-      "components/chat/GoalCard.tsx": 3,
-      "components/chat/SlashCommandPalette.tsx": 1,
-      "screens/ProfileAllFunctionsScreen.tsx": 3
-    },
+    "R5": {},
     "R6": {
       "components/BottomPops.tsx": 1,
       "components/BottomPopup.tsx": 1,
