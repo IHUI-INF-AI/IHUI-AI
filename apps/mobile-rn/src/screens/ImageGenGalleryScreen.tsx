@@ -2,10 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getImageGallery, resolveFileUrl } from '@ihui/api-client'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
   ImageGenGalleryScreen as SharedImageGenGalleryScreen,
   type GalleryImageItem,
@@ -63,13 +64,6 @@ export default function ImageGenGalleryScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
 
-  const [rows, setRows] = useState<GalleryRow[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
   const [preview, setPreview] = useState<{ urls: string[]; index: number } | null>(null)
 
   const dateFmt = useMemo(
@@ -82,9 +76,29 @@ export default function ImageGenGalleryScreen() {
     [locale],
   )
 
+  /** 原实现上拉失败静默、下拉刷新靠 `setRefreshing(true)` 手工开合;统一交给 hook */
+  const fetchGallery = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      try {
+        const res = await getImageGallery<GalleryRow>({ page, pageSize })
+        if (!res.success) {
+          return { success: false as const, error: t('imageGenGallery.loadFailed') }
+        }
+        return { success: true as const, data: { list: res.data.list, total: res.data.total } }
+      } catch {
+        return { success: false as const, error: t('imageGenGallery.loadFailed') }
+      }
+    },
+    [t],
+  )
+
+  const list = usePaginatedList<GalleryRow>(fetchGallery, PAGE_SIZE, {
+    dedupeBy: (row) => row.id,
+  })
+
   const items = useMemo<GalleryImageItem[]>(
     () =>
-      rows.map((row) => ({
+      list.items.map((row) => ({
         id: row.id,
         content: row.content,
         imageUrl: imageUrlOf(row.content),
@@ -92,50 +106,8 @@ export default function ImageGenGalleryScreen() {
           ? '—'
           : dateFmt.format(new Date(row.createdAt)),
       })),
-    [rows, dateFmt],
+    [list.items, dateFmt],
   )
-
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      const res = await getImageGallery<GalleryRow>({ page: 1, pageSize: PAGE_SIZE })
-      if (!res.success) {
-        setError(t('imageGenGallery.loadFailed'))
-        return
-      }
-      setRows(res.data.list)
-      setTotal(res.data.total)
-      setPage(1)
-    } catch {
-      setError(t('imageGenGallery.loadFailed'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [t])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  const loadMore = useCallback(async () => {
-    if (loading || loadingMore || rows.length >= total) return
-    setLoadingMore(true)
-    try {
-      const nextPage = page + 1
-      const res = await getImageGallery<GalleryRow>({ page: nextPage, pageSize: PAGE_SIZE })
-      if (res.success) {
-        setRows((prev) => [...prev, ...res.data.list])
-        setTotal(res.data.total)
-        setPage(nextPage)
-      }
-      // 加载更多失败保持静默,下次触底重试(与 ImageGenHistoryScreen 同策略)
-    } catch {
-      // 同上
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [loading, loadingMore, rows.length, total, page])
 
   const previewSources = useMemo(
     () => (preview ? preview.urls.map((uri) => ({ uri })) : []),
@@ -147,20 +119,14 @@ export default function ImageGenGalleryScreen() {
       <SharedImageGenGalleryScreen
         t={t}
         items={items}
-        total={total}
-        loading={loading}
-        refreshing={refreshing}
-        loadingMore={loadingMore}
-        error={error}
-        onRefresh={() => {
-          setRefreshing(true)
-          void load()
-        }}
-        onRetry={() => {
-          setLoading(true)
-          void load()
-        }}
-        onLoadMore={() => void loadMore()}
+        total={list.total}
+        loading={list.loading}
+        refreshing={list.refreshing}
+        loadingMore={list.loadingMore}
+        error={list.error}
+        onRefresh={list.refresh}
+        onRetry={list.refresh}
+        onLoadMore={list.loadMore}
         onPreview={(urls, index) => setPreview({ urls, index })}
         onMissingImage={() =>
           appAlert(t('imageGenGallery.noImageTitle'), t('imageGenGallery.noImageHint'))
