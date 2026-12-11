@@ -9,7 +9,7 @@
  * 两端各写一遍的标题 + 头像卡 + 横向滚动在此收口;导航/登录/付费拦截仍由各端 onItemClick 负责。
  */
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Platform,
   ScrollView,
@@ -44,6 +44,8 @@ export function AgentRecentUsed({
    */
   const horizontal = Platform.OS !== 'web' && width > height
   const styles = useMemo(() => createStyles(colorScheme), [colorScheme])
+  /** 头像加载失败的卡片键集合 —— 失败后落回首字母,不留纯色块 */
+  const [failedKeys, setFailedKeys] = useState<Record<string, boolean>>({})
   if (!items || items.length === 0) return null
 
   return (
@@ -70,8 +72,15 @@ export function AgentRecentUsed({
               accessibilityRole="button"
               accessibilityLabel={name}
             >
-              {avatar ? (
-                <AppImage source={{ uri: avatar }} style={styles.avatar} />
+              {avatar && !failedKeys[key] ? (
+                <AppImage
+                  source={{ uri: avatar }}
+                  style={styles.avatar}
+                  // 头像加载失败要落到首字母,不能留一块纯色块 ——
+                  // AppImage 的失败占位是 surface.muted,在暗档就是一块看不出来的黑方块
+                  // (2026-12-11 真机实测:「最近使用」三张卡全是黑块,认不出是哪个智能体)。
+                  onError={() => setFailedKeys((prev) => ({ ...prev, [key]: true }))}
+                />
               ) : (
                 <View style={[styles.avatar, styles.avatarFallback]}>
                   <Text style={styles.avatarText}>

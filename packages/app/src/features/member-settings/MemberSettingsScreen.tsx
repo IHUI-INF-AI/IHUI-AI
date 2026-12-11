@@ -4,7 +4,8 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Switch } from '@ihui/ui-native'
 
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -70,10 +71,9 @@ export function MemberSettingsScreen({
         <View key={key} style={styles.row}>
           <Text style={styles.label}>{t(`memberSettings.${key}`)}</Text>
           <Switch
-            value={Boolean(values[key])}
+            checked={Boolean(values[key])}
             disabled={saving}
-            onValueChange={(v) => onToggle(group, key, v)}
-            trackColor={{ false: tk.border.medium, true: tk.brand.cta }}
+            onCheckedChange={(v) => onToggle(group, key, v)}
           />
         </View>
       ))}

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, Switch, StyleSheet } from 'react-native'
+import { View, Text, StyleSheet } from 'react-native'
 import { Check, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
@@ -19,7 +19,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Switch, Tappable } from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
   NotificationRingtoneConfig,
@@ -86,11 +86,7 @@ export function NotificationSettingsScreen({
           {items.map((row) => (
             <View key={row.key} style={styles.row}>
               <Text style={styles.label}>{row.label}</Text>
-              <Switch
-                value={row.enabled}
-                onValueChange={(v) => onToggle(row.key, v)}
-                trackColor={{ false: tk.border.light, true: tk.brand.DEFAULT }}
-              />
+              <Switch checked={row.enabled} onCheckedChange={(v) => onToggle(row.key, v)} />
             </View>
           ))}
         </View>
@@ -99,11 +95,7 @@ export function NotificationSettingsScreen({
             <View style={styles.card}>
               <View style={styles.row}>
                 <Text style={styles.label}>{ringtone.soundToggleLabel}</Text>
-                <Switch
-                  value={ringtone.soundEnabled}
-                  onValueChange={ringtone.onToggleSound}
-                  trackColor={{ false: tk.border.light, true: tk.brand.DEFAULT }}
-                />
+                <Switch checked={ringtone.soundEnabled} onCheckedChange={ringtone.onToggleSound} />
               </View>
             </View>
             <View style={styles.card}>

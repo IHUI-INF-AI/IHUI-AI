@@ -15,11 +15,13 @@
  */
 
 import * as React from 'react'
-import { BellRing, Clock, Loader2, Trash2, X, Zap } from 'lucide-react'
+import { BellRing, Clock, Loader2, Plus, Trash2, X, Zap } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
+
+import { MasterScheduleComposer } from './MasterScheduleComposer'
 
 interface ScheduleItem {
   taskId: string
@@ -81,6 +83,7 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
   const [items, setItems] = React.useState<ScheduleItem[] | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [composing, setComposing] = React.useState(false)
 
   const load = React.useCallback(async () => {
     try {
@@ -107,6 +110,7 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
     if (!open) return
     setItems(null)
     setUnavailable(false)
+    setComposing(false)
     void load()
   }, [open, load])
 
@@ -156,15 +160,39 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
             <Clock className="h-4 w-4 text-master-ink-muted" aria-hidden />
             定时任务
           </span>
-          <TapTarget
-            type="button"
-            onClick={onClose}
-            aria-label="关闭定时任务"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </TapTarget>
+          <div className="flex items-center gap-0.5">
+            <TapTarget
+              type="button"
+              onClick={() => setComposing((prev) => !prev)}
+              aria-label={composing ? '收起新建表单' : '新建定时任务'}
+              aria-expanded={composing}
+              className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            >
+              <Plus className="h-3 w-3" aria-hidden />
+              新建
+            </TapTarget>
+            <TapTarget
+              type="button"
+              onClick={onClose}
+              aria-label="关闭定时任务"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </TapTarget>
+          </div>
         </header>
+
+        {composing ? (
+          <div className="shrink-0 border-b border-master-line bg-master-soft-4">
+            <MasterScheduleComposer
+              onCreated={() => {
+                setComposing(false)
+                void load()
+              }}
+              onCancel={() => setComposing(false)}
+            />
+          </div>
+        ) : null}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           {items === null && !unavailable ? (
@@ -174,11 +202,11 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
             </p>
           ) : unavailable ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">
-              定时任务面暂时读不到，稍后再看。构建方式仍是「在总管对话里说『每天九点提醒我……』」。
+              定时任务面暂时读不到，稍后再看。建法照旧：在总管对话里说「每天九点提醒我……」，或点右上角「新建」。
             </p>
           ) : items && items.length === 0 ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">
-              还没有定时任务。在总管对话里说一句就行，比如「每天九点提醒我看看昨天的失败复盘」，或者「每天早上八点半让内容策划助手整理选题」。
+              还没有定时任务。点右上角「新建」一条条填，或在总管对话里说一句——比如「每天九点提醒我看看昨天的失败复盘」，或者「每天早上八点半让内容策划助手整理选题」。
             </p>
           ) : (
             <ul className="space-y-2">

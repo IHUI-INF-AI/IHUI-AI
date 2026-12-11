@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskCreateScreenProps } from '../../types'
 
@@ -17,7 +17,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { AskImageField, ASK_IMAGE_MAX } from './AskImageField'
 import { useAskDraft } from './ask-draft'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Switch, Tappable } from '@ihui/ui-native'
 /**
  * 问答创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理)。
  *
@@ -217,12 +217,7 @@ export function AskCreateScreen({
               <Text style={styles.label}>{t('ask.create.anonymousLabel')}</Text>
               <Text style={styles.switchDesc}>{t('ask.create.anonymousDesc')}</Text>
             </View>
-            <Switch
-              value={anonymous === true}
-              onValueChange={onAnonymousChange}
-              trackColor={{ false: tk.border.medium, true: tk.brand.DEFAULT }}
-              thumbColor={tk.surface.light}
-            />
+            <Switch checked={anonymous === true} onCheckedChange={onAnonymousChange} />
           </View>
         ) : null}
         {/* 配图共享段:文案键取 RN 既有发布图文案,不新增词条 */}

@@ -31,6 +31,70 @@ function buildForwardHeaders(request: FastifyRequest): Record<string, string> {
 }
 
 export const masterScheduleRoutes: FastifyPluginAsync = async (server) => {
+  /**
+   * 建一条定时任务（2026-12-11 补）。
+   *
+   * 此前只能让总管在对话里调工具建；控制台有列表却没入口，属于「能看不能加」。
+   * 这里只做三件事：白名单透传字段、校验最小必要项、原样回传上游状态；
+   * 语义校验（三选一触发、dispatchTo 与工作流互斥、配额）全在 ai-service 工具层，
+   * 不在这一层再抄一份判据。
+   */
+  server.post('/schedule', async (request, reply) => {
+    const raw = (request.body ?? {}) as Record<string, unknown>
+    const allowed = [
+      'text',
+      'title',
+      'dailyAt',
+      'everyMinutes',
+      'at',
+      'dispatchTo',
+      'task',
+      'mode',
+      'agents',
+      'steps',
+    ]
+    const payload: Record<string, unknown> = {}
+    for (const key of allowed) {
+      const value = raw[key]
+      if (value === undefined || value === null) continue
+      if (typeof value === 'string' && !value.trim()) continue
+      // 空数组等于没给：透传上去会被工具层读成「声明了工作流却一个成员都没有」，
+      // 报出与用户意图无关的 SCHEDULE_AGENTS_REQUIRED。
+      if (Array.isArray(value) && value.length === 0) continue
+      payload[key] = value
+    }
+    if (typeof payload.text !== 'string') {
+      return reply
+        .status(400)
+        .send({ code: 400, message: '请先写清楚要提醒或派活的内容', data: null })
+    }
+    const hasTrigger = Boolean(payload.dailyAt || payload.everyMinutes || payload.at)
+    if (!hasTrigger) {
+      return reply
+        .status(400)
+        .send({ code: 400, message: '要选一种触发方式：每天几点 / 每隔多久 / 某个时刻一次', data: null })
+    }
+    try {
+      const upstream = await aiServiceFetch(request, UPSTREAM_SCHEDULE_PATH, {
+        method: 'POST',
+        headers: buildForwardHeaders(request),
+        body: JSON.stringify(payload),
+        timeoutMs: 20_000,
+      })
+      const text = await upstream.text()
+      reply.status(upstream.status)
+      if (!text) return reply.send({ code: 0, message: 'ok', data: {} })
+      try {
+        return reply.send(JSON.parse(text))
+      } catch {
+        return reply.type('text/plain').send(text)
+      }
+    } catch (err) {
+      request.log.warn({ err }, 'master schedule create forward failed')
+      return reply.status(502).send({ code: 502, message: '定时任务面暂时不可达', data: null })
+    }
+  })
+
   server.get('/schedule', async (request, reply) => {
     try {
       const upstream = await aiServiceFetch(request, UPSTREAM_SCHEDULE_PATH, {

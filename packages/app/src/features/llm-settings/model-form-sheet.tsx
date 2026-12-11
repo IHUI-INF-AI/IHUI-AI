@@ -17,8 +17,8 @@
  * 本组件接收的 `t` 是「全路径」函数,调用时写完整键名。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, Switch, Text, View } from 'react-native'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { AppModal, Switch, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -524,13 +524,13 @@ export function LlmModelFormSheet({
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-            <Switch value={form.enabled} onValueChange={(v) => patch({ enabled: v })} />
+            <Switch checked={form.enabled} onCheckedChange={(v) => patch({ enabled: v })} />
             <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
               {t('llmSettings.v2.modelDialog.enabled')}
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-            <Switch value={form.isDefault} onValueChange={(v) => patch({ isDefault: v })} />
+            <Switch checked={form.isDefault} onCheckedChange={(v) => patch({ isDefault: v })} />
             <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
               {t('llmSettings.v2.modelDialog.setDefault')}
             </Text>
@@ -576,11 +576,7 @@ export function LlmModelFormSheet({
   )
 
   return (
-    <AppModal
-      visible={visible}
-      variant="none"
-      onRequestClose={onClose}
-    >
+    <AppModal visible={visible} variant="none" onRequestClose={onClose}>
       <View
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}

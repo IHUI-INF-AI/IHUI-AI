@@ -14,14 +14,14 @@ import {
 
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { View, Text, Switch, StyleSheet, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, ScrollView } from 'react-native'
 import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
 import { PasswordField } from '../../components/PasswordField'
 
-import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Switch, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -215,20 +215,15 @@ export function SettingsScreen({
             <View key={row.key} style={styles.switchRow}>
               <Text style={styles.rowLabel}>{row.label}</Text>
               <Switch
-                value={notifications[row.key]}
-                onValueChange={(v) => onToggleNotification(row.key, v)}
-                trackColor={{ false: tk.border.medium, true: tk.brand.cta }}
+                checked={notifications[row.key]}
+                onCheckedChange={(v) => onToggleNotification(row.key, v)}
               />
             </View>
           ))}
         </Section>
 
         <Section title={t('settings.account')} styles={styles}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.plainRow}
-            onPress={openPwdModal}
-          >
+          <Tappable accessibilityRole="button" style={styles.plainRow} onPress={openPwdModal}>
             <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
             <ChevronRight size={20} color={tk.text.secondary} />
           </Tappable>
@@ -245,11 +240,7 @@ export function SettingsScreen({
           ))}
         </Section>
 
-        <Tappable
-          accessibilityRole="button"
-          style={styles.logoutBtn}
-          onPress={onLogoutPress}
-        >
+        <Tappable accessibilityRole="button" style={styles.logoutBtn} onPress={onLogoutPress}>
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
         </Tappable>
 
@@ -427,11 +418,7 @@ function SelectRow({
 }) {
   const Glyph = icon ? THEME_GLYPHS[icon] : null
   return (
-    <Tappable
-      accessibilityRole="button"
-      style={styles.plainRow}
-      onPress={onPress}
-    >
+    <Tappable accessibilityRole="button" style={styles.plainRow} onPress={onPress}>
       {Glyph ? (
         <View style={styles.rowLead}>
           <Glyph
