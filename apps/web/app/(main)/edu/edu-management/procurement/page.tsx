@@ -27,6 +27,7 @@ import {
   Trash2,
   Search,
   RotateCcw,
+  FileDown,
   Eye,
   Pencil,
   Ban,
@@ -40,15 +41,14 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { apiOrThrow } from '@/lib/api'
+import { fetchRaw, apiOrThrow } from '@/lib/api'
+import { formatMoney } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { OPT_KEY, PROC_KEY, SUP_KEY } from './constants'
 import type { SupplierRow } from './types'
 import { SupplierEditDialog } from './components/supplier-edit-dialog'
-import { StatsTab } from './components/stats-tab'
-import { buildQuery, fmtAmount, fmtTime, selAll, todayStr } from './helpers'
 import {
   Card,
   CardContent,
@@ -74,16 +74,122 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
-import { DataTable, type Column } from '@/components/data'
+import { DataTable, StatCard, type Column } from '@/components/data'
 import { Checkbox } from '@/components/form'
 
-import type {
-  ProcurementRow,
-  ProcurementItem,
-  VerificationFull,
-  SupplierOption,
-  Paged,
-} from './types'
+/* ─── Types(与 API 响应对齐) ─── */
+
+interface VerificationSummary {
+  round: number
+  type: string
+  model: string | null
+  at: string
+  confidence: number | null
+  ok: boolean
+  differences: number
+}
+
+interface ProcurementRow {
+  id: string
+  procurementDate: string
+  supplierId: string | null
+  supplierName: string | null
+  receiptNo: string | null
+  totalAmount: number | null
+  itemCount: number
+  /** 列表端点返回 '__stored__' 占位(省流量);详情端点返回完整 data URI。 */
+  receiptImageUrl: string | null
+  status: string
+  aiRounds: number
+  aiVerifications: VerificationSummary[]
+  aiConfidence: number | null
+  confirmedAt: string | null
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+interface ProcurementItem {
+  id: string
+  procurementId: string
+  itemName: string
+  category: string | null
+  quantity: number | null
+  unit: string | null
+  unitPrice: number | null
+  amount: number | null
+  verifyStatus: string | null
+  sortOrder: number
+}
+
+interface ReceiptCheck {
+  name: string
+  passed: boolean
+  detail: string
+}
+
+interface ReceiptDifference {
+  field: string
+  previous: string
+  current: string
+  resolution: string | null
+}
+
+interface VerificationFull {
+  round: number
+  type: string
+  model: string | null
+  at: string
+  confidence: number | null
+  ok: boolean
+  receipt: {
+    supplierName: string | null
+    receiptDate: string | null
+    receiptNo: string | null
+    totalAmount: number | null
+    items: Array<{
+      name: string
+      category: string | null
+      quantity: number | null
+      unit: string | null
+      unitPrice: number | null
+      amount: number | null
+    }> | null
+  } | null
+  checks: ReceiptCheck[] | null
+  differences: ReceiptDifference[] | null
+  error: string | null
+}
+
+
+interface SupplierOption {
+  id: string
+  name: string
+  category: string | null
+  phone: string | null
+}
+
+interface StatsResp {
+  scope: string
+  dateRange: { startDate: string | null; endDate: string | null }
+  summary: {
+    totalAmount: number
+    procurementCount: number
+    itemCount: number
+    avgAmount: number
+  }
+  byCategory: Array<{ category: string; amount: number; itemCount: number }>
+  bySupplier: Array<{ supplierName: string; amount: number; procurementCount: number }>
+  byMonth: Array<{ month: string; amount: number; procurementCount: number }>
+}
+
+interface Paged<T> {
+  list: T[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
 
 /* ─── API helper ─── */
 
@@ -145,6 +251,35 @@ const PAGE_SIZE = 20
 
 /* ─── Helpers ─── */
 
+function fmtAmount(v: number | null | undefined): string {
+  return formatMoney(v, { group: false })
+}
+
+function fmtTime(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('zh-CN', { hour12: false })
+}
+
+function todayStr(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+/** Select 组件不接受空串 value,用哨兵 'all' 表达"不过滤"。 */
+function selAll(v: string): string | undefined {
+  return v && v !== 'all' ? v : undefined
+}
+
+function buildQuery(params: Record<string, string | number | undefined>): string {
+  const usp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== '') usp.set(k, String(v))
+  }
+  const s = usp.toString()
+  return s ? `?${s}` : ''
+}
+
 /* ─── 状态徽章 ─── */
 
 function StatusBadge({ status }: { status: string }) {
@@ -159,6 +294,266 @@ function StatusBadge({ status }: { status: string }) {
     >
       {meta?.labelKey ? t(meta?.labelKey) : status}
     </span>
+  )
+}
+
+/* ═══════════════════════ Tab 4 · 统计分析 ═══════════════════════ */
+
+interface StatsFilters {
+  scope: string
+  startDate: string
+  endDate: string
+}
+
+const emptyStatsFilters: StatsFilters = { scope: 'confirmed', startDate: '', endDate: '' }
+
+/** 榜单行:label + 金额 + 次数 + 占比条。 */
+function RankList({
+  rows,
+  amountKey,
+  countKey,
+  countLabel,
+}: {
+  rows: Array<Record<string, unknown>>
+  amountKey: string
+  countKey: string
+  countLabel: string
+}) {
+  const t = useTranslations('eduProcurement')
+  if (rows.length === 0) {
+    return (
+      <p className="px-1 py-6 text-center text-body text-muted-foreground">{t('common.noData')}</p>
+    )
+  }
+  const max = Math.max(...rows.map((r) => Number(r[amountKey] ?? 0)), 1)
+  return (
+    <div className="space-y-2.5">
+      {rows.map((r, i) => {
+        const amount = Number(r[amountKey] ?? 0)
+        const count = Number(r[countKey] ?? 0)
+        const pct = Math.round((amount / max) * 100)
+        return (
+          <div key={i} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-2 text-body">
+              <span className="truncate">
+                {String(r.category ?? r.supplierName ?? r.month ?? '—')}
+              </span>
+              <span className="shrink-0 tabular-nums font-medium">
+                {fmtAmount(amount)}
+                <span className="ml-2 text-label font-normal text-muted-foreground">
+                  {countLabel} {count}
+                </span>
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-xs bg-muted">
+              <div
+                className="h-full rounded-md bg-primary/70"
+                style={{ width: `${Math.max(pct, 2)}%` }}
+              />
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function StatsTab() {
+  const [filters, setFilters] = React.useState<StatsFilters>(emptyStatsFilters)
+  const [applied, setApplied] = React.useState<StatsFilters>(emptyStatsFilters)
+  const t = useTranslations('eduProcurement')
+  const [exporting, setExporting] = React.useState(false)
+  // 登录态门:未就绪/未登录不发注定 401 的查询(edu-canteen 全端点需权限)
+  const { allow } = useAuthGate()
+
+  const statsQuery = useQuery({
+    queryKey: ['edu-canteen-stats', applied],
+    enabled: allow,
+    queryFn: () =>
+      apiOrThrow<StatsResp>(
+        `/api/edu-canteen/statistics${buildQuery({
+          scope: applied.scope,
+          startDate: applied.startDate || undefined,
+          endDate: applied.endDate || undefined,
+        })}`,
+      ),
+  })
+
+  const s = statsQuery.data
+
+  const apply = () => setApplied(filters)
+
+  const reset = () => {
+    setFilters(emptyStatsFilters)
+    setApplied(emptyStatsFilters)
+  }
+
+  // 导出台账(xlsx 真 Excel / CSV),按明细行展开
+  const exportData = async (format: 'xlsx' | 'csv') => {
+    setExporting(true)
+    try {
+      const qs = buildQuery({
+        scope: applied.scope,
+        startDate: applied.startDate || undefined,
+        endDate: applied.endDate || undefined,
+        format,
+      })
+      const blob = await fetchRaw(`/api/edu-canteen/export${qs}`)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `canteen-procurement-${todayStr()}.${format}`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast.success(format === 'xlsx' ? t('stats.exportXlsx') : t('stats.exportCsv'))
+    } catch {
+      toast.error(t('stats.exportFailed'))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* 口径与日期 */}
+      <Card>
+        <CardContent className="flex flex-wrap items-end gap-3 py-4">
+          <div className="grid w-48 gap-1.5">
+            <Label>{t('stats.scope')}</Label>
+            <Select
+              value={filters.scope}
+              onValueChange={(v) => setFilters({ ...filters, scope: v })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="confirmed">{t('stats.scopeConfirmed')}</SelectItem>
+                <SelectItem value="all">{t('stats.scopeAll')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label>{t('common.startDate')}</Label>
+            <Input
+              type="date"
+              value={filters.startDate}
+              onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label>{t('common.endDate')}</Label>
+            <Input
+              type="date"
+              value={filters.endDate}
+              onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+            />
+          </div>
+          <Button onClick={apply}>
+            <Search className="h-4 w-4" />
+            {t('stats.apply')}
+          </Button>
+          <Button variant="outline" onClick={reset}>
+            <RotateCcw className="h-4 w-4" />
+            {t('common.reset')}
+          </Button>
+          <Button
+            variant="outline"
+            className="ml-auto"
+            disabled={exporting}
+            onClick={() => exportData('xlsx')}
+          >
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileDown className="h-4 w-4" />
+            )}
+            {t('stats.exportExcel')}
+          </Button>
+          <Button variant="outline" disabled={exporting} onClick={() => exportData('csv')}>
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileDown className="h-4 w-4" />
+            )}
+            {t('stats.exportCsvBtn')}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* 汇总卡片 */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title={t('stats.totalAmount')}
+          value={s ? fmtAmount(s.summary.totalAmount) : '—'}
+          icon={Receipt}
+          loading={statsQuery.isLoading}
+        />
+        <StatCard
+          title={t('stats.docCount')}
+          value={s ? String(s.summary.procurementCount) : '—'}
+          icon={BarChart3}
+          loading={statsQuery.isLoading}
+        />
+        <StatCard
+          title={t('stats.itemCount')}
+          value={s ? String(s.summary.itemCount) : '—'}
+          icon={Truck}
+          loading={statsQuery.isLoading}
+        />
+        <StatCard
+          title={t('stats.avgAmount')}
+          value={s ? fmtAmount(s.summary.avgAmount) : '—'}
+          icon={CheckCircle2}
+          loading={statsQuery.isLoading}
+        />
+      </div>
+
+      {/* 榜单 */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t('stats.categoryRank')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RankList
+              rows={(s?.byCategory ?? []) as unknown as Array<Record<string, unknown>>}
+              amountKey="amount"
+              countKey="itemCount"
+              countLabel={t('stats.countItem')}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t('stats.supplierRank')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RankList
+              rows={(s?.bySupplier ?? []) as unknown as Array<Record<string, unknown>>}
+              amountKey="amount"
+              countKey="procurementCount"
+              countLabel={t('stats.countDoc')}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t('stats.monthlyTrend')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RankList
+              rows={(s?.byMonth ?? []) as unknown as Array<Record<string, unknown>>}
+              amountKey="amount"
+              countKey="procurementCount"
+              countLabel={t('stats.countDoc')}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   )
 }
 
