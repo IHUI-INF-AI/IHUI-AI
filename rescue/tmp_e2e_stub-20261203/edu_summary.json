@@ -1,0 +1,24 @@
+{
+  "error": null,
+  "status_code": 200,
+  "elapsed": 15.75,
+  "raw_len": 1438,
+  "status": "completed",
+  "iterations": 3,
+  "steps_count": 3,
+  "tool_steps": [
+    {
+      "iteration": 1,
+      "tool_name": "tool_search",
+      "status": "completed",
+      "content_preview": "{'ok': True, 'query': '查询上周收到的学费记录列表', 'count': 1, 'tools': [{'name': 'edu_my_bills', 'description': '教育管理-我的学费账单:查当前聊天用户自己的报名(应缴/已缴/欠费)与最近缴费记录(家长自查,无需管理权限)。', 'input_schema': {'type': 'object', 'properties': {}, 'additi"
+    },
+    {
+      "iteration": 2,
+      "tool_name": "invoke_tool",
+      "status": "completed",
+      "content_preview": "{'ok': True, 'enrollments': [], 'payments': [], 'ledgers': []}"
+    }
+  ],
+  "final_preview": "我查了你（当前用户）名下的学费账单和缴费记录，结果如下：\n\n- **报名记录**：无\n- **缴费记录**：无\n- **账本明细**：无\n\n也就是说，系统里没有查到上周（或任何时间）收到的学费记录。可能的原因：\n\n1. 你不是收款方，而是家长/学员身份自查，所以没有对应的缴费或报名数据；\n2. 学费数据可能录入在管理端或其他账户下，需要管理权限才能查看；\n3. 上周确实没有产生过学费交易。\n\n如果你是想查**管理端的学费收入台账**（比如某机构/校区上周收到的所有学费），请告诉我具体账号或校区，我再帮你定位对应工具。"
+}

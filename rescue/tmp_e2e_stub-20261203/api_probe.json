@@ -1,0 +1,17 @@
+{
+  "access_me": {
+    "path": "/api/auth/me",
+    "status": 401,
+    "body": "{\"code\":401,\"message\":\"操作失败,请稍后重试\"}"
+  },
+  "ticket_my_bills": {
+    "path": "/api/edu-ai-management/my-bills",
+    "status": 200,
+    "body": "{\"code\":0,\"message\":\"success\",\"data\":{\"enrollments\":[],\"payments\":[],\"ledgers\":[]}}"
+  },
+  "ticket_no_user": {
+    "path": "/api/edu-ai-management/my-bills",
+    "status": 401,
+    "body": "{\"code\":401,\"message\":\"Invalid internal service ticket\"}"
+  }
+}
