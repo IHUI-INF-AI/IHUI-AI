@@ -7,8 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Loader2, Send } from 'lucide-react'
 
-import { Button, Input, Label, Checkbox } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
+import { Button, Input, Label, Checkbox, SelectableChip } from '@ihui/ui-react'
 
 import {
   ROLES,
@@ -80,19 +79,13 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
         <Label>{t('nd.fieldTargetMode')}</Label>
         <div className="flex gap-2">
           {TARGET_MODES.map((m) => (
-            <button
+            <SelectableChip
               key={m}
-              type="button"
+              selected={form.targetMode === m}
               onClick={() => onChange({ ...form, targetMode: m })}
-              className={cn(
-                'rounded-md border px-3 py-1.5 text-body font-medium transition-colors',
-                form.targetMode === m
-                  ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
             >
               {t(TARGET_MODE_KEY[m] ?? 'nd.targetMode_unknown')}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>
