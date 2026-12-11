@@ -46,6 +46,8 @@ vi.mock('@ihui/ui-react', () => {
     DialogDescription: Div,
     DialogFooter: Div,
     Button: (props: React.ComponentProps<'button'>) => <button {...props} />,
+    // 组件层追加的触控目标包装(2026-12 追加),替身按普通按钮透传
+    TapTarget: (props: React.ComponentProps<'button'>) => <button {...props} />,
     Input: (props: React.ComponentProps<'input'>) => <input {...props} />,
     // 测试替身无真实表单控件关联,豁免 a11y 静态检查
     // eslint-disable-next-line jsx-a11y/label-has-associated-control

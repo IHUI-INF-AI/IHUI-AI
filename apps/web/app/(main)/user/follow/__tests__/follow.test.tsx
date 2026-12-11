@@ -3,12 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 我的关注 × 共享屏装配钉桩(2026-12-06)。
+ * 我的关注 × 页面收敛钉桩（2026-12-10 起）。
  *
- * 钉三件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 FollowScreen(改回自绘用户卡即 captured 为 null);
- *  ② showTabs=false 且日期走 metaOf 本地化,空态挂 AiAssistButton(不丢 AI 入口);
- *  ③ 取关按钮打到 DELETE /api/follows/:id。
+ * 背景：`/user/follow` 已在 2026-12-10 收敛为跳转页（见 page.tsx 头注），
+ * 关注/粉丝列表统一由 `/following` 承载。旧的"渲染 FollowScreen"钉桩随产品收敛作废，
+ * 改成钉新契约：
+ *  ① 进入即 `replace('/following')`，旧书签不落空页；
+ *  ② 跳转前只渲染加载态，不出现自绘列表。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import React from 'react'
@@ -26,6 +27,7 @@ interface CapturedProps {
 }
 
 const mocks = vi.hoisted(() => ({
+  replace: vi.fn(),
   captured: null as CapturedProps | null,
   deletes: [] as string[],
   pushError: vi.fn(),
@@ -40,7 +42,7 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: mocks.replace, refresh: vi.fn(), prefetch: vi.fn() }),
 }))
 
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
@@ -102,30 +104,16 @@ beforeEach(() => {
   mocks.pushError.mockClear()
 })
 
-describe('我的关注 × FollowScreen 装配', () => {
-  it('渲染体交给共享屏,且不带并不存在的粉丝页签', () => {
-    const { getByTestId } = render(React.createElement(FollowPage))
-    expect(getByTestId('follow-screen')).toBeTruthy()
-    expect(lastProps().showTabs).toBe(false)
+describe('我的关注 × 页面收敛', () => {
+  it('进入即跳到 /following（canonical）', () => {
+    render(React.createElement(FollowPage))
+    expect(mocks.replace).toHaveBeenCalledWith('/following')
   })
 
-  it('日期走 metaOf 本地化,空态挂 AiAssistButton', () => {
-    render(React.createElement(FollowPage))
-    const props = lastProps()
-    expect(props.items[0]?.followedAt).toBe('2026-12-01T10:00:00Z')
-    const localized = props.metaOf?.({ followedAt: '2026-12-01T10:00:00Z' })
-    expect(localized).toBeTruthy()
-    expect(localized).not.toContain('T10:00')
-    const extra = props.renderEmptyExtra?.()
-    expect(React.isValidElement(extra)).toBe(true)
-  })
-
-  it('取关打到 DELETE /api/follows/:id', async () => {
-    render(React.createElement(FollowPage))
-    await act(async () => {
-      lastProps().onUnfollow({ id: 'u1' })
-    })
-    expect(mocks.deletes).toEqual(['/api/follows/u1'])
+  it('跳转期间只渲染加载态，不渲染自绘列表', () => {
+    const { container } = render(React.createElement(FollowPage))
+    expect(container.querySelector('.animate-spin')).toBeTruthy()
+    expect(container.textContent || '').not.toContain('取关')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
