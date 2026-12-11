@@ -58,7 +58,18 @@ class ScreenEncoder(
   private var readySent = false
   private val info = MediaCodec.BufferInfo()
 
+  @Synchronized
   fun start() {
+    // 2026-12-11: 控制端会周期性补发 start（防"画面停住"自动重连），这里必须幂等 ——
+    // 同一个 MediaProjection 上重复 createVirtualDisplay 会抛
+    // "Don't take multiple captures..." 直接把 host 打崩（实测 host_offline 反复出现）。
+    if (running) return
+    if (codec != null) {
+      try {
+        stop()
+      } catch (_: Throwable) {
+      }
+    }
     val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
       setInteger(
         MediaFormat.KEY_COLOR_FORMAT,
@@ -104,7 +115,10 @@ class ScreenEncoder(
     sender = Thread({ senderLoop() }, "ihui-frame-sender").also { it.start() }
   }
 
+  @Synchronized
   fun stop() {
+    // 幂等：重复 stop（控制端点"停止"后又断开连接、Service 收摊）不能把已释放的对象再释放一次。
+    if (!running && codec == null) return
     running = false
     synchronized(frameLock) { frameLock.notifyAll() }
     try {

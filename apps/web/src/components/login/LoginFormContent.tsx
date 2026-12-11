@@ -99,7 +99,8 @@ function TwoFactorPanel({
         >
           {tAuth('twoFactorSubmit')}
         </Button>
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={onCancel}
           className="rounded-md border border-border px-4 text-body text-muted-foreground hover:bg-muted/50"

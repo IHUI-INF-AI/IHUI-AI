@@ -84,7 +84,8 @@ export function AccountStatusCard({
           </span>
         )}
         <div className="ml-auto flex gap-2">
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-label hover:bg-accent/50"
             onClick={onRefresh}
@@ -102,7 +103,8 @@ export function AccountStatusCard({
             {loggedIn ? t('relogin') : t('login')}
           </Button>
           {loggedIn && (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2.5 py-1 text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
               onClick={onLogout}

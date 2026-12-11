@@ -56,10 +56,12 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           )}
           <span>创建分支</span>
         </TapTarget>
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={p.refreshBranches}
-          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60" size="xs"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60"
+          size="xs"
         >
           <History className="h-3 w-3" />
           <span>刷新</span>

@@ -98,7 +98,8 @@ export default function WorkspacePage() {
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label hover:bg-accent/50 disabled:opacity-50"
             onClick={() => void handleExport()}
@@ -176,7 +177,8 @@ export default function WorkspacePage() {
             />
           ))}
           {ws.hasMore && (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               className="w-full rounded-md border py-2 text-label hover:bg-accent/50"
               onClick={() => void ws.loadMore()}
