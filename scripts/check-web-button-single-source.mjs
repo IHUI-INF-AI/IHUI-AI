@@ -360,6 +360,85 @@ function scanBareOutline(rel, text, sink, suspectSink) {
   }
 }
 
+/**
+ * 第 4 层:导出常量的跨文件逃逸。
+ * `owningVarName` 只在一个文件正文里追变量,看不到「A 文件 define、B 文件 cn() 使用」——
+ * 而 B 文件那一处一样会过 twMerge、焦点环一样被吞。
+ * 实测样本:`message-item-parts` 的 ACTION_BTN_CLASS 被 `message-feedback-actions` 的
+ * `cn(ACTION_BTN_CLASS, …)` 使用;`lib/composer-menu-row` 的 COMPOSER_MENU_ROW_CLASS 被
+ * `tools-panel-toggle` 的 `cn(COMPOSER_MENU_ROW_CLASS, …)` 使用 —— 两处此前都静默丢环。
+ * 顺应"豁免必须验过"的口径,这一层只在**能静态证明合流**时判红(常量名落在 wrapper 圆括号内),
+ * 组件 props 直传(如 `<SelectTrigger className={X}>`)仍留 SUSPECT,不逼人改没坏的东西。
+ */
+const EXPORT_CONST_DEF_RE =
+  /(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*([\s\S]{0,600}?)(?=\n(?:export\s+)?(?:const|function|interface|type|import|\/\/|\/\*)|\s*$)/g
+
+/** 收集一份文本里"带裸 outline 的常量"定义 */
+function constDefsIn(masked) {
+  const out = []
+  EXPORT_CONST_DEF_RE.lastIndex = 0
+  let m
+  while ((m = EXPORT_CONST_DEF_RE.exec(masked))) {
+    if (!BARE_OUTLINE_RE.test(m[2])) continue
+    out.push({ name: m[1], line: masked.slice(0, m.index).split('\n').length })
+  }
+  return out
+}
+
+/** name 出现在 wrapper 圆括号实参内的每一处(1-based 行号 + 原文片段) */
+function wrapperArgHits(masked, name) {
+  const lines = masked.split('\n')
+  const offsets = [0]
+  for (let i = 0; i < lines.length - 1; i += 1) offsets.push(offsets[i] + lines[i].length + 1)
+  const re = new RegExp(`\\b${name}\\b`)
+  const hits = []
+  for (let i = 0; i < lines.length; i += 1) {
+    const at = lines[i].search(re)
+    if (at < 0) continue
+    const t = lines[i].trim()
+    if (
+      t.startsWith('import') ||
+      /^}\s*from\b/.test(t) ||
+      t.startsWith('*') ||
+      t.startsWith('//') ||
+      new RegExp(`(?:export\\s+)?const\\s+${name}\\s*=`).test(t)
+    ) {
+      continue
+    }
+    if (insideWrapperCall(masked.slice(0, offsets[i] + at))) {
+      hits.push({ line: i + 1, text: lines[i].trim().slice(0, 120) })
+    }
+  }
+  return hits
+}
+
+/** 对一组 [rel, text] 跑第 4 层,返回引用行级别的 red 条目 */
+function scanCrossFileConstOutline(entries) {
+  const bodies = []
+  const defsAll = []
+  for (const [rel, text] of entries) {
+    if (!text) continue
+    const masked = maskComments(text)
+    bodies.push({ rel, masked })
+    for (const d of constDefsIn(masked)) defsAll.push({ rel, ...d })
+  }
+  const out = []
+  for (const d of defsAll) {
+    for (const other of bodies) {
+      if (other.rel === d.rel) continue // 定义文件内部由 owningVarName 那一层负责,不双报
+      for (const h of wrapperArgHits(other.masked, d.name)) {
+        out.push({
+          file: other.rel,
+          line: h.line,
+          kind: 'bareOutline',
+          value: `${h.text} [常量 ${d.name} 定义在 ${d.rel}:${d.line}]`,
+        })
+      }
+    }
+  }
+  return out
+}
+
 function selfTest() {
   const cases = [
     {
@@ -561,8 +640,58 @@ function selfTest() {
       )
     }
   }
+  const crossCases = [
+    {
+      name: '第4层:导出常量在另一文件 cn() 里 ⇒ 红 1 处(报引用行)',
+      entries: [
+        [
+          'lib/row.ts',
+          "export const ROW_CLASS =\n  'flex items-center focus-visible:outline focus-visible:outline-2'\n",
+        ],
+        [
+          'comp/toggle.tsx',
+          "export function T() {\n  return <button className={cn(ROW_CLASS, 'px-2')}>x</button>\n}\n",
+        ],
+      ],
+      want: 1,
+      wantFile: 'comp/toggle.tsx',
+    },
+    {
+      name: '第4层:导出常量只在原生标签直传 ⇒ 不起红(不经 wrapper)',
+      entries: [
+        [
+          'lib/row.ts',
+          "export const ROW_CLASS =\n  'flex focus-visible:outline focus-visible:outline-2'\n",
+        ],
+        ['comp/toggle.tsx', 'export function T() {\n  return <button className={ROW_CLASS}>x</button>\n}\n'],
+      ],
+      want: 0,
+    },
+    {
+      name: '第4层:同文件定义 + 同文件 cn() ⇒ 交给变量追踪那一层,不双报',
+      entries: [
+        [
+          'lib/row.ts',
+          "export const ROW_CLASS =\n  'flex focus-visible:outline focus-visible:outline-2'\nexport const OTHER = cn(ROW_CLASS, 'x')\n",
+        ],
+      ],
+      want: 0,
+    },
+  ]
+  for (const c of crossCases) {
+    const got = scanCrossFileConstOutline(c.entries)
+    const ok = got.length === c.want && (!c.wantFile || got.every((g) => g.file === c.wantFile))
+    if (!ok) {
+      bad += 1
+      console.error(
+        `SELF_TEST=FAIL case=${c.name} want=${c.want} got=${got.length} ${JSON.stringify(got)}`,
+      )
+    }
+  }
   if (bad) process.exit(1)
-  console.log(`SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + ratchet.length} cases)`)
+  console.log(
+    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + ratchet.length + crossCases.length} cases)`,
+  )
   process.exit(0)
 }
 
@@ -662,6 +791,32 @@ function main() {
       if (fileExemptState(text) === 'active') continue
       scanBareOutline(rel, text, outlined, outlineSuspects)
     }
+  }
+
+  // 第 4 层:导出常量的跨文件逃逸(定义在一处、cn() 用在另一处)。
+  // 取材面比焦点判据宽一档:常量常住在 .ts(如 lib/composer-menu-row.ts),而焦点判据只扫 .tsx
+  // —— 只按 .tsx 取材会整族漏掉(实测:COMPOSER_MENU_ROW_CLASS 因此一直没被看见)。
+  {
+    const entries = []
+    const srcAll = list.filter((p) => /\.(tsx?|mts)$/.test(p) && !EXCLUDE_RE.test(p))
+    try {
+      const srcTexts = faceTexts(face, srcAll)
+      for (const rel of srcAll) entries.push([rel, srcTexts.get(specOf(face, rel))])
+      const extraAll = listFaceFiles(ROOT, face, { paths: FOCUS_EXTRA_TARGETS }).filter(
+        (p) => /\.(tsx?|mts)$/.test(p) && !EXCLUDE_RE.test(p),
+      )
+      if (extraAll.length > 0) {
+        const extraAllTexts = faceTexts(face, extraAll)
+        for (const rel of extraAll) entries.push([rel, extraAllTexts.get(specOf(face, rel))])
+      }
+    } catch (e) {
+      if (e instanceof Undetermined) {
+        console.error(`FOCUS_BARE_OUTLINE=UNDETERMINED 第 4 层(常量跨文件)取材失败(face=${face}):${e.message}`)
+        process.exit(2)
+      }
+      throw e
+    }
+    for (const v of scanCrossFileConstOutline(entries)) outlined.push(v)
   }
   if (unjudged.length > 0) {
     console.error(

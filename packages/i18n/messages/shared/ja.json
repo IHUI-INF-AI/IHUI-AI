@@ -456,7 +456,8 @@
     "toolMasterMemory": "マスター記憶",
     "toolAgentRegistryActivity": "{state, select, running {エージェントレジストリを照会中} completed {エージェントレジストリを照会済み} other {エージェントレジストリを照会}}",
     "toolAgentOpsActivity": "{state, select, running {実行台帳を照会中} completed {実行台帳を照会済み} other {実行台帳を照会}}",
-    "toolMasterMemoryActivity": "{state, select, running {マスター記憶を照会中} completed {マスター記憶を照会済み} other {マスター記憶を照会}}"
+    "toolMasterMemoryActivity": "{state, select, running {マスター記憶を照会中} completed {マスター記憶を照会済み} other {マスター記憶を照会}}",
+    "toolReadDouyinAccount": "Douyin アカウント情報を読み取り"
   },
   "a11y": {
     "addAttachment": "添付ファイルを追加（画像/動画/ファイル）",
@@ -4578,6 +4579,10 @@
         "TERMINAL_WRITE_FAILED": {
           "title": "ターミナルへの書き込みに失敗しました",
           "action": "再試行してください"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "このタスクを操作する権限がありません",
+          "action": "自分が作成したタスクに切り替えて再試行"
         }
       },
       "traceStatusError": "トレースエラー",

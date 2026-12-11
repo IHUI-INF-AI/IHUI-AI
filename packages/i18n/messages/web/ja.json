@@ -9642,6 +9642,10 @@
         "WAIT_TIMEOUT": {
           "title": "Timed out waiting for the page to change",
           "action": "Retry or relax the wait condition"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "このタスクを操作する権限がありません",
+          "action": "自分が作成したタスクに切り替えて再試行"
         }
       },
       "worktree": {

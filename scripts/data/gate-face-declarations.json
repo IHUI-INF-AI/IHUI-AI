@@ -929,6 +929,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-rn-ui-single-source.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人读档与「含未提交改动」的现场复核);三根扫描面(RN 端 / 共享屏 / ui-native)由门内 SCAN_ROOTS 单源解析;2026-12-12 接进全量档时补登记,此前只在 pre-commit 的 --staged 面生效"
+    },
     "scripts/check-root-dir-clean.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

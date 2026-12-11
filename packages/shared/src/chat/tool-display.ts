@@ -286,6 +286,9 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   publish_preflight: 'toolPublishPreflight',
   read_project_rule: 'toolReadProjectRule',
   update_publish_draft: 'toolUpdatePublishDraft',
+  // 2026-12-11(门 55 清偿):抖音账号读取已由 ai-service 的 mcp_server.py 真实注册,
+  // 本表漏映射 ⇒ 界面上退化成裸码名 read_douyin_account。
+  read_douyin_account: 'toolReadDouyinAccount',
 }
 
 export function toolDisplayKey(toolName: string): string | null {

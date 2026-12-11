@@ -7067,6 +7067,35 @@ const checks = [
       '     应急放行：HUSKY_SKIP_RN_SURFACE_LAYERS=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
+  // 344:RN 端 UI 单源(2026-12-11 立门,2026-12-12 接进全量档)。
+  // 立因:ActivityIndicator / Modal / TextInput / 可替代的裸 Pressable / 屏内自建空态 /
+  // 裸 RefreshControl / 远程图无兜底 / 裸 KeyboardAvoidingView / console / 静态屏高 /
+  // 时间字符串手拼 / 文件体积手算 / 分转元手算 / 原生 Switch / useColorScheme 直取 /
+  // Linking.openURL / Share.share / TouchableOpacity / 写剪贴板 / 相册权限 /
+  // 手写分页状态机 / Linking.openSettings —— 同一件事在三根面各有第二、第三条出口,
+  // 每条差异都落在"失败态没人管"上。R1–R24 二十四档存量已全部归零,现为零容忍:
+  // 基线 scripts/data/rn-ui-single-source-baseline.json 各档均为 0,任何新增即红。
+  // 判面:--staged ⇒ 索引面,否则 ⇒ HEAD 面(与本文件全量腿同面,不受工作区未提交改动影响)。
+  // 此前只挂 pre-commit 的 --staged 面 ⇒ `--no-verify` / 改远端都能绕;接进全量档才是真覆盖。
+  {
+    id: '344',
+    label: '🧩 RN 端 UI 单源(同一语义的第二条出口,二十四档零容忍)',
+    script: 'check-rn-ui-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/mobile-rn/src/', 'packages/app/src/', 'packages/ui-native/src/'],
+    skipEnv: 'HUSKY_SKIP_RN_UI_SINGLE_SOURCE',
+    onFailHint: [
+      '  💡 红 = 又出现了一件"同一件事的第二条出口"(RN 单源二十四档)。',
+      '     常见改法:开关走 @ihui/ui-native 的 Switch、外链走 openExternal、跳系统设置走 openAppSettings、',
+      '     分享走 shareContent、剪贴板走 copyText、相册权限走 ensureAlbumPermission、',
+      '     分页列表走 usePaginatedList、时间/体积/金额走 @ihui/shared 的 formatDateByTemplate / formatFileSize / formatPrice。',
+      '     逐档豁免与行内留痕写法见 README「check-rn-ui-single-source」那一段。',
+      '     自检:node scripts/check-rn-ui-single-source.mjs --self-test',
+      '     复跑:node scripts/check-rn-ui-single-source.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     应急放行:HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
   // 340:验收报告引用的证据资产必须真实存在(2026-12-09 立)。
   // 立因:真机截图资产被并发提交批量摘除,报告引用的证据在远端悬空,全链无人拦截。
   // 判据单源 = 报告正文引用;孤儿资产只报数;取不到面 ⇒ exit 2 未判定(§0.3)。

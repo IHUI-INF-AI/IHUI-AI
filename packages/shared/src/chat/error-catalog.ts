@@ -84,6 +84,14 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'TOO_MANY_FILES.action',
     category: 'resourceLimitExceeded',
   },
+  // —— 守门 94(R1)补录 2026-12-11:定时任务越权码。由
+  //   apps/ai-service/app/services/master_tools/schedule.py(553/602 行)真实产出,语义是
+  //   「要动的那条定时任务不属于当前账号」⇒ authForbidden,动作是「切回自己的任务列表」。
+  TASK_FORBIDDEN: {
+    titleKey: 'TASK_FORBIDDEN.title',
+    actionKey: 'TASK_FORBIDDEN.action',
+    category: 'authForbidden',
+  },
   // —— 守门 94(R1):TOOL_AUTO_REVIEW_DENIED 由 apps/ai-service/app/routers/llm.py 的 auto 审查闸
   //   deny 分支产出(工具未执行)。语义是"策略明确拒绝执行",与 CREDIT_APPROVAL_REQUIRED /
   //   ACCOUNT_RESTRICTED 同档(authForbidden);动作是"调整审查规则/改用被允许的编辑方式",

@@ -9612,6 +9612,10 @@
         "WAIT_TIMEOUT": {
           "title": "等待頁面變化逾時",
           "action": "重試或放寬等待條件"
+        },
+        "TASK_FORBIDDEN": {
+          "title": "沒有權限操作該任務",
+          "action": "切回自己建立的定時任務再試"
         }
       },
       "worktree": {
@@ -14620,7 +14624,7 @@
       "zeroBalanceHint": "該金鑰目前餘額為 0：直接呼叫會提示「餘額不足」。請先充值，從錢包劃入額度後再使用。",
       "downloadSetupPackage": "下載一鍵安裝包（已含金鑰，雙擊即裝）",
       "manualSetupLink": "其他系統或想手動設定？開啟接入向導 →",
-    "testOk": "連接正常，平臺可用模型 {count} 個",
+      "testOk": "連接正常，平臺可用模型 {count} 個",
       "testInsufficientBalance": "金鑰有效，但餘額不足：請先點「充值」再使用",
       "testHttpFailed": "連接失敗（HTTP {status}），請重設後重試或聯絡客服",
       "testNetworkError": "網路異常：{message}"
@@ -23308,7 +23312,7 @@
     },
     "workspace": {
       "title": "抖音作品庫",
-    "subtitle": "官方授權唯讀本人作品、官方文本與收藏，資料直接來自抖音開放平臺",
+      "subtitle": "官方授權唯讀本人作品、官方文本與收藏，資料直接來自抖音開放平臺",
       "readOnly": "唯讀",
       "statusLoggedIn": "已授權",
       "statusLoggedOut": "未授權",

@@ -49,12 +49,17 @@
  *  读坏了 tar 头、生成出"全 0 基线";现改为 catBatch 批量取 blob,同面同词法。)
  *
  * 用法:
- *   node scripts/check-rn-ui-single-source.mjs                  只报数(工作区,不判红)
- *   node scripts/check-rn-ui-single-source.mjs --staged          判索引面(提交链用)
- *   node scripts/check-rn-ui-single-source.mjs --worktree        判工作区(人工,含他人改动)
+ *   node scripts/check-rn-ui-single-source.mjs                 判 **HEAD 面**(全量档/CI 默认)
+ *   node scripts/check-rn-ui-single-source.mjs --staged         判索引面(提交链用)
+ *   node scripts/check-rn-ui-single-source.mjs --worktree       判工作区(人工逃生舱,含他人改动)
+ *   node scripts/check-rn-ui-single-source.mjs --report         只报数,不判红(面同上,默认 HEAD)
  *   node scripts/check-rn-ui-single-source.mjs --update-baseline 从 HEAD 重算基线
  *   node scripts/check-rn-ui-single-source.mjs --self-test       跑内置判据用例
- *   node scripts/check-rn-ui-single-source.mjs --report          只报数,不判红
+ *
+ * 面语义(2026-12-12 对齐全仓约定 `gate-face-declarations.json` 的 face:"auto"):
+ *   `--staged` ⇒ 索引面;`--worktree` ⇒ 工作区;否则 ⇒ HEAD 面。
+ *   旧实现无旗时落到工作区、且只有显式面旗才判红 ⇒ guardian/CI 全量腿(不传 --staged)
+ *   既不判提交面也不判红,等于这道门从未进过流水线;此处修正。
  *
  * 退出码:0 通过(或只报数) / 1 有新增 / 2 未判定(取不到输入,绝不冒绿)
  * 应急:HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1(判据确有误报时用,须在提交信息里写定向说明)
@@ -2134,14 +2139,22 @@ function main() {
   }
 
   const wantStaged = argv.includes('--staged')
-  const faceSel = selectFace({ staged: wantStaged, worktree: !wantStaged, def: 'worktree' })
+  // 面语义对齐全仓约定(gate-face-declarations.json 的 face:"auto"):--staged ⇒ 索引面,
+  // --worktree ⇒ 工作区(人工逃生舱),否则 ⇒ **HEAD 面**。
+  //
+  // 2026-12-12 修正:旧实现传 `worktree: !wantStaged`,于是无旗时落到工作区面,而
+  // `judged` 又只认显式 --staged/--worktree ⇒ guardian / CI 的全量腿(不传 --staged)
+  // 既不判 HEAD 面、也不判红,等于这道门从来没进过流水线;同时它还会把"别人未提交的
+  // 改动"当成被审面。改成默认 HEAD 面后,干净 checkout 上判的就是提交面本身。
+  const wantWorktree = argv.includes('--worktree')
+  const faceSel = selectFace({ staged: wantStaged, worktree: wantWorktree, def: 'head' })
   if (faceSel.error) {
     console.error(`❌ 未判定:${faceSel.error}`)
     return 2
   }
-  // 无参数 = 只报数;要判红必须显式 --staged / --worktree
-  const judged = argv.includes('--staged') || argv.includes('--worktree')
+  // 除显式 --report(只报数)之外一律判红:三个面同一口径,否则接进 CI 也是恒绿。
   const onlyReport = argv.includes('--report')
+  const judged = !onlyReport
 
   let current
   try {
