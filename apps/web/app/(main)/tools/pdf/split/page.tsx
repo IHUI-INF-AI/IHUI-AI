@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, FileText, X } from 'lucide-react'
 import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 import {
   ToolHeader,
   UploadArea,

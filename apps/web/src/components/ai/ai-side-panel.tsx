@@ -15,25 +15,13 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 // BrandIcon 的**类型**走 type-only 导入(编译期擦除,不会把 95+ 个 @lobehub/icons 拖回主 chunk)
-import type { BrandIconProps } from '@/components/ai/brand-icon'
 // inferVendor 是纯函数,必须与 BrandIcon 分家:同模块导入会把整个图标集拖回面板 chunk
 import { inferVendor } from '@/components/ai/vendor-infer'
 // 2026-11-23:面板 header 直接显示会话标题 —— 历史脏值(`**`/`(think)`)在这里会露给用户,
 // 显示前过共享层的纯文本净化(与生成侧/侧栏同一份规则)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import type { ChatAttachmentInput } from '@ihui/types'
-import {
-  isTransientTemplateError,
-  BrandIconDeferred,
-  getDefaultFloatAnchor,
-  getFloatAnchor,
-  getDefaultFabPosition,
-  PanelRightRounded,
-  EnvInfoRounded,
-  isPublicDocsRoute,
-  findPanelScrollContainer,
-  GUEST_DOCS_FLOAT_STYLE,
-} from './ai-side-panel.helpers'
+import { isTransientTemplateError, BrandIconDeferred } from './ai-side-panel.helpers'
 import {
   Maximize2,
   Minimize2,
@@ -259,15 +247,6 @@ const WorkspacePermissionDialog = dynamic(
 const CompactionStatusBar = dynamic(
   () => import('@/components/chat/compaction-status-bar').then((m) => m.CompactionStatusBar),
   { ssr: false },
-)
-
-/**
- * 品牌图标(95+ 个 @lobehub/icons 深路径组件)—— 面板主 chunk 里最大的单点。
- * 用 React.lazy 而非 next/dynamic:dynamic 的 loading 插槽**拿不到 props**,
- * 无法按 size 渲染等尺寸占位(会闪一下)。这里用 Suspense + fallback 显式按 size 占位。
- */
-const BrandIconLazy = React.lazy(() =>
-  import('@/components/ai/brand-icon').then((m) => ({ default: m.BrandIcon })),
 )
 
 /** 浮窗最大化态的独立记忆键:不进 store partialize,避开 rehydrate 竞态(详见组件内注释) */
