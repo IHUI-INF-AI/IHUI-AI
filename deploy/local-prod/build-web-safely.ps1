@@ -56,10 +56,22 @@ function Test-VoiceRewrite([string]$Dir) {
 
 function Stop-Web8801 {
   $conn = Get-NetTCPConnection -LocalPort 8801 -State Listen -ErrorAction SilentlyContinue
+  $failed = @()
   foreach ($c in @($conn)) {
-    try { Stop-Process -Id $c.OwningProcess -Force -ErrorAction Stop; Write-Step "停 8801 PID $($c.OwningProcess)" } catch { }
+    try { Stop-Process -Id $c.OwningProcess -Force -ErrorAction Stop; Write-Step "停 8801 PID $($c.OwningProcess)" } catch { $failed += "PID $($c.OwningProcess): $($_.Exception.Message)" }
   }
   Start-Sleep -Seconds 2
+  # 2026-12-11 立（实测事故）：杀不掉必须显式失败。
+  # 病灶：原实现 catch { } 静默吞掉「拒绝访问」，旧进程继续服务 8801，新进程绑定失败，
+  # 随后 Wait-Web8801 探到旧进程的 200 ⇒ 脚本误报「新产物上线成功」。
+  # 实测两次：10:35 / 10:44 两次构建产物都正确，但线上一直是 10:22 启动的旧代码
+  # （8 个页面 title 仍是中文），直到用 UAC 提权结束 PID 才真上线。
+  $still = Get-NetTCPConnection -LocalPort 8801 -State Listen -ErrorAction SilentlyContinue
+  if ($still) {
+    $pids = (@($still) | ForEach-Object { $_.OwningProcess }) -join ','
+    throw "Stop-Web8801: 8801 仍被占用（PID=$pids），拒绝继续切换。失败明细: $($failed -join '; ')。请提权结束该进程后重跑（start-process pwsh -Verb RunAs -ArgumentList 'Stop-Process -Id <pid> -Force'）。"
+  }
+  if ($failed.Count -gt 0) { throw "Stop-Web8801: 结束进程报错: $($failed -join '; ')" }
 }
 
 function Start-Web8801 {
