@@ -577,6 +577,26 @@ export function findMonetizationProduct(id: string): MonetizationProduct | undef
 }
 
 /**
+ * 判据：某个 VIP 档位是否属于 catalog 已下架（retired）的商品。
+ *
+ * 立因（2026-12-11 实测）：生产 `vip_levels` 表里创始会员 3 年、操盘手年付、专业版月付
+ * 三档的 status 仍是 1，`/api/vip/levels` 照旧返回、下单接口也放行，而 catalog 早已把它们
+ * 标成 retired —— 售卖页会出现三组互相踩踏的价格锚点。判据只认 catalog（货架单源），
+ * 「价格 + 周期」同时相等才算同一件商品；DB 里的 status 不作为真相。
+ *
+ * 后端在 `/vip/levels`、`/vip/purchase`、`/vip/order` 三处共用它，前端售卖页也用它过滤
+ * 展示，全仓只此一份实现（AGENTS §0.6 单一真相源）。
+ */
+export function isRetiredCatalogOffer(offer: { price: number; durationDays: number }): boolean {
+  return MONETIZATION_PRODUCTS.some(
+    (product) =>
+      product.status === 'retired' &&
+      product.priceCents === offer.price &&
+      product.durationDays === offer.durationDays,
+  )
+}
+
+/**
  * 按「售价 + 有效期」反查限量商品。
  * VIP 下单只带 vipLevelId，不带 catalog productId；席位上限必须在同一处目录源上判定，
  * 不能在路由里另写一份 100/10 的魔法数字。

@@ -21,7 +21,7 @@ import { useAnalytics } from '@/hooks/use-analytics'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
-import { isPermanentVipDuration } from '@ihui/shared'
+import { isPermanentVipDuration, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
@@ -148,7 +148,20 @@ function DetailsContent() {
     return () => clearTimeout(timer)
   }, [loadingLevels, levelId])
 
-  const level = levels.find((l) => l.id === levelId)
+  // 2026-12-11：列表页兜底卡用的是 catalog 稳定 id（DB 档位 id 要等接口返回才拿得到），
+  // 这里按「价格 + 周期」把它对回真实档位，用户从兜底卡点进来也能正常下单，
+  // 而不是看到「档位不存在」。只对在售（active/founding）货架生效，已下架档位不会因此复活。
+  const level = React.useMemo(() => {
+    const direct = levels.find((l) => l.id === levelId)
+    if (direct) return direct
+    const product = MONETIZATION_PRODUCTS.find(
+      (p) => p.id === levelId && (p.status === 'active' || p.status === 'founding'),
+    )
+    if (!product) return undefined
+    return levels.find(
+      (l) => l.price === product.priceCents && l.durationDays === (product.durationDays ?? 30),
+    )
+  }, [levels, levelId])
 
   const orderMut = useMutation({
     mutationFn: (vipLevelId: string) =>

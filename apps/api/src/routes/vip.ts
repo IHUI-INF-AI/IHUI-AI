@@ -30,7 +30,7 @@ import {
 } from '../db/payment-queries.js'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
-  MONETIZATION_PRODUCTS,
+  isRetiredCatalogOffer,
   resolveRenewalReminder,
   resolveFunnelStage,
   applyDiscountCents,
@@ -296,20 +296,8 @@ const listUsersQuery = z.object({
   userId: z.string().optional(),
 })
 
-/**
- * catalog 中已明确下架的档位（按价格 + 周期识别）。
- * 生产 vip_levels 可能存在未同步下架的残留行（status=1），若不拦住，售卖页会把它
- * 当在售档展示、下单接口也能成交 —— 2026-12-11 实测创始会员 3 年 / 操盘手年付 /
- * 专业版月付三档即为此种残留。判据只认 catalog（货架单源），价格与周期同时相等才判下架。
- */
-function isRetiredCatalogOffer(level: { price: number; durationDays: number }): boolean {
-  return MONETIZATION_PRODUCTS.some(
-    (product) =>
-      product.status === 'retired' &&
-      product.priceCents === level.price &&
-      product.durationDays === level.durationDays,
-  )
-}
+// 下架判据唯一实现在 `@ihui/shared` 的 `isRetiredCatalogOffer`（货架单源）；
+// 本文件原先的本地副本已于 2026-12-11 合并回 catalog，前端售卖页共用同一份判据。
 
 export const vipRoutes: FastifyPluginAsync = async (server) => {
   // 公开：VIP 等级列表
