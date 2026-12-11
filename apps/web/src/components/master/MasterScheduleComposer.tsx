@@ -24,6 +24,8 @@ import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
+import { masterApi } from './master-api'
+
 type TriggerKind = 'daily' | 'interval' | 'once'
 
 const KINDS: Array<{ key: TriggerKind; label: string; icon: typeof Sunrise }> = [
@@ -65,6 +67,32 @@ export function MasterScheduleComposer({
   const [agent, setAgent] = React.useState('')
   const [task, setTask] = React.useState('')
   const [busy, setBusy] = React.useState(false)
+  /**
+   * 智能体名建议（2026-12-11）：自由输入容易把名字打歪，到点派活会静默找不到人。
+   * 从注册表拉当前账号的智能体清单做 datalist 建议，输入框仍可自由填——
+   * 工作台/自定义角色不在 definitions 里时不该被挡住。
+   */
+  const [agentNames, setAgentNames] = React.useState<string[]>([])
+
+  React.useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const payload = await masterApi<{ items?: Array<{ name?: string; displayName?: string }> }>(
+          '/api/agent-registry/definitions?mine=1&limit=100',
+        )
+        const names = (payload.items ?? [])
+          .map((item) => (item.displayName || item.name || '').trim())
+          .filter(Boolean)
+        if (alive) setAgentNames(Array.from(new Set(names)))
+      } catch {
+        // 建议拉不到就退化成自由输入，不挡建任务
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const submit = React.useCallback(async () => {
     if (!text.trim()) {
@@ -222,9 +250,15 @@ export function MasterScheduleComposer({
           value={agent}
           onChange={(event) => setAgent(event.target.value)}
           maxLength={120}
-          placeholder="智能体名字，比如：内容策划助手"
+          list="master-schedule-agent-options"
+          placeholder="点开选一个，或直接输名字"
           className={FIELD_CLASS}
         />
+        <datalist id="master-schedule-agent-options">
+          {agentNames.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         {agent.trim() ? (
           <textarea
             value={task}
