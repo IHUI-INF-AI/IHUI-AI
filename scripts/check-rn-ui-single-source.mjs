@@ -101,7 +101,10 @@ const RULES = [
     // StyleSheet 里定义 empty/emptyText 再手拼 <View><Text>,与 shared EmptyState
     // (及端内薄壳 components/common/Empty)并存 ⇒ 同一句"没数据"在多个屏长多个样。
     // 只认「样式表里定义 empty 族键」这一形态:调用方传外部 style 不算,文案来源不限。
-    re: /^\s{2}empty[A-Za-z]*:\s*\{/gm,
+    // 2026-12-11:经逐处核验,有一批**不能**并进共享档(字号/留白唯一源在跨端 spec、
+    // 卡片内嵌表单、56 圆底图标形态),给它们一条正式留痕通道而不是逼人改坏形态 ——
+    // 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 即放行(样式表里只能用块注释)。
+    count: countOwnEmptyStyles,
     fix: '空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块',
   },
   {
@@ -208,8 +211,46 @@ function countBareTextInput(text) {
   return n
 }
 
+/**
+ * R5 专用计数:屏内自建 empty 族样式键。经逐处核验,有一批不能并进共享档
+ * (字号/留白唯一源在跨端 spec、卡片内嵌表单、56 圆底图标形态),
+ * 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 块注释即放行;没留痕的照拦。
+ * 同时排除块注释区间里的示例键(JSDoc 里举例不算违规)。
+ */
+function countOwnEmptyStyles(text) {
+  const lines = text.split('\n')
+  const used = new Set()
+  const KEY = /^\s{2}empty[A-Za-z]*:\s*\{/
+  let inBlock = false
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const wasInBlock = inBlock
+    const open = line.indexOf('/*')
+    const close = line.indexOf('*/')
+    if (open >= 0 && (close < 0 || close < open)) inBlock = true
+    else if (close >= 0 && wasInBlock) inBlock = false
+    if (!KEY.test(line)) continue
+    if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
+    let mark = -1
+    for (let j = i; j >= Math.max(0, i - 8); j--) {
+      if (/empty-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
+
 /** 行级剥注释:注释里写示例不该被算成违规;不追求完备词法,只认行首与行内空白后的 // */
-function stripComments(text) {  return text
+function stripComments(text) {
+  return text
     .split('\n')
     .map((line) => {
       const noLead = line.replace(/^\s*\/\/.*$/, '')
@@ -363,6 +404,19 @@ function selfTest() {
     { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
     { text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>', id: 'R6', want: 0 },
     { text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>', id: 'R6', want: 0 },
+    // R5 四例:自建 empty 键该拦 / 块注释留痕放行 / 注释里的示例不算 / 一处留痕不牵连同文件第二处
+    { text: "StyleSheet.create({\n  empty: {\n    alignItems: 'center',\n  },\n})", id: 'R5', want: 1 },
+    {
+      text: "StyleSheet.create({\n  /* empty-exempt: 字号唯一源在跨端 spec */\n  empty: {\n    alignItems: 'center',\n  },\n})",
+      id: 'R5',
+      want: 0,
+    },
+    { text: 'StyleSheet.create({\n  /*\n   * empty: { 示例 }\n   */\n  foo: {},\n})', id: 'R5', want: 0 },
+    {
+      text: "StyleSheet.create({\n  /* empty-exempt: 只这一处 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})",
+      id: 'R5',
+      want: 1,
+    },
   ]
   let bad = 0
   for (const c of cases) {

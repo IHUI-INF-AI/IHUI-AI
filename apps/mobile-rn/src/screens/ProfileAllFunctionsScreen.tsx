@@ -343,12 +343,14 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     color: tokens.text.primary,
   },
+  /* empty-exempt: 图标圆形态(56 圆底 + body 灰字),共享完整档是 64/2xl/card、极简档无圆底,并入会改视觉 */
   empty: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing.sm,
     paddingVertical: rnSpacing['5xl'],
   },
+  /* empty-exempt: 同上,56 圆底(hero 半径 + surface.muted)共享两档都表达不了 */
   emptyIcon: {
     width: 56,
     height: 56,
@@ -357,6 +359,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
   },
+  /* empty-exempt: 同上,body 字号 + secondary 色调 */
   emptyText: {
     fontSize: rnType.body.size,
     color: tokens.text.secondary,

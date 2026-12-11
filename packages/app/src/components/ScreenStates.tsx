@@ -207,8 +207,8 @@ export interface EmptyStateProps {
   bareSize?: 'caption' | 'bodySm' | 'body' | 'label'
   /** 极简档文字色调(默认 medium) */
   bareTone?: 'medium' | 'secondary'
-  /** 极简档上下留白(默认 2xl);none 用于外层已有留白的场景(如 palette 的 padding wrapper) */
-  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl'
+  /** 极简档上下留白(默认 2xl);none 用于外层已有留白的场景(如 palette 的 padding wrapper);6xl 承接"外层自带 64 留白壳"并入本档 */
+  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
 }
 
 export function EmptyState({
