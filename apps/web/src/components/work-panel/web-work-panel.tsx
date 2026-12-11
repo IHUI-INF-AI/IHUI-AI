@@ -899,20 +899,26 @@ export function WebWorkPanel() {
     // 2026-12-11 真机漂移根治：工作区面板是覆盖层，DOM 左边可能伸到左侧对话区
     // 下面（用户看到网页从对话区右缘开始，原生窗却从更左边铺起，左半被盖住）。
     // 浮窗态对话面板是 fixed 覆盖层，不在 flex 流里，宿位会算到它下面；
-    // 以对话面板实际右缘 + 6px 间距作为可见左界，左栏宽度/浮窗位置怎么变都不漂。
-    const aiPanel = document.querySelector<HTMLElement>('[data-testid="ai-panel-root"]')
-    if (aiPanel) {
-      const ar = aiPanel.getBoundingClientRect()
-      const acs = getComputedStyle(aiPanel)
+    // 面板在 DOM 里可能同时存在多份（隐藏占位/浮窗/停靠），必须取真正可见、
+    // 且与停靠列相交的最右一份，不能 querySelector 抓到第一份隐藏节点。
+    let visibleAiRight = 0
+    for (const el of Array.from(
+      document.querySelectorAll<HTMLElement>('[data-testid="ai-panel-root"]'),
+    )) {
+      const ar = el.getBoundingClientRect()
+      const acs = getComputedStyle(el)
       if (
         ar.width > 80 &&
         acs.display !== 'none' &&
         acs.visibility !== 'hidden' &&
-        ar.right > left &&
-        ar.right < right
+        ar.left < right &&
+        ar.right > visibleAiRight
       ) {
-        left = Math.min(ar.right + 6, right - 80)
+        visibleAiRight = ar.right
       }
+    }
+    if (visibleAiRight > left && visibleAiRight < right) {
+      left = Math.min(visibleAiRight + 6, right - 80)
     }
     // 标签条是浏览器列自己的首行，用它的左右缘把原生页夹到真正可见的列内，
     // 窗口左侧栏宽度怎么变都不会再漂。
