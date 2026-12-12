@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftRight, ChevronRight, Coins, Info, RefreshCw, Search } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronRight, Coins, Info, Link2, RefreshCw, Search } from 'lucide-react'
 import {
   Button,
   Card,
@@ -256,6 +256,7 @@ export default function ExchangeRatesToolPage() {
   const [amount, setAmount] = React.useState(DEFAULT_AMOUNT)
   const [keyword, setKeyword] = React.useState('')
   const [historyDays, setHistoryDays] = React.useState<number>(30)
+  const [copied, setCopied] = React.useState(false)
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -380,6 +381,17 @@ export default function ExchangeRatesToolPage() {
     if (historyEnabled) void historyQuery.refetch()
   }
 
+  const copyLink = async () => {
+    const url = window.location.href
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      window.prompt('请复制当前链接', url)
+    }
+  }
+
   const status = statusLine(live, quote)
 
   return (
@@ -402,18 +414,31 @@ export default function ExchangeRatesToolPage() {
             25 个法币 + USDT · 参考汇率，不是交易报价
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="ml-auto shrink-0"
-          onClick={refreshAll}
-          disabled={refreshing}
-          aria-label="刷新汇率参考"
-        >
-          <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          {refreshing ? '刷新中' : '刷新'}
-        </Button>
+        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void copyLink()
+            }}
+            aria-label="复制当前换算链接"
+          >
+            {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+            {copied ? '已复制' : '复制链接'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={refreshAll}
+            disabled={refreshing}
+            aria-label="刷新汇率参考"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? '刷新中' : '刷新'}
+          </Button>
+        </div>
       </header>
 
       <div className="grid gap-4 min-[900px]:grid-cols-[1.15fr_0.85fr]">
