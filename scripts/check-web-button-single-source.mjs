@@ -68,6 +68,24 @@ const SHAPE_RULES = {
   size: /\bh-\d|\bpy-\d|\bmin-h-|\bh-\[/,
 }
 const BASE_EVIDENCE = /\bbuttonVariants\b/
+
+/**
+ * 语义控件豁免(2026-12-12,判据修正)。
+ *
+ * `role="switch"` / `role="menuitem"` / `role="tab"` / `role="option"` 等的裸 `<button>`
+ * 是 WAI-ARIA 语义控件,**不是"按钮"**。换成 `<Button>`(它渲染 button 且不带这些 role)
+ * 会破坏语义 —— 读屏器不再报"开关/菜单项",菜单的上下键导航也会失效。
+ *
+ * 判据本意是治"自搓一套按钮外观",不能把语义控件的正确写法也算成缺陷。
+ * 这是**正确性**要求,不是为消红放宽:被豁免的每一处换成 <Button> 都是错的。
+ * `role="button"` 不在此列 —— 那本来就是个按钮,该走基座。
+ *
+ * 量数(2026-12-12 现读):apps/web 源码里这类裸 <button> 约 103 处
+ * (add-menu-popover 30 / sub-agent-task-tree 12 / TagsView 9 / permission-mode-popover 7 /
+ *  tool-approval-dialog 7 / message-input 6 ...),此前全被算成"自搓按钮"。
+ */
+const SEMANTIC_ROLE_RE =
+  /roles*=s*["'](?:switch|tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|checkbox|separator|slider|treeitem)["']/
 const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
 /**
  * 整文件豁免(2026-12-12 立,同日被并发 merge 覆盖过一版,已重建)。
@@ -216,6 +234,8 @@ function scanTsx(rel, text, sink) {
     if (!t) continue
     const tag = masked.slice(m.index, t.end + 1)
     if (BASE_EVIDENCE.test(tag)) continue
+    // 语义控件(switch/menuitem/tab/…)不算"自搓按钮",理由见 SEMANTIC_ROLE_RE 头注
+    if (SEMANTIC_ROLE_RE.test(tag)) continue
     const cls = classTextOf(tag)
     const hit = Object.values(SHAPE_RULES).filter((r) => r.test(cls)).length
     if (hit < 3) continue
@@ -477,6 +497,16 @@ function selfTest() {
     {
       name: '接了 buttonVariants ⇒ 放行',
       text: 'const A = () => <button className={cn(buttonVariants({ variant: "ghost" }))} />',
+      want: 0,
+    },
+    {
+      name: '语义控件 role="switch" ⇒ 放行(换成 <Button> 会破坏开关语义)',
+      text: 'const A = () => <button type="button" role="switch" aria-checked={on} className="px-1 py-1 rounded-full bg-primary" />',
+      want: 0,
+    },
+    {
+      name: '语义控件 role="menuitem" ⇒ 放行(菜单上下键导航)',
+      text: 'const A = () => <button role="menuitem" className="flex w-full items-center rounded-md px-2 py-1" />',
       want: 0,
     },
     {
