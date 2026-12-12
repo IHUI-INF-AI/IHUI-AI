@@ -740,6 +740,56 @@ function selfTest() {
       )
     }
   }
+  // TapTarget 冒充按钮的正反样本(2026-12-12 立第三组判定时同批补)。
+  // 判据要区分"按钮形态"与"容器形态":前者该迁 <Button>,后者正是 TapTarget 存在的理由。
+  // 固定尺寸图标方块(h-6 w-6)刻意不在本组射程 —— 它该走 Button size="icon",属另一档,否则两组互相盖。
+  const tapCases = [
+    {
+      name: 'TapTarget 写成描边按钮(outline 形态) ⇒ 红',
+      text: '<TapTarget className="inline-flex items-center rounded-md px-2 py-1 border border-border bg-background hover:bg-accent">x</TapTarget>',
+      want: 1,
+    },
+    {
+      name: 'TapTarget 写成 ghost 按钮(无底无框、只有 hover 底) ⇒ 红',
+      text: '<TapTarget className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-muted-foreground hover:bg-accent">x</TapTarget>',
+      want: 1,
+    },
+    {
+      name: '卡片形态(w-full + p-4 + text-left) ⇒ 放行(这正是 TapTarget 的用途)',
+      text: '<TapTarget className="w-full rounded-md border bg-card p-4 text-left">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '整块上传区(p-8 + 虚线框 + w-full) ⇒ 放行',
+      text: '<TapTarget className="flex h-56 w-full flex-col rounded-md border border-dashed p-8">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '固定尺寸图标方块(h-6 w-6) ⇒ 本组放行(该走 Button size=icon)',
+      text: '<TapTarget className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '只有布局类(无底/无描边/无 px) ⇒ 放行',
+      text: '<TapTarget className="flex items-center gap-2">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '行内豁免 ⇒ 放行',
+      text: '// button-exempt: 画布浮层工具条,须按画布坐标定位\n<TapTarget className="inline-flex px-2 py-1 rounded-md border bg-card">x</TapTarget>',
+      want: 0,
+    },
+  ]
+  for (const c of tapCases) {
+    const sink = []
+    scanTaptarget('self-test.tsx', c.text, sink)
+    if (sink.length !== c.want) {
+      bad += 1
+      console.error(
+        `SELF_TEST=FAIL case=${c.name} want=${c.want} got=${sink.length} ${JSON.stringify(sink)}`,
+      )
+    }
+  }
   const ratchet = [
     {
       name: '棘轮:逐文件持平不判新增',
