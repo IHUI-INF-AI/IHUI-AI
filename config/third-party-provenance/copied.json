@@ -6,7 +6,7 @@
     "attributionBoundary 字段声明「同一 roots 目录内本仓自研文件不归属上游」,防止反向把自家代码也算成第三方。"
   ],
   "schemaVersion": 1,
-  "updatedOn": "2026-11-15",
+  "updatedOn": "2026-12-12",
   "entries": [
     {
       "id": "pdfjs-worker-6.x",
@@ -31,7 +31,9 @@
           }
         ]
       },
-      "roots": ["apps/web/public/pdfjs/pdf.worker.min.mjs"],
+      "roots": [
+        "apps/web/public/pdfjs/pdf.worker.min.mjs"
+      ],
       "modification": "unmodified-copy",
       "modificationNote": "实测为上游构建产物的原样副本(minified),1,081,755 字节,无本仓编辑痕迹(CR 字节 0)。",
       "attributionBoundary": "apps/web/public/pdfjs/ 目录内除本条目列出的文件外,新增文件须另立条目或证明为自研;当前该目录只有 1 个跟踪文件。",
@@ -49,7 +51,9 @@
         "version": null,
         "gitRevision": null,
         "gitRevisionNote": "wrapper 脚本本身不携带 Gradle 版本常量,真正的版本锚点在同目录 gradle/wrapper/gradle-wrapper.properties 的 distributionUrl(实测 gradle-8.11.1-all.zip);脚本内容在上游按 Gradle 大版本长期稳定,故此处 version 留 null 并指向该 properties,不猜脚本对应的 commit。",
-        "companionAnchors": ["apps/mobile-cap/android/gradle/wrapper/gradle-wrapper.properties"]
+        "companionAnchors": [
+          "apps/mobile-cap/android/gradle/wrapper/gradle-wrapper.properties"
+        ]
       },
       "license": {
         "spdx": "Apache-2.0",
@@ -61,7 +65,10 @@
           }
         ]
       },
-      "roots": ["apps/mobile-cap/android/gradlew", "apps/mobile-cap/android/gradlew.bat"],
+      "roots": [
+        "apps/mobile-cap/android/gradlew",
+        "apps/mobile-cap/android/gradlew.bat"
+      ],
       "modification": "unmodified-copy",
       "modificationNote": "两文件均无本仓改动(仅上游版权头 + 标准 wrapper 引导逻辑)。",
       "attributionBoundary": "apps/mobile-cap/android/** 的其余 60 个跟踪文件属 Capacitor 模板生成 + 本仓自研配置(含 MainActivity.java、AndroidManifest.xml 等),不主张来自 gradle 上游;本条只覆盖两个 wrapper 脚本自身。",
@@ -99,7 +106,9 @@
           }
         ]
       },
-      "roots": ["apps/ai-service/app/services/checkin_qoder.py"],
+      "roots": [
+        "apps/ai-service/app/services/checkin_qoder.py"
+      ],
       "modification": "derived-rewrite",
       "modificationNote": "逐行按 Qoder 实测语义重写(鉴权走 Bearer token、领取走 campaignId/CLAIMABLE 判据、风控走 Cosy-* 头族),并补了 token 到期自刷新与结构化 dict 契约对齐;不是逐字节拷贝,但契约与常量集合平移自上游,故整文件按第三方归属登记。",
       "attributionBoundary": "本条目只覆盖 checkin_qoder.py 一个文件;apps/ai-service/app/services/ 其余签到相关文件(checkin_engine.py 的 TRAE 引擎、调度器、records)为本仓自研,不在本条目 roots 内。",
@@ -129,7 +138,9 @@
           }
         ]
       },
-      "roots": [".ihui/skills/archify/explainer/vendor/pele"],
+      "roots": [
+        ".ihui/skills/archify/explainer/vendor/pele"
+      ],
       "modification": "unmodified-copy",
       "modificationNote": "上游 22 枚构件(LICENSE + core.js + diagrams/ 6 枚 + chunks/ 14 枚)按 vendor README 的声明『copied, unmodified』原样入库;实测文件内无本仓编辑痕迹,也无我方水印横幅(vendor/** 因 watermark.mjs 的 SKIP_DIRS 从未被注入)。",
       "attributionBoundary": "roots 目录内唯一非上游件是 README.md(本仓自著的 vendoring 说明,不属于 Pele 上游);其余 22 枚跟踪文件归 Pele。目录外的 explainer 宿主代码为本仓自研,不随本条目主张第三方来源。",
@@ -193,11 +204,49 @@
           }
         ]
       },
-      "roots": [".ihui/skills/archify"],
+      "roots": [
+        ".ihui/skills/archify"
+      ],
       "modification": "modified-copy",
       "modificationNote": "两处 Windows 兼容补丁(2026-11-24,提交 a0855704):① bin/visual-check.mjs 补 spawnSync 导入、windowsProfileHolderPids / releaseWindowsProfileHolders 两函数、finishClose 的 win32 分支(taskkill /T /F → releasePipes → waitExit(2000))与按路径二次清扫;② renderers/shared/owned-temp-directory.mjs 的 cleanup() 恢复 {retries, delayMs} 参数化。除这 2 份外,其余跟踪文件与制品逐字节相同。补丁动因:上游 3.3.0 相对 3.2.0 删掉了四处 Windows 适配,导致 browser-check 在 win32 上必红(viewer/temp-cleanup-incomplete);补丁后同机同 candidate 连跑两次四门全绿。",
       "attributionBoundary": ".ihui/skills/archify/ 目录内全部跟踪文件归属上游 tt-a1i/archify;其中 modules/code-analysis/{import,overlay,}/vendor 与 story/vendor 四目录是该技能自身再 vendored 的第三方件(CodeQL/OASIS SARIF schema、three.js、pele、parse5 等),其许可原文随目录入库,并由技能自带的 THIRD_PARTY_NOTICES.md 与本条目录下 explainer/vendor/pele 的既有条目(pele-1.3.0-vendored-esm-subset)分别承载。本仓只主张上述 2 份补丁文件的改动,不主张对其余内容的著作权。",
       "obligations": "① 升级到 3.4.0+ 时同笔更新本条 version / gitRevision / acquisition 里的 artifact.sha256,并重跑 archify doctor 与 finalize 四门;② 不得对本目录批量 inject 水印 —— 那会把上游作品声明成本仓所有(P8 归属反噬判红);本条 roots 同时是水印层与 D1 悬空导入判据的排除面;③ D1 排除的语义边界:排除的是「本仓自研代码的导入规范」,不是「上游代码的正确性」—— 上游内部自洽性由上游与 P8 负责。"
+    },
+    {
+      "id": "lucide-static-taro-icons-batch",
+      "kind": "copied",
+      "name": "lucide-static 图标（Taro 小程序静态图标批次）",
+      "purpose": "apps/miniapp-taro 的 UI 图标（对勾、帮助、斜杠、方框、断网、WiFi），由 scripts/gen-taro-lucide-icons.mjs 按 lucide-static 图标派生为小程序可直接引用的 SVG。",
+      "upstream": {
+        "project": "lucide",
+        "repository": "https://github.com/lucide-icons/lucide",
+        "acquisition": "由 scripts/gen-taro-lucide-icons.mjs 从 lucide-static v1.31.0 的图标 SVG 派生（文件头保留 @license lucide-static v1.31.0 - ISC）",
+        "version": "1.31.0",
+        "gitRevision": null,
+        "gitRevisionNote": "lucide-static 按 npm 包版本取用（v1.31.0），未记录对应 git commit；文件头 @license 行是唯一可解析的版本锚点。"
+      },
+      "license": {
+        "spdx": "ISC",
+        "texts": [
+          {
+            "form": "externalOnly",
+            "fetchUrl": "https://github.com/lucide-icons/lucide/blob/main/LICENSE",
+            "note": "许可原文未单独入库（ISC 全文短，文件头 @license 已声明）；台账不虚构哈希。"
+          }
+        ]
+      },
+      "roots": [
+        "apps/miniapp-taro/src/static/images/icons/badge-check.svg",
+        "apps/miniapp-taro/src/static/images/icons/circle-help.svg",
+        "apps/miniapp-taro/src/static/images/icons/slash.svg",
+        "apps/miniapp-taro/src/static/images/icons/square.svg",
+        "apps/miniapp-taro/src/static/images/icons/wifi-off.svg",
+        "apps/miniapp-taro/src/static/images/icons/wifi.svg"
+      ],
+      "modification": "derived-from-upstream",
+      "modificationNote": "由本仓生成脚本按 lucide-static 图标路径重建 SVG（属性序/class 为本仓输出形态），未改图元几何；每枚文件头保留上游 @license 行。",
+      "attributionBoundary": "apps/miniapp-taro/src/static/images/icons/ 目录内仅本条列出的 6 枚来自 lucide-static；该目录其余文件须另立条目或证明为自研。",
+      "obligations": "ISC 要求保留版权与许可声明：@license 头已随文件保留；升级 lucide-static 时同步更新 version 并复核 6 枚输出。"
     }
   ]
 }

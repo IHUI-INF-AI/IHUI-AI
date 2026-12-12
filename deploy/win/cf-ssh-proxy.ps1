@@ -35,6 +35,21 @@ if (-not $args -or [string]::IsNullOrWhiteSpace([string]$args[0])) {
 }
 
 $env:TUNNEL_SERVICE_TOKEN_SECRET = (Get-Content -Raw -LiteralPath $tokenFile).Trim()
+
+# 2026-12-12 修:Cloudflare Access 服务令牌必须同时给 ID 与 SECRET。
+# 只给 SECRET 时 cloudflared 会退回浏览器交互认证,实测表现为 `websocket: bad handshake`
+# + `kex_exchange_identification: Connection closed by remote host`(exit 255)。
+# ID 文件与 token 文件同批创建;本机 D:/DevEnv/secrets 下两份都在,修后 ssh prod 实测
+# 已能推进到认证层(`Permission denied (publickey,password,keyboard-interactive)`)。
+$idFile = 'D:/DevEnv/secrets/cf-access-ssh-aizhs.id'
+if (Test-Path -LiteralPath $idFile) {
+    $env:TUNNEL_SERVICE_TOKEN_ID = (Get-Content -Raw -LiteralPath $idFile).Trim()
+} else {
+    [Console]::Error.WriteLine("[cf-ssh-proxy] 缺少 Access Service Token ID 文件: $idFile")
+    [Console]::Error.WriteLine('[cf-ssh-proxy] 服务令牌必须 ID + SECRET 成对,缺 ID 会握手失败。')
+    exit 78
+}
+
 & $cloudflared access ssh --hostname $args[0]
 exit $LASTEXITCODE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5830,6 +5830,9 @@ class AgentLoopV2:
         # 2026-11-29:自助工具身份语义。模型看到“我的账单/我的年假”时容易反过来
         # 向用户索要 user_id/员工ID;工具本身已绑定令牌主体，这层提示把语义说清。
         self._inject_tool_self_service_guidance(messages)
+        # 2026-12-12:直接执行原则。题面已给动作/目标时先干活，不用 pwd/ls/read
+        # 做无目的探索；用户明确要求的前置读取仍保留。
+        self._inject_direct_action_guidance(messages)
         # 2026-12-03:PTC 自动提示。多步只读请求时在 system 段加一句“优先 run_tool_plan”,
         # 由 ptc_policy 判定;关闭开关 PTC_AUTO_NUDGE=off,失败降级不阻塞主循环。
         self._inject_ptc_auto_nudge(messages)
@@ -6172,6 +6175,48 @@ class AgentLoopV2:
         lines.append("--- 聚合摘要内容 ---")
         lines.append(summary)
         return "\n".join(lines)
+
+    _DIRECT_ACTION_GUIDANCE = (
+        "## 直接执行原则\n"
+        "用户已经给出明确动作和目标时，直接调用对应工具执行，不要先用 pwd/ls/read "
+        "做无目的探索。只有缺少定位参数（路径、ID、名称）、目标可能不存在、"
+        "或写操作需要先确认对象时才先读。\n"
+        "用户明确要求“先搜索再读取/先查再改”时，前置读取步骤不得跳过；"
+        "互不依赖的读取可以在同一轮并行发起。\n"
+        "一步能完成的写操作不要拆成“先看一眼再写”，拿到成功回执后直接回答。"
+    )
+
+    @staticmethod
+    def _inject_direct_action_guidance(messages: list[dict[str, Any]]) -> None:
+        """注入直接执行原则；幂等、静态、异常降级。
+
+        2026-12-12 立：BFCL 多轮实测里模型首轮常先 pwd/ls 探索，明明题面已给
+        目录和文件名却不执行；企业办公场景同样会把一步写操作拖成两三轮。
+        这段只约束“已给明确动作与目标”的情况，不取消用户要求的前置读取。
+        """
+        try:
+            marker = "直接执行原则"
+            for msg in messages:
+                if (
+                    isinstance(msg, dict)
+                    and msg.get("role") == "system"
+                    and marker in str(msg.get("content") or "")
+                ):
+                    return
+            guidance = AgentLoopV2._DIRECT_ACTION_GUIDANCE
+            if (
+                messages
+                and isinstance(messages[0], dict)
+                and messages[0].get("role") == "system"
+            ):
+                existing = messages[0].get("content", "")
+                messages[0]["content"] = (
+                    f"{existing}\n\n{guidance}" if existing else guidance
+                )
+            else:
+                messages.insert(0, {"role": "system", "content": guidance})
+        except Exception as e:  # noqa: BLE001
+            logger.warning("direct_action_guidance 注入失败(降级跳过): %s", e)
 
     def _inject_deliverable_guidance(self, messages: list[dict[str, Any]]) -> None:
         """入口:交付物与文件引用规则注入(对标 DSH dsh-deliverable-file-references)。
