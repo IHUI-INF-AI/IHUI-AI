@@ -6,85 +6,41 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
-import { PasswordInput } from '@/components/ui/password-input'
+
+
 import {
   Badge,
   Button,
-  CalendarCheck,
-  Checkbox,
-  Copy,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  FileText,
   Input,
   Label,
   Loader2,
-  LogIn,
-  MonitorDown,
-  PartyPopper,
-  Pencil,
-  Power,
   RefreshCw,
-  SearchInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  ShieldAlert,
-  ShieldCheck,
-  Switch,
   Plus,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   Trash2,
-  TriangleAlert,
-  Users,
-  Wallet,
-  Cpu,
 } from '@ihui/ui-react'
-import { Globe } from 'lucide-react'
+
 import { Skeleton } from '@/components/ui/skeleton'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
-import { useTauriIpcReady } from '@/hooks/use-desktop'
-import { useWorkPanelStore } from '@/stores/work-panel'
-import {
-  closeDockedBrowser,
-  doubaoWebLoginAutofill,
-  doubaoWebLoginProbe,
-  openStoreAccountBrowser,
-  storeAccountBrowserUrl,
-  storeAccountKeepaliveTarget,
-  storeAccountProbe,
-  storeAccountSession,
-  DOUBAO_WEB_LOGIN_URL,
-  type StoreProbeReport,
-} from '@/lib/tauri-bridge'
-import {
-  doubaoProbeToImportAccount,
-  relayWebLoginAccountToImport,
-} from '@/lib/relay-web-login'
-import {
-  STORE_CATEGORY_LABEL,
-  STORE_PLATFORMS,
-  isStoreLoggedOutUrl,
-} from '@ihui/shared/constants/store-platforms'
+
+
+
+
+
 
 import {
   PAGE_SIZE,
