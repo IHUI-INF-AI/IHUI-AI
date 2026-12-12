@@ -84,10 +84,14 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                                 <MessageCircle className="h-3.5 w-3.5" />
                                 对话
                               </MasterButton>
-                              <MasterButton onClick={() => ctx.setEditingId(reg.id)}>
-                                <Pencil className="h-3.5 w-3.5" />
-                                编辑
-                              </MasterButton>
+                              {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
+                                  不给「编辑」这个点了必失败的入口。 */}
+                              {!reg.isBuiltin && (
+                                <MasterButton onClick={() => ctx.setEditingId(reg.id)}>
+                                  <Pencil className="h-3.5 w-3.5" />
+                                  编辑
+                                </MasterButton>
+                              )}
                               <MasterButton
                                 onClick={() => void ctx.copyDefinition(reg)}
                                 disabled={ctx.copyingId === reg.id}
