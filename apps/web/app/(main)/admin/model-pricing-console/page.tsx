@@ -31,6 +31,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from
 const BASE = '/api/admin/ai-pricing'
 
 import { type Overview, type ProfitReport, type UnpricedAlertReport, type ChannelCostReport, type MissingCostQuarantineResult, type PointHoldHealth, type Item, type AuditRow, fmt, tierLabel, fmtYuan, fmtPct, StatCard } from './pricing-shared'
+import { ChannelCostCard, HoldHealthCard, ProfitCard, UnpricedAlertsCard } from './components/pricing-cards'
 
 export default function PricingConsolePage() {
   const qc = useQueryClient()
@@ -499,9 +500,7 @@ export default function PricingConsolePage() {
         />
       </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <HoldHealthCard holdHealth={holdHealth} />
+            <HoldHealthCard holdHealth={holdHealth} />
 
       <UnpricedAlertsCard unpricedAlerts={unpricedAlerts} />
 
@@ -522,7 +521,9 @@ export default function PricingConsolePage() {
         syncConfigPrices={syncConfigPrices}
       />
 
-      <CardTitle className="font-[weight:inherit] text-body">模型价目（快速修价）</CardTitle>
+<Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="font-[weight:inherit] text-body">模型价目（快速修价）</CardTitle>
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             这里只内联改 token 输入/输出单价；新增模型、按次/按张/按视频计费走「全量价目维护」。
           </p>
