@@ -14,6 +14,7 @@
 import * as React from 'react'
 import { usePageSpec } from '@/gen-ui/spec/use-page-spec'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
+import { ChevronLeft } from 'lucide-react'
 
 const SOURCE_LABEL: Record<string, string> = {
   fallback: '代码 fallback',
@@ -35,7 +36,8 @@ export default function GenUiPreviewPage() {
     <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
         <a className="underline" href="/admin/gen-ui">
-          ← 返回管理台
+          <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
+          <span>返回管理台</span>
         </a>
         <span>
           spec：<code className="font-mono">{specId || '（未指定）'}</code>
