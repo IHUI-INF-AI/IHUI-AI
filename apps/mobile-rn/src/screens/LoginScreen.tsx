@@ -17,7 +17,7 @@ import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Eye, EyeOff } from 'lucide-react-native'
+import { Eye, EyeOff, X } from 'lucide-react-native'
 import { SvgXml, type SvgProps } from 'react-native-svg'
 import { WebView } from 'react-native-webview'
 import {
@@ -1240,19 +1240,22 @@ export function LoginScreen() {
         </ScrollView>
       </View>
       {/* WebView/H5 运营商一键登录弹层(仅 web 通道配置时打开;onMessage 把结果喂回 carrierLogin) */}
-      <AppModal visible={carrierWebUrl !== null} variant="slide" statusBarTranslucent={false} onRequestClose={() => setCarrierWebUrl(null)}>
+      <AppModal
+        visible={carrierWebUrl !== null}
+        variant="slide"
+        statusBarTranslucent={false}
+        onRequestClose={() => setCarrierWebUrl(null)}
+      >
         <View style={styles.carrierWebOverlay}>
           <View style={styles.carrierWebTopBar}>
             <Tappable
               onPress={() => setCarrierWebUrl(null)}
               hitSlop={8}
+              accessibilityRole="button"
               accessibilityLabel={t('login.closeCarrier')}
             >
-              <Text
-                style={[styles.carrierWebClose, { color: getTokens(resolvedTheme).text.secondary }]}
-              >
-                ×
-              </Text>
+              {/* 2026-12-12:字符 × 换矢量图标(门 102 GA1 型),观感与原来的 28 号字对齐 */}
+              <X size={22} color={getTokens(resolvedTheme).text.secondary} />
             </Tappable>
           </View>
           {carrierWebUrl ? (
@@ -1312,9 +1315,7 @@ export function LoginScreen() {
       {/* 2FA 登录面板(对齐 web LoginFormContent 的 TwoFactorPanel):密码登录命中 twoFactorRequired 时弹出,
           收集 TOTP(6 位)或备用码(AAAA-AAAA) → verifyTwoFactorLogin 完成登录 */}
       <AppModal visible={pending2faVisible} variant="fade" onRequestClose={cancel2fa}>
-        <KeyboardAware
-          style={styles.agreementModalOverlay}
-        >
+        <KeyboardAware style={styles.agreementModalOverlay}>
           {/* 外层由遮罩 Pressable 换成避让层,点遮罩取消的手势下移到这枚满屏 Pressable
               (与 BottomPops / VerifyCodeModal 同形态);不补这层,"点空白取消 2FA"会静默失效。 */}
           <Tappable style={StyleSheet.absoluteFill} onPress={cancel2fa} />
@@ -1441,13 +1442,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.lg,
-  },
-  carrierWebClose: {
-    // 2026-11-28:字号取 rnType.displayXl(28),与关闭按钮同档。
-    fontSize: rnType.displayXl.size,
-    lineHeight: rnType.headline.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    textAlign: 'center',
   },
   carrierWeb: {
     flex: 1,
