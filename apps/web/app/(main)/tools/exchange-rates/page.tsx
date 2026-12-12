@@ -258,10 +258,18 @@ export default function ExchangeRatesToolPage() {
   const [historyDays, setHistoryDays] = React.useState<number>(30)
 
   React.useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get('days')
-    const days = Number(raw)
-    if (HISTORY_RANGES.some((range) => range.days === days)) {
-      setHistoryDays(days)
+    const params = new URLSearchParams(window.location.search)
+    const rawDays = Number(params.get('days'))
+    if (HISTORY_RANGES.some((range) => range.days === rawDays)) {
+      setHistoryDays(rawDays)
+    }
+    const rawFrom = params.get('from')?.trim().toUpperCase()
+    const rawTo = params.get('to')?.trim().toUpperCase()
+    if (rawFrom) setFrom(rawFrom)
+    if (rawTo) setTo(rawTo)
+    const rawAmount = params.get('amount')?.trim()
+    if (rawAmount && Number.isFinite(Number(rawAmount)) && Number(rawAmount) > 0) {
+      setAmount(rawAmount)
     }
   }, [])
 
@@ -271,13 +279,19 @@ export default function ExchangeRatesToolPage() {
 
   React.useEffect(() => {
     const url = new URL(window.location.href)
-    if (historyDays === 30) {
-      url.searchParams.delete('days')
-    } else {
-      url.searchParams.set('days', String(historyDays))
+    const setOrDelete = (key: string, value: string, fallback: string) => {
+      if (!value || value === fallback) {
+        url.searchParams.delete(key)
+      } else {
+        url.searchParams.set(key, value)
+      }
     }
+    setOrDelete('from', from, DEFAULT_FROM)
+    setOrDelete('to', to, DEFAULT_TO)
+    setOrDelete('amount', amount.trim(), DEFAULT_AMOUNT)
+    setOrDelete('days', String(historyDays), '30')
     window.history.replaceState(window.history.state, '', url.toString())
-  }, [historyDays])
+  }, [from, to, amount, historyDays])
 
   const currenciesQuery = useQuery({
     queryKey: ['fx-currencies'],
