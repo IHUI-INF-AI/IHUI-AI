@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * session-isolated.mjs —— 给自治会话一个隔离的工作区（固定池复用）。
@@ -80,7 +81,10 @@ function linkNodeModules(repo, worktree) {
     } catch {
       continue
     }
-    const r = spawnSync('cmd', ['/c', 'mklink', '/J', dst, src], { encoding: 'utf8' })
+    const r = spawnSync('cmd', ['/c', 'mklink', '/J', dst, src], {
+      encoding: 'utf8',
+      windowsHide: true,
+    })
     if (r.status === 0) linked += 1
     else failed.push(`${rel}: ${(r.stderr || r.stdout || '').trim().slice(0, 120)}`)
   }
@@ -268,6 +272,7 @@ function main() {
       cwd: slot.dir,
       stdio: 'inherit',
       env: { ...process.env, IHUI_AUTO_LAND: process.env.IHUI_AUTO_LAND ?? '1' },
+      windowsHide: true,
     })
     const cliStatus = run.status ?? 1
     log(`会话退出码=${cliStatus}`)
@@ -290,7 +295,7 @@ function main() {
           const del = spawnSync(
             process.execPath,
             [join(repo, 'scripts', 'land-file.mjs'), '--delete', rel, '-m', `chore: 会话收尾删除 ${rel}`],
-            { cwd: repo, encoding: 'utf8' },
+            { cwd: repo, encoding: 'utf8', windowsHide: true },
           )
           if (del.status === 0) landed.push(rel)
           else failed.push(`${rel}: ${(del.stderr || del.stdout || '').trim().slice(0, 160)}`)
@@ -300,7 +305,7 @@ function main() {
         const ld = spawnSync(
           process.execPath,
           [join(repo, 'scripts', 'land-file.mjs'), '--from', abs, rel, '-m', `chore: 会话收尾补落 ${rel}`],
-          { cwd: repo, encoding: 'utf8' },
+          { cwd: repo, encoding: 'utf8', windowsHide: true },
         )
         if (ld.status === 0) landed.push(rel)
         else failed.push(`${rel}: ${(ld.stderr || ld.stdout || '').trim().slice(0, 160)}`)
@@ -318,3 +323,4 @@ function main() {
 }
 
 process.exit(main())
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

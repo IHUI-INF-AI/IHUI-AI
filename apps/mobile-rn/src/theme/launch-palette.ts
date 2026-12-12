@@ -29,6 +29,9 @@ const LIGHT_CANVAS = '#F5F5F5'
 /** 暗档画布:与 plugins/withSplash.cjs 的 SPLASH_COLOR_DARK、app.json splash.dark 同值 */
 const DARK_CANVAS = '#0A0A0C'
 
+/** 品牌飘带渐变:青 → 薰衣草 → 粉。LaunchMark 与启动屏折痕共用同一组色(品牌图形色,不进 design-tokens)。 */
+export const RIBBON_GRADIENT = ['#BCE2EC', '#DFD2F1', '#E7DBF9'] as const
+
 export type LaunchPalette = {
   canvas: string
   paperTop: string

@@ -4,6 +4,8 @@
 
 import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg'
 
+import { RIBBON_GRADIENT } from '../theme/launch-palette'
+
 /**
  * 品牌飘带矢量版。
  *
@@ -25,9 +27,9 @@ export function LaunchMark({ size }: LaunchMarkProps): React.JSX.Element {
     <Svg width={size} height={size} viewBox="0 0 640 640" accessibilityLabel="智汇 AI 品牌标识">
       <Defs>
         <LinearGradient id="ihuiLaunchMark" x1="0" y1="1" x2="1" y2="0">
-          <Stop offset="0" stopColor="#BCE2EC" />
-          <Stop offset="0.46" stopColor="#DFD2F1" />
-          <Stop offset="1" stopColor="#E7DBF9" />
+          <Stop offset="0" stopColor={RIBBON_GRADIENT[0]} />
+          <Stop offset="0.46" stopColor={RIBBON_GRADIENT[1]} />
+          <Stop offset="1" stopColor={RIBBON_GRADIENT[2]} />
         </LinearGradient>
       </Defs>
       <Path d={MARK_PATH} fill="url(#ihuiLaunchMark)" fillRule="evenodd" />
