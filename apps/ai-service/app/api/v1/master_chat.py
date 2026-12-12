@@ -26,7 +26,6 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...agents.master_profile import (
     MASTER_DISPLAY_NAME,
     MASTER_TOOL_NAMES,
@@ -41,13 +40,14 @@ from ...core.jwt_auth import (
     resolve_request_role_id,
 )
 from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
-from ...services.conversation import SessionOwnershipError, conversation_service
-from ...services.master_tools.registry import AgentRegistryTool
-from ...services.memory import memory_store
 from ...services.agent_longterm_memory import (
     agent_longterm_memory,
     extract_candidates_from_session,
 )
+from ...services.conversation import SessionOwnershipError, conversation_service
+from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
+from ...services.master_tools.registry import AgentRegistryTool
+from ...services.memory import memory_store
 
 router = APIRouter()
 logger = logging.getLogger(__name__)

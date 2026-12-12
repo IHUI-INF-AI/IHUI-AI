@@ -202,7 +202,7 @@ def _read_local_openapi_spec() -> dict[str, Any] | None:
         try:
             if not path or not os.path.exists(path):
                 continue
-            with open(path, "r", encoding="utf-8") as fh:
+            with open(path, encoding="utf-8") as fh:
                 raw: Any = json.load(fh)
             if isinstance(raw, dict) and raw.get("paths"):
                 logger.info("[api_bridge] 从本地文件读 OpenAPI spec: %s", path)

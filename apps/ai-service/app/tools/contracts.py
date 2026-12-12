@@ -171,14 +171,6 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
         "alwaysAsk": None,
         "evidence": "只读统计快照：任务成功率/平台耗时/播放互动汇总，不改任何状态",
     },
-    "read_douyin_account": {
-        "permissionKey": "douyin.account.read",
-        "riskLevel": "read",
-        "effectScope": "network",
-        "requiresApproval": False,
-        "alwaysAsk": None,
-        "evidence": "只读本人已绑定抖音号的作品/官方文本/收藏，docstring 明确不发布、不进账号池",
-    },
     # ── 知识 / 学习 ────────────────────────────────────────────────
     "search_knowledge": {
         "permissionKey": "knowledge.search.read",
@@ -482,9 +474,12 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
         "evidence": "删除当前对话且不可撤销；归属只认服务端注入身份，docstring 要求用户明确要求才调用",
     },
     # ── 抖音本人号只读 ────────────────────────────────────────────
-    # 2026-12-08 补：这枚工具 2026-12-07 就进了工具面，但契约声明漏登记 ——
+    # 2026-12-08 补登记：这枚工具 2026-12-07 就进了工具面，但当时这里没有声明 ——
     # 导出物把它当 184 条里的空壳（declared=False / 无 dangerLevel / 无 permission），
     # test_tool_contract_registry_sweep 4 条红钉的就是这一枚。
+    # 2026-12-12 修 F601：补登记时没看见文件前段（get_publish_stats 之后）已有一份同名条目，
+    # 于是成了重复键 —— Python dict 语义是**后者覆盖前者**，实际生效的一直是本条。现删前一份
+    # （除 evidence 文案外逐字段相同，本条更详细），本条是唯一定义。
     "read_douyin_account": {
         "permissionKey": "douyin.account.read",
         "riskLevel": "read",

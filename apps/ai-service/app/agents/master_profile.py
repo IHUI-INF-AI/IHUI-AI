@@ -50,7 +50,7 @@ def normalize_master_display_name(value: str | None) -> str:
 
 def build_master_system_prompt(
     display_name: str | None = None,
-    persona: "MasterPersona | None" = None,
+    persona: MasterPersona | None = None,
 ) -> str:
     """固定人格 + 可选显示名 + 可选沟通偏好。
 
