@@ -18,7 +18,6 @@ import type {
   CheckinDeviceMapUpdateResponse,
   UpdateCheckinDeviceMapIn,
 } from '@ihui/types'
-import { rnRadius } from '@ihui/design-tokens'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -53,10 +52,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
 } from '@ihui/ui-react'
 import {
   createCheckinAccount,
@@ -77,12 +72,15 @@ import {
   type CheckinCreditsHistoryItem,
   type CheckinRecord,
 } from '@ihui/api-client'
-import { EChart } from '@/components/charts/EChart'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { AuthGatePrompt } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Container } from '@/components/layout/Container'
 import { WorkbuddyTaskPanel } from '@/components/checkin/WorkbuddyTaskPanel'
+import { CheckinTabs } from './components/checkin-tabs'
+import { AccountDialogs } from './components/account-dialogs'
+import { AddAccountDialog } from './components/add-account-dialog'
+import { minimaxDeviceMap, qoderDeviceMap, qoderKey, traeDeviceMap, wbDeviceMap, wbKey } from './checkin-capture-maps'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -114,7 +112,6 @@ import {
   type CapturedQoderSession,
   type CapturedTraeAccount,
   type CapturedWorkbuddySession,
-  type CapturedMinimaxSession,
   type CheckinResidualAuditReport,
   type CheckinSnapshotSummary,
 } from '@/lib/tauri-bridge'
@@ -171,14 +168,8 @@ export default function CheckinPage() {
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState<string | null>(null)
 
-  // 录入表单
+  // 录入对话框
   const [addOpen, setAddOpen] = React.useState(false)
-  const [name, setName] = React.useState('')
-  const [jwt, setJwt] = React.useState('')
-  const [deviceMapText, setDeviceMapText] = React.useState('')
-  const [groupText, setGroupText] = React.useState('')
-  const [submitting, setSubmitting] = React.useState(false)
-  const [formError, setFormError] = React.useState<string | null>(null)
 
   // 行内操作态
   const [checkingId, setCheckingId] = React.useState<number | null>(null)
@@ -236,11 +227,6 @@ export default function CheckinPage() {
   const [platformFilter, setPlatformFilter] = React.useState<
     'all' | 'trae' | 'workbuddy' | 'qoder' | 'minimax'
   >('all')
-  // 录入对话框的平台选择(默认 trae 与存量语义一致)
-  const [addPlatform, setAddPlatform] = React.useState<'trae' | 'workbuddy' | 'qoder' | 'minimax'>(
-    'trae',
-  )
-
   // WorkBuddy 本机捕获(2026-10-12 第三平台):复用 capturing/importing/captureError。
   // 5.8+ 登录态加密 ⇒ encrypted 行 token 为空,wbTokenDrafts 保存每行的手动粘贴值。
   const [wbCaptureOpen, setWbCaptureOpen] = React.useState(false)
@@ -474,39 +460,6 @@ export default function CheckinPage() {
 
   // ================== Qoder 本机捕获(桌面端专属,2026-10-10) ==================
 
-  // qoder 会话去重键(uid 空时退回 app_dir)
-  const qoderKey = (s: CapturedQoderSession) => s.uid || s.app_dir
-
-  // 会话 → 录入 device_map(Qoder 引擎契约:refresh_token / expires_at / cosy 风控头)
-  // 2026-10-12:uid 一并落库 —— Qoder token 是 opaque 非 JWT(真机实证),
-  // 服务端/引擎的账号 uid 标识只能从 device_map 读(桌面端从 user.id 提取)。
-  const qoderDeviceMap = (s: CapturedQoderSession): Record<string, unknown> => {
-    const dm: Record<string, unknown> = {}
-    if (s.uid) dm.uid = s.uid
-    if (s.refreshToken) dm.refresh_token = s.refreshToken
-    if (s.expires_at > 0) dm.expires_at = s.expires_at
-    const cosy: Record<string, string> = { client_type: '10' }
-    if (s.machine_id) cosy.machine_id = s.machine_id
-    if (s.machine_os) cosy.machine_os = s.machine_os
-    if (s.machine_hostname) cosy.machine_hostname = s.machine_hostname
-    if (s.machine_token) cosy.machine_token = s.machine_token
-    if (s.machine_code) cosy.machine_code = s.machine_code
-    if (s.machine_type) cosy.machine_type = s.machine_type
-    if (s.version) cosy.version = s.version
-    dm.cosy = cosy
-    return dm
-  }
-
-  // TRAE → device_map(2026-10-16 立):tc 通道捕获的 account 原始对象整体落库。
-  // 服务端首次录入若 name 为 UUID 编码形态,会优先从这里按「手机>邮箱>账户名>
-  // 用户名」重取名;非 tc 通道(account=null)保持空对象,行为与旧版一致。
-  const traeDeviceMap = (a: CapturedTraeAccount): Record<string, unknown> => {
-    const dm: Record<string, unknown> = {}
-    if (a.account && typeof a.account === 'object') dm.account = a.account
-    if (a.nickname) dm.nickname = a.nickname
-    return dm
-  }
-
   const openQoderCapture = () => {
     setQoderCaptureOpen(true)
     setCaptureError(null)
@@ -562,29 +515,6 @@ export default function CheckinPage() {
   }
 
   // ================== WorkBuddy 本机捕获(桌面端专属,2026-10-12) ==================
-
-  // 会话去重键(uid 空时退回源文件路径)
-  const wbKey = (s: CapturedWorkbuddySession) => s.uid || s.auth_file
-
-  // 登录态 → 录入 device_map(WorkBuddy 引擎契约:uid / domain / expires_at)
-  const wbDeviceMap = (s: CapturedWorkbuddySession): Record<string, unknown> => {
-    const dm: Record<string, unknown> = {}
-    if (s.uid) dm.uid = s.uid
-    if (s.domain) dm.domain = s.domain
-    if (s.expires_at > 0) dm.expires_at = s.expires_at
-    return dm
-  }
-
-  // MiniMax → device_map(引擎契约:uid 必填;expires_at 供预检)
-  const minimaxDeviceMap = (m: CapturedMinimaxSession): Record<string, unknown> => {
-    const dm: Record<string, unknown> = {}
-    if (m.uid) dm.uid = m.uid
-    if (m.expires_at > 0) dm.expires_at = m.expires_at
-    // 每账号独立设备指纹(与独立 IP 代理组合成完整画像)
-    if (m.uuid) dm.uuid = m.uuid
-    if (m.device_id) dm.device_id = m.device_id
-    return dm
-  }
 
   // ================== MiniMax Code 本机捕获(2026-10-17 补齐下拉入口)==================
   // 与「添加账号」智能扫描(runSmartScan)同一条 IPC 通道、同一份 device_map 契约,只换入口。
@@ -1189,166 +1119,6 @@ export default function CheckinPage() {
   // 2026-10-15 重构:弹窗内 WorkBuddy 跳转按钮已移除 —— 与工具栏「从本机捕获」下拉
   // 的 WorkBuddy 入口重复,WorkBuddy 统一从捕获对话框(网页登录 / 本机扫描)走。
   // 普通用户全程不接触 token、不用选平台 —— 傻瓜式一条路。
-  const [scanScanning, setScanScanning] = React.useState(false)
-  const [scanTrae, setScanTrae] = React.useState<CapturedTraeAccount[]>([])
-  const [scanQoder, setScanQoder] = React.useState<CapturedQoderSession[]>([])
-  const [scanTraeSel, setScanTraeSel] = React.useState<Set<string>>(new Set())
-  const [scanQoderSel, setScanQoderSel] = React.useState<Set<string>>(new Set())
-  const [scanMinimax, setScanMinimax] = React.useState<CapturedMinimaxSession[]>([])
-  const [scanMinimaxSel, setScanMinimaxSel] = React.useState<Set<string>>(new Set())
-  const [scanImporting, setScanImporting] = React.useState(false)
-  const [scanMsg, setScanMsg] = React.useState('')
-
-  const runSmartScan = React.useCallback(async () => {
-    setScanScanning(true)
-    setScanMsg('')
-    const results = await Promise.all([
-      checkinCaptureJwts().catch(() => [] as CapturedTraeAccount[]),
-      checkinCaptureQoder().catch(() => [] as CapturedQoderSession[]),
-      checkinCaptureMinimax().catch(() => [] as CapturedMinimaxSession[]),
-    ])
-    setScanTrae(results[0]!)
-    setScanQoder(results[1]!)
-    setScanMinimax(results[2]!)
-    // 2026-10-15:Trae 新版 Cloud-IDE-JWT 不再落盘,捕获可能只回收 opaque uid(jwt 空)
-    // —— 服务端录入要求 jwt 可解析,空 jwt 账号只展示提示、不预选不导入。
-    setScanTraeSel(new Set(results[0]!.filter((a) => a.jwt).map((a) => a.user_id)))
-    setScanQoderSel(new Set(results[1]!.map((s) => s.uid || s.app_dir)))
-    setScanMinimaxSel(new Set(results[2]!.map((m) => m.uid || m.auth_file)))
-    setScanScanning(false)
-  }, [])
-
-  // 对话框打开(桌面端)即自动检测一轮 —— 用户什么都不用点
-  React.useEffect(() => {
-    if (!addOpen || !desktop) return
-    void runSmartScan()
-  }, [addOpen, desktop, runSmartScan])
-
-  const toggleSmartSel = (
-    setter: React.Dispatch<React.SetStateAction<Set<string>>>,
-    key: string,
-    checked: boolean,
-  ) => {
-    setter((prev) => {
-      const next = new Set(prev)
-      if (checked) next.add(key)
-      else next.delete(key)
-      return next
-    })
-  }
-
-  // 智能导入:勾选的 Trae/Qoder 账号逐个入库;分组沿用当前筛选(与捕获对话框口径一致)
-  const importSmart = async () => {
-    const jobs: Array<{
-      name: string
-      jwt: string
-      device_map: Record<string, unknown>
-      platform?: 'qoder' | 'minimax'
-    }> = []
-    for (const item of scanTrae) {
-      if (!scanTraeSel.has(item.user_id)) continue
-      if (!item.jwt) continue // opaque 账号无凭据,录入必被服务端拒(400),跳过
-      jobs.push({
-        name: item.nickname || item.user_id,
-        jwt: item.jwt,
-        device_map: traeDeviceMap(item),
-      })
-    }
-    for (const item of scanQoder) {
-      const key = item.uid || item.app_dir
-      if (!scanQoderSel.has(key)) continue
-      jobs.push({
-        name: item.nickname || item.uid || item.app_dir,
-        jwt: item.access_token,
-        device_map: qoderDeviceMap(item),
-        platform: 'qoder',
-      })
-    }
-    for (const item of scanMinimax) {
-      const key = item.uid || item.auth_file
-      if (!scanMinimaxSel.has(key)) continue
-      if (!item.access_token) continue
-      jobs.push({
-        name: item.nickname || item.uid || item.auth_file,
-        jwt: item.access_token,
-        device_map: minimaxDeviceMap(item),
-        platform: 'minimax',
-      })
-    }
-    if (jobs.length === 0) return
-    setScanImporting(true)
-    setScanMsg('')
-    let okCount = 0
-    const failures: string[] = []
-    for (const job of jobs) {
-      try {
-        await createCheckinAccount({
-          name: job.name,
-          jwt: job.jwt,
-          device_map: job.device_map,
-          group: groupFilter !== 'all' ? groupFilter : '',
-          ...(job.platform ? { platform: job.platform } : {}),
-        })
-        okCount += 1
-      } catch (e) {
-        failures.push(`${job.name}: ${(e as Error).message}`)
-      }
-    }
-    setScanImporting(false)
-    if (failures.length > 0) {
-      setScanMsg(failures.join('；'))
-    } else {
-      setAddOpen(false)
-      setBatchNotice(t('captureImported', { count: okCount }))
-      await loadAll()
-    }
-  }
-
-  // 2026-10-15 重构:移除弹窗内「网页登录 WorkBuddy」按钮(与工具栏「从本机捕获」下拉
-  // 的 WorkBuddy 入口完全重复);平台/名称/分组等手动字段全部收进「手动填写」折叠区,
-  // 弹窗主体只留智能导入一块,砍掉装饰性说明文字。
-
-  const submitAdd = async () => {
-    const trimmedName = name.trim()
-    const trimmedJwt = jwt.trim()
-    if (!trimmedName || !trimmedJwt) return
-    let deviceMap: Record<string, unknown> = {}
-    if (deviceMapText.trim()) {
-      try {
-        const parsed: unknown = JSON.parse(deviceMapText)
-        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-          setFormError(t('deviceMapInvalid'))
-          return
-        }
-        deviceMap = parsed as Record<string, unknown>
-      } catch {
-        setFormError(t('deviceMapInvalid'))
-        return
-      }
-    }
-    setSubmitting(true)
-    setFormError(null)
-    try {
-      await createCheckinAccount({
-        name: trimmedName,
-        jwt: trimmedJwt,
-        device_map: deviceMap,
-        group: groupText.trim(),
-        platform: addPlatform,
-      })
-      setAddOpen(false)
-      setName('')
-      setJwt('')
-      setDeviceMapText('')
-      setGroupText('')
-      await loadAll()
-    } catch (e) {
-      setFormError((e as Error).message)
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   // ================== 官方积分实时查询(2026-10-13) ==================
   // 用户诉求:「签到后积分有没有变化、签没签上,得能实时看到」。
   // 后端 POST /accounts/{id}/query_credits 按平台分流查官方余额并落当日快照;
@@ -1720,9 +1490,6 @@ export default function CheckinPage() {
   // 短时间:MM-DD HH:mm
   const formatShortTime = (iso: string) => iso.slice(5, 16).replace('T', ' ')
 
-  const truncate = (text: string, max: number) =>
-    text.length > max ? `${text.slice(0, max)}…` : text
-
   // JWT 到期徽章:过期红色 / 7 天内琥珀(含剩余天数) / 正常灰色小字到期日 / null 不显示
   const renderJwtBadge = (jwtExp: string | null) => {
     if (!jwtExp) return null
@@ -1758,28 +1525,6 @@ export default function CheckinPage() {
       </span>
     )
   }
-
-  // 记录/积分 tab 的按账号过滤下拉
-  const renderAccountFilter = (
-    testId: string,
-    value: number | null,
-    onChange: (value: number | null) => void,
-  ) => (
-    <select
-      data-testid={testId}
-      aria-label={t('filterAll')}
-      value={value ?? 'all'}
-      onChange={(e) => onChange(e.target.value === 'all' ? null : Number(e.target.value))}
-      className="h-8 rounded-md border bg-background px-2 text-label"
-    >
-      <option value="all">{t('filterAll')}</option>
-      {accounts.map((account) => (
-        <option key={account.id} value={account.id}>
-          {account.name}
-        </option>
-      ))}
-    </select>
-  )
 
   const renderResult = (ok: boolean | null) =>
     ok === true ? t('resultOk') : ok === false ? t('resultFail') : t('resultUnknown')
@@ -1950,11 +1695,7 @@ export default function CheckinPage() {
           )}
           <Button
             size="sm"
-            onClick={() => {
-              setScanMsg('')
-              setFormError(null)
-              setAddOpen(true)
-            }}
+            onClick={() => setAddOpen(true)}
           >
             <Plus className="h-4 w-4" />
             {t('addAccount')}
@@ -2375,657 +2116,79 @@ export default function CheckinPage() {
             </>
           )}
 
-          {/* 记录 / 积分历史 */}
-          <Tabs defaultValue="records" className="mt-6">
-            <TabsList>
-              <TabsTrigger value="records">{t('recordsTab')}</TabsTrigger>
-              <TabsTrigger value="credits">{t('creditsTab')}</TabsTrigger>
-              <TabsTrigger value="board">{t('boardTab')}</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="records" className="mt-3">
-              <div className="mb-3">
-                {renderAccountFilter('record-filter', recordFilter, setRecordFilter)}
-              </div>
-              {records.length === 0 ? (
-                <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
-                  {t('emptyRecords')}
-                </div>
-              ) : (
-                <div className="rounded-xl border">
-                  <Table className="table-fixed">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[140px]">{t('colTime')}</TableHead>
-                        <TableHead className="w-[76px]">{t('colResult')}</TableHead>
-                        <TableHead className="checkin-col-action w-[104px]">
-                          {t('colAction')}
-                        </TableHead>
-                        <TableHead className="checkin-col-message">{t('colMessage')}</TableHead>
-                        <TableHead className="w-[96px]">{t('colCreditsDelta')}</TableHead>
-                        <TableHead className="checkin-col-error-class w-[148px]">
-                          {t('colErrorClass')}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {records.map((record) => (
-                        <TableRow key={record.id}>
-                          <TableCell className="text-label">
-                            {formatTime(record.created_at)}
-                          </TableCell>
-                          <TableCell>
-                            <span
-                              className={
-                                record.ok === true
-                                  ? 'text-green-600'
-                                  : record.ok === false
-                                    ? 'text-destructive'
-                                    : 'text-muted-foreground'
-                              }
-                            >
-                              {renderResult(record.ok)}
-                            </span>
-                          </TableCell>
-                          <TableCell className="checkin-col-action text-label">
-                            {record.action ?? '-'}
-                          </TableCell>
-                          <TableCell className="checkin-col-message text-label">
-                            {record.message ? (
-                              <TruncatedText
-                                value={truncate(record.message, 60)}
-                                className="max-w-full"
-                              />
-                            ) : (
-                              '-'
-                            )}
-                          </TableCell>
-                          <TableCell className="text-label">
-                            {record.credits_delta === null ? '-' : record.credits_delta}
-                          </TableCell>
-                          <TableCell className="checkin-col-error-class text-label">
-                            {record.classified_error ?? '-'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-              {recordHasMore && (
-                <div className="mt-3 text-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={loadingMoreRecords}
-                    onClick={() => void loadMoreRecords()}
-                  >
-                    {loadingMoreRecords && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                    {t('loadMore')}
-                  </Button>
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="credits" className="mt-3">
-              <div className="mb-3">
-                {renderAccountFilter('credit-filter', creditFilter, setCreditFilter)}
-              </div>
-              <p className="mb-3 text-body text-muted-foreground">
-                {t('totalCreditsDelta', { delta: creditsTotal })}
-              </p>
-              {credits.length === 0 ? (
-                <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
-                  {t('emptyCredits')}
-                </div>
-              ) : (
-                <div className="rounded-xl border">
-                  <Table className="table-fixed">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[180px]">{t('colTime')}</TableHead>
-                        <TableHead>{t('colAction')}</TableHead>
-                        <TableHead className="w-[120px]">{t('colCreditsDelta')}</TableHead>
-                        <TableHead className="checkin-col-current-credits w-[120px]">
-                          {t('colCurrentCredits')}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {credits.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="text-label">
-                            {formatTime(item.created_at)}
-                          </TableCell>
-                          <TableCell className="text-label">{item.action}</TableCell>
-                          <TableCell className="text-label">
-                            <span
-                              className={
-                                item.credits_delta >= 0 ? 'text-green-600' : 'text-destructive'
-                              }
-                            >
-                              {item.credits_delta >= 0
-                                ? `+${item.credits_delta}`
-                                : item.credits_delta}
-                            </span>
-                          </TableCell>
-                          <TableCell className="checkin-col-current-credits text-label">
-                            {item.credits ?? '-'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-              {creditHasMore && (
-                <div className="mt-3 text-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={loadingMoreCredits}
-                    onClick={() => void loadMoreCredits()}
-                  >
-                    {loadingMoreCredits && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                    {t('loadMore')}
-                  </Button>
-                </div>
-              )}
-            </TabsContent>
-
-            {/* 积分看板(Phase1d,对齐参考项目:排行 + 趋势 + 今日新增) */}
-            <TabsContent value="board" className="mt-3">
-              {!board.hasData ? (
-                <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
-                  {t('boardEmpty')}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div className="rounded-xl border p-3">
-                      <p className="mb-2 text-body font-medium">{t('boardRankingTitle')}</p>
-                      <EChart
-                        height={260}
-                        option={{
-                          tooltip: { trigger: 'axis' },
-                          grid: { left: 8, right: 24, top: 8, bottom: 8, containLabel: true },
-                          xAxis: { type: 'value' },
-                          yAxis: {
-                            type: 'category',
-                            data: board.ranked.map((r) => r.name),
-                            inverse: true,
-                          },
-                          series: [
-                            {
-                              type: 'bar',
-                              data: board.ranked.map((r) => r.credits),
-                              itemStyle: { borderRadius: rnRadius.md },
-                            },
-                          ],
-                        }}
-                      />
-                    </div>
-                    <div className="rounded-xl border p-3">
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <p className="text-body font-medium">
-                          {hasDailySeries
-                            ? t('boardTrendTitle')
-                            : t('boardTodayGain', { delta: board.todayGain })}
-                        </p>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={refreshingCredits || allChecking}
-                          onClick={() => void refreshCreditsSnapshots()}
-                          aria-label={t('refreshCredits')}
-                        >
-                          {refreshingCredits ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <RefreshCw className="h-4 w-4" />
-                          )}
-                          {t('refreshCredits')}
-                        </Button>
-                      </div>
-                      <EChart
-                        height={260}
-                        option={
-                          hasDailySeries
-                            ? {
-                                // 三线:总数/获得/消耗(消耗=|今日总-获得-昨日总|,对齐参考项目)
-                                tooltip: { trigger: 'axis' },
-                                legend: { top: 0 },
-                                grid: {
-                                  left: 8,
-                                  right: 16,
-                                  top: 28,
-                                  bottom: 8,
-                                  containLabel: true,
-                                },
-                                xAxis: { type: 'category', data: creditsDaily!.days },
-                                yAxis: { type: 'value' },
-                                series: [
-                                  {
-                                    name: t('boardLineTotal'),
-                                    type: 'line',
-                                    data: creditsDaily!.series.total,
-                                    smooth: true,
-                                    connectNulls: false,
-                                  },
-                                  {
-                                    name: t('boardLineGained'),
-                                    type: 'line',
-                                    data: creditsDaily!.series.gained,
-                                    smooth: true,
-                                    areaStyle: { opacity: 0.15 },
-                                  },
-                                  {
-                                    name: t('boardLineConsumed'),
-                                    type: 'line',
-                                    data: creditsDaily!.series.consumed,
-                                    smooth: true,
-                                    connectNulls: false,
-                                  },
-                                ],
-                              }
-                            : {
-                                // 无快照数据时降级:本地签到记录累计趋势
-                                tooltip: { trigger: 'axis' },
-                                grid: { left: 8, right: 16, top: 8, bottom: 8, containLabel: true },
-                                xAxis: { type: 'category', data: board.trend.map((p) => p.day) },
-                                yAxis: { type: 'value' },
-                                series: [
-                                  {
-                                    type: 'line',
-                                    data: board.trend.map((p) => p.cumulative),
-                                    smooth: true,
-                                    areaStyle: { opacity: 0.15 },
-                                  },
-                                ],
-                              }
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
+          <CheckinTabs
+            accounts={accounts}
+            records={records}
+            credits={credits}
+            creditsTotal={creditsTotal}
+            recordFilter={recordFilter}
+            creditFilter={creditFilter}
+            onRecordFilterChange={setRecordFilter}
+            onCreditFilterChange={setCreditFilter}
+            recordHasMore={recordHasMore}
+            creditHasMore={creditHasMore}
+            loadingMoreRecords={loadingMoreRecords}
+            loadingMoreCredits={loadingMoreCredits}
+            onLoadMoreRecords={() => void loadMoreRecords()}
+            onLoadMoreCredits={() => void loadMoreCredits()}
+            board={board}
+            hasDailySeries={hasDailySeries}
+            creditsDaily={creditsDaily}
+            refreshingCredits={refreshingCredits}
+            allChecking={allChecking}
+            onRefreshCreditsSnapshots={() => void refreshCreditsSnapshots()}
+          />
         </>
       )}
 
-      {/* 录入对话框 */}
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('addAccountTitle')}</DialogTitle>
-            <DialogDescription>{t('addAccountDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {/* 智能导入(2026-10-13):打开即自动检测本机全部平台登录态,勾选一键导入,零 token 零平台选择 */}
-            {desktop ? (
-              <div
-                data-testid="smart-scan-block"
-                className="space-y-2 rounded-md border bg-muted/40 p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-body font-medium">{t('addSmartTitle')}</p>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    disabled={scanScanning}
-                    onClick={() => void runSmartScan()}
-                  >
-                    {t('addSmartRescan')}
-                  </Button>
-                </div>
-                {scanScanning ? (
-                  <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    {t('addSmartScanning')}
-                  </p>
-                ) : scanTrae.length === 0 && scanQoder.length === 0 && scanMinimax.length === 0 ? (
-                  <p data-testid="smart-scan-none" className="text-label text-amber-600">
-                    {t('addSmartNone')}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    <p className="text-label text-muted-foreground">{t('deviceMapProxyHint')}</p>
+      <AddAccountDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        desktop={desktop}
+        groupFilter={groupFilter}
+        onCreated={loadAll}
+        onImported={(count) => setBatchNotice(t('captureImported', { count }))}
+      />
 
-                    {scanTrae.length > 0 && (
-                      <div className="space-y-1">
-                        <p className="text-label font-medium">
-                          {t('addSmartTraeFound', { count: scanTrae.length })}
-                        </p>
-                        {scanTrae.map((item) => (
-                          <label key={item.user_id} className="flex items-center gap-2 text-body">
-                            <input
-                              type="checkbox"
-                              aria-label={`smartScanTrae:${item.user_id}`}
-                              checked={scanTraeSel.has(item.user_id)}
-                              disabled={!item.jwt}
-                              onChange={(e) =>
-                                toggleSmartSel(setScanTraeSel, item.user_id, e.target.checked)
-                              }
-                            />
-                            {renderPlatformBadge('trae')}
-                            <span className="font-mono">{item.nickname || item.user_id}</span>
-                            {!item.jwt && (
-                              <span className="text-label text-muted-foreground">
-                                {item.source}
-                              </span>
-                            )}
-                          </label>
-                        ))}
-                        {scanTrae.every((a) => !a.jwt) && (
-                          <p className="text-label text-amber-600">{t('captureOpaqueOnly')}</p>
-                        )}
-                      </div>
-                    )}
-                    {scanQoder.length > 0 && (
-                      <div className="space-y-1">
-                        <p className="text-label font-medium">
-                          {t('addSmartQoderFound', { count: scanQoder.length })}
-                        </p>
-                        {scanQoder.map((item) => {
-                          const key = item.uid || item.app_dir
-                          return (
-                            <label key={key} className="flex items-center gap-2 text-body">
-                              <input
-                                type="checkbox"
-                                aria-label={`smartScanQoder:${key}`}
-                                checked={scanQoderSel.has(key)}
-                                onChange={(e) =>
-                                  toggleSmartSel(setScanQoderSel, key, e.target.checked)
-                                }
-                              />
-                              {renderPlatformBadge('qoder')}
-                              <span className="font-mono">
-                                {item.nickname || item.uid || '本机'}
-                              </span>
-                            </label>
-                          )
-                        })}
-                      </div>
-                    )}
-                    {scanMinimax.length > 0 && (
-                      <div className="space-y-1">
-                        <p className="text-label font-medium">
-                          {t('addSmartMinimaxFound', { count: scanMinimax.length })}
-                        </p>
-                        {scanMinimax.map((item) => {
-                          const key = item.uid || item.auth_file
-                          return (
-                            <label key={key} className="flex items-center gap-2 text-body">
-                              <input
-                                type="checkbox"
-                                aria-label={`smartScanMinimax:${key}`}
-                                checked={scanMinimaxSel.has(key)}
-                                disabled={!item.access_token}
-                                onChange={(e) =>
-                                  toggleSmartSel(setScanMinimaxSel, key, e.target.checked)
-                                }
-                              />
-                              {renderPlatformBadge('minimax')}
-                              <span className="font-mono">
-                                {item.nickname || item.uid || '本机'}
-                              </span>
-                              {!item.access_token && (
-                                <span className="text-label text-muted-foreground">
-                                  {t('captureMinimaxNoToken')}
-                                </span>
-                              )}
-                            </label>
-                          )
-                        })}
-                      </div>
-                    )}
-                    <Button size="sm" disabled={scanImporting} onClick={() => void importSmart()}>
-                      {scanImporting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                      {scanImporting ? t('addSmartImporting') : t('addSmartImport')}
-                    </Button>
-                  </div>
-                )}
-                {scanMsg && (
-                  <p data-testid="smart-scan-msg" className="text-label text-amber-600">
-                    {scanMsg}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-label text-muted-foreground">{t('addSmartDesktopOnly')}</p>
-            )}
-            {/* 手动填写(高级):平台/名称/JWT/设备头/分组全部收进折叠区,平时不占版面 */}
-            <details className="group">
-              <summary className="cursor-pointer text-label text-muted-foreground">
-                {t('addManualAdvanced')}
-              </summary>
-              <div className="mt-3 space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="checkin-platform">{t('platformLabel')}</Label>
-                  <select
-                    id="checkin-platform"
-                    data-testid="platform-select"
-                    value={addPlatform}
-                    onChange={(e) =>
-                      setAddPlatform(e.target.value as 'trae' | 'workbuddy' | 'qoder' | 'minimax')
-                    }
-                    className="h-9 w-full rounded-md border bg-background px-2 text-body"
-                  >
-                    <option value="trae">{t('platformTrae')}</option>
-                    <option value="workbuddy">{t('platformWorkbuddy')}</option>
-                    <option value="qoder">{t('platformQoder')}</option>
-                    <option value="minimax">{t('platformMinimax')}</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="checkin-name">{t('name')}</Label>
-                  <Input
-                    id="checkin-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('namePlaceholder')}
-                    maxLength={100}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="checkin-jwt">{t('jwt')}</Label>
-                  <textarea
-                    id="checkin-jwt"
-                    value={jwt}
-                    onChange={(e) => setJwt(e.target.value)}
-                    rows={4}
-                    placeholder={t('jwtPlaceholder')}
-                    className="w-full resize-y rounded-md border bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="checkin-device-map">{t('deviceMap')}</Label>
-                  <textarea
-                    id="checkin-device-map"
-                    value={deviceMapText}
-                    onChange={(e) => setDeviceMapText(e.target.value)}
-                    rows={3}
-                    placeholder={t('deviceMapPlaceholder')}
-                    className="w-full resize-y rounded-md border bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="checkin-group">{t('groupLabel')}</Label>
-                  <Input
-                    id="checkin-group"
-                    value={groupText}
-                    onChange={(e) => setGroupText(e.target.value)}
-                    placeholder={t('groupPlaceholder')}
-                    maxLength={50}
-                  />
-                </div>
-              </div>
-            </details>
-            {formError && (
-              <p role="alert" className="text-body text-destructive">
-                {formError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)} disabled={submitting}>
-              {t('cancel')}
-            </Button>
-            <Button
-              onClick={() => void submitAdd()}
-              disabled={submitting || !name.trim() || !jwt.trim()}
-            >
-              {submitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {submitting ? t('submitting') : t('submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-      {/* 更新 JWT 对话框 */}
-      <Dialog open={jwtTarget !== null} onOpenChange={(open) => !open && setJwtTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('editJwtTitle')}</DialogTitle>
-            <DialogDescription>{t('editJwtDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="checkin-jwt-update">{t('jwt')}</Label>
-              <textarea
-                id="checkin-jwt-update"
-                value={jwtText}
-                onChange={(e) => setJwtText(e.target.value)}
-                rows={4}
-                placeholder={t('jwtPlaceholder')}
-                className="w-full resize-y rounded-md border bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-              />
-            </div>
-            {jwtFormError && (
-              <p role="alert" className="text-body text-destructive">
-                {jwtFormError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setJwtTarget(null)} disabled={jwtSubmitting}>
-              {t('cancel')}
-            </Button>
-            <Button onClick={() => void submitJwt()} disabled={jwtSubmitting || !jwtText.trim()}>
-              {jwtSubmitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {jwtSubmitting ? t('submitting') : t('submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-      {/* 更新分组对话框(空串 = 移出分组) */}
-      <Dialog open={groupTarget !== null} onOpenChange={(open) => !open && setGroupTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('editGroupTitle')}</DialogTitle>
-            <DialogDescription>{t('editGroupDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="checkin-group-update">{t('colGroup')}</Label>
-              <Input
-                id="checkin-group-update"
-                value={groupValue}
-                onChange={(e) => setGroupValue(e.target.value)}
-                placeholder={t('groupPlaceholder')}
-                maxLength={50}
-              />
-            </div>
-            {groupFormError && (
-              <p role="alert" className="text-body text-destructive">
-                {groupFormError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setGroupTarget(null)}
-              disabled={groupSubmitting}
-            >
-              {t('cancel')}
-            </Button>
-            <Button onClick={() => void submitGroup()} disabled={groupSubmitting}>
-              {groupSubmitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {groupSubmitting ? t('submitting') : t('submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 编辑设备头对话框(device_map 手动编辑;TRAE/Qoder 通用;整体替换语义) */}
-      <Dialog
-        open={deviceMapTarget !== null}
-        onOpenChange={(open) => !open && setDeviceMapTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('editDeviceMapTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('editDeviceMapDescription', { platform: deviceMapTarget?.platform ?? '' })}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-label text-muted-foreground">{t('deviceMapProxyHint')}</p>
-            <div className="space-y-1.5">
-              <Label htmlFor="checkin-device-map-update">{t('deviceMap')}</Label>
-              <textarea
-                id="checkin-device-map-update"
-                value={deviceMapEditText}
-                onChange={(e) => setDeviceMapEditText(e.target.value)}
-                rows={10}
-                className="w-full resize-y rounded-md border bg-background p-2 font-mono text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-              />
-            </div>
-            {deviceMapFormError && (
-              <p role="alert" className="text-body text-destructive">
-                {deviceMapFormError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeviceMapTarget(null)}
-              disabled={deviceMapSubmitting}
-            >
-              {t('cancel')}
-            </Button>
-            <Button onClick={() => void submitDeviceMap()} disabled={deviceMapSubmitting}>
-              {deviceMapSubmitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {deviceMapSubmitting ? t('submitting') : t('submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 删除确认对话框 */}
-      <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('deleteTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('deleteDescription', { name: deleteTarget?.name ?? '' })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>
-              {t('cancel')}
-            </Button>
-            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={deleting}>
-              {deleting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {t('confirmDelete')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AccountDialogs
+        jwt={{
+          open: jwtTarget !== null,
+          text: jwtText,
+          submitting: jwtSubmitting,
+          error: jwtFormError,
+          onTextChange: setJwtText,
+          onClose: () => setJwtTarget(null),
+          onSubmit: () => void submitJwt(),
+        }}
+        group={{
+          open: groupTarget !== null,
+          value: groupValue,
+          submitting: groupSubmitting,
+          error: groupFormError,
+          onValueChange: setGroupValue,
+          onClose: () => setGroupTarget(null),
+          onSubmit: () => void submitGroup(),
+        }}
+        deviceMap={{
+          open: deviceMapTarget !== null,
+          platform: deviceMapTarget?.platform,
+          text: deviceMapEditText,
+          submitting: deviceMapSubmitting,
+          error: deviceMapFormError,
+          onTextChange: setDeviceMapEditText,
+          onClose: () => setDeviceMapTarget(null),
+          onSubmit: () => void submitDeviceMap(),
+        }}
+        remove={{
+          open: deleteTarget !== null,
+          name: deleteTarget?.name ?? '',
+          deleting,
+          onClose: () => setDeleteTarget(null),
+          onConfirm: () => void confirmDelete(),
+        }}
+      />
 
       {/* 本机捕获对话框(桌面端专属,WP-C) */}
       {desktop && (
