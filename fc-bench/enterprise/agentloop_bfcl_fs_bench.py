@@ -754,30 +754,6 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
             calls = _flatten_calls(result)
             stop_reason = str(getattr(result, "stop_reason", "") or "")
             final_text = str(getattr(result, "final_response", "") or "")[:800]
-            print(
-                f"[diag] multi_nudges={getattr(loop, '_multi_action_nudges', '?')} "
-                f"actions={getattr(loop, '_executed_tool_signatures', '?')} "
-                f"goal={str(getattr(loop, '_run_goal', ''))[:120]!r}"
-            )
-            from app.core.tool_name_sets import FILE_WRITE_TOOLS as _FWT
-            from app.services.multi_action_guard import (
-                is_multi_action_goal as _is_multi,
-                is_write_intent_goal as _is_write,
-                required_write_count as _req_write,
-            )
-
-            print(
-                "[diag2] max_iter={} used_iter={} multi={} write={} req_write={} "
-                "rmdir_write={} nudges={}".format(
-                    getattr(loop, "max_iterations", "?"),
-                    len(getattr(result, "iterations", []) or []),
-                    _is_multi(str(getattr(loop, "_run_goal", ""))),
-                    _is_write(str(getattr(loop, "_run_goal", ""))),
-                    _req_write(str(getattr(loop, "_run_goal", ""))),
-                    "rmdir" in _FWT,
-                    getattr(loop, "_multi_action_nudges", "?"),
-                )
-            )
         except Exception as exc:  # noqa: BLE001 - 单回合失败不拖垮整题
             error_text = f"{type(exc).__name__}: {exc}"
             turn_errors.append(error_text)
