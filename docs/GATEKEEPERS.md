@@ -1208,3 +1208,61 @@ subagents 2 / RegistryItemCard 2 / gen-app settings 2 / 其余各 1)。**"约 60
 **新发现的下一维度(不在门 343 射程)**:`apps/web` 里仍有裸 `slate-*` / `white` / `red-600`
 这类**硬编码色**充当状态/选中外观。这是"单一色值源"的问题,该由令牌覆盖率那条线管
 (`check-cross-end-tokens` / 圆角描边系),不归"按钮单源"。
+
+#### TapTarget 是第二套按钮壳:667 处里 130 处实为按钮(2026-12-12,门 343 新增第三组)
+
+这是「按钮统一」这条线上**最大的一次结构性发现**,由「基座装车审计」意外带出。
+
+**基座装车现读**(AGENTS §0.9「造好没装车 = 没有」):
+
+| 基座 | 文件 | 调用处 | 判定 |
+|---|---|---|---|
+| `<Button>` | 1365 | **3826** | 主基座,健康 |
+| `<TapTarget>` | 332 | **665** | 装车充分 —— 但见下 |
+| `<MasterButton>` | 26 | 56 | 域内够用 |
+| `<SelectableChip>` | 26 | 33 | 装着 |
+| `<IconButton>` | 15 | 36 | 装着 |
+| `chipVariants`(导出) | **0** | **0** | 外部零消费(仅组件内部用) |
+
+**问题**:`TapTarget` 的契约写的是「不注入任何尺寸/颜色/圆角,className 原样透传 ⇒ 视觉零变化」,
+它的存在理由是**容器型可点区**(整块卡片 / 整行 / 拍照上传区)—— 那些地方包不出按钮基座。
+但实测 **667 处里 662 处自带外观类(99.3%)**,其中 **143 处是按钮形态**(21.4%):
+
+```
+inline-flex items-center rounded-md px-2 py-1 border border-border bg-background hover:bg-accent
+  ⇒ 这就是 Button variant="outline"
+inline-flex items-center gap-1 rounded-md px-2 py-1 text-muted-foreground hover:bg-accent
+  ⇒ 这就是 Button variant="ghost"
+```
+
+**而门 343 完全不管它** —— 判据正则只找 `<button`,TapTarget 不是 button。等于说:
+过去所有"把按钮写成 TapTarget"的代码,从未被任何门拦过一次。
+
+**处置(新增第三组 `TAPTARGET_AS_BUTTON`,存量 130 处按文件对 HEAD 棘轮)**
+
+- 形态判据:行内布局 + `px-` + 圆角 + (实底 或 描边),且**不是**卡片(`p-3`以上 / `text-left` / `w-full`)。
+- 固定尺寸图标方块(`h-6 w-6`)刻意**不在本组射程** —— 它该走 `Button size="icon"`,属另一档,否则两组互相盖。
+- 存量 130 只报数不清零:143→130 的差是口径差异(部分命中卡片特征被排除),不是漏判。
+- 自检从 **37 → 44 例**(+7:outline/ghost 形态红、卡片/上传区/图标方块/无外观/行内豁免放行)。
+- 顺带修:自检计数公式原漏了 `tapCases`,新增用例跑了但数字不动(违反"读数即现值"),已补。
+
+**反向验证(判据真的会红,不只是自检绿)**:新建一个只含 1 处按钮形态 TapTarget 的探测文件,
+`--worktree` 跑门 ⇒ `TAPTARGET_AS_BUTTON=FAIL (新增 5 处)` 并点名文件;删除探测文件后回到 PASS。
+
+**为什么不清零 130 处**:逐处迁要先判每一处该是 outline 还是 ghost、要不要保留原有间距,
+是典型的高观感风险 / 低收益动作。这一组的价值是**拦住新增**,让"第二套按钮"不再扩张。
+
+#### 一次我自己的误判(必须记,否则下次还会犯)
+
+我先用 AST 探查出「312 处裸 button 的 className 是动态表达式,其中 138 处命中四件套」,
+据此判定「门 343 有 37% 的盲区」。**结论是错的。**
+
+门 343 的 `classTextOf()` 对 `className={...}` 是**把整个花括号原文推入**的,
+分支里的每个字符串字面量本来就在里面,`SHAPE_RULES` 照样能命中。
+验证方法:取 6 个我认为"漏掉"的样本(含 `bg-cta` 选中态的 site-map、`bg-slate-900` 的 reports,
+以及 mobile-adapter / monitor-panels / CategoryDialog / agent-plan-progress),
+比对 `--json` 明细 ⇒ **6/6 全部 IN-STOCK**。
+
+**教训**:怀疑判据有盲区时,先拿 3~6 个样本去比对判据自己的输出(`--json`),
+而不是拿自己写的探查脚本的读数去下结论 —— 两份实现口径不同,差异可能全部来自我的脚本。
+若按错误前提去"修判据",会把一个本来正确的门改坏。
