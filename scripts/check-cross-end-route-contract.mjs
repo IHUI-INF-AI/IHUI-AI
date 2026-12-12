@@ -25,8 +25,10 @@
  *   scripts/data/web-mp-route-carrier-ledger.jsonl
  *
  * 用法：
- *   node scripts/check-cross-end-route-contract.mjs [--write] [--check] [--json] [--staged|--head]
+ *   node scripts/check-cross-end-route-contract.mjs [--write] [--check] [--json] [--staged|--head|--full-face]
  * 默认面为 worktree（与当前本地台账一致）；--write 生成
+ * 2026-12-12:guardian 全量档传 --full-face,本门归一为 head 面 —— 全量档判的是
+ * 被审面(HEAD),不判在飞工作区新增页(否则并发会话每起一个未登记路由就假红)。
  *   scripts/data/cross-end-route-contract.jsonl
  *   scripts/data/cross-end-route-contract-summary.json
  * 退出码：0 契约闭合；1 契约漂移/存在真缺口；2 输入取不到（未判定）。
@@ -57,7 +59,11 @@ const argv = process.argv.slice(2)
 const jsonMode = argv.includes('--json')
 const writeMode = argv.includes('--write')
 const checkMode = argv.includes('--check')
-const face = argv.includes('--staged') ? 'staged' : argv.includes('--head') ? 'head' : 'worktree'
+const face = argv.includes('--staged')
+  ? 'staged'
+  : argv.includes('--head') || argv.includes('--full-face')
+    ? 'head'
+    : 'worktree'
 
 function fail(message) {
   console.error(`[route-contract] 未判定：${message}`)
