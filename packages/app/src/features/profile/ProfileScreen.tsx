@@ -51,8 +51,13 @@ export function ProfileScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const fontMultiplier = useFontMultiplier()
-  /** 系统字号 ≥150% 时六项统计不再硬压一行:3×2 分栏,标签按原字号完整换行。 */
-  const largeText = fontMultiplier >= 1.5
+  /**
+   * 系统字号放大到该档时六项统计不再硬压一行:3×2 分栏,标签完整不折半行。
+   * 2026-12-12 实测(模拟器 1080×2400/420dpi,font_scale=1.3):六列每列约 68dp,
+   * 减去 cell 内边距后可用约 60dp,而「我的课程」四字 @12dp×1.3≈62dp ⇒ 必折成
+   * 「我的课/程」。旧阈值 1.5 让 1.3 倍这一档落在两种坏形态之间(折行但仍是六列)。
+   */
+  const largeText = fontMultiplier >= 1.25
   // 端口闸:导航缺省时不再 `?.()` 静默吞掉点击;能提示就把原因上屏,提示腿也缺省则保持可见降级。
   const navigate = resolveOptionalPort(onNavigate)
   const toast = resolveOptionalPort(onToast)

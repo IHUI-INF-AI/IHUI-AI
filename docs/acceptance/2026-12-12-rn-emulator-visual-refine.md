@@ -71,6 +71,18 @@
 - **类型**：`turbo typecheck --filter=@ihui/shared --filter=@ihui/rn-app` 6/6 success（含 `^build` 依赖链）。
 - **实拍**：第 14 版 APK（5m26s 构建）装入 `emulator-5554`，登录态在，`v5-home-avatar.png` 可读「视」、`v5-mine.png` 无回归。
 
+## 八、系统字号放大（font_scale 1.3）适配
+
+- **场景**：真实用户常把系统字号调到「大」（1.3 倍）。用 `adb shell settings put system font_scale 1.3` + force-stop 重启 App 复验。
+- **发现的真缺陷**：统计栏六项固定挤一行，每列约 68dp，扣掉 cell 内边距后可用约 60dp；「我的课程」四字 @12dp×1.3≈62dp ⇒ 折成「我的课／程」「我的收／藏」「我的订／单」。旧代码的 3×2 分栏阈值是 `fontMultiplier >= 1.5`，1.3 这一档正落在两种坏形态之间（已折行却仍是六列）。
+- **修法**：`packages/app/src/features/profile/ProfileScreen.tsx` 阈值 `1.5 → 1.25`——1.25 倍以上统计栏直接切 3 列 × 2 行（复用既有 `statsCellLarge` 的 `flexBasis: '33.333%'`），六个标签完整不折行。零样式新增，只有一处判据改动 + 注释写明实测数据。
+- **影响面**：`largeText` 只被 `statsGrid`／`statsCell` 两处消费；Web 端用自己的 `apps/web/app/(main)/user/profile` 页、不引用该共享屏，零牵连。
+- **实拍（第 15 版 APK，3m17s 构建，1122 任务 1095 命中缓存）**：
+  - `v9-mine-font10.png`（1.0 倍）：六项仍六列一行，无回归；
+  - `v9-mine-font13.png`（1.3 倍）：六项切 3×2，「我的课程／我的收藏／关注／粉丝／我的订单／智汇值」全部单行完整。
+- **修前对照**：`v8-mine-font13.png` 同档位下三处标签折成两行。
+- **类型**：`turbo typecheck --filter=@ihui/rn-app` 5/5 success。
+
 ## 六、未覆盖 / 不适用项（如实列出）
 
 - **不适用：真机验收**。本轮按用户明确指令改用安卓模拟器（历史偏好为"优先真机"，本轮指令覆盖）。模拟器截图已注明来源，不冒充真机。
