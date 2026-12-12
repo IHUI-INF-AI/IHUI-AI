@@ -277,6 +277,7 @@ export default function AdminLogsPage() {
                   {CLEANUP_DAYS_OPTS.map((d) => (
                     <SelectableChip
                       key={d}
+                      className="font-medium"
                       selected={cleanupDays === d}
                       onClick={() => setCleanupDays(d)}
                     >

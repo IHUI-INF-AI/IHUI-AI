@@ -1870,7 +1870,28 @@
       "rejectTitle": "驳回原因",
       "subtitle": "审核需求广场内容",
       "title": "需求广场",
-      "total": "共 {total} 条"
+      "total": "共 {total} 条",
+      "colTitle": "标题",
+      "colType": "类型",
+      "colSubmitter": "提交人",
+      "colPrice": "报价",
+      "searchPlaceholder": "搜索需求…",
+      "detail": "详情",
+      "detailTitle": "需求详情",
+      "backToList": "返回列表",
+      "statusChanged": "状态已更新",
+      "deleteSuccess": "需求已删除",
+      "deleteConfirm": "确认删除这条需求？此操作不可撤销。",
+      "description": "需求描述",
+      "noDescription": "暂无描述",
+      "basicInfo": "基本信息",
+      "contact": "联系方式",
+      "reviewedAt": "审核时间",
+      "reviewedBy": "审核人",
+      "review": "审核操作",
+      "reasonPlaceholder": "填写理由…",
+      "offline": "已下线",
+      "online": "已上线"
     },
     "developer": {
       "col智能体Id": "智能体 ID",
@@ -6728,7 +6749,20 @@
     "wechatHubEmpty": "暂无微信账号，点下方按钮到微信智联添加。",
     "wechatHubLoadFailed": "读取微信智联失败",
     "wechatHubNote": "完整配置与操作请在微信智联管理台完成。",
-    "wechatHubConfigure": "打开微信智联"
+    "wechatHubConfigure": "打开微信智联",
+    "wechatClawbotTitle": "企业微信 Clawbot",
+    "wechatClawbotBadge": "新",
+    "wechatClawbotHint": "把 Clawbot 接入企业微信，在企业微信里直接对话",
+    "wechatClawbotLoading": "加载中…",
+    "wechatClawbotEmpty": "还没有 Clawbot 渠道",
+    "wechatClawbotConnected": "已连接",
+    "wechatClawbotDisconnected": "未连接",
+    "wechatClawbotDisconnect": "断开连接",
+    "wechatClawbotConnect": "连接",
+    "wechatClawbotNote": "连接后可以在企业微信里直接使用",
+    "wechatClawbotConfigure": "去配置",
+    "wechatClawbotLoadFailed": "加载 Clawbot 渠道失败",
+    "wechatClawbotActionFailed": "操作失败，请稍后重试"
   },
   "adminAiSkills": {
     "avgDuration": "平均耗时",
@@ -17240,7 +17274,100 @@
     "revisionLabel": "版本标注",
     "revisionPlaceholder": "请输入版本反馈"
   },
-  "floatingChat": {},
+  "floatingChat": {
+    "openclaw": {
+      "subtitle": "记忆、技能、自动化、集成、模型与浏览器的统一工作台",
+      "tabMemory": "记忆",
+      "tabSkills": "技能",
+      "tabAutomation": "自动化",
+      "tabIntegrations": "集成",
+      "tabModels": "模型",
+      "tabCanvas": "画布",
+      "tabBrowser": "浏览器",
+      "addMemory": "添加记忆",
+      "cleared": "已清空",
+      "searchMemory": "搜索记忆",
+      "searchPlaceholder": "搜索记忆内容…",
+      "currentContext": "当前上下文",
+      "noContext": "暂无上下文",
+      "memoriesCount": "共 {n} 条记忆",
+      "noMemory": "还没有记忆",
+      "typeFact": "事实",
+      "typePreference": "偏好",
+      "typeEvent": "事件",
+      "clearMemory": "清空记忆",
+      "addMemoryPlaceholder": "记忆内容",
+      "installed": "已安装",
+      "install": "安装",
+      "uninstalled": "已卸载",
+      "uninstall": "卸载",
+      "installedSkills": "已安装技能",
+      "noInstalledSkills": "还没有安装任何技能",
+      "availableSkills": "可用技能",
+      "searchSkills": "搜索技能…",
+      "noMatchSkills": "没有匹配的技能",
+      "noSkills": "暂无可用技能",
+      "modelsHint": "可用模型",
+      "noModels": "暂无可用模型",
+      "voiceHint": "语音对话",
+      "voiceDesc": "和 OpenClaw 用语音对话",
+      "startVoice": "开始语音",
+      "canvasDesc": "在画布上编排智能体流程",
+      "openCanvas": "打开画布",
+      "connected": "已连接",
+      "connect": "连接",
+      "disconnected": "未连接",
+      "disconnect": "断开",
+      "confirmDeleteChannel": "删除渠道",
+      "integrationsHint": "渠道列表",
+      "noChannels": "暂无渠道",
+      "addChannel": "添加渠道",
+      "channelType": "渠道类型",
+      "channelName": "渠道名称",
+      "browserNavigateSuccess": "页面已打开",
+      "browserNavigateError": "打开页面失败",
+      "browserScreenshotSuccess": "截图成功",
+      "browserScreenshotError": "截图失败",
+      "browserUrlRequired": "请先输入网址",
+      "browserDownloadSuccess": "截图已下载",
+      "browserQuickActions": "快捷操作",
+      "browserUrlPlaceholder": "网页地址",
+      "browserOpen": "打开网页",
+      "browserScreenshot": "截图",
+      "browserView": "页面预览",
+      "browserCurrentPage": "当前页面",
+      "browserDownloadScreenshot": "下载截图",
+      "browserBackendTools": "后端浏览器工具",
+      "browserPanelIntro": "通过后端浏览器工具操作网页",
+      "noBrowserTools": "暂无可用浏览器工具",
+      "browserPanelEmptyHint": "试着说「打开 example.com」",
+      "cronJobs": "定时任务",
+      "fillCronFields": "请把定时任务信息填完整",
+      "confirmDeleteCron": "删除定时任务",
+      "addCronJob": "添加定时任务",
+      "cronName": "任务名称",
+      "cronSchedule": "执行计划",
+      "cronTask": "任务内容",
+      "noCronJobs": "暂无定时任务",
+      "enabled": "已启用",
+      "webhooks": "Webhook",
+      "fillWebhookFields": "请把 Webhook 信息填完整",
+      "confirmDeleteWebhook": "删除 Webhook",
+      "addWebhook": "添加 Webhook",
+      "webhookName": "Webhook 名称",
+      "webhookEndpoint": "回调地址",
+      "webhookEvents": "订阅事件",
+      "noWebhooks": "暂无 Webhook",
+      "hooks": "钩子",
+      "fillHookFields": "请把钩子信息填完整",
+      "confirmDeleteHook": "删除钩子",
+      "addHook": "添加钩子",
+      "hookType": "钩子类型",
+      "hookName": "钩子名称",
+      "hookHandler": "处理逻辑",
+      "noHooks": "暂无钩子"
+    }
+  },
   "follows": {
     "loading": "加载中...",
     "subtitle": "管理您关注的人",
@@ -17813,7 +17940,16 @@
       "indexUndetermined": "索引未知原因: {reason}",
       "indexDelta": "{total} 个条目，变更 +{added} -{removed} ~{changed}",
       "indexFirst": "首次索引：{total} 个条目",
-      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8"
+      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8",
+      "fulltextBuild": "构建全文索引",
+      "fulltextSearchPlaceholder": "搜索全文…",
+      "fulltextSearch": "全文搜索",
+      "fulltextBuildDone": "索引完成：共 {total} 条，新增 {added}，更新 {updated}，移除 {removed}",
+      "fulltextUndetermined": "无法判定：{reason}",
+      "fulltextBuildFailed": "索引构建失败：{reason}",
+      "fulltextClear": "清除全文搜索",
+      "fulltextNoHits": "没有命中，已索引 {total} 个条目",
+      "fulltextHitCount": "命中 {count} 条，共 {total} 个条目"
     },
     "layout": {
       "agentView": "智能体视图",
@@ -18873,6 +19009,10 @@
         "step4": "添加你要用的模型",
         "step5": "调用时系统自动优先使用你的 Key",
         "gotIt": "知道了"
+      },
+      "groupSidebar": {
+        "all": "全部",
+        "ungrouped": "未分组"
       }
     }
   },
@@ -18983,7 +19123,7 @@
       "row8Feature": "智能体广场",
       "row8Us": "5+ 职能",
       "subtitle": "智汇 AI vs Claude Code vs Cursor vs ChatGPT · 8 端 + 100+ LLM + 三栈合一 + 智能体广场",
-      "title": "竞品对比 · 多维对标",
+      "title": "平台能力一览",
       "titleEn": "竞品对比"
     },
     "connect": "联系我们",
@@ -20336,7 +20476,48 @@
     "navChannels": "渠道",
     "navAvailable": "可用渠道",
     "navTrajectory": "调用轨迹",
-    "navApiDocs": "API 文档"
+    "navApiDocs": "API 文档",
+    "openclaw": {
+      "title": "OpenClaw",
+      "subtitle": "一键部署到自有服务器的模型网关",
+      "hero": {
+        "title": "OpenClaw 网关",
+        "desc": "把 OpenClaw 部署到自己的服务器，统一接入多家模型，按需扩容，流量与费用都在自己手里。",
+        "deploy": "一键部署",
+        "docs": "查看文档"
+      },
+      "featuresTitle": "核心能力",
+      "stepsTitle": "四步接入",
+      "cli": {
+        "title": "命令行"
+      },
+      "features": {
+        "oneClick": "一键部署",
+        "multiModel": "多模型统一接入",
+        "loadBalance": "自动负载均衡",
+        "cache": "响应缓存",
+        "monitor": "用量监控",
+        "scale": "弹性扩容"
+      },
+      "steps": {
+        "0": {
+          "title": "安装 CLI",
+          "desc": "一行命令装好 OpenClaw 命令行工具。"
+        },
+        "1": {
+          "title": "登录",
+          "desc": "用平台令牌登录，自动拉取可用模型。"
+        },
+        "2": {
+          "title": "部署模型",
+          "desc": "选择模型与区域，一条命令完成部署。"
+        },
+        "3": {
+          "title": "接入业务",
+          "desc": "把网关地址填进业务，即可开始调用。"
+        }
+      }
+    }
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 上月",
@@ -22509,7 +22690,7 @@
       "rag": "RAG 知识库",
       "selfHost": "自托管",
       "subtitle": "一个平台覆盖全栈 AI 能力,无需拼凑多个工具",
-      "title": "与主流方案对比"
+      "title": "平台能力一览"
     },
     "earlyBird": {
       "cta": "立即加入",
@@ -22545,7 +22726,7 @@
       "dataTitle": "数据所有权归您",
       "openSourceDesc": "核心代码 Apache 2.0 协议开源,商用友好,永久可用",
       "openSourceTitle": "Apache 2.0 永久开源",
-      "refundDesc": "订阅后 7 天内不满意,全额退款,无理由无门槛",
+      "refundDesc": "订阅后 7 天内不满意，联系客服申请全额退款，原路退回。",
       "refundTitle": "7 天无理由退款",
       "title": "我们的承诺"
     },
@@ -24614,7 +24795,8 @@
       "marimba": "木琴",
       "chime": "和弦铃",
       "knock": "轻敲"
-    }
+    },
+    "allSettings": "全部设置"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -26307,7 +26489,8 @@
       "triggerType": "触发类型",
       "updateSuccess": "更新成功",
       "viewInstance": "查看详情",
-      "title": "工作流详情"
+      "title": "工作流详情",
+      "editSteps": "编辑步骤"
     },
     "editor": {
       "cancel": "取消",
@@ -27996,6 +28179,7 @@
     "recommended": "推荐",
     "free": "免费",
     "perMonth": "/ 月",
+    "perYear": "/ 年",
     "benefitDailyToken": "每日 Token",
     "benefitMonthlyToken": "每月 Token",
     "benefitDailyCost": "每日消费上限",
@@ -28010,8 +28194,8 @@
     "freeStart": "免费开始",
     "subscribeNow": "立即订阅",
     "apiNote": "所有方案均含完整 API 接入权限，企业版支持定制 SLA 与私有部署。",
-    "trialTitle": "还不确定？免费试用 30 天",
-    "trialDesc": "无需信用卡，全功能体验。30 天内不满意可申请全额退款。",
+    "trialTitle": "先用免费档跑起来",
+    "trialDesc": "注册即送每日 60 算力点，不绑卡、不限时；需要更高额度再升级。",
     "trialCta": "立即免费试用",
     "loadError": "加载 VIP 定价失败",
     "tier0": "免费版",
@@ -33612,7 +33796,9 @@
     "categoryEfficiency": "效率工具",
     "fetchFailed": "工具列表加载失败,请稍后重试",
     "refresh": "刷新",
-    "openFailed": "无法打开该链接"
+    "openFailed": "无法打开该链接",
+    "pdfDesc": "PDF 合并、拆分、转换与水印",
+    "sttDesc": "语音转文字与字幕生成"
   },
   "skillsMarket": {
     "title": "自进化技能市场",
@@ -33818,5 +34004,15 @@
     "shownCount": "已展示 {n} / {total} 条",
     "loadingMore": "加载中...",
     "loadMore": "加载更多"
+  },
+  "apiKeys": {
+    "subtitle": "登录后可管理你的 API 密钥",
+    "secretTitle": "密钥已创建",
+    "createTitle": "创建密钥失败",
+    "delete": "密钥已删除",
+    "deleteTitle": "删除密钥失败",
+    "rotateSecretTitle": "密钥已轮换",
+    "rotateTitle": "轮换密钥失败",
+    "copySecret": "复制密钥"
   }
 }

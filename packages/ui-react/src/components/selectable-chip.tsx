@@ -17,10 +17,14 @@ import { cn } from '../lib/utils'
  * 本组件把这两件事一次收进基座:**选中态由 `selected` 驱动,`aria-pressed` 由基座保证**,
  * 调用方不再有机会漏标。
  *
- * 三种外观对应三种真实的交互场景(不是三种皮肤,不可互串):
+ * 四种外观对应四种真实的交互场景(不是四种皮肤,不可互串):
  *  - `outline` 描边强调:默认形态,选中靠描边加深 + 文字变主色。适合筛选项、天数/周期选择。
- *  - `solid`   实底反转:选中整块反色。适合紧凑分段控件(2-4 个短选项)。
+ *  - `solid`   实底反转:选中整块反色(取 `selection` = 亮档白底黑字)。适合紧凑分段控件(2-4 个短选项)。
+ *  - `cta`     品牌实底:选中整块取品牌 CTA 色(亮档黑底白字),与主按钮同源。适合「主导航级」分段。
  *  - `soft`    柔底:选中只加浅底。适合弱强调的多选/标签。
+ *
+ * `cta` 与 `solid` 同名同事却必须分开:两者的令牌在亮档正好相反(`cta` 黑底白字 /
+ * `selection` 白底黑字),互串会把「主按钮级选中」画成「反白选中」,暗档同理。
  *
  * 不覆盖的两种(刻意不并进来,语义不同):
  *  - 下划线标签页(选中 `border-b-2`):属 Tab 语义,用 `Tabs`;
@@ -32,7 +36,9 @@ import { cn } from '../lib/utils'
 
 const chipVariants = cva(
   [
-    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap border font-medium transition-colors',
+    // 刻意不带字重:字重属排版层,不属「可选中」语义。带上它会让原本 400 的调用点被
+    // 静默加粗(实测迁移 30 处里有 17 处原按钮是默认字重)。需要强调的调用方自己写。
+    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap border transition-colors',
     'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
     'disabled:pointer-events-none disabled:opacity-50',
   ].join(' '),
@@ -41,6 +47,7 @@ const chipVariants = cva(
       variant: {
         outline: '',
         solid: '',
+        cta: '',
         soft: 'border-transparent',
       },
       size: {
@@ -72,6 +79,16 @@ const chipVariants = cva(
         variant: 'solid',
         selected: false,
         class: 'border-stroke-field text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+      },
+      {
+        variant: 'cta',
+        selected: true,
+        class: 'border-transparent bg-cta text-cta-foreground',
+      },
+      {
+        variant: 'cta',
+        selected: false,
+        class: 'border-stroke-field text-muted-foreground hover:bg-muted hover:text-foreground',
       },
       {
         variant: 'soft',

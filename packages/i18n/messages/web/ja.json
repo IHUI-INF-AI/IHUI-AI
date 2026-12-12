@@ -1599,7 +1599,28 @@
       "rejectTitle": "いいえReason",
       "subtitle": "のなドキュメントとAPIリファレンス",
       "title": "プラザ",
-      "total": "合計 {total} 件"
+      "total": "合計 {total} 件",
+      "colTitle": "タイトル",
+      "colType": "種類",
+      "colSubmitter": "投稿者",
+      "colPrice": "見積",
+      "searchPlaceholder": "募集を検索…",
+      "detail": "詳細",
+      "detailTitle": "募集の詳細",
+      "backToList": "一覧に戻る",
+      "statusChanged": "ステータスを更新しました",
+      "deleteSuccess": "募集を削除しました",
+      "deleteConfirm": "この募集を削除しますか？この操作は取り消せません。",
+      "description": "募集内容",
+      "noDescription": "説明はありません",
+      "basicInfo": "基本情報",
+      "contact": "連絡先",
+      "reviewedAt": "審査日時",
+      "reviewedBy": "審査者",
+      "review": "審査",
+      "reasonPlaceholder": "理由を入力…",
+      "offline": "非公開",
+      "online": "公開中"
     },
     "developer": {
       "col智能体Id": "Ｃｏｚｅ ＩＤ",
@@ -6758,7 +6779,20 @@
     "wechatHubEmpty": "WeChat アカウントがありません。下のボタンから WeChat Hub で追加してください。",
     "wechatHubLoadFailed": "WeChat Hub の読み込みに失敗",
     "wechatHubNote": "完全な設定と操作は WeChat Hub コンソールで行います。",
-    "wechatHubConfigure": "WeChat Hub を開く"
+    "wechatHubConfigure": "WeChat Hub を開く",
+    "wechatClawbotTitle": "WeCom Clawbot",
+    "wechatClawbotBadge": "新着",
+    "wechatClawbotHint": "Clawbot を WeCom に接続すると、WeCom 上でそのまま会話できます",
+    "wechatClawbotLoading": "読み込み中…",
+    "wechatClawbotEmpty": "Clawbot チャネルはまだありません",
+    "wechatClawbotConnected": "接続済み",
+    "wechatClawbotDisconnected": "未接続",
+    "wechatClawbotDisconnect": "接続を解除",
+    "wechatClawbotConnect": "接続",
+    "wechatClawbotNote": "接続すると WeCom 上ですぐに使えます",
+    "wechatClawbotConfigure": "設定へ",
+    "wechatClawbotLoadFailed": "Clawbot チャネルの読み込みに失敗しました",
+    "wechatClawbotActionFailed": "操作に失敗しました。しばらくしてからお試しください"
   },
   "adminAiSkills": {
     "avgDuration": "平均時間",
@@ -9556,92 +9590,92 @@
           "action": "コネクタの書き込み権限を確認してください"
         },
         "AGENT_DISPATCH_FAILED": {
-          "title": "Could not dispatch this subtask",
-          "action": "Adjust and try again"
+          "title": "このサブタスクを振り分けできませんでした",
+          "action": "内容を調整して再試行してください"
         },
         "AGENT_RUN_CANCELED": {
-          "title": "This run was cancelled",
-          "action": "Start it again if needed"
+          "title": "この実行はキャンセルされました",
+          "action": "必要ならもう一度開始してください"
         },
         "AIHOT_ARG_INVALID": {
-          "title": "Trending search filters are invalid",
-          "action": "Change the keyword or board"
+          "title": "トレンド検索の条件が正しくありません",
+          "action": "キーワードやボードを変更してください"
         },
         "AIHOT_NETWORK_ERROR": {
-          "title": "Trending service is unreachable",
-          "action": "Try again shortly"
+          "title": "トレンドサービスに接続できません",
+          "action": "しばらくしてから再試行してください"
         },
         "CLOUD_EXECUTOR_DISABLED": {
-          "title": "Cloud executor is turned off",
-          "action": "Enable it in settings first"
+          "title": "クラウド実行環境がオフになっています",
+          "action": "先に設定で有効にしてください"
         },
         "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "Cloud executor is not authorized",
-          "action": "Sign in again or ask an admin"
+          "title": "クラウド実行環境が認証されていません",
+          "action": "再度ログインするか管理者に確認してください"
         },
         "CONFIRM_REQUIRED": {
-          "title": "This step needs your confirmation",
-          "action": "Confirm now"
+          "title": "この手順には確認が必要です",
+          "action": "今すぐ確認する"
         },
         "COPY_TABLE_FAILED": {
-          "title": "Table content was not copied",
-          "action": "Retry or export instead"
+          "title": "表の内容をコピーできませんでした",
+          "action": "再試行するか、エクスポートしてください"
         },
         "EMPTY_CLIPBOARD": {
-          "title": "Clipboard is empty",
-          "action": "Copy some text first"
+          "title": "クリップボードが空です",
+          "action": "先にテキストをコピーしてください"
         },
         "EXTRACT_DOM_FAILED": {
-          "title": "Could not read the page content",
-          "action": "Refresh the page and retry"
+          "title": "ページの内容を読み取れませんでした",
+          "action": "ページを再読み込みして再試行してください"
         },
         "HANDOFF_REQUIRED": {
-          "title": "This step needs you to take over",
-          "action": "Follow the on-page prompt"
+          "title": "この手順は引き継ぎが必要です",
+          "action": "画面上の案内に従ってください"
         },
         "HUB_ACTION_FAILED": {
-          "title": "Browser action did not succeed",
-          "action": "Retry or rephrase the request"
+          "title": "ブラウザ操作に失敗しました",
+          "action": "再試行するか、指示を言い換えてください"
         },
         "HUB_SESSION_FAILED": {
-          "title": "Browser session could not start",
-          "action": "Retry or reopen the page"
+          "title": "ブラウザセッションを開始できませんでした",
+          "action": "再試行するか、ページを開き直してください"
         },
         "LAST_TAB": {
-          "title": "This is the last tab",
-          "action": "Open a new tab before closing"
+          "title": "これが最後のタブです",
+          "action": "閉じる前に新しいタブを開いてください"
         },
         "MASTER_NOTIFY_EMPTY": {
-          "title": "Nothing to notify about",
-          "action": "Add the content to push first"
+          "title": "通知する内容がありません",
+          "action": "先に配信する内容を追加してください"
         },
         "NO_TABLE_CANVAS": {
-          "title": "No readable table on this page",
-          "action": "Open a page with a table first"
+          "title": "このページに読み取れる表がありません",
+          "action": "先に表のあるページを開いてください"
         },
         "SCROLL_FAILED": {
-          "title": "Page scroll did not take effect",
-          "action": "Retry or jump straight to it"
+          "title": "ページのスクロールが反映されませんでした",
+          "action": "再試行するか、直接該当位置へ移動してください"
         },
         "SELECT_OPTION_FAILED": {
-          "title": "Dropdown option was not selected",
-          "action": "Retry or pick it manually"
+          "title": "ドロップダウンの項目を選択できませんでした",
+          "action": "再試行するか、手動で選択してください"
         },
         "SELECTOR_NOT_FOUND": {
-          "title": "Target element not found on the page",
-          "action": "Make sure the page is loaded"
+          "title": "対象の要素がページに見つかりません",
+          "action": "ページが読み込まれているか確認してください"
         },
         "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "Tab index is out of range",
-          "action": "Use a tab count that exists"
+          "title": "タブ番号が範囲外です",
+          "action": "存在するタブ番号を指定してください"
         },
         "TOOL_NOT_READ_ONLY": {
-          "title": "This tool is unavailable in read-only mode",
-          "action": "Switch to a writable mode"
+          "title": "このツールは読み取り専用モードでは使えません",
+          "action": "書き込み可能なモードに切り替えてください"
         },
         "WAIT_TIMEOUT": {
-          "title": "Timed out waiting for the page to change",
-          "action": "Retry or relax the wait condition"
+          "title": "ページの変化を待つ間にタイムアウトしました",
+          "action": "再試行するか、待機条件を緩めてください"
         },
         "TASK_FORBIDDEN": {
           "title": "このタスクを操作する権限がありません",
@@ -17260,7 +17294,100 @@
     "revisionLabel": "改訂ラベル",
     "revisionPlaceholder": "改訂フィードバックを入力"
   },
-  "floatingChat": {},
+  "floatingChat": {
+    "openclaw": {
+      "subtitle": "記憶・スキル・自動化・連携・モデル・ブラウザを 1 か所にまとめたワークスペース",
+      "tabMemory": "記憶",
+      "tabSkills": "スキル",
+      "tabAutomation": "自動化",
+      "tabIntegrations": "連携",
+      "tabModels": "モデル",
+      "tabCanvas": "キャンバス",
+      "tabBrowser": "ブラウザ",
+      "addMemory": "記憶を追加",
+      "cleared": "消去しました",
+      "searchMemory": "記憶を検索",
+      "searchPlaceholder": "記憶の内容を検索…",
+      "currentContext": "現在のコンテキスト",
+      "noContext": "コンテキストはまだありません",
+      "memoriesCount": "{n} 件の記憶",
+      "noMemory": "記憶はまだありません",
+      "typeFact": "事実",
+      "typePreference": "好み",
+      "typeEvent": "出来事",
+      "clearMemory": "記憶を消去",
+      "addMemoryPlaceholder": "記憶の内容",
+      "installed": "インストール済み",
+      "install": "インストール",
+      "uninstalled": "アンインストール済み",
+      "uninstall": "アンインストール",
+      "installedSkills": "インストール済みスキル",
+      "noInstalledSkills": "インストール済みのスキルはありません",
+      "availableSkills": "利用可能なスキル",
+      "searchSkills": "スキルを検索…",
+      "noMatchSkills": "一致するスキルがありません",
+      "noSkills": "利用可能なスキルはありません",
+      "modelsHint": "利用可能なモデル",
+      "noModels": "利用可能なモデルはありません",
+      "voiceHint": "音声会話",
+      "voiceDesc": "OpenClaw と音声で会話できます",
+      "startVoice": "音声を開始",
+      "canvasDesc": "キャンバスでエージェントの流れを組み立てる",
+      "openCanvas": "キャンバスを開く",
+      "connected": "接続済み",
+      "connect": "接続",
+      "disconnected": "未接続",
+      "disconnect": "切断",
+      "confirmDeleteChannel": "チャネルを削除",
+      "integrationsHint": "チャネル一覧",
+      "noChannels": "チャネルはまだありません",
+      "addChannel": "チャネルを追加",
+      "channelType": "チャネル種別",
+      "channelName": "チャネル名",
+      "browserNavigateSuccess": "ページを開きました",
+      "browserNavigateError": "ページを開けませんでした",
+      "browserScreenshotSuccess": "スクリーンショットを撮りました",
+      "browserScreenshotError": "スクリーンショットに失敗しました",
+      "browserUrlRequired": "先に URL を入力してください",
+      "browserDownloadSuccess": "スクリーンショットを保存しました",
+      "browserQuickActions": "クイック操作",
+      "browserUrlPlaceholder": "ウェブページの URL",
+      "browserOpen": "ページを開く",
+      "browserScreenshot": "スクリーンショット",
+      "browserView": "ページプレビュー",
+      "browserCurrentPage": "現在のページ",
+      "browserDownloadScreenshot": "スクリーンショットをダウンロード",
+      "browserBackendTools": "バックエンドのブラウザツール",
+      "browserPanelIntro": "バックエンドのブラウザツールでウェブページを操作します",
+      "noBrowserTools": "利用できるブラウザツールはありません",
+      "browserPanelEmptyHint": "「example.com を開いて」と話しかけてみてください",
+      "cronJobs": "定期タスク",
+      "fillCronFields": "定期タスクの項目をすべて入力してください",
+      "confirmDeleteCron": "定期タスクを削除",
+      "addCronJob": "定期タスクを追加",
+      "cronName": "タスク名",
+      "cronSchedule": "実行スケジュール",
+      "cronTask": "タスク内容",
+      "noCronJobs": "定期タスクはまだありません",
+      "enabled": "有効",
+      "webhooks": "Webhook",
+      "fillWebhookFields": "Webhook の項目をすべて入力してください",
+      "confirmDeleteWebhook": "Webhook を削除",
+      "addWebhook": "Webhook を追加",
+      "webhookName": "Webhook 名",
+      "webhookEndpoint": "コールバック URL",
+      "webhookEvents": "購読イベント",
+      "noWebhooks": "Webhook はまだありません",
+      "hooks": "フック",
+      "fillHookFields": "フックの項目をすべて入力してください",
+      "confirmDeleteHook": "フックを削除",
+      "addHook": "フックを追加",
+      "hookType": "フック種別",
+      "hookName": "フック名",
+      "hookHandler": "ハンドラー",
+      "noHooks": "フックはまだありません"
+    }
+  },
   "follows": {
     "loading": "読み込み中...",
     "subtitle": "のなドキュメントとAPIリファレンス",
@@ -18067,7 +18194,16 @@
       "noWorkspace": "ホストワークスペース未接続",
       "refresh": "更新",
       "title": "ホスト Git",
-      "undetermined": "判定不能:{reason}"
+      "undetermined": "判定不能:{reason}",
+      "fulltextBuild": "全文インデックスを構築",
+      "fulltextSearchPlaceholder": "全文を検索…",
+      "fulltextSearch": "全文検索",
+      "fulltextBuildDone": "インデックス完了：{total} 件、追加 {added}、更新 {updated}、削除 {removed}",
+      "fulltextUndetermined": "判定できません：{reason}",
+      "fulltextBuildFailed": "インデックスの構築に失敗しました：{reason}",
+      "fulltextClear": "全文検索をクリア",
+      "fulltextNoHits": "ヒットなし、{total} 件をインデックス済み",
+      "fulltextHitCount": "{count} 件ヒット、全 {total} 件"
     }
   },
   "imageGenPage": {
@@ -18893,6 +19029,10 @@
         "down": "利用不可",
         "healthy": "正常",
         "unknown": "不明"
+      },
+      "groupSidebar": {
+        "all": "すべて",
+        "ungrouped": "未分類"
       }
     }
   },
@@ -19003,7 +19143,7 @@
       "row8Feature": "エージェントマーケット",
       "row8Us": "5+職能",
       "subtitle": "智匯AI vs Claude Code vs Cursor vs ChatGPT · 8 プラットフォーム全面カバー + 100+ LLM + トリプルスタック + エージェント広場",
-      "title": "競品対比 · 全次元超越",
+      "title": "プラットフォーム機能一覧",
       "titleEn": "COMPETITIVE COMPARISON"
     },
     "connect": "お問い合わせ",
@@ -20356,7 +20496,48 @@
     "navChannels": "チャネル",
     "navAvailable": "利用可能チャネル",
     "navTrajectory": "呼び出し履歴",
-    "navApiDocs": "API ドキュメント"
+    "navApiDocs": "API ドキュメント",
+    "openclaw": {
+      "title": "OpenClaw",
+      "subtitle": "自分のサーバーにワンクリックでデプロイできるモデルゲートウェイ",
+      "hero": {
+        "title": "OpenClaw ゲートウェイ",
+        "desc": "OpenClaw を自分のサーバーにデプロイし、複数のモデルを 1 つのエンドポイントにまとめて、必要に応じて拡張できます。通信もコストも自分の管理下に置けます。",
+        "deploy": "今すぐデプロイ",
+        "docs": "ドキュメントを見る"
+      },
+      "featuresTitle": "主な機能",
+      "stepsTitle": "4 ステップで導入",
+      "cli": {
+        "title": "コマンドライン"
+      },
+      "features": {
+        "oneClick": "ワンクリックデプロイ",
+        "multiModel": "複数モデルを 1 つに集約",
+        "loadBalance": "自動ロードバランシング",
+        "cache": "レスポンスキャッシュ",
+        "monitor": "使用量の監視",
+        "scale": "柔軟なスケーリング"
+      },
+      "steps": {
+        "0": {
+          "title": "CLI をインストール",
+          "desc": "1 行のコマンドで OpenClaw CLI をインストールできます。"
+        },
+        "1": {
+          "title": "ログイン",
+          "desc": "プラットフォームのトークンでログインすると、利用可能なモデルを自動で取得します。"
+        },
+        "2": {
+          "title": "モデルをデプロイ",
+          "desc": "モデルとリージョンを選び、コマンド 1 つでデプロイします。"
+        },
+        "3": {
+          "title": "アプリに接続",
+          "desc": "ゲートウェイの URL をアプリに設定すれば、すぐに呼び出せます。"
+        }
+      }
+    }
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 先月",
@@ -22168,7 +22349,7 @@
       "rag": "RAG ナレッジベース",
       "selfHost": "セルフホスト",
       "subtitle": "1 つのプラットフォームでフルスタック AI 機能をカバー、複数のツールを組み合わせる必要なし",
-      "title": "主要ソリューションとの比較"
+      "title": "プラットフォーム機能一覧"
     },
     "earlyBird": {
       "cta": "今すぐ参加",
@@ -22204,7 +22385,7 @@
       "dataTitle": "データの所有権はあなたにあります",
       "openSourceDesc": "コアコードは Apache 2.0 ライセンスで公開、商用利用可能、永続的に利用可能",
       "openSourceTitle": "Apache 2.0 永久オープンソース",
-      "refundDesc": "購読後 7 日以内にご満足いただけない場合、条件なしで全額返金いたします",
+      "refundDesc": "購読後 7 日以内にご不満の場合、サポートへご連絡ください。全額返金いたします（元の支払い方法に返金）。",
       "refundTitle": "7 日間返金保証",
       "title": "私たちの約束"
     },
@@ -24273,7 +24454,8 @@
       "marimba": "マリンバ",
       "chime": "チャイム",
       "knock": "ノック"
-    }
+    },
+    "allSettings": "すべての設定"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -25966,7 +26148,8 @@
       "triggerType": "トリガータイプ",
       "updateSuccess": "更新しました",
       "viewInstance": "テーブル",
-      "title": "ワークフロー詳細"
+      "title": "ワークフロー詳細",
+      "editSteps": "ステップを編集"
     },
     "editor": {
       "cancel": "キャンセル",
@@ -27655,6 +27838,7 @@
     "recommended": "おすすめ",
     "free": "無料",
     "perMonth": "/ 月",
+    "perYear": "/ 年",
     "benefitDailyToken": "1日のトークン",
     "benefitMonthlyToken": "月間トークン",
     "benefitDailyCost": "1日の利用上限",
@@ -27669,8 +27853,8 @@
     "freeStart": "無料で始める",
     "subscribeNow": "今すぐ登録",
     "apiNote": "全プランにAPIアクセスが含まれます。エンタープライズはSLAカスタマイズとプライベートデプロイに対応。",
-    "trialTitle": "まだ迷っていますか？30日間無料でお試し",
-    "trialDesc": "クレジットカード不要で全機能を体験。30日以内なら全額返金。",
+    "trialTitle": "まず無料プランで試す",
+    "trialDesc": "登録で毎日 60 クレジット進呈。カード不要・期限なし。必要に応じてアップグレード。",
     "trialCta": "無料トライアルを開始",
     "loadError": "VIP料金の読み込みに失敗しました",
     "tier0": "無料プラン",
@@ -33612,7 +33796,9 @@
     "categoryEfficiency": "効率化ツール",
     "fetchFailed": "ツール一覧の読み込みに失敗しました。後でもう一度お試しください",
     "refresh": "更新",
-    "openFailed": "このリンクを開けません"
+    "openFailed": "このリンクを開けません",
+    "pdfDesc": "PDF の結合・分割・変換・透かし入れ",
+    "sttDesc": "音声の文字起こしと字幕生成"
   },
   "skillsMarket": {
     "title": "スキルマーケット",
@@ -33818,5 +34004,15 @@
     "shownCount": "{n} / {total} 件を表示",
     "loadingMore": "読み込み中...",
     "loadMore": "もっと見る"
+  },
+  "apiKeys": {
+    "subtitle": "ログインすると API キーを管理できます",
+    "secretTitle": "API キーを作成しました",
+    "createTitle": "API キーの作成に失敗しました",
+    "delete": "API キーを削除しました",
+    "deleteTitle": "API キーの削除に失敗しました",
+    "rotateSecretTitle": "API キーをローテーションしました",
+    "rotateTitle": "API キーのローテーションに失敗しました",
+    "copySecret": "キーをコピー"
   }
 }

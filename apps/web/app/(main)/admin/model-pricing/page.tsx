@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
 
 interface PriceEntry {
   model: string
@@ -138,15 +138,14 @@ export default function ModelPricingPage() {
 
           <div className="flex items-center gap-2">
             {(['models', 'providers', 'overrides'] as const).map((k) => (
-              <button
+              <SelectableChip
                 key={k}
+                variant="cta"
+                selected={tab === k}
                 onClick={() => setTab(k)}
-                className={`rounded-md px-3 py-1.5 text-body transition ${
-                  tab === k ? 'bg-cta text-cta-foreground' : 'border border-input hover:bg-muted'
-                }`}
               >
                 {t(k)}
-              </button>
+              </SelectableChip>
             ))}
           </div>
 

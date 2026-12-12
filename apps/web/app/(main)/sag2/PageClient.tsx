@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, SelectableChip } from '@ihui/ui-react'
 
 import {
   sag2AddDocument,
@@ -461,19 +461,16 @@ export default function PageClient({
             <h2 className="mr-auto text-body font-semibold text-foreground">{t('queryTitle')}</h2>
             <div className="flex items-center gap-1" role="group" aria-label={t('queryTitle')}>
               {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
-                <button
+                <SelectableChip
                   key={key}
-                  type="button"
-                  aria-pressed={extFilter === key}
+                  variant="cta"
+                  size="sm"
+                  className="px-2 py-1 text-label"
+                  selected={extFilter === key}
                   onClick={() => setExtFilter(key)}
-                  className={`font-[weight:inherit] rounded-md border px-2 py-1 text-label transition-colors ${
-                    extFilter === key
-                      ? 'border-stroke-selected bg-cta text-cta-foreground'
-                      : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
                 >
                   {t(`filter_${key}`)}
-                </button>
+                </SelectableChip>
               ))}
             </div>
             <Button

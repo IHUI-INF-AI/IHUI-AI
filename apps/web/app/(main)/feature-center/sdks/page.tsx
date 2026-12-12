@@ -10,7 +10,7 @@ import { Loader2, Search, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, Input, Button } from '@ihui/ui-react'
+import { Card, CardContent, Input, Button, SelectableChip } from '@ihui/ui-react'
 import {
   FeatureCenterHeader,
   FeatureCenterNav,
@@ -74,19 +74,15 @@ export default function SdksPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {LANGUAGES.map((l) => (
-            <button
+            <SelectableChip
               key={l}
-              type="button"
+              variant="cta"
+              className="py-1"
+              selected={language === l}
               onClick={() => setLanguage(l)}
-              className={
-                'rounded-md border px-3 py-1 text-body transition-colors ' +
-                (language === l
-                  ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-                  : 'border-border hover:bg-muted')
-              }
             >
               {l === '全部' ? t('catAll') : l}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>
