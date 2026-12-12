@@ -308,4 +308,23 @@ export function formatDateByTemplate(
     .replace('mm', map.minute ?? '00')
     .replace('ss', map.second ?? '00')
 }
+
+/**
+ * 日期只显示到天(`YYYY-MM-DD`),空值与非法输入回落 `-`。
+ *
+ * 立因(2026-12-13):AiWorkspaceProject / KnowledgeEntryReading / NewsArticle / NewsCategory
+ * 四屏各抄一份完全相同的六行包装 —— `if (!value) return '-'; new Date; NaN 再判 '-' ;
+ * formatDateByTemplate(d,'YYYY-MM-DD')`。判据本身在共享层,重复的只是"空值/非法 → -"
+ * 这一层展示口径;散开写就会漂(一处漏判 NaN 就会把 `Invalid Date` 印到卡面上)。
+ *
+ * 不并进来的一族(有意保留):VipCard / MyComments / TagDetail 等屏在非法输入时
+ * **回显原串**而不是 '-' —— 那是"让用户看到后端到底给了什么"的另一诉求,
+ * 与服务端对账场景更友好,不属于同一条展示口径。
+ */
+export function formatDateYmd(input: string | number | Date | null | undefined): string {
+  if (!input) return '-'
+  const d = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(d.getTime())) return '-'
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

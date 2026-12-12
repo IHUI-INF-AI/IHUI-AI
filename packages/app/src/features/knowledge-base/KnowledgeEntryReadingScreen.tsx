@@ -3,14 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Calendar, ChevronLeft, ChevronRight, Eye } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
@@ -25,7 +18,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 export type {
   KnowledgeEntryArticle,
   KnowledgeEntryNavItem,
@@ -51,12 +44,6 @@ export function extractToc(content: string): KnowledgeEntryTocItem[] {
 }
 
 /** ISO → `YYYY-MM-DD`(web 用 Intl 长日期,RN 端统一走短日期,与 KnowledgeBaseScreen 卡片同格式) */
-function formatDate(value?: string | null): string {
-  if (!value) return '-'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '-'
-  return formatDateByTemplate(d, 'YYYY-MM-DD')
-}
 
 /**
  * KnowledgeEntryReadingScreen 知识库条目阅读页(共享层)
@@ -158,7 +145,7 @@ export function KnowledgeEntryReadingScreen({
             <Text style={styles.metaLabel}>{t('knowledgeBase.updatedAt')}</Text>
             <View style={styles.metaInline}>
               <Calendar size={13} color={tk.text.secondary} strokeWidth={2} />
-              <Text style={styles.metaValue}>{formatDate(article.updatedAt)}</Text>
+              <Text style={styles.metaValue}>{formatDateYmd(article.updatedAt)}</Text>
             </View>
           </View>
           <View style={styles.metaRow}>

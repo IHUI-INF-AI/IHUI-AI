@@ -18,6 +18,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { formatCompactCount, formatPriceCny } from '../../../packages/shared/src/utils/format'
+import { formatDateYmd } from '../../../packages/shared/src/utils/date-utils'
 
 const APP_SRC = resolve(__dirname, '../../../packages/app/src')
 const RN_SRC = resolve(__dirname, '../src')
@@ -67,6 +68,24 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
     expect(formatCompactCount(12000)).toBe('1.2w')
     expect(formatCompactCount(-5)).toBe('0')
     expect(formatCompactCount(Number.NaN)).toBe('0')
+  })
+
+  it('四屏的"日期只到天"六行包装已收敛到 formatDateYmd', () => {
+    for (const rel of [
+      'features/ai-workspace/AiWorkspaceProjectScreen.tsx',
+      'features/knowledge-base/KnowledgeEntryReadingScreen.tsx',
+      'features/news/NewsArticleScreen.tsx',
+      'features/news/NewsCategoryScreen.tsx',
+    ]) {
+      const src = readApp(rel)
+      expect(src, rel).not.toMatch(/function formatDate\s*\(/)
+      expect(src, rel).toContain('formatDateYmd(')
+      expect(src, rel).not.toContain('formatDateByTemplate')
+    }
+    expect(formatDateYmd('2026-12-13T10:00:00+08:00')).toBe('2026-12-13')
+    expect(formatDateYmd(null)).toBe('-')
+    expect(formatDateYmd('')).toBe('-')
+    expect(formatDateYmd('not-a-date')).toBe('-')
   })
 
   it('端内与共享包不许再把这两份口径抄回去', () => {

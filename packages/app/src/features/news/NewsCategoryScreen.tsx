@@ -3,14 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppImage, Loading, Refreshable, Tappable } from '@ihui/ui-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -24,7 +17,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -33,12 +26,6 @@ export type { NewsCategoryArticle, NewsCategoryScreenProps }
  * ISO → `YYYY-MM-DD`。web 侧走 `formatDateOnly`(apps/web/src/lib/date-utils),
  * RN 侧统一短日期,与 KnowledgeEntryReadingScreen 的 formatDate 同口径,避免再引日期库。
  */
-function formatDate(value?: string | null): string {
-  if (!value) return '-'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '-'
-  return formatDateByTemplate(d, 'YYYY-MM-DD')
-}
 
 /**
  * NewsCategoryScreen 资讯分类列表(共享层唯一功能源)
@@ -229,7 +216,7 @@ export function NewsCategoryScreen({
                     </Text>
                   ) : null}
                   <Text style={styles.meta}>
-                    {t('news.categoryPublishedAt', { date: formatDate(item.publishedAt) })}
+                    {t('news.categoryPublishedAt', { date: formatDateYmd(item.publishedAt) })}
                   </Text>
                   <View style={styles.metaInline}>
                     <Eye size={12} color={tk.text.secondary} strokeWidth={2} />
