@@ -14,6 +14,7 @@
 // 屏体形态对齐 ApiKeysScreen:自包含 RN 组件 + tokens 样式表,不依赖共享层插槽。
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -63,18 +64,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** ISO → 本地可读时间;无效值回 '—'(与 ApiKeysScreen 的 fmt 同口径) */
-function fmt(iso: string | null | undefined, locale: string): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
-}
+const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
 
 /** 剩余秒 → mm:ss(配对码倒计时展示) */
 function mmss(sec: number): string {

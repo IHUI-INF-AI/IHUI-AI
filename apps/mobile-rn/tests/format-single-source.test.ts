@@ -18,7 +18,11 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { formatCompactCount, formatPriceCny } from '../../../packages/shared/src/utils/format'
-import { formatDateYmd, formatDateTimeYmdHm } from '../../../packages/shared/src/utils/date-utils'
+import {
+  formatDateYmd,
+  formatDateTimeYmdHm,
+  formatLocalDateTime,
+} from '../../../packages/shared/src/utils/date-utils'
 
 const APP_SRC = resolve(__dirname, '../../../packages/app/src')
 const RN_SRC = resolve(__dirname, '../src')
@@ -122,6 +126,33 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
     expect(src).not.toMatch(/function formatDateTime\s*\(/)
     expect(src).toContain("from '../lib/format-date'")
     expect(src).not.toContain('getCurrentLocale')
+  })
+
+  it('五屏"跟随语言的日期+时分"已收敛到 formatLocalDateTime', () => {
+    const appScreens = ['features/devices/DevicesScreen.tsx']
+    const rnScreens = [
+      'screens/ConnectedAccountsScreen.tsx',
+      'screens/DataRightsScreen.tsx',
+      'screens/DevicesScreen.tsx',
+      'screens/SecurityCenterScreen.tsx',
+    ]
+    for (const rel of appScreens) {
+      const src = readApp(rel)
+      expect(src, rel).not.toMatch(/function fmt\s*\(/)
+      expect(src, rel).toContain('formatLocalDateTime(')
+    }
+    for (const rel of rnScreens) {
+      const src = readFileSync(resolve(RN_SRC, rel), 'utf8')
+      expect(src, rel).not.toMatch(/function fmt\s*\(/)
+      expect(src, rel).toContain('formatLocalDateTime(')
+    }
+    // 三处不能顺手改成共享 formatDate:那个带秒、锁 Asia/Shanghai、且 hour12:false
+    expect(formatLocalDateTime('2026-12-13T10:05:00+08:00', 'zh-CN')).not.toMatch(
+      /\d{2}:\d{2}:\d{2}/,
+    )
+    expect(formatLocalDateTime('2026-12-13T10:05:00+08:00', 'en-US')).toMatch(/AM|PM/i)
+    expect(formatLocalDateTime(null, 'zh-CN')).toBe('—')
+    expect(formatLocalDateTime('not-a-date', 'zh-CN')).toBe('not-a-date')
   })
 
   it('端内与共享包不许再把这两份口径抄回去', () => {
