@@ -177,9 +177,11 @@ export interface DrawerProps {
 
 // ── 常量 ──
 
-// 抽屉宽度恒取屏宽 66%(2026-12-08 李总定:拉出时占屏宽百分之 66,不再被 160dp 封顶)。
-// 只保留一个比例常量,随窗口尺寸/旋转实时重算,不写死第二份像素档。
-const DRAWER_WIDTH_RATIO = 0.66
+// 抽屉宽度 = 屏宽 66%(2026-12-08 李总定:拉出时占屏宽百分之 66,不再被 160dp 封顶);
+// 但低于 drawerWidth 几何档时取档值兜底 —— 480dp 以下窄屏/分屏 66% 会窄于 160dp,
+// 保底宽度与 web 常驻侧栏 SIDEBAR_WIDTH / 小程序抽屉同源(GEOMETRY_PX.drawerWidth)。
+// 比例常量刻意不叫 *WIDTH*:它不是像素宽,是覆盖比例,避免与宽度档混淆。
+const DRAWER_COVER_RATIO = 0.66
 const ANIM_DURATION_MS = 250
 // 遮罩不透明度对齐 --color-black-40(0.4):此前 RN 写 0.5、小程序走 token 0.4,两端反极。
 const OVERLAY_OPACITY = 0.4
@@ -739,9 +741,13 @@ export function Drawer(props: DrawerProps) {
   const { resolvedTheme, setThemeMode } = useTheme()
   const navigation = useNavigation<DrawerNav>()
   // app.json orientation 已放开为 default,旋转/分屏时抽屉宽度必须随窗口变化。
-  // 恒取屏宽 66%(不再与 160dp 取 min) —— 抽屉拉出即占屏宽三分之二。
+  // 恒取屏宽 66%(不再与 160dp 取 min) —— 抽屉拉出即占屏宽三分之二;
+  // 窄屏(480dp 以下)66% 窄于 drawerWidth 档时按档兜底,保证最小可读宽度。
   const { width: screenWidth } = useWindowDimensions()
-  const drawerWidth = Math.round(screenWidth * DRAWER_WIDTH_RATIO)
+  const drawerWidth = Math.max(
+    rnGeometry.drawerWidth,
+    Math.round(screenWidth * DRAWER_COVER_RATIO),
+  )
   // web 桌面侧栏是 160px 紧凑档：首屏只留主入口 + 热门，其余收在「更多」。
   const compactNav = drawerWidth <= 200
   const LogoWordmark = resolvedTheme === 'dark' ? LOGO_WORDMARK_DARK : LOGO_WORDMARK_LIGHT
