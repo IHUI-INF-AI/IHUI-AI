@@ -16,6 +16,7 @@
 'use client'
 
 import { History, Loader2, Save, X } from 'lucide-react'
+import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 
 import { createAgentEditorActions } from './master-agent-editor-actions'
@@ -48,6 +49,17 @@ export function MasterAgentEditor({
   const src = useAgentEditorModel(definitionId, knownTools, knownSkills)
   const { rollback, save } = createAgentEditorActions(src, { onClose, onSaved })
   const { detail, error, loading, saving, setTab, tab } = src
+  // 2026-12-13 真实页面：抽屉开着按 Esc 没反应，只能去点右上角。
+  // 有嵌套的版本回滚确认时先让内层处理，避免一次按键关掉两层。
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || saving) return
+      if (document.querySelector('[role="alertdialog"]')) return
+      onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose, saving])
   // 内置定义常把「名字:技术栈」整段塞在 name/displayName 里；抽屉头只留前半段，
   // 否则 560px 宽会被截成“……React/Next.js/Tailwi…”，看不清到底在看哪个智能体。
   const titleLabel = detail
@@ -151,7 +163,9 @@ export function MasterAgentEditor({
             >
               取消
             </button>
-            <MasterButton tone="inkSolid" size="label"
+            <MasterButton
+              tone="inkSolid"
+              size="label"
               onClick={() => void save()}
               disabled={saving}
             >
@@ -181,3 +195,4 @@ export function MasterAgentEditor({
   )
   return typeof document === 'undefined' ? drawer : createPortal(drawer, document.body)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

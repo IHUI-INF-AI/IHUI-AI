@@ -18,12 +18,14 @@ const runs = [
   {
     id: 'run-1',
     definitionName: '代码评审',
+    definitionDisplayName: '代码评审',
     status: 'running',
     createdAt: '2026-12-09T01:00:00.000Z',
   },
   {
     id: 'run-2',
     definitionName: '测试执行',
+    definitionDisplayName: '测试执行',
     status: 'failed',
     createdAt: '2026-12-09T02:00:00.000Z',
   },
@@ -65,6 +67,51 @@ describe('MasterPulseRail', () => {
     expect(screen.getByText('未同步')).toBeTruthy()
     expect(screen.getByText(/运行账本暂时读不到/)).toBeTruthy()
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+  })
+
+  it('首屏还没读回来时显示同步中，不先吓用户一跳', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: null,
+      failed: null,
+      items: [],
+      unavailable: true,
+      settled: false,
+    })
+    render(<MasterPulseRail />)
+
+    expect(screen.getByText('同步中')).toBeTruthy()
+    expect(screen.queryByText('未同步')).toBeNull()
+    expect(screen.getByText(/正在读取运行账本/)).toBeTruthy()
+  })
+
+  it('老 run 只存机器名时，优先显示中文定义名；取不到也不把英文机器名丢给用户', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 0,
+      failed: 0,
+      items: [
+        {
+          id: 'run-3',
+          definitionName: 'meeting-minutes-assistant',
+          definitionDisplayName: '会议纪要助手',
+          status: 'succeeded',
+          createdAt: '2026-12-09T03:00:00.000Z',
+        },
+        {
+          id: 'run-4',
+          definitionName: 'polite-rewrite-assistant',
+          definitionDisplayName: null,
+          status: 'succeeded',
+          createdAt: '2026-12-09T04:00:00.000Z',
+        },
+      ],
+      unavailable: false,
+    })
+    render(<MasterPulseRail />)
+
+    expect(screen.getByText('会议纪要助手')).toBeTruthy()
+    expect(screen.queryByText(/meeting-minutes-assistant/)).toBeNull()
+    expect(screen.queryByText(/polite-rewrite-assistant/)).toBeNull()
+    expect(screen.getByText('执行者')).toBeTruthy()
   })
 
   it('点「待确认」把用户送到审批工作区', () => {

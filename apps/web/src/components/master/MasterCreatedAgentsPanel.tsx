@@ -28,13 +28,14 @@ interface MasterCreatedAgentsPanelProps {
 
 export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgentsPanelProps) {
   const ctx = useCreatedAgents(className)
+  const setNotice = ctx.setNotice
   // 2026-12-13 真实页面：删除提示从 02:35 一直挂到 02:41，切页也不走。
   // 成功提示只负责「刚才那一下」的确认，6 秒后自动收起；错误仍常驻等处理。
   useEffect(() => {
     if (!ctx.notice) return
-    const timer = window.setTimeout(() => ctx.setNotice(''), 6000)
+    const timer = window.setTimeout(() => setNotice(''), 6000)
     return () => window.clearTimeout(timer)
-  }, [ctx.notice, ctx.setNotice])
+  }, [ctx.notice, setNotice])
   const {
     loading,
     error,

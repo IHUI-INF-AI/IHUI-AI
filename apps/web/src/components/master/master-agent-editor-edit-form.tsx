@@ -173,22 +173,24 @@ export function AgentEditorEditForm({
         </span>
       </Field>
 
-      <label className="flex items-center gap-2 text-size-label text-master-ink-muted">
+      <label className="flex items-start gap-2 text-size-label leading-5 text-master-ink-muted">
         <input
           type="checkbox"
+          className="mt-0.5 shrink-0"
           checked={memoryEnabled}
           onChange={(event) => setMemoryEnabled(event.target.checked)}
         />
-        启用记忆闭环（关掉＝无状态，不记会话历史）
+        <span className="min-w-0">启用记忆闭环（关掉＝无状态，不记会话历史）</span>
       </label>
 
-      <label className="flex items-center gap-2 text-size-label text-master-ink-muted">
+      <label className="flex items-start gap-2 text-size-label leading-5 text-master-ink-muted">
         <input
           type="checkbox"
+          className="mt-0.5 shrink-0"
           checked={isDispatchable}
           onChange={(event) => setIsDispatchable(event.target.checked)}
         />
-        允许总管把它派出去干活
+        <span className="min-w-0">允许总管把它派出去干活</span>
       </label>
 
       <TokenListField

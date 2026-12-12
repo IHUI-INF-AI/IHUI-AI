@@ -295,7 +295,26 @@ _INTERNAL_REF_LINE_RE = re.compile(
     r"^\s*(?:[-*+]\s*)?(?:\*\*)?(?:定义名|内部标识|定义\s*ID|ID|标识)(?:\*\*)?\s*[:：].*$",
     re.MULTILINE,
 )
-_VERSION_MARK_RE = re.compile(r"\s*[（(]版本\s*\d+[）)]")
+_VERSION_MARK_RE = re.compile(
+    r"(?:[，,]\s*)?(?:[（(]\s*)?版本\s*(?:升到|升为|更新到|变为|变成|到|是|为)?\s*\d+\s*[）)]?"
+)
+# 2026-12-13 真实历史：旧答复里把不可用模型 gpt-4o-mini 当成卖点写给用户，
+# 用户照着这个模型去建智能体只会得到空结果。出口统一改说「系统默认」。
+_UNAVAILABLE_MODEL_RE = re.compile(r"\bgpt-4o-mini\b", re.IGNORECASE)
+# 2026-12-13 真实历史：工具失败时模型把「agent_registry: AGENT_ACTION_INVALID —
+# action 缺少字段 ifVersion」原样写给用户。错误码/工具名/字段名是给工程看的，
+# 用户只需要知道「这步没跑通、下一步怎么办」。历史读取共用本清洗，旧消息一并收口。
+_TOOL_ERROR_CODE = r"(?:[A-Z][A-Z0-9]*_[A-Z0-9_]{3,})"
+_TOOL_FAILURE_LEAD_RE = re.compile(r"工具执行失败\s*[,，]\s*未能完成您的请求\s*[:：]?")
+_TOOL_ERROR_ACTION_RE = re.compile(
+    rf"(?:这个|这次)?操作没跑通\s*[（(]\s*{_TOOL_ERROR_CODE}\s*[）)]\s*[:：][^。\n]*[。]?"
+)
+_INTERNAL_TOOL_ERROR_LINE_RE = re.compile(
+    rf"^\s*(?:[-*+]\s*)?(?:agent_[a-z0-9_]+|mcp__[a-z0-9_]+|tool_[a-z0-9_]+)"
+    rf"\s*[:：]\s*{_TOOL_ERROR_CODE}\b.*$",
+    re.MULTILINE,
+)
+_PAREN_TOOL_ERROR_CODE_RE = re.compile(rf"[（(]\s*{_TOOL_ERROR_CODE}\s*[）)]")
 
 
 def _sanitize_master_reply(text: str) -> str:
@@ -309,6 +328,13 @@ def _sanitize_master_reply(text: str) -> str:
         return text
     cleaned = _INTERNAL_REF_LINE_RE.sub("", text)
     cleaned = _VERSION_MARK_RE.sub("", cleaned)
+    cleaned = _UNAVAILABLE_MODEL_RE.sub("系统默认", cleaned)
+    cleaned = _TOOL_FAILURE_LEAD_RE.sub("这次操作没有跑通。", cleaned)
+    cleaned = _TOOL_ERROR_ACTION_RE.sub(
+        "先别重复提交；把你要办的事再说一遍，我换一种做法重试。", cleaned
+    )
+    cleaned = _INTERNAL_TOOL_ERROR_LINE_RE.sub("", cleaned)
+    cleaned = _PAREN_TOOL_ERROR_CODE_RE.sub("", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.strip()
 

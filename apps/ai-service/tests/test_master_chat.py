@@ -16,6 +16,16 @@ from app.api.v1 import master_chat as module
 from app.api.v1.master_chat import MasterChatRequest, master_chat, master_chat_history
 
 
+@pytest.fixture(autouse=True)
+def _isolate_master_chat_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """全量跑时别的模块可能已经把 MASTER_CHAT_MODEL 写进进程环境。
+
+    本文件要验的是「请求没带模型时走 default_chat_model()」，不能被上一条用例
+    留下的厂商模型带跑；显式 model 的用例自己传参，不依赖这个环境变量。
+    """
+    monkeypatch.delenv("MASTER_CHAT_MODEL", raising=False)
+
+
 @pytest.mark.asyncio
 async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, Any] = {}
@@ -501,6 +511,46 @@ def test_finalize_strips_internal_agent_refs_from_reply() -> None:
     assert "polite-rewrite-assistant" not in text
     assert "版本" not in text
     assert "模型：系统默认" in text
+
+
+def test_finalize_strips_version_phrases_and_unavailable_model() -> None:
+    """真实历史：旧答复把「版本升到 N」和不可用的 gpt-4o-mini 写给用户。"""
+    data = {
+        "iterations": 2,
+        "final_response": (
+            "已停用，版本升到 5。\n\n"
+            "模型：gpt-4o-mini，温度 0.3\n"
+            "现在状态是「已停用」，不能再派活。"
+        ),
+    }
+    out = module._finalize_master_data(data, "阿总", 8)
+    text = out["final_response"]
+    assert "版本" not in text
+    assert "gpt-4o-mini" not in text
+    assert text.startswith("已停用。")
+    assert "模型：系统默认" in text
+
+
+def test_finalize_hides_internal_tool_error_codes() -> None:
+    """真实历史：失败答复把工具名、错误码、字段名原样甩给用户。"""
+    data = {
+        "iterations": 2,
+        "final_response": (
+            "工具执行失败,未能完成您的请求:\n\n"
+            "- agent_registry: AGENT_ACTION_INVALID — action 缺少字段 ifVersion\n\n"
+            "下一步:\n\n"
+            "- 这个操作没跑通(AGENT_ACTION_INVALID):action 缺少字段 ifVersion。"
+            "先别重复提交;把你要办的事再说一遍,我换一种做法重试。"
+        ),
+    }
+    out = module._finalize_master_data(data, "阿总", 8)
+    text = out["final_response"]
+    assert "AGENT_ACTION_INVALID" not in text
+    assert "agent_registry" not in text
+    assert "ifVersion" not in text
+    assert "工具执行失败" not in text
+    assert text.count("这次操作没有跑通") == 1
+    assert "先别重复提交" in text
 
 
 def test_finalize_keeps_normal_reply_untouched() -> None:
