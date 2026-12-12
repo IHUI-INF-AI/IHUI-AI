@@ -93,6 +93,18 @@ export const WHITELIST_ENTRIES = new Map(
       why: '上传任务工厂 + 进度采样:真进度必须走 expo-file-system 的 File/UploadType(文件头注自述共享屏只拿得到 uploading 布尔,只能画假进度)⇒ RN 独占平台 adapter,非 screen 组件',
       expires: '2027-06-30',
     },
+    'CompanyMainScreen.tsx': {
+      why: 'RN 一级入口:直接以 WebViewScreen 承载真实 Web /company 页(2026-12-09 李总定稿,不另做部门/能力副本),共享层无 WebView 平台 API,真迁移等于把端内 WebView 调用抬进 packages/app',
+      expires: '2027-06-30',
+    },
+    'SubagentDispatchDetailScreen.tsx': {
+      why: '移动端专属派单详情屏:web 侧对应 MasterDispatchInspector 是另一套屏,本屏依赖 RN 导航参数 + 3s 轮询 + 二次确认取消,共享层无同名屏可复用;数据面已与 web 同契约(@ihui/shared/subagents)',
+      expires: '2027-06-30',
+    },
+    'subagents-status.ts': {
+      why: '数据文件:非 screen 组件,只做「tone → RN 类名」与 i18n 词条两件端内翻译,语义(文案/色调/终态判据)取 @ihui/shared/subagents 单源',
+      expires: '2027-06-30',
+    },
     // ── RN 独占 screen(无跨端需求,深度依赖 RN 特定 API/组件) ──
     'LearnMapScreen.tsx': {
       why: '学习地图屏:ScrollView 节点地图 + 进度环,共享层无同名屏,RN 端独占视觉交互',

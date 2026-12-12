@@ -1,0 +1,109 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 工作台智能体 → 总管可派定义（2026-12-12 抽为服务）。
+ *
+ * 原先这段只活在 `workspace-agents-internal.ts` 的内部操作面里，网页端没有出口，
+ * 用户只能对着总管说"把某某接进调度"。抽出来后，内部工具面与网页按钮共用同一条
+ * 幂等链路：同一个人、同一个工作台智能体只会有一条未删除定义。
+ */
+import { and, eq, ne } from 'drizzle-orm'
+import { agentDefinitions } from '@ihui/database'
+
+import { findAgentById } from '../db/agents-queries.js'
+import { db } from '../db/index.js'
+import { AppError } from '../errors/AppError.js'
+import { createAgentDefinition, type AgentRegistryActor } from './agent-registry-service.js'
+
+/** 工作台智能体必须属于调用者本人才允许接进派单面（防止替别人建定义）。 */
+export class LinkError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly statusCode: number,
+  ) {
+    super(message)
+  }
+}
+
+export async function findLinkedDefinition(userId: string, agentId: string) {
+  const rows = await db
+    .select({
+      id: agentDefinitions.id,
+      name: agentDefinitions.name,
+      status: agentDefinitions.status,
+      isDispatchable: agentDefinitions.isDispatchable,
+    })
+    .from(agentDefinitions)
+    .where(
+      and(
+        eq(agentDefinitions.marketAgentId, agentId),
+        eq(agentDefinitions.ownerUserId, userId),
+        ne(agentDefinitions.status, 'deleted'),
+      ),
+    )
+    .limit(1)
+  return rows[0]
+}
+
+/**
+ * 工作台智能体 → 可派定义（幂等）。
+ *
+ * 定义是总管 `agent_ops.dispatch` 唯一能解析的种类（AgentDefinitionProvider 读
+ * agent_definitions），所以"接进调度"就是在这里建一条 personal 定义：
+ * systemPrompt 取 agents.agent_prompt、model 取 agents.agent_model，
+ * marketAgentId 回指 agents.agent_id、isDispatchable=true。
+ * 机器名用 `ws_<agentId 前 8 位>`，与工作台的中文名解耦（定义名有字符集约束）。
+ */
+export async function linkWorkspaceAgent(actor: AgentRegistryActor, agentId: string) {
+  const agent = await findAgentById(agentId)
+  if (!agent) throw new LinkError('AGENT_NOT_FOUND', '工作台智能体不存在', 404)
+  if (String(agent.userId ?? '') !== actor.userId) {
+    throw new LinkError('AGENT_FORBIDDEN', '只能把自己创建的工作台智能体接进调度', 403)
+  }
+  const existing = await findLinkedDefinition(actor.userId, agentId)
+  if (existing) {
+    return {
+      created: false,
+      definitionId: existing.id,
+      definitionName: existing.name,
+      definitionStatus: existing.status,
+      isDispatchable: existing.isDispatchable,
+    }
+  }
+  const baseName = `ws_${agentId.replace(/-/g, '').slice(0, 8)}`
+  const candidates = [baseName, `${baseName}_${Date.now().toString(36).slice(-4)}`]
+  let lastError: unknown
+  for (const name of candidates) {
+    try {
+      const view = await createAgentDefinition(actor, {
+        scope: 'personal',
+        name,
+        displayName: agent.name.slice(0, 100),
+        description: agent.description?.trim() || '从工作台接进总管调度，可直接派活。',
+        role: 'custom',
+        systemPrompt: agent.agentPrompt ?? '',
+        model: agent.agentModel ?? null,
+        isDispatchable: true,
+        marketAgentId: agentId,
+        metadata: { source: 'workspace_agents.link' },
+        reason: '总管把工作台智能体接进派单面',
+      })
+      return {
+        created: true,
+        definitionId: view.id,
+        definitionName: view.name,
+        definitionStatus: view.status,
+        isDispatchable: view.isDispatchable,
+      }
+    } catch (err) {
+      lastError = err
+      // 只有名称撞车才换后缀重试；越权/校验错直接抛给调用方。
+      if (!(err instanceof AppError) || err.errorCode !== 'AGENT_NAME_TAKEN') throw err
+    }
+  }
+  throw lastError
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -27,7 +27,7 @@ import {
 } from '@ihui/shared'
 import { requireAuth } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
-import { parseOrThrow, success } from '../utils/response.js'
+import { parseOrThrow, success, error } from '../utils/response.js'
 import {
   approveApproval,
   createDeleteApproval,
@@ -54,6 +54,7 @@ import {
   type CreateAgentDefinitionInput,
   type UpdateAgentDefinitionInput,
 } from '../services/agent-registry-service.js'
+import { linkWorkspaceAgent, LinkError } from '../services/workspace-agent-link-service.js'
 import {
   getAgentRun,
   getAgentRunStats,
@@ -168,6 +169,9 @@ export function assembleUnifiedAgents(input: {
   workspace: UnifiedWorkspaceAgentInput[]
   roles: UnifiedRoleInput[]
 }): UnifiedAgentPayload {
+  // 工作台列表按归属取，不带状态条件；软删（status=deleted）的智能体
+  // 不能继续出现在「现在能用的」统一清单里——否则用户点了删除、刷新还在。
+  const workspaceRows = input.workspace.filter((row) => row.status !== 'deleted')
   const items: UnifiedAgentItem[] = [
     ...input.registry.map((row) => ({
       id: row.id,
@@ -185,7 +189,7 @@ export function assembleUnifiedAgents(input: {
       // 无则不造键（前端据 'stats' in item 判断「还没跑过」）。
       ...(row.stats ? { stats: row.stats } : {}),
     })),
-    ...input.workspace.map((row) => ({
+    ...workspaceRows.map((row) => ({
       id: row.agentId,
       source: 'workspace' as const,
       sourceLabel: UNIFIED_SOURCE_LABELS.workspace,
@@ -228,7 +232,7 @@ export function assembleUnifiedAgents(input: {
 
   const counts: UnifiedAgentCounts = {
     registry: input.registry.length,
-    workspace: input.workspace.length,
+    workspace: workspaceRows.length,
     subagentRole: input.roles.length,
     total: items.length,
   }
@@ -587,6 +591,30 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
         body: withRequestId(request, success(created)),
       }
     })
+  })
+
+  /**
+   * 工作台智能体 → 总管派单面（网页/客户端公共入口，2026-12-12）。
+   *
+   * 内部工具面早有同名能力，但网页端没有出口：用户只能在对话里说"把 XX 接进调度"。
+   * 这里复用同一条幂等服务，返回 `created` 让前端区分"新接上"与"早就接上了"。
+   */
+  server.post('/workspace-agents/:id/link', async (request, reply) => {
+    const actor = actorOf(request)
+    const params = parseOrThrow(z.object({ id: uuidSchema }), request.params)
+    try {
+      const linked = await linkWorkspaceAgent(actor, params.id)
+      await notifyRegistryChanged(request, 'definition.linked', {
+        id: linked.definitionId,
+        updatedAt: new Date().toISOString(),
+      })
+      return reply.send(withRequestId(request, success(linked)))
+    } catch (err) {
+      if (err instanceof LinkError) {
+        return reply.status(err.statusCode).send(error(err.statusCode, err.message, err.code))
+      }
+      throw err
+    }
   })
 
   server.get('/definitions/:id', async (request, reply) => {
