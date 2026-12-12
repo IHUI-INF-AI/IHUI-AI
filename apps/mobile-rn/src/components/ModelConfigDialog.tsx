@@ -15,10 +15,10 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { View, Text, ScrollView } from 'react-native'
-import { AppModal } from './common/AppModal'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
-import { ModelConfigType, Switch } from '@ihui/ui-native'
+import type { ModelConfigType } from '@ihui/ui-native'
+import { Sheet, Switch } from '@ihui/ui-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 // 本组件所有会显形的几何数字(选项胶囊内衬与间距 / 参数输入框内衬 / 字段标签间距 / 字形)
@@ -670,72 +670,67 @@ function BasicModelConfigDialog({
       : TIMBRES.map((tb) => ({ id: tb.id, name: t(tb.nameKey) }))
 
   return (
-    <AppModal
-      visible={visible}
-      variant="fade"
-      statusBarTranslucent={false}
-      onRequestClose={onClose}
+    <Sheet
+      open={visible}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={t('agent.config')}
+      // 参数体自带滚动容器(max-h 60%),底座不再套第二层;内容行自带间距
+      scroll={false}
+      contentGap={false}
+      headerAction={
+        <Tappable onPress={onClose} hitSlop={8}>
+          <Text className="text-xs" style={{ color: tokens.text.medium }}>
+            {t('common.cancel')}
+          </Text>
+        </Tappable>
+      }
     >
-      <Tappable className="flex-1 bg-black/20" onPress={onClose}>
-        <View className="mt-auto" style={{ backgroundColor: tokens.surface.card }}>
-          <View className="flex-row items-center justify-between px-4 py-3">
-            <Text className="text-sm font-semibold" style={{ color: tokens.text.primary }}>
-              {t('agent.config')}
+      <ScrollView className="max-h-[60%] px-4 pb-2">
+        <ModelParamsBody
+          config={config}
+          update={update}
+          isImage={isImage}
+          isVideo={isVideo}
+          isAudio={isAudio}
+          isVideoModel={isVideoModel}
+          voiceList={voiceList}
+          timbreOpen={timbreOpen}
+          setTimbreOpen={setTimbreOpen}
+          variables={variables}
+        />
+      </ScrollView>
+
+      <View className="flex-row gap-2 px-4 pb-4 pt-2">
+        {onPromoteToDefaults ? (
+          <Tappable
+            onPress={onPromoteToDefaults}
+            className="items-center justify-center rounded-md px-2 py-2.5 active:opacity-60"
+          >
+            <Text className="text-xs" style={{ color: tokens.text.secondary }}>
+              {t('profile.cfgPromoteDefaults')}
             </Text>
-            <Tappable onPress={onClose} hitSlop={8}>
-              <Text className="text-xs" style={{ color: tokens.text.medium }}>
-                {t('common.cancel')}
-              </Text>
-            </Tappable>
-          </View>
-
-          <ScrollView className="max-h-[60%] px-4 pb-2">
-            <ModelParamsBody
-              config={config}
-              update={update}
-              isImage={isImage}
-              isVideo={isVideo}
-              isAudio={isAudio}
-              isVideoModel={isVideoModel}
-              voiceList={voiceList}
-              timbreOpen={timbreOpen}
-              setTimbreOpen={setTimbreOpen}
-              variables={variables}
-            />
-          </ScrollView>
-
-          <View className="flex-row gap-2 px-4 pb-4 pt-2">
-            {onPromoteToDefaults ? (
-              <Tappable
-                onPress={onPromoteToDefaults}
-                className="items-center justify-center rounded-md px-2 py-2.5 active:opacity-60"
-              >
-                <Text className="text-xs" style={{ color: tokens.text.secondary }}>
-                  {t('profile.cfgPromoteDefaults')}
-                </Text>
-              </Tappable>
-            ) : null}
-            <Tappable
-              onPress={onClose}
-              className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
-              style={{ backgroundColor: tokens.surface.muted }}
-            >
-              <Text className="text-xs" style={{ color: tokens.text.secondary }}>
-                {t('common.cancel')}
-              </Text>
-            </Tappable>
-            <Tappable
-              onPress={onClose}
-              className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
-              style={{ backgroundColor: tokens.success.DEFAULT }}
-            >
-              <Text className="text-xs text-white">{t('common.save')}</Text>
-            </Tappable>
-          </View>
-        </View>
-      </Tappable>
-    </AppModal>
+          </Tappable>
+        ) : null}
+        <Tappable
+          onPress={onClose}
+          className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
+          style={{ backgroundColor: tokens.surface.muted }}
+        >
+          <Text className="text-xs" style={{ color: tokens.text.secondary }}>
+            {t('common.cancel')}
+          </Text>
+        </Tappable>
+        <Tappable
+          onPress={onClose}
+          className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
+          style={{ backgroundColor: tokens.success.DEFAULT }}
+        >
+          <Text className="text-xs text-white">{t('common.save')}</Text>
+        </Tappable>
+      </View>
+    </Sheet>
   )
 }
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
