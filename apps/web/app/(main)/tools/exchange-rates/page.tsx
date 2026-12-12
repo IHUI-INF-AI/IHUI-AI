@@ -88,6 +88,14 @@ const DEFAULT_FROM = 'USD'
 const DEFAULT_TO = 'CNY'
 const DEFAULT_AMOUNT = '100'
 
+/** 历史走势可选区间；后端支持 7–365 天 */
+const HISTORY_RANGES = [
+  { days: 7, label: '7 天' },
+  { days: 30, label: '30 天' },
+  { days: 90, label: '90 天' },
+  { days: 365, label: '1 年' },
+] as const
+
 const STATUS_TEXT: Record<string, string> = {
   open: '参考汇率',
   closed_weekend: '周末休市',
@@ -265,6 +273,7 @@ export default function ExchangeRatesToolPage() {
   const [to, setTo] = React.useState(DEFAULT_TO)
   const [amount, setAmount] = React.useState(DEFAULT_AMOUNT)
   const [keyword, setKeyword] = React.useState('')
+  const [historyDays, setHistoryDays] = React.useState<number>(30)
 
   const currenciesQuery = useQuery({
     queryKey: ['fx-currencies'],
@@ -309,9 +318,11 @@ export default function ExchangeRatesToolPage() {
     fromMeta && toMeta && !fromMeta.stablecoin && !toMeta.stablecoin && from !== to,
   )
   const historyQuery = useQuery({
-    queryKey: ['fx-history', from, to],
+    queryKey: ['fx-history', from, to, historyDays],
     queryFn: () =>
-      apiOrThrow<FxHistory>(`/api/exchange-rates/history?from=${from}&to=${to}&days=30`),
+      apiOrThrow<FxHistory>(
+        `/api/exchange-rates/history?from=${from}&to=${to}&days=${historyDays}`,
+      ),
     enabled: historyEnabled,
     staleTime: 60 * 60_000,
     retry: false,
@@ -494,13 +505,39 @@ export default function ExchangeRatesToolPage() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>近 30 天参考走势</CardTitle>
-          <CardDescription>
-            {historyEnabled
-              ? `${from} → ${to} · 按交易日展示`
-              : 'USDT 与部分币种暂无免费日线数据，只提供当前参考价'}
-          </CardDescription>
+        <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-start min-[640px]:justify-between">
+          <div>
+            <CardTitle>
+              近 {historyDays === 365 ? '1 年' : `${historyDays} 天`}参考走势
+            </CardTitle>
+            <CardDescription>
+              {historyEnabled
+                ? `${from} → ${to} · 按交易日展示`
+                : 'USDT 与部分币种暂无免费日线数据，只提供当前参考价'}
+            </CardDescription>
+          </div>
+          <div
+            className="flex flex-wrap gap-1"
+            role="group"
+            aria-label="历史走势区间"
+          >
+            {HISTORY_RANGES.map((range) => {
+              const active = historyDays === range.days
+              return (
+                <Button
+                  key={range.days}
+                  type="button"
+                  size="sm"
+                  variant={active ? 'secondary' : 'ghost'}
+                  aria-pressed={active}
+                  disabled={!historyEnabled}
+                  onClick={() => setHistoryDays(range.days)}
+                >
+                  {range.label}
+                </Button>
+              )
+            })}
+          </div>
         </CardHeader>
         <CardContent>
           {!historyEnabled ? (
