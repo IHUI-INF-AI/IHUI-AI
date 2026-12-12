@@ -7257,8 +7257,11 @@ pub fn run() {
                             || wl.starts_with(embedded_browser::TAB_LABEL_PREFIX)
                             || wl == embedded_browser::BROWSER_WINDOW_LABEL
                         {
+                            // 2026-12-12:只降内存档位，不再 TrySuspend。
+                            // 真机反馈“切出去再切回来卡得要死”：失焦即挂起 webview，
+                            // 回前台再 Resume，远程桌面/高负载下恢复要几秒，表现为黑屏/假死。
+                            // 机器内存充足时挂起省不了多少，反而把交互打断。
                             embedded_browser::set_memory_low(&wv, !focused);
-                            embedded_browser::set_suspend(&wv, !focused);
                         }
                     }
                 }
