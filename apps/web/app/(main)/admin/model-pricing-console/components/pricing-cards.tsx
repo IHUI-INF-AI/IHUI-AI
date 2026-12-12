@@ -3,7 +3,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
 import { AlertTriangle, CheckCircle2, Coins, Loader2, RefreshCw, ShieldCheck, TrendingUp, Wallet } from 'lucide-react'
 import { type ChannelCostReport, type PointHoldHealth, type ProfitReport, type UnpricedAlertReport } from '../pricing-shared'
@@ -32,7 +31,7 @@ export function HoldHealthCard({ holdHealth }: { holdHealth: QueryLike<PointHold
             </div>
           ) : holdHealth.isError ? (
             <div className="font-[weight:inherit] text-label text-red-600">
-              冻结数据加载失败:{holdHealth.error.message}
+              冻结数据加载失败:{(holdHealth.error as Error).message}
             </div>
           ) : holdHealth.data ? (
             <>
