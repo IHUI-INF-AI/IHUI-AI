@@ -45,6 +45,9 @@ export function createLifecycleActions(
       })
       setNotice(`${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`)
       await load(true)
+      // 「全部（三套）」里的系统/团队定义不在自己的清单里，统一视图要单独刷新一次，
+      // 否则按钮文字和状态角标要等 15 秒轮询才变。
+      await loadUnified(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : '操作失败')
     } finally {

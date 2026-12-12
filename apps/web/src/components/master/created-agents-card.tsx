@@ -29,6 +29,7 @@ import {
   SCOPE_LABELS,
   STATUS_STYLES,
   dateText,
+  retentionText,
   type AgentDefinitionView,
 } from './created-agents-card-meta'
 
@@ -64,6 +65,7 @@ export function AgentDefinitionCard({
   const runs7d = item.stats?.runs7d ?? 0
   const lastRunAt = item.stats?.lastRunAt ?? ''
   const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
+  const retention = item.status === 'deleted' ? retentionText(item.purgeAfter) : ''
   const name = item.displayName?.trim() || '未命名智能体'
   // 同一个判据（master-agent-health.ts），这一处是"在用的"列表：卡片描边 + 角标一起说。
   const health = judgeAgentHealth({
@@ -129,6 +131,7 @@ export function AgentDefinitionCard({
             <span>· v{item.version}</span>
             <span>· {item.tools.length} 个工具</span>
             {item.updatedAt && <span>· {dateText(item.updatedAt)} 更新</span>}
+            {retention && <span className="text-master-orange">· {retention}</span>}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
             <span>{runsTotal > 0 ? `派过 ${runsTotal} 次` : '还没派过单'}</span>

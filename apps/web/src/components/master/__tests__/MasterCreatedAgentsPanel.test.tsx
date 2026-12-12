@@ -29,9 +29,14 @@ interface FetchCall {
 }
 
 function ok(data: unknown) {
+  // 2026-12-12 门 73 把总管请求壳归并到 @ihui/api-client 后，成功体也走 response.text()
+  // 再 JSON.parse；mock 只给 json() 会报 "response.text is not a function"，18 例全红。
+  const body = JSON.stringify({ code: 0, message: 'ok', data })
   return {
     ok: true,
-    json: async () => ({ code: 0, message: 'ok', data }),
+    status: 200,
+    json: async () => JSON.parse(body),
+    text: async () => body,
   }
 }
 
@@ -120,11 +125,15 @@ let unifiedPayload = {
   note: '统一入口，不是第二份数据；写动作仍回各自端点执行。',
 }
 
+// 基线条目单独留一份：某个用例往 unifiedPayload.items 里追加系统样例后，
+// beforeEach 若只展开上一轮的 payload，会把追加项带进后续用例（复制按钮变多匹配）。
+const baseUnifiedItems = unifiedPayload.items
+
 beforeEach(() => {
   calls = []
   definitionItems = [activeDefinition, disabledDefinition]
   unifiedFail = false
-  unifiedPayload = { ...unifiedPayload, degraded: [] }
+  unifiedPayload = { ...unifiedPayload, items: [...baseUnifiedItems], degraded: [] }
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -132,9 +141,12 @@ beforeEach(() => {
       calls.push({ url, init })
       if (url.endsWith('/api/agent-registry/unified')) {
         if (unifiedFail) {
+          const body = JSON.stringify({ code: 500, message: '服务开小差' })
           return {
             ok: false,
-            json: async () => ({ code: 500, message: '服务开小差' }),
+            status: 500,
+            json: async () => JSON.parse(body),
+            text: async () => body,
           }
         }
         return ok(unifiedPayload)
@@ -149,6 +161,18 @@ beforeEach(() => {
           id: 'def-ws-1',
           name: 'shelf-bot',
           displayName: '上架机器人',
+        })
+      }
+      // 系统内置定义不在 mine 清单里，补齐详情后才应出现可点的操作按钮。
+      if (url.endsWith('/definitions/d-system')) {
+        return ok({
+          ...activeDefinition,
+          id: 'd-system',
+          name: 'sys-sample',
+          displayName: '系统样例',
+          scope: 'system',
+          isBuiltin: true,
+          version: 1,
         })
       }
       // 克隆：接口回的是新定义本身，前端拿它给「立即派活」直达。
@@ -341,6 +365,47 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getAllByRole('link', { name: /去子智能体/ }).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /删除角色/ })).toBeTruthy()
   })
+
+  it('全部视图里系统内置定义补全详情后能直接对话/编辑，删除仍禁用', async () => {
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        ...unifiedPayload.items,
+        {
+          id: 'd-system',
+          source: 'registry',
+          sourceLabel: '注册表',
+          name: 'sys-sample',
+          displayName: '系统样例',
+          description: '系统预置',
+          status: 'active',
+          role: 'custom',
+          updatedAt: '2026-12-05T02:00:00.000Z',
+          tools: [],
+          actions: ['chat', 'edit', 'toggle', 'delete'],
+        },
+      ],
+    } as typeof unifiedPayload
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    const label = await screen.findByText('系统样例')
+    const row = label.closest('li')
+    expect(row).toBeTruthy()
+    await waitFor(() => {
+      expect(within(row as HTMLElement).getByRole('button', { name: '对话' })).toBeTruthy()
+    })
+    expect(within(row as HTMLElement).getByRole('button', { name: '编辑' })).toBeTruthy()
+    // 内置定义可以看、可以聊，但不许从这里删。
+    expect(
+      (within(row as HTMLElement).getByRole('button', { name: '删除' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
+    expect(calls.some((call) => call.url.endsWith('/definitions/d-system'))).toBe(true)
+  })
+
 
   it('全部视图里角色可以就地删除，确认弹层把不可恢复说在前面', async () => {
     render(<MasterCreatedAgentsPanel />)
