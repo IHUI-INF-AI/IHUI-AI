@@ -157,6 +157,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
+      borderColor: tk.border.light,
     },
     validCard: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
     invalidCard: { borderColor: tk.danger.DEFAULT, backgroundColor: tk.danger.light },

@@ -348,6 +348,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 16,
       borderRadius: rnRadius.md,
       borderWidth: 1,
+      borderColor: tk.border.medium,
       marginTop: rnSpacing.sm,
       alignItems: 'center',
       justifyContent: 'center',

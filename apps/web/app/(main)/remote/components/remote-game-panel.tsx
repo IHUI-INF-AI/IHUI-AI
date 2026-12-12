@@ -33,7 +33,7 @@ export function RemoteGamePanel({
   onClose,
 }: RemoteGamePanelProps) {
   return (
-    <div className="absolute bottom-3 left-3 z-40 w-64 rounded-lg border border-white/20 bg-black/85 p-3 text-label text-white/85 shadow-xl backdrop-blur">
+    <div className="absolute bottom-3 left-3 z-40 w-64 rounded-xl border border-white/20 bg-black/85 p-3 text-label text-white/85 shadow-xl backdrop-blur">
       <div className="mb-2 flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 font-medium text-white">
           <Gamepad2 className="h-4 w-4" />
@@ -43,7 +43,7 @@ export function RemoteGamePanel({
           type="button"
           onClick={onClose}
           aria-label="关闭手柄面板"
-          className="rounded px-1 text-[10px] text-white/60 hover:bg-white/10 hover:text-white"
+          className="rounded-md px-1 text-[10px] text-white/60 hover:bg-white/10 hover:text-white"
         >
           关闭
         </button>

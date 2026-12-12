@@ -233,7 +233,7 @@ export default function VipCreditsPage() {
                     aria-pressed={active}
                     onClick={() => setSelectedId(p.id)}
                     className={cn(
-                      'rounded-lg border p-3 text-left transition-colors',
+                      'rounded-md border p-3 text-left transition-colors',
                       active
                         ? 'border-stroke-selected bg-brand/5'
                         : 'border-stroke-default hover:border-stroke-strong',

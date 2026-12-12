@@ -320,6 +320,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: CONTAINER_PADDING_HORIZONTAL,
     borderRadius: rnRadiusFor.control,
     borderWidth: CONTAINER_BORDER_WIDTH,
+    // 基础色显式写 transparent:本对象在模块级(StyleSheet.create),拿不到组件内的 tokens;
+    // 实际描边一律由调用点注主题色(见渲染处 { borderColor: tokens.stroke.default })。
+    // 写死任何一侧的静态令牌都会在另一主题下露错色,所以这里只兜底"不落 RN 缺省黑"。
+    borderColor: 'transparent',
     gap: CONTAINER_GAP,
   },
   input: {

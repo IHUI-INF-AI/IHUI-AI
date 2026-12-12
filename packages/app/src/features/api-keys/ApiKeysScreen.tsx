@@ -580,6 +580,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 1,
       borderRadius: rnRadius.md,
       borderWidth: 1,
+      borderColor: tk.border.medium,
     },
     badgeOn: { borderColor: tk.success.DEFAULT },
     badgeOff: { borderColor: tk.border.medium },

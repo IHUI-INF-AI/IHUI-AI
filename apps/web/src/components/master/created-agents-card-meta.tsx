@@ -9,6 +9,7 @@
  */
 'use client'
 
+import type { ReactNode } from 'react'
 import { Sparkles } from 'lucide-react'
 
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -47,7 +48,6 @@ export const STATUS_STYLES: Record<string, string> = {
   deleted: 'bg-master-soft text-master-ink-muted',
 }
 
-
 export const SCOPE_LABELS: Record<string, string> = {
   personal: '个人',
   team: '团队',
@@ -73,7 +73,17 @@ export function retentionText(purgeAfter?: string | null): string {
   return `剩 ${days} 天可恢复`
 }
 
-export function EmptyState({ title, body, ctx }: { title: string; body: string; ctx?: AiAssistContext }) {
+export function EmptyState({
+  title,
+  body,
+  ctx,
+  action,
+}: {
+  title: string
+  body: string
+  ctx?: AiAssistContext
+  action?: ReactNode
+}) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
@@ -83,11 +93,13 @@ export function EmptyState({ title, body, ctx }: { title: string; body: string; 
       <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
         {body}
       </p>
+      {action ? <div className="mt-4">{action}</div> : null}
       {ctx ? (
-        <div className="mt-4">
+        <div className="mt-3">
           <AiAssistButton ctx={ctx} />
         </div>
       ) : null}
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

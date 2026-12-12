@@ -76,6 +76,19 @@ describe('MasterStatusBar', () => {
     expect(screen.queryByText('空闲')).toBeNull()
   })
 
+  it('首屏读取中显示同步中，只有真的失败才说未同步', () => {
+    state.pulse = Object.assign(
+      { active: null, failed: null, items: [], unavailable: true },
+      { settled: false },
+    )
+    state.pending = null
+
+    renderBar()
+
+    expect(screen.getByText('同步中')).toBeTruthy()
+    expect(screen.queryByText('未同步')).toBeNull()
+  })
+
   it('只读共享快照，不自己再发一份运行请求（页头与右栏必须同一个数）', () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)

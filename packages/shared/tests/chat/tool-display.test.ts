@@ -55,6 +55,33 @@ describe('describeToolCall 对象提取', () => {
     expect(view.subject).toBe('pnpm lint')
   })
 
+  it('模型把空值写成字符串 None 时不把它当对象,由渲染层回落到功能名', () => {
+    for (const blank of ['None', 'null', 'undefined', 'nil', '  None  ']) {
+      const view = describeToolCall({
+        toolName: 'agent_registry',
+        args: { action: 'inspect', name: blank },
+      })
+      expect(view.subject).toBe('')
+    }
+  })
+
+  it('智能体工具只有机器名、没有中文回执时不把机器名当对象', () => {
+    const view = describeToolCall({
+      toolName: 'agent_registry',
+      args: { action: 'inspect', name: 'meeting-minutes-assistant' },
+    })
+    expect(view.subject).toBe('')
+  })
+
+  it('智能体工具回执带中文显示名时,对象显示中文名而不是入参机器名', () => {
+    const view = describeToolCall({
+      toolName: 'agent_registry',
+      args: { action: 'inspect', name: 'meeting-minutes-assistant' },
+      result: { ok: true, data: { displayName: '会议纪要助手' } },
+    })
+    expect(view.subject).toBe('会议纪要助手')
+  })
+
   it('未登记工具按 路径→URL→检索词→命令→实体名 试探并猜类型', () => {
     const view = describeToolCall({
       toolName: 'custom_vendor_tool',

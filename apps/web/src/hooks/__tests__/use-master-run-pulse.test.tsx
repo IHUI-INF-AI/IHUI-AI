@@ -42,7 +42,7 @@ afterEach(() => {
 })
 
 describe('useMasterRunPulse 失败退避', () => {
-  it('请求挂住时按 6 秒超时判失败，3 秒后退避重试成功，不再永远「未同步」', async () => {
+  it('请求挂住时按 10 秒超时判失败，3 秒后退避重试成功，不再永远「未同步」', async () => {
     const seenTimeouts: Array<number | undefined> = []
     fetchApiMock
       .mockImplementationOnce((_url: string, opts: { timeoutMs?: number } = {}) => {
@@ -55,10 +55,10 @@ describe('useMasterRunPulse 失败退避', () => {
 
     render(<Probe />)
     expect(screen.getByTestId('v').textContent).toBe('unavailable')
-    expect(seenTimeouts[0]).toBe(6_000)
+    expect(seenTimeouts[0]).toBe(10_000)
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(6_000)
+      await vi.advanceTimersByTimeAsync(10_000)
     })
     // 刚判失败：退避的 3 秒还没到，必须仍是未同步（不得把「还没重试」画成已恢复）
     expect(screen.getByTestId('v').textContent).toBe('unavailable')

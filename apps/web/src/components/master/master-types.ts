@@ -13,6 +13,8 @@
 export interface MasterRunView {
   id: string
   definitionName: string
+  /** 定义的中文显示名；老 run 的 definitionName 是机器名，界面优先用这一个。 */
+  definitionDisplayName?: string | null
   goal: string
   status: string
   mode: string

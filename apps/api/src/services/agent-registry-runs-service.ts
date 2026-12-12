@@ -23,6 +23,8 @@ export interface AgentRunView {
   id: string
   definitionId: string | null
   definitionName: string
+  /** 定义的中文显示名（2026-12-13）。历史 run 存的是机器名，中文界面不能直出。 */
+  definitionDisplayName: string | null
   definitionVersion: number
   ownerUserId: string
   teamId: string | null
@@ -62,11 +64,15 @@ function isAdmin(actor: AgentRegistryActor): boolean {
   return actor.roleId === ADMIN_ROLE_ID
 }
 
-function toRunView(row: typeof agentRuns.$inferSelect): AgentRunView {
+function toRunView(
+  row: typeof agentRuns.$inferSelect,
+  definitionDisplayName: string | null = null,
+): AgentRunView {
   return {
     id: row.id,
     definitionId: row.definitionId,
     definitionName: row.definitionName,
+    definitionDisplayName,
     definitionVersion: row.definitionVersion,
     ownerUserId: row.ownerUserId,
     teamId: row.teamId,
@@ -90,6 +96,45 @@ function toRunView(row: typeof agentRuns.$inferSelect): AgentRunView {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
+}
+
+function displayNameOf(definition: {
+  name?: string | null
+  displayName?: string | null
+}): string | null {
+  const shown = (definition.displayName ?? '').trim()
+  if (shown) return shown
+  const fallback = (definition.name ?? '').trim()
+  return /\p{Script=Han}/u.test(fallback) ? fallback : null
+}
+
+/**
+ * 批量取中文显示名（2026-12-13）。
+ *
+ * `agent_runs.definition_name` 是运行时快照，老数据里是 `meeting-minutes-assistant`
+ * 这类机器名；中文界面直接渲染会被用户读成乱码一样的英文标识。运行账本本身不改写，
+ * 读取时按 definition_id 关联当前定义补一份 `definitionDisplayName`，前端优先用它。
+ * 定义即使已软删也保留在表里，所以历史 run 仍能拿到中文名。
+ */
+async function loadDefinitionDisplayNames(
+  definitionIds: ReadonlyArray<string | null | undefined>,
+): Promise<Map<string, string>> {
+  const ids = [...new Set(definitionIds.filter((id): id is string => Boolean(id)))]
+  if (ids.length === 0) return new Map()
+  const rows = await db
+    .select({
+      id: agentDefinitions.id,
+      name: agentDefinitions.name,
+      displayName: agentDefinitions.displayName,
+    })
+    .from(agentDefinitions)
+    .where(inArray(agentDefinitions.id, ids))
+  const names = new Map<string, string>()
+  for (const row of rows) {
+    const shown = displayNameOf(row)
+    if (shown) names.set(row.id, shown)
+  }
+  return names
 }
 
 async function assertRunVisible(
@@ -149,7 +194,8 @@ export async function listDefinitionRuns(
       .from(agentRuns)
       .where(where),
   ])
-  return { items: rows.map(toRunView), total: countRows[0]?.count ?? 0 }
+  const shown = displayNameOf(definition)
+  return { items: rows.map((row) => toRunView(row, shown)), total: countRows[0]?.count ?? 0 }
 }
 
 /**
@@ -191,7 +237,13 @@ export async function listOwnerRuns(
       .from(agentRuns)
       .where(where),
   ])
-  return { items: rows.map(toRunView), total: countRows[0]?.count ?? 0 }
+  const names = await loadDefinitionDisplayNames(rows.map((row) => row.definitionId))
+  return {
+    items: rows.map((row) =>
+      toRunView(row, row.definitionId ? (names.get(row.definitionId) ?? null) : null),
+    ),
+    total: countRows[0]?.count ?? 0,
+  }
 }
 
 const TERMINAL_RUN_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
@@ -264,8 +316,14 @@ export async function listConversationRuns(
     .where(and(eq(agentRuns.ownerUserId, actor.userId), inArray(agentRuns.parentRunId, parentIds)))
     .orderBy(desc(agentRuns.createdAt))
     .limit(200)
+  const childNames = await loadDefinitionDisplayNames(childRows.map((row) => row.definitionId))
   return {
-    runs: [...parents.items, ...childRows.map(toRunView)],
+    runs: [
+      ...parents.items,
+      ...childRows.map((row) =>
+        toRunView(row, row.definitionId ? (childNames.get(row.definitionId) ?? null) : null),
+      ),
+    ],
     total: parents.total + childRows.length,
   }
 }
@@ -273,7 +331,8 @@ export async function listConversationRuns(
 export async function getAgentRun(actor: AgentRegistryActor, runId: string): Promise<AgentRunView> {
   const run = await loadRunOrThrow(runId)
   await assertRunVisible(actor, run)
-  return toRunView(run)
+  const names = await loadDefinitionDisplayNames([run.definitionId])
+  return toRunView(run, run.definitionId ? (names.get(run.definitionId) ?? null) : null)
 }
 
 /** 事件按 seq 升序；afterSeq 用于断线续读，limit 默认 50 最大 200。 */

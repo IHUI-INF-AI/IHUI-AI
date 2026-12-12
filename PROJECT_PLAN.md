@@ -11,6 +11,5 @@
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕〔同题原号 G-80〕〔同题原号 G-66〕〔同题原号 G-86〕
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] G-71 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-05/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)
-- [x] O76b 总管面 MessageItem 重构拆分（父件 2337→1124 行，≤1200 达标；拆出 useMessageItemActions/useMessageItemDerived/message-item-types/master-definition-link；tsc/ESLint 通过，message-list 48 文件 292 用例通过；2026-12-13 收口）
 - [ ] O76c 总管面 message-input 重构拆分（2007 行；同上口径，父件目标 ≤1000 行；只动这一件；登记 2026-12-12，等：下一班认领）
 - [ ] O76 总管巨组件拆分（web 1386/1417/1174/803 行、移动 1006/820 行超 250 行约束；登记 2026-12-09，等：下一班认领）

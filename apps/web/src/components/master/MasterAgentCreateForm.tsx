@@ -90,7 +90,9 @@ export function MasterAgentCreateForm({
         draftNote={draftNote}
       />
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {/* 表单常驻 320-380px 的中栏，`sm:` 看的是视口而不是容器宽度，两列会把
+          中文名/角色压成半截。这里始终单列，窄栏也能读全。 */}
+      <div className="mt-3 grid gap-3">
         <Field label="中文名（必填）">
           <input
             value={displayName}
@@ -179,7 +181,7 @@ export function MasterAgentCreateForm({
         </Field>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3">
         <TokenListField
           label="工具"
           hint="候选来自你已有的智能体；也可以直接输名字回车"

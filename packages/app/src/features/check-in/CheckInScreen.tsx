@@ -192,6 +192,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderRadius: rnRadius.xl,
       borderWidth: 1,
+      borderColor: tk.border.light,
     },
     calendarCellSigned: {
       borderColor: tk.brandAccent.deep,
