@@ -516,6 +516,17 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
   })
 
+  it('子智能体角色读不到时也用人话点名，不把 subagent-role 露给用户', async () => {
+    unifiedPayload = { ...unifiedPayload, degraded: ['subagent-role'] }
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    expect(await screen.findByText(/子智能体角色\s*暂时读不到/)).toBeTruthy()
+    expect(screen.queryByText(/subagent-role/)).toBeNull()
+  })
+
   it('全部视图点“刷新”会连三套清单一起重拉，不是只转一圈旧数据', async () => {
     render(<MasterCreatedAgentsPanel />)
 
