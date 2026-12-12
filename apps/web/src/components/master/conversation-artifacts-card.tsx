@@ -6,6 +6,7 @@
 'use client'
 
 import { Download, FileText, PackageOpen } from 'lucide-react'
+import { MasterButton } from './master-button'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import {
@@ -68,13 +69,9 @@ export function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; 
       </div>
       <div className="mt-3 flex items-center gap-2 pt-3">
         {previewable && (
-          <button
-            type="button"
-            onClick={onPreview}
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
-          >
+          <MasterButton onClick={onPreview} className="gap-1.5">
             预览
-          </button>
+          </MasterButton>
         )}
         <a
           href={`/api/artifacts/${item.id}/download`}

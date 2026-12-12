@@ -15,6 +15,7 @@
 'use client'
 
 import { Activity, ChevronDown, Network } from 'lucide-react'
+import { MasterButton } from './master-button'
 import { MasterTasksScreen } from '@ihui/rn-app'
 
 import { MasterDispatchInspector } from './MasterDispatchInspector'
@@ -61,15 +62,14 @@ export function SharedMasterTasksView({
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 px-5 pt-2">
-        <button
-          type="button"
+        <MasterButton
           onClick={() => setDispatchOpen(true)}
           data-testid="master-open-dispatch-inspector"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+          className="gap-1.5"
         >
           <Network className="h-3.5 w-3.5" />
           <span>派单实况</span>
-        </button>
+        </MasterButton>
       </div>
 
       {notice && (

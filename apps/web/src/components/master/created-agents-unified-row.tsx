@@ -22,6 +22,7 @@ import {
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { dateText } from './created-agents-card-meta'
+import { MasterButton } from './master-button'
 import { judgeAgentHealth } from './master-agent-health'
 import { actionLabel } from './created-agents-unified-meta'
 import type { UnifiedAgentItem } from './master-types'
@@ -77,28 +78,20 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                           </div>
                           {item.source === 'registry' && reg ? (
                             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                              <button
-                                type="button"
+                              <MasterButton
                                 onClick={() => ctx.setChatTarget(reg)}
                                 disabled={reg.status !== 'active'}
-                                className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 <MessageCircle className="h-3.5 w-3.5" />
                                 对话
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => ctx.setEditingId(reg.id)}
-                                className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
-                              >
+                              </MasterButton>
+                              <MasterButton onClick={() => ctx.setEditingId(reg.id)}>
                                 <Pencil className="h-3.5 w-3.5" />
                                 编辑
-                              </button>
-                              <button
-                                type="button"
+                              </MasterButton>
+                              <MasterButton
                                 onClick={() => void ctx.copyDefinition(reg)}
                                 disabled={ctx.copyingId === reg.id}
-                                className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 {ctx.copyingId === reg.id ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -106,12 +99,10 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                                   <Copy className="h-3.5 w-3.5" />
                                 )}
                                 复制
-                              </button>
-                              <button
-                                type="button"
+                              </MasterButton>
+                              <MasterButton
                                 onClick={() => void ctx.toggleDefinition(reg)}
                                 disabled={ctx.busyId === reg.id}
-                                className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {ctx.busyId === reg.id ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -121,16 +112,15 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                                   <PlayCircle className="h-3.5 w-3.5" />
                                 )}
                                 {reg.status === 'active' ? '停用' : '启用'}
-                              </button>
-                              <button
-                                type="button"
+                              </MasterButton>
+                              <MasterButton
                                 onClick={() => ctx.openDelete(reg)}
                                 disabled={ctx.busyId === reg.id || reg.isBuiltin}
-                                className="inline-flex items-center gap-1 rounded-md border border-master-red-soft bg-master-surface px-2.5 py-1.5 text-size-caption text-master-red transition hover:bg-master-red-soft disabled:cursor-not-allowed disabled:opacity-40"
+                                tone="danger"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 删除
-                              </button>
+                              </MasterButton>
                             </div>
                           ) : (
                             <div className="mt-2 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-faint">
@@ -196,18 +186,18 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                                   >
                                     去子智能体页管理角色
                                   </Link>
-                                  <button
-                                    type="button"
+                                  <MasterButton
+                                    tone="danger"
+                                    className="px-2 py-1"
                                     onClick={() => {
                                       ctx.setRoleDeleteTarget(item)
                                       ctx.setRoleDeleteError('')
                                       ctx.setNotice('')
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-md border border-master-red-soft bg-master-surface px-2 py-1 text-size-caption text-master-red transition hover:bg-master-red-soft"
                                   >
                                     <Trash2 className="h-3 w-3" />
                                     删除角色
-                                  </button>
+                                  </MasterButton>
                                 </span>
                               ) : (
                                 <span>可做：{item.actions.map(actionLabel).join(' / ')}</span>

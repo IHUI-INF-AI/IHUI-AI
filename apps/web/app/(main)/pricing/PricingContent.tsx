@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Crown, Loader2, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { isRetiredCatalogOffer } from '@ihui/shared'
+import { isRetiredCatalogOffer, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { BackButton } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
@@ -113,16 +113,34 @@ export function PricingContent(): React.JSX.Element {
     return () => clearTimeout(timer)
   }, [isLoading])
 
+  // 2026-12-12：与 /vip 售卖页同款兜底 —— 生产实测组件内 fetch 会永久挂起（api-client
+  // 在 dev 模式下的模块工厂问题），没有兜底时价格区永久「加载中」。SSR 与首次水合直接
+  // 用 catalog（货架单源）渲染，接口一到就用 DB 档位覆盖；兜底卡没有 DB id，点击只会
+  // 触发重新加载，不会把用户带到注定失败的下单路径。
+  const fallbackLevels = React.useMemo<VipLevel[]>(() => {
+    return MONETIZATION_PRODUCTS.filter(
+      (p) => (p.status === 'active' || p.status === 'founding') && p.kind === 'subscription',
+    ).map((p, i) => ({
+      id: p.id,
+      levelName: p.name,
+      levelValue: 1,
+      price: p.priceCents,
+      durationDays: p.durationDays ?? 30,
+      benefits: {} as VipBenefits,
+      status: 1,
+      sortOrder: i,
+    }))
+  }, [])
   const levels = React.useMemo(() => {
-    if (!data) return []
+    const source = data ?? fallbackLevels
     // 只展示合法档位（tier 0-3）。线上存在内部测试 SKU（level_value=99、0.01 元），
     // 它在公开定价页只会渲染成一张无标题的 $0.00 卡，必须挡在外。
     // 同时按 catalog 单源剔除已下架档位（与 /vip 同一判据），两个售卖页口径必须一致。
-    return [...data]
+    return [...source]
       .filter((l) => l.status === 1 && inferVipTier(l) >= 0)
       .filter((l) => !isRetiredCatalogOffer({ price: l.price, durationDays: l.durationDays }))
       .sort((a, b) => a.levelValue - b.levelValue)
-  }, [data])
+  }, [data, fallbackLevels])
 
   // 推荐档:非免费档中的第一档(通常是创作者档)。档位号走 inferVipTier ——
   // 线上 level_value 历史数据全为 1,不能直接用。
@@ -156,7 +174,7 @@ export function PricingContent(): React.JSX.Element {
 
       {/* 4 档对比卡片 */}
       <section className="mt-8 grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4 min-[1024px]:items-start">
-        {isLoading ? (
+        {isLoading && levels.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
             <span className="flex items-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />

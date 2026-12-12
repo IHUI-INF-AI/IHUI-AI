@@ -293,6 +293,28 @@ def _closed_tool_parameters(schema: Any) -> dict[str, Any]:
     return closed if isinstance(closed, dict) else {}
 
 
+def _with_output_contract(desc: str, output_schema: Any) -> str:
+    """把 MCP outputSchema 压成一行返回契约，供模型判断回执是否够用。
+
+    MCP 的 outputSchema 此前只存在于工具对象上，转成模型工具定义时被丢掉；
+    结果是模型看得到参数、看不到成功回执长什么样，容易把 ``ok:false`` 当成完成。
+    这里只列顶层字段名，不展开嵌套 schema，避免工具面 token 反弹。
+    """
+    text = str(desc or "")
+    if not isinstance(output_schema, dict) or "返回" in text:
+        return text
+    props = output_schema.get("properties")
+    if isinstance(props, dict) and props:
+        names = [str(name) for name in list(props)[:10]]
+        more = f" 等 {len(props)} 个字段" if len(props) > len(names) else ""
+        fields = "、".join(names) + more
+        return f"{text}\n返回：字段 {fields}；失败 ok=false+error。"
+    kind = str(output_schema.get("type") or "").strip()
+    if kind:
+        return f"{text}\n返回：{kind}；失败 ok=false+error。"
+    return text
+
+
 def _deferral_tool_description(desc: str) -> str:
     """deferral 下的描述压缩:取首行并压到上限内,保留"何时使用"语义。"""
     return _shorten_description(desc, limit=_TOOL_DEFERRAL_DESC_LIMIT)
@@ -466,7 +488,10 @@ def _supertool_tools_from_pool(
             tools.append(
                 ToolDefinition(
                     name=key,
-                    description=_deferral_tool_description(pt.description),
+                    description=_with_output_contract(
+                        _deferral_tool_description(pt.description),
+                        getattr(pt, "output_schema", None),
+                    ),
                     parameters=_closed_tool_parameters(_deferral_tool_parameters(key, pt.schema)),
                     executor=_exec,
                     mcp_annotations=pt.annotations,
@@ -476,7 +501,9 @@ def _supertool_tools_from_pool(
             tools.append(
                 ToolDefinition(
                     name=key,
-                    description=pt.description,
+                    description=_with_output_contract(
+                        pt.description, getattr(pt, "output_schema", None)
+                    ),
                     parameters=_closed_tool_parameters(pt.schema),
                     executor=_exec,
                     mcp_annotations=pt.annotations,
@@ -812,7 +839,10 @@ async def _build_tool_search_tools(
         tools.append(
             ToolDefinition(
                 name=name,
-                description=_deferral_tool_description(desc) if defer else desc,
+                description=_with_output_contract(
+                    _deferral_tool_description(desc) if defer else desc,
+                    getattr(meta, "output_schema", None),
+                ),
                 parameters=_closed_tool_parameters(getattr(meta, "input_schema", None)),
                 executor=_exec,
             )
@@ -1756,7 +1786,9 @@ async def _build_loop_v2_tools(
             tools.append(
                 ToolDefinition(
                     name=mt.name,
-                    description=_deferral_tool_description(mt.description),
+                    description=_with_output_contract(
+                        _deferral_tool_description(mt.description), mt.output_schema
+                    ),
                     parameters=_closed_tool_parameters(_deferral_tool_parameters(mt.name, mt.input_schema)),
                     executor=_exec,
                 )
@@ -1765,7 +1797,9 @@ async def _build_loop_v2_tools(
             tools.append(
                 ToolDefinition(
                     name=mt.name,
-                    description=mt.description,
+                    description=_with_output_contract(
+                        mt.description, mt.output_schema
+                    ),
                     parameters=_closed_tool_parameters(mt.input_schema),
                     executor=_exec,
                 )

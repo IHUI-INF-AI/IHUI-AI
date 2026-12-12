@@ -10,6 +10,7 @@
 
 import { Loader2, Trash2 } from 'lucide-react'
 
+import { MasterButton } from './master-button'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
@@ -60,14 +61,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             )}
 
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
+              <MasterButton
+                size="label"
                 onClick={() => ctx.setDeleteTarget(null)}
                 disabled={ctx.deleteBusy}
-                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+                className="disabled:opacity-50"
               >
                 取消
-              </button>
+              </MasterButton>
               <button
                 type="submit"
                 disabled={ctx.deleteBusy}
@@ -124,14 +125,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             )}
 
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
+              <MasterButton
+                size="label"
                 onClick={() => ctx.setRoleDeleteTarget(null)}
                 disabled={ctx.roleDeleteBusy}
-                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+                className="disabled:opacity-50"
               >
                 取消
-              </button>
+              </MasterButton>
               <button
                 type="button"
                 onClick={() => void ctx.confirmRoleDelete()}
@@ -189,14 +190,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             )}
 
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
+              <MasterButton
+                size="label"
                 onClick={() => ctx.setWorkspaceDeleteTarget(null)}
                 disabled={ctx.workspaceDeleteBusy}
-                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+                className="disabled:opacity-50"
               >
                 取消
-              </button>
+              </MasterButton>
               <button
                 type="button"
                 onClick={() => void ctx.confirmWorkspaceDelete()}
