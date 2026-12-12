@@ -56,11 +56,20 @@ const CONSUMERS = [
 const LIST_DIALOG_SHELL = 'components/common/ListDialog.tsx'
 
 /** 委托件:容器、遮罩、标题、关闭钮全部交给 ListDialog,件内不得再出现 hook 或副本样式 */
-const DELEGATED = [
+const LIST_DIALOG_DELEGATES = [
   'components/chat/AgentSelector.tsx',
   'components/chat/NotesPanel.tsx',
   'components/chat/SlashCommandPalette.tsx',
   'components/chat/VoicePanel.tsx',
+] as const
+
+/**
+ * 委托给 BottomPops 的贴底件(2026-12-12 新增第二批):原先各自画遮罩/顶部圆角/标题行/关闭钮,
+ * 现在只留内容段。两件都按 businessForm 档封顶,且必须带具名档(不得写裸比例)。
+ */
+const BOTTOM_POPS_DELEGATES = [
+  'components/ai/BusinessFormSheet.tsx',
+  'components/chat/ChatSearchModal.tsx',
 ] as const
 
 /**
@@ -76,13 +85,8 @@ const PANELS = [
     min: 2,
     hook: 'useDialogHeightStyle()',
   },
-  {
-    rel: 'components/ai/BusinessFormSheet.tsx',
-    keys: ['s.sheet'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)',
-  },
+  // 2026-12-12:BusinessFormSheet 收编 BottomPops(贴底表单 + 常驻按钮行)后不再
+  // 自持 useDialogHeightStyle(businessForm),从本清单移出,委托形态见 BOTTOM_POPS_DELEGATES。
   {
     // XUI-074 审批卡片:整卡滚动 + extraTall 数值上限(短内容不强行拉高),
     // 长参数/多工具时不被挤出屏幕。局部变量名 cardMaxHeightStyle 与其它屏不同,
@@ -186,12 +190,8 @@ const CARRIERS = [
   },
   // 2026-12-06:搜索窗 / 目标卡 / 轮次追踪三个弹层从手写 maxHeight 收编到统一真相源
   // (sheet-flex-contract 清零同笔),新增消费者必须在这里登记,否则全量扫描红。
-  {
-    rel: 'components/chat/ChatSearchModal.tsx',
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)',
-    required: ['styles.sheet', 'dialogHeightStyle', 'useDialogHeightStyle'],
-    forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
-  },
+  // 2026-12-12:ChatSearchModal 收编 BottomPops(贴底搜索弹层)后不再自持 hook,
+  // 从本清单移出,委托形态见 BOTTOM_POPS_DELEGATES。
   {
     rel: 'components/chat/GoalCard.tsx',
     hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
@@ -365,7 +365,7 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
   })
 
   it('四件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
-    for (const rel of DELEGATED) {
+    for (const rel of LIST_DIALOG_DELEGATES) {
       const src = readSrc(rel)
       expect(HOOK_RE.test(src), rel).toBe(false)
       expect(src, rel).toContain('common/ListDialog')
@@ -376,6 +376,35 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
       expect(src, rel).not.toContain('listDialogTitle')
       expect(src, rel).not.toContain('listDialogClose')
     }
+  })
+})
+
+describe('贴底弹层委托 BottomPops(2026-12-12 第二批)', () => {
+  it('两件只留内容段:零 hook、零自绘遮罩/标题/顶部圆角,按 businessForm 具名档封顶', () => {
+    for (const rel of BOTTOM_POPS_DELEGATES) {
+      const src = readSrc(rel)
+      expect(HOOK_RE.test(src), rel).toBe(false)
+      expect(src, rel).toContain("from '../BottomPops'")
+      expect(src, rel).toContain('DIALOG_HEIGHT_RATIOS.businessForm')
+      expect(src, rel).not.toContain('AppModal')
+      expect(src, rel).not.toContain('<KeyboardAware')
+      expect(src, rel).not.toContain('maxHeight: undefined')
+      expect(src, rel).not.toContain('borderTopLeftRadius')
+    }
+  })
+
+  it('业务表单:标题与状态徽标交给底座 header,决策按钮行留在内容区(不随表单滚)', () => {
+    const src = readSrc('components/ai/BusinessFormSheet.tsx')
+    expect(src).toContain('headerAction=')
+    expect(src).toContain('scroll={false}')
+    expect(src).toContain('flexShrink: 0')
+  })
+
+  it('消息搜索:标题走底座、FlatList 自带滚动,底座不叠第二层 ScrollView', () => {
+    const src = readSrc('components/chat/ChatSearchModal.tsx')
+    expect(src).toContain("title={t('chat.searchMessages')}")
+    expect(src).toContain('scroll={false}')
+    expect(src).toContain('FlatList')
   })
 })
 

@@ -83,6 +83,11 @@ export interface BottomPopsProps {
    * 自己画标题的营销/介绍类弹层传 false:遮罩、300ms 滑入、高度封顶、键盘避让仍由底座统一提供。
    */
   showHeader?: boolean
+  /**
+   * 标题右侧动作(关闭钮左侧),如业务表单的「提交中/已批准」状态徽标。
+   * 不传则标题右只剩关闭钮;与 ListDialog 的同名参数语义一致。
+   */
+  headerAction?: React.ReactNode
 }
 
 const ANIM_DURATION_MS = 300
@@ -104,6 +109,7 @@ export function BottomPops({
   scroll = true,
   heightRatio,
   showHeader = true,
+  headerAction,
 }: BottomPopsProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
@@ -245,30 +251,33 @@ export function BottomPops({
               (此前手势存在但零视觉暗示);pointerEvents none 让触摸直落拖拽层。
               showHeader=false 的件(自己画标题的营销/介绍弹层)整块不渲染,遮罩/滑入/封顶照旧。 */}
           {showHeader ? (
-          <View {...headerPanResponder.panHandlers}>
-            <View style={styles.grabber} pointerEvents="none" />
-            <View style={styles.header}>
-              <Text style={styles.title} numberOfLines={1}>
-                {title ?? ''}
-              </Text>
-              {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
-                  整份内联样式静默消失。closeButton 只有定尺寸与居中(无底色/描边/圆角,即无绘制),
-                  故布局档以静态对象形态留在外层,只把按压态 opacity 下移到子 View 数组形态。 */}
-              <Tappable
-                style={styles.closeButton}
-                onPress={handleClose}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('common.close')}
-              >
-                {({ pressed }) => (
-                  <View style={pressed ? styles.closeButtonPressed : null}>
-                    <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-                  </View>
-                )}
-              </Tappable>
+            <View {...headerPanResponder.panHandlers}>
+              <View style={styles.grabber} pointerEvents="none" />
+              <View style={styles.header}>
+                <Text style={styles.title} numberOfLines={1}>
+                  {title ?? ''}
+                </Text>
+                <View style={styles.headerRight}>
+                  {headerAction}
+                  {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
+                    整份内联样式静默消失。closeButton 只有定尺寸与居中(无底色/描边/圆角,即无绘制),
+                    故布局档以静态对象形态留在外层,只把按压态 opacity 下移到子 View 数组形态。 */}
+                  <Tappable
+                    style={styles.closeButton}
+                    onPress={handleClose}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.close')}
+                  >
+                    {({ pressed }) => (
+                      <View style={pressed ? styles.closeButtonPressed : null}>
+                        <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+                      </View>
+                    )}
+                  </Tappable>
+                </View>
+              </View>
             </View>
-          </View>
           ) : null}
 
           {/* 内容区(center + bottom slot 合并为 children)。
@@ -481,6 +490,12 @@ const styles = StyleSheet.create({
     height: CLOSE_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+  } as ViewStyle,
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+    flexShrink: 0,
   } as ViewStyle,
   closeButtonPressed: {
     opacity: 0.6,
