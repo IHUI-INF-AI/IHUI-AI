@@ -3830,7 +3830,10 @@ class AgentLoopV2:
         executor = getattr(tool, "executor", None)
         if callable(executor):
             try:
-                setattr(executor, "_plan_ledger_ref", self._plan_ledger)
+                # noqa 理由：executor 是运行期注入的函数/闭包对象，属性名 `_plan_ledger_ref`
+                # 由计划工具侧约定，动态目标没有静态类型可依附；这里刻意用 setattr 表达
+                # “在别人对象上挂只读引用”的意图，点语法反而会掩盖它是外部对象。
+                setattr(executor, "_plan_ledger_ref", self._plan_ledger)  # noqa: B010
             except Exception as e:  # noqa: BLE001 - 绑定失败只降级，不影响主链
                 logger.debug("计划台账绑定失败(降级): %s", e)
 
