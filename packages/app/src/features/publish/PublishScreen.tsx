@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
@@ -12,9 +12,8 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -170,31 +169,25 @@ export function PublishScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <Header
-          title={t('publish.title')}
-          onBack={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
+      <GlassPage
+        style={styles.container}
+        title={t('publish.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <Header
-          title={t('publish.title')}
-          onBack={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
-      }
+      title={t('publish.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {/* 统计条:总数 / 成功 / 失败 / 成功率(服务端时间窗聚合,对齐 web StatsCards) */}
       <View style={styles.statsRow}>
@@ -332,30 +325,6 @@ export function PublishScreen({
   )
 }
 
-// ── 私有:顶部导航行(返回箭头 + 标题,对齐共享层 Header 范式) ──
-
-function Header({
-  title,
-  onBack,
-  label,
-  colorScheme,
-  styles,
-}: {
-  title: string
-  onBack: () => void
-  label: string
-  colorScheme: AppThemeMode
-  styles: ReturnType<typeof createStyles>
-}) {
-  return (
-    <GlassPage.Header>
-      <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text numberOfLines={1}>{title}</Text>
-      <View style={styles.headerSidePlaceholder} />
-    </GlassPage.Header>
-  )
-}
-
 /**
  * 样式:对齐原屏 tailwind 间距(数值即 dp)。
  * 全部颜色走 AppThemeTokens 语义 token,零 hex。
@@ -375,16 +344,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.DEFAULT,
-      textAlign: 'center',
-    },
-    headerSidePlaceholder: {
-      width: 32,
     },
     /* 统计条:四卡两行(窄屏可读,宽屏仍保持两列) */
     statsRow: {
