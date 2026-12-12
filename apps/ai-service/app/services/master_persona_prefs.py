@@ -34,7 +34,7 @@ PREFERRED_NAME_MAX: Final = 12
 # 10 秒只是「失效调用失败时的自愈上限」：设置一保存，Node 侧就会主动调
 # `/api/v1/ai/master/persona/invalidate` 把这格清掉，用户下一句就按新偏好走。
 _CACHE_TTL_SECONDS: Final = 10.0
-_cache: dict[str, tuple[float, "MasterPersona"]] = {}
+_cache: dict[str, tuple[float, MasterPersona]] = {}
 
 
 @dataclass(frozen=True)
@@ -92,8 +92,8 @@ async def _fetch_rows(user_id: str) -> list[Any]:
 def _parse(rows: list[Any]) -> MasterPersona:
     values: dict[str, str] = {}
     for row in rows:
-        key = str(row["key"]) if "key" in row.keys() else ""
-        value = row["value"] if "value" in row.keys() else None
+        key = str(row["key"]) if "key" in row else ""
+        value = row.get("value")
         if key and value is not None:
             values[key] = str(value).strip()
 

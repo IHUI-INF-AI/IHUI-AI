@@ -929,6 +929,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-mobile-api-base-guard-parity.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人工排查);被判对象是 apps/mobile-rn/android/app/build.gradle(产物,所在目录在 .gitignore 内但该文件被跟踪)与 apps/mobile-rn/plugins/withReleaseApiBaseGuard.cjs(真相源)两份文本,门体自身不复制 BLOCK 内容(只比行数与指纹行),故两面必须同面取;2026-12-12 立"
+    },
     "scripts/check-rn-ui-single-source.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人读档与「含未提交改动」的现场复核);三根扫描面(RN 端 / 共享屏 / ui-native)由门内 SCAN_ROOTS 单源解析;2026-12-12 接进全量档时补登记,此前只在 pre-commit 的 --staged 面生效"

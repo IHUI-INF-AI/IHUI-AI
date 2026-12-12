@@ -695,7 +695,7 @@ RESOURCE_SCOPES: Final[dict[str, str]] = {
     # POST /v1/mcp/resources/read 的登记 scope,且 thirdPartyEligible=true,
     # 第三方 Host 经 stdio 也能拿到壳)。由 TOOL_UI_MAP 派生:新增 UI 资源自动进表,
     # 不再出现"工具 `_meta` 广告了资源、resources/list 却列不出"的悬空。
-    **{uri: "tools:read" for uri in TOOL_UI_MAP.values()},
+    **dict.fromkeys(TOOL_UI_MAP.values(), "tools:read"),
 }
 
 

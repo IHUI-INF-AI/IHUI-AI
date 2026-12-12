@@ -5,8 +5,10 @@
 import './global.css'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  Animated,
   AppRegistry,
   AppState,
+  Easing,
   InteractionManager,
   Linking,
   NativeModules,
@@ -515,6 +517,27 @@ function AppInner() {
    */
   const { ready } = useAuth()
   const [navReady, setNavReady] = useState(false)
+  /**
+   * 启动覆盖层淡出(2026-12-12 美化细化):此前 ready && navReady 一到就整块卸载,
+   * 品牌屏被首页瞬间替换会"硬闪"一下。改成先 280ms 淡出再卸载。淡出期间
+   * pointerEvents 关掉 —— 底下首页立刻可点,动效不挡操作。
+   */
+  const [launchVisible, setLaunchVisible] = useState(true)
+  const launchOpacity = useRef(new Animated.Value(1)).current
+  const launchReady = ready && navReady
+  useEffect(() => {
+    if (!launchReady || !launchVisible) return
+    const anim = Animated.timing(launchOpacity, {
+      toValue: 0,
+      duration: 280,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    })
+    anim.start(({ finished }) => {
+      if (finished) setLaunchVisible(false)
+    })
+    return () => anim.stop()
+  }, [launchReady, launchVisible, launchOpacity])
   return (
     /**
      * 顶部安全区在**这一处单点**注入:RN 0.86 + Expo 强制 edge-to-edge,而全端 180 个共享屏
@@ -545,10 +568,13 @@ function AppInner() {
       {/* 启动屏覆盖层:认证未就绪、或导航首帧未交出时,始终显示品牌屏。
           挂在 SafeAreaView 之外,absolute 相对 AppContent 根 View 铺满整屏(含状态栏带),
           换树的一瞬间不会露出 surface.bg 的灰底,也不会在顶部留一条异色带。 */}
-      {!ready || !navReady ? (
-        <View style={LAUNCH_OVERLAY_STYLE}>
+      {launchVisible ? (
+        <Animated.View
+          style={[LAUNCH_OVERLAY_STYLE, { opacity: launchOpacity }]}
+          pointerEvents="none"
+        >
           <LaunchScreen fullBleed />
-        </View>
+        </Animated.View>
       ) : null}
       {/* 网络档位浮层(2026-12-06):从页面流内的"一行"改成顶部覆盖层 —— absolute + 滑下淡入,
           不占高度、不再把下面的导航容器整体下推。刻意挂在 SafeAreaView **之外**,与 HostToastLayer

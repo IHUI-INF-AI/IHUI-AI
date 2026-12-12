@@ -7,6 +7,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { stripInternalIds, type MasterHierarchyView } from '@ihui/shared'
+import { MasterButton } from './master-button'
 
 export function ClearConfirmDialog({
   hierarchy,
@@ -41,14 +42,15 @@ export function ClearConfirmDialog({
           一并清空；已生成的文件和审计记录不会被删除。
         </p>
         <div className="mt-5 flex items-center justify-end gap-2">
-          <button
+          <MasterButton
+            size="label"
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="rounded-md border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted hover:bg-master-soft-2 disabled:opacity-50"
+            className="px-4"
           >
             先保留
-          </button>
+          </MasterButton>
           <button
             type="button"
             onClick={onConfirm}

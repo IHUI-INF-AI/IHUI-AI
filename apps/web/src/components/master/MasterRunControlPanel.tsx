@@ -14,6 +14,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { fetchApi } from '@ihui/api-client'
+import { MasterButton } from './master-button'
 
 interface RunControlResult {
   outcome?: string
@@ -208,13 +209,14 @@ export function MasterRunControlPanel({
                 maxLength={8000}
                 className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
               />
-              <button
+              <MasterButton
+                size="label"
                 type="submit"
                 disabled={!runId.trim() || !message.trim() || busy !== null}
-                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2.5 text-size-label font-medium text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-25"
+                className="py-2.5 font-medium disabled:opacity-25"
               >
                 {busy === 'talk' ? '发送中' : '发送'}
-              </button>
+              </MasterButton>
             </div>
           </form>
 

@@ -22,6 +22,7 @@ import {
   Clock,
   History,
   ListTodo,
+  RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -71,8 +72,14 @@ function statusText(status: string): string {
 }
 
 export interface MasterPulseRailProps {
-  /** 打开完整工作区（任务 / 审批 / 产物都由同一个抽屉承载，最多一层）。 */
-  onOpen?: (view: 'tasks' | 'approvals' | 'artifacts') => void
+  /**
+   * 打开完整工作区（任务 / 审批 / 产物都由同一个抽屉承载，最多一层）。
+   * 第二参带「只看哪一组任务」：点「失败」进去就该只看到失败，而不是全部。
+   */
+  onOpen?: (
+    view: 'tasks' | 'approvals' | 'artifacts',
+    opts?: { statusGroup?: 'running' | 'failed' },
+  ) => void
   className?: string
 }
 
@@ -122,7 +129,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
       icon: Activity,
       tone: 'text-master-green',
       bg: 'bg-master-green-soft',
-      onClick: () => onOpen?.('tasks'),
+      onClick: () => onOpen?.('tasks', { statusGroup: 'running' }),
     },
     {
       key: 'pending',
@@ -140,7 +147,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
       icon: AlertTriangle,
       tone: 'text-master-red',
       bg: 'bg-master-red-soft',
-      onClick: () => onOpen?.('tasks'),
+      onClick: () => onOpen?.('tasks', { statusGroup: 'failed' }),
     },
   ] as const
 
@@ -261,19 +268,32 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
         <div className="mt-3 flex min-h-0 flex-1 flex-col px-3 pb-3">
           <div className="flex items-center justify-between">
             <span className="text-label font-medium text-master-ink-muted">最近运行</span>
-            <button
-              type="button"
-              onClick={() => onOpen?.('tasks')}
-              className="inline-flex items-center gap-0.5 text-size-caption text-master-ink-subtle hover:text-master-ink"
-            >
-              全部
-              <ChevronRight className="h-3 w-3" aria-hidden />
-            </button>
+            <div className="flex items-center gap-0.5">
+              {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。 */}
+              <button
+                type="button"
+                onClick={refreshMasterRunPulse}
+                aria-label="刷新运行账本"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpen?.('tasks')}
+                className="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+              >
+                全部
+                <ChevronRight className="h-3 w-3" aria-hidden />
+              </button>
+            </div>
           </div>
 
           {recent.length === 0 ? (
             <p className="mt-3 text-size-label leading-5 text-master-ink-subtle">
-              {unavailable ? '运行账本暂时读不到，稍后再看。' : '还没有运行记录。'}
+              {unavailable
+                ? '运行账本暂时读不到，稍后再看。'
+                : '还没有运行记录。让总管跑一件活，这里会按时间列出每条的结局。'}
             </p>
           ) : (
             <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">

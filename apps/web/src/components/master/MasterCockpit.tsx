@@ -19,6 +19,7 @@ import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterPulseRail } from './MasterPulseRail'
+import type { MasterTaskStatusGroup } from '@ihui/rn-app'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
@@ -71,6 +72,9 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
     useAiPanelStore.getState().openMaster()
   }, [])
 
+  // 右栏数字卡点进来时带的「只看哪一组」：失败卡给 failed、在跑卡给 running。
+  const [taskStatusGroup, setTaskStatusGroup] = React.useState<MasterTaskStatusGroup | null>(null)
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-master-soft-4 text-master-ink">
       <MasterCockpitHeader
@@ -118,7 +122,12 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
             pane !== 'pulse' && 'max-lg:hidden',
           )}
         >
-          <MasterPulseRail onOpen={(view) => setOpsView(view)} />
+          <MasterPulseRail
+            onOpen={(view, opts) => {
+              setTaskStatusGroup(opts?.statusGroup ?? null)
+              setOpsView(view)
+            }}
+          />
         </aside>
       </div>
 
@@ -151,7 +160,12 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
               </div>
             </div>
             <div className="min-h-0 flex-1">
-              <MasterRegistryConsole embedded keepPanelOpen initialView={opsView} />
+              <MasterRegistryConsole
+                embedded
+                keepPanelOpen
+                initialView={opsView}
+                initialTaskStatusGroup={taskStatusGroup}
+              />
             </div>
           </div>
         </div>

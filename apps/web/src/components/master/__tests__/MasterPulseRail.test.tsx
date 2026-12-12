@@ -111,6 +111,12 @@ describe('MasterPulseRail', () => {
 
     fireEvent.click(pendingCard)
     expect(onOpen).toHaveBeenCalledWith('approvals')
+
+    // 点哪张卡就只看哪一组：失败卡别把「全部任务」丢给用户自己找。
+    fireEvent.click(screen.getByRole('button', { name: '失败 3 条，查看任务' }))
+    expect(onOpen).toHaveBeenCalledWith('tasks', { statusGroup: 'failed' })
+    fireEvent.click(screen.getByRole('button', { name: '在跑 1 条，查看任务' }))
+    expect(onOpen).toHaveBeenCalledWith('tasks', { statusGroup: 'running' })
   })
 
   it('未同步时点一下立刻重试，不必干等 30 秒', () => {

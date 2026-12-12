@@ -16,7 +16,7 @@
 
 import { Activity, ChevronDown, Network } from 'lucide-react'
 import { MasterButton } from './master-button'
-import { MasterTasksScreen } from '@ihui/rn-app'
+import { MasterTasksScreen, type MasterTaskStatusGroup } from '@ihui/rn-app'
 
 import { MasterDispatchInspector } from './MasterDispatchInspector'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
@@ -27,14 +27,29 @@ import { useMasterTasksFeed } from './shared-master-tasks-feed'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { t } from './shared-master-tasks-texts'
 
+/** 右栏数字卡点进来时顶部那行提示用的人话。 */
+const STATUS_GROUP_TEXT: Record<MasterTaskStatusGroup, string> = {
+  running: '在跑',
+  blocked: '卡住',
+  failed: '失败',
+  succeeded: '已完成',
+  endedOther: '其他结局',
+}
+
 export interface SharedMasterTasksViewProps {
   masterName?: string
   className?: string
+  /** 只看某一组（右栏「失败/在跑」卡进来时传）；不传 = 全部。 */
+  statusGroup?: MasterTaskStatusGroup | null
+  /** 顶部「看全部」的出口；不传则不画那行提示。 */
+  onClearStatusGroup?: () => void
 }
 
 export function SharedMasterTasksView({
   masterName = '总管',
   className = '',
+  statusGroup = null,
+  onClearStatusGroup,
 }: SharedMasterTasksViewProps) {
   const {
     clearBusy,
@@ -61,11 +76,25 @@ export function SharedMasterTasksView({
   } = useMasterTasksFeed()
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 px-5 pt-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pt-2">
+        {statusGroup ? (
+          <div className="mr-auto inline-flex items-center gap-2 rounded-md bg-master-soft px-2.5 py-1 text-size-caption text-master-ink-muted">
+            <span>只看「{STATUS_GROUP_TEXT[statusGroup]}」的任务</span>
+            {onClearStatusGroup ? (
+              <button
+                type="button"
+                onClick={onClearStatusGroup}
+                className="underline underline-offset-2 transition hover:text-master-ink"
+              >
+                看全部
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <MasterButton
           onClick={() => setDispatchOpen(true)}
           data-testid="master-open-dispatch-inspector"
-          className="gap-1.5"
+          className="ml-auto gap-1.5"
         >
           <Network className="h-3.5 w-3.5" />
           <span>派单实况</span>
@@ -99,6 +128,12 @@ export function SharedMasterTasksView({
           searchable
           grouped
           showStats
+          statusGroup={statusGroup}
+          filteredHint={
+            statusGroup
+              ? `没有「${STATUS_GROUP_TEXT[statusGroup]}」的任务，点上面的「看全部」看全部任务。`
+              : undefined
+          }
           hierarchy={hierarchy}
           onClearHierarchy={hierarchyFinished ? () => setClearOpen(true) : undefined}
           clearBusy={clearBusy}

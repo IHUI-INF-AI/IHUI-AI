@@ -150,7 +150,7 @@ import {
 } from './profileContentTypes'
 import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { AppImage, Tappable, shareContent } from '@ihui/ui-native'
+import { AppImage, FadeSlideIn, PressScale, Tappable, shareContent } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
@@ -692,11 +692,13 @@ export function ProfileScreen() {
                     : undefined
                 }
                 quickActions={
-                  <View style={styles.quickStack}>
+                  <FadeSlideIn offsetY={10} duration={280}>
+                    <View style={styles.quickStack}>
                     {/* 远程控制电脑：用户卡正下方第一块内容。此前入口埋在 「设置→设备管理」 三层深处，
                         普通用户找不到；UU 远程这类产品都是一级可见，这里对齐。 */}
-                    <Tappable
+                    <PressScale
                       style={styles.remoteCard}
+                      haptic="light"
                       onPress={() =>
                         user ? rootNav?.navigate('Remote') : rootNav?.navigate('Login')
                       }
@@ -717,12 +719,13 @@ export function ProfileScreen() {
                         </Text>
                       </View>
                       <ChevronRight size={16} color={tokens.text.secondary} />
-                    </Tappable>
+                    </PressScale>
                     <View style={styles.quickGrid}>
                       {quickActions.map((action) => (
-                        <Tappable
+                        <PressScale
                           key={action.key}
                           style={[styles.quickItem, largeText && styles.quickItemLarge]}
+                          haptic="light"
                           onPress={action.onPress}
                           accessibilityRole="button"
                           accessibilityLabel={action.label}
@@ -733,10 +736,11 @@ export function ProfileScreen() {
                           <Text style={styles.quickLabel} numberOfLines={2}>
                             {action.label}
                           </Text>
-                        </Tappable>
+                        </PressScale>
                       ))}
-                      <Tappable
+                      <PressScale
                         style={styles.quickAllRow}
+                        haptic="light"
                         onPress={() => rootNav?.navigate('ProfileAllFunctions')}
                         accessibilityRole="button"
                         accessibilityLabel={t('profile.allFunctions')}
@@ -744,9 +748,10 @@ export function ProfileScreen() {
                         <LayoutGrid size={17} color={tokens.text.secondary} />
                         <Text style={styles.quickAllText}>{t('profile.allFunctions')}</Text>
                         <ChevronRight size={14} color={tokens.text.secondary} />
-                      </Tappable>
+                      </PressScale>
                     </View>
-                  </View>
+                    </View>
+                  </FadeSlideIn>
                 }
                 onLogout={user ? () => void logout() : undefined}
                 onAvatarPress={() =>

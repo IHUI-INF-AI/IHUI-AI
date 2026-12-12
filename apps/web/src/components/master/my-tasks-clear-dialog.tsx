@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2 } from 'lucide-react'
 
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { HierarchyView, TASK_DIALOG_OVERLAY_ID, taskName } from './my-tasks-shared'
+import { MasterButton } from './master-button'
 
 export function ClearTaskGroupDialog({
   hierarchy,
@@ -132,14 +133,15 @@ export function ClearTaskGroupDialog({
         </div>
 
         <div className="mt-5 flex items-center justify-end gap-2">
-          <button
+          <MasterButton
+            size="label"
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="rounded-md border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="px-4"
           >
             先保留
-          </button>
+          </MasterButton>
           <button
             type="button"
             onClick={onConfirm}
