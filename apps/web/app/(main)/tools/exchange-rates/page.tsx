@@ -275,6 +275,28 @@ export default function ExchangeRatesToolPage() {
   const [keyword, setKeyword] = React.useState('')
   const [historyDays, setHistoryDays] = React.useState<number>(30)
 
+  React.useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('days')
+    const days = Number(raw)
+    if (HISTORY_RANGES.some((range) => range.days === days)) {
+      setHistoryDays(days)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    document.title = '汇率参考与换算 · IHUI AI'
+  }, [])
+
+  React.useEffect(() => {
+    const url = new URL(window.location.href)
+    if (historyDays === 30) {
+      url.searchParams.delete('days')
+    } else {
+      url.searchParams.set('days', String(historyDays))
+    }
+    window.history.replaceState(window.history.state, '', url.toString())
+  }, [historyDays])
+
   const currenciesQuery = useQuery({
     queryKey: ['fx-currencies'],
     queryFn: () => apiOrThrow<{ list: FxCurrencyMeta[] }>('/api/exchange-rates/currencies'),
@@ -349,6 +371,19 @@ export default function ExchangeRatesToolPage() {
     if (code === to) setTo(from)
   }
 
+  const refreshing =
+    currenciesQuery.isFetching ||
+    liveQuery.isFetching ||
+    convertQuery.isFetching ||
+    historyQuery.isFetching
+
+  const refreshAll = () => {
+    void currenciesQuery.refetch()
+    void liveQuery.refetch()
+    if (amountValid) void convertQuery.refetch()
+    if (historyEnabled) void historyQuery.refetch()
+  }
+
   const status = statusLine(live, quote)
 
   return (
@@ -361,7 +396,7 @@ export default function ExchangeRatesToolPage() {
         <span className="text-foreground">汇率参考</span>
       </nav>
 
-      <header className="flex items-start gap-3">
+      <header className="flex flex-wrap items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <Coins className="h-5 w-5" />
         </div>
@@ -371,6 +406,18 @@ export default function ExchangeRatesToolPage() {
             25 个法币 + USDT · 参考汇率，不是交易报价
           </p>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="ml-auto shrink-0"
+          onClick={refreshAll}
+          disabled={refreshing}
+          aria-label="刷新汇率参考"
+        >
+          <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+          {refreshing ? '刷新中' : '刷新'}
+        </Button>
       </header>
 
       <div className="grid gap-4 min-[900px]:grid-cols-[1.15fr_0.85fr]">
