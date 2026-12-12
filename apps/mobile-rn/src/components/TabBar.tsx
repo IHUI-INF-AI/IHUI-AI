@@ -307,6 +307,21 @@ export default function TabBar({
           玻璃面板向下吃掉 floatGap 一直到屏幕底边，图标行仍停在原来的高度，
           手势区收进玻璃里 —— 李总看到的“白色垫层”随之消失。 */}
       <View style={tabBarStyleSheet.wrapper}>
+        {/* 2026-12-12:floatGap 手势区铺页底色(不透明)+ 胶囊只包图标行。
+            两层原因:① 各屏滚动容器是 absoluteFill 全屏,此处透明会让正文从胶囊下方透出
+            (实测"未命名对话/时间"直接压在手势区);② 页底色与页面同源,读不出边界,
+            不会重演 2026-12-09 被否掉的"垫层"—— 那里的垫是一整块带圆角的玻璃面板。 */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: floatGap,
+            backgroundColor: tokens.surface.bg,
+          }}
+        />
         {/* 液态玻璃停靠栏:图标行 + 底部手势净空组成同一块玻璃。
           七稿(Android 真模糊补全,2026-10-28):六稿查明五稿白块真因 = expo-blur SDK 55+
           的 Android dimezis 模糊必须配 blurTarget(缺 target 即禁用模糊并退实心 LIGHT tint
@@ -317,11 +332,11 @@ export default function TabBar({
         <View
           style={[
             tabBarStyleSheet.container,
-            {
-              height: barHeight + floatGap,
-              borderBottomLeftRadius: 0,
-              borderBottomRightRadius: 0,
-            },
+            // 2026-12-12 修「底部菜单栏下面像还有一层容器」:玻璃面板原高度取 barHeight+floatGap
+            // 且底部两角抹平贴屏 —— 手势区那 ~42dp 是一整块空玻璃,胶囊只占上半,读起来就是
+            // 「胶囊 + 下面一块玻璃板」。改为只包图标行、恢复四面圆角 + 补 floatGap 底距保持悬空;
+            // floatGap 区域不再铺任何 View,交还页底(那里没有边界,不会重演 2026-12-09 被否掉的"白垫层")。
+            { height: barHeight, marginBottom: floatGap },
             nativeGlass ? tabBarStyleSheet.nativeContainer : null,
             !nativeGlass &&
               Platform.OS === 'android' && {
@@ -343,13 +358,7 @@ export default function TabBar({
               下面原有 BlurView + GlassBarLighting 分支原样兜底。 */}
           {nativeGlass ? (
             <NativeGlassSurface
-              style={[
-                tabBarStyleSheet.nativeClip,
-                {
-                  borderBottomLeftRadius: 0,
-                  borderBottomRightRadius: 0,
-                },
-              ]}
+              style={tabBarStyleSheet.nativeClip}
               cornerRadius={TAB_BAR_RADIUS}
               variant="clear"
               // 2026-12-10 真机可读性定谳：原 0.52 的冷蓝 tint 在首页红/黄/蓝轮播横幅经过时，
@@ -373,24 +382,12 @@ export default function TabBar({
             >
               {/* 原生层负责真实取样 + 模糊；受光层补玻璃边缘的 1px 高光与底暗边。 */}
               <GlassBarLighting pressGlow={pressGlow} radius={TAB_BAR_RADIUS} />
-              {/* 原生玻璃只铺满“内容盒”，paddingBottom 不计入玻璃面。这里改用
-                  纵向排布：图标行固定 barHeight，底部再放 floatGap 高的真实子节点，
-                  让同一块玻璃一直铺到屏幕底边，不再另贴补片、也不再出现接缝。 */}
+              {/* 原生玻璃只铺满图标行:floatGap 的手势区不再补玻璃子节点,交还页底。 */}
               <View style={[tabBarStyleSheet.nativeTabRow, { height: barHeight }]}>{tabItems}</View>
-              <View style={{ height: floatGap }} />
             </NativeGlassSurface>
           ) : (
             /* 圆角裁剪层:投影留在外层 container,BlurView/GlassBarLighting/图标行收进内层裁圆角 */
-            <View
-              style={[
-                tabBarStyleSheet.clip,
-                {
-                  paddingBottom: floatGap,
-                  borderBottomLeftRadius: 0,
-                  borderBottomRightRadius: 0,
-                },
-              ]}
-            >
+            <View style={tabBarStyleSheet.clip}>
               {Platform.OS === 'ios' || androidBlur ? (
                 <BlurView
                   intensity={resolvedTheme === 'dark' ? 68 : 74}
