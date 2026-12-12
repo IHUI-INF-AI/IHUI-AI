@@ -1288,3 +1288,7 @@ $null
 
 # apps/web 测试截图(与 .screenshots/ 同族:运行时产物,不属于源码;2026-12-11 登记忽略层
 /apps/web/.shots/
+
+# land-file 的 untracked 快照通道（2026-12-12 立，绝不入版本库）
+.ihui-agent/land-tmp/
+
