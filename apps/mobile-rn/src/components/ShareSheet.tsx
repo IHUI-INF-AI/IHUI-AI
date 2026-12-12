@@ -1,7 +1,9 @@
-import { useI18n, t as tStatic } from '../i18n'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useI18n, t as tStatic } from '../i18n'
+import BottomPops, { sheetButton } from './BottomPops'
 
 /**
  * ShareSheet 分享面板弹窗(微信好友 / 朋友圈 / 复制链接,底部滑出)
@@ -14,17 +16,18 @@ import { useI18n, t as tStatic } from '../i18n'
  *   (lib/wechat.web.ts stub),微信两项诚实降级为「复制链接 + 提示」,绝不假装成功
  * - 复制链接全平台真实可用(Clipboard)
  * - 取消分享(USER_CANCEL)静默,对齐微信授权登录的静默约定
- * - 形态:底部滑出 action sheet(Modal slide);圆角守门(顶部 xl = panel 档,
- *   图标块 lg);按压态「外框拿盒,面层拿 pressed」(守门 131);全 token,无硬编码
+ * - 形态:底部滑出 action sheet;圆角守门(图标块 lg);按压态「外框拿盒,面层拿 pressed」(守门 131)
  * - 微信系两图标为官方品牌图形(2026-10-16 用户定,替换 lucide 通用图标):微信好友
  *   绿底白色双气泡 + 朋友圈官方七彩光圈,见 WechatBrandIcons.tsx(品牌图形色豁免)
- * - 渲染容器同 ShareRewardDialog:除遮罩 flex:1 外内容全部内在高度(RN Web Modal 安全形态)
+ *
+ * 2026-12-12 收编:此前是自绘「AppModal slide + 自写 mask/sheet/居中标题」的第二套底部弹层。
+ * 现委托 BottomPops 承载(抓手/遮罩/300ms 滑入/下拉关闭/高度封顶一条出口);
+ * 「分享到」由内容区居中标题改为底座统一标题栏;底部取消按钮改走 sheetButton.cancel 唯一档。
  */
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
-import { AppModal } from './common/AppModal'
 import { Link2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { shareWebPageToSession, shareWebPageToTimeline } from '../lib/wechat'
 import { tokens } from '../theme/active-tokens'
 import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
@@ -33,10 +36,7 @@ import { Tappable } from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
 /** 图标块边长 */
 const ICON_TILE = 56
-/** 取消按钮高度(对齐 house 按钮体系 40) */
-const CANCEL_HEIGHT = 40
 const LABEL_FONT_SIZE = rnType.label.size
-const TITLE_FONT_SIZE = rnType.strong.size
 
 export interface ShareSheetProps {
   /** 显隐(受控) */
@@ -56,7 +56,6 @@ export interface ShareSheetProps {
 export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
   const { t } = useI18n()
   const { visible, onClose, shareUrl, shareTitle, shareDescription, onNotify } = props
-  if (!visible) return null
 
   const url = shareUrl ?? 'https://aizhs.top'
   const title = shareTitle ?? t('share.brandCommunity')
@@ -126,112 +125,81 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
   }
 
   return (
-    <AppModal visible variant="slide" onRequestClose={onClose}>
-      <View style={styles.mask}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={onClose}
-          accessibilityLabel={t('share.sheetCloseA11y')}
-        />
-        <View style={styles.sheet}>
-          <Text style={styles.title}>{tStatic('uiText.shareTo')}</Text>
-          <View style={styles.row}>
-            {/* 微信好友 */}
-            <Tappable
-              style={styles.option}
-              onPress={() => void shareToWechat('session')}
-              accessibilityRole="button"
-              accessibilityLabel={t('share.toFriendA11y')}
-            >
-              {({ pressed }) => (
-                <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
-                  <View style={[styles.iconTile, styles.iconTileWechat]}>
-                    <WechatFriendIcon size={24} />
-                  </View>
-                  <Text style={styles.optionLabel}>{tStatic('businesscard.shareWechat')}</Text>
-                </View>
-              )}
-            </Tappable>
-            {/* 朋友圈 */}
-            <Tappable
-              style={styles.option}
-              onPress={() => void shareToWechat('timeline')}
-              accessibilityRole="button"
-              accessibilityLabel={t('share.toMomentsA11y')}
-            >
-              {({ pressed }) => (
-                <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
-                  <View style={styles.iconTile}>
-                    <WechatMomentsIcon size={24} />
-                  </View>
-                  <Text style={styles.optionLabel}>{tStatic('businesscard.shareMoments')}</Text>
-                </View>
-              )}
-            </Tappable>
-            {/* 复制链接 */}
-            <Tappable
-              style={styles.option}
-              onPress={() => void copyLink()}
-              accessibilityRole="button"
-              accessibilityLabel={t('share.copyLinkA11y')}
-            >
-              {({ pressed }) => (
-                <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
-                  <View style={styles.iconTile}>
-                    <Link2 size={24} color={tokens.text.primary} />
-                  </View>
-                  <Text style={styles.optionLabel}>{tStatic('promote.copyLink')}</Text>
-                </View>
-              )}
-            </Tappable>
-          </View>
-          {/* 取消 */}
-          <Tappable
-            style={styles.cancelButton}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={t('share.cancelA11y')}
-          >
-            {({ pressed }) => (
-              <View style={[styles.cancelFace, pressed ? styles.pressed : null]}>
-                <Text style={styles.cancelText}>{tStatic('auth.twoFactorCancel')}</Text>
+    <BottomPops visible={visible} onClose={onClose} title={tStatic('uiText.shareTo')}>
+      <View style={styles.row}>
+        {/* 微信好友 */}
+        <Tappable
+          style={styles.option}
+          onPress={() => void shareToWechat('session')}
+          accessibilityRole="button"
+          accessibilityLabel={t('share.toFriendA11y')}
+        >
+          {({ pressed }) => (
+            <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
+              <View style={[styles.iconTile, styles.iconTileWechat]}>
+                <WechatFriendIcon size={24} />
               </View>
-            )}
-          </Tappable>
-        </View>
+              <Text style={styles.optionLabel}>{tStatic('businesscard.shareWechat')}</Text>
+            </View>
+          )}
+        </Tappable>
+        {/* 朋友圈 */}
+        <Tappable
+          style={styles.option}
+          onPress={() => void shareToWechat('timeline')}
+          accessibilityRole="button"
+          accessibilityLabel={t('share.toMomentsA11y')}
+        >
+          {({ pressed }) => (
+            <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
+              <View style={styles.iconTile}>
+                <WechatMomentsIcon size={24} />
+              </View>
+              <Text style={styles.optionLabel}>{tStatic('businesscard.shareMoments')}</Text>
+            </View>
+          )}
+        </Tappable>
+        {/* 复制链接 */}
+        <Tappable
+          style={styles.option}
+          onPress={() => void copyLink()}
+          accessibilityRole="button"
+          accessibilityLabel={t('share.copyLinkA11y')}
+        >
+          {({ pressed }) => (
+            <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
+              <View style={styles.iconTile}>
+                <Link2 size={24} color={tokens.text.primary} />
+              </View>
+              <Text style={styles.optionLabel}>{tStatic('promote.copyLink')}</Text>
+            </View>
+          )}
+        </Tappable>
       </View>
-    </AppModal>
+      {/* 取消:走 sheetButton.cancel 唯一档(原自搓 muted 按钮档已删) */}
+      <View style={sheetButton.row}>
+        <Tappable
+          style={[sheetButton.base, sheetButton.cancel]}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t('share.cancelA11y')}
+        >
+          {({ pressed }) => (
+            <View style={pressed ? sheetButton.pressDim : null}>
+              <Text style={sheetButton.cancelText}>{tStatic('auth.twoFactorCancel')}</Text>
+            </View>
+          )}
+        </Tappable>
+      </View>
+    </BottomPops>
   )
 }
 
 const styles = StyleSheet.create({
-  mask: {
-    flex: 1,
-    backgroundColor: tokens.overlay.modal,
-    justifyContent: 'flex-end',
-  } as ViewStyle,
-  sheet: {
-    backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadius.xl,
-    borderTopRightRadius: rnRadius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: 0,
-    borderColor: 'transparent',
-    paddingHorizontal: rnSpacing.xl,
-    paddingTop: rnSpacing.lg,
-    paddingBottom: rnSpacing['3xl'],
-  } as ViewStyle,
-  title: {
-    fontSize: TITLE_FONT_SIZE,
-    lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
-    textAlign: 'center',
-    marginBottom: rnSpacing.lg,
-  } as TextStyle,
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    marginTop: rnSpacing.lg,
     marginBottom: rnSpacing.lg,
   } as ViewStyle,
   option: {
@@ -264,26 +232,7 @@ const styles = StyleSheet.create({
     lineHeight: LABEL_FONT_SIZE + 4,
     color: tokens.text.secondary,
   } as TextStyle,
-  cancelButton: {
-    alignSelf: 'stretch',
-    height: CANCEL_HEIGHT,
-    borderRadius: rnRadius.md, // 角色档 control=md(6px)(守门 150)
-    backgroundColor: tokens.surface.muted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
-  } as ViewStyle,
-  cancelFace: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadius.md, // 与外盒同档
-  } as ViewStyle,
-  cancelText: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
-  } as TextStyle,
 })
+
+export default ShareSheet
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

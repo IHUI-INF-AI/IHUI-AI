@@ -1,26 +1,26 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
 
-/**
- * PurchaseNoticePopUp 购买通知 / 赚取佣金弹窗组件 (mobile-rn 端)
- *
- * 对齐历史项目 PurchaseNoticePopUp/index.vue(CommissionPopup):
- * - 底部通知弹窗(底部 sheet + 拖拽把手 + 半透明遮罩),点击遮罩关闭
- * - 标题"赚取佣金" + 描述 + 主按钮"前往开启会员"(warning 橙,对齐原版 #ff6600)
- * - onPrimary 回调:跳转逻辑预留(原版 navigateToCommission 为 navigateTo/switchTab/navigateTo 降级,
- *   由调用方在 onPrimary 中接入路由跳转)
- * - 可选 bullets 要点列表(success 绿 ✓)
- * - 浅色优雅风,系统字体,配色走 主题 token 入口(brand/success/warning/danger)
- */
+import { rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
-import { AppModal } from './common/AppModal'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
+import BottomPops, { sheetButton } from './BottomPops'
 
+/**
+ * PurchaseNoticePopUp 购买通知 / 赚取佣金弹窗 (mobile-rn 端)
+ *
+ * 对齐历史项目 PurchaseNoticePopUp/index.vue(CommissionPopup):
+ * 底部通知弹窗 + 标题 + 描述 + 主按钮 + 可选要点列表。
+ *
+ * 2026-12-12 收编:此前是自绘「AppModal fade + 遮罩 + 抓手 + sheet」的第二套底部弹层
+ * (抓手 36×4 / 遮罩色 / 上滑动画各写一份,与 BottomPops 并存)。现委托 BottomPops 承载:
+ * 抓手、遮罩、300ms 滑入、下拉关闭、键盘避让、高度封顶全部由底座一条出口提供;
+ * 主按钮改走 sheetButton 唯一档(原自搓的 primaryButton 第三份按钮档已删)。
+ * 视觉差异:标题由居中改为底座统一的左对齐标题栏(带关闭 X),与全端底部弹层同脸。
+ */
 export interface PurchaseNoticePopUpProps {
   visible: boolean
   title?: string
@@ -31,18 +31,14 @@ export interface PurchaseNoticePopUpProps {
   onPrimary: () => void
 }
 
-const TITLE_FONT_SIZE = rnType.subtitle.size
 const SUBTITLE_FONT_SIZE = rnType.bodySm.size
 const BULLET_MARK_FONT_SIZE = rnType.title.size
 const BULLET_TEXT_FONT_SIZE = rnType.bodySm.size
-const PRIMARY_FONT_SIZE = rnType.strong.size
-const PRIMARY_HEIGHT = 44
-const CONTENT_PADDING = 20
 const BULLET_GAP = 8
 const CHECK_MARK = '\u2713'
 const BULLET_LIST_MARGIN_TOP = 16
-const PRIMARY_BUTTON_MARGIN_TOP = 20
 const SUBTITLE_MARGIN_TOP = 4
+const ACTION_MARGIN_TOP = 20
 
 export function PurchaseNoticePopUp({
   visible,
@@ -60,98 +56,46 @@ export function PurchaseNoticePopUp({
   const hasBullets = bullets !== undefined && bullets.length > 0
 
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Tappable
-          style={styles.overlay}
-          onPress={onClose}
-          accessibilityLabel={t('purchaseNotice.closeA11y')}
-        />
-        {/* 底部弹层(对齐 Uniapp popup-content bottom: 0 + 上滑动画) */}
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <View style={styles.content}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.subtitle}>{subtitle}</Text>
-            {hasBullets ? (
-              <View style={styles.bulletList}>
-                {bullets.map((line, index) => (
-                  <View key={`bullet-${index.toString()}`} style={styles.bulletRow}>
-                    <Text style={styles.bulletMark} allowFontScaling={false}>
-                      {CHECK_MARK}
-                    </Text>
-                    <Text style={styles.bulletText}>{line}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
-                整份内联样式静默消失。按钮盒含底色/圆角(有绘制),整盒下移到子 View 数组形态;
-                外边距是纯布局档,以静态对象留在外层槽位,宽度由 primaryButtonFace 显式还给盒子。 */}
-            <Tappable
-              style={styles.primaryButtonSlot}
-              onPress={onPrimary}
-              accessibilityRole="button"
-              accessibilityLabel={primaryLabel}
-            >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.primaryButtonFace,
-                    styles.primaryButton,
-                    pressed ? styles.primaryButtonPressed : null,
-                  ]}
-                >
-                  <Text style={styles.primaryLabel}>{primaryLabel}</Text>
-                </View>
-              )}
-            </Tappable>
-          </View>
+    <BottomPops visible={visible} onClose={onClose} title={title}>
+      <Text style={styles.subtitle}>{subtitle}</Text>
+      {hasBullets ? (
+        <View style={styles.bulletList}>
+          {bullets.map((line, index) => (
+            <View key={`bullet-${index.toString()}`} style={styles.bulletRow}>
+              <Text style={styles.bulletMark} allowFontScaling={false}>
+                {CHECK_MARK}
+              </Text>
+              <Text style={styles.bulletText}>{line}</Text>
+            </View>
+          ))}
         </View>
+      ) : null}
+      {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象。
+          此处 style 是静态数组(sheetButton 档),按压态只把透明度落到子 View。 */}
+      <View style={[sheetButton.row, styles.actionRow]}>
+        <Tappable
+          style={[sheetButton.base, sheetButton.primary]}
+          onPress={onPrimary}
+          accessibilityRole="button"
+          accessibilityLabel={primaryLabel}
+        >
+          {({ pressed }) => (
+            <View style={pressed ? sheetButton.pressDim : null}>
+              <Text style={sheetButton.primaryText}>{primaryLabel}</Text>
+            </View>
+          )}
+        </Tappable>
       </View>
-    </AppModal>
+    </BottomPops>
   )
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: SOLID_MODAL_SCRIM,
-  } as ViewStyle,
-  sheet: {
-    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl)
-    ...SOLID_SHEET_SURFACE,
-    paddingBottom: rnSpacing['2xl'],
-  } as ViewStyle,
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: rnRadius.xs,
-    backgroundColor: tokens.border.medium,
-    alignSelf: 'center',
-    marginTop: rnSpacing.sm,
-    marginBottom: rnSpacing.xs,
-  } as ViewStyle,
-  content: {
-    paddingHorizontal: CONTENT_PADDING,
-    paddingTop: rnSpacing.md,
-  } as ViewStyle,
-  title: {
-    fontSize: TITLE_FONT_SIZE,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-    textAlign: 'center',
-  } as ViewStyle,
   subtitle: {
     fontSize: SUBTITLE_FONT_SIZE,
     color: tokens.text.secondary,
-    textAlign: 'center',
     marginTop: SUBTITLE_MARGIN_TOP,
-  } as ViewStyle,
+  } as TextStyle,
   bulletList: {
     marginTop: BULLET_LIST_MARGIN_TOP,
     gap: BULLET_GAP,
@@ -167,38 +111,15 @@ const styles = StyleSheet.create({
     color: tokens.success.deepText,
     textAlign: 'center',
     fontWeight: FONT_WEIGHTS.bold,
-  } as ViewStyle,
+  } as TextStyle,
   bulletText: {
     flex: 1,
     fontSize: BULLET_TEXT_FONT_SIZE,
     color: tokens.text.secondary,
     lineHeight: BULLET_TEXT_FONT_SIZE + 6,
-  } as ViewStyle,
-  // 守门 131 转换新增:外层槽位只承接外边距(数值逐字沿用原 primaryButton 内同一声明)。
-  primaryButtonSlot: {
-    marginTop: PRIMARY_BUTTON_MARGIN_TOP,
-    marginHorizontal: CONTENT_PADDING,
-  } as ViewStyle,
-  // 守门 131 转换新增:盒子的宽度改由该档显式给出(改前那一维由内容列的父级 stretch 撑出),
-  // 未引入任何新数字档。
-  primaryButtonFace: {
-    width: '100%',
-  } as ViewStyle,
-  primaryButton: {
-    height: PRIMARY_HEIGHT,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  primaryButtonPressed: {
-    opacity: 0.6,
-  } as ViewStyle,
-  primaryLabel: {
-    color: tokens.brand.ctaForeground,
-    fontSize: PRIMARY_FONT_SIZE,
-    fontWeight: FONT_WEIGHTS.semibold,
-    textAlign: 'center',
+  } as TextStyle,
+  actionRow: {
+    marginTop: ACTION_MARGIN_TOP,
   } as ViewStyle,
 })
 
