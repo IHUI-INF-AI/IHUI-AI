@@ -35,7 +35,12 @@ import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  DIALOG_HEIGHT_RATIOS,
+  Tappable,
+  Refreshable,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 /** 特权 id → 图标(平台无关数据只带 id,图标由共享屏兜底) */
 const FEATURE_ICONS: Record<string, AppIcon> = {
   ai_copywriting: Sparkles,
@@ -93,6 +98,8 @@ export function VipScreen({
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 弹层限高走统一比例档,不在 StyleSheet 里写裸百分比
+  const overlayMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
 
   if (loading) {
     return <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
@@ -230,7 +237,7 @@ export function VipScreen({
       {overlay ? (
         <View style={styles.overlay}>
           <View style={styles.mask} />
-          <View style={styles.overlayCard}>
+          <View style={[styles.overlayCard, overlayMaxStyle]}>
             <View style={styles.overlayHead}>
               <Text style={styles.overlayTitle}>{overlay.title}</Text>
               {overlay.onClose ? (
@@ -464,7 +471,6 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
-      maxHeight: '85%',
     },
     overlayHead: {
       flexDirection: 'row',
