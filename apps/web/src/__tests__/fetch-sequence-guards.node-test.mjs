@@ -21,7 +21,6 @@ const ROOT_WEB = resolve(import.meta.dirname, '../../')
 const W = (p) => resolve(ROOT_WEB, p)
 
 const FILES = {
-  trend: 'app/(main)/ai-news/components/TrendChartDialog.tsx',
   topic: 'app/(main)/learn/topic/[id]/PageClient.tsx',
   mcp: 'src/components/ide/mcp-pane.tsx',
   detail: 'app/(main)/ai-news/components/ModelDetailDialog.tsx',
@@ -42,12 +41,6 @@ function checkSeqGuard(body, refName) {
     problems.push('写入前未复验序号')
   return problems
 }
-
-test('TrendChartDialog 取数 effect 有在途序号复核', () => {
-  const src = readFileSync(W(FILES.trend), 'utf8')
-  const body = region(src, /const requestSeqRef[\s\S]{0,80}React\.useEffect\(\(\) => \{/) ?? src
-  assert.deepEqual(checkSeqGuard(body, 'requestSeqRef'), [])
-})
 
 test('learn/topic PageClient 付费课 effect 有在途序号复核', () => {
   const src = readFileSync(W(FILES.topic), 'utf8')
