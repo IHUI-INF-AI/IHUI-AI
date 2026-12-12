@@ -366,6 +366,22 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getByRole('button', { name: /删除角色/ })).toBeTruthy()
   })
 
+  it('全部清单能按名字/描述筛条目，清空后恢复全量', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    const search = await screen.findByLabelText('搜索全部智能体')
+    fireEvent.change(search, { target: { value: '审稿' } })
+    expect(screen.getByText('审稿人')).toBeTruthy()
+    expect(screen.queryByText('内容策划助手')).toBeNull()
+    expect(screen.getByText('筛出 1/3 个')).toBeTruthy()
+
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.getByText('内容策划助手')).toBeTruthy()
+    expect(screen.getByText('审稿人')).toBeTruthy()
+  })
+
   it('全部视图里系统内置定义补全详情后能直接对话/编辑，删除仍禁用', async () => {
     unifiedPayload = {
       ...unifiedPayload,

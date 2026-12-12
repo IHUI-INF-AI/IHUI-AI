@@ -10,6 +10,7 @@
 
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 
 import { EmptyState } from './created-agents-card-meta'
 import { MasterOrgChart } from './MasterOrgChart'
@@ -26,6 +27,18 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unified = ctx.unified
   const unifiedLoading = ctx.unifiedLoading
   const unifiedError = ctx.unifiedError
+  // 全部清单跨三套来源，条目会越攒越多；本地搜索只筛当前清单，不改任何接口口径。
+  const [keyword, setKeyword] = useState('')
+  const keywordLc = keyword.trim().toLowerCase()
+  const shownItems = keywordLc
+    ? (unified?.items ?? []).filter((item) =>
+        [item.displayName, item.name, item.description, item.sourceLabel]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(keywordLc),
+      )
+    : (unified?.items ?? [])
   return (
     <div className="pt-5">
       {unifiedLoading && !unified ? (
@@ -80,6 +93,26 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               ))}
             </div>
           </div>
+          {ctx.layout === 'list' && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setKeyword('')
+                }}
+                placeholder="搜名字、描述或来源"
+                aria-label="搜索全部智能体"
+                className="h-8 w-full max-w-[260px] rounded-md border border-master-line bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-master-line-2 focus:outline-none"
+              />
+              {keywordLc && (
+                <span className="text-size-caption text-master-ink-faint">
+                  筛出 {shownItems.length}/{unified.items.length} 个
+                </span>
+              )}
+            </div>
+          )}
           {unified.degraded.length > 0 && (
             <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
               {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}{' '}
@@ -94,9 +127,13 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             />
           ) : ctx.layout === 'org' ? (
             <MasterOrgChart items={unified.items} />
+          ) : shownItems.length === 0 ? (
+            <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
+              没有匹配「{keyword.trim()}」的智能体。换个词，或清空搜索看全部。
+            </p>
           ) : (
             UNIFIED_SOURCE_ORDER.map((source) => {
-              const group = unified.items.filter((item) => item.source === source)
+              const group = shownItems.filter((item) => item.source === source)
               if (group.length === 0) return null
               return (
                 <section key={source} className="mb-6">
