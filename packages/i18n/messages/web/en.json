@@ -33865,6 +33865,7 @@
     "subtitle": "Chat models are priced by input/output tokens (CNY per million tokens); image generation is per image, video per call or per second, and per-call chat by context-length tiers. Grouped by vendor; keyword search supported.",
     "searchPlaceholder": "Search model ID, e.g. gpt-4, claude-3, deepseek-chat",
     "loading": "Loading…",
+    "retry": "Retry",
     "loadError": "Failed to load model pricing",
     "noMatch": "No models matching “{keyword}”",
     "empty": "No pricing data yet",

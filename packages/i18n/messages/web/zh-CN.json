@@ -33865,6 +33865,7 @@
     "subtitle": "对话模型按输入/输出 token 计价（元 / 百万 token）；生图按张、生视频按次或按秒、按次对话按上下文长度分档计价。按厂商分组，支持关键词搜索。",
     "searchPlaceholder": "搜索模型 ID，如 gpt-4、claude-3、deepseek-chat",
     "loading": "加载中...",
+    "retry": "重新加载",
     "loadError": "加载模型定价失败",
     "noMatch": "未找到匹配 “{keyword}” 的模型",
     "empty": "暂无定价数据",

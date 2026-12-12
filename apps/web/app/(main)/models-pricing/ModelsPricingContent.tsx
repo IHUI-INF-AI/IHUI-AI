@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { useQuery } from '@tanstack/react-query'
-import { Loader2, Search } from 'lucide-react'
+import { Loader2, RefreshCw, Search } from 'lucide-react'
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -35,8 +35,12 @@ interface RegionPricing {
 interface AiPricing {
   id: string
   modelId: string
-  inputTokenPrice: number
-  outputTokenPrice: number
+  // 2026-12-13：后端 toPricingItem 用别名 inputPrice/outputPrice 直出
+  // （字段名含 "token" 会被 response-sanitizer 脱敏成 "***"，见 apps/api/src/routes/ai-pricing.ts 注）。
+  // 本页此前读 inputTokenPrice/outputTokenPrice + data.items，与后端契约漂移，
+  // 导致改名后真实请求回来就报"加载模型定价失败"。
+  inputPrice: number
+  outputPrice: number
   regionPricing: RegionPricing
   currency: 'CNY' | 'USD'
   effectiveAt?: string | null
@@ -44,22 +48,28 @@ interface AiPricing {
   perUnitPrice?: number | null
   tieredCallPrices?: Record<string, number> | null
   videoUnit?: string | null
+  // 2026-12-13：后端已按 modelId 前缀识别厂商并回传 vendor/vendorLabel。
+  // 本页此前自己再跑一套 detectVendor，规则覆盖不到 agnes-/workbuddy/@cf 等，
+  // 导致首屏 45 个模型全堆进"其他"。改为优先用后端分组名。
+  vendor?: string
+  vendorLabel?: string
 }
 
 interface AiPricingResponse {
-  items: AiPricing[]
+  list: AiPricing[]
 }
 
 /** next-intl 翻译函数类型（模块级函数透传 t 用） */
 type TFunc = ReturnType<typeof useTranslations>
 
 async function fetchAiPricing(): Promise<AiPricing[]> {
-  const r = await fetchApi<AiPricingResponse>(`/api/ai-pricing`)
-  if (!r.success || !r.data?.items) {
+  // pageSize 上限 200（后端钳制）；全量价目约 1.9 万行，页面给一页抽样 + 关键词搜索兜底。
+  const r = await fetchApi<AiPricingResponse>(`/api/ai-pricing?pageSize=200`)
+  if (!r.success || !r.data?.list) {
     // 哨兵:文案由渲染层用当前语言渲染(本函数在组件外,拿不到 t)
     throw new Error(r.error ?? 'MODELS_PRICING_LOAD_FAILED')
   }
-  return r.data.items
+  return r.data.list
 }
 
 // 2026-12-11 全量 i18n：厂商名里的中文品牌（阿里/字节/月之暗面/智谱）改走词库键，
@@ -146,17 +156,43 @@ export function ModelsPricingContent(): React.JSX.Element {
   const t = useTranslations('modelsPricing')
   const [keyword, setKeyword] = React.useState('')
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['ai-pricing'],
-    queryFn: fetchAiPricing,
-  })
+  // 2026-12-13：本页此前用 useQuery，生产实测在工作区右侧视图一直停在"加载中"、
+  // 一次请求都不发（与 /vip、/pricing、/vip/credits 同族问题）。改为组件内显式取数，
+  // 并加 15 秒 slow 兜底重试，不再依赖 QueryClientProvider 的就绪时机。
+  const [data, setData] = React.useState<AiPricing[] | null>(null)
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [error, setError] = React.useState<Error | null>(null)
+  const [slow, setSlow] = React.useState(false)
+  const loadPricing = React.useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    setSlow(false)
+    try {
+      const items = await fetchAiPricing()
+      setData(items)
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error('MODELS_PRICING_LOAD_FAILED'))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+  React.useEffect(() => {
+    void loadPricing()
+  }, [loadPricing])
+  React.useEffect(() => {
+    if (!isLoading) return
+    const timer = setTimeout(() => setSlow(true), 15000)
+    return () => clearTimeout(timer)
+  }, [isLoading])
 
   const grouped = React.useMemo(() => {
     const kw = keyword.trim().toLowerCase()
     const items = (data ?? []).filter((p) => (kw ? p.modelId.toLowerCase().includes(kw) : true))
     const map = new Map<string, AiPricing[]>()
     for (const item of items) {
-      const vendor = detectVendor(item.modelId)
+      // 优先用后端回传的 vendorLabel（覆盖 agnes-/workbuddy/@cf/01-ai 等前缀），
+      // 后端没给时才回退到本地 detectVendor。
+      const vendor = item.vendorLabel?.trim() || detectVendor(item.modelId)
       if (!map.has(vendor)) map.set(vendor, [])
       map.get(vendor)!.push(item)
     }
@@ -190,15 +226,29 @@ export function ModelsPricingContent(): React.JSX.Element {
 
       <section className="mt-8 space-y-5">
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            {t('loading')}
+          <div className="flex flex-col items-center justify-center gap-3 py-8 text-muted-foreground">
+            <span className="flex items-center">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              {t('loading')}
+            </span>
+            {slow && (
+              <Button size="sm" variant="outline" onClick={() => void loadPricing()}>
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                {t('retry')}
+              </Button>
+            )}
           </div>
         ) : error ? (
-          <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-            {(error as Error).message === 'MODELS_PRICING_LOAD_FAILED'
-              ? t('loadError')
-              : (error as Error).message}
+          <div className="flex flex-col items-center gap-3 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+            <span>
+              {(error as Error).message === 'MODELS_PRICING_LOAD_FAILED'
+                ? t('loadError')
+                : (error as Error).message}
+            </span>
+            <Button size="sm" variant="outline" onClick={() => void loadPricing()}>
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+              {t('retry')}
+            </Button>
           </div>
         ) : grouped.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
@@ -260,10 +310,10 @@ export function ModelsPricingContent(): React.JSX.Element {
                           {mode === 'token' ? (
                             <>
                               <TableCell className="text-right tabular-nums">
-                                {formatPrice(p.inputTokenPrice, p.currency)}
+                                {formatPrice(p.inputPrice, p.currency)}
                               </TableCell>
                               <TableCell className="text-right tabular-nums">
-                                {formatPrice(p.outputTokenPrice, p.currency)}
+                                {formatPrice(p.outputPrice, p.currency)}
                               </TableCell>
                             </>
                           ) : (
