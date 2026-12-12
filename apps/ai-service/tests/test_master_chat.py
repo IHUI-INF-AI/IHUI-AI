@@ -549,6 +549,24 @@ def test_finalize_hides_internal_name_and_uuid_from_create_reply() -> None:
     assert "现在可以派活" in text
 
 
+def test_finalize_translates_raw_tool_codes_in_create_reply() -> None:
+    """真实历史：创建回执把英文工具码名抄进“关键配置”，中文界面只留功能名。"""
+    data = {
+        "iterations": 2,
+        "final_response": (
+            "建好了，「会议纪要助手」已在注册表里。\n\n"
+            "- 工具：`generate_content` / `fetch_url` / `search_web`\n"
+            "- 下一步：read_file、write_file、run_command"
+        ),
+    }
+    out = module._finalize_master_data(data, "阿总", 8)
+    text = out["final_response"]
+    for raw in ("generate_content", "fetch_url", "search_web", "read_file", "write_file", "run_command"):
+        assert raw not in text
+    assert "生成正文 / 读取网页 / 联网搜索" in text
+    assert "读取文件、写文件、运行命令" in text
+
+
 def test_finalize_hides_internal_troubleshooting_from_history() -> None:
     """真实历史：失败回执让用户去查 ai-service 日志，用户没有日志也不该被要求查。"""
     data = {
