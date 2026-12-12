@@ -47,14 +47,10 @@ import {
 } from '@ihui/rn-app'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
-import { DRAWER_EXTRA_ROUTES, drawerChatParams } from '../navigation/drawer-extra-route'
+import { drawerChatParams } from '../navigation/drawer-chat-params'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
-import Drawer, {
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NavBar, type NavBarAction } from '../components/NavBar'
 // 底部导航(对齐原 customTabBar 5 主 Tab,PlazaScreen 对应「广场」Tab)
@@ -354,16 +350,6 @@ export function PlazaScreen() {
     rootNav?.navigate('Main', { screen: 'HomeMain' })
   }
 
-  const handleNavigateExtra = (menu: DrawerExtraMenu) => {
-    setDrawerVisible(false)
-    // assistant 走当前 tab 栈(其它入口走根栈)—— 既有层级差异,不抹平
-    if (menu === 'assistant') {
-      navigation?.navigate('Assistant')
-      return
-    }
-    navigateRoot(rootNav, DRAWER_EXTRA_ROUTES[menu])
-  }
-
   const drawerUser = {
     avatar: user?.avatar,
     nickname: user?.nickname ?? user?.username ?? t('plaza.index.notLoggedIn'),
@@ -519,7 +505,6 @@ export function PlazaScreen() {
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
         onGoHome={handleDrawerGoHome}
-        onNavigateExtra={handleNavigateExtra}
       />
       {/* 开发者须知弹窗(对齐原项目 plaza/index.vue L110-150,5 条规则文案逐字) */}
       <AppModal

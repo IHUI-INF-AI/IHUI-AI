@@ -42,7 +42,7 @@ import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
-import { DRAWER_EXTRA_ROUTES, drawerChatParams } from '../navigation/drawer-extra-route'
+import { drawerChatParams } from '../navigation/drawer-chat-params'
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -126,11 +126,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react-native'
-import Drawer, {
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { NavBar } from '../components/NavBar'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import Loading from '../components/common/Loading'
@@ -488,10 +484,6 @@ export function ProfileScreen() {
         },
       },
     ])
-  }
-  const handleNavigateExtra = (menu: DrawerExtraMenu) => {
-    setDrawerVisible(false)
-    navigateRoot(rootNav, DRAWER_EXTRA_ROUTES[menu])
   }
   const handleDrawerOpenSettings = () => {
     setDrawerVisible(false)
@@ -962,7 +954,6 @@ export function ProfileScreen() {
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
         onGoHome={handleDrawerGoHome}
-        onNavigateExtra={handleNavigateExtra}
       />
       {/* 返回顶部按钮:外观与几何不在此设定;bottom 给悬浮 TabBar 让位(载体高度,非外观档) */}
       {showBackToTop ? (

@@ -2,46 +2,67 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { DrawerConversationItem, DrawerExtraMenu } from '../components/Drawer'
-import type { RootStackParamList } from './RootNavigator'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
 
 /**
- * Drawer「更多入口」→ 根栈路由名 —— 单一来源(2026-12-13,第 36 笔)。
+ * Drawer 扩展菜单整族回收 + 会话跳转参数单一出口(2026-12-13,第 36/38 笔)。
  *
- * 立因:PlazaScreen 与 ProfileScreen 各写一份 `handleNavigateExtra`,
- * 26 行 switch 逐条对应同一批路由名(只是 company/assistant/tools 三条
- * 一屏用 navigateRoot、另一屏直接 rootNav?.navigate)。同一张表两份 =
- * 加一个入口要改两处,漏一处的表现是「这屏能进、那屏点了没反应」。
+ * 背景:`Drawer` 的 `onNavigateExtra` prop 自 2026-09 起就没被组件消费
+ * (web 同构版无扩展菜单入口,Drawer.tsx 里除类型定义外 aigc/learn/modelPlaza/
+ * assistant 一次都没出现)—— 9 个屏各养一份 `handleNavigateExtra` switch,
+ * 全是永远不执行的死代码,其中 RankingDetail / ChatScreen 还把 company 分支
+ * 误接到 Assistant。第 38 笔整族删除:prop、类型、8 处函数、9 处传参、
+ * packages/types 里的必填字段。
  *
- * 只承载**路由名**:跳哪个 nav 句柄由各屏自己决定 —— Plaza 的 assistant
- * 走当前 tab 栈(navigation)、Profile 走根栈(rootNav),这是既有的
- * 导航层级差异,不在这张表里抹平。
+ * 会话跳转仍要同源:Plaza 原先漏 modelId,对话页拿不到模型 id。
  */
-export const DRAWER_EXTRA_ROUTES: Readonly<Record<DrawerExtraMenu, keyof RootStackParamList>> = {
-  tools: 'Settings',
-  aigc: 'AigcList',
-  learn: 'Learn',
-  modelPlaza: 'ModelPlaza',
-  company: 'Distribution',
-  assistant: 'Assistant',
-}
 
-/**
- * 点抽屉里的历史会话 → Chat 路由参数。
- *
- * 立因:PlazaScreen 原先只传 conversationId/title/modelName(还靠 `as never`
- * 压掉类型),漏了 modelId —— 对话页拿不到模型 id,回显落到默认模型。
- * ProfileScreen 传了 modelId 但没处复用。收成一份后两屏同源。
- */
-export function drawerChatParams(
-  conversationId: string,
-  conv: DrawerConversationItem | undefined,
-): Record<string, unknown> {
-  return {
-    conversationId,
-    title: conv?.title,
-    modelName: conv?.modelConfig?.name,
-    modelId: conv?.modelConfig?.id,
+const SCREENS_DIR = join(__dirname, '../src/screens')
+const LIB = readFileSync(join(__dirname, '../src/navigation/drawer-chat-params.ts'), 'utf8')
+
+const screens = readdirSync(SCREENS_DIR)
+  .filter((f) => f.endsWith('.tsx'))
+  .map((f) => ({ name: f, text: readFileSync(join(SCREENS_DIR, f), 'utf8') }))
+
+describe('扩展菜单整族 — 不得回潮', () => {
+  it('屏幕里没有 onNavigateExtra / DrawerExtraMenu', () => {
+    const offenders = screens
+      .filter((s) => /onNavigateExtra|DrawerExtraMenu/.test(s.text))
+      .map((s) => s.name)
+    expect(offenders).toEqual([])
+  })
+
+  it('Drawer 组件不再声明 onNavigateExtra / DrawerExtraMenu', () => {
+    const drawer = readFileSync(join(__dirname, '../src/components/Drawer.tsx'), 'utf8')
+    expect(drawer).not.toMatch(/onNavigateExtra\??:/)
+    expect(drawer).not.toMatch(/export type DrawerExtraMenu/)
+  })
+
+  it('没有 handleNavigateExtra 之类的死映射函数', () => {
+    const offenders = screens
+      .filter((s) => /const (handleNavigateExtra|onNavigateExtra)\s*=/.test(s.text))
+      .map((s) => s.name)
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('会话跳转 — 走 drawerChatParams', () => {
+  for (const name of ['PlazaScreen.tsx', 'ProfileScreen.tsx']) {
+    it(`${name} 用 drawerChatParams`, () => {
+      const s = screens.find((x) => x.name === name)
+      expect(s, name).toBeTruthy()
+      expect(s!.text).toContain("from '../navigation/drawer-chat-params'")
+      expect(s!.text).toMatch(/drawerChatParams\(\s*id,/)
+    })
   }
-}
+
+  it('drawerChatParams 四字段齐备(缺 modelId 会让对话页回落到默认模型)', () => {
+    expect(LIB).toMatch(/conversationId,/)
+    expect(LIB).toMatch(/title: conv\?\.title/)
+    expect(LIB).toMatch(/modelName: conv\?\.modelConfig\?\.name/)
+    expect(LIB).toMatch(/modelId: conv\?\.modelConfig\?\.id/)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

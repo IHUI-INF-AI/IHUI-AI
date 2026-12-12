@@ -19,11 +19,7 @@ import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
 import { tokens } from '../theme/active-tokens'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
-import Drawer, {
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NavBar, type NavBarAction } from '../components/NavBar'
 import { ExternalLink } from 'lucide-react-native'
@@ -242,41 +238,6 @@ export default function NewsScreenWrapper() {
     setDrawerVisible(false)
     rootNav?.navigate('Main', { screen: 'HomeMain' })
   }, [rootNav])
-
-  const handleNavigateExtra = useCallback(
-    (menu: DrawerExtraMenu) => {
-      setDrawerVisible(false)
-      switch (menu) {
-        case 'aigc':
-          navigateRoot(rootNav, 'AigcList')
-          break
-        case 'learn':
-          navigateRoot(rootNav, 'Learn')
-          break
-        case 'modelPlaza':
-          navigateRoot(rootNav, 'ModelPlaza')
-          break
-        case 'company':
-          navigateRoot(rootNav, 'Distribution')
-
-          break
-
-        case 'assistant':
-          navigation?.navigate('Assistant')
-
-          break
-
-        case 'tools':
-          navigateRoot(rootNav, 'Settings')
-
-          break
-
-        default:
-          break
-      }
-    },
-    [navigation, rootNav],
-  )
 
   const drawerUser = useMemo(
     () => ({
@@ -498,7 +459,6 @@ export default function NewsScreenWrapper() {
           onOpenSettings={handleDrawerOpenSettings}
           onOpenMessages={handleDrawerOpenMessages}
           onGoHome={handleDrawerGoHome}
-          onNavigateExtra={handleNavigateExtra}
         />
       </BlurTargetView>
       <View style={{ flex: 1 }} pointerEvents="none" />

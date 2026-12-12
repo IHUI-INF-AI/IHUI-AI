@@ -120,7 +120,7 @@ import { BottomFigure, type BottomFigureItem } from '../components/BottomFigure'
 import { MoreTitles } from '../components/MoreTitles'
 // 对齐 Uniapp ai_index:复用共享组件 NavBar / Drawer / InputArea / FloatBox
 import { NavBar, type NavBarAction } from '../components/NavBar'
-import { Drawer, type DrawerExtraMenu, type DrawerTab } from '../components/Drawer'
+import { Drawer, type DrawerTab } from '../components/Drawer'
 import { InputArea } from '../components/InputArea'
 import { VoiceNote } from '../components/chat/VoiceNote'
 import { AddPanel } from '../components/AddPanel'
@@ -926,34 +926,6 @@ export function HomeScreen() {
   }
   const handleDrawerGoHome = (): void => {
     rootNav?.navigate('Main', { screen: 'HomeMain' })
-  }
-  const handleNavigateExtra = (menu: DrawerExtraMenu): void => {
-    // 扩展菜单(对齐 Uniapp 隐藏菜单 + label_content 入口)
-    switch (menu) {
-      case 'aigc':
-        rootNav?.navigate('AigcList')
-        break
-      case 'learn':
-        rootNav?.navigate('Learn')
-        break
-      case 'modelPlaza':
-        rootNav?.navigate('ModelPlaza')
-        break
-      case 'company':
-        rootNav?.navigate('Distribution')
-        break
-      case 'assistant':
-        rootNav?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        rootNav?.navigate('AiAssistant', {})
-        break
-      default:
-        // 未识别的扩展菜单,静默忽略(防御性:防止 EXTRA_MENUS 配置漂移)
-        break
-    }
   }
 
   // ── NavBar 按钮回调(对齐 Uniapp navigation-bars 事件) ──
@@ -1938,7 +1910,6 @@ export function HomeScreen() {
         user={drawerUser}
         conversations={[]}
         onNavigate={handleDrawerNavigate}
-        onNavigateExtra={handleNavigateExtra}
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
         onCreateNewChat={handleDrawerCreateNewChat}

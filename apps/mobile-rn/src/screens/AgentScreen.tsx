@@ -42,11 +42,7 @@ import { tokens } from '../theme/active-tokens'
 // (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import Carousel from '../components/Carousel'
-import Drawer, {
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import FloatBox, { type FloatBoxType } from '../components/FloatBox'
 // 对齐 Uniapp tools/index.vue float-box:悬浮导航(赚米/客服/反馈),原页面 5 个核心 Tab 页均有,补齐 AgentScreen
 // 底部导航(对齐原 customTabBar 5 主 Tab,AgentScreen 对应「AI」Tab)
@@ -634,34 +630,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     setDrawerVisible(false)
     navigation.navigate('Main', { screen: 'HomeMain' })
   }, [navigation])
-  const handleNavigateExtra = useCallback(
-    (menu: DrawerExtraMenu): void => {
-      setDrawerVisible(false)
-      switch (menu) {
-        case 'aigc':
-          navigation.navigate('AigcList')
-          break
-        case 'learn':
-          navigation.navigate('Learn')
-          break
-        case 'modelPlaza':
-          navigation.navigate('ModelPlaza')
-          break
-        case 'company':
-          navigation.navigate('Distribution')
-          break
-        case 'assistant':
-          navigation?.navigate('Assistant')
-
-          break
-
-        case 'tools':
-          navigation.navigate('Settings')
-          break
-      }
-    },
-    [navigation],
-  )
 
   const drawerUser = {
     avatar: user?.avatar,
@@ -885,7 +853,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
         onGoHome={handleDrawerGoHome}
-        onNavigateExtra={handleNavigateExtra}
       />
       <AppModal
         visible={tagWrapVisible}

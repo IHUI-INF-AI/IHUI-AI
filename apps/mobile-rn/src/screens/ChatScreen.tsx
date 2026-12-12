@@ -239,12 +239,7 @@ import { McpStatusStrip } from '../components/McpStatusStrip'
 // 对齐 Uniapp ai_index2.vue 行 117-131:对话页顶部「查看卡片」折叠区(智汇值卡)
 import IntelligentAssistant from '../components/IntelligentAssistant'
 import MaterialList, { type MaterialCategory, type MaterialItem } from '../components/MaterialList'
-import {
-  Drawer,
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import { Drawer, type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
 import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
 import { useModelConfigStore } from '../stores/model-config-store'
@@ -3723,28 +3718,6 @@ export function ChatScreen() {
       }
     })()
   }
-  const handleNavigateExtra = (menu: DrawerExtraMenu): void => {
-    switch (menu) {
-      case 'aigc':
-        navigation.navigate('AigcList')
-        break
-      case 'learn':
-        navigation.navigate('Learn')
-        break
-      case 'modelPlaza':
-        navigation.navigate('ModelPlaza')
-        break
-      case 'company':
-      case 'assistant':
-        navigation?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        navigation.navigate('Settings')
-        break
-    }
-  }
 
   // ── Drawer user 映射(AuthUser → Drawer user) ──
   const drawerUser = {
@@ -4617,7 +4590,6 @@ export function ChatScreen() {
         onOpenMessages={handleDrawerOpenMessages}
         onGoHome={handleDrawerGoHome}
         onHandoffToDevice={handleHandoffToDevice}
-        onNavigateExtra={handleNavigateExtra}
       />
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
 
