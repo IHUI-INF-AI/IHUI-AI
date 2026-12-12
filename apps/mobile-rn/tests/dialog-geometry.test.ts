@@ -84,6 +84,9 @@ const BOTTOM_POPS_DELEGATES = [
   // 屏幕级的贴底弹层同样是本族消费者:分类详情从前自绘遮罩 + 标题行 + 关闭钮,
   // 2026-12-12 整块交底座(import 路径多一层 components/,断言用相对路径正则)。
   'screens/AgentCategoriesScreen.tsx',
+  // 2026-12-12:文章详情评论弹层。原 slide + absolute 遮罩 + 手写顶部圆角 + 字符 ×
+  // 关闭钮,且底部输入框没有键盘避让 —— 收编后一并解决。
+  'screens/ArticleDetailScreen.tsx',
 ] as const
 
 /**
@@ -115,13 +118,8 @@ const PANELS = [
   // 从本清单移出,委托形态由下方独立用例断言。
   // 2026-12-12:AgentCategoriesScreen 的分类详情弹层同批收编 BottomPops(extraTall 档),
   // 原自绘遮罩/标题行/关闭钮一并退场,从本清单移出。
-  {
-    rel: 'screens/ArticleDetailScreen.tsx',
-    keys: ['styles.commentSheet'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.articleComment)',
-  },
+  // 2026-12-12:ArticleDetailScreen 的评论弹层同样收编 BottomPops(articleComment 档),
+  // 字符 × 关闭钮与手写顶部圆角一起退场,从本清单移出。
   // 2026-12-12:聊天模板预览收编 ListDialog(tall 档,双动作进 footer)后不再自持
   // useDialogHeightStyle(tall),从本清单移出,委托形态见 LIST_DIALOG_DELEGATES。
   {

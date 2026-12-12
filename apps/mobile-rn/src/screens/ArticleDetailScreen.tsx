@@ -13,11 +13,10 @@
  *   ③ 分享(icon-share → RN Share API,对齐 handleShare)
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { AppModal } from '../components/common/AppModal'
+import { BottomPops } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { createComment, getComments, getPublicArticle, type CommentItem } from '@ihui/api-client'
@@ -42,7 +41,6 @@ type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export function ArticleDetailScreen() {
-  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.articleComment)
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const route = useRoute<Route>()
@@ -220,82 +218,72 @@ export function ArticleDetailScreen() {
         </View>
       ) : null}
 
-      {/* 评论弹窗(对齐原 /pagesA/news/comment?id= 评论列表 + 发表) */}
-      <AppModal visible={commentVisible} variant="slide" statusBarTranslucent={false} onRequestClose={() => setCommentVisible(false)}>
-        <View style={styles.commentOverlay}>
-          <Tappable style={styles.commentMask} onPress={() => setCommentVisible(false)} />
-          <View style={[styles.commentSheet, dialogHeightStyle]}>
-            <View style={styles.commentHeader}>
-              <Text style={styles.commentTitle}>{tStatic('tagsPage.groupComment')}</Text>
-              <Tappable
-                hitSlop={8}
-                onPress={() => setCommentVisible(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t('comment.close')}
-              >
-                <Text style={styles.commentClose}>×</Text>
-              </Tappable>
-            </View>
-            {commentLoading ? (
-              <Loading size={20} style={styles.commentLoading} color={tokens.text.secondary} />
-            ) : (
-              <FlatList
-                data={comments}
-                keyExtractor={(item) => item.id}
-                style={styles.commentList}
-                contentContainerStyle={comments.length === 0 ? styles.commentListEmpty : undefined}
-                ListEmptyComponent={
-                  <Text style={styles.commentEmptyText}>{commentError || t('comment.empty')}</Text>
-                }
-                renderItem={({ item }) => (
-                  <View style={styles.commentItem}>
-                    <View style={styles.commentAvatar}>
-                      <Text style={styles.commentAvatarText}>
-                        {(item.author.nickname || t('common.user'))[0] ??
-                          t('common.user').slice(0, 1)}
-                      </Text>
-                    </View>
-                    <View style={styles.commentBody}>
-                      <Text style={styles.commentNickname} numberOfLines={1}>
-                        {item.author.nickname || t('ranking.anonymous')}
-                      </Text>
-                      <Text style={styles.commentContent}>{item.content}</Text>
-                      <Text style={styles.commentTime}>
-                        {item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
-                      </Text>
-                    </View>
-                  </View>
-                )}
-              />
+      {/* 评论弹窗:2026-12-12 收编 BottomPops —— 遮罩/顶部圆角/标题栏/关闭钮交底座,
+          顺带补上原来缺的键盘避让(底部输入框在旧实现里会被键盘顶住)。 */}
+      <BottomPops
+        visible={commentVisible}
+        onClose={() => setCommentVisible(false)}
+        title={tStatic('tagsPage.groupComment')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.articleComment}
+        scroll={false}
+      >
+        {commentLoading ? (
+          <Loading size={20} style={styles.commentLoading} color={tokens.text.secondary} />
+        ) : (
+          <FlatList
+            data={comments}
+            keyExtractor={(item) => item.id}
+            style={styles.commentList}
+            contentContainerStyle={comments.length === 0 ? styles.commentListEmpty : undefined}
+            ListEmptyComponent={
+              <Text style={styles.commentEmptyText}>{commentError || t('comment.empty')}</Text>
+            }
+            renderItem={({ item }) => (
+              <View style={styles.commentItem}>
+                <View style={styles.commentAvatar}>
+                  <Text style={styles.commentAvatarText}>
+                    {(item.author.nickname || t('common.user'))[0] ?? t('common.user').slice(0, 1)}
+                  </Text>
+                </View>
+                <View style={styles.commentBody}>
+                  <Text style={styles.commentNickname} numberOfLines={1}>
+                    {item.author.nickname || t('ranking.anonymous')}
+                  </Text>
+                  <Text style={styles.commentContent}>{item.content}</Text>
+                  <Text style={styles.commentTime}>
+                    {item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
+                  </Text>
+                </View>
+              </View>
             )}
-            <View style={styles.commentInputRow}>
-              <TextField
-                colorScheme={resolvedTheme}
-                value={commentText}
-                onChangeText={setCommentText}
-                placeholder={t('article.commentPh')}
-                placeholderTextColor={tokens.text.secondary}
-                style={styles.commentInput}
-                multiline
-              />
-              <Tappable
-                style={[
-                  styles.commentSendBtn,
-                  (!commentText.trim() || commentSubmitting) && styles.commentSendBtnDisabled,
-                ]}
-                onPress={() => void handleCommentSubmit()}
-                disabled={!commentText.trim() || commentSubmitting}
-                accessibilityRole="button"
-                accessibilityLabel={t('comment.send')}
-              >
-                <Text style={styles.commentSendText}>
-                  {commentSubmitting ? '…' : t('article.send')}
-                </Text>
-              </Tappable>
-            </View>
-          </View>
+          />
+        )}
+        <View style={styles.commentInputRow}>
+          <TextField
+            colorScheme={resolvedTheme}
+            value={commentText}
+            onChangeText={setCommentText}
+            placeholder={t('article.commentPh')}
+            placeholderTextColor={tokens.text.secondary}
+            style={styles.commentInput}
+            multiline
+          />
+          <Tappable
+            style={[
+              styles.commentSendBtn,
+              (!commentText.trim() || commentSubmitting) && styles.commentSendBtnDisabled,
+            ]}
+            onPress={() => void handleCommentSubmit()}
+            disabled={!commentText.trim() || commentSubmitting}
+            accessibilityRole="button"
+            accessibilityLabel={t('comment.send')}
+          >
+            <Text style={styles.commentSendText}>
+              {commentSubmitting ? '…' : t('article.send')}
+            </Text>
+          </Tappable>
         </View>
-      </AppModal>
+      </BottomPops>
     </View>
   )
 }
@@ -333,48 +321,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
   } as TextStyle,
-  // ── 评论弹窗 ──
-  commentOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  } as ViewStyle,
-  commentMask: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: tokens.overlay.modal,
-  } as ViewStyle,
-  commentSheet: {
-    backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadius.xl,
-    borderTopRightRadius: rnRadius.xl,
-    paddingTop: rnSpacing['md-loose'],
-    minHeight: 360,
-    maxHeight: undefined,
-  } as ViewStyle,
-  commentHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    // 固定 chrome 不被压缩:弹窗唯一弹性块 = 评论 FlatList(sheet-flex 契约,
-    // 详见 scripts/check-sheet-flex-contract.mjs)
-    flexShrink: 0,
-    paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rnSpacing['sm-loose'],
-  } as ViewStyle,
-  commentTitle: {
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  } as TextStyle,
-  commentClose: {
-    fontSize: rnType.display.size,
-    lineHeight: rnType.subtitle.lineHeight,
-    color: tokens.text.medium,
-    fontWeight: FONT_WEIGHTS.light,
-  } as TextStyle,
+  // ── 评论弹窗:容器/遮罩/标题栏已交 BottomPops,这里只留列表与输入行 ──
   commentLoading: {
     marginVertical: rnSpacing['4xl'],
   },
