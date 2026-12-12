@@ -1234,7 +1234,41 @@ def _build_run_tool_plan_tool(
 
         loop = asyncio.get_running_loop()
         deadline = loop.time() + total_budget
+        # 只把“本计划里真实存在的步骤”当依赖；引用上一份计划的步骤 id 时，
+        # 从计划台账里恢复成功结果直接取值，不再要求它出现在本次 steps 里。
+        _plan_ids = {item["id"] for item in prepared}
+        for item in prepared:
+            item["depends_on"] = [
+                dep for dep in item.get("depends_on") or [] if dep in _plan_ids
+            ]
         has_dependencies = any(item.get("depends_on") for item in prepared)
+        _ledger = getattr(_run, "_plan_ledger_ref", None)
+        _external_results: dict[str, dict[str, Any]] = {}
+        for _step in getattr(_ledger, "steps", []) or []:
+            if (
+                getattr(_step, "status", "") == "succeeded"
+                and getattr(_step, "step_id", "") not in _plan_ids
+                and isinstance(getattr(_step, "result", None), dict)
+                and _step.result
+            ):
+                _external_results[_step.step_id] = {
+                    "ok": True,
+                    "result": _step.result,
+                }
+        _unknown_refs: set[str] = set()
+        for item in prepared:
+            for _ref in extract_plan_refs(item.get("arguments")):
+                if _ref not in _plan_ids and _ref not in _external_results:
+                    _unknown_refs.add(_ref)
+        if _unknown_refs:
+            return {
+                "ok": False,
+                "errorCode": "INVALID_PLAN_GRAPH",
+                "error": "；".join(
+                    f"引用了不存在或未成功的步骤: {ref}"
+                    for ref in sorted(_unknown_refs)[:5]
+                ),
+            }
         by_id_results: dict[str, dict[str, Any]] = {}
         batches, graph_errors = plan_batches(prepared)
         if graph_errors:
@@ -1343,7 +1377,7 @@ def _build_run_tool_plan_tool(
             resolved_args = item["arguments"]
             if item.get("has_templates"):
                 resolved_args, ref_errors = resolve_step_arguments(
-                    item["arguments"], by_id_results
+                    item["arguments"], {**_external_results, **by_id_results}
                 )
                 if ref_errors:
                     return {
@@ -1408,7 +1442,8 @@ def _build_run_tool_plan_tool(
             # 后继步骤不执行并明确回执，绝不把“没跑”记成“跑过”。
             by_id = {item["id"]: item for item in prepared}
             status: dict[str, bool] = {}
-            by_id_results: dict[str, dict[str, Any]] = {}
+            # 同一函数里上面已注解过同名表：这里只重新初始化（重复注解会触发 mypy no-redef）。
+            by_id_results = {}
             for batch in batches:
                 ready: list[dict[str, Any]] = []
                 for step_id in batch:

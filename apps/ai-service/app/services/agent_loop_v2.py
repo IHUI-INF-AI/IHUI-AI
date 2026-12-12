@@ -3820,6 +3820,20 @@ class AgentLoopV2:
             self._session_id = uuid.uuid4().hex
         return self._session_id
 
+    def _bind_plan_ledger(self) -> None:
+        """把本轮计划台账挂到 run_tool_plan 执行器上。
+
+        跨计划结果引用需要读到“上一份计划哪些步骤已经成功”；台账属于循环实例，
+        而计划工具是构造时传入的闭包，所以这里用执行器属性做单向只读绑定。
+        """
+        tool = self._tools.get("run_tool_plan") if isinstance(self._tools, dict) else None
+        executor = getattr(tool, "executor", None)
+        if callable(executor):
+            try:
+                setattr(executor, "_plan_ledger_ref", self._plan_ledger)
+            except Exception as e:  # noqa: BLE001 - 绑定失败只降级，不影响主链
+                logger.debug("计划台账绑定失败(降级): %s", e)
+
     def _note_tool_attempt(self, tool_call_id: str) -> int:
         """登记一次工具执行尝试,返回本次 attempt_seq(从 1 起)。
 
@@ -3909,6 +3923,7 @@ class AgentLoopV2:
         if not self._trace_id_explicit:
             self._trace_id = uuid.uuid4().hex
         self._events.bind_trace(self._trace_id)
+        self._bind_plan_ledger()
 
     @staticmethod
     def _tool_result_succeeded(tr: ToolResult) -> bool:
@@ -6626,7 +6641,7 @@ class AgentLoopV2:
         table = getattr(self, "_prefetched_tool_results", None)
         if not table:
             return None
-        return table.pop(tc.id, None)
+        return cast("asyncio.Task[Any] | None", table.pop(tc.id, None))
 
     def _reset_prefetch(self) -> None:
         """清空预取表：未消费的任务取消，避免跨轮残留。"""
@@ -8701,6 +8716,7 @@ class AgentLoopV2:
                 self._resumed_idempotency_keys.update(
                     str(key) for key in _resumed_keys if str(key).strip()
                 )
+            self._bind_plan_ledger()
         # 2026-10-21:续跑同样按该 principal 的档位决定是否落步骤录制
         # (与 run() 入口同一个出口,不在此重复判据)。
         await self._ensure_step_recorder()

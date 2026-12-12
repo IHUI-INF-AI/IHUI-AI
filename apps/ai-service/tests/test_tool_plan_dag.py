@@ -12,6 +12,7 @@ import pytest
 
 from app.routers.agents import _build_run_tool_plan_tool
 from app.services.mcp_server import mcp_server
+from app.services.task_reasoning import PlanLedger
 from app.services.tool_plan_policy import plan_write_approval
 
 
@@ -166,6 +167,41 @@ async def test_plan_rejects_unresolved_reference(monkeypatch: pytest.MonkeyPatch
     )
     assert result["ok"] is False
     assert result["errorCode"] == "INVALID_PLAN_GRAPH"
+
+
+@pytest.mark.asyncio
+async def test_plan_reuses_prior_success_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    """跨计划引用：上一份计划成功步骤的结果可直接取用，不要求本计划重跑它。"""
+    tool = _tool()
+    ledger = PlanLedger()
+    ledger.register([{"id": "old_list", "tool": "list_a", "arguments": {}}])
+    ledger.mark(
+        ok=True,
+        step_id="old_list",
+        tool="list_a",
+        result={"data": {"id": "TKT-9"}},
+    )
+    tool.executor._plan_ledger_ref = ledger
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        calls.append((name, args))
+        return {"ok": True, "received": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await tool.executor(
+        {
+            "steps": [
+                {
+                    "id": "new_read",
+                    "tool": "list_r",
+                    "arguments": {"reason": "{{steps.old_list.result.data.id}}"},
+                }
+            ]
+        }
+    )
+    assert result["ok"] is True
+    assert calls == [("list_r", {"reason": "TKT-9"})]
 
 
 @pytest.mark.asyncio
