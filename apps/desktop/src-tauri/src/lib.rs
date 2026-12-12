@@ -7508,22 +7508,26 @@ pub fn run() {
                     if embedded_browser_dock::has_tabs(&auto_app) {
                         return;
                     }
-                    let url = std::env::var("IHUI_AUTO_OPEN_ETAX_URL").unwrap_or_else(|_| {
-                        "https://etax.jilin.chinatax.gov.cn:8443/".to_string()
-                    });
-                    match tauri::async_runtime::block_on(
-                        embedded_browser_dock::open_default(auto_app.clone(), url),
-                    ) {
-                        Ok(_) => log::info!(
-                            "[desktop] 启动自动打开税局生产登录页(停靠右侧工作区,已广播激活浏览器页签)"
-                        ),
-                        Err(error) => {
-                            log::warn!("[desktop] 启动自动打开税局页失败: {error}")
+                    // 2026-12-12:税局页不再默认自动打开。税局首页加载时会立刻
+                    // window.open 出 SSO 登录页，停靠面板再建第二个宿主窗；实测
+                    // 第二个宿主窗的 add_child 会卡住（用户侧:窗口出来但一直未响应）。
+                    // 改为显式设置 IHUI_AUTO_OPEN_ETAX_URL 才自动打开，默认启动只
+                    // 加载主界面，保证“点开就能用”。税局页仍可从浏览器面板手动打开。
+                    if let Ok(url) = std::env::var("IHUI_AUTO_OPEN_ETAX_URL") {
+                        match tauri::async_runtime::block_on(
+                            embedded_browser_dock::open_default(auto_app.clone(), url),
+                        ) {
+                            Ok(_) => log::info!(
+                                "[desktop] 已按 IHUI_AUTO_OPEN_ETAX_URL 打开税局页(停靠右侧工作区)"
+                            ),
+                            Err(error) => {
+                                log::warn!("[desktop] 启动自动打开税局页失败: {error}")
+                            }
                         }
-                    }
-                    std::thread::sleep(std::time::Duration::from_secs(2));
-                    if let Some(main) = auto_app.get_webview_window("main") {
-                        clip_main_to_client(&main);
+                        std::thread::sleep(std::time::Duration::from_secs(2));
+                        if let Some(main) = auto_app.get_webview_window("main") {
+                            clip_main_to_client(&main);
+                        }
                     }
                 });
             }

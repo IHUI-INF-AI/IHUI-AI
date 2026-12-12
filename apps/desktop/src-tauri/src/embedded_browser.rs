@@ -208,7 +208,9 @@ pub const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 /// 2026-10-16 立(用户反馈「子进程太多、内存太大」)。实测我们 App 单开 = 7 进程 /
 /// ~776 MB,是 Chromium 多进程模型的正常基线;本串把可调的几项压下去:
 ///
-/// - `--renderer-process-limit=2`:渲染进程上限(默认按 CPU 核数,可能起十几个)
+/// - `--renderer-process-limit=8`:渲染进程上限。**不能设 2** —— 第 3 个 webview
+///   （多标签 / 停靠页第 2 个标签）会抢不到渲染进程，`add_child` 卡死主线程，
+///   用户侧就是“程序半天不启动、窗口未响应”。
 /// - `--js-flags=--max-old-space-size=256 --scavenger_max_new_space_capacity_mb=8`:
 ///   压 V8 老生代/新生代堆(第二项取自微软官方 flags 文档示例值)
 /// - `--disk-cache-size=52428800`:磁盘缓存上限 50 MB
@@ -225,7 +227,7 @@ pub const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 /// ⚠️ **必须全 App 一致**:WebView2 同一 user-data-folder 下,各 webview 的 options
 /// 一旦不一致就 `0x8007139F` 拒建(2026-10-13 白屏事故根因)。所以主窗(配置)、
 /// admin(lib.rs)、内嵌浏览器(本文件两处)**同用这一份常量**,一处漏传就开窗炸。
-pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=2 \
+pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=8 \
 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
 --js-flags=--max-old-space-size=256 --scavenger_max_new_space_capacity_mb=8 \
 --disk-cache-size=52428800";
