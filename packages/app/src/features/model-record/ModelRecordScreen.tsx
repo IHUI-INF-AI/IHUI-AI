@@ -35,7 +35,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, AppModal, openExternal } from '@ihui/ui-native'
+import { Loading, Dialog, openExternal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -261,7 +261,6 @@ export function ModelRecordScreen({
           </View>
           <View style={styles.filterRow}>
             <SelectField
-              t={t}
               label={t('modelRecord.algorithmType')}
               value={query.kind}
               options={kindOptions}
@@ -270,7 +269,6 @@ export function ModelRecordScreen({
               tk={tk}
             />
             <SelectField
-              t={t}
               label={t('modelRecord.batch')}
               value={query.batch}
               options={batchOptions}
@@ -482,7 +480,6 @@ export function ModelRecordScreen({
 /* ────────────────────────── 下拉选择(纯 RN,无三方库) ────────────────────────── */
 
 interface SelectFieldProps {
-  t: ModelRecordScreenProps['t']
   label: string
   value: string
   options: SelectOption[]
@@ -491,7 +488,7 @@ interface SelectFieldProps {
   tk: AppThemeTokens
 }
 
-function SelectField({ t, label, value, options, onChange, styles, tk }: SelectFieldProps) {
+function SelectField({ label, value, options, onChange, styles, tk }: SelectFieldProps) {
   const [open, setOpen] = useState(false)
   const currentLabel = options.find((o) => o.value === value)?.label ?? options[0]?.label ?? ''
   const close = () => setOpen(false)
@@ -516,59 +513,50 @@ function SelectField({ t, label, value, options, onChange, styles, tk }: SelectF
         )}
       </Pressable>
 
-      <AppModal visible={open} variant="fade" onRequestClose={close}>
-        <View style={styles.modalRoot} accessibilityViewIsModal onAccessibilityEscape={close}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={close}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-          />
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle} numberOfLines={1}>
-              {label}
-            </Text>
-            <ScrollView style={styles.sheetList} showsVerticalScrollIndicator={false}>
-              {options.map((opt) => {
-                const selected = opt.value === value
-                return (
-                  <Pressable
-                    key={opt.value || '__all__'}
-                    onPress={() => {
-                      onChange(opt.value)
-                      close()
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={opt.label}
+      <Dialog
+        visible={open}
+        onClose={close}
+        title={label}
+        maxWidth={360}
+        padding={20}
+        className="rounded-xl border-0"
+      >
+        <ScrollView style={styles.sheetList} showsVerticalScrollIndicator={false}>
+          {options.map((opt) => {
+            const selected = opt.value === value
+            return (
+              <Pressable
+                key={opt.value || '__all__'}
+                onPress={() => {
+                  onChange(opt.value)
+                  close()
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={opt.label}
+              >
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.sheetItem,
+                      selected ? styles.sheetItemActive : null,
+                      pressed && !selected ? styles.pressedSoft : null,
+                    ]}
                   >
-                    {({ pressed }) => (
-                      <View
-                        style={[
-                          styles.sheetItem,
-                          selected ? styles.sheetItemActive : null,
-                          pressed && !selected ? styles.pressedSoft : null,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.sheetItemText,
-                            selected ? styles.sheetItemActiveText : null,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {opt.label}
-                        </Text>
-                        {selected ? <Check size={14} color={tk.brand.ctaForeground} /> : null}
-                      </View>
-                    )}
-                  </Pressable>
-                )
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </AppModal>
+                    <Text
+                      style={[styles.sheetItemText, selected ? styles.sheetItemActiveText : null]}
+                      numberOfLines={1}
+                    >
+                      {opt.label}
+                    </Text>
+                    {selected ? <Check size={14} color={tk.brand.ctaForeground} /> : null}
+                  </View>
+                )}
+              </Pressable>
+            )
+          })}
+        </ScrollView>
+      </Dialog>
     </View>
   )
 }
@@ -790,36 +778,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight + 3,
       color: tk.text.medium,
     },
-    // 下拉弹层
-    modalRoot: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: rnSpacing['2xl'],
-    },
-    modalBackdrop: {
-      position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      backgroundColor: tk.overlay.modal,
-    },
-    sheet: {
-      width: '100%',
-      maxWidth: 360,
-      padding: rnSpacing.lg,
-      gap: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-    },
-    sheetTitle: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
+    // 下拉弹层:容器交给共享 Dialog,本层只留列表内容样式
     sheetList: { maxHeight: 320 },
     sheetItem: {
       flexDirection: 'row',

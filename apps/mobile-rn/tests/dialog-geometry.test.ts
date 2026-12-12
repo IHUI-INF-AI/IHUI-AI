@@ -719,5 +719,21 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('<AppModal')
     expect(src).not.toContain('mt-auto')
   })
+
+  it('教育商城取消订单弹层同走居中 Dialog:自绘遮罩与卡片退场', () => {
+    const src = readShared('app/src/features/edu-shop/EduShopScreen.tsx')
+    expect(src).toContain('<Dialog')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.modalCard')
+    expect(src).not.toContain('styles.modalOverlay')
+  })
+
+  it('模型备案筛选项弹层同走居中 Dialog:360 固定宽与自绘遮罩退场', () => {
+    const src = readShared('app/src/features/model-record/ModelRecordScreen.tsx')
+    expect(src).toContain('<Dialog')
+    expect(src).toContain('maxWidth={360}')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.modalBackdrop')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

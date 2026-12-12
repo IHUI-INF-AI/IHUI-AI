@@ -7,16 +7,9 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import {
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { AppImage, Loading, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, Dialog, Loading, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -278,45 +271,37 @@ export function EduShopScreen({
         )}
       </ScrollView>
 
-      <AppModal
+      <Dialog
         visible={cancelTarget !== null}
-        variant="fade"
-        onRequestClose={() => setCancelTarget(null)}
+        onClose={() => setCancelTarget(null)}
+        title={t('eduShop.cancelConfirmTitle')}
+        padding={20}
       >
-        <View
-          style={styles.modalOverlay}
-          accessibilityViewIsModal
-          onAccessibilityEscape={() => setCancelTarget(null)}
-        >
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t('eduShop.cancelConfirmTitle')}</Text>
-            <Text style={styles.modalDesc}>
-              {t('eduShop.cancelConfirmDesc')} {cancelTarget?.targetTitle ?? ''}
-            </Text>
-            <View style={styles.modalActions}>
-              <Tappable
-                onPress={() => setCancelTarget(null)}
-                style={styles.minorBtn}
-                pressedStyle={styles.btnPressed}
-                accessibilityRole="button"
-              >
-                <Text style={styles.minorBtnText}>{t('common.cancel')}</Text>
-              </Tappable>
-              <Tappable
-                onPress={() => {
-                  if (cancelTarget) onCancelOrder(cancelTarget.id)
-                  setCancelTarget(null)
-                }}
-                style={styles.dangerBtn}
-                pressedStyle={styles.btnPressed}
-                accessibilityRole="button"
-              >
-                <Text style={styles.dangerBtnText}>{t('eduShop.cancelOrder')}</Text>
-              </Tappable>
-            </View>
-          </View>
+        <Text style={styles.modalDesc}>
+          {t('eduShop.cancelConfirmDesc')} {cancelTarget?.targetTitle ?? ''}
+        </Text>
+        <View style={styles.modalActions}>
+          <Tappable
+            onPress={() => setCancelTarget(null)}
+            style={styles.minorBtn}
+            pressedStyle={styles.btnPressed}
+            accessibilityRole="button"
+          >
+            <Text style={styles.minorBtnText}>{t('common.cancel')}</Text>
+          </Tappable>
+          <Tappable
+            onPress={() => {
+              if (cancelTarget) onCancelOrder(cancelTarget.id)
+              setCancelTarget(null)
+            }}
+            style={styles.dangerBtn}
+            pressedStyle={styles.btnPressed}
+            accessibilityRole="button"
+          >
+            <Text style={styles.dangerBtnText}>{t('eduShop.cancelOrder')}</Text>
+          </Tappable>
         </View>
-      </AppModal>
+      </Dialog>
     </GlassPage>
   )
 }
@@ -418,23 +403,13 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.onBrand,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: rnCssLight.black50,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: rnSpacing['2xl'],
-    },
-    modalCard: {
-      width: '100%',
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.card,
-      padding: rnSpacing.lg,
-      gap: rnSpacing.md,
-    },
-    modalTitle: { ...rnType.title, color: tk.text.primary },
     modalDesc: { ...rnType.body, color: tk.text.secondary },
-    modalActions: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'flex-end' },
+    modalActions: {
+      flexDirection: 'row',
+      gap: rnSpacing.sm,
+      justifyContent: 'flex-end',
+      marginTop: rnSpacing.md,
+    },
     btnDisabled: { opacity: 0.6 },
     btnPressed: { opacity: 0.6 },
   })
