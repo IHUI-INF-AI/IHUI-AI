@@ -35,7 +35,7 @@ import { TextField } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 
@@ -67,11 +67,7 @@ const RESULT_LABEL_KEYS: Record<PatrolRunStatus, string> = {
 
 const DEFAULT_RRULE = 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0'
 
-function formatDateTime(value: string | null): string {
-  if (!value) return '-'
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '-' : formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (value: string | null) => formatDateTimeYmdHm(value)
 
 /**
  * rrule → 人读计划描述(对齐 web 端 rruleToParts 的语义,但只覆盖 patrol 实际会下发的
@@ -511,5 +507,4 @@ export function PatrolScreen() {
     </View>
   )
 }
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
