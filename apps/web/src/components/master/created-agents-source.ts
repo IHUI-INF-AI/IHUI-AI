@@ -33,6 +33,8 @@ export function useCreatedAgentsSource() {
   const [bulkBusy, setBulkBusy] = useState(false)
   const [bulkDone, setBulkDone] = useState(0)
   const [editingId, setEditingId] = useState('')
+  /** 系统内置定义只读查看：与编辑共用同一抽屉，但字段全部禁用、无保存。 */
+  const [viewingId, setViewingId] = useState('')
   const [copyingId, setCopyingId] = useState('')
   const [chatTarget, setChatTarget] = useState<AgentChatTarget | null>(null)
   /** O71 建完即派活：刚建好的智能体单独记一份，成功条上给「立即派活」直达按钮，
@@ -264,8 +266,7 @@ export function useCreatedAgentsSource() {
     editingId,
     error,
     justCreated,
-    keyword,
-    knownSkills,
+    keyword,    knownSkills,
     knownTools,
     layout,
     load,
@@ -275,8 +276,7 @@ export function useCreatedAgentsSource() {
     roleDeleteBusy,
     roleDeleteError,
     roleDeleteTarget,
-    selected,
-    setBulkBusy,
+    selected,    setBulkBusy,
     setBulkDone,
     setBusyId,
     setChatTarget,
@@ -304,6 +304,7 @@ export function useCreatedAgentsSource() {
     setUnifiedLoading,
     setUpdatedAt,
     setView,
+    setViewingId,
     setWorkspaceDeleteBusy,
     setWorkspaceDeleteError,
     setWorkspaceDeleteTarget,
@@ -315,6 +316,7 @@ export function useCreatedAgentsSource() {
     unifiedStale,
     updatedAt,
     view,
+    viewingId,
     workspaceDeleteBusy,
     workspaceDeleteError,
     workspaceDeleteTarget,

@@ -16,6 +16,17 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
   return (
     <>
+      {ctx.viewingId && (
+        <MasterAgentEditor
+          definitionId={ctx.viewingId}
+          knownTools={ctx.knownToolOptions}
+          knownSkills={[]}
+          readOnly
+          onClose={() => ctx.setViewingId('')}
+          onSaved={() => {}}
+        />
+      )}
+
       {ctx.editingId && (
         <MasterAgentEditor
           definitionId={ctx.editingId}

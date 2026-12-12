@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { unifiedRowLabel } from '../created-agents-unified-label'
+import { isMasterAgent, unifiedRowLabel } from '../created-agents-unified-label'
 
 describe('unifiedRowLabel', () => {
   it('把「名字:技术栈」拆成标题与技术栈描述', () => {
@@ -41,6 +41,25 @@ describe('unifiedRowLabel', () => {
       title: '未命名智能体',
       description: '',
     })
+  })
+
+  it('总管描述不以标题重复开头，只保留职责说明', () => {
+    expect(
+      unifiedRowLabel({
+        displayName: '总管',
+        name: 'master',
+        description: '总管:唯一有管理权限的常驻主智能体人格(不可被派发为 worker)',
+      }),
+    ).toEqual({
+      title: '总管',
+      description: '唯一有管理权限的常驻主智能体人格(不可被派发为 worker)',
+    })
+  })
+
+  it('用机器名 master 认出总管本人，不受显示名本地化影响', () => {
+    expect(isMasterAgent({ name: 'master' })).toBe(true)
+    expect(isMasterAgent({ name: ' Master ' })).toBe(true)
+    expect(isMasterAgent({ name: 'master-assistant' })).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

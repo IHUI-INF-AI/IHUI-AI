@@ -20,9 +20,19 @@ export function unifiedRowLabel(input: {
   const title = (colon?.[1] ?? shown).trim() || '未命名智能体'
   const tail = colon ? (colon?.[2] ?? '').trim() : ''
   let description = (input.description ?? '').trim()
+  // 总管描述是「总管:唯一有管理权限…」；标题已经写了「总管」，
+  // 描述里再重复一遍会让标题和正文读成同句话。只剥标题前缀，保留职责说明。
+  if (description.startsWith(`${title}:`) || description.startsWith(`${title}：`)) {
+    description = description.slice(title.length + 1).trim()
+  }
   if (!description || description === shown || description === name) {
     description = tail || name
   }
   return { title, description }
+}
+
+/** 机器名是 master 的那条就是总管本人；不受显示名本地化影响。 */
+export function isMasterAgent(input: { name?: string | null }): boolean {
+  return (input.name ?? '').trim().toLowerCase() === 'master'
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -80,8 +80,9 @@ INPUT_SCHEMA: dict[str, Any] = {
 
 DESCRIPTION = (
     "管理智能体定义：list/inspect/create/update/clone/disable/enable/rollback/"
-    "precheck_delete/delete/restore。list 传 mine=true 只列当前用户自己创建的定义，"
-    "q 按名称/描述/角色搜（用户说能力词也能命中），回执带近 7 天与累计战绩 stats"
+    "precheck_delete/delete/restore。list 默认列出全部可见定义（个人、团队、系统内置），"
+    "用户说能力词也能命中；只有用户原话明确说「只要我创建的」时才按回执里的 scope=personal 过滤回答，"
+    "不要用 mine=true 把系统内置样例藏掉。回执带近 7 天与累计战绩 stats"
     "（runs7d/runsTotal/successRate/lastRunAt/lastRunStatus）。"
     "delete 只发起审批，不立即删除；不确定工具名先 inspect 内置样例。"
 )
@@ -97,6 +98,7 @@ _LIST_SUMMARY_KEYS = (
     "scope",
     "status",
     "role",
+    "isBuiltin",
     "isDispatchable",
     "version",
     "updatedAt",
@@ -192,6 +194,22 @@ def _slugify_agent_name(text: str) -> str:
     if ascii_part:
         return (ascii_part[:32].rstrip("-") or "agent")
     return f"agent-{uuid.uuid4().hex[:8]}"
+
+
+def _normalize_list(payload: dict[str, Any]) -> dict[str, Any]:
+    """list 不把 `mine` 当硬过滤。
+
+    2026-12-12 真实对话：用户问「现在有哪些智能体？」，模型自行传了
+    `{action:list, mine:true}`，注册表只回 1 个个人定义，11 个系统内置
+    （前端开发专家、架构师、总管本人等）全被藏掉，总管回答「只有 1 个」。
+    系统内置是所有人共享的可用编制，不能因为模型猜了一个 mine 就消失；
+    这里统一摘掉 mine，让回执带上全部可见定义，回答层再按 scope 区分归属。
+    """
+    if payload.get("action") != "list":
+        return payload
+    out = dict(payload)
+    out.pop("mine", None)
+    return out
 
 
 def _normalize_create(payload: dict[str, Any]) -> dict[str, Any]:
@@ -322,7 +340,7 @@ class AgentRegistryTool:
             return body
 
         try:
-            payload = _normalize_create(self._build_payload(arguments))
+            payload = _normalize_create(_normalize_list(self._build_payload(arguments)))
             result = await self._post_ops(payload, user_id=user_id)
         except MasterToolError as error:
             return envelope(error=error)

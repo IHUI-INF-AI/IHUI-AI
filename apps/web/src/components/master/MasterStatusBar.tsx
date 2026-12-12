@@ -10,51 +10,21 @@
  * 悬浮窗标题栏专用：让用户在最小窗口里也能一眼看到「有活在跑 / 有审批卡着 / 有失败」，
  * 不必先切回主窗口才发现有事。
  *
- * 数据源分成两路，不新开后端：
- *  - 运行与失败：GET /api/agent-registry/runs?limit=100&excludeHidden=1
+ * 数据源：
+ *  - 运行与失败：useMasterRunPulse()（与驾驶舱右栏、我的任务共用同一轮轮询）
  *  - 待确认：useMasterPendingCount()（与侧栏角标、托盘徽章共用同一轮轮询）
  *
  * 纪律（与全仓「没判不能写成判过」同款）：取不到就是 null，显示「未同步」，
  * 不拿 0 冒充「一切正常」。三项全为 0 时才显示「空闲」。
- *
- * 未终态集合直接用共享契约 `ACTIVE_RUN_STATUSES`，不在前端另抄一份字面量。
  */
 
-import * as React from 'react'
 import { Activity, AlertTriangle, ShieldAlert } from 'lucide-react'
-import { ACTIVE_RUN_STATUSES, judgeMasterPulse } from '@ihui/shared'
+import { judgeMasterPulse } from '@ihui/shared'
 
 import { Tooltip } from '@/components/feedback'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
+import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { cn } from '@/lib/utils'
-
-interface RunLite {
-  id: string
-  status: string
-  createdAt?: string
-}
-
-interface ApiBody<T> {
-  code: number
-  data?: T
-}
-
-/** 悬浮窗藏在托盘时不轮询；唤起后 focus/visibility 会立刻补一次。 */
-const POLL_MS = 30_000
-const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
-const ACTIVE_STATUSES: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
-
-async function api<T>(path: string): Promise<T> {
-  const response = await fetch(path, {
-    credentials: 'include',
-    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-  })
-  const body = (await response.json()) as ApiBody<T>
-  if (!response.ok || body.code !== 0 || body.data === undefined) {
-    throw new Error('status unavailable')
-  }
-  return body.data
-}
 
 function StatusBadge({
   icon: Icon,
@@ -88,65 +58,11 @@ export interface MasterStatusBarProps {
 }
 
 export function MasterStatusBar({ className }: MasterStatusBarProps) {
-  const [active, setActive] = React.useState<number | null>(null)
-  const [failed, setFailed] = React.useState<number | null>(null)
-  // 待确认数与侧栏、托盘共用同一轮轮询（useMasterPendingCount），不在这里再发一份。
+  // 运行/失败与驾驶舱右栏、我的任务共用一份快照；这里不再单独发请求，
+  // 否则页头「空闲」、右栏「3 个在跑」会同时出现在同一屏。
+  const pulse = useMasterRunPulse()
   const pending = useMasterPendingCount()
-
-  React.useEffect(() => {
-    let cancelled = false
-    let timer: number | undefined
-
-    const load = async () => {
-      try {
-        const runs = await api<{ items?: RunLite[] }>(
-          '/api/agent-registry/runs?limit=100&excludeHidden=1',
-        )
-        if (cancelled) return
-        const items = Array.isArray(runs.items) ? runs.items : []
-        const now = Date.now()
-        setActive(items.filter((run) => ACTIVE_STATUSES.has(run.status)).length)
-        setFailed(
-          items.filter((run) => {
-            if (run.status !== 'failed') return false
-            const at = Date.parse(run.createdAt ?? '')
-            return Number.isFinite(at) && now - at <= FAILED_WINDOW_MS
-          }).length,
-        )
-      } catch {
-        if (cancelled) return
-        // 取不到落「未同步」；不得沿用上一轮数字冒充当前状态。
-        setActive(null)
-        setFailed(null)
-      }
-    }
-
-    const start = () => {
-      if (timer !== undefined) return
-      void load()
-      timer = window.setInterval(() => void load(), POLL_MS)
-    }
-    const stop = () => {
-      if (timer === undefined) return
-      window.clearInterval(timer)
-      timer = undefined
-    }
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') start()
-      else stop()
-    }
-    const onFocus = () => void load()
-
-    start()
-    document.addEventListener('visibilitychange', onVisibility)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      cancelled = true
-      stop()
-      document.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [])
+  const { active, failed } = pulse
 
   // 三态判据住 @ihui/shared（侧栏、悬浮窗、移动端共用一份，2026-12-09 收口）。
   const pulseState = judgeMasterPulse({ active, failed, pending })

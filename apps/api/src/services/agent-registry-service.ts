@@ -951,6 +951,10 @@ export async function cloneAgentDefinition(
 }
 
 /** 启停。内置可停用不可删；停用不改变版本之外的状态机。 */
+export function isMasterDefinitionName(name: string | null | undefined): boolean {
+  return (name ?? '').trim().toLowerCase() === 'master'
+}
+
 export async function setAgentDefinitionEnabled(
   actor: AgentRegistryActor,
   id: string,
@@ -960,6 +964,11 @@ export async function setAgentDefinitionEnabled(
   const current = await findDefinitionOrThrow(id)
   await assertCanManage(actor, current)
   if (current.status === 'deleted') fail('AGENT_DELETED', '定义已删除，不能启停')
+  // 总管本人是常驻主智能体：停用它等于把唯一入口关掉，用户只能手动调库恢复。
+  // 这里服务端硬拦，不靠前端少画一颗按钮；重新启用不拦，避免历史被停用的库恢复不了。
+  if (!enabled && isMasterDefinitionName(current.name)) {
+    fail('AGENT_PROTECTED', '总管本人是常驻主智能体，不能停用')
+  }
   if (current.version !== ifVersion) {
     throw new AppError(
       `版本冲突，当前版本 ${current.version}`,

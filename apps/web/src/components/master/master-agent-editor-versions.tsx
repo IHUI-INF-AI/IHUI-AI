@@ -13,7 +13,13 @@ import { MasterButton } from './master-button'
 
 import type { AgentEditorModel } from './master-agent-editor-model'
 
-export function AgentEditorVersions({ src }: { src: AgentEditorModel }) {
+export function AgentEditorVersions({
+  src,
+  readOnly = false,
+}: {
+  src: AgentEditorModel
+  readOnly?: boolean
+}) {
   const { detail, setRollbackTarget, versions, versionsLoading } = src
   return (
             <div>
@@ -46,7 +52,7 @@ export function AgentEditorVersions({ src }: { src: AgentEditorModel }) {
                             {new Date(item.createdAt).toLocaleString('zh-CN')}
                           </p>
                         </div>
-                        {!current && (
+                        {!current && !readOnly && (
                           <MasterButton
                             onClick={() => setRollbackTarget(item)}
                             className="shrink-0"

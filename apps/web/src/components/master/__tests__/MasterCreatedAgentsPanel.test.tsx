@@ -208,6 +208,18 @@ beforeEach(() => {
           version: 1,
         })
       }
+      if (url.endsWith('/definitions/d-master')) {
+        return ok({
+          ...activeDefinition,
+          id: 'd-master',
+          name: 'master',
+          displayName: '总管',
+          description: '总管:唯一有管理权限的常驻主智能体人格(不可被派发为 worker)',
+          scope: 'system',
+          isBuiltin: true,
+          version: 12,
+        })
+      }
       // 克隆：接口回的是新定义本身，前端拿它给「立即派活」直达。
       if (url.includes('/clone')) {
         return ok({
@@ -500,7 +512,7 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(within(card as HTMLElement).getByRole('button', { name: /对话/ })).toBeTruthy()
   })
 
-  it('全部视图里系统内置定义补全详情后能直接对话/编辑，删除仍禁用', async () => {
+  it('全部视图里系统内置定义能对话/只读查看，编辑与删除不给死入口', async () => {
     unifiedPayload = {
       ...unifiedPayload,
       items: [
@@ -534,16 +546,61 @@ describe('MasterCreatedAgentsPanel', () => {
     // 内置定义后端只允许启停；「编辑」不给入口，避免点了必失败。
     expect(within(row as HTMLElement).queryByRole('button', { name: '编辑' })).toBeNull()
     expect(within(row as HTMLElement).getByRole('button', { name: '停用' })).toBeTruthy()
-    // 内置定义可以看、可以聊，但不许从这里删。
-    expect(
-      (within(row as HTMLElement).getByRole('button', { name: '删除' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true)
+    // 内置定义可以看、可以聊，但不给删不掉的「删除」死按钮，直接说明原因。
+    expect(within(row as HTMLElement).queryByRole('button', { name: '删除' })).toBeNull()
+    expect(within(row as HTMLElement).getByText('内置定义不可删')).toBeTruthy()
     expect(calls.some((call) => call.url.endsWith('/definitions/d-system'))).toBe(true)
+
+    // 「查看」打开同一抽屉的只读态：标题可读、字段禁用、没有保存。
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: '查看' }))
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByText('查看「系统样例」')).toBeTruthy())
+    expect(within(dialog).queryByRole('button', { name: '保存' })).toBeNull()
+    // 顶部 X 与页脚「关闭」都在；只读不应出现「保存」。
+    expect(within(dialog).getAllByRole('button', { name: '关闭' })).toHaveLength(2)
   })
 
-  it('全部视图里角色可以就地删除，确认弹层把不可恢复说在前面', async () => {
+  it('总管本人标出常驻不可停，组织视图不把它算成自己的下属', async () => {
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        ...baseUnifiedItems,
+        {
+          id: 'd-master',
+          source: 'registry',
+          sourceLabel: '注册表',
+          name: 'master',
+          displayName: '总管',
+          description: '总管:唯一有管理权限的常驻主智能体人格(不可被派发为 worker)',
+          status: 'active',
+          role: 'custom',
+          updatedAt: '2026-12-05T02:00:00.000Z',
+          tools: [],
+          actions: ['chat', 'view', 'toggle', 'delete'],
+        },
+      ],
+      counts: { registry: 2, workspace: 1, subagentRole: 1, total: 4 },
+    }
     render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 4 个/)
+
+    const row = await screen.findByTestId('unified-row-registry-d-master')
+    expect(within(row).getByText('总管本人')).toBeTruthy()
+    expect(within(row).getByTestId('master-permanent').textContent).toContain('常驻不可停')
+    expect(within(row).queryByRole('button', { name: '停用' })).toBeNull()
+    expect(within(row).queryByRole('button', { name: '删除' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+    expect(await screen.findByText(/手下一共 3 个/)).toBeTruthy()
+    // 页头那张「总管 · 统一调度」卡还会显示一次「总管」；下属里不应再出现第二行。
+    expect(screen.getAllByText('总管')).toHaveLength(1)
+    expect(screen.queryByText(/唯一有管理权限/)).toBeNull()
+  })
+
+  it('全部视图里角色可以就地删除，确认弹层把不可恢复说在前面', async () => {    render(<MasterCreatedAgentsPanel />)
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))

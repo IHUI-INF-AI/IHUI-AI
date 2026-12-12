@@ -22,12 +22,15 @@ import { AgentEditorEditForm } from './master-agent-editor-edit-form'
 import { useAgentEditorModel } from './master-agent-editor-model'
 import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog'
 import { AgentEditorVersions } from './master-agent-editor-versions'
+import { unifiedRowLabel } from './created-agents-unified-label'
 import { TapTarget } from '@ihui/ui-react'
 
 export interface MasterAgentEditorProps {
   definitionId: string
   knownTools: string[]
   knownSkills: string[]
+  /** 系统内置定义只读查看：字段禁用、版本可看但不可回滚、不显示保存。 */
+  readOnly?: boolean
   onClose: () => void
   onSaved: (notice: string) => void
 }
@@ -36,17 +39,25 @@ export function MasterAgentEditor({
   definitionId,
   knownTools,
   knownSkills,
+  readOnly = false,
   onClose,
   onSaved,
 }: MasterAgentEditorProps) {
   const src = useAgentEditorModel(definitionId, knownTools, knownSkills)
   const { rollback, save } = createAgentEditorActions(src, { onClose, onSaved })
   const { detail, error, loading, saving, setTab, tab } = src
+  // 内置定义常把「名字:技术栈」整段塞在 name/displayName 里；抽屉头只留前半段，
+  // 否则 560px 宽会被截成“……React/Next.js/Tailwi…”，看不清到底在看哪个智能体。
+  const titleLabel = detail
+    ? unifiedRowLabel({ displayName: detail.displayName, name: detail.name }).title
+    : readOnly
+      ? '查看智能体'
+      : '编辑智能体'
   return (
     <div className="fixed inset-0 z-modal flex justify-end">
       <button
         type="button"
-        aria-label="关闭编辑"
+        aria-label={readOnly ? '关闭查看' : '关闭编辑'}
         className="absolute inset-0 bg-black/35"
         onClick={() => {
           if (!saving) onClose()
@@ -64,10 +75,14 @@ export function MasterAgentEditor({
               id="agent-editor-title"
               className="truncate text-size-title font-semibold text-master-ink"
             >
-              {detail ? `编辑「${detail.displayName || detail.name}」` : '编辑智能体'}
+              {detail ? `${readOnly ? '查看' : '编辑'}「${titleLabel}」` : titleLabel}
             </h3>
             <p className="mt-0.5 text-size-caption text-master-ink-subtle">
-              {detail ? `v${detail.version} · 保存会生成新版本，可随时回到旧版` : '正在读取…'}
+              {detail
+                ? readOnly
+                  ? '系统内置定义，字段只读；提示词、模型与工具可完整查看'
+                  : `v${detail.version} · 保存会生成新版本，可随时回到旧版`
+                : '正在读取…'}
             </p>
           </div>
           <TapTarget
@@ -109,17 +124,20 @@ export function MasterAgentEditor({
           </p>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <fieldset
+          disabled={readOnly || saving}
+          className="m-0 min-h-0 flex-1 overflow-y-auto border-0 px-5 py-4"
+        >
           {loading ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取…</p>
           ) : tab === 'edit' && detail ? (
             <AgentEditorEditForm src={src} />
           ) : tab === 'versions' ? (
-            <AgentEditorVersions src={src} />
+            <AgentEditorVersions src={src} readOnly={readOnly} />
           ) : null}
-        </div>
+        </fieldset>
 
-        {tab === 'edit' && detail && (
+        {tab === 'edit' && detail && !readOnly && (
           <footer className="flex shrink-0 justify-end gap-2 px-5 py-3">
             <button
               type="button"
@@ -141,6 +159,17 @@ export function MasterAgentEditor({
                 <Save className="h-3.5 w-3.5" />
               )}
               保存
+            </button>
+          </footer>
+        )}
+        {tab === 'edit' && detail && readOnly && (
+          <footer className="flex shrink-0 justify-end px-5 py-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-master-line px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+            >
+              关闭
             </button>
           </footer>
         )}

@@ -19,7 +19,7 @@ import { Bot, Network } from 'lucide-react'
 
 import type { UnifiedAgentItem } from './master-types'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
-import { unifiedRowLabel } from './created-agents-unified-label'
+import { unifiedRowLabel, isMasterAgent } from './created-agents-unified-label'
 
 /** 每个角色组先露 12 个；126 条工作台全铺开会把组织视图也拉成两万像素。 */
 const ORG_PAGE_SIZE = 12
@@ -101,16 +101,19 @@ export function MasterOrgChart({
   items: UnifiedAgentItem[]
   masterName?: string
 }) {
+  // 总管本人也在统一清单里，但它不可被派发；把它算进「下属」会让页头
+  // 写着「手下一共 12 个」，点开自己的行却写着「不可被派发为 worker」。
+  const workers = useMemo(() => items.filter((item) => !isMasterAgent(item)), [items])
   const groups = useMemo(() => {
     const bySource = new Map<UnifiedAgentItem['source'], Map<string, UnifiedAgentItem[]>>()
-    for (const item of items) {
+    for (const item of workers) {
       const roles = bySource.get(item.source) ?? new Map<string, UnifiedAgentItem[]>()
       const key = item.role || 'custom'
       roles.set(key, [...(roles.get(key) ?? []), item])
       bySource.set(item.source, roles)
     }
     return bySource
-  }, [items])
+  }, [workers])
   const [expandedRoles, setExpandedRoles] = useState<Set<string>>(new Set())
   const toggleRole = (key: string) =>
     setExpandedRoles((prev) => {
@@ -120,9 +123,9 @@ export function MasterOrgChart({
       return next
     })
 
-  const total = items.length
-  const activeCount = items.filter((item) => item.status === 'active').length
-  const ranCount = items.filter((item) => (item.stats?.runsTotal ?? 0) > 0).length
+  const total = workers.length
+  const activeCount = workers.filter((item) => item.status === 'active').length
+  const ranCount = workers.filter((item) => (item.stats?.runsTotal ?? 0) > 0).length
 
   return (
     <div className="space-y-3">
@@ -137,9 +140,11 @@ export function MasterOrgChart({
           </span>
         </div>
         <p className="mt-2 text-size-caption text-master-ink-subtle">
-          手下一共 {total} 个：{activeCount} 个在用
-          {ranCount > 0 ? `，${ranCount} 个真跑过活` : '，都还没跑过活'}
-          。下面按「体系 → 角色」排，点回清单视图可对话、编辑、停用或删除。
+          {total === 0
+            ? '现在还没有能被调度的下属智能体。去「新建智能体」或在「全部」里把工作台条目接进总管调度。'
+            : `手下一共 ${total} 个：${activeCount} 个在用${
+                ranCount > 0 ? `，${ranCount} 个真跑过活` : '，都还没跑过活'
+              }。下面按「体系 → 角色」排，点回清单视图可对话、编辑、停用或删除。`}
         </p>
       </section>
 

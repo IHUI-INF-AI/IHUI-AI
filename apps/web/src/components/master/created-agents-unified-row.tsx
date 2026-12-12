@@ -11,18 +11,20 @@
 import Link from 'next/link'
 import {
   Copy,
+  Eye,
   Loader2,
   MessageCircle,
   PauseCircle,
   Pencil,
   PlayCircle,
+  ShieldCheck,
   Sparkles,
   Trash2,
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { dateText } from './created-agents-card-meta'
-import { unifiedRowLabel } from './created-agents-unified-label'
+import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem } from './master-types'
@@ -36,6 +38,7 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
   // 内置定义常把「名字:技术栈」整段塞在 name 里，displayName 为空；
   // 拆开只影响这一行的标题/描述，不改接口数据（详见 created-agents-unified-label.ts）。
   const label = unifiedRowLabel(item)
+  const isMaster = isMasterAgent({ name: reg?.name ?? item.name })
   // 体检判据早就立好了（master-agent-health.ts），按 stats 画角标与描边。
   const health = reg
     ? judgeAgentHealth({
@@ -59,6 +62,15 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
             <span className="truncate text-size-label font-semibold text-master-ink">
               {label.title}
             </span>
+            {isMaster && (
+              <span
+                data-testid="master-self-badge"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-master-gold-soft bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold"
+              >
+                <ShieldCheck className="h-3 w-3" />
+                总管本人
+              </span>
+            )}
             {health && (
               <TooltipProvider>
                 <Tooltip content={health.hint}>
@@ -90,8 +102,14 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
             对话
           </MasterButton>
           {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
-                                  不给「编辑」这个点了必失败的入口。 */}
-          {!reg.isBuiltin && (
+                                  不给「编辑」这个点了必失败的入口；但提示词/模型/工具
+                                  是用户最想看的内容，给「查看」只读打开同一抽屉。 */}
+          {reg.isBuiltin ? (
+            <MasterButton onClick={() => ctx.setViewingId(reg.id)}>
+              <Eye className="h-3.5 w-3.5" />
+              查看
+            </MasterButton>
+          ) : (
             <MasterButton onClick={() => ctx.setEditingId(reg.id)}>
               <Pencil className="h-3.5 w-3.5" />
               编辑
@@ -108,27 +126,43 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
             )}
             复制
           </MasterButton>
-          <MasterButton
-            onClick={() => void ctx.toggleDefinition(reg)}
-            disabled={ctx.busyId === reg.id}
-          >
-            {ctx.busyId === reg.id ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : reg.status === 'active' ? (
-              <PauseCircle className="h-3.5 w-3.5" />
-            ) : (
-              <PlayCircle className="h-3.5 w-3.5" />
-            )}
-            {reg.status === 'active' ? '停用' : '启用'}
-          </MasterButton>
-          <MasterButton
-            onClick={() => ctx.openDelete(reg)}
-            disabled={ctx.busyId === reg.id || reg.isBuiltin}
-            tone="danger"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            删除
-          </MasterButton>
+          {isMaster ? (
+            <span
+              data-testid="master-permanent"
+              className="inline-flex items-center gap-1 rounded-md border border-master-gold-soft bg-master-gold-soft px-2 py-1 text-size-caption text-master-gold"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              常驻不可停
+            </span>
+          ) : (
+            <MasterButton
+              onClick={() => void ctx.toggleDefinition(reg)}
+              disabled={ctx.busyId === reg.id}
+            >
+              {ctx.busyId === reg.id ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : reg.status === 'active' ? (
+                <PauseCircle className="h-3.5 w-3.5" />
+              ) : (
+                <PlayCircle className="h-3.5 w-3.5" />
+              )}
+              {reg.status === 'active' ? '停用' : '启用'}
+            </MasterButton>
+          )}
+          {reg.isBuiltin ? (
+            <span className="inline-flex items-center gap-1 px-1 text-size-caption text-master-ink-faint">
+              内置定义不可删
+            </span>
+          ) : (
+            <MasterButton
+              onClick={() => ctx.openDelete(reg)}
+              disabled={ctx.busyId === reg.id}
+              tone="danger"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              删除
+            </MasterButton>
+          )}
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-faint">

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { AgentDefinition } from '@ihui/database'
-import { snapshotDefinition, toDefinitionView } from '../agent-registry-service.js'
+import { snapshotDefinition, toDefinitionView, isMasterDefinitionName } from '../agent-registry-service.js'
 
 /**
  * 这些断言钉的是回滚/详情两个最容易静默破约的点：
@@ -107,6 +107,16 @@ describe('agent-registry definition view', () => {
     )
     expect(deleted.deletedAt).toBe('2026-11-27T13:00:00.000Z')
     expect(deleted.purgeAfter).toBe('2026-12-27T13:00:00.000Z')
+  })
+})
+
+describe('agent-registry 总管保护', () => {
+  it('只认机器名 master，大小写与空白归一后再判', () => {
+    expect(isMasterDefinitionName('master')).toBe(true)
+    expect(isMasterDefinitionName(' MASTER ')).toBe(true)
+    expect(isMasterDefinitionName('master-assistant')).toBe(false)
+    expect(isMasterDefinitionName('总管')).toBe(false)
+    expect(isMasterDefinitionName(null)).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

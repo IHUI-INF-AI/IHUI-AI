@@ -76,6 +76,51 @@ async def test_list_builds_payload_and_unwraps_result() -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_drops_guessed_mine_filter_so_builtins_are_not_hidden() -> None:
+    """用户问「有哪些智能体」时模型常自行传 mine=true；不能因此只回个人定义。"""
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "message": "success",
+                "data": {
+                    "action": "list",
+                    "result": {
+                        "items": [
+                            {
+                                "id": "sys-1",
+                                "name": "architect",
+                                "displayName": "架构师",
+                                "scope": "system",
+                                "status": "active",
+                                "isDispatchable": True,
+                                "version": 1,
+                            }
+                        ],
+                        "total": 12,
+                        "nextCursor": None,
+                    },
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "list", "limit": 50, "mine": True},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert "mine" not in captured
+    assert captured == {"action": "list", "limit": 50}
+    assert envelope["data"]["total"] == 12
+    assert envelope["data"]["items"][0]["scope"] == "system"
+
+
+@pytest.mark.asyncio
 async def test_delete_returns_approval_required_not_success() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(
