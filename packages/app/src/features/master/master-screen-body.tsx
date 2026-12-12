@@ -108,7 +108,7 @@ export function MasterNoticeBars({
           <Text style={styles.artifactsBarText} numberOfLines={1}>
             {artifactsLabel} {artifactsCount}
           </Text>
-          <ChevronRight size={13} color={tk.text.tertiary} />
+          <ChevronRight size={13} color={tk.text.secondary} />
         </Tappable>
       ) : null}
 

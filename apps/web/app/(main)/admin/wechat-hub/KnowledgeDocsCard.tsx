@@ -44,7 +44,7 @@ function DocRow({
           {doc.createdAt ? ` · ${new Date(doc.createdAt).toLocaleString()}` : ''}
         </p>
       </div>
-      <Button variant="ghost" size="icon-sm" onClick={onDelete} disabled={deleting}>
+      <Button aria-label="加载中" variant="ghost" size="icon-sm" onClick={onDelete} disabled={deleting}>
         {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
       </Button>
     </div>

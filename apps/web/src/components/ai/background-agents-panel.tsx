@@ -207,11 +207,11 @@ export function BackgroundAgentsPanel({
               </Button>
             </Tooltip>
           )}
-          <Button variant="ghost" size="icon" onClick={onRefresh} disabled={loading}>
+          <Button aria-label="刷新" variant="ghost" size="icon" onClick={onRefresh} disabled={loading}>
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
           </Button>
           {closable && (
-            <Button variant="ghost" size="icon" onClick={onClose}>
+            <Button aria-label="关闭" variant="ghost" size="icon" onClick={onClose}>
               <X className="h-3.5 w-3.5" />
             </Button>
           )}

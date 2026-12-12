@@ -27,6 +27,7 @@ import {
 import { attachPoolReasoningEfforts } from '../services/pool-reasoning-efforts.js'
 import { rememberPoolChatModels } from '../services/pool-model-routing-server.js'
 import { poolModelIdentity, type PoolScope } from '../services/pool-model-identity.js'
+import { attributeError } from '@ihui/shared/utils/error-attribution'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
@@ -410,7 +411,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       // 号池清单失败不拖垮平台目录:选择器至少还能用平台模型;错误只记日志。
       // 超时则进入 60s 冷却,后续请求直接走平台腿,避免反复点燃长探测。
-      if ((e as Error)?.message?.includes('超时')) {
+      if (attributeError(e).failureReason === 'timeout') {
         chatCatalogPoolCooldownUntil = Date.now() + CHAT_CATALOG_POOL_COOLDOWN_MS
       }
       request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')

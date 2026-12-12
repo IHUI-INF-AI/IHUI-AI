@@ -57,7 +57,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.caption.size, color: tk.text.tertiary },
+    meta: { fontSize: rnType.caption.size, color: tk.text.secondary },
     error: { fontSize: rnType.caption.size, color: tk.danger.deepText },
     confirmBox: {
       marginTop: rnSpacing.xs,
@@ -107,7 +107,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.deepText,
     },
-    dangerText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium, color: '#fff' },
+    dangerText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium, color: tk.surface.onBrand },
     disabled: { opacity: 0.45 },
   })
 }

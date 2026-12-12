@@ -31,7 +31,7 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.xs,
       paddingBottom: rnSpacing['2xs'],
       fontSize: rnType.badge.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
     openError: {
       fontSize: rnType.badge.size,
@@ -62,14 +62,14 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    meta: { fontSize: rnType.badge.size, color: tk.text.secondary },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
       marginTop: rnSpacing['2xs'],
     },
-    version: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    version: { fontSize: rnType.badge.size, color: tk.text.secondary },
     openBtn: {
       marginLeft: 'auto',
       flexDirection: 'row',

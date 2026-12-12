@@ -129,12 +129,12 @@ export default function ThemeListPage() {
                   style={{ backgroundColor: t.borderColor }}
                 />
                 <div className="ml-auto flex gap-1">
-                  <Button variant="ghost" size="icon" asChild>
+                  <Button aria-label="复制链接" variant="ghost" size="icon" asChild>
                     <Link href={`/admin/theme/edit/${t.id}`}>
                       <Edit className="h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(t)}>
+                  <Button aria-label="删除" variant="ghost" size="icon" onClick={() => handleDelete(t)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

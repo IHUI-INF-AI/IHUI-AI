@@ -2,7 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useI18n, getCurrentLocale, t as tStatic } from '../i18n'
+import { useI18n, t as tStatic } from '../i18n'
+// 2026-12-13: 本卡原先自带一份 formatDateTime(与 `lib/format-date.ts` 逐字同体,
+// 都是同一份 locale 跟随式 Intl 实现)。改直接取统一出口,不再自己抄第四份。
+import { formatDateTime } from '../lib/format-date'
 
 /**
  * UserInfoCard 用户信息卡片 (mobile-rn 端)
@@ -80,30 +83,6 @@ function getInitials(name?: string): string {
   const trimmed = name.trim()
   if (!trimmed) return 'U'
   return trimmed.charAt(0).toUpperCase()
-}
-
-/**
- * 格式化时间戳为本地可读格式(AGENTS.md 强制规范:时间用 Intl.DateTimeFormat)。
- * 输入可为 ISO 8601 字串或任意 Date 可解析字符串;输出 'YYYY-MM-DD HH:mm'。
- * 解析失败时回退原值,避免显示 'Invalid Date'。
- */
-function formatDateTime(dateStr: string): string {
-  try {
-    const date = new Date(dateStr)
-    if (Number.isNaN(date.getTime())) return dateStr
-    // 2026-11-07 DBG-37 收口: 原 Intl.DateTimeFormat('zh-CN') 硬编码中文 locale。
-    // 改读 i18n 模块镜像(Provider 渲染期同步),跟随应用当前语言。
-    return new Intl.DateTimeFormat(getCurrentLocale(), {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return dateStr
-  }
 }
 
 export interface UserInfoCardProps {
@@ -307,10 +286,7 @@ function UserInfoCardNew({
         <View style={newStyles.inviteRow}>
           <Text style={newStyles.inviteLabel}>{tStatic('uiText.inviteCode')}</Text>
           <Text style={newStyles.inviteCode}>{inviteCode}</Text>
-          <Tappable
-            style={newStyles.copyBtn}
-            onPress={handleCopyInviteCode}
-          >
+          <Tappable style={newStyles.copyBtn} onPress={handleCopyInviteCode}>
             <Text style={newStyles.copyBtnText}>{tStatic('chat.msg.copy')}</Text>
           </Tappable>
         </View>
@@ -342,21 +318,20 @@ function UserInfoCardNew({
 
       {/* 退订按钮(对齐 Uniapp unsubscribe,仅 VIP 时显示) */}
       {isVip && onUnsubscribe ? (
-        <Tappable
-          style={newStyles.unsubscribeBtn}
-          onPress={onUnsubscribe}
-        >
+        <Tappable style={newStyles.unsubscribeBtn} onPress={onUnsubscribe}>
           <Text style={newStyles.unsubscribeText}>{tStatic('uiText.unsubscribe')}</Text>
         </Tappable>
       ) : null}
 
       {/* 等级弹窗(对齐 Uniapp levelPopup,点击角色徽章触发) */}
-      <AppModal visible={levelModalVisible} variant="fade" statusBarTranslucent={false} onRequestClose={() => setLevelModalVisible(false)}>
+      <AppModal
+        visible={levelModalVisible}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setLevelModalVisible(false)}
+      >
         {/* pressable-exempt: 等级弹窗全屏遮罩关闭层,点空白关弹窗不应有按压缩放 */}
-        <Pressable
-          style={newStyles.modalOverlay}
-          onPress={() => setLevelModalVisible(false)}
-        >
+        <Pressable style={newStyles.modalOverlay} onPress={() => setLevelModalVisible(false)}>
           <View style={newStyles.modalCard}>
             <Text style={newStyles.modalTitle}>
               {vipLevel || (isVip ? t('profile.levelVip') : t('memberBenefits.tnNormal'))}
@@ -377,10 +352,7 @@ function UserInfoCardNew({
                 {tStatic('uiText.benefitKnowledgeBase')}
               </Text>
             </View>
-            <Tappable
-              style={newStyles.modalCloseBtn}
-              onPress={() => setLevelModalVisible(false)}
-            >
+            <Tappable style={newStyles.modalCloseBtn} onPress={() => setLevelModalVisible(false)}>
               <Text style={newStyles.modalCloseBtnText}>{tStatic('a11y.close')}</Text>
             </Tappable>
           </View>

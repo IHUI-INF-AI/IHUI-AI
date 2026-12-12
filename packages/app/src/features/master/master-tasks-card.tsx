@@ -124,7 +124,7 @@ export function MasterTaskCard({
           ) : (
             mine.slice(0, 24).map((step, idx) => (
               <View key={`${run.id}-${idx}`} style={styles.stepRow}>
-                <ChevronRight size={12} color={tk.text.tertiary} />
+                <ChevronRight size={12} color={tk.text.secondary} />
                 <Text style={styles.stepText} numberOfLines={1}>
                   {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
                 </Text>

@@ -145,10 +145,10 @@ export default function AdminSensitiveWordPage() {
                     </td>
                     <td className={c}>
                       <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="icon-sm" onClick={() => crud.openEdit(w)}>
+                        <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(w)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button
+                        <Button aria-label="删除"
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => void crud.remove(w.id)}

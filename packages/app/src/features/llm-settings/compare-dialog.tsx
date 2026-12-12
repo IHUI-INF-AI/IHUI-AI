@@ -173,6 +173,9 @@ export function LlmCompareDialog({
     paddingVertical: 4,
     borderRadius: rnRadius.md,
     borderWidth: 1,
+    // 基础色(2026-12-13):base 只给宽度不给色、使用处 spread 后才补 —— RN 缺省边框色落黑,
+    // 任何忘补的调用方都出黑边。base 给默认浅描边,使用处仍可整体覆盖。
+    borderColor: tone.border.light,
     marginRight: rnSpacing['2xs'],
     marginBottom: rnSpacing['2xs'],
   }

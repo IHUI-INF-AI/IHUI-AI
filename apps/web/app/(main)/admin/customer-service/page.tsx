@@ -214,7 +214,7 @@ export default function AdminCustomerServicePage() {
                   disabled={sending}
                   maxLength={1000}
                 />
-                <Button
+                <Button aria-label="加载中"
                   type="button"
                   size="icon"
                   onClick={handleSend}
