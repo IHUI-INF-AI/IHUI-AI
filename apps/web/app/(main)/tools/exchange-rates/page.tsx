@@ -147,6 +147,9 @@ function statusLine(live: FxLive | undefined, quote: FxQuote | undefined): strin
   if (quote?.stale && quote.staleReasons.length > 0) {
     return quote.staleReasons.map((r) => REASON_TEXT[r] ?? r).join('；')
   }
+  if (live?.stale && live.staleReasons?.length) {
+    return live.staleReasons.map((r) => REASON_TEXT[r] ?? r).join('；')
+  }
   if (live?.refreshing) return '后台更新中，当前展示上次可用价'
   return STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? '参考汇率'
 }
@@ -201,7 +204,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-body">
+        <div className="text-body" aria-live="polite">
           1 {data.base} ={' '}
           <span className="font-semibold tabular-nums">
             {formatRate(active?.rate ?? last?.rate)}
@@ -231,7 +234,9 @@ function HistoryChart({ data }: { data: FxHistory }) {
         aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势`}
         onPointerMove={selectPoint}
         onPointerDown={selectPoint}
-        onPointerLeave={() => setActiveIndex(null)}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') setActiveIndex(null)
+        }}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -512,6 +517,27 @@ export default function ExchangeRatesToolPage() {
         </div>
       </header>
 
+      {liveQuery.isError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-label text-amber-900"
+        >
+          <Info className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">
+            参考快照暂时不可用；金额换算仍会尝试实时报价。
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void liveQuery.refetch()}
+            disabled={liveQuery.isFetching}
+          >
+            {liveQuery.isFetching ? '重新加载中' : '重新加载'}
+          </Button>
+        </div>
+      ) : null}
+
       <div className="grid gap-4 min-[900px]:grid-cols-[1.15fr_0.85fr]">
         <Card>
           <CardHeader>
@@ -737,10 +763,10 @@ export default function ExchangeRatesToolPage() {
             </p>
           ) : historyQuery.isLoading ? (
             <p className="py-6 text-center text-label text-muted-foreground">正在加载历史参考…</p>
-          ) : historyQuery.isError || !historyQuery.data ? (
+          ) : historyQuery.isError ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
               <p className="text-label text-muted-foreground">
-                该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
+                历史参考暂时加载失败，请稍后重试。
               </p>
               <Button
                 type="button"
@@ -753,6 +779,10 @@ export default function ExchangeRatesToolPage() {
                 重新加载
               </Button>
             </div>
+          ) : !historyQuery.data ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
+            </p>
           ) : (
             <HistoryChart data={historyQuery.data} />
           )}
@@ -807,7 +837,7 @@ export default function ExchangeRatesToolPage() {
                     aria-pressed={active}
                     className={`rounded-lg border p-3 text-left transition-colors ${
                       active
-                        ? 'border-stroke-selected bg-primary/5'
+                        ? 'border-primary bg-primary/5'
                         : 'border-border bg-background hover:bg-accent'
                     }`}
                   >
