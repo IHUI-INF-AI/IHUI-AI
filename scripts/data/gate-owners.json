@@ -660,6 +660,10 @@
       "owner": null
     },
     {
+      "script": "check-icon-button-accessible-name.mjs",
+      "owner": null
+    },
+    {
       "script": "check-identity-principal-source.mjs",
       "owner": null
     },
