@@ -52,11 +52,13 @@ import { LANGUAGES } from './nav-data'
 // 2026-11-29:折叠条(收回态)底部动作组,与头像菜单同源派生,治「60px 条下半部一片空白」
 import { SidebarRailActions, type SidebarRailAction } from './SidebarRailActions'
 import {
+  formatFxStatusLine,
   getActiveCurrency,
   getSelectedCurrency,
   setSelectedCurrency,
   type CurrencyCode,
 } from '@/lib/display-currency'
+import { useExchangeRates } from '@/hooks/use-exchange-rates'
 import { useChatStore } from '@/stores/chat'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import {
@@ -84,8 +86,12 @@ function formatNoticeTime(iso: string): string {
 /** 消息类型视觉档的唯一实现已上移到 feature-center 的 NOTICE_TYPE_META:
  *  侧栏二级菜单、通知中心、详情弹窗三处共用,新增类型时只改一处。 */
 
-/** 展示货币选项(与 CurrencySwitcher 同源顺序;菜单里用子菜单 + 勾选表示当前项) */
-const CURRENCY_OPTIONS: CurrencyCode[] = ['USD', 'CNY', 'USDT']
+/** 展示货币选项(业务中文;与 CurrencySwitcher 同源顺序,菜单里用子菜单 + 勾选表示当前项) */
+const CURRENCY_OPTIONS: Array<{ code: CurrencyCode; label: string }> = [
+  { code: 'USD', label: '美元（USD）' },
+  { code: 'CNY', label: '人民币（CNY）' },
+  { code: 'USDT', label: '泰达币（USDT）' },
+]
 
 /** 外观子菜单的百分比档位 — 与设置页连续滑块共用同一字段,菜单只做快捷档(不新增状态)。
  *  文字大小 = 对话字号(chatFontScale),界面缩放 = 全站字号档(uiScale),两者互不覆盖。 */
@@ -131,6 +137,9 @@ export function SidebarUserRow({
   // 展示货币:auto 时按生效币种勾选(菜单每次打开重新渲染,读取模块级偏好即可)
   const selectedDisplayCurrency = getSelectedCurrency()
   const effectiveDisplayCurrency = getActiveCurrency()
+  // 订阅参考汇率快照,菜单标题显示“周末休市/源降级”,不把参考价说成实时价
+  const { data: fxRates } = useExchangeRates()
+  const fxStatusLine = formatFxStatusLine(fxRates)
   const isCurrencyActive = (code: CurrencyCode) =>
     selectedDisplayCurrency === 'auto'
       ? effectiveDisplayCurrency === code
@@ -451,12 +460,12 @@ export function SidebarUserRow({
 
   const currencyItem: DropdownItem = {
     key: 'displayCurrency',
-    // 语言中立标签:币种代码本身就是通用写法,无需为 5 个语言包新增翻译键
-    label: 'USD / CNY / USDT',
+    // 业务中文:币种代码放括号里,避免只显示 USD/CNY 让非技术用户看不懂
+    label: `展示货币 · ${fxStatusLine}`,
     icon: Coins,
-    children: CURRENCY_OPTIONS.map((code) => ({
+    children: CURRENCY_OPTIONS.map(({ code, label }) => ({
       key: `currency-${code}`,
-      label: code,
+      label,
       trailing: isCurrencyActive(code) ? <Check className="h-4 w-4" /> : null,
       onSelect: () => setSelectedCurrency(code),
     })),

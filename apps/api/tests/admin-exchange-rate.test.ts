@@ -36,21 +36,44 @@ vi.mock('../src/services/fx-rate-service.js', () => ({
     base: 'CNY',
     cnyPer: { USD: 6.67, USDT: 6.66 },
     perCny: { USD: 0.149925, USDT: 0.15015 },
+    usdPer: { USD: 1, CNY: 6.67, USDT: 1.001501, EUR: 0.92, JPY: 147.5 },
     sources: { usdCny: 'test', usdtCny: 'test' },
+    effectiveAt: '2026-12-12T00:00:00.000Z',
+    effectiveAtSource: 'upstream',
     fetchedAt: '2026-12-12T00:00:00.000Z',
+    ageSeconds: 0,
+    marketStatus: 'open',
     stale: false,
+    staleReasons: [],
+    sourceDivergencePercent: 0.17,
+    refreshing: false,
     ttlSeconds: 300,
   }),
   getFxQuote: vi.fn().mockImplementation(async (base: string, quote: string) => ({
     base,
     quote,
-    rate: 6.67,
+    rate: base === 'EUR' ? 7.25 : 6.67,
     inverse: 0.149925,
     source: 'test',
+    effectiveAt: '2026-12-12T00:00:00.000Z',
     asOf: '2026-12-12T00:00:00.000Z',
+    ageSeconds: 0,
+    marketStatus: 'open',
     stale: false,
+    staleReasons: [],
     kind: 'reference',
   })),
+  getFxRefreshError: vi.fn(() => null),
+  listFxCurrencies: vi.fn(() => [
+    {
+      code: 'USD',
+      nameZh: '美元',
+      nameEn: 'US Dollar',
+      symbol: '$',
+      decimals: 2,
+      stablecoin: false,
+    },
+  ]),
 }))
 
 vi.mock('../src/db/index.js', () => {
@@ -144,6 +167,31 @@ describe('exchange-rate routes', () => {
       expect(res.json().code).toBe(0)
       expect(res.json().data.converted).toBe(667)
       expect(res.json().data.source).toBe('test')
+    })
+
+    it('GET /api/exchange-rates/rate 返回生效时间与市场状态', async () => {
+      const res = await server.inject({
+        method: 'GET',
+        url: '/api/exchange-rates/rate?from=EUR&to=CNY',
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.effectiveAt).toBe('2026-12-12T00:00:00.000Z')
+      expect(res.json().data.marketStatus).toBe('open')
+      expect(res.json().data.staleReasons).toEqual([])
+    })
+
+    it('GET /api/exchange-rates/currencies 返回中文币种元数据', async () => {
+      const res = await server.inject({ method: 'GET', url: '/api/exchange-rates/currencies' })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.list[0]).toMatchObject({ code: 'USD', nameZh: '美元' })
+    })
+
+    it('GET /api/exchange-rates/status 返回诊断字段', async () => {
+      const res = await server.inject({ method: 'GET', url: '/api/exchange-rates/status' })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.effectiveAt).toBe('2026-12-12T00:00:00.000Z')
+      expect(res.json().data.refreshing).toBe(false)
+      expect(res.json().data.lastRefreshError).toBeNull()
     })
   })
 
