@@ -46,6 +46,7 @@ import { MessageMetadata } from './message-item-metadata'
 import { MessageStepSections } from './message-item-step-sections'
 import { MessageActionsBar } from './message-item-actions'
 import { MessageEditDialog } from './message-edit-dialog'
+import { MessageAiEditDialog } from './message-ai-edit-dialog'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -1890,56 +1891,19 @@ const MessageItem = React.memo(function MessageItem({
           保存 → 派发 ihui:edit-ai-message → MessageList → editAiMessageAsVersion:
           服务端在版本族里落新 sibling,原版本保留可切换;不重跑、不截断后续消息。 */}
       {!isUser && !isSystem && (
-        <Dialog
+        <MessageAiEditDialog
           open={aiEditDialogOpen}
           onOpenChange={(open) => {
             setAiEditDialogOpen(open)
             if (!open) setAiEditDraft('')
           }}
-        >
-          <DialogContent className="sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>{t('message.editAiReply')}</DialogTitle>
-            </DialogHeader>
-            <textarea
-              value={aiEditDraft}
-              onChange={(e) => setAiEditDraft(e.target.value)}
-              onKeyDown={(e) => {
-                // Ctrl/Cmd+Enter 快捷保存;Escape 由 Dialog 默认关闭行为处理
-                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                  e.preventDefault()
-                  handleAiEditSave()
-                }
-              }}
-              rows={8}
-              data-testid={`message-ai-edit-textarea-${m.id}`}
-              className={cn(
-                'w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-body',
-                'text-foreground placeholder:text-muted-foreground',
-                ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
-              )}
-              placeholder={t('message.editAiReply')}
-            />
-            <div className="flex items-center justify-end gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setAiEditDialogOpen(false)}
-                data-testid={`message-ai-edit-cancel-${m.id}`}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                size="sm"
-                disabled={!aiEditDraft.trim() || aiEditDraft.trim() === m.content || isStreaming}
-                onClick={handleAiEditSave}
-                data-testid={`message-ai-edit-save-${m.id}`}
-              >
-                {t('message.saveAsNewVersion')}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+          draft={aiEditDraft}
+          onDraftChange={setAiEditDraft}
+          onSave={handleAiEditSave}
+          canSave={!!aiEditDraft.trim() && aiEditDraft.trim() !== m.content && !isStreaming}
+          messageId={m.id}
+          t={t}
+        />
       )}
     </div>
   )
