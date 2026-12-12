@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { deleteConversation, fetchApi, getNews, listConversations } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { navigateRoot, type RootNav } from '../navigation/navigate-root'
 import { tokens } from '../theme/active-tokens'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import Drawer, {
@@ -44,7 +45,6 @@ import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 /**
  * 资讯条目分页不再在本文件声明形状:`getNews`(@ihui/api-client)的返回面就是
@@ -75,22 +75,6 @@ const ALL_CATEGORY = { id: 'all', labelKey: 'home.matAll' } as const
 interface NewsCategoryRow {
   id?: string | number
   name?: string
-}
-
-const navigateRoot = (
-  nav: RootNav | undefined,
-  route: keyof RootStackParamList | string,
-  params?: Record<string, unknown>,
-) => {
-  if (!nav) return
-  try {
-    const loose = nav as unknown as {
-      navigate: (name: string, params?: Record<string, unknown>) => void
-    }
-    loose.navigate(route, params)
-  } catch {
-    // ignore
-  }
 }
 
 export default function NewsScreenWrapper() {

@@ -41,6 +41,7 @@ import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
+import { navigateRoot, type RootNav } from '../navigation/navigate-root'
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -132,7 +133,6 @@ import Drawer, {
 import { NavBar } from '../components/NavBar'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import Loading from '../components/common/Loading'
-import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { MainStackParamList } from '../navigation/tab-utils'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import {
@@ -155,7 +155,6 @@ import { AppImage, FadeSlideIn, PressScale, Tappable, shareContent } from '@ihui
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type ProfileStackNav = NativeStackNavigationProp<MainStackParamList, 'ProfileMain'>
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 /** 首屏统计加载无响应多久后转为"超时+重试"(api-client 层无超时,不兜住就是无限转圈) */
 const PROFILE_LOAD_TIMEOUT_MS = 12000
@@ -220,17 +219,6 @@ const MEMBERSHIP_BENEFITS: readonly {
     descKey: 'profile.benefitKbDesc',
   },
 ]
-
-/**
- * 跨栈导航 helper — React Navigation v6 的 navigate 重载对 178+ 路由的 RootStackParamList
- * 联合类型推断失败(distributive conditional type 限制),需在 helper 内部隔离类型断言。
- * react-navigation v6 类型系统限制;移除计划:升级到 v7 后改用原生 navigate
- */
-function navigateRoot(nav: RootNav | undefined, route: keyof RootStackParamList): void {
-  if (nav) {
-    nav.navigate(route as never)
-  }
-}
 
 /**
  * RN 端 Profile 包装器 — 注入 t + 真实 API 数据(user/stats/orderCount)+ 导航回调,

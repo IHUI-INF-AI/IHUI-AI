@@ -46,6 +46,7 @@ import {
   type PlazaScreenProps,
 } from '@ihui/rn-app'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { navigateRoot, type RootNav } from '../navigation/navigate-root'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import Drawer, {
@@ -80,7 +81,6 @@ import { Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 10
 
@@ -110,23 +110,6 @@ const PLAZA_TRACK_FALLBACK_KEYS: ReadonlyArray<{ id: string; nameKey: string }> 
   { id: 'market', nameKey: 'plaza.index.trackMarket' },
   { id: 'operation', nameKey: 'plaza.index.trackOperation' },
 ]
-
-/**
- * 跨栈导航 helper — React Navigation v6 的 navigate 重载对 RootStackParamList
- * 联合类型推断失败,需在 helper 内部隔离类型断言。
- */
-function navigateRoot(
-  nav: RootNav | undefined,
-  route: string,
-  params?: Record<string, unknown>,
-): void {
-  if (nav) {
-    const loose = nav as unknown as {
-      navigate: (name: string, params?: Record<string, unknown>) => void
-    }
-    loose.navigate(route, params)
-  }
-}
 
 export function PlazaScreen() {
   const { t } = useI18n()
