@@ -1411,3 +1411,47 @@ popover 里的按钮本来就该跟浮层同底色。而且它的实现是 `cn(i
 | `chipVariants` 外部消费 | 0(导出已摘,组件内仍用) |
 | Button 默认 `type` | `button`(asChild 时不传) |
 | 三面同源 | 本地 = origin = gitee |
+
+#### Button 档位表膨胀:18 个档只有 11 个有人用(2026-12-13)
+
+前面几段都在治「调用方乱写」,这一段反过来审**基座自己的档位表**。
+判据:AST 扫全仓 3835 处 `<Button>`(含默认值补全:不写 variant 记 `default`,不写 size 记 `default`),
+再确认 `buttonVariants()` 直接调用 **0 处** ⇒ 所有消费都在 JSX 属性上,静态可数。
+
+| variant | 用量 |
+|---|---|
+| outline | 1511 |
+| default | 1151 |
+| ghost | 921 |
+| destructive | 97 |
+| secondary | 33 |
+| brand-ai | 6 |
+| link | 4 |
+| **success** | **2** |
+| **warning** | **1** |
+| send | 1(浏览器扩展) |
+| **primary** | **3** |
+
+**18 个档里 7 个是 0 消费的死档**:`hero-cta` / `login` / `card-action` / `mobile-login` /
+`btn-luxe` / `agreement-agree` / `muted`。它们是历史平台的遗留(单页登录、协议同意、VIP 金档),
+web 端从未或已不再消费;**留着的代价是每个新人都要在 18 个档里找一个不存在的用途**。
+size 侧 `badge-xs` 同为零消费。
+
+**处置(两笔)**:
+- `e95a52399493`:删 7 个死 variant + `badge-xs` 死 size(共 8 档),档位表 18→11,`variants` 表头留了留痕注释。
+- `c9c430967537` + `a676af06942c`:**合并同义重档 `primary` → `default`**。两者都是
+  「黑底白字主操作」,只差阴影档(`primary` 用 `shadow-elevation-sm`,`default` 用 Tailwind 内置
+  `shadow`)。3 处调用改走默认档;其中 sag2 的 2 处是三元表达式(`variant={cond ? 'primary' : 'outline'}`),
+  字面量正则覆盖不到,首笔落地后 ts 报 3 条 TS2322,由补笔修掉。
+- 结果:variant **18 → 10**(default/destructive/outline/ghost/secondary/link/success/warning/brand-ai/send),
+  `apps/web` tsc **303 条**与基线一致、零新增。
+
+**一条必须记的跨会话事实**:上一轮我把 13 处微徽章迁到 `variant="muted" size="badge-xs"`,
+另一个会话的 `869342c28`「13 处旧按钮档位迁移到 secondary/xs」**把同一批按钮覆盖了** ——
+所以本轮开始时 `muted` 与 `badge-xs` 都是 0 消费。两个会话给同一批微徽章选了不同的档
+(`muted`+20px 高 vs `secondary`+28px 高),**最终以 `secondary/xs` 为准**(它落地更晚)。
+这条不是追责,是提醒:**共享工作树下,同一批元素的迁移会被另一席覆盖;迁移前先 grep 一遍当前形态。**
+
+**size 侧还剩一处已知冗余,本轮刻意不动**:`icon-xs` / `icon-sm` / `icon` 三档同值
+(`ICON_BUTTON_SIZE`),消费 34+51+79 = **164 处**。收敛成一个名字要改 164 处、收益只是少两个别名,
+风险明显大于收益 ⇒ 只在 size 表留注释指向「新代码统一用 `icon`」,不做迁移。
