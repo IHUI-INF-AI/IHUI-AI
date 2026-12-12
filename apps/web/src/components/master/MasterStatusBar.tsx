@@ -69,6 +69,8 @@ export function MasterStatusBar({ className }: MasterStatusBarProps) {
   const quiet = pulseState === 'quiet'
   // 三项都没有已知的非零值、又不是「全知全零」⇒ 有维度没取到，如实说未同步。
   const unknown = pulseState === 'unknown'
+  // 首屏读取中与真的读失败要分开说：用户刚打开页面就看见「未同步」会以为坏了。
+  const loading = unknown && pulse.settled === false
 
   // 收窄后落定数字：unknown 已是布尔判断，TS 不再据此收窄 null，这里显式兜底。
   const activeCount = active ?? 0
@@ -77,7 +79,17 @@ export function MasterStatusBar({ className }: MasterStatusBarProps) {
 
   return (
     <div className={cn('flex items-center gap-1', className)}>
-      {unknown ? (
+      {loading ? (
+        <Tooltip content="正在读取任务状态，稍等一下">
+          <span className="inline-flex items-center gap-1 text-badge leading-none text-master-ink-faint">
+            <span
+              className="h-1.5 w-1.5 animate-pulse rounded-full bg-master-ink-faint"
+              aria-hidden
+            />
+            同步中
+          </span>
+        </Tooltip>
+      ) : unknown ? (
         <Tooltip content="状态暂时取不到，稍后自动重试">
           <span className="text-badge leading-none text-master-ink-faint">未同步</span>
         </Tooltip>
