@@ -349,7 +349,7 @@ function guardStateDirs() {
     const r = spawnSync(
       'reg',
       ['query', `HKLM\\SYSTEM\\CurrentControlSet\\Services\\${SERVICE}\\Parameters`, '/v', 'AppDirectory'],
-      { encoding: 'utf8' },
+      { windowsHide: true, encoding: 'utf8' },
     )
     const m = String(r.stdout ?? '').match(/AppDirectory\s+REG_\w+\s+([^\r\n]+)/i)
     if (m?.[1]) dirs.push(join(m[1].trim(), '.ihui-agent', 'state'))

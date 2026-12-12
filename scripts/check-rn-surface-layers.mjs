@@ -339,7 +339,7 @@ function main() {
   if (face === 'staged') {
     try {
       stagedChanged = new Set(
-        execSync('git diff --cached --name-only -z', { cwd: repoRoot, encoding: 'utf8' })
+        execSync('git diff --cached --name-only -z', { windowsHide: true, cwd: repoRoot, encoding: 'utf8' })
           .split('\0').filter(Boolean),
       )
     } catch { stagedChanged = new Set() }

@@ -113,6 +113,7 @@ const FACE = (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('='
 
 function gitOut(args) {
   return execFileSync('git', ['-C', repoRoot, ...args], {
+    windowsHide: true,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   })

@@ -72,6 +72,7 @@ const GIT_BIN = resolveGitBin() || 'git'
 
 function git(args, opts = {}) {
   return execFileSync(GIT_BIN, args, {
+    windowsHide: true,
     cwd: ROOT,
     encoding: 'utf8',
     env: gitEnv(),
