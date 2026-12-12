@@ -26,29 +26,37 @@ afterEach(() => {
 })
 
 describe('LaunchScreen(品牌启动屏)', () => {
-  it('亮档:品牌字标 / 副题在位,画布取与原生开屏同值的纸白', () => {
+  it('亮档:克劳德式极简锁定,画布取与原生开屏同值的纸白', () => {
     const { container, getByText } = render(<LaunchScreen />)
     const root = container.firstElementChild as HTMLElement
     expect(root).toBeTruthy()
     // #F5F5F5 —— 与 app.json splash.backgroundColor、withSplash.cjs SPLASH_COLOR 同值
     expect(root.style.backgroundColor).toBe('rgb(245, 245, 245)')
-    // 九版折页:字标左上、主张中左、飘带落右下折面,不报头、不编号、不版权行
     expect(getByText('智汇')).toBeTruthy()
     expect(getByText('AI')).toBeTruthy()
     expect(getByText('一个入口，调度所有智能体')).toBeTruthy()
-    // 折面是 SVG 多边形,折痕与飘带同一种渐变材料
-    expect(container.querySelector('polygon')).toBeTruthy()
-    expect(container.querySelector('line')).toBeTruthy()
-    // 飘带走 SVG 路径而非位图:首帧即有,不排在图片解码队列后面
-    expect(container.querySelector('path')?.getAttribute('d')).toBeTruthy()
+    // 十三版只留单色飘带 + 字标 + 一行小字:不得再出现圆/椭圆/圆角铭牌
+    expect(container.querySelector('circle')).toBeNull()
+    expect(container.querySelector('ellipse')).toBeNull()
+    const plaque = Array.from(container.querySelectorAll('rect')).find(
+      (node) => Number(node.getAttribute('rx')) >= 16,
+    )
+    expect(plaque).toBeUndefined()
+    // 飘带走 SVG 路径而非位图:首帧即有,不排在图片解码队列后面;亮档填墨色
+    const path = container.querySelector('path')
+    expect(path?.getAttribute('d')).toBeTruthy()
+    expect(path?.getAttribute('fill')).toBe('#161616')
   })
 
   it('暗档:画布换成与原生开屏同值的墨黑', () => {
     env.dark = true
-    const { container } = render(<LaunchScreen />)
+    const { container, getByText } = render(<LaunchScreen />)
     const root = container.firstElementChild as HTMLElement
     // #0A0A0C —— 与 app.json splash.dark.backgroundColor、withSplash.cjs SPLASH_COLOR_DARK 同值
     expect(root.style.backgroundColor).toBe('rgb(10, 10, 12)')
+    const path = container.querySelector('path')
+    expect(path?.getAttribute('fill')).toBe('#F2EEE7')
+    expect(getByText('智汇')).toBeTruthy()
   })
 
   it('旧启动态已整体删除,三道等待共用同一个启动屏', () => {

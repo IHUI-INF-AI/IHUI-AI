@@ -20,9 +20,11 @@ const MARK_PATH =
 
 type LaunchMarkProps = {
   size: number
+  /** 传入单色时画实心;不传则保留青→薰衣草→粉的品牌渐变。 */
+  color?: string
 }
 
-export function LaunchMark({ size }: LaunchMarkProps): React.JSX.Element {
+export function LaunchMark({ size, color }: LaunchMarkProps): React.JSX.Element {
   return (
     <Svg width={size} height={size} viewBox="0 0 640 640" accessibilityLabel="智汇 AI 品牌标识">
       <Defs>
@@ -32,7 +34,7 @@ export function LaunchMark({ size }: LaunchMarkProps): React.JSX.Element {
           <Stop offset="1" stopColor={RIBBON_GRADIENT[2]} />
         </LinearGradient>
       </Defs>
-      <Path d={MARK_PATH} fill="url(#ihuiLaunchMark)" fillRule="evenodd" />
+      <Path d={MARK_PATH} fill={color ?? 'url(#ihuiLaunchMark)'} fillRule="evenodd" />
     </Svg>
   )
 }
