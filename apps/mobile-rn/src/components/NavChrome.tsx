@@ -6,7 +6,6 @@ import type { ReactNode, RefObject } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { GLASS_HEADER_HEIGHT_PX, GLASS_HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
-import { GlassBarShadow } from './GlassBarShadow'
 import { currentRnTheme } from '../theme/active-tokens'
 
 /**
@@ -77,7 +76,11 @@ export function NavChrome({
       >
         {children}
       </GlassHeaderSurface>
-      <GlassBarShadow insetX={GLASS_HEADER_INSET_PX} />
+      {/* 2026-12-13 摘除向下投影(原 <GlassBarShadow insetX={...} />)。
+          浅色页底上 18dp 的 #17344F 渐变最暗压到 RGB 223(v21 实拍 x=540 y=270),
+          视觉上就是"玻璃胶囊下面还压着一块更大的板" —— 用户两轮实报的正是这条。
+          胶囊自身有 1px 描边 + 原生模糊,层次已足够;暗色下黑色投影本来就看不见,
+          留着只是让每个屏都多一条读不出来的灰带。 */}
     </View>
   )
 }
