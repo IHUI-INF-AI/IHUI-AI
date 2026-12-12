@@ -3359,6 +3359,7 @@ class AgentLoopV2:
         # Qoder 行为对齐(2026-11-08):env 显式放宽才生效,缺省与 AGENT_MAX_ITERATIONS
         # 逐字一致(不破 check-doom-loop-parity 的基准登记)。
         self.max_iterations = _resolve_turn_budget(max_iterations)
+        self._configured_max_iterations = self.max_iterations
         # 收尾提示只注入一次:预算窗口内每轮重发会让短预算回合被提示占满上下文。
         self._budget_nudged: bool = False
         # 多动作目标完整性守卫(2026-12-04):按“工具名 + 参数指纹”记成功动作,
@@ -3792,6 +3793,9 @@ class AgentLoopV2:
         # 也置位本标记 —— 弱模型在"读了但不动手"的场景会连续空转,文字提示无效,
         # 必须让下一轮 tool_choice=required 产出真实工具调用。
         self._force_tool_choice_retry: bool = False
+        # 强制指定工具(2026-12-12):关键终态动作缺失时,只锁“required”对弱模型
+        # 不够——它会继续回文字/空回。这里在下一轮直接锁到具体工具名,用一次即清。
+        self._force_tool_name: str | None = None
         # 2026-12-09:空回包兜底已用次数。有工具结果的空回复 ≠ 无动作的空完成,
         # 允许至多 MAX_EMPTY_REPLY_RECOVERIES 次"请总结"重试;仍空按 AIS-059 判 ERROR。
         self._empty_reply_recoveries: int = 0
@@ -3937,6 +3941,7 @@ class AgentLoopV2:
         self._pause_requested = False
         self._cancel_requested = False
         self._force_tool_choice_retry = False
+        self._force_tool_name = None
         self._empty_reply_recoveries = 0
         self._final_answer_forced = False
         self._current_iteration = 0
@@ -3949,6 +3954,10 @@ class AgentLoopV2:
         self._tool_idempotency = {}
         self._multi_action_nudges = 0
         self._directory_removal_nudges = 0
+        # 上一条 run 可能为“删目录”目标临时抬过预算；本轮先回到构造档。
+        self.max_iterations = getattr(
+            self, "_configured_max_iterations", self.max_iterations
+        )
         self._contract_nudges = 0
         self._verification_nudges = 0
         self._verify_events: list[tuple[int, str, str, str, str]] = []
@@ -4590,6 +4599,7 @@ class AgentLoopV2:
         target = names[-1] if names else "目标目录"
         self._directory_removal_nudges += 1
         self._force_tool_choice_retry = True
+        self._force_tool_name = "rmdir"
         messages.append(
             {
                 "role": "user",
@@ -6027,6 +6037,14 @@ class AgentLoopV2:
                     _raw_goal if isinstance(_raw_goal, str) else str(_raw_goal or "")
                 )
                 break
+        # 关键终态动作预算下限(2026-12-12):用户明确要求“文件删掉、目录也删掉”
+        # 且工具面有 rmdir 时,模型常在探查/空回里烧完全部轮次,最后一步没机会
+        # 执行。这里只对这类“缺一个终态写动作”的目标把预算抬到至少 20 轮;
+        # 普通目标预算完全不动,不做全局放宽。
+        if requires_directory_removal(self._run_goal) and any(
+            getattr(tool, "name", "") == "rmdir" for tool in self._tools.values()
+        ):
+            self.max_iterations = max(self.max_iterations, 20)
         # 第 27 项(2026-11-20):会话入口 / 用户提交生命周期钩子。此前 HookKind 里
         # 这两个值只有契约没有挂载点 —— `.ihui/hooks.json` 配了也不会被执行
         # (AGENTS §0.9"契约在、执行链不在")。这里复用同一 runtime,只消费
@@ -7110,7 +7128,14 @@ class AgentLoopV2:
             # 任务级执行的第一轮必须产生一次真实工具调用:免费模型偶尔会直接回
             # “好的！”而不碰任何工具,后续再重试也救不回来(它已经自认为完成)。
             # 只约束第一轮,第二轮起回到 auto,模型仍可正常收尾。
-            if tools_schema and (
+            if tools_schema and self._force_tool_name:
+                _call_params["tool_choice"] = {
+                    "type": "function",
+                    "function": {"name": self._force_tool_name},
+                }
+                self._force_tool_name = None
+                self._force_tool_choice_retry = False
+            elif tools_schema and (
                 self._force_tool_choice_retry
                 or (
                     self._current_iteration == 1
