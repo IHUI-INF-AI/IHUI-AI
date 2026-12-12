@@ -71,6 +71,32 @@ describe('① 唯一出口的行为契约', () => {
       '<html>502 Bad Gateway</html>',
     )
   })
+
+  // 2026-12-12(门 73):FastAPI 透传族的第三种写法是 `{detail:{code,message}}` —— 结论码住在
+  // `detail.code` 而不是 `detail.errorCode`(实测样本 `/api/master/schedule` 的
+  // `{detail:{code:'SCHEDULE_QUOTA_REACHED'}}`)。旧实现只认 errorCode ⇒ 端上想给友好文案
+  // 只能自己再解析一遍 detail,而这正是本文件要拦的"第二份派生逻辑"。
+  it('detail.code 也认 —— 否则端上按结论格分流时会退化成解析原始 JSON', () => {
+    const r = deriveFailureFromBody(
+      JSON.stringify({ detail: { code: 'SCHEDULE_QUOTA_REACHED', message: '配额已满' } }),
+      409,
+    )
+    expect(r.message).toBe('配额已满')
+    expect(r.errorCode).toBe('SCHEDULE_QUOTA_REACHED')
+  })
+
+  it('同名两处都给时 detail.errorCode 优先于 detail.code(链:顶层 > errorCode > code)', () => {
+    const r = deriveFailureFromBody(
+      JSON.stringify({ detail: { errorCode: 'RATE_LIMIT', code: 'FALLBACK_CODE' } }),
+      429,
+    )
+    expect(r.errorCode).toBe('RATE_LIMIT')
+  })
+
+  it('detail.code 是空白串 ⇒ 不当中结论码(与 message 的 trim 守卫同一取向)', () => {
+    const r = deriveFailureFromBody(JSON.stringify({ detail: { code: '   ' } }), 400)
+    expect(r.errorCode).toBeUndefined()
+  })
 })
 
 describe('② 三条腿必须给出同一个答案', () => {
