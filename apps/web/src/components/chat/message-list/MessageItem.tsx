@@ -48,6 +48,7 @@ import { MessageActionsBar } from './message-item-actions'
 import { MessageEditDialog } from './message-edit-dialog'
 import { MessageAiEditDialog } from './message-ai-edit-dialog'
 import { MessageAnswerBody } from './message-answer-body'
+import { useMessageItemActions } from './use-message-item-actions'
 // D87(2026-09-23 立):AI 回复文本批注双向锚点(圈选回复选区 → 持久锚点 + 失效态 + 再编辑/删除)
 // D94 尾票(2026-09-25 接线):失败位产出可对外提交的脱敏交接单
 import { HandoffPackageCard } from '@/components/ai/handoff-package-card'
@@ -56,7 +57,6 @@ import { MessageErrorCard } from '@/components/chat/message-list/MessageErrorCar
 import { StreamGroup } from '@/components/chat/stream/stream-ui'
 import {
   describeToolCall,
-  hasSummarizedMetadata,
   humanizeToolText,
   summarizeToolActivity,
 } from '@ihui/shared/chat'
@@ -65,7 +65,6 @@ import {
   VIEW_FAILURE_NAMESPACE,
   VIEW_FAILURE_ERROR_CODE_KEY,
 } from '@ihui/shared/utils/view-failure-taxonomy'
-import { setMessageFlags } from '@ihui/api-client'
 import { ThinkingSection } from '@/components/ai/progress-sections/thinking-section'
 import { CitationBar } from '@/components/ai/progress-sections/citation-bar'
 import { ContextAssemblyBar } from '@/components/ai/injection-bar'
@@ -91,7 +90,6 @@ import { MessageFileChips } from '@/components/chat/message-list/file-chips'
 import { TurnChangesCard } from '@/components/chat/message-list/turn-changes-card'
 // D64 ⑤(2026-09-26 挂载):反馈问卷卡 —— 2026-09-24 立卡后一直零消费点,本票接线
 import { FeedbackSurveyCard } from '@/components/chat/feedback-survey-card'
-import type { FeedbackSurveyPayload } from '@ihui/shared/chat/element-pack'
 // 2026-10-28 reaction 档:操作行常驻轻评分(直连 D49①/D64⑤ 现成端点,本件零新判据)
 // P3 #39(2026-09-16 立):执行轨迹回放(toolCalls 时序重演)
 import { TraceReplay } from '@/components/ai/trace-replay'
@@ -99,12 +97,8 @@ import { matchesPaneEvent, useOptionalPaneId, usePaneChatStore } from '@/stores/
 import { useTts } from '@/hooks/use-tts'
 // D35(2026-10-31 接线):metadata 九类在列表读面只回摘要,展开时按消息懒取全文;
 // 失败状态由本钩子给出码,渲染位负责降级为占位(不抛、不白屏)。
-import { useLazyMessageMetadata } from '@/hooks/use-lazy-message-metadata'
 // D60(2026-09-23 渲染位):失败轮草稿保留提示与 toast 同源取词,不另立文案/状态
 import { resolvePersistTexts } from '@/hooks/use-chat/persistence'
-import { fetchApi } from '@/lib/api'
-import { buildTurnDeepLinkUrl } from '@/lib/turn-deeplink'
-import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { formatDuration } from '@/lib/permission-mode-history'
 import { toolActivitySummaryText } from '@/lib/tool-activity-summary-text'
@@ -136,23 +130,12 @@ import {
 // 选段生成带序号批注清单(可选评论/悬停查看/单条/全部移除),状态 persist 于
 // stores/d180-selection-annotations(conversationId+messageId 归属,刷新可重放)。
 import { SelectionAnnotationBar } from './d180-selection-annotations'
-import { useSelectionAnnotationsStore } from '@/stores/d180-selection-annotations'
 // D125(2026-10-23 立):逐消息评论面板 —— 协作会话最小纵向切片的 web 消费面
 import { MessageCommentPanel } from './MessageCommentPanel'
 // G-87(2026-10-29 装车):hook 执行失败的六态卡 —— 判定层 `@ihui/shared/chat/hook-failures`
 // 交付时 14/14 导出零消费(hook 挂了界面上完全不存在),本件补的就是那个渲染位。
 // 渲染门由卡片自己把住(`records` 为空 ⇒ 返回 null),本文件只负责把数据递进去。
 import { HookFailureCard, hookFailureRecordsFromMeta } from './hook-failure-card'
-
-// W16(2026-09-13):文件修改类工具集合(与 tool-call-summary-card 口径一致,前后端并集)。
-// 用于编辑重跑 Dialog 判断"该消息之后是否产生了文件改动",决定是否展示文件回滚勾选项。
-const FILE_MODIFY_TOOLS = new Set([
-  'edit_file',
-  'file_edit',
-  'write_file',
-  'create_file',
-  'delete_file',
-])
 
 // D64 ⑤:点踩触发的问卷是用户显式动作,免打扰三反例(已答/已问过/失败轮次)恒不成立;
 // 失败消息在渲染位另行拦截(m.error 不挂卡),不在此造第二套判定。
@@ -395,6 +378,67 @@ const MessageItem = React.memo(function MessageItem({
   const reviewFindings = chatStore(
     React.useCallback((s) => s.reviewFindingsByMessageId[m.id] ?? null, [m.id]),
   )
+  // O76b-9:动作状态/回调整体下沉,父件只保留渲染消费面。
+  const {
+    copied,
+    copyLabel,
+    handleCopy,
+    handleRegenerate,
+    flagPending,
+    handleToggleFlag,
+    handleDelete,
+    handleShare,
+    handleShareTurn,
+    handleReply,
+    editDialogOpen,
+    setEditDialogOpen,
+    editDraft,
+    setEditDraft,
+    editRollbackFiles,
+    setEditRollbackFiles,
+    hasFileChangesAfter,
+    handleEdit,
+    handleEditSave,
+    aiEditDialogOpen,
+    setAiEditDialogOpen,
+    aiEditDraft,
+    setAiEditDraft,
+    handleAiEdit,
+    handleAiEditSave,
+    contentVisible,
+    handleToggleVisibility,
+    messageImages,
+    imageGallery,
+    galleryIndexByCallId,
+    galleryIndices,
+    setGalleryIndices,
+    handleDownloadImages,
+    metadataExpanded,
+    summarizedMetadata,
+    lazyMetadata,
+    handleToggleMetadata,
+    hasMetadata,
+    publishDialogOpen,
+    setPublishDialogOpen,
+    handleRetry,
+    surveyOpen,
+    handleSurveySubmit,
+    contentAreaRef,
+    selectionText,
+    handleQuoteSelection,
+    handleAddSelectionAttachment,
+    handleAnnotateSelection,
+  } = useMessageItemActions({
+    message: m,
+    isUser,
+    isSystem,
+    isStreaming,
+    paneId,
+    conversationId,
+    turnOrdinal: turnOrdinal ?? undefined,
+    chatStore,
+  })
+
   // D06 一键派发修复(2026-10-25):点某条 finding ⇒ 用该条自身字段预填**既有**
   // `DispatchSubagentDialog`,由用户在既有表单里确认后走既有 `/api/subagents/dispatch`
   // (票面 ③ 的 dispatch_subagent)。只改被点那一条,不动其他 finding 的状态。
@@ -402,17 +446,6 @@ const MessageItem = React.memo(function MessageItem({
   const dispatchFix = React.useCallback((finding: ReviewFinding) => {
     setFixDispatchFinding(finding)
   }, [])
-  // D64 ⑤(2026-09-26 接线):右键点踩(use-message-list-context-menu)派发的展开事件。
-  // 票已在点踩瞬间落库(D49① 语义不变),问卷只是点踩的结构化细化,故只监听不重放。
-  const [surveyOpen, setSurveyOpen] = React.useState(false)
-  React.useEffect(() => {
-    const onOpen = (e: Event) => {
-      const detail = (e as CustomEvent<{ messageId: string }>).detail
-      if (detail?.messageId === m.id) setSurveyOpen(true)
-    }
-    window.addEventListener('ihui:feedback-survey-open', onOpen)
-    return () => window.removeEventListener('ihui:feedback-survey-open', onOpen)
-  }, [m.id])
   // D60(2026-09-23 渲染位):persist 失败保存的草稿(store 层早已落,此前无组件消费)。
   // 叶子选择器订阅 string|null,值比较天然防无关变更重渲染;仅失败卡消费,
   // 文案经 resolvePersistTexts 与 toast 同源(TRANSITIONAL 英文口径,零新键)。
@@ -556,9 +589,6 @@ const MessageItem = React.memo(function MessageItem({
       )
     }
   }, [foldPolicyMode, isProcessText, turnFinalTextConfirmed])
-  // Copy 按钮短暂"已复制"状态(2026-07-28 立),1.5s 后自动隐藏
-  const [copied, setCopied] = React.useState(false)
-  const copyTimerRef = React.useRef<number | null>(null)
   // AI 回复朗读(TTS):speaking 时按钮显示停止态
   const { speaking, speak, stop } = useTts()
   // 2026-07-28 立:Reasoning 折叠状态(2026-07-28 抽出为独立 state,供外部事件如键盘 Enter 切换)
@@ -720,393 +750,6 @@ const MessageItem = React.memo(function MessageItem({
   // 否则不点卡片就完全看不到来源，等于把信息藏进默认收起的容器里。
   const refsRenderedInsideThinkingCard = refsThinkingCardEligible && reasoningExpanded
 
-  const handleCopy = React.useCallback(
-    async (e: React.MouseEvent | React.KeyboardEvent) => {
-      e.stopPropagation()
-      e.preventDefault()
-      const text = isUser ? m.content : plainTextForClipboard(m.content) // assistant 内容用简化纯文本(与右键菜单行为一致)
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(text)
-        } else {
-          // 兜底:旧浏览器无 Clipboard API → 用临时 textarea
-          const ta = document.createElement('textarea')
-          ta.value = text
-          ta.setAttribute('readonly', '')
-          ta.style.position = 'absolute'
-          ta.style.left = '-9999px'
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          document.body.removeChild(ta)
-        }
-        setCopied(true)
-        // 用 i18n key(chat.copy/copied),缺失时回退到英文(任务约束:不硬编码中文)
-        const successLabel = t('copied') === 'copied' ? 'Copied' : t('copied')
-        if (successLabel === 'copied') {
-          console.warn('[i18n] Missing translation for key: chat.copied')
-        }
-        toast.success(successLabel)
-        if (copyTimerRef.current !== null) {
-          window.clearTimeout(copyTimerRef.current)
-        }
-        copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500)
-      } catch (err) {
-        const errLabel = t('copyFailed') === 'copyFailed' ? 'Copy failed' : t('copyFailed')
-        if (errLabel === 'copyFailed') {
-          console.warn('[i18n] Missing translation for key: chat.copyFailed')
-        }
-        toast.error(errLabel, {
-          description: err instanceof Error ? err.message : String(err),
-        })
-      }
-    },
-    [isUser, m.content, t],
-  )
-
-  // 2026-08-02:AI 消息交互按钮回调(完全复用原项目 AIChat.vue 按钮清单)
-  // 优先用全局 CustomEvent 派发(与右键菜单一致),由 message-input / 父组件监听
-  // 回调缺失的用 toast 兜底(与右键菜单 feedback 一致)
-
-  // 重新生成(对应原项目 regenerateMessage)
-  const handleRegenerate = React.useCallback(() => {
-    window.dispatchEvent(
-      new CustomEvent('ihui:regenerate-message', { detail: { messageId: m.id, paneId } }),
-    )
-    toast.info(t('regenerating') === 'regenerating' ? 'Regenerating...' : t('regenerating'))
-  }, [m.id, t, paneId])
-
-  // 票64(2026-10-18 立):消息级钉选/收藏。成功态一律取服务端回写的那一行 ——
-  // 乐观翻转会把"库没写进去"渲染成"已经钉上了",只有刷新才自证其伪(与 G-165 徽章
-  // 从内存换成服务端盖章是同一型修法)。两把标记各发各的维度:一次点击只动它点的那一把,
-  // 空 body 会被服务端拒(400),不会顺手取消另一把。
-  const [flagPending, setFlagPending] = React.useState(false)
-  const handleToggleFlag = React.useCallback(
-    async (kind: 'pinned' | 'bookmarked') => {
-      if (flagPending) return
-      setFlagPending(true)
-      try {
-        const payload =
-          kind === 'pinned' ? { pinned: !m.pinnedAt } : { bookmarked: !m.bookmarkedAt }
-        const res = await setMessageFlags({ messageId: m.id, ...payload })
-        if (!res.success) {
-          toast.error(t('message.flagFailed'), { description: res.error })
-          return
-        }
-        const written = res.data?.message
-        chatStore.getState().patchMessageFlags(m.id, {
-          pinnedAt: written?.pinnedAt ?? null,
-          bookmarkedAt: written?.bookmarkedAt ?? null,
-        })
-      } finally {
-        setFlagPending(false)
-      }
-    },
-    [flagPending, m.bookmarkedAt, m.id, m.pinnedAt, t, chatStore],
-  )
-
-  // 删除消息(对应原项目 deleteMessage,逻辑从右键菜单提取)
-  const handleDelete = React.useCallback(() => {
-    const store = chatStore.getState()
-    const next = store.messages.filter((msg) => msg.id !== m.id)
-    if (next.length !== store.messages.length) {
-      chatStore.setState({ messages: next })
-      toast.success(t('messageDeleted') === 'messageDeleted' ? 'Deleted' : t('messageDeleted'))
-    }
-  }, [m.id, t, chatStore])
-
-  // 分享 — 获取分享链接并复制到剪贴板
-  const handleShare = React.useCallback(
-    async (e?: React.MouseEvent | React.KeyboardEvent) => {
-      e?.stopPropagation()
-      e?.preventDefault()
-      const convId = chatStore.getState().conversationId
-      if (!convId) return
-
-      let shareToken: string | null = null
-      try {
-        const r = await fetchApi<{ token: string }>(`/api/chat/conversations/${convId}/share`, {
-          method: 'POST',
-        })
-        if (!r.success || !r.data?.token) throw new Error(r.error || '获取分享链接失败')
-        shareToken = r.data.token
-      } catch (err: unknown) {
-        // API 错误：直接显示后端返回的具体信息
-        if (err instanceof Error) toast.error(err.message)
-        else toast.error(t('copyFailed'))
-        return
-      }
-
-      try {
-        const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
-        const shareUrl = `${baseUrl}/chat/share/${shareToken}`
-        const bodyLines = [plainTextForClipboard(m.content).trimEnd(), '', shareUrl]
-        const finalText = bodyLines.join('\n')
-
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(finalText)
-        } else {
-          const ta = document.createElement('textarea')
-          ta.value = finalText
-          ta.setAttribute('readonly', '')
-          ta.style.position = 'absolute'
-          ta.style.left = '-9999px'
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          document.body.removeChild(ta)
-        }
-        toast.success(t('message.shareLinkCopied'))
-      } catch {
-        toast.error(t('copyFailed'))
-      }
-    },
-    [m.content, t, chatStore],
-  )
-
-  // 差距⑤(2026-10-30):「分享此回合」— 生成 <origin>/chat?conversationId=X&turn=N
-  // 深链并复制(与上方会话快照短链是两条独立通道,互不混用)。
-  // 序号由 MessageList 投影透传;会话未落库(无 conversationId)时静默不响应。
-  const handleShareTurn = React.useCallback(
-    async (e?: React.MouseEvent | React.KeyboardEvent) => {
-      e?.stopPropagation()
-      e?.preventDefault()
-      const convId = chatStore.getState().conversationId
-      if (!convId) return
-
-      try {
-        const turnUrl = buildTurnDeepLinkUrl(window.location.origin, convId, turnOrdinal as number)
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(turnUrl)
-        } else {
-          const ta = document.createElement('textarea')
-          ta.value = turnUrl
-          ta.setAttribute('readonly', '')
-          ta.style.position = 'absolute'
-          ta.style.left = '-9999px'
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          document.body.removeChild(ta)
-        }
-        toast.success(t('message.shareTurnCopied'))
-      } catch {
-        toast.error(t('copyFailed'))
-      }
-    },
-    [turnOrdinal, t, chatStore],
-  )
-
-  // 回复(对应原项目 replyToMessage)— 预留事件
-  const handleReply = React.useCallback(() => {
-    window.dispatchEvent(
-      new CustomEvent('ihui:reply-message', { detail: { messageId: m.id, paneId } }),
-    )
-  }, [m.id, paneId])
-
-  // 编辑(2026-09-12 立,四竞品对齐 P0-1,替换原 editComingSoon 占位):
-  // 打开编辑 Dialog,保存时派发 ihui:edit-message,由 MessageList → editMessageAndRerun 闭环。
-  // W16(2026-09-13):若该消息之后有文件修改类工具调用,提供"同时回滚文件改动"选项(遵循统一工程规范)。
-  const [editDialogOpen, setEditDialogOpen] = React.useState(false)
-  const [editDraft, setEditDraft] = React.useState('')
-  const [editRollbackFiles, setEditRollbackFiles] = React.useState(true)
-  // 该消息之后是否存在已成功的文件修改工具调用(决定是否展示回滚勾选项)。
-  // 每次渲染直接计算(开销极小):编辑 Dialog 打开 / 消息列表变化时自然取到最新值
-  const hasFileChangesAfter = ((): boolean => {
-    const all = chatStore.getState().messages
-    const idx = all.findIndex((mm) => mm.id === m.id)
-    if (idx === -1) return false
-    return all
-      .slice(idx + 1)
-      .some((mm) =>
-        mm.toolCalls?.some((tc) => FILE_MODIFY_TOOLS.has(tc.toolName) && tc.status === 'success'),
-      )
-  })()
-  const handleEdit = React.useCallback(() => {
-    if (isStreaming) return
-    setEditDraft(m.content)
-    setEditRollbackFiles(true)
-    setEditDialogOpen(true)
-  }, [m.content, isStreaming])
-  // 保存并重跑:派发编辑事件,关闭 Dialog;由 MessageList 监听后走 editMessageAndRerun 闭环
-  const handleEditSave = React.useCallback(() => {
-    const text = editDraft.trim()
-    if (!text || text === m.content || isStreaming) return
-    window.dispatchEvent(
-      new CustomEvent('ihui:edit-message', {
-        detail: {
-          messageId: m.id,
-          paneId,
-          content: text,
-          // W16:勾选时编辑重跑前先回滚该消息之后产生的文件改动
-          rollbackFiles: hasFileChangesAfter && editRollbackFiles,
-        },
-      }),
-    )
-    setEditDialogOpen(false)
-    setEditDraft('')
-  }, [editDraft, m.content, m.id, isStreaming, hasFileChangesAfter, editRollbackFiles, paneId])
-
-  // 票64(2026-10-18 立):AI 消息编辑 —— 语义是「保存为新版本」,不是用户消息的「保存并重跑」。
-  // 保存时派发 ihui:edit-ai-message,由 MessageList → editAiMessageAsVersion 闭环:
-  // 服务端在同一版本族落新 sibling,读投影(lib/message-version-family.ts)只显示激活版本。
-  const [aiEditDialogOpen, setAiEditDialogOpen] = React.useState(false)
-  const [aiEditDraft, setAiEditDraft] = React.useState('')
-  const handleAiEdit = React.useCallback(() => {
-    if (isStreaming) return
-    setAiEditDraft(m.content)
-    setAiEditDialogOpen(true)
-  }, [m.content, isStreaming])
-  const handleAiEditSave = React.useCallback(() => {
-    const text = aiEditDraft.trim()
-    if (!text || text === m.content || isStreaming) return
-    window.dispatchEvent(
-      new CustomEvent('ihui:edit-ai-message', {
-        detail: { messageId: m.id, content: text, paneId },
-      }),
-    )
-    setAiEditDialogOpen(false)
-    setAiEditDraft('')
-  }, [aiEditDraft, m.content, m.id, isStreaming, paneId])
-
-  // 2026-08-02:补建原项目 AIChat.vue 4 个缺失 AI 消息按钮
-  // 1. 内容可见性切换(Eye/EyeOff)— 原项目 toggleAssistantContentVisibility
-  const [contentVisible, setContentVisible] = React.useState(true)
-  const handleToggleVisibility = React.useCallback(() => {
-    setContentVisible((prev) => !prev)
-  }, [])
-
-  // 2. 下载图片(Download)— 原项目 downloadAssistantImages
-  // 从 toolCalls 提取所有 image_url,触发浏览器下载
-  const messageImages = React.useMemo(() => {
-    if (!m.toolCalls) return []
-    return m.toolCalls
-      .map((tc) => tc.image_url)
-      .filter((url): url is string => typeof url === 'string' && url.length > 0)
-  }, [m.toolCalls])
-  // D64 ②(2026-09-25 补挂):同消息全部图片作为画廊注入 ToolCallCard —— 画廊与
-  // messageImages 是同一份真相(同一遍历的投影),渲染件不自行收集附件(避免第二套聚合)。
-  const imageGallery = React.useMemo(() => messageImages.map((url) => ({ url })), [messageImages])
-  // 每个带图工具调用在画廊内的下标(与 messageImages 同序得出,不二次数)
-  const galleryIndexByCallId = React.useMemo(() => {
-    const map = new Map<string, number>()
-    let next = 0
-    for (const tc of m.toolCalls ?? []) {
-      if (typeof tc.image_url === 'string' && tc.image_url.length > 0) {
-        map.set(tc.id, next)
-        next += 1
-      }
-    }
-    return map
-  }, [m.toolCalls])
-  // 翻页是受控模式:FilePreview 只回报 onGalleryIndexChange,宿主必须自己记账,
-  // 否则点了上一张/下一张画面不动(受控组件没有内部兜底)。
-  const [galleryIndices, setGalleryIndices] = React.useState<Record<string, number>>({})
-  const handleDownloadImages = React.useCallback(() => {
-    if (messageImages.length === 0) return
-    messageImages.forEach((url, idx) => {
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `ai-image-${m.id}-${idx + 1}`
-      a.target = '_blank'
-      a.rel = 'noopener noreferrer'
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-    })
-    toast.success(
-      t('downloadStarted') === 'downloadStarted' ? 'Download started' : t('downloadStarted'),
-    )
-  }, [messageImages, m.id, t])
-
-  // 3. 元数据 toggle(Code)— 原项目 toggleMetadata,展开/折叠 usage 细分面板
-  const [metadataExpanded, setMetadataExpanded] = React.useState(false)
-  // D35(2026-10-31):列表读面九类只带摘要信封 ⇒ 展开时懒取该条全文。
-  // 摘要缺席(老消息/该轮无线程信息)不触发懒取 —— 缺席不等于被裁。
-  const summarizedMetadata = hasSummarizedMetadata(m.metadata)
-  const lazyMetadata = useLazyMessageMetadata(conversationId, m.id)
-  const loadLazyMetadata = lazyMetadata.load
-  const handleToggleMetadata = React.useCallback(() => {
-    const next = !metadataExpanded
-    setMetadataExpanded(next)
-    if (next && summarizedMetadata) loadLazyMetadata()
-  }, [metadataExpanded, summarizedMetadata, loadLazyMetadata])
-  // Code 按钮显隐:老数据看 m.meta.usage;摘要行即使本地没有 usage 也必须留入口,
-  // 否则「懒取」结构上点不到 —— 按钮没了,全文永远取不回来。
-  const hasMetadata =
-    summarizedMetadata ||
-    (Boolean(m.meta) &&
-      typeof m.meta === 'object' &&
-      'usage' in (m.meta as Record<string, unknown>))
-
-  // 4. 发布到社区(Megaphone)— 原项目 publishToCommunity
-  const [publishDialogOpen, setPublishDialogOpen] = React.useState(false)
-
-  // 卸载清理 timer
-  React.useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current)
-        copyTimerRef.current = null
-      }
-    }
-  }, [])
-
-  // 重试(2026-07-28 立,深度对齐 AI 工作台):m.error 时气泡底部显示"重试"按钮,
-  // 通过 window CustomEvent 'ihui:retry-message' 派发,由 message-input 监听后触发重新发送。
-  // 不直接调用 chat store(任务约束),保持组件解耦。
-  const handleRetry = React.useCallback(
-    // 事件形参改可选:O60i 之后本函数由 `MessageErrorCard` 的重试钮调用(契约是 `() => void`)。
-    // 该钮所在的失败卡子树里没有任何祖先级点击处理器(实测本文件 700-760 段无 onClick),
-    // 所以两枚 `e?.` 在无事件路径下是空操作 —— 保留守卫是为了别处再挂宿主时不丢截断。
-    (e?: React.MouseEvent) => {
-      e?.stopPropagation()
-      e?.preventDefault()
-      window.dispatchEvent(
-        new CustomEvent('ihui:retry-message', { detail: { messageId: m.id, paneId } }),
-      )
-      const retryLabel = t('retry') === 'retry' ? 'Retrying…' : t('retry')
-      if (retryLabel === 'retry') {
-        console.warn('[i18n] Missing translation for key: chat.retry')
-      }
-      toast.info(retryLabel)
-    },
-    [m.id, t, paneId],
-  )
-
-  // D64 ⑤(2026-09-26 接线):问卷提交 → 扩展载荷落库(fetchApi 直连:
-  // api-client 的 rateChatMessage 签名仅两参,packages/api-client 本票不可动)。
-  // 三选答复折算票型:'solved' = 用户实际被解决 ⇒ upsert 改票 like(误点纠正);
-  // 'partial'/'notSolved' 维持点踩原票;comment 非空才携带。端点另收 reason(五类原因),
-  // 问卷卡为「三选」结构不产 reason —— 该字段留给 API 调用方与后续 UI 迭代。
-  const handleSurveySubmit = React.useCallback(
-    async (payload: FeedbackSurveyPayload) => {
-      const rating: 'like' | 'dislike' = payload.answer === 'solved' ? 'like' : 'dislike'
-      try {
-        const res = await fetchApi<{ rated: boolean }>('/api/chat/messages/feedback', {
-          method: 'POST',
-          body: JSON.stringify({
-            messageId: payload.messageId,
-            rating,
-            ...(payload.comment ? { comment: payload.comment } : {}),
-          }),
-        })
-        if (!res.success) throw new Error(res.error || '反馈提交失败')
-        // 2026-10-28 reaction 档:问卷折算票同步给操作行轻评分回显(同一 messageId 单一真相)
-        window.dispatchEvent(
-          new CustomEvent('ihui:feedback-rating-sync', {
-            detail: { messageId: payload.messageId, rating },
-          }),
-        )
-      } catch (err) {
-        toast.error(t('toast.feedbackFailed'), {
-          description: err instanceof Error ? err.message : String(err),
-        })
-      }
-    },
-    [t],
-  )
-
   // Phase 19(2026-07-28 立):反向联动 — hover 消息时同步高亮 plan step,
   // 通过 onMessageHover 回调通知父组件 → ProgressJumpStore.setHoveredPlanStep
   const handleMouseEnter = React.useCallback(() => {
@@ -1116,69 +759,7 @@ const MessageItem = React.memo(function MessageItem({
     onMessageHover?.(m.id, null)
   }, [onMessageHover, m.id])
 
-  // D22(2026-09-19 立,遵循统一工程规范):圈选 AI 回复入上下文 —
-  // selectionchange 监听(仅 assistant 非 error 消息):选区锚点落在本消息内容区内且非空时,
-  // 记录选中文本并在消息尾部浮现「引用选中」按钮;点击经 ihui:add-text-reference 事件
-  // 投递到 MessageInput(监听方调 useMessageReferences.addTextReference 入引用 chips),
-  // 同时清除原生选区。setState 同值时 React 自动 bail out,selectionchange 高频触发无渲染开销。
-  const contentAreaRef = React.useRef<HTMLDivElement>(null)
-  const [selectionText, setSelectionText] = React.useState<string | null>(null)
-  React.useEffect(() => {
-    if (isUser || isSystem || m.error) return
-    const onSelectionChange = () => {
-      const sel = window.getSelection()
-      const anchor = sel?.anchorNode ?? null
-      if (!sel || sel.isCollapsed || !anchor || !contentAreaRef.current?.contains(anchor)) {
-        setSelectionText(null)
-        return
-      }
-      const text = sel.toString().trim()
-      setSelectionText(text || null)
-    }
-    document.addEventListener('selectionchange', onSelectionChange)
-    return () => document.removeEventListener('selectionchange', onSelectionChange)
-  }, [isUser, isSystem, m.error])
-  const handleQuoteSelection = React.useCallback(() => {
-    if (!selectionText) return
-    window.dispatchEvent(
-      new CustomEvent('ihui:add-text-reference', { detail: { text: selectionText, paneId } }),
-    )
-    window.getSelection()?.removeAllRanges()
-    setSelectionText(null)
-    toast.success(t('quoteSelectionAdded'))
-  }, [selectionText, t, paneId])
-
-  // D184(2026-09-29 立,对齐竞品 chatSession.selectionActions):选中文本作为附件 ——
-  // 经 ihui:add-selection-attachment 事件投递到 MessageInput(监听方包装 .txt 附件走
-  // addFileReferences 三档校验通道),与 D22 引用 chips 通道并存互补;投递后清除原生选区。
-  const handleAddSelectionAttachment = React.useCallback(() => {
-    if (!selectionText) return
-    window.dispatchEvent(
-      new CustomEvent('ihui:add-selection-attachment', {
-        detail: { text: selectionText, paneId },
-      }),
-    )
-    window.getSelection()?.removeAllRanges()
-    setSelectionText(null)
-  }, [selectionText, paneId])
-
-  // D180(2026-09-30 立,对齐竞品 chatSession.selectionAnnotations.*):选段生成划词批注 ——
-  // 第三出口,直写 d180 store(conversationId+messageId 归属进数据结构,持久化后可刷新重放);
-  // 与 D22 引用 chips / D184 附件通道并存互补,投递后清除原生选区(同 D184 收口方式)。
-  const handleAnnotateSelection = React.useCallback(() => {
-    if (!selectionText) return
-    useSelectionAnnotationsStore.getState().addAnnotation(conversationId ?? '', m.id, selectionText)
-    window.getSelection()?.removeAllRanges()
-    setSelectionText(null)
-  }, [selectionText, conversationId, m.id])
-
   // 时间戳移到按钮区内部，这里不再常驻计算
-
-  // Copy 按钮 a11y label(优先用 i18n,缺失回退英文)
-  const copyLabel = t('copy') === 'copy' ? '复制' : t('copy')
-  if (copyLabel === 'copy') {
-    console.warn('[i18n] Missing translation for key: chat.message.copy')
-  }
 
   // D22(2026-09-19 立):system 角色独立渲染分支 — 居中灰字只读提示条。
   // 注意:此 early return 位于组件全部 hooks 之后,符合 Rules of Hooks;
