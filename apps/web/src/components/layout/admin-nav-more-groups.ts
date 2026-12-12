@@ -51,7 +51,7 @@ const RULES: MoreSectionRule[] = [
   {
     groupKey: 'analytics',
     pattern:
-      /^\/admin\/(bi|bi-dashboard|statistics|analytics|visit|behavior|funnel|reports?|ai-cost)(\/|$)/,
+      /^\/admin\/(bi|bi-dashboard|statistics|analytics|visit|behavior|funnel|reports?)(\/|$)/,
   },
   {
     groupKey: 'resource',

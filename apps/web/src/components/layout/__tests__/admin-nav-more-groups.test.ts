@@ -33,8 +33,8 @@ describe('groupMoreNavItems', () => {
   it('未知路径进运营管理兜底，不会被丢掉', () => {
     const sections = groupMoreNavItems([item('/admin/unknown-future-page')])
     expect(sections).toHaveLength(1)
-    expect(sections[0].groupKey).toBe('operation')
-    expect(sections[0].items[0].href).toBe('/admin/unknown-future-page')
+    expect(sections[0]!.groupKey).toBe('operation')
+    expect(sections[0]!.items[0]!.href).toBe('/admin/unknown-future-page')
   })
 
   it('每条入口只出现一次，不因多个前缀规则重复', () => {
@@ -50,6 +50,12 @@ describe('groupMoreNavItems', () => {
     const all = sections.flatMap((s) => s.items.map((i) => i.href))
     expect(all).toHaveLength(input.length)
     expect(new Set(all).size).toBe(input.length)
+  })
+
+  it('ai-cost 只落 AI 分节，不因分析规则重复出现', () => {
+    const sections = groupMoreNavItems([item('/admin/ai-cost')])
+    expect(sections).toHaveLength(1)
+    expect(sections[0]!.groupKey).toBe('aiAgent')
   })
 
   it('分节顺序固定：课程考试 → 财务 → AI → 运维 → 开发 → 其他', () => {
