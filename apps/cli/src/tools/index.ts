@@ -2550,8 +2550,18 @@ export interface RateLimitOptions {
   maxCalls?: number;
 }
 
-const DEFAULT_RATE_LIMIT_WINDOW_MS = 10_000;
-const DEFAULT_RATE_LIMIT_MAX_CALLS = 5;
+/** 限流参数可 env 覆盖:派单会话的侦察阶段(连续 read/grep)会被 5 次/10 秒卡死。 */
+function rateLimitEnvInt(name: string): number | undefined {
+  const raw = process.env[name]
+  if (!raw) return undefined
+  const n = Number(raw)
+  return Number.isInteger(n) && n > 0 ? n : undefined
+}
+const DEFAULT_RATE_LIMIT_WINDOW_MS = rateLimitEnvInt('IHUI_TOOL_RATE_LIMIT_WINDOW_MS') ?? 10_000;
+// 2026-12-12:5 → 20。实测自治会话第一轮就撞「10 秒内已调用 5 次」被拒,
+// 模型被迫反复等 4~5 秒,6 轮预算里光等待就吃掉一半。20 次对读代码够用,
+// 仍远小于失控批量(每次工具调用还要过沙盒/权限两道),防失控语义不变。
+const DEFAULT_RATE_LIMIT_MAX_CALLS = rateLimitEnvInt('IHUI_TOOL_RATE_LIMIT_MAX') ?? 20;
 const toolCallTimestamps = new Map<string, number[]>();
 let globalRateLimitOpts: RateLimitOptions = {};
 
