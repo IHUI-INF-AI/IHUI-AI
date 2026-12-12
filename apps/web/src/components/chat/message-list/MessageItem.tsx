@@ -47,6 +47,7 @@ import { MessageStepSections } from './message-item-step-sections'
 import { MessageActionsBar } from './message-item-actions'
 import { MessageEditDialog } from './message-edit-dialog'
 import { MessageAiEditDialog } from './message-ai-edit-dialog'
+import { MessageAnswerBody } from './message-answer-body'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -1189,105 +1190,26 @@ const MessageItem = React.memo(function MessageItem({
       })()
     : null
 
-  // G-825:边界复位键与降级交代事实**共用这一份上下文** —— 两处各算一遍必然漂开
-  // (键按新内容算、warn 按旧内容报,是本仓记过最多次的"两把尺子互相指认"同型)。
-  const markdownGuard: MarkdownRenderContext = {
-    content: m.content,
-    renderStreaming: streamingThis,
-    mode: markdownRenderModeFor(codeCollapseLines),
-  }
-  // D04 判据只在共享解析层算一次(hasRichAnchors),端内不再自带正则。
-  // 含锚点时走受控渲染器:MarkdownStream 默认丢弃裸 HTML,直接过它等于把整段动作锚点弄丢。
-  // 取舍:锚点消息走 RichAnchorText(白名单 → 组件映射),不做 markdown 重排 —— 这类正文是
-  // 状态/动作行,样式语义由锚点表承担,不引第二套解析。
-  const richAnchorsPresent = hasRichAnchors(m.content)
-
   // 差距⑥(2026-10-30 立):正文块抽出为单一构造点 —— 过程段要折进 StreamGroup、
   // 非过程段原样直出,两处**共用同一份 JSX**(不产生第二套正文渲染口径,§0.6)。
-  const answerBodyRaw = (
-    <ReplyAnnotationLayer messageId={m.id} conversationId={conversationId}>
-      {/* G-825:消息级 markdown 边界。降级形态是 pre-wrap 纯文本 ⇒ 内容还在,只是不格式化
-          (刻意零文案:要写一句"渲染失败"就得新增 i18n 键,而语言包此刻由并行会话持有)。 */}
-      <ErrorBoundary
-        resetKeys={markdownResetKeys(markdownGuard)}
-        fallback={
-          <pre
-            data-testid={`message-markdown-fallback-${m.id}`}
-            className="whitespace-pre-wrap break-words px-3 py-2 text-body leading-relaxed"
-          >
-            {m.content}
-          </pre>
-        }
-        onError={() => {
-          // 结构化 warn:只报量,正文一个字符都不进日志(markdownRenderFailureFacts 的契约)
-          console.warn(MARKDOWN_RENDER_FAILURE_EVENT, markdownRenderFailureFacts(markdownGuard))
-        }}
-      >
-        {richAnchorsPresent ? (
-          <RichAnchorText
-            text={m.content}
-            className="whitespace-pre-wrap break-words px-3 py-2 text-size-strong leading-relaxed"
-            data-testid={`message-rich-anchors-${m.id}`}
-          />
-        ) : (
-          <MarkdownStream
-            content={m.content}
-            isStreaming={streamingThis}
-            collapseLines={codeCollapseLines}
-            fileMention={fileMention}
-          />
-        )}
-      </ErrorBoundary>
-    </ReplyAnnotationLayer>
-  )
-
-  const answerBodyStyled = (
-    <div style={messageVars} data-message-style={messageOverride ? 'custom' : undefined}>
-      {answerBodyRaw}
-    </div>
-  )
-
-  // 外观 v2(2026-11-15):长消息折叠只对「非流式、助手侧、超过阈值」的正文生效;
-  // 折叠由 CSS max-height + 底部渐隐承担,不触碰 MarkdownStream 的解析与虚拟化。
-  const answerCollapsible =
-    longMessageCollapse && !isUser && !streamingThis && m.content.length > 800
-  const answerCollapsed = answerCollapsible && !messageExpanded
-  const answerBody = answerCollapsible ? (
-    <div
-      data-testid={`message-collapse-${m.id}`}
-      data-collapsed={answerCollapsed ? 'true' : 'false'}
-    >
-      <div
-        style={
-          answerCollapsed
-            ? {
-                maxHeight: `calc(${collapseLines} * var(--chat-line-height, 1.65) * 1em)`,
-                fontSize: 'calc(var(--text-strong) * var(--chat-font-scale, 1))',
-                overflow: 'hidden',
-                // mask-fade-exempt: 折叠渐隐仅为增强,同组件下方已有「展开全文」按钮(aria-expanded)显式出口,非以遮罩替代显式 UI;2026-11-28 机主拍板保留 until 2027-06-30
-                maskImage: 'linear-gradient(to bottom, #000 78%, transparent 100%)',
-                WebkitMaskImage: 'linear-gradient(to bottom, #000 78%, transparent 100%)',
-              }
-            : undefined
-        }
-      >
-        {answerBodyStyled}
-      </div>
-      <div className="flex justify-center pt-1">
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          onClick={() => setMessageExpanded((previous) => !previous)}
-          aria-expanded={messageExpanded}
-          data-testid={`message-collapse-toggle-${m.id}`}
-        >
-          {tAppearance(messageExpanded ? 'collapseMessage' : 'expandFullMessage')}
-        </Button>
-      </div>
-    </div>
-  ) : (
-    answerBodyStyled
+  // 2026-12-12 O76b-8:正文渲染 + 长消息折叠整体搬到 message-answer-body.tsx。
+  const answerBody = (
+    <MessageAnswerBody
+      messageId={m.id}
+      content={m.content}
+      conversationId={conversationId}
+      isUser={isUser}
+      streamingThis={streamingThis}
+      codeCollapseLines={codeCollapseLines}
+      fileMention={fileMention}
+      messageVars={messageVars}
+      isCustomStyle={Boolean(messageOverride)}
+      longMessageCollapse={longMessageCollapse}
+      collapseLines={collapseLines}
+      messageExpanded={messageExpanded}
+      onToggleExpanded={() => setMessageExpanded((previous) => !previous)}
+      tAppearance={tAppearance}
+    />
   )
 
   // 票(2026-11-16):操作栏收纳 —— 高频键(可见性/复制/重新生成)留行内,
