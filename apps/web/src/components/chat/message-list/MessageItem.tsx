@@ -49,6 +49,8 @@ import { UserMessageBody } from './user-message-body'
 import { MessageStyleMenu } from './message-style-menu'
 import { MessageVersionMenu, type MessageVersionEntry } from './message-version-menu'
 import { SelectionActions } from './message-item-selection-actions'
+import { MessageMetadata } from './message-item-metadata'
+import { MessageToolCalls } from './message-item-tool-calls'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -72,8 +74,6 @@ import {
   hasRichAnchors,
   hasSummarizedMetadata,
   humanizeToolText,
-  isChatMetadataKindSummary,
-  METADATA_PROCESS_KIND_KEYS,
   summarizeToolActivity,
 } from '@ihui/shared/chat'
 import {
@@ -145,7 +145,6 @@ import {
   MessageUsageBadge,
   MessageUsageMetrics,
   LiveUsageChip,
-  UsageBreakdown,
   ACTION_BTN_CLASS,
 } from './message-item-parts'
 // D21(2026-09-19 立):中间步骤折叠策略 — 自适应(字数/工具数/耗时)+ 用户可配置
@@ -1654,7 +1653,25 @@ const MessageItem = React.memo(function MessageItem({
                       {foldSummaryLine}
                     </p>
                   )}
-                  {visibleToolCalls.map((tc) => {
+                    {/*
+                      O76b-3:工具调用列表已抽为独立组件,行为/布局逐字保持;
+                      块内派生值(effectiveDiffInfo/effectiveArtifacts 等)随迁到该组件回调内。
+                    */}
+                    {visibleToolCalls.length > 0 && (
+                      <MessageToolCalls
+                        visibleToolCalls={visibleToolCalls}
+                        messageId={m.id}
+                        imageGallery={imageGallery}
+                        galleryIndexByCallId={galleryIndexByCallId}
+                        galleryIndices={galleryIndices}
+                        setGalleryIndices={setGalleryIndices}
+                        onApplyDiff={onApplyDiff}
+                        onRejectDiff={onRejectDiff}
+                        onApplyPartialDiff={onApplyPartialDiff}
+                        tTool={tTool}
+                      />
+                    )}
+//__DEAD_START__visibleToolCalls.map((tc) => {
                     // edit_file/write_file:为 Accept/Reject 回调构造 diffInfo
                     // 优先用 store 中的 tc.diffInfo,否则从 args 推导(与 ToolCallCard 内部逻辑一致)
                     const effectiveDiffInfo =
@@ -2115,52 +2132,14 @@ const MessageItem = React.memo(function MessageItem({
             D35(2026-10-31):列表读面的九类过程信息只有摘要信封 ⇒ 展开时懒取全文;
             懒取失败只降级为一行占位(不抛、不白屏),下次展开可重试。 */}
       {!isUser && hasMetadata && metadataExpanded && (
-        <div
-          className="mt-1.5 rounded-md border border-border bg-muted/30 p-2 text-label"
-          data-testid={`message-metadata-panel-${m.id}`}
-        >
-          <UsageBreakdown usage={m.meta?.usage} model={m.model} />
-          {summarizedMetadata && (
-            <div className="mt-1" data-testid={`message-metadata-lazy-${m.id}`}>
-              {lazyMetadata.status === 'failed' ? (
-                <p
-                  className="text-muted-foreground"
-                  data-testid={`message-metadata-lazy-failed-${m.id}`}
-                >
-                  {t('message.metadataUnavailable')}
-                </p>
-              ) : lazyMetadata.status === 'ready' ? (
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5">
-                  {METADATA_PROCESS_KIND_KEYS.map((key) => {
-                    const value = lazyMetadata.metadata?.[key]
-                    const summary = isChatMetadataKindSummary(value) ? value : null
-                    const count = Array.isArray(value) ? value.length : summary?.count
-                    const present = value !== undefined && value !== null
-                    return (
-                      <div
-                        key={key}
-                        className="flex items-center justify-between gap-2"
-                        data-testid={`message-metadata-kind-${key}-${m.id}`}
-                      >
-                        <dt className="font-mono text-muted-foreground">{key}</dt>
-                        <dd className="tabular-nums">
-                          {present ? (count !== undefined ? String(count) : '·') : '—'}
-                        </dd>
-                      </div>
-                    )
-                  })}
-                </dl>
-              ) : (
-                <p
-                  className="text-muted-foreground"
-                  data-testid={`message-metadata-lazy-loading-${m.id}`}
-                >
-                  {t('message.metadataLoading')}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+        <MessageMetadata
+          messageId={m.id}
+          usage={m.meta?.usage}
+          model={m.model}
+          summarizedMetadata={summarizedMetadata}
+          lazyMetadata={lazyMetadata}
+          t={t}
+        />
       )}
 
       {/* D125(2026-10-23 立):逐消息评论面板(评论开关触发)— 挂操作区之下,
