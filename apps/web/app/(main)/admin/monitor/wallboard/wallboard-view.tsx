@@ -4,7 +4,7 @@
 
 'use client'
 import { isNum, isUnset, thresholdTone, type StatusTone } from './unknown-state'
-import { DATA_TZ, tzParts } from './data-time'
+import { tzParts } from './data-time'
 
 /**
  * 生产在线端监控大屏(/admin/monitor/wallboard)。
@@ -45,13 +45,11 @@ import {
   Server,
   ShieldAlert,
   Sparkles,
-  Unplug,
   Users,
   Wallet,
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { formatBytes, formatPercentValue } from '@/lib/format'
 import { EChart } from '@/components/charts/EChart'
 import { cn } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -75,6 +73,22 @@ import {
 import type { EChartsOption } from 'echarts'
 
 // ===================== 类型(与 apps/api/src/routes/admin-ops-wallboard.ts 对齐) =====================
+
+import {
+  ChartEmpty,
+  Dot,
+  LiveClock,
+  makeFmt,
+  MeterRow,
+  MiniBar,
+  Panel,
+  platformPrefixOf,
+  SourceGap,
+  StatCell,
+  fmtBytes,
+  fmtPct,
+  sourceTone,
+} from './wallboard-primitives'
 
 interface HostSnapshot {
   cpuPct: number | null
@@ -410,329 +424,12 @@ interface TrendPayload {
 
 // ===================== 展示工具 =====================
 
-type WallboardT = ReturnType<typeof useTranslations<'admin.wallboard'>>
-
-function fmtBytes(n: number | null | undefined): string {
-  return formatBytes(n, { space: false })
-}
-
-function fmtPct(v: number | null | undefined, digits = 2): string {
-  return formatPercentValue(v, { digits })
-}
-
-function fmtClockDigits(d: Date): string {
-  // 时钟也必须走数据侧时区:值班机换个系统时区,读数就会与服务端聚合错开一整天,
-  // 而画面看着完全正常(见 data-time.ts 头注)。
-  const p = tzParts(d)
-  return `${p.dateKey} ${p.hms}`
-}
-
-/**
- * 秒级时钟独立成件:原先父组件每秒 setState,整棵树(17 个面板 + 全部图表容器)跟着
- * 重渲染;数据年龄与「今天第几小时」只需要 5s 粒度,秒级刷新收在时钟自己身上。
- */
-function LiveClock() {
-  const [now, setNow] = React.useState(() => new Date())
-  React.useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  return (
-    <div className="wb-num text-size-body-sm leading-tight font-semibold tabular-nums text-foreground">
-      {fmtClockDigits(now)}
-    </div>
-  )
-}
-
-/**
- * 随语言变化的展示工具(人读文案走 t 的字面量键,数字走 locale)。
- * 每次渲染重建即可,调用点都在渲染期,不进依赖数组。
- */
-function makeFmt(locale: string, t: WallboardT) {
-  return {
-    fmtInt(n: number | null | undefined): string {
-      if (typeof n !== 'number' || !Number.isFinite(n)) return '—'
-      return Math.round(n).toLocaleString(locale)
-    },
-    fmtCompact(n: number | null | undefined): string {
-      if (typeof n !== 'number' || !Number.isFinite(n)) return '—'
-      const abs = Math.abs(n)
-      if (abs >= 1e4) return new Intl.NumberFormat(locale, { notation: 'compact' }).format(n)
-      return Math.round(n).toLocaleString(locale)
-    },
-    fmtRate(bytesPerSec: number | null | undefined): string {
-      if (typeof bytesPerSec !== 'number' || !Number.isFinite(bytesPerSec)) return '—'
-      return `${fmtBytes(bytesPerSec)}/s`
-    },
-    fmtDuration(seconds: number | null | undefined): string {
-      if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return '—'
-      // <60s 必须落到秒档:原实现直接落到「N分」⇒ 3 秒聚合龄显示成「0分」。
-      if (seconds < 60) return t('durationSecs', { s: Math.max(0, Math.floor(seconds)) })
-      const d = Math.floor(seconds / 86400)
-      const h = Math.floor((seconds % 86400) / 3600)
-      // 0 位不写出来:「1天0小时」「3天0小时」在运行时长/临期里读着像精度丢失。
-      if (d > 0) return h > 0 ? t('durationDays', { d, h }) : t('durationDaysOnly', { d })
-      const m = Math.floor((seconds % 3600) / 60)
-      if (h > 0) return m > 0 ? t('durationHours', { h, m }) : t('durationHoursOnly', { h })
-      return t('durationMins', { m })
-    },
-    fmtClock(iso: string | null | undefined): string {
-      if (!iso) return '—'
-      const d = new Date(iso)
-      if (Number.isNaN(d.getTime())) return '—'
-      return tzParts(d).hms
-    },
-    /** 事件流用:当天只显示时分秒,跨天补 MM-DD(否则隔夜事件看不出哪一天)。
-     *  「今天」按数据侧时区判定 —— 用浏览器时区会把跨零点的隔夜事件当成本日。 */
-    fmtStamp(iso: string | null | undefined): string {
-      if (!iso) return '—'
-      const d = new Date(iso)
-      if (Number.isNaN(d.getTime())) return '—'
-      const p = tzParts(d)
-      if (p.dateKey === tzParts(new Date()).dateKey) return p.hms
-      const md = d.toLocaleDateString(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        timeZone: DATA_TZ,
-      })
-      return `${md} ${p.hms}`
-    },
-    fmtAgo(iso: string | null | undefined): string {
-      if (!iso) return '—'
-      const ts = new Date(iso).getTime()
-      if (Number.isNaN(ts)) return '—'
-      const diff = Date.now() - ts
-      if (diff < 60_000) return t('agoSecs', { n: Math.max(1, Math.floor(diff / 1000)) })
-      if (diff < 3_600_000) return t('agoMins', { n: Math.floor(diff / 60_000) })
-      if (diff < 86_400_000) return t('agoHours', { n: Math.floor(diff / 3_600_000) })
-      return t('agoDays', { n: Math.floor(diff / 86_400_000) })
-    },
-  }
-}
-
-// ===================== 迷你 UI 构件(切角面板/状态点/迷你条) =====================
-
-function Panel({
-  title,
-  icon,
-  right,
-  className,
-  bodyClassName,
-  children,
-}: {
-  title: string
-  icon?: React.ReactNode
-  right?: React.ReactNode
-  className?: string
-  bodyClassName?: string
-  children: React.ReactNode
-}) {
-  return (
-    <section
-      className={cn(
-        'ui-lift wb-panel relative flex min-h-0 flex-col rounded-xl border border-border bg-card',
-        className,
-      )}
-    >
-      <header className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
-        {/* 豁免类别:大屏面板标题色条的状态灯效果光(取 --color-info 同色 8px 扩散,非层级投影) */}
-        <span className="h-3 w-[3px] rounded-full bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
-        {icon ? <span className="text-info-text/70">{icon}</span> : null}
-        <h2 className="wb-display text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">
-          {title}
-        </h2>
-        <div className="ml-auto flex items-center gap-2">{right}</div>
-      </header>
-      <div className={cn('min-h-0 flex-1 overflow-hidden p-3', bodyClassName)}>{children}</div>
-    </section>
-  )
-}
-
-function Dot({ tone }: { tone: StatusTone | 'idle' }) {
-  const color =
-    tone === 'ok'
-      ? 'bg-success shadow-[0_0_6px_color-mix(in_srgb,var(--color-success)_90%,transparent)]' // 豁免类别:大屏状态点灯的 success 取色效果光,非层级投影
-      : tone === 'warn'
-        ? 'bg-warning shadow-[0_0_6px_color-mix(in_srgb,var(--color-warning)_90%,transparent)]' // 豁免类别:大屏状态点灯的 warning 取色效果光,非层级投影
-        : tone === 'bad'
-          ? 'bg-destructive shadow-[0_0_6px_color-mix(in_srgb,var(--color-destructive)_90%,transparent)]' // 豁免类别:大屏状态点灯的 destructive 取色效果光,非层级投影
-          : tone === 'unknown'
-            ? 'bg-muted-foreground/60'
-            : 'bg-muted-foreground'
-  return <span className={cn('inline-block h-1.5 w-1.5 rounded-full', color)} />
-}
-
-/** 数据源状态三态:未到数(undefined)必须落灰,不得默认染红(§0.3 未判定不冒充故障)。 */
-function sourceTone(state: string | undefined): StatusTone | 'idle' {
-  return state === 'up' ? 'ok' : state === 'down' ? 'bad' : 'unknown'
-}
-
-function MiniBar({ pct, tone }: { pct: number; tone?: 'ok' | 'warn' | 'bad' }) {
-  const t = tone ?? (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok')
-  return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-      <div
-        className={cn(
-          'h-full rounded-full transition-[width] duration-700',
-          t === 'bad'
-            ? 'bg-gradient-to-r from-destructive to-warning'
-            : t === 'warn'
-              ? 'bg-gradient-to-r from-warning to-warning/70'
-              : 'bg-gradient-to-r from-info to-success',
-        )}
-        style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
-      />
-    </div>
-  )
-}
-
-function StatCell({
-  label,
-  value,
-  unit,
-  tone,
-  hint,
-}: {
-  label: string
-  value: string
-  unit?: string
-  tone?: StatusTone | 'accent'
-  /** 第二行小字:解释读数口径(如"其中仍可选中 2"),不参与配色判定 */
-  hint?: string
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/60 px-2.5 py-2">
-      <div className="text-size-badge tracking-[0.12em] text-muted-foreground">{label}</div>
-      <div
-        className={cn(
-          'wb-num whitespace-nowrap mt-0.5 text-size-subtitle leading-tight font-semibold',
-          tone === 'bad'
-            ? 'text-danger-text'
-            : tone === 'warn'
-              ? 'text-warning-text'
-              : tone === 'accent'
-                ? 'text-info-text'
-                : tone === 'unknown'
-                  ? 'text-muted-foreground'
-                  : 'text-foreground',
-        )}
-      >
-        {value}
-        {unit ? (
-          <span className="ml-0.5 text-size-caption text-muted-foreground">{unit}</span>
-        ) : null}
-      </div>
-      {hint ? (
-        <div className="mt-0.5 text-size-badge leading-tight text-muted-foreground">{hint}</div>
-      ) : null}
-    </div>
-  )
-}
-
-/**
- * 面板内的「标签 + 读数」一行。label 与 value 必须是同一父节点下的纯文本元素 ——
- * 面板测试按 `parentElement.textContent` 逐行断言(如「新访客28」),中间不能夹包装层。
- * `note` 是行内状态标记(如「今日静默」),不参与读数。
- */
-function MeterRow({
-  label,
-  value,
-  note,
-  tone,
-}: {
-  label: string
-  /** 复合读数(如 `4,200 / 300`)请拆成多个元素传进来:面板测试按**精确文本**取单个数字 */
-  value: React.ReactNode
-  note?: string
-  tone?: StatusTone
-}) {
-  return (
-    <div className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1">
-      <span className="min-w-0 truncate text-size-badge text-foreground">{label}</span>
-      {note ? <span className="shrink-0 text-size-badge text-muted-foreground">{note}</span> : null}
-      <span
-        className={cn(
-          'wb-num ml-auto shrink-0 text-size-badge',
-          tone === 'bad'
-            ? 'text-danger-text'
-            : tone === 'warn'
-              ? 'text-warning-text'
-              : 'text-info-text',
-        )}
-      >
-        {value}
-      </span>
-    </div>
-  )
-}
-
-/**
- * 页面排行里的端前缀(四端同表):web 写裸路径,RN/小程序/插件按埋点前缀拆出来单独着色 ——
- * 否则「这个页面是谁在用」在大屏上读不出来。
- */
-function platformPrefixOf(url: string): { prefix: string | null; rest: string; tone: string } {
-  if (url.startsWith('/rn/')) return { prefix: '/rn/', rest: url.slice(4), tone: 'text-violet-400' }
-  if (url.startsWith('/mp/')) return { prefix: '/mp/', rest: url.slice(4), tone: 'text-amber-400' }
-  if (url.startsWith('/ex/'))
-    return { prefix: '/ex/', rest: url.slice(4), tone: 'text-emerald-400' }
-  return { prefix: null, rest: url, tone: '' }
-}
-
-/** 图表空数据占位(数据源无样本/未启用时盖在画布上,避免「空白=坏了」的误读)。 */
-function ChartEmpty({ text }: { text: string }) {
-  return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md border border-border bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
-        {text}
-      </span>
-    </div>
-  )
-}
-
-/** 未知态唯一展示原语:暗色「—」+ Unplug 字形 + 不可达注记。 */
-function SourceGap({ text, className }: { text: string; className?: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 text-size-badge text-muted-foreground',
-        className,
-      )}
-    >
-      <span className="wb-num leading-none">—</span>
-      <Unplug className="h-3 w-3 shrink-0 opacity-70" />
-      <span className="leading-none">{text}</span>
-    </span>
-  )
-}
-
 // ===================== 取数 =====================
 
 async function fetchJson<T>(url: string): Promise<T> {
   const r = await fetchApi<T>(url)
   if (!r.success) throw new Error(r.error)
   return r.data
-}
-
-// ===================== 图表主题(跟随站点明暗主题) =====================
-// ECharts 画在 canvas 上,读不到 CSS var()(AGENTS §3 技术约束):轴线/文字/tooltip 底取
-// design-tokens 的 chartAxis/chartText/chartBg(JS 侧唯一真相源,逐位镜像 tokens.css 的
-// --chart-axis / --chart-text),系列色取 --chart-N 色板;明暗由 resolvedTheme 显式切换
-// 并计入各 option 的 useMemo 依赖,主题翻转即重建 option。
-
-const AXIS = (isDark: boolean) => ({
-  axisLine: { lineStyle: { color: chartAxis(isDark) } },
-  axisLabel: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
-  splitLine: { lineStyle: { color: withAlpha(chartAxis(isDark), isDark ? 0.5 : 0.9) } },
-})
-
-/** 画布上的主读数前景(明暗两档,对齐 --color-foreground;canvas 读不到 var 故取字面色)。 */
-const fg = (isDark: boolean): string => (isDark ? '#e6f2ff' : '#0f172a')
-
-function seriesGlow(color: string) {
-  return {
-    itemStyle: { color },
-    lineStyle: { color, width: 2 },
-  }
 }
 
 // ===================== 页面 =====================
@@ -3553,162 +3250,3 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
   )
 }
 
-// ===================== 大屏专属样式(切角/辉光/扫描线/等宽数字) =====================
-
-const WALLBOARD_CSS = `
-.wb-root {
-  --wb-font-display: 'Bahnschrift', 'DIN Alternate', 'Oswald', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --wb-font-num: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', 'Bahnschrift', monospace;
-  /* 刻意不给底:大屏直接坐在工作区自己的背景上(机主 2026-10-20 定档:灰底 + 网格线是多余的一层壳)。 */
-}
-.wb-display { font-family: var(--wb-font-display); }
-.wb-num {
-  font-family: var(--wb-font-num);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-/* 面板形状只认圆角档位(机主 2026-10-22 定档:切角与 rounded-* 叠在一起,每个容器角都被剪掉一块、
- * 边框在斜切处断开,读起来像渲染坏了)。HUD 感改由下面的内辉光 + 页头扫描线承担。
- * 内辉光单拆成变量:hover 浮起时 .ui-lift 会整条覆盖 box-shadow,若把内辉光写死在同一条声明里,
- * 面板一浮起就会"变平"(辉光消失)。浮起只换**外阴影**那一层。 */
-.wb-panel {
-  --wb-inset: inset 0 0 24px color-mix(in srgb, var(--color-info) 6%, transparent);
-  /* 静止档收回到规范淡影(= --shadow-premium 的 0 2px 8px / black-6)。
-     原先这里写的是 0 8px 26px / black-20(2026-10-18 HUD 改版自创,超规范三倍),
-     结果是**不 hover 也带着大投影**,而 hover 的 lift 影只比它大 4px —— 差值读不出来,
-     机主两轮"没区别/没立体感"的真正根因就在这条静止影上。投影只该属于浮起态。 */
-  box-shadow: var(--wb-inset), var(--shadow-elevation-md);
-}
-.wb-panel.ui-lift:hover {
-  box-shadow: var(--wb-inset), var(--lift-shadow);
-}
-.dark .wb-panel.ui-lift:hover {
-  box-shadow: var(--wb-inset), var(--lift-shadow-dark);
-}
-/* 页头按容器判定,不按视口:三簇 nowrap 实测宽 326(标题)+251(数据源)+331(状态)=997,
- * 嵌进 ~900px 面板时视口 lg: 仍算"宽"⇒ 中文被逐字断行。996 取 N-1 防临界抖动;
- * 再窄(≤ 标题326+状态331+间距32=689)不另设档,由标题/副标题的 truncate 兜底成单行省略号。 */
-.wb-header { container-type: inline-size; }
-/* 均匀列网格:列数由容器宽决定,不再用视口断点(实测容器宽与视口不同步)。
- * 104 = 实测最大标签需求 99px + 余量;135 = 反算自原设计(容器 914 时 6 栏、gap 10 ⇒ 6×135+5×10=860≤882)。
- * 缺这两条定义 ⇒ display:grid 无列模板会退化成单列竖排(本仓 2026-10-21 实测回归)。 */
-/* 读数单行列宽下限的唯一源头:.wb-cells-c3 与两栏阈值都按它复算。
- * 这两层曾各写各的数字(裸档 96 + 620 阈值)⇒ 实测「6天19小时」被切成两行、卡片被撑高。
- * 取值 = 真浏览器实测「单行不溢出所需列宽」(含卡片 px-2.5 内边距与 1px 边框)的最大者:
- *   时长读数五语言最坏「6일 19시간」121px(上一版取 143 已覆盖这一族);
- *   复合读数「12,345 / 67,890」186px —— 号池两组各有一枚 fmtInt(a) 斜杠 fmtInt(b) 的复合读数,
- *   fmtInt 走 toLocaleString 会带千分位。下限小于读数宽时,加了 nowrap 之后不是折行而是
- *   **溢出压邻格**(实测 143 下限三列时把「12345 / 67890」压出卡片 21px),那比折行更糟。 */
-.wb-root { --wb-cell-min: 186px; }
-.wb-cells { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
-.wb-cells-c3 { grid-template-columns: repeat(auto-fit, minmax(var(--wb-cell-min), 1fr)); }
-/* 4 格一组(号池):固定 2×2。auto-fit(var(--wb-cell-min)) 在两栏各 ~570 时仍能排 3 列
- * ⇒ 第 4 格单独成行留孤格;2 列让「12,345 / 67,890」这类复合读数和时长读数都有余量
- * (守门 240 不许折不溢)。单格下限跟 --wb-cell-min 同源;容器不足以放两格时退回单列,
- * 宁多一行也不让读数溢出(阈值复算 = 2×186 + 格间距6 + 面板内边距24 = 402,即面板 426)。 */
-.wb-cells-c4 { grid-template-columns: repeat(2, minmax(var(--wb-cell-min), 1fr)); }
-@container (max-width: 425px) { .wb-cells-c4 { grid-template-columns: minmax(0, 1fr); } }
-/* 6 格一组(Redis / 访客):auto-fit 在半宽面板里只能排 5 列 ⇒ 第 6 格单独一行。
- * 这里固定 3 列 ×2 行(总行数与 5+1 相同,但不再出现孤格);<480 落 2 列。 */
-.wb-cells-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@container (max-width: 479px) { .wb-cells-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* 4 格组(边缘分位):窄面板下 auto-fit 会排成 3+1,孤格单独一行;固定 2×2。 */
-@container (max-width: 479px) { .wb-cells-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.wb-cells-lg { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
-/* KPI 带按容器宽分档:1440 视口下容器 ~786px,auto-fit(135) 只排 5 列,第 6 张会单独
- * 占一行的 1/5(实测 2026-10-24)。≥900 六列一行、600–899 三列两行、<600 两列。 */
-@container (min-width: 900px) { .wb-cells-lg { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-@container (min-width: 600px) and (max-width: 899px) { .wb-cells-lg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container (max-width: 599px) { .wb-cells-lg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.wb-hdr-title h1, .wb-hdr-title p, .wb-hdr-status, .wb-hdr-sources { white-space: nowrap; }
-@container (max-width: 996px) {
-  /* 窄容器只收掉文字、保留四个状态点(悬停 Tooltip 给全名),不再整块隐藏数据源 */
-  .wb-src-name { display: none; }
-}
-/* .wb-scroll-host 的 container-type 已迁 app/globals.css(与 .ai-input-toolbar/.account-card 同族);
- * 它原本住在这里 ⇒ 只在 wallboard 视图挂载,面板视图没有容器,@container 会退回按视口判定。
- *
- * 主体网格按容器分档(2026-10-22):原实现靠视口 xl:grid-cols-12,而项目 xl 断点 = 1920px
- * ⇒ 视口 1920 以下整片单列(实测 1600 视口、容器 914 时滚 4 屏)。改为三档:
- *   ≥1150 12 栏 = 原设计三列(3/3/6 · 4/3/5 · 5/7);
- *   620–1149 6 栏 = 两列,映射 3/4/5→半宽、6/7→全宽,按源码顺序零空位;
- *   <620 单列(手机)。
- * 面板内部的两栏(告警/业务)也按面板自身宽度判定(.wb-panel 是容器),不再按视口 md:。 */
-.wb-panel { container-type: inline-size; }
-.wb-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-/* 首屏编排(全宽度生效):流量趋势与业务数据先读,主机/服务、质量/告警顺次后移。
- * 1920 下一行刚好是流量 6 + 业务 6,首屏即可读完这两块;负 order 只改视觉顺序,
- * DOM 顺序不变(读屏仍按 DOM 读,视觉优先是大屏的既定取舍)。 */
-.wb-flow-first { order: -2; }
-.wb-business-early { order: -1; }
-.wb-c3 { grid-column: span 3; }
-.wb-c6 { grid-column: span 6; }
-.wb-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-/* 长读数两栏面板:阈值按 --wb-cell-min 复算(2×(3×186+2×6)+8=1148),不沿用 .wb-split 的 620 ——
- * 620 时每栏约 300、3 格各 ~96 < 单行需求 ⇒ 读数必断行。窄于 1148 就单列,宁少一栏不折读。
- * 620–1147 段要显式按回单列:上面那条同断点的 .wb-split 会先给这层套两栏,两类选择器
- * (.wb-split.wb-split-c3)才压得住它(同特异度靠源码顺序会漂,不能赌)。 */
-@container (min-width: 620px) and (max-width: 1147px) {
-  .wb-split.wb-split-c3 { grid-template-columns: minmax(0, 1fr); }
-}
-@container (min-width: 1148px) {
-  .wb-split-c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container (max-width: 1149px) {
-  .wb-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .wb-c3 { grid-column: span 3; }
-  .wb-c6 { grid-column: span 6; }
-  /* 620–1149 档:这几块内容在 ~370px 半宽里仍可读,两两配对后整页从 4.3 屏压到 ~3.5 屏
-   * (质量+告警 / 边缘+访客 / 号池+运行时长)。≥1150 保持全宽,大屏宽度足够时不压缩。 */
-  .wb-c3-md { grid-column: span 3; }
-}
-/* 620–699:两栏各只剩 ~300px,主机仪表/服务列表会被压成逐字换行 ⇒ 退回单列。
- * 只在这一段生效(≤619 已是单列网格,再给 span 6 会造出隐式列)。 */
-@container (min-width: 620px) and (max-width: 699px) {
-  .wb-c3, .wb-c3-md, .wb-c6 { grid-column: span 6; }
-}
-@container (max-width: 619px) {
-  .wb-grid { grid-template-columns: minmax(0, 1fr); }
-  .wb-grid > * { grid-column: auto; }
-}
-/* 半宽面板(约 440px)内部两栏会把 11px 文本挤成 2-3 字一行 ⇒ 只有面板自身够宽才开两栏 */
-@container (min-width: 620px) {
-  .wb-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-/* 窄容器:状态区落到第二行右对齐,标题不再被逐字挤压 */
-@container (max-width: 1023px) {
-  .wb-header { flex-wrap: wrap; }
-  .wb-hdr-status { width: 100%; justify-content: flex-end; }
-}
-/* fill-mode 用 backwards 而不是 both:both 会在动画结束后**永久占住 transform**
- * (动画优先级高于普通作者声明),把 hover 浮起的 transform 整个吃掉 —— 实测这些卡片
- * 内联 !important 都改不动 scale/transform。backwards 只在延迟期套首帧,结束即交还。 */
-.wb-rise { animation: wb-rise 0.55s ease-out backwards; }
-@keyframes wb-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-/* 大屏的纵向滚动发生在承载它的 .wb-scroll-host 上(它是 .wb-root 的祖先,不在射程内),
- * 原来只写 .wb-root ::-webkit-scrollbar ⇒ 外层滚动条一直是系统默认宽度/配色。
- * 这里把宿主机一并纳入同一档;面板内部滚动条仍由 .wb-root 那条负责。 */
-.wb-scroll-host {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-muted-foreground) 55%, transparent) transparent;
-}
-.wb-root ::-webkit-scrollbar, .wb-scroll-host::-webkit-scrollbar { width: 6px; height: 6px; }
-.wb-root ::-webkit-scrollbar-thumb, .wb-scroll-host::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-muted-foreground) 55%, transparent);
-  border-radius: var(--radius-xs);
-}
-.wb-root ::-webkit-scrollbar-track, .wb-scroll-host::-webkit-scrollbar-track { background: transparent; }
-/* 4K/超宽值班屏:视口 ≥2200 时整体放大 12%,字号与图表一起变,不用逐类改 px。
- * 常规 1920/1440 不触发;不支持 zoom 的浏览器自动退化为当前密度(不做第二套布局)。 */
-@media (min-width: 2200px) {
-  .wb-root { zoom: 1.12; }
-}
-`
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
