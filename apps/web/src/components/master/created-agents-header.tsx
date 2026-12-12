@@ -83,7 +83,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {ctx.view === 'active' && (
+          {ctx.view !== 'deleted' && (
             <button
               type="button"
               onClick={() => {
@@ -116,7 +116,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
       </header>
 
-      {ctx.createOpen && ctx.view === 'active' && (
+      {ctx.createOpen && ctx.view !== 'deleted' && (
         <div className="shrink-0 px-7 pt-4">
           <MasterAgentCreateForm
             knownTools={ctx.knownTools}
@@ -190,7 +190,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
 
       {/* O71 建完即派活：刚建好的智能体给一条带直达按钮的成功条，
           点「立即派活」直接开对话抽屉派第一件活，不用再去列表里找它。 */}
-      {ctx.justCreated && ctx.view === 'active' && (
+      {ctx.justCreated && ctx.view !== 'deleted' && (
         <div className="shrink-0 px-7 pt-4">
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
             <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
