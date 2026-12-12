@@ -53,7 +53,12 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(__dirname, '..')
-export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/page.tsx'
+/** 2026-12-12 门 240 判据跟随重构:wallboard 路由页已拆成重定向壳(page.tsx),
+ *  渲染面在 wallboard-view.tsx、样式常量在 wallboard-css.ts(以字符串导出)。
+ *  两者同读拼接判,缺一不可:只读 page.tsx 会让 R2/R3 永远报「未定义」
+ *  (CSS 已被搬走),只读 view.tsx 则拿不到 --wb-cell-min 与 .wb-cells-c3 的定义。 */
+export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'
+export const TARGET_CSS_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-css.ts'
 /** 每栏格数:号池面板两组各 3 格(实测形态,不是拍的)。 */
 export const CELLS_PER_GROUP = 3
 
@@ -320,15 +325,12 @@ export function runR8(face, readAt, root = REPO_ROOT) {
 
 // ─── 取材面(§0.4 同面同轮)──────────────────────────────────
 function readFace(face, root = REPO_ROOT) {
-  if (face === 'worktree') {
-    try {
-      return readFileSync(resolve(root, TARGET_REL), 'utf8')
-    } catch {
-      return null
-    }
+  const one = (rel) => {
+    if (face === 'worktree') return readFileSync(resolve(root, rel), 'utf8')
+    return gitRaw(['show', `${FACE_REV[face]}${rel}`], root, { maxBuffer: 64 * 1024 * 1024 })
   }
   try {
-    return gitRaw(['show', `${FACE_REV[face]}${TARGET_REL}`], root, { maxBuffer: 64 * 1024 * 1024 })
+    return [one(TARGET_REL), one(TARGET_CSS_REL)].join('\n\n/* --- wallboard-css(样式常量) --- */\n\n')
   } catch {
     return null
   }
@@ -375,6 +377,7 @@ export function runGate({ root = REPO_ROOT, face = 'head', faceReader = readFace
 export const __test__ = {
   REPO_ROOT,
   TARGET_REL,
+  TARGET_CSS_REL,
   CELLS_PER_GROUP,
   DURATION_RE,
   gridClassBefore,

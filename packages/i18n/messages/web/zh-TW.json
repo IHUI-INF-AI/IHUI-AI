@@ -28592,6 +28592,20 @@
     "failed": "發佈失敗"
   },
   "memory": {
+    "scope": {
+      "global": "全域",
+      "user": "使用者",
+      "session": "工作階段",
+      "project": "專案"
+    },
+    "type": {
+      "convention": "慣例",
+      "decision": "決策",
+      "fact": "事實",
+      "feedback": "回饋",
+      "preference": "偏好",
+      "skill_ref": "技能引用"
+    },
     "autoMemory": "自動記憶",
     "autoMemoryDesc": "開啟後，AI 會在對話後自動提煉重點並沉澱為長期記憶，用於後續個人化回覆。",
     "autoMemorySaveSuccess": "設定已儲存",

@@ -3330,6 +3330,7 @@
     "progress": "Progress"
   },
   "webViewPortal": {
+      "company": "My Company",
     "remoteConsole": "Remote Control",
     "agentCreate": "Create Agent",
     "learnHome": "Learning Center",
@@ -3383,6 +3384,7 @@
     "hint": "Open web features in the built-in browser",
     "masterChat": "AI Chief",
     "sections": {
+        "company": "OPC Company",
       "master": "AI Chief",
       "eduAi": "AI Education",
       "edu": "School Admin / Parent",
@@ -4176,6 +4178,20 @@
     "title": "Live Preview"
   },
   "memory": {
+    "scope": {
+      "global": "Global",
+      "user": "User",
+      "session": "Session",
+      "project": "Project"
+    },
+    "type": {
+      "convention": "Convention",
+      "decision": "Decision",
+      "fact": "Fact",
+      "feedback": "Feedback",
+      "preference": "Preference",
+      "skill_ref": "Skill reference"
+    },
     "detail": "Details",
     "title": "My Memory",
     "empty": "No memories",

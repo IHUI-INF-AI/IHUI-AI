@@ -28441,6 +28441,20 @@
     "failed": "Publish failed"
   },
   "memory": {
+    "scope": {
+      "global": "Global",
+      "user": "User",
+      "session": "Session",
+      "project": "Project"
+    },
+    "type": {
+      "convention": "Convention",
+      "decision": "Decision",
+      "fact": "Fact",
+      "feedback": "Feedback",
+      "preference": "Preference",
+      "skill_ref": "Skill reference"
+    },
     "autoMemory": "Auto Memory",
     "autoMemoryDesc": "When enabled, the AI automatically distills key points from conversations into long-term memory for personalized replies.",
     "autoMemorySaveSuccess": "Settings saved",

@@ -4950,6 +4950,7 @@
     "loadFailed": "読み込み失敗"
   },
   "webViewPortal": {
+      "company": "マイ会社",
     "remoteConsole": "リモートコントロール",
     "agentCreate": "エージェント作成",
     "learnHome": "学習センター",
@@ -5003,6 +5004,7 @@
     "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
     "masterChat": "AI チーフ",
     "sections": {
+        "company": "OPC 会社",
       "master": "AI チーフ",
       "eduAi": "教育 AI",
       "edu": "教務管理 / 保護者",
