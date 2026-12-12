@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 //
 // land-file —— 「写即入库」一步命令。
 //
@@ -18,6 +16,13 @@
 // 用法:
 //   node scripts/land-file.mjs <path> [<path>...] -m "提交说明"
 //   node scripts/land-file.mjs --delete <path> -m "删除说明"
+//   node scripts/land-file.mjs --from <untracked 快照> <仓库目标路径> [-m "提交说明"]
+//
+// --from 立因(2026-12-12 实测):把 answerBody 抽离写完、tsc 跑到一半被并发腿抹掉,
+// land-file 随后读到的是旧文件,提交里根本没有那段抽离(commit message 写 1835 行,
+// 实际提交 1914 行)。所以允许把内容先写到 **untracked** 暂存路径(untracked 不受
+// checkout 影响),由 land-file 从暂存路径取 blob;入库成功后把内容回写到目标路径。
+//
 // 退出码:0 已入库;1 失败(会打印原因,不半途留残)
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, renameSync, rmSync, existsSync, statSync } from 'node:fs'
@@ -26,13 +31,31 @@ import { join, relative, resolve } from 'node:path'
 const argv = process.argv.slice(2)
 const msgIdx = argv.indexOf('-m')
 if (msgIdx < 0 || msgIdx === argv.length - 1) {
-  console.error('用法: node scripts/land-file.mjs <path>... -m "提交说明"  [--delete]')
+  console.error('用法: node scripts/land-file.mjs <path>... -m "提交说明"  [--delete] [--from <src> <dest>]')
   process.exit(1)
 }
 const message = argv[msgIdx + 1]
 const del = argv.includes('--delete')
-const paths = argv.slice(0, msgIdx).filter((a) => a && !a.startsWith('--'))
-if (!paths.length) {
+
+// ── --from <src> <dest> ────────────────────────────────────────────────────────
+const fromPairs = []
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--from') {
+    const src = argv[i + 1]
+    const dest = argv[i + 2]
+    if (!src || !dest) {
+      console.error('--from 需要两个参数: <暂存源文件> <仓库目标路径>')
+      process.exit(1)
+    }
+    fromPairs.push([src, dest])
+    i += 2
+  }
+}
+const fromSrcPaths = new Set(fromPairs.flat())
+const paths = argv
+  .slice(0, msgIdx)
+  .filter((a) => a && !a.startsWith('--') && !fromSrcPaths.has(a))
+if (!paths.length && !fromPairs.length) {
   console.error('至少给一个路径')
   process.exit(1)
 }
@@ -82,6 +105,26 @@ for (const p of paths) {
   entries.push({ rel, mode, blob })
 }
 
+// --from:从 untracked 暂存路径取内容,入库后再回写到仓库目标路径
+if (!del) {
+  for (const [src, dest] of fromPairs) {
+    const srcAbs = resolve(CWD, src)
+    const destAbs = resolve(CWD, dest)
+    const rel = relative(CWD, destAbs).replace(/\\/g, '/')
+    if (rel.startsWith('..')) {
+      console.error(`目标路径在仓库外: ${dest}`)
+      process.exit(1)
+    }
+    if (!existsSync(srcAbs)) {
+      console.error(`暂存源文件不存在: ${src}`)
+      process.exit(1)
+    }
+    const buf = readFileSync(srcAbs)
+    const blob = git(['hash-object', '-w', '--stdin'], buf)
+    entries.push({ rel, mode: '100644', blob, writeBack: destAbs, buf })
+  }
+}
+
 const MAX_TRIES = 12
 for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
   const parent = git(['rev-parse', 'HEAD'])
@@ -112,6 +155,18 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     writeFileSync(tmp, commit + '\n', 'utf8')
     renameSync(tmp, refPath)
     const ok = git(['rev-parse', 'HEAD']) === commit
+    // 入库成功后把 --from 的内容回写工作树:并发腿可能已把目标文件抹成旧版,
+    // 不回写就会出现「HEAD 是对的、工作树是旧的」这种两把尺子。
+    if (ok) {
+      for (const e of entries) {
+        if (!e.writeBack || !e.buf) continue
+        try {
+          writeFileSync(e.writeBack, e.buf)
+        } catch (err) {
+          console.error(`回写失败(不影响入库): ${e.rel} ${String(err.message ?? err).slice(0, 120)}`)
+        }
+      }
+    }
     console.log(`${ok ? 'OK' : 'FAIL'} ${commit.slice(0, 10)} ${message}`)
     for (const e of entries) console.log(`  ${e.mode === null ? 'D' : 'M'} ${e.rel}`)
     process.exit(ok ? 0 : 1)
@@ -123,4 +178,3 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
 }
 console.error(`重试 ${MAX_TRIES} 次仍失败(并发过于频繁),稍后再试`)
 process.exit(1)
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
