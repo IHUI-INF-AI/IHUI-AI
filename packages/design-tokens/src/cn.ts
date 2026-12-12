@@ -33,6 +33,29 @@ const twMerge = extendTailwindMerge({
         'text-display',
         'text-display-xl',
         'text-display-lg',
+        // 2026-12-13 实证:master 域的 `text-size-*` 别名同样没注册,`cn()` 把它们
+        // 误归进"文字颜色"组。`MasterButton` 的 inkSolid 档同时有 `text-master-ink-foreground`
+        // 与 `text-size-label`,后者胜出把前景色**整条吃掉** —— 真浏览器里"新建智能体"
+        // 算出的 color 与 background 都是 #2c2823,黑底黑字看着是一颗空按钮。
+        // 名单与 tailwind-text-aliases.css 的 18 个 @utility 逐一对应,新增必须同步。
+        'text-size-badge',
+        'text-size-caption',
+        'text-size-label',
+        'text-size-body-sm',
+        'text-size-body',
+        'text-size-strong',
+        'text-size-title',
+        'text-size-title-lg',
+        'text-size-subtitle',
+        'text-size-heading-sm',
+        'text-size-heading',
+        'text-size-headline',
+        'text-size-display',
+        'text-size-display-xl',
+        'text-size-display-lg',
+        'text-size-hero-sm',
+        'text-size-hero',
+        'text-size-hero-lg',
       ],
       /**
        * 具名 z-index 工具类必须注册(2026-11-15 实证):`z-popover`/`z-modal` 不在

@@ -210,7 +210,7 @@ export function AddAccountDialog({
 
   const renderPlatformBadge = (platform: string | undefined) => (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-size-badge font-medium ${
+      className={`inline-flex items-center rounded-xl border px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
           ? 'border-purple-500/40 bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'

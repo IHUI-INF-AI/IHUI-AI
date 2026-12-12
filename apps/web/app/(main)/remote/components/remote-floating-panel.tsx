@@ -198,7 +198,7 @@ export function RemoteFloatingPanel({
                 type="button"
                 onClick={() => onTouchModeChange(value)}
                 className={
-                  'rounded-lg border px-2 py-1.5 transition-colors ' +
+                  'rounded-md border px-2 py-1.5 transition-colors ' +
                   (touchMode === value
                     ? 'border-transparent bg-cta text-cta-foreground'
                     : 'border-white/20 text-white/85 hover:bg-white/10')
@@ -212,21 +212,21 @@ export function RemoteFloatingPanel({
             <button
               type="button"
               onClick={() => onZoomChange(Math.max(1, Number((zoom - 0.5).toFixed(2))))}
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               缩小
             </button>
             <button
               type="button"
               onClick={onResetView}
-              className="rounded-lg border border-white/20 px-1 py-1.5 tabular-nums hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 tabular-nums hover:bg-white/10"
             >
               {Math.round(zoom * 100)}%
             </button>
             <button
               type="button"
               onClick={() => onZoomChange(Math.min(3, Number((zoom + 0.5).toFixed(2))))}
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               放大
             </button>
@@ -234,7 +234,7 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={onToggleKeyboard}
               className={
-                'rounded-lg border px-1 py-1.5 ' +
+                'rounded-md border px-1 py-1.5 ' +
                 (keyboardOpen
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-white/20 hover:bg-white/10')
@@ -248,28 +248,28 @@ export function RemoteFloatingPanel({
               variant="outline"
               type="button"
               onClick={onToggleFullscreen}
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               {fullscreen ? '退出全屏' : '全屏'}
             </Button>
             <button
               type="button"
               onClick={() => onSendCombo('KeyD')}
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               桌面
             </button>
             <button
               type="button"
               onClick={() => onSendCombo('Tab')}
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               窗口
             </button>
             <button
               type="button"
               onClick={onToggleRotate}
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               {cssRotate ? '竖屏' : '横屏'}
             </button>
@@ -279,7 +279,7 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={() => onSendKey('AudioVolumeDown')}
               aria-label="音量减"
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               音量-
             </button>
@@ -287,7 +287,7 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={() => onSendKey('AudioVolumeMute')}
               aria-label="静音"
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               静音
             </button>
@@ -295,7 +295,7 @@ export function RemoteFloatingPanel({
               type="button"
               onClick={() => onSendKey('AudioVolumeUp')}
               aria-label="音量加"
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               音量+
             </button>
@@ -304,7 +304,7 @@ export function RemoteFloatingPanel({
               onClick={onTogglePrivacy}
               aria-pressed={privacyOn}
               className={
-                'rounded-lg border px-1 py-1.5 ' +
+                'rounded-md border px-1 py-1.5 ' +
                 (privacyOn
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-white/20 hover:bg-white/10')
@@ -321,7 +321,7 @@ export function RemoteFloatingPanel({
                 onClick={() => onApplyQuality(key)}
                 aria-pressed={quality === key}
                 className={
-                  'rounded-lg border px-1 py-1.5 ' +
+                  'rounded-md border px-1 py-1.5 ' +
                   (quality === key
                     ? 'border-transparent bg-cta text-cta-foreground'
                     : 'border-white/20 hover:bg-white/10')
@@ -337,7 +337,7 @@ export function RemoteFloatingPanel({
               onClick={onToggleClipboard}
               aria-pressed={clipboardOn}
               className={
-                'rounded-lg border px-1 py-1.5 ' +
+                'rounded-md border px-1 py-1.5 ' +
                 (clipboardOn
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-white/20 hover:bg-white/10')
@@ -350,7 +350,7 @@ export function RemoteFloatingPanel({
               onClick={onToggleAudio}
               aria-pressed={audioOn}
               className={
-                'rounded-lg border px-1 py-1.5 ' +
+                'rounded-md border px-1 py-1.5 ' +
                 (audioOn
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-white/20 hover:bg-white/10')
@@ -363,7 +363,7 @@ export function RemoteFloatingPanel({
               onClick={onToggleTerm}
               aria-pressed={termOpen}
               className={
-                'rounded-lg border px-1 py-1.5 ' +
+                'rounded-md border px-1 py-1.5 ' +
                 (termOpen
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-white/20 hover:bg-white/10')
@@ -374,7 +374,7 @@ export function RemoteFloatingPanel({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+              className="rounded-md border border-white/20 px-1 py-1.5 hover:bg-white/10"
             >
               传文件
             </button>
@@ -383,7 +383,7 @@ export function RemoteFloatingPanel({
               onClick={onToggleMini}
               aria-pressed={miniOn}
               className={
-                'rounded-lg border px-1 py-1.5 ' +
+                'rounded-md border px-1 py-1.5 ' +
                 (miniOn
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-white/20 hover:bg-white/10')
@@ -449,7 +449,7 @@ export function RemoteFloatingPanel({
           <button
             type="button"
             onClick={onDisconnect}
-            className="mt-0.5 rounded-lg border border-red-400/40 bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
+            className="mt-0.5 rounded-md border border-red-400/40 bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
           >
             断开连接
           </button>

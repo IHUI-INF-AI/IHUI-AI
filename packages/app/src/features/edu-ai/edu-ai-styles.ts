@@ -260,6 +260,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       height: 34,
       borderRadius: rnRadius.md,
       borderWidth: StyleSheet.hairlineWidth,
+      borderColor: tk.border.light,
       alignItems: 'center',
       justifyContent: 'center',
     },

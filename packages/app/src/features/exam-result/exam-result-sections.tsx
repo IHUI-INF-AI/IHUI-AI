@@ -282,6 +282,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: 1,
+      borderColor: tk.border.light,
     },
     actionPrimary: {
       backgroundColor: tk.brand.cta,

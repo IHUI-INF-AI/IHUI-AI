@@ -74,7 +74,7 @@ export function SpecAuditPanel({
   return (
     <div
       data-testid="gen-ui-audit-panel"
-      className="space-y-2 rounded-lg border border-stroke-field p-3"
+      className="space-y-2 rounded-xl border border-stroke-field p-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-label font-medium">

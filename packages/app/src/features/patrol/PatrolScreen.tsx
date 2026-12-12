@@ -926,6 +926,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 1,
       borderRadius: rnRadius.md,
       borderWidth: 1,
+      borderColor: tk.border.medium,
     },
     statusOn: { borderColor: tk.success.DEFAULT },
     statusOff: { borderColor: tk.border.medium },

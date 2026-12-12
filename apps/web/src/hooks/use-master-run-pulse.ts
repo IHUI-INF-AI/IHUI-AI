@@ -28,6 +28,8 @@ const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 export interface MasterPulseRun {
   id: string
   definitionName: string
+  /** 定义的中文显示名；老 run 的 definitionName 可能是机器名，界面优先用它。 */
+  definitionDisplayName: string | null
   status: string
   createdAt: string
 }
@@ -41,9 +43,17 @@ export interface MasterRunPulse {
   items: MasterPulseRun[]
   /** true = 最近一次读取失败或尚未取到；此时 active/failed 均为 null。 */
   unavailable: boolean
+  /** false = 第一次读取还没回来（显示「同步中」而不是「未同步」）。 */
+  settled?: boolean
 }
 
-const EMPTY: MasterRunPulse = { active: null, failed: null, items: [], unavailable: true }
+const EMPTY: MasterRunPulse = {
+  active: null,
+  failed: null,
+  items: [],
+  unavailable: true,
+  settled: false,
+}
 
 let snapshot: MasterRunPulse = EMPTY
 const listeners = new Set<(value: MasterRunPulse) => void>()
@@ -61,15 +71,17 @@ async function load(): Promise<void> {
       items?: Array<{
         id?: string
         definitionName?: string
+        definitionDisplayName?: string | null
         status?: string
         createdAt?: string
       }>
-    }>('/api/agent-registry/runs?limit=100&excludeHidden=1', {
+      // 2026-12-13 实测补：limit=100 时这条聚合查询要 8 秒以上，正好撞上 6 秒超时，
+      // 页面永远显示「未同步」。右栏最多只展示 20 条，请求多少就取多少，不拉整本账。
+    }>('/api/agent-registry/runs?limit=20&excludeHidden=1', {
       credentials: 'include',
-      // 首屏这三张卡不值得等 30 秒默认超时：挂住的那一次会把 inFlight 占死，
-      // 轮询全被 `if (inFlight) return` 跳过，用户看到的就是「未同步」一直不散。
-      // 6 秒还读不到就判失败，交给下面的 3s/8s/20s 退避重试。
-      timeoutMs: 6_000,
+      // 首次聚合查询有冷启动开销：limit=20 仍可能 3-5 秒，10 秒才判失败；
+      // 6 秒会把正常但偏慢的一次直接判死。
+      timeoutMs: 10_000,
     })
     if (!body.success || !Array.isArray(body.data?.items)) {
       throw new Error('runs unavailable')
@@ -78,6 +90,7 @@ async function load(): Promise<void> {
     const items: MasterPulseRun[] = raw.map((item, index) => ({
       id: String(item.id ?? `run-${index}`),
       definitionName: String(item.definitionName ?? '未命名运行'),
+      definitionDisplayName: item.definitionDisplayName ? String(item.definitionDisplayName) : null,
       status: String(item.status ?? 'unknown'),
       createdAt: String(item.createdAt ?? ''),
     }))
@@ -91,11 +104,12 @@ async function load(): Promise<void> {
       }).length,
       items: items.slice(0, 20),
       unavailable: false,
+      settled: true,
     }
     failures = 0
     clearRetry()
   } catch {
-    snapshot = EMPTY
+    snapshot = { ...EMPTY, settled: true }
     failures += 1
     scheduleRetry()
   } finally {

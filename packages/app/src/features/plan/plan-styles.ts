@@ -333,6 +333,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     diffSummaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     diffChangeRow: {
       borderLeftWidth: 3,
+      borderLeftColor: tk.border.medium,
       paddingLeft: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['xs-loose'],

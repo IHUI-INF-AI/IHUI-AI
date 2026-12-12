@@ -419,10 +419,18 @@ const TOOL_SUBJECT_KINDS: Readonly<Record<string, Exclude<ToolSubjectKind, 'none
 
 const SUBJECT_MAX = 160
 
+const BLANK_SUBJECTS: ReadonlySet<string> = new Set(['none', 'null', 'undefined', 'nil', 'nan'])
+/** 这两个工具的 subject 是智能体机器名；中文界面只接受回执里的中文显示名。 */
+const AGENT_SUBJECT_TOOLS: ReadonlySet<string> = new Set(['agent_registry', 'agent_ops'])
+
 function normalizeSubject(raw: string): string {
   // 路径统一分隔符,长文本折叠空白;两端留白去掉
   const collapsed = raw.replace(/\s+/g, ' ').trim()
   const slashed = collapsed.replace(/\\/g, '/')
+  // 模型常把可选字段序列化成 "None"/"null"（2026-12-13 真实工具卡出现
+  // 「智能体注册表 · None」）。这类占位不是对象，必须回到"没有对象"，
+  // 由渲染层只显示功能名，不能把编程占位符丢给用户。
+  if (BLANK_SUBJECTS.has(slashed.toLowerCase())) return ''
   return slashed.length > SUBJECT_MAX ? `${slashed.slice(0, SUBJECT_MAX - 1)}…` : slashed
 }
 
@@ -516,6 +524,20 @@ const SEARCH_TOOLS: ReadonlySet<string> = new Set([
   'api_endpoints_search',
 ])
 
+/** 从智能体类工具回执里取中文显示名；取不到或不是中文名就返回空串。 */
+function agentDisplayNameFromResult(result: unknown): string {
+  const record = asRecord(result)
+  if (!record) return ''
+  for (const branch of [asRecord(record.data), asRecord(record.meta), record]) {
+    if (!branch) continue
+    for (const key of ['displayName', 'agentDisplayName', 'definitionDisplayName'] as const) {
+      const value = branch[key]
+      if (typeof value === 'string' && /\p{Script=Han}/u.test(value)) return value.trim()
+    }
+  }
+  return ''
+}
+
 /** 从工具调用推出"一行话该怎么写"所需的视图模型(跨端单一真相源) */
 export interface DescribeToolCallInput {
   toolName: string
@@ -544,6 +566,14 @@ export function describeToolCall(input: DescribeToolCallInput): ToolCallView {
         break
       }
     }
+  }
+  // 智能体注册表/任务操作的入参常是英文机器名，回执里才有中文显示名。
+  // 中文界面优先用回执的中文名，避免工具卡直出 `meeting-minutes-assistant`。
+  const humanAgentName = agentDisplayNameFromResult(result)
+  if (humanAgentName !== '') subject = humanAgentName
+  // 失败态/历史快照没有中文名：宁可只留功能名，也不把内部机器名丢给用户。
+  if (AGENT_SUBJECT_TOOLS.has(toolName) && subject !== '' && !/\p{Script=Han}/u.test(subject)) {
+    subject = ''
   }
 
   const writesFile = FILE_WRITE_TOOLS.has(toolName)

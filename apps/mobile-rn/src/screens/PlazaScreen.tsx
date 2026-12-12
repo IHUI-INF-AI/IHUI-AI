@@ -699,6 +699,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
+    borderColor: tokens.border.light,
   },
   identityBtnOutline: { borderColor: tokens.border.light, backgroundColor: tokens.surface.card },
   identityBtnPrimary: {
