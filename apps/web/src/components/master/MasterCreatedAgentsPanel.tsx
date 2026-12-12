@@ -12,8 +12,12 @@
  */
 'use client'
 
+import { useEffect } from 'react'
+
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
 import { AgentDefinitionCard, EmptyState } from './created-agents-card'
+import { MasterButton } from './master-button'
+import { TapTarget } from '@ihui/ui-react'
 import { CreatedAgentsHeader } from './created-agents-header'
 import { useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
@@ -24,6 +28,13 @@ interface MasterCreatedAgentsPanelProps {
 
 export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgentsPanelProps) {
   const ctx = useCreatedAgents(className)
+  // 2026-12-13 真实页面：删除提示从 02:35 一直挂到 02:41，切页也不走。
+  // 成功提示只负责「刚才那一下」的确认，6 秒后自动收起；错误仍常驻等处理。
+  useEffect(() => {
+    if (!ctx.notice) return
+    const timer = window.setTimeout(() => ctx.setNotice(''), 6000)
+    return () => window.clearTimeout(timer)
+  }, [ctx.notice, ctx.setNotice])
   const {
     loading,
     error,
@@ -73,9 +84,32 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             body={
               view === 'deleted'
                 ? '被删掉的智能体会在这躺 30 天，期间随时能恢复；这里空着说明没有待恢复的东西。'
-                : '跟总管说一句“帮我建一个…”，或者从 AI 智能体页创建；创建后这里会按当前账号全部列出来。跑过的任务在「我的任务」里。'
+                : '跟总管说一句“帮我建一个…”，或者直接点下面新建；创建后这里会按当前账号全部列出来。跑过的任务在「我的任务」里。'
             }
-            ctx={view === 'deleted' ? undefined : { channel: 'list' }}
+            action={
+              view === 'deleted' ? undefined : (
+                <div className="flex flex-col items-center gap-2">
+                  <MasterButton
+                    tone="inkSolid"
+                    size="compact"
+                    onClick={() => {
+                      ctx.setCreateError('')
+                      ctx.setJustCreated(null)
+                      ctx.setCreateOpen(true)
+                    }}
+                  >
+                    新建智能体
+                  </MasterButton>
+                  <TapTarget
+                    type="button"
+                    onClick={() => ctx.setView('all')}
+                    className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+                  >
+                    看看系统内置的智能体
+                  </TapTarget>
+                </div>
+              )
+            }
           />
         ) : (
           <>

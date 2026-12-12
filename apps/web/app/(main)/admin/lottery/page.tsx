@@ -99,10 +99,10 @@ export default function AdminLotteryPage() {
       title: '操作',
       render: (l) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" onClick={() => crud.openEdit(l)}>
+          <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(l)}>
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => void crud.remove(l.id)}>
+          <Button aria-label="删除" variant="ghost" size="icon-sm" onClick={() => void crud.remove(l.id)}>
             <Trash2 className="h-4 w-4 text-rose-500" />
           </Button>
         </div>

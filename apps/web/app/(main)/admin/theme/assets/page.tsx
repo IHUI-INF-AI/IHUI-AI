@@ -109,7 +109,7 @@ export default function AssetsPage() {
                       上传
                     </Button>
                     {cur && (
-                      <Button variant="ghost" size="icon" onClick={() => remove(cur.id)}>
+                      <Button aria-label="删除" variant="ghost" size="icon" onClick={() => remove(cur.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}

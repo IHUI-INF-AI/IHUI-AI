@@ -5946,6 +5946,27 @@ const checks = [
     ].join('\n'),
   },
 
+  // --- 图标按钮无障碍名(1 项,blocking)---
+  // 为什么要有它:图标按钮只画图标不写字,读屏用户听到的是「按钮」——等于没名字。
+  // 只审 `<Button size="icon*">`(含 icon-2xs/icon-xs/icon-sm/icon),必须自带
+  // aria-label / aria-labelledby / title 三者之一,或包在 Radix Tooltip 里(trigger 自动挂 aria-describedby)。
+  {
+    id: '346',
+    label: '🔤 图标按钮无障碍名(三面取材:HEAD blob / 索引 blob / 工作区仅人工)',
+    script: 'check-icon-button-accessible-name.mjs',
+    args: [],
+    mode: 'blocking',
+    skipEnv: 'HUSKY_SKIP_ICON_BUTTON_NAME',
+    stagedTriggers: ['apps/', 'packages/'],
+    onFailHint: [
+      '',
+      '修复:给图标按钮补 aria-label="中文动作名"(删除/编辑/关闭…),或用 <Tooltip><TooltipTrigger asChild>…包住',
+      '自检:node scripts/check-icon-button-accessible-name.mjs --self-test',
+      '紧急跳过:HUSKY_SKIP_ICON_BUTTON_NAME=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
+
   // --- tracked-ignored(1 项,blocking)---
   {
     id: '236',

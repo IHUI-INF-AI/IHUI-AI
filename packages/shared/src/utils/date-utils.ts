@@ -327,4 +327,58 @@ export function formatDateYmd(input: string | number | Date | null | undefined):
   if (Number.isNaN(d.getTime())) return '-'
   return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
+
+/**
+ * 时间显示到分(`YYYY-MM-DD HH:mm`),空值与非法输入回落 `fallback`(默认 `-`)。
+ *
+ * 立因(2026-12-13):AutomationsScreen(自动化调度时间)/ 端内 PatrolScreen(巡检下次运行)/
+ * 共享 PatrolScreen(同一屏共享版)/ WorkflowListScreen 等屏各抄一份同名包装,只有
+ * "空值/非法回落成哪个字"这一处不同(`-` 短横 / `—` 长破折号 / 原串)。判定与拼装逻辑
+ * 全在共享层,重复的只是兜底符 —— 兜底符作为参数传,逻辑只留一份。
+ *
+ * 注意本函数与 `formatDateYmd` 一样走**固定模板而非跟随语言的 Intl 输出**:
+ * 三端(web / RN)必须同形,`2026-12-13 10:00` 这种纯数字形态在任何语言下都读得通;
+ * 跟随 locale 会得到 `2026/12/13 10:00` 这类斜杠形态,与 web 端不一致。
+ * 需要跟随语言的活动链路请继续用 `apps/mobile-rn/src/lib/format-date.ts` 的出口。
+ */
+export function formatDateTimeYmdHm(
+  input: string | number | Date | null | undefined,
+  fallback = '-',
+): string {
+  if (!input) return fallback
+  const d = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(d.getTime())) return fallback
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
+}
+
+/**
+ * 跟随语言显示"日期 + 时分"(不带秒、不锁时区、不锁 12/24 小时制)。
+ * 空值回落 `fallback`(默认 `—` 长破折号),非法输入**回显原串**。
+ *
+ * 与 `formatDateYmd` 的分工:那个把输出钉成 `YYYY-MM-DD`(三端同形,用于内容展示);
+ * 本函数跟随 locale —— 中文得 `2026-12-13 10:05`、英文得 `12/13/2026, 10:05 AM`,
+ * 用于"账号安全 / 设备管理 / 数据权利"这类用户读自己记录的屏:用户在自己语言里读自己的时间。
+ *
+ * 立因(2026-12-13):ConnectedAccounts / DataRights / Devices(端内) / Devices(共享) /
+ * SecurityCenter 五个屏各抄一份逐字相同的 12 行实现(函数体指纹一致),60 行去重到一份。
+ * 三处差异要留意的正是**不能**顺手改成 `formatDate`(共享的 `getFormatters().dateFormatter`):
+ * 那个带 `timeZone: 'Asia/Shanghai'`、带秒、且锁 `hour12: false`,套上来会同时改掉
+ * 时区口径、多出秒、把英文的 AM/PM 抹掉 —— 三处都是用户可见变化,不属于去重范围。
+ */
+export function formatLocalDateTime(
+  input: string | number | Date | null | undefined,
+  locale: string,
+  fallback = '—',
+): string {
+  if (!input) return fallback
+  const d = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(d.getTime())) return String(input)
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -18,7 +18,11 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { formatCompactCount, formatPriceCny } from '../../../packages/shared/src/utils/format'
-import { formatDateYmd } from '../../../packages/shared/src/utils/date-utils'
+import {
+  formatDateYmd,
+  formatDateTimeYmdHm,
+  formatLocalDateTime,
+} from '../../../packages/shared/src/utils/date-utils'
 
 const APP_SRC = resolve(__dirname, '../../../packages/app/src')
 const RN_SRC = resolve(__dirname, '../src')
@@ -86,6 +90,69 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
     expect(formatDateYmd(null)).toBe('-')
     expect(formatDateYmd('')).toBe('-')
     expect(formatDateYmd('not-a-date')).toBe('-')
+  })
+
+  it('时间到分的四屏包装已收敛到 formatDateTimeYmdHm,兜底符各自保留', () => {
+    const cases: Array<[string, string, string]> = [
+      ['features/ai-world/AiWorldDetailScreen.tsx', 'formatDateTimeYmdHm(iso)', 'iso: string'],
+      [
+        'features/patrol/PatrolScreen.tsx',
+        "formatDateTimeYmdHm(value, '—')",
+        'value: string | null | undefined',
+      ],
+    ]
+    for (const [rel, call, argType] of cases) {
+      const src = readApp(rel)
+      expect(src, rel).not.toMatch(/function formatDateTime\s*\(/)
+      expect(src, rel).toContain(call)
+      expect(src, rel).not.toContain('formatDateByTemplate')
+      expect(src, rel).toContain(argType)
+    }
+    for (const rel of ['screens/AutomationsScreen.tsx', 'screens/PatrolScreen.tsx']) {
+      const src = readFileSync(resolve(RN_SRC, rel), 'utf8')
+      expect(src, rel).not.toMatch(/function formatDateTime\s*\(/)
+      expect(src, rel).toContain('formatDateTimeYmdHm(')
+    }
+    expect(formatDateTimeYmdHm('2026-12-13T10:05:00+08:00')).toBe('2026-12-13 10:05')
+    expect(formatDateTimeYmdHm(null)).toBe('-')
+    expect(formatDateTimeYmdHm('', '—')).toBe('—')
+    expect(formatDateTimeYmdHm('not-a-date', '—')).toBe('—')
+    // 与 formatDateYmd 同一条固定模板口径,不随 locale 变成斜杠形态
+    expect(formatDateTimeYmdHm('2026-12-13T10:05:00+08:00')).not.toContain('/')
+  })
+
+  it('UserInfoCard 不再自带第四份 Intl 版 formatDateTime', () => {
+    const src = readFileSync(resolve(RN_SRC, 'components/UserInfoCard.tsx'), 'utf8')
+    expect(src).not.toMatch(/function formatDateTime\s*\(/)
+    expect(src).toContain("from '../lib/format-date'")
+    expect(src).not.toContain('getCurrentLocale')
+  })
+
+  it('五屏"跟随语言的日期+时分"已收敛到 formatLocalDateTime', () => {
+    const appScreens = ['features/devices/DevicesScreen.tsx']
+    const rnScreens = [
+      'screens/ConnectedAccountsScreen.tsx',
+      'screens/DataRightsScreen.tsx',
+      'screens/DevicesScreen.tsx',
+      'screens/SecurityCenterScreen.tsx',
+    ]
+    for (const rel of appScreens) {
+      const src = readApp(rel)
+      expect(src, rel).not.toMatch(/function fmt\s*\(/)
+      expect(src, rel).toContain('formatLocalDateTime(')
+    }
+    for (const rel of rnScreens) {
+      const src = readFileSync(resolve(RN_SRC, rel), 'utf8')
+      expect(src, rel).not.toMatch(/function fmt\s*\(/)
+      expect(src, rel).toContain('formatLocalDateTime(')
+    }
+    // 三处不能顺手改成共享 formatDate:那个带秒、锁 Asia/Shanghai、且 hour12:false
+    expect(formatLocalDateTime('2026-12-13T10:05:00+08:00', 'zh-CN')).not.toMatch(
+      /\d{2}:\d{2}:\d{2}/,
+    )
+    expect(formatLocalDateTime('2026-12-13T10:05:00+08:00', 'en-US')).toMatch(/AM|PM/i)
+    expect(formatLocalDateTime(null, 'zh-CN')).toBe('—')
+    expect(formatLocalDateTime('not-a-date', 'zh-CN')).toBe('not-a-date')
   })
 
   it('端内与共享包不许再把这两份口径抄回去', () => {

@@ -53,7 +53,7 @@ export function MasterArtifactCard({
                       <Text
                         style={[
                           styles.status,
-                          { color: published ? tk.success.deepText : tk.text.tertiary },
+                          { color: published ? tk.success.deepText : tk.text.secondary },
                         ]}
                       >
                         {statusLabel}

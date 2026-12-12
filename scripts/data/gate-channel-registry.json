@@ -150,6 +150,7 @@
     "check-i18n-messages-exist.mjs",
     "check-i18n-namespace-passing.mjs",
     "check-icu-locale-support.mjs",
+    "check-icon-button-accessible-name.mjs",
     "check-identity-principal-source.mjs",
     "check-image-source-domains.mjs",
     "check-inbound-schema-strict.mjs",

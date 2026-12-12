@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import {
   Check,
   ClipboardList,
@@ -85,18 +86,7 @@ const TASK_STATUS_KEY: Record<DeviceTaskRow['status'], string> = {
 }
 
 /** ISO → 本地可读时间;无效值回 '—' */
-function fmt(iso: string | null | undefined, locale: string): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
-}
+const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
 
 /** 剩余秒 → mm:ss(配对码倒计时展示) */
 function mmss(sec: number): string {

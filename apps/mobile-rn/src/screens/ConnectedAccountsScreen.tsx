@@ -15,6 +15,7 @@ import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
+import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { openExternal } from '@ihui/ui-native/open-external'
@@ -41,18 +42,7 @@ interface Binding {
   createdAt: string
 }
 
-function fmt(iso: string | null | undefined, locale: string): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
-}
+const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
 
 export default function ConnectedAccountsScreen() {
   const { t, locale } = useI18n()

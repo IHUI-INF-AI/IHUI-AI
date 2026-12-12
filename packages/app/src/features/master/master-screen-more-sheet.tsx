@@ -81,7 +81,7 @@ export function MasterMoreSheet({
           >
             <Sparkles size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{agentsLabel}</Text>
-            <ChevronRight size={16} color={tk.text.tertiary} />
+            <ChevronRight size={16} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenTasks ? (
@@ -96,7 +96,7 @@ export function MasterMoreSheet({
           >
             <ListTodo size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{tasksLabel}</Text>
-            <ChevronRight size={16} color={tk.text.tertiary} />
+            <ChevronRight size={16} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenApprovals ? (
@@ -118,7 +118,7 @@ export function MasterMoreSheet({
             <Text style={styles.moreRowText}>
               {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
             </Text>
-            <ChevronRight size={16} color={tk.text.tertiary} />
+            <ChevronRight size={16} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenMemory ? (
@@ -133,7 +133,7 @@ export function MasterMoreSheet({
           >
             <Brain size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{memoryLabel}</Text>
-            <ChevronRight size={16} color={tk.text.tertiary} />
+            <ChevronRight size={16} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenPersona ? (
@@ -148,7 +148,7 @@ export function MasterMoreSheet({
           >
             <SlidersHorizontal size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{personaLabel}</Text>
-            <ChevronRight size={16} color={tk.text.tertiary} />
+            <ChevronRight size={16} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenHistory ? (
@@ -163,7 +163,7 @@ export function MasterMoreSheet({
           >
             <History size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{historyLabel}</Text>
-            <ChevronRight size={16} color={tk.text.tertiary} />
+            <ChevronRight size={16} color={tk.text.secondary} />
           </Tappable>
         ) : null}
       </View>

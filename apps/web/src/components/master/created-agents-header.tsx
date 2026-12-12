@@ -9,7 +9,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Loader2, MessageCircle, Plus, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowRight, Loader2, MessageCircle, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { MasterButton } from './master-button'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
@@ -33,7 +33,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   ctx.setSelected(new Set())
                 }}
                 aria-pressed={ctx.view === 'active'}
-                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
                   ctx.view === 'active'
                     ? 'bg-master-soft-3 text-master-ink'
                     : 'text-master-ink-subtle hover:text-master-ink'
@@ -48,7 +48,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   ctx.setSelected(new Set())
                 }}
                 aria-pressed={ctx.view === 'deleted'}
-                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
                   ctx.view === 'deleted'
                     ? 'bg-master-soft-3 text-master-ink'
                     : 'text-master-ink-subtle hover:text-master-ink'
@@ -63,7 +63,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   ctx.setSelected(new Set())
                 }}
                 aria-pressed={ctx.view === 'all'}
-                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
                   ctx.view === 'all'
                     ? 'bg-master-soft-3 text-master-ink'
                     : 'text-master-ink-subtle hover:text-master-ink'
@@ -79,8 +79,8 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             {ctx.view === 'deleted'
               ? '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
               : ctx.view === 'all'
-                ? '注册表、工作台、子智能体角色三处各存一份，这里一次看全；每项标明来源和能做的动作，改动仍回原处。'
-                : '当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。'}
+                ? '三处各存一份，这里一次看全；每项标明来源和能做的动作。'
+                : '你自己创建的智能体都在这里；总管能调度、停用、删除。'}
           </p>
           {/* 说明文字在 390px 宽的中间栏里会被两行截断，把「我的任务」放在段尾
               等于永远点不到；单独一行常驻，窄栏宽栏都能看见。 */}
@@ -96,7 +96,9 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {ctx.view !== 'deleted' && (
-            <MasterButton tone="inkSolid" size="label"
+            <MasterButton
+              tone="inkSolid"
+              size="label"
               onClick={() => {
                 ctx.setCreateError('')
                 ctx.setJustCreated(null)
@@ -179,8 +181,16 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
       {(ctx.notice || ctx.error) && (
         <div className="shrink-0 px-7 pt-4">
           {ctx.notice && (
-            <div className="rounded-md border border-master-soft-4 bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
-              {ctx.notice}
+            <div className="flex items-start gap-2 rounded-md border border-master-soft-4 bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
+              <span className="min-w-0 flex-1">{ctx.notice}</span>
+              <TapTarget
+                type="button"
+                aria-label="关闭提示"
+                onClick={() => ctx.setNotice('')}
+                className="-mr-1 shrink-0 rounded-md p-1 text-master-ink-faint transition hover:bg-master-soft-2 hover:text-master-ink"
+              >
+                <X className="h-3.5 w-3.5" />
+              </TapTarget>
             </div>
           )}
           {ctx.error && (
@@ -207,11 +217,14 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             <span className="min-w-0 flex-1">
               「{ctx.justCreated.displayName}」建好了，现在就能给它派第一件活。
             </span>
-            <MasterButton tone="inkSolid" size="compact"
+            <MasterButton
+              tone="inkSolid"
+              size="compact"
               onClick={() => {
                 ctx.setChatTarget(ctx.justCreated)
                 ctx.setJustCreated(null)
-              }} className="text-size-label"
+              }}
+              className="text-size-label"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               立即派活
@@ -230,3 +243,4 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
     </>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

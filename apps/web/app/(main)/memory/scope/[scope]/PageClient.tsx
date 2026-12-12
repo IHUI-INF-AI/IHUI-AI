@@ -74,7 +74,7 @@ export default function MemoryScopePage() {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4">
         <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon">
+          <Button aria-label="复制链接" asChild variant="ghost" size="icon">
             <Link href="/memory">
               <ArrowLeft className="h-4 w-4" />
             </Link>
@@ -93,7 +93,7 @@ export default function MemoryScopePage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-5">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon">
+          <Button aria-label="复制链接" asChild variant="ghost" size="icon">
             <Link href="/memory">
               <ArrowLeft className="h-4 w-4" />
             </Link>

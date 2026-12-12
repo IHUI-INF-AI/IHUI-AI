@@ -34,7 +34,7 @@ import { TextField } from '../../components/TextField'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 export type PatrolType = 'ci' | 'dependency' | 'log' | 'deadlink' | 'workspace' | 'custom'
 export type PatrolStatus = 'active' | 'paused'
 export type PatrolRunStatus = 'ok' | 'issue' | 'error'
@@ -204,11 +204,7 @@ function describeRrule(rrule: string, t: TFunction): string {
   return `${t(FREQ_KEYS[parts.frequency])} ${parts.time}`
 }
 
-function formatDateTime(value: string | null | undefined): string {
-  if (!value) return '—'
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '—' : formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (value: string | null | undefined) => formatDateTimeYmdHm(value, '—')
 
 function normalizeTime(value: string): string | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim())

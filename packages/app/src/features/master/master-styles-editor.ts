@@ -88,7 +88,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
     sheetError: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     editorFooter: {
       flexDirection: 'row',

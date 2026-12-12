@@ -36,6 +36,7 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
+import { agentLabel } from './my-tasks-labels'
 import {
   desktopNotifyActive,
   desktopNotifySupported,
@@ -69,6 +70,21 @@ function statusText(status: string): string {
   if (status === 'canceled') return '已停'
   if (status === 'paused') return '暂停'
   return status
+}
+
+/**
+ * 运行卡上的执行者名（2026-12-13）。
+ * 老 run 的 definitionName 是 `meeting-minutes-assistant` 这类机器名，直接渲染会让
+ * 中文界面冒英文；服务端已按 definition_id 补了 definitionDisplayName，优先用它。
+ * 取不到中文名时交给 agentLabel：它宁可显示「执行者」也不把机器名丢给用户。
+ */
+function runAgentLabel(run: {
+  definitionName: string
+  definitionDisplayName: string | null
+}): string {
+  const shown = run.definitionDisplayName?.trim() ?? ''
+  if (shown) return (shown.split(/[:：]/)[0] ?? shown).trim() || shown
+  return agentLabel(run.definitionName)
 }
 
 export interface MasterPulseRailProps {
@@ -117,6 +133,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
   }, [notifyOn])
 
   const unavailable = pulse.unavailable
+  const loading = pulse.settled === false
   const activeCount = pulse.active
   const failedCount = pulse.failed
   const recent = pulse.items.slice(0, 6)
@@ -177,7 +194,15 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
         <header className="flex shrink-0 items-center justify-between px-3 pt-3">
           <h2 className="text-body font-semibold text-master-ink">总管动态</h2>
           <div className="flex items-center gap-2">
-            {unavailable ? (
+            {loading ? (
+              <span className="inline-flex items-center gap-1 text-size-caption text-master-ink-faint">
+                <span
+                  className="h-1.5 w-1.5 animate-pulse rounded-full bg-master-ink-faint"
+                  aria-hidden
+                />
+                同步中
+              </span>
+            ) : unavailable ? (
               <TooltipProvider>
                 <Tooltip content="运行账本暂时读不到：点一下立刻重试，也会每 30 秒自动重试">
                   <TapTarget
@@ -253,7 +278,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                   {tile.label}
                 </span>
                 <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
-                  {tile.value === null ? '—' : tile.value}
+                  {tile.value === null ? (loading ? '…' : '—') : tile.value}
                 </span>
                 {/* 数字卡能点开对应工作区：给一枚只在悬浮时出现的箭头，别让"能点"靠猜。 */}
                 <ChevronRight
@@ -291,9 +316,11 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
 
           {recent.length === 0 ? (
             <p className="mt-3 text-size-label leading-5 text-master-ink-subtle">
-              {unavailable
-                ? '运行账本暂时读不到，稍后再看。'
-                : '还没有运行记录。让总管跑一件活，这里会按时间列出每条的结局。'}
+              {loading
+                ? '正在读取运行账本…'
+                : unavailable
+                  ? '运行账本暂时读不到，稍后再看。'
+                  : '还没有运行记录。让总管跑一件活，这里会按时间列出每条的结局。'}
             </p>
           ) : (
             <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
@@ -304,7 +331,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                     onClick={() => onOpen?.('tasks', { runId: run.id })}
                     aria-label={[
                       '查看任务',
-                      run.definitionName,
+                      runAgentLabel(run),
                       statusText(run.status),
                       timeText(run.createdAt),
                     ]
@@ -325,7 +352,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                         aria-hidden
                       />
                       <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
-                        {run.definitionName}
+                        {runAgentLabel(run)}
                       </span>
                       <span className="shrink-0 text-size-badge text-master-ink-subtle">
                         {statusText(run.status)}

@@ -3,12 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 品牌启动屏(2026-12-12 十三版:克劳德式极简)。
+ * 品牌启动屏(2026-12-13:克劳德式极简,原 logo 字标回归)。
  *
  * 前十二版一直在黑玻璃、铭牌、分栏、折页里堆结构,李总始终觉得「没有设计感」。
  * 这一版做减法到只剩三件事:
  *
- *   - 一枚很小的单色飘带(不再套黑玻璃底座,亮档直接用墨色)
+ *   - 一枚不大的品牌飘带 + 飘带里的「IHUI INF」字标,矢量直绘首帧可见
  *   - 一行「智汇 AI」:中文用宋体,AI 用极细无衬线,字距拉开
  *   - 一句小字主张 + 底部一条 96dp 发丝线
  *
@@ -37,12 +37,13 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const compact = viewportHeight < 560
 
-  const markSize = Math.min(112, Math.max(84, Math.round(viewportWidth * 0.27)))
-  const wordmarkSize = Math.min(50, Math.max(38, Math.round(viewportWidth * 0.12)))
+  const markSize = Math.min(124, Math.max(96, Math.round(viewportWidth * 0.28)))
+  const wordmarkSize = Math.min(52, Math.max(40, Math.round(viewportWidth * 0.125)))
   const taglineSize = Math.min(14, Math.max(11, Math.round(viewportWidth * 0.032)))
   const sparkSize = Math.max(4, Math.round(wordmarkSize * 0.09))
-  const blockLift = Math.round(viewportHeight * (compact ? 0.02 : 0.035))
+  const blockLift = Math.round(viewportHeight * (compact ? 0.03 : 0.055))
   const ruleBottom = Math.max(insets?.bottom ?? 0, fullBleed ? 12 : 20) + (compact ? 34 : 64)
+  const footerBottom = Math.max(insets?.bottom ?? 0, fullBleed ? 12 : 20) + 18
 
   return (
     <View
@@ -67,9 +68,9 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
       </Svg>
 
       <View style={[styles.center, { paddingBottom: blockLift }]}>
-        <LaunchMark size={markSize} color={palette.mark} />
+        <LaunchMark size={markSize} />
 
-        <View style={[styles.wordmarkRow, { marginTop: Math.round(viewportHeight * 0.017) }]}>
+        <View style={[styles.wordmarkRow, { marginTop: Math.round(viewportHeight * 0.012) }]}>
           <Text
             allowFontScaling={false}
             style={[
@@ -83,7 +84,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
           >
             智汇
           </Text>
-          <View style={[styles.aiWrap, { marginLeft: Math.round(wordmarkSize * 0.12) }]}>
+          <View style={[styles.aiWrap, { marginLeft: Math.round(wordmarkSize * 0.14) }]}>
             <Text
               allowFontScaling={false}
               style={[
@@ -131,6 +132,21 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
       <View style={[styles.ruleWrap, { bottom: ruleBottom }]}>
         <View style={[styles.rule, { backgroundColor: palette.rule }]} />
       </View>
+
+      <View style={[styles.footer, { bottom: footerBottom }]}>
+        <Text
+          allowFontScaling={false}
+          style={[styles.footerBrand, { color: palette.mark }]}
+        >
+          IHUI AI
+        </Text>
+        <Text
+          allowFontScaling={false}
+          style={[styles.footerMeta, { color: palette.tagline }]}
+        >
+          智能体操作系统
+        </Text>
+      </View>
     </View>
   )
 }
@@ -171,13 +187,13 @@ const styles = StyleSheet.create({
   },
   aiWordmark: {
     fontFamily: Platform.select({
-      ios: 'HelveticaNeue-Light',
-      android: 'sans-serif-light',
-      default: 'sans-serif',
+      ios: 'Times New Roman',
+      android: 'serif',
+      default: 'serif',
     }),
-    fontWeight: '300',
-    letterSpacing: 2,
-    marginRight: -2,
+    fontWeight: '400',
+    letterSpacing: 1.2,
+    marginRight: -rnSpacing['2xs'],
   },
   spark: {
     position: 'absolute',
@@ -203,6 +219,33 @@ const styles = StyleSheet.create({
   rule: {
     width: 96,
     height: StyleSheet.hairlineWidth,
+  },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  footerBrand: {
+    fontFamily: Platform.select({
+      ios: 'Songti SC',
+      android: 'serif',
+      default: 'serif',
+    }),
+    fontWeight: '400',
+    fontSize: 12,
+    letterSpacing: 1.8,
+  },
+  footerMeta: {
+    fontFamily: Platform.select({
+      ios: 'Songti SC',
+      android: 'serif',
+      default: 'serif',
+    }),
+    fontWeight: '400',
+    fontSize: 10,
+    letterSpacing: 1.4,
+    marginTop: 4,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

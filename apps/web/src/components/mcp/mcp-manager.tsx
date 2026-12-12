@@ -276,7 +276,7 @@ export function McpManager() {
                       )}
                       {connected ? t('disconnect') : t('connect')}
                     </Button>
-                    <Button
+                    <Button aria-label="删除"
                       size="icon-sm"
                       variant="ghost"
                       className="text-destructive hover:text-destructive"

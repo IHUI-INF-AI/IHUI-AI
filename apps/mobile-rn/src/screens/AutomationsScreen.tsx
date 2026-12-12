@@ -19,18 +19,13 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import Empty from '../components/common/Empty'
 import Loading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type AutomationRouteProp = RouteProp<RootStackParamList, 'Automations'>
 type TReturn = ReturnType<typeof useI18n>['t']
 
-function formatDateTime(value: string | null): string {
-  if (!value) return '—'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '—'
-  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (value: string | null) => formatDateTimeYmdHm(value, '—')
 
 /** 端内映射:日期与状态文案在此算好后传入共享层(共享层不做 toLocaleString,防三端漂移) */
 function toAutomationItem(item: UserAutomation, t: TReturn): AutomationItem {

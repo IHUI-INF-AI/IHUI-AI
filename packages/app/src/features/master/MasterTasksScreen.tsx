@@ -191,7 +191,7 @@ export function MasterTasksScreen({
       />
       {searchable && !empty ? (
         <View style={[styles.searchBar, searchFocused ? styles.searchBarFocused : null]}>
-          <Search size={13} color={tk.text.tertiary} />
+          <Search size={13} color={tk.text.secondary} />
           <Input
             plain
             value={query}
@@ -199,7 +199,7 @@ export function MasterTasksScreen({
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
             placeholder={t('masterTasks.searchPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
+            placeholderTextColor={tk.text.secondary}
             style={styles.searchInput as never}
             accessibilityLabel={t('masterTasks.searchPlaceholder')}
           />
