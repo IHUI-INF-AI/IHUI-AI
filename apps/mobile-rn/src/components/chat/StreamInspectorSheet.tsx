@@ -222,6 +222,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
             )}
             ListEmptyComponent={
               <EmptyState
+                colorScheme={resolvedTheme}
                 title={on ? t('chat.streamInspectorWaiting') : t('chat.streamInspectorHint')}
                 bare
                 bareSize="bodySm"
