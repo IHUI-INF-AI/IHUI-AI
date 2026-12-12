@@ -7062,10 +7062,12 @@ pub fn run() {
             if let Some(url) = crate::default_browser::url_from_args(&argv) {
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Err(e) =
-                        crate::embedded_browser::open_or_navigate(handle, url, None).await
+                    // 默认浏览器拉起走「新增标签」，不覆盖用户当前正在看的页面。
+                    if crate::embedded_browser::open_tab_for_url(handle, url, None)
+                        .await
+                        .is_none()
                     {
-                        log::warn!("[default-browser] 打开链接失败: {e}");
+                        log::warn!("[default-browser] 打开链接失败");
                     }
                 });
                 return;
@@ -7969,15 +7971,20 @@ pub fn run() {
             if let Err(e) = crate::default_browser::register() {
                 log::warn!("[default-browser] 注册默认浏览器失败: {e}");
             }
+            // 第二实例在「隐藏消息窗不应答」时会把 URL/唤醒意图落到收件箱；
+            // 这里起轮询，保证默认浏览器链接与普通双击都不会静默丢失。
+            crate::default_browser::start_inbox_watcher(app.handle().clone());
             // 冷启动由默认浏览器拉起：`--ihui-url <url>` 或系统透传的 http/https。
             let launch_args: Vec<String> = std::env::args().collect();
             if let Some(url) = crate::default_browser::url_from_args(&launch_args) {
                 let handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Err(e) =
-                        crate::embedded_browser::open_or_navigate(handle, url, None).await
+                    // 冷启动同样按标签打开；窗口不存在时 open_tab_for_url 会自动开窗。
+                    if crate::embedded_browser::open_tab_for_url(handle, url, None)
+                        .await
+                        .is_none()
                     {
-                        log::warn!("[default-browser] 冷启动打开链接失败: {e}");
+                        log::warn!("[default-browser] 冷启动打开链接失败");
                     }
                 });
             }

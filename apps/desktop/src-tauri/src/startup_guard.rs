@@ -520,6 +520,19 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                         // (第 1b 条),不应答时它的无超时 `SendMessageW` 会把本进程永久
                         // 挂住(第 1a 条)。所以这里自己结束本进程 —— 此刻 Builder 尚未
                         // 运行,无窗口无资源,终态与插件移交一致(exit 0)。
+                        //
+                        // 2026-12-12(默认浏览器):不能只是退出 —— 默认浏览器拉起时
+                        // argv 里带着 URL，普通双击则希望把已有实例唤到前台。把这次
+                        // 启动意图落到收件箱，由已运行实例轮询取出；否则用户侧表现为
+                        // “点了链接/双击，IHUI 毫无反应”。
+                        let args: Vec<String> = std::env::args().collect();
+                        if let Some(url) = crate::default_browser::url_from_args(&args) {
+                            if let Err(e) = crate::default_browser::enqueue_url(&url) {
+                                log::warn!("[startup-guard] 投递 URL 失败: {e}");
+                            }
+                        } else if let Err(e) = crate::default_browser::enqueue_wake() {
+                            log::warn!("[startup-guard] 投递唤醒失败: {e}");
+                        }
                         // 2026-10-21(票 L7220 P1)订正最后那句"不写日志":本进程活不到
                         // setup,而这条出口恰恰是唯一需要留证的(它是"双击毫无反应"的
                         // 终态本身)。于是在 exit(0) **之前**把读数追加进插件那本日志 ——

@@ -14,6 +14,7 @@
 //! 不是右侧窄停靠页 —— 税局这类 1280 定宽站点才能按原生 100% 渲染。
 
 use std::path::PathBuf;
+use tauri::Manager;
 
 pub const APP_NAME: &str = "IHUI AI 浏览器";
 pub const PROG_ID: &str = "IHUI.AI.Browser";
@@ -206,6 +207,122 @@ pub fn default_browser_open_settings() -> Result<(), String> {
     register()?;
     open_default_apps_settings()
 }
+
+// ==================== 第二实例投递收件箱 ====================
+//
+// 为什么需要它：startup_guard 在「已有实例的隐藏消息窗 2s 不应答」时会直接结束
+// 第二实例（这是为了根治"双击打不开"）。但默认浏览器拉起链接时，第二实例的 argv
+// 里带着 URL —— 若跟着一起静默退出，用户看到的就是"点了链接，IHUI 毫无反应"。
+// 这里把 URL / 唤醒意图落成文件，由已在运行的实例轮询取出，绕开不可靠的 WM_COPYDATA。
+
+fn inbox_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")?;
+    Some(
+        PathBuf::from(base)
+            .join("com.ihui.desktop")
+            .join("url-inbox"),
+    )
+}
+
+fn enqueue(kind: &str, payload: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let dir = inbox_dir().ok_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::NotFound, "LOCALAPPDATA 不存在")
+    })?;
+    std::fs::create_dir_all(&dir)?;
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis();
+    let name = format!("{stamp:013}-{}-{kind}", std::process::id());
+    let tmp = dir.join(format!("{name}.tmp"));
+    let dst = dir.join(format!("{name}.{kind}"));
+    let mut file = std::fs::File::create(&tmp)?;
+    file.write_all(payload.as_bytes())?;
+    let _ = file.sync_all();
+    std::fs::rename(tmp, dst)
+}
+
+/// 第二实例把默认浏览器传来的 URL 交给已运行实例。
+pub fn enqueue_url(url: &str) -> std::io::Result<()> {
+    enqueue("url", url)
+}
+
+/// 第二实例没有 URL（普通双击）时，至少把已运行实例唤到前台。
+pub fn enqueue_wake() -> std::io::Result<()> {
+    enqueue("wake", "")
+}
+
+/// 已运行实例的收件箱轮询：每 400ms 取一次，URL 走新增标签，wake 走主窗前置。
+pub fn start_inbox_watcher(app: tauri::AppHandle) {
+    use std::time::{Duration, SystemTime};
+
+    let Some(dir) = inbox_dir() else {
+        return;
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    // 只清理 2 分钟前的残留，保留「本进程启动瞬间第二实例刚投进来」的那一批。
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        let now = SystemTime::now();
+        for path in entries.flatten().map(|e| e.path()) {
+            if let Ok(meta) = path.metadata() {
+                if let Ok(modified) = meta.modified() {
+                    if now.duration_since(modified).unwrap_or_default() > Duration::from_secs(120) {
+                        let _ = std::fs::remove_file(path);
+                    }
+                }
+            }
+        }
+    }
+
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(400));
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut files: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                matches!(
+                    p.extension().and_then(|x| x.to_str()),
+                    Some("url") | Some("wake")
+                )
+            })
+            .collect();
+        files.sort();
+        for path in files {
+            let kind = path
+                .extension()
+                .and_then(|x| x.to_str())
+                .unwrap_or_default()
+                .to_string();
+            let payload = std::fs::read_to_string(&path).unwrap_or_default();
+            let _ = std::fs::remove_file(&path);
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                if kind == "url" {
+                    let url = payload.trim().to_string();
+                    if !url.is_empty() {
+                        if crate::embedded_browser::open_tab_for_url(app, url, None)
+                            .await
+                            .is_none()
+                        {
+                            log::warn!("[default-browser] 收件箱打开链接失败");
+                        }
+                    }
+                } else if let Some(window) = app.get_window("main") {
+                    let _ = window.show();
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                }
+            });
+        }
+    });
+}
+
 
 #[cfg(test)]
 mod tests {
