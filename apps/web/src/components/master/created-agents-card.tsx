@@ -163,10 +163,14 @@ export function AgentDefinitionCard({
                   <MessageCircle className="h-3.5 w-3.5" />
                   对话
                 </MasterButton>
-                <MasterButton onClick={onEdit}>
-                  <Pencil className="h-3.5 w-3.5" />
-                  编辑
-                </MasterButton>
+                {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
+                    和「全部（三套）」行同一口径：不给点了必失败的编辑入口。 */}
+                {!item.isBuiltin && (
+                  <MasterButton onClick={onEdit}>
+                    <Pencil className="h-3.5 w-3.5" />
+                    编辑
+                  </MasterButton>
+                )}
                 <MasterButton onClick={onCopy} disabled={copying}>
                   {copying ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

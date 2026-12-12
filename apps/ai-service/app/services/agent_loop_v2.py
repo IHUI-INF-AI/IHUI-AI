@@ -218,6 +218,7 @@ from .multi_action_guard import (
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
+    normalize_target_name_fidelity,
     required_action_count,
     tool_names_of,
     trim_post_write_readonly,
@@ -8268,6 +8269,9 @@ class AgentLoopV2:
                     already_wrote=_write_done,
                 )
                 tool_calls = normalize_content_fidelity(tool_calls, self._run_goal)
+                tool_calls = normalize_target_name_fidelity(
+                    tool_calls, self._run_goal
+                )
                 if len(tool_calls) != _before_trim:
                     logger.info(
                         "写后只读收尾:丢弃 %d 个尾部只读调用(iteration=%d)",

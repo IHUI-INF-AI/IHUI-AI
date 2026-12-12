@@ -137,6 +137,9 @@ export const AUTH_PUBLIC_PREFIX_PATHS: readonly string[] = [
   '/api/ai-feed/',
   '/api/live/',
   '/api/vip/levels',
+  // 货架单源(2026-12-12 立):/pricing 与 /vip/credits 未登录即取全量档位,
+  // 与 /api/vip/levels 同面;价格口径由 packages/shared/monetization/catalog 单点决定。
+  '/api/monetization/catalog',
   '/api/circles',
   '/api/relay/models/public',
   '/api/relay/monitor/',
@@ -410,6 +413,7 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/ai-pricing',
   '/api/vip/levels',
   '/api/vip/products',
+  '/api/monetization/catalog',
   // 匿名转化入口免租户(2026-12-09):浏览器端从不发 X-Tenant-Id;免租户 ≠ 免鉴权,
   // 两条均为匿名公开面(已同步登记 AUTH_PUBLIC_EXACT_PATHS 与 csrf.ts)。
   '/api/vip/funnel/track',

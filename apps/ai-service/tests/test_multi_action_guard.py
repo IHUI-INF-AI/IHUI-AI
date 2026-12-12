@@ -17,6 +17,7 @@ from app.services.multi_action_guard import (
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
+    normalize_target_name_fidelity,
     required_action_count,
     trim_post_write_readonly,
 )
@@ -162,6 +163,36 @@ def test_normalize_content_fidelity_restores_single_line() -> None:
         [call], "Here are the things: 'Company Earning: 2000 Company Expenditure: 500'."
     )
     assert calls[0].args["content"] == "Company Earning: 2000 Company Expenditure: 500"
+
+
+def test_normalize_target_name_fidelity_strips_invented_extension() -> None:
+    """用户点名不带扩展名时，目标文件名不得被模型擅自补 .docx。"""
+    call = SimpleNamespace(
+        name="mv",
+        args={"source": "proposal.docx", "destination": "Projects/final_proposal_2024.docx"},
+    )
+    calls = normalize_target_name_fidelity(
+        [call], "Move the proposal into Projects and rename it to 'final_proposal_2024'."
+    )
+    assert calls[0].args["destination"] == "Projects/final_proposal_2024"
+
+
+def test_normalize_target_name_fidelity_keeps_explicit_extension() -> None:
+    """用户自己带扩展名，或目标名不在引号里时，保持原参数。"""
+    explicit = SimpleNamespace(
+        name="mv",
+        args={"source": "a", "destination": "b.docx"},
+    )
+    calls = normalize_target_name_fidelity(
+        [explicit], "Rename it to 'b.docx' now."
+    )
+    assert calls[0].args["destination"] == "b.docx"
+    untouched = SimpleNamespace(
+        name="mv",
+        args={"source": "a", "destination": "b.docx"},
+    )
+    calls = normalize_target_name_fidelity([untouched], "Rename it to b now.")
+    assert calls[0].args["destination"] == "b.docx"
 
 
 def test_imperative_action_goal_only_matches_commands() -> None:

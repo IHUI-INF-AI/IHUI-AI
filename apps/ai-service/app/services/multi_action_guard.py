@@ -284,6 +284,70 @@ def normalize_content_fidelity(tool_calls: Iterable[Any], goal: str) -> list[Any
     return calls
 
 
+_QUOTED_NAME_RE = re.compile(r"['\"]([A-Za-z0-9][A-Za-z0-9_.-]{0,80})['\"]")
+_RENAME_OR_COPY_RE = re.compile(
+    r"\b(?:rename|renamed|renaming|copy|copied|move|moved|save|saved)\b"
+    r"|重命名|改名|复制|移动|保存",
+    re.IGNORECASE,
+)
+_TARGET_PATH_KEYS = ("destination", "dest", "target", "new_name", "newName", "path")
+
+
+def normalize_target_name_fidelity(
+    tool_calls: Iterable[Any], goal: str
+) -> list[Any]:
+    """用户点名不带扩展名时，不让模型给目标文件名擅自补 `.docx/.txt`。
+
+    真实用例（BFCL base_10）:用户说“rename it to 'final_proposal_2024'”，模型
+    写成 `final_proposal_2024.docx`。文件搬过去了，但名字不是用户点名的那个，
+    整题判失败。这里只处理“目标 basename = 引号名 + 扩展名”这一种确定形态，
+    用户自己写了扩展名、或目标名另有引号版本时一律不动。
+    """
+    calls = list(tool_calls)
+    if not calls or not goal or not _RENAME_OR_COPY_RE.search(goal):
+        return calls
+    quoted = [
+        match.group(1)
+        for match in _QUOTED_NAME_RE.finditer(goal)
+        if "." not in match.group(1)
+    ]
+    if not quoted:
+        return calls
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip()
+        if name not in {
+            "mv",
+            "cp",
+            "move",
+            "copy",
+            "rename",
+            "write_file",
+            "create_file",
+            "replace_in_file",
+            "patch",
+        }:
+            continue
+        args = getattr(call, "args", None)
+        if not isinstance(args, dict):
+            continue
+        for key in _TARGET_PATH_KEYS:
+            value = args.get(key)
+            if not isinstance(value, str) or not value.strip():
+                continue
+            raw = value.strip()
+            head, _, base = raw.rpartition("/")
+            if not base or "." not in base:
+                continue
+            stem, _dot, _ext = base.partition(".")
+            if stem not in quoted:
+                continue
+            # 用户点名了带扩展名的版本时，保模型原样。
+            if any(token.lower() == base.lower() for token in quoted):
+                continue
+            args[key] = f"{head}/{stem}" if head else stem
+    return calls
+
+
 def build_completion_nudge(
     goal: str,
     executed_tools: Iterable[str | tuple[str, str]],

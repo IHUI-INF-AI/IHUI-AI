@@ -95,6 +95,11 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               ))}
             </div>
           </div>
+          {ctx.unifiedStale && (
+            <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+              这次没刷新成功，下面是上次读到的清单；点右上角「刷新」再试。
+            </p>
+          )}
           {ctx.layout === 'list' && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <input

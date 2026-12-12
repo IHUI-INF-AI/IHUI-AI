@@ -441,6 +441,54 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText('批量24')).toBeTruthy()
   })
 
+  it('组织视图每个角色组先显示 12 个，126 条不会一次全铺开', async () => {
+    const base = baseUnifiedItems[1]!
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        baseUnifiedItems[0]!,
+        ...Array.from({ length: 30 }, (_, i) => ({
+          ...base,
+          id: `ws-org-${i}`,
+          name: `组织${i}`,
+          displayName: `组织${i}`,
+          description: `组织条目 ${i}`,
+        })),
+      ],
+      counts: { registry: 1, workspace: 30, subagentRole: 0, total: 31 },
+    }
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 31 个/)
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+
+    expect(await screen.findByText('组织11')).toBeTruthy()
+    expect(screen.queryByText('组织12')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /再显示 18 个/ }))
+    expect(await screen.findByText('组织12')).toBeTruthy()
+  })
+
+  it('内置定义在“在用的”卡片上也不给编辑死入口', async () => {
+    definitionItems = [
+      {
+        ...activeDefinition,
+        id: 'd-builtin',
+        name: 'builtin-agent',
+        displayName: '内置助手',
+        isBuiltin: true,
+      },
+    ]
+    render(<MasterCreatedAgentsPanel />)
+
+    const title = await screen.findByText('内置助手')
+    const card = title.closest('li')
+    expect(card).toBeTruthy()
+    expect(within(card as HTMLElement).queryByRole('button', { name: /编辑/ })).toBeNull()
+    expect(within(card as HTMLElement).getByRole('button', { name: /对话/ })).toBeTruthy()
+  })
+
   it('全部视图里系统内置定义补全详情后能直接对话/编辑，删除仍禁用', async () => {
     unifiedPayload = {
       ...unifiedPayload,
@@ -516,6 +564,17 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
   })
 
+  it('子智能体角色读不到时也用人话点名，不把 subagent-role 露给用户', async () => {
+    unifiedPayload = { ...unifiedPayload, degraded: ['subagent-role'] }
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    expect(await screen.findByText(/子智能体角色\s*暂时读不到/)).toBeTruthy()
+    expect(screen.queryByText(/subagent-role/)).toBeNull()
+  })
+
   it('全部视图点“刷新”会连三套清单一起重拉，不是只转一圈旧数据', async () => {
     render(<MasterCreatedAgentsPanel />)
 
@@ -529,6 +588,44 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /刷新/ }))
 
     await waitFor(() => expect(unifiedCalls()).toBeGreaterThan(before))
+  })
+
+  it('刷新失败但已有清单时保留旧清单并标明未刷新，不把整页换成错误', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 3 个/)
+
+    unifiedFail = true
+    fireEvent.click(screen.getByRole('button', { name: /刷新/ }))
+
+    expect(await screen.findByText(/这次没刷新成功，下面是上次读到的清单/)).toBeTruthy()
+    expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/三套体系这次没汇到一起/)).toBeNull()
+  })
+
+  it('全部（三套）视图也能直接新建，不用先切回“在用的”', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 3 个/)
+
+    fireEvent.click(screen.getByRole('button', { name: /新建智能体/ }))
+    expect(await screen.findByRole('button', { name: '收起新建' })).toBeTruthy()
+  })
+
+  it('组织视图把工作台的 published 翻成“已上架”，不把英文状态码露给用户', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 3 个/)
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+
+    expect(await screen.findByText('已上架')).toBeTruthy()
+    expect(screen.queryByText('published')).toBeNull()
   })
 
   it('有来源读不到且读到的是空时，不谎称“三套体系一个都没有”', async () => {

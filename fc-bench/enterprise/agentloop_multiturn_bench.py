@@ -747,13 +747,21 @@ class OpenAICompatLLM:
     """
 
     def __init__(
-        self, model: str, base_url: str, api_key: str, api_secret: str = ""
+        self,
+        model: str,
+        base_url: str,
+        api_key: str,
+        api_secret: str = "",
+        timeout: float = 300.0,
+        attempts: int = 4,
     ) -> None:
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         # 2026-12-09 号池网关试点:ihui_ 主 Key 走双因子,secret 由 --api-secret-env 注入。
         self.api_secret = api_secret
+        self.timeout = max(5.0, float(timeout))
+        self.attempts = max(1, int(attempts))
         self.calls = 0
 
     _tool_payload = staticmethod(OllamaLLM._tool_payload)
@@ -802,6 +810,12 @@ class OpenAICompatLLM:
         tool_payload = self._tool_payload(tools)
         if tool_payload:
             body["tools"] = tool_payload
+        # 2026-12-12:把主循环的 tool_choice 真正下传。此前这里刻意丢弃，导致
+        # AgentLoop 的 required 重试对“首轮零工具直接答”完全无效，BFCL 多个
+        # 回合因此空转到超时。OpenAI 兼容面支持 required；个别网关不认时在
+        # 400 分支剥掉再重试一次，不让兼容性差异把整题打废。
+        if tool_choice in {"required", "auto", "none"}:
+            body["tool_choice"] = tool_choice
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -813,9 +827,9 @@ class OpenAICompatLLM:
         # 2026-12-09 外部通道稳定性:429/5xx 退避重试 3 次(免费模型上游限流常见)。
         last_error = ""
         response = None
-        for attempt in range(4):
+        for attempt in range(self.attempts):
             # 同 OllamaLLM:绕过系统残留代理,否则外部通道全部 ConnectError。
-            async with httpx.AsyncClient(timeout=300, trust_env=False) as client:
+            async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
                 response = await client.post(
                     f"{self.base_url}/chat/completions", json=body, headers=headers
                 )
@@ -823,8 +837,15 @@ class OpenAICompatLLM:
                 break
             last_error = f"openai_compat_http_{response.status_code}: {response.text[:200]}"
             if (
+                response.status_code == 400
+                and "tool_choice" in body
+                and "tool_choice" in response.text.lower()
+            ):
+                body.pop("tool_choice", None)
+                continue
+            if (
                 response.status_code in (429, 500, 502, 503, 504)
-                and attempt < 3
+                and attempt < self.attempts - 1
             ):
                 await asyncio.sleep(3 * (attempt + 1))
                 continue

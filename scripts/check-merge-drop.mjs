@@ -284,7 +284,7 @@ if (has('--json')) {
             ? `${DIM}[已恢复]${RESET}`
             : `${YELLOW}[未判定]${RESET}`
       console.log(
-        `  ${RED}✗${RESET} ${tag} ${r.sha.slice(0, 11)} ${r.path} ${DIM}(我方 ${r.mine.slice(0, 8)} → 结果回到基线 ${r.result.slice(0, 8)},对方未改过)${RESET}`,
+        `  ${RED}✗${RESET} ${tag} ${r.sha.slice(0, 11)} ${r.path} ${DIM}(我方 ${r.mine ? r.mine.slice(0, 8) : '(已删)'} → 结果回到基线 ${r.result ? r.result.slice(0, 8) : '(被删)'},对方未改过)${RESET}`,
       )
     }
     if (showList.length > 20) console.log(`  ${DIM}…另有 ${showList.length - 20} 条,用 --json 看全量${RESET}`)

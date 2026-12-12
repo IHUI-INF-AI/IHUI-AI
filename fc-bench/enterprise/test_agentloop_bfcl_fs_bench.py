@@ -17,8 +17,10 @@ from agentloop_bfcl_fs_bench import (  # noqa: E402
     FsWorld,
     apply_call,
     apply_gt_turn,
+    build_system_prompt,
     clone_state,
     create_state,
+    follow_move_target_folder,
     parse_gt_call,
     should_restore_readonly_cwd,
     snapshot,
@@ -175,4 +177,33 @@ def test_should_restore_readonly_cwd_only_without_named_folder() -> None:
         "/workspace",
         "/workspace/VisionX",
     )
+
+
+def test_follow_move_target_folder_enters_named_destination() -> None:
+    """搬进点名的 Projects 后，cwd 跟到目标目录，后续回合从同一层开始。"""
+    state = create_state(_config())
+    apply_call(state, "mkdir", {"dir_name": "Projects"})
+    target = follow_move_target_folder(
+        state,
+        [
+            {
+                "name": "mv",
+                "args": {
+                    "source": "proposal.docx",
+                    "destination": "Projects/final_proposal_2024",
+                },
+            }
+        ],
+        "Move the proposal into this 'Projects' folder.",
+    )
+    assert target == "/workspace/Projects"
+
+
+def test_system_prompt_uses_real_initial_cwd() -> None:
+    """BFCL 初始根不一定是 /workspace；提示词必须按实际状态告诉模型。"""
+    prompt = build_system_prompt("/alex")
+    assert "The initial working directory is /alex." in prompt
+    assert "The initial working directory is /workspace." not in prompt
+    assert "The initial working directory is /workspace." in build_system_prompt("")
+    assert "call diff instead of reading them one by one" in build_system_prompt("/alex")
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

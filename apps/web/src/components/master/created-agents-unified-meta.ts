@@ -14,7 +14,7 @@ export const UNIFIED_SOURCE_ORDER: Array<UnifiedAgentItem['source']> = [
 
 export const UNIFIED_SOURCE_HINT: Record<UnifiedAgentItem['source'], string> = {
   registry: '能派单、有版本与运行账本，可直接对话与停用',
-  workspace: '上架在智能体市场，编辑与上下架在它自己的页面',
+  workspace: '上架在智能体市场；提示词与模型在这里改，资料与上下架回它自己的页面',
   'subagent-role': '自定义子智能体角色，当前只存在服务进程里',
 }
 
@@ -34,4 +34,5 @@ export function actionLabel(action: string): string {
 export const DEGRADED_LABELS: Record<string, string> = {
   registry: '注册表',
   workspace: '工作台',
+  'subagent-role': '子智能体角色',
 }

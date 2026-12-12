@@ -42,6 +42,13 @@ export function useCreatedAgentsSource() {
   const [unifiedLoading, setUnifiedLoading] = useState(false)
   const [unifiedError, setUnifiedError] = useState('')
   /**
+   * 统一清单刷新失败但手上还有上一份可读数据（2026-12-12）：
+   * 轮询每 15 秒一次，一次网络抖动不该把整页清单换成错误页。
+   * 保留旧数据 + 明说“这是上次的”，用户仍能操作，也知道不是最新。
+   */
+  const [unifiedStale, setUnifiedStale] = useState(false)
+  const unifiedRef = useRef<UnifiedAgentPayload | null>(null)
+  /**
    * 「全部（三套）」里注册表条目的完整定义（2026-12-12）：
    * /unified 只给摘要，卡片要的 version/isBuiltin/systemPrompt 缺一不可。
    * 不把别人的定义塞进 definitions —— 那会污染「在用的」清单和批量选择；
@@ -152,11 +159,19 @@ export function useCreatedAgentsSource() {
     if (!silent) setUnifiedLoading(true)
     try {
       const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
+      unifiedRef.current = payload
       setUnified(payload)
       setUnifiedError('')
+      setUnifiedStale(false)
       void hydrateUnifiedDetails(payload.items)
     } catch (err) {
-      setUnifiedError(err instanceof Error ? err.message : '加载失败')
+      // 有旧数据就留着并标明未刷新；只有第一次就没读到时才整页报错。
+      if (unifiedRef.current) {
+        setUnifiedError('')
+        setUnifiedStale(true)
+      } else {
+        setUnifiedError(err instanceof Error ? err.message : '加载失败')
+      }
     } finally {
       if (!silent) setUnifiedLoading(false)
     }
@@ -297,6 +312,7 @@ export function useCreatedAgentsSource() {
     unifiedDetails,
     unifiedError,
     unifiedLoading,
+    unifiedStale,
     updatedAt,
     view,
     workspaceDeleteBusy,
