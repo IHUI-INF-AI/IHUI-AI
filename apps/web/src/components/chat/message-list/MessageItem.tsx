@@ -51,6 +51,7 @@ import { MessageVersionMenu, type MessageVersionEntry } from './message-version-
 import { SelectionActions } from './message-item-selection-actions'
 import { MessageMetadata } from './message-item-metadata'
 import { MessageToolCalls } from './message-item-tool-calls'
+import { MessageActionsBar } from './message-item-actions'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -1896,110 +1897,26 @@ const MessageItem = React.memo(function MessageItem({
               )
             })()}
           {showActions && (
-            <div className="flex items-center gap-1" data-testid={`message-actions-${m.id}`}>
-              {/* 票59 2/3(2026-10-22 立):版本族切换器 —— 交互与 CanvasVersionMenu 同构
-                (History 图标 + 下拉 + 点选)。只有族内 ≥2 个版本才渲染;切换只改读投影的
-                激活版本,不写库、不发请求。 */}
-              {versionInfo && onSelectMessageVersion && (
-                <MessageVersionMenu
-                  versions={versionInfo.entries}
-                  activeId={m.id}
-                  onSelect={(id) => onSelectMessageVersion(versionInfo.rootId, id)}
-                />
-              )}
-              {/* 外观 v3:单条消息样式覆盖(字号/字体/行高/字距/对齐/代码字号) */}
-              <MessageStyleMenu messageId={m.id} />
-              {/* AI 消息:Eye/EyeOff(内容可见性切换)— 原项目 toggleAssistantContentVisibility */}
-              {!isUser && (
-                <Tooltip
-                  content={contentVisible ? t('message.hideContent') : t('message.showContent')}
-                >
-                  <button
-                    type="button"
-                    onClick={handleToggleVisibility}
-                    data-testid={`message-visibility-${m.id}`}
-                    aria-label={
-                      contentVisible ? t('message.hideContent') : t('message.showContent')
-                    }
-                    className={ACTION_BTN_CLASS}
-                  >
-                    {contentVisible ? (
-                      <Eye className="h-4 w-4" aria-hidden />
-                    ) : (
-                      <EyeOff className="h-4 w-4" aria-hidden />
-                    )}
-                  </button>
-                </Tooltip>
-              )}
-              {/* Copy(复制)— AI + 用户,原项目 copyMessage */}
-              <Tooltip content={copyLabel} side="top">
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  data-testid={`message-copy-${m.id}`}
-                  aria-label={copyLabel}
-                  className={ACTION_BTN_CLASS}
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4" aria-hidden />
-                  ) : (
-                    <Copy className="h-4 w-4" aria-hidden />
-                  )}
-                </button>
-              </Tooltip>
-              {/* 2026-11-16 降密度:钉选/收藏、朗读、下载、分享、分享回合、元数据、回退、发布、
-                  编辑(用户新版本/AI)、回复、评论、删除 —— 全部收进下方「更多」下拉。
-                  操作栏只保留三枚高频:可见性 / 复制 / 重新生成(或用户消息的编辑)。 */}
-              {!isUser && !streamingThis && m.content.length > 0 && (
-                <MessageFeedbackActions messageId={m.id} initialRating={m.rating ?? null} />
-              )}
-              {/* AI 消息:Regenerate(重新生成)— 原项目 regenerateMessage,streaming 时禁用 */}
-              {!isUser && (
-                <Tooltip content={t('message.regenerate')} side="top">
-                  <button
-                    type="button"
-                    onClick={handleRegenerate}
-                    disabled={streamingThis}
-                    data-testid={`message-regenerate-${m.id}`}
-                    aria-label={t('message.regenerate')}
-                    className={cn(
-                      ACTION_BTN_CLASS,
-                      'disabled:opacity-40 disabled:cursor-not-allowed',
-                    )}
-                  >
-                    <RefreshCw className="h-4 w-4" aria-hidden />
-                  </button>
-                </Tooltip>
-              )}
-              {/* 用户消息:Edit(编辑)— 2026-09-12 立,四竞品对齐 P0-1,保存后从该条重跑。高频,留在外面。 */}
-              {isUser && (
-                <Tooltip content={t('message.edit')} side="top">
-                  <button
-                    type="button"
-                    onClick={handleEdit}
-                    disabled={isStreaming}
-                    data-testid={`message-edit-${m.id}`}
-                    aria-label={t('message.edit')}
-                    className={cn(
-                      ACTION_BTN_CLASS,
-                      'disabled:opacity-40 disabled:cursor-not-allowed',
-                    )}
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden />
-                  </button>
-                </Tooltip>
-              )}
-              {/* 2026-11-16「更多」下拉:收纳其余低频操作。仅当确实存在可显示项时才渲染(≥1 条)。 */}
-              {/* testid = message-more-<id>:组件 docstring 约定的稳定锚点,pin/bookmark/share/metadata 等用例据此展开菜单。 */}
-              <MessageMoreMenu
-                label={t('message.moreActions')}
-                items={moreItems}
-                testId={`message-more-${m.id}`}
-              />
-            </div>
+            <MessageActionsBar
+              messageId={m.id}
+              isUser={isUser}
+              streamingThis={streamingThis}
+              isStreaming={isStreaming}
+              contentLength={m.content.length}
+              rating={m.rating ?? null}
+              versionInfo={versionInfo}
+              onSelectMessageVersion={onSelectMessageVersion}
+              contentVisible={contentVisible}
+              copied={copied}
+              copyLabel={copyLabel}
+              moreItems={moreItems}
+              onToggleVisibility={handleToggleVisibility}
+              onCopy={handleCopy}
+              onRegenerate={handleRegenerate}
+              onEdit={handleEdit}
+            />
           )}
         </div>
-      )}
       {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
             展示 promptTokens / completionTokens / totalTokens 细分。
             D35(2026-10-31):列表读面的九类过程信息只有摘要信封 ⇒ 展开时懒取全文;
