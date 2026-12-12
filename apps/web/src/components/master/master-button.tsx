@@ -40,8 +40,8 @@ import { cn } from '@/lib/utils'
 
 const masterButtonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-1 rounded-md border whitespace-nowrap transition-colors',
-    'disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex items-center justify-center gap-1.5 rounded-md border whitespace-nowrap transition-colors',
+    'disabled:cursor-not-allowed disabled:opacity-50',
     'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
   ].join(' '),
   {
@@ -52,7 +52,7 @@ const masterButtonVariants = cva(
         // 描边删除:危险但还没到最后一步
         danger: 'border-master-red-soft bg-master-surface text-master-red hover:bg-master-red-soft',
         // 实底删除:对话框的最终确认(不可逆那一下)
-        dangerSolid: 'border-master-red bg-master-red text-master-red-foreground hover:bg-master-red',
+        dangerSolid: 'border-master-red bg-master-red font-medium text-master-red-foreground hover:bg-master-red',
         // 金标:审批类主操作
         gold: 'border-master-gold-soft bg-master-gold-soft text-master-gold hover:opacity-90',
         // 金线:偏好档的"已选中"态(线是实金,字是正文墨)

@@ -69,14 +69,13 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               >
                 取消
               </MasterButton>
-              <button
-                type="submit"
-                disabled={ctx.deleteBusy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-master-red-foreground transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <MasterButton tone="dangerSolid" size="label"
+  type="submit"
+  disabled={ctx.deleteBusy}
+>
                 {ctx.deleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {ctx.deleteBusy ? '正在删除…' : '确认删除'}
-              </button>
+              </MasterButton>
             </div>
           </form>
         </div>
@@ -133,15 +132,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               >
                 取消
               </MasterButton>
-              <button
-                type="button"
-                onClick={() => void ctx.confirmRoleDelete()}
-                disabled={ctx.roleDeleteBusy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-master-red-foreground transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <MasterButton tone="dangerSolid" size="label"
+  type="button"
+  onClick={() => void ctx.confirmRoleDelete()}
+  disabled={ctx.roleDeleteBusy}
+>
                 {ctx.roleDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {ctx.roleDeleteBusy ? '正在删除…' : '确认删除角色'}
-              </button>
+              </MasterButton>
             </div>
           </div>
         </div>
@@ -198,15 +196,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               >
                 取消
               </MasterButton>
-              <button
-                type="button"
-                onClick={() => void ctx.confirmWorkspaceDelete()}
-                disabled={ctx.workspaceDeleteBusy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-master-red-foreground transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <MasterButton tone="dangerSolid" size="label"
+  type="button"
+  onClick={() => void ctx.confirmWorkspaceDelete()}
+  disabled={ctx.workspaceDeleteBusy}
+>
                 {ctx.workspaceDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {ctx.workspaceDeleteBusy ? '正在删除…' : '确认删除智能体'}
-              </button>
+              </MasterButton>
             </div>
           </div>
         </div>

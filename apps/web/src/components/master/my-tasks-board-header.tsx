@@ -68,7 +68,7 @@ export function MyTasksBoardHeader({ ctx }: { ctx: MyTasksCtx }) {
           <MasterButton
             onClick={() => setDispatchOpen(true)}
             data-testid="master-open-dispatch-inspector"
-            className="gap-1.5"
+            
           >
             <Network className="h-3.5 w-3.5" />
             派单实况
@@ -79,7 +79,7 @@ export function MyTasksBoardHeader({ ctx }: { ctx: MyTasksCtx }) {
               setSummaryTick((tick) => tick + 1)
             }}
             disabled={loading}
-            className="gap-1.5"
+            
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             刷新

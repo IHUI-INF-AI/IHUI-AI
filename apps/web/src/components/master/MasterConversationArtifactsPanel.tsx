@@ -71,7 +71,7 @@ export function MasterConversationArtifactsPanel({
               data-testid="master-artifact-refresh"
               onClick={() => void load(false)}
               disabled={loading || !masterSessionId}
-              className="gap-1.5 px-3"
+              className="px-3"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               刷新

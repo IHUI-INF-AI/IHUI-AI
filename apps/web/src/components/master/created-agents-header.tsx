@@ -120,7 +120,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               if (ctx.view === 'all') void ctx.loadUnified(false)
             }}
             disabled={ctx.loading || (ctx.view === 'all' && ctx.unifiedLoading)}
-            className="gap-1.5 px-3"
+            className="px-3"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             刷新

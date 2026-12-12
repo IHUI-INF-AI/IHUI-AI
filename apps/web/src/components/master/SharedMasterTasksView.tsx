@@ -110,7 +110,7 @@ export function SharedMasterTasksView({
         <MasterButton
           onClick={() => setDispatchOpen(true)}
           data-testid="master-open-dispatch-inspector"
-          className="ml-auto gap-1.5"
+          className="ml-auto"
         >
           <Network className="h-3.5 w-3.5" />
           <span>派单实况</span>

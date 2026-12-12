@@ -69,7 +69,7 @@ export function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; 
       </div>
       <div className="mt-3 flex items-center gap-2 pt-3">
         {previewable && (
-          <MasterButton onClick={onPreview} className="gap-1.5">
+          <MasterButton onClick={onPreview} >
             预览
           </MasterButton>
         )}
