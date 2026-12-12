@@ -14,7 +14,7 @@ const PAGES = [
 ] as const
 
 const LOCALIZED_PAGES = ['en', 'ja', 'ko', 'zh-TW'].flatMap((locale) =>
-  ['ai-design', 'ai-marketing', 'ai-research', 'ai-translation'].map(
+  ['ai-design', 'ai-edu', 'ai-marketing', 'ai-research', 'ai-translation'].map(
     (slug) => `app/(main)/${locale}/use-cases/${slug}/page.tsx`,
   ),
 )
