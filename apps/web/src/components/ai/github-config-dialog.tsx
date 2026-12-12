@@ -309,16 +309,15 @@ export function GithubConfigDialog() {
         {!hasToken && phase === 'idle' && (
           <>
             {/* 状态一:未开始 → 主按钮发起 Device Flow */}
-            <button
-              type="button"
-              onClick={() => void handleStartAuth()}
-              disabled={busy !== null || !workspacePath}
-              className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-              data-testid="github-auth-start"
-            >
+            <Button size="sm"
+  type="button"
+  onClick={() => void handleStartAuth()}
+  disabled={busy !== null || !workspacePath}
+  data-testid="github-auth-start"
+>
               {busy === 'auth' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
               {busy === 'auth' ? t('authorizing') : t('authorize')}
-            </button>
+            </Button>
 
             {/* 状态三:手动 Token(高级,默认折叠) */}
             <div className="flex flex-col gap-2">
@@ -346,16 +345,15 @@ export function GithubConfigDialog() {
                   >
                     {t('githubTokenHint')}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => void handleSave()}
-                    disabled={!token.trim() || busy !== null || !workspacePath}
-                    className="inline-flex h-8 items-center justify-center gap-1 self-start rounded-md bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-                    data-testid="github-token-save"
-                  >
+                  <Button size="sm"
+  type="button"
+  onClick={() => void handleSave()}
+  disabled={!token.trim() || busy !== null || !workspacePath}
+  data-testid="github-token-save" className="self-start"
+>
                     {busy === 'save' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
                     {tcommon('save')}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -398,14 +396,13 @@ export function GithubConfigDialog() {
               </a>
             )}
 
-            <button
-              type="button"
-              onClick={handleOpenAuthPage}
-              className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90"
-              data-testid="github-open-auth-page"
-            >
+            <Button size="sm"
+  type="button"
+  onClick={handleOpenAuthPage}
+  data-testid="github-open-auth-page"
+>
               {t('openAuthPage')}
-            </button>
+            </Button>
 
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               {polling && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
