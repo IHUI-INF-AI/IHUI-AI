@@ -10,8 +10,11 @@ import { getFxSnapshot, getFxQuote, __resetFxCacheForTest, __setFxDepsForTest } 
  * 覆盖:三源成功 / 主源失败降级 / 全源失败走 DB / DB 也失败走 env / TTL 缓存。
  */
 
-const ER_OK = { result: 'success', rates: { CNY: 6.67 } }
-const FRANK_OK = { rates: { CNY: 6.68 } }
+const ER_OK = {
+  result: 'success',
+  rates: { CNY: 6.67, EUR: 0.92, GBP: 0.79, JPY: 147.5, HKD: 7.8 },
+}
+const FRANK_OK = { rates: { CNY: 6.68, EUR: 0.93, GBP: 0.8, JPY: 148, HKD: 7.81 } }
 const CG_OK = { tether: { cny: 6.66 } }
 
 function fetchByUrl(map: Record<string, unknown>) {
@@ -45,6 +48,9 @@ describe('fx-rate-service', () => {
     expect(snap.cnyPer.USD).toBe(6.67)
     expect(snap.cnyPer.USDT).toBe(6.66)
     expect(snap.perCny.USD).toBeCloseTo(1 / 6.67, 6)
+    expect(snap.usdPer['EUR']).toBe(0.92)
+    expect(snap.usdPer['JPY']).toBe(147.5)
+    expect(snap.usdPer['USDT']).toBeCloseTo(6.67 / 6.66, 6)
     expect(snap.sources.usdCny).toBe('open.er-api.com')
     expect(snap.sources.usdtCny).toBe('coingecko:tether/cny')
     expect(snap.stale).toBe(false)
@@ -126,7 +132,7 @@ describe('fx-rate-service', () => {
     expect(fetchJson.mock.calls.length).toBe(first)
   })
 
-  it('参考报价按 CNY 枢轴算交叉汇率,同币种恒为 1', async () => {
+  it('参考报价按 USD 基准算交叉汇率,同币种恒为 1', async () => {
     __setFxDepsForTest({
       fetchJson: fetchByUrl({ 'open.er-api.com': ER_OK, 'coingecko.com': CG_OK }),
       findRate: async () => null,
@@ -142,11 +148,20 @@ describe('fx-rate-service', () => {
     const usdUsdt = await getFxQuote('USD', 'USDT')
     expect(usdUsdt?.rate).toBeCloseTo(6.67 / 6.66, 6)
 
+    const eurCny = await getFxQuote('EUR', 'CNY')
+    expect(eurCny?.rate).toBeCloseTo(6.67 / 0.92, 6)
+
+    const cnyJpy = await getFxQuote('CNY', 'JPY')
+    expect(cnyJpy?.rate).toBeCloseTo(147.5 / 6.67, 6)
+
+    const eurUsd = await getFxQuote('EUR', 'USD')
+    expect(eurUsd?.rate).toBeCloseTo(1 / 0.92, 6)
+
     const same = await getFxQuote('CNY', 'CNY')
     expect(same?.rate).toBe(1)
     expect(same?.source).toBe('identity')
 
-    const unsupported = await getFxQuote('EUR', 'CNY')
+    const unsupported = await getFxQuote('XYZ', 'CNY')
     expect(unsupported).toBeNull()
   })
 })
