@@ -30,6 +30,9 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }) {
   const reg = ctx.defById.get(item.id)
+  // 已接调度的工作台智能体，其定义详情会随统一清单一起补进来；
+  // 这里直接用同一份详情开对话，不必让用户再回到上面注册表分组找同一个智能体。
+  const linkedDefinition = item.definitionId ? ctx.defById.get(item.definitionId) : undefined
   // 内置定义常把「名字:技术栈」整段塞在 name 里，displayName 为空；
   // 拆开只影响这一行的标题/描述，不改接口数据（详见 created-agents-unified-label.ts）。
   const label = unifiedRowLabel(item)
@@ -45,6 +48,7 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
   return (
     <li
       key={`${item.source}:${item.id}`}
+      data-testid={`unified-row-${item.source}-${item.id}`}
       className={`rounded-md border bg-master-surface px-4 py-3 ${
         health ? health.borderClass : 'border-master-line'
       }`}
@@ -142,6 +146,15 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                 <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption text-master-ink-subtle">
                   未接调度
                 </span>
+              )}
+              {item.dispatchable && linkedDefinition?.status === 'active' && (
+                <MasterButton
+                  onClick={() => ctx.setChatTarget(linkedDefinition)}
+                  className="px-2 py-1"
+                >
+                  <MessageCircle className="h-3 w-3" />
+                  对话
+                </MasterButton>
               )}
               {/* 未接调度时给一条真出口：服务端幂等建 personal 定义，
                                       接上后本行会变成「已接调度」，并可编辑提示词/模型。 */}

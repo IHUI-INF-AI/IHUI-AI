@@ -695,6 +695,15 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => expect(screen.getByText('已接调度')).toBeTruthy())
     expect(screen.queryByText(/shelf-bot/)).toBeNull()
     expect(screen.queryByRole('button', { name: /接进总管调度/ })).toBeNull()
+
+    // 已接条目自己也要能直接开对话，不必回到上面注册表分组找同一个智能体。
+    const workspaceRow = screen.getByTestId('unified-row-workspace-ws-1')
+    await waitFor(() =>
+      expect(within(workspaceRow).getByRole('button', { name: /对话/ })).toBeTruthy(),
+    )
+    fireEvent.click(within(workspaceRow).getByRole('button', { name: /对话/ }))
+    const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
+    expect(within(drawer).getByText('上架机器人')).toBeTruthy()
   })
 
   it('定义被停用后再点接进调度，提示“重新接回”而不是“早就接上了”', async () => {

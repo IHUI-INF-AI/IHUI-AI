@@ -107,24 +107,34 @@ export function useCreatedAgentsSource() {
    */
   const hydrateUnifiedDetails = useCallback(async (items: UnifiedAgentItem[]) => {
     const now = Date.now()
-    const stale = items.filter((item) => {
-      if (item.source !== 'registry') return false
-      const cached = unifiedDetailsRef.current[item.id]
-      if (cached && cached.updatedAt === item.updatedAt) return false
-      return now - (unifiedDetailTriedAt.current[item.id] ?? 0) >= 60_000
+    // 注册表条目按自身 id 补；工作台条目按它指向的 definitionId 补。
+    // 后者保证注册表那一腿降级或分页没带上时，已接调度的工作台行仍能直接开对话。
+    const targets = new Map<string, string | null>()
+    for (const item of items) {
+      if (item.source === 'registry') targets.set(item.id, item.updatedAt)
+      else if (item.source === 'workspace' && item.definitionId) {
+        // 注册表那一条若也在清单里，保留它的 updatedAt 以便定义变更后刷新；
+        // 只有清单缺这一条时才用 null 兜底补详情。
+        if (!targets.has(item.definitionId)) targets.set(item.definitionId, null)
+      }
+    }
+    const stale = [...targets.entries()].filter(([id, updatedAt]) => {
+      const cached = unifiedDetailsRef.current[id]
+      if (cached && (updatedAt === null || cached.updatedAt === updatedAt)) return false
+      return now - (unifiedDetailTriedAt.current[id] ?? 0) >= 60_000
     })
     if (stale.length === 0) return
     const next = { ...unifiedDetailsRef.current }
     let changed = false
     for (let start = 0; start < stale.length; start += 6) {
       await Promise.allSettled(
-        stale.slice(start, start + 6).map(async (item) => {
-          unifiedDetailTriedAt.current[item.id] = Date.now()
+        stale.slice(start, start + 6).map(async ([id]) => {
+          unifiedDetailTriedAt.current[id] = Date.now()
           try {
             const detail = await api<AgentDefinitionView>(
-              `/api/agent-registry/definitions/${item.id}`,
+              `/api/agent-registry/definitions/${id}`,
             )
-            next[item.id] = detail
+            next[detail.id] = detail
             changed = true
           } catch {
             // 读不到就保留原缓存；行内给重试入口，下个轮询再补。
