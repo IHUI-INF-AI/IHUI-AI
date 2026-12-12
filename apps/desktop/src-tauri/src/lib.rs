@@ -1346,12 +1346,19 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
         .show_menu_on_left_click(matches!(prefs.tray_single_click, TraySingleClick::Menu))
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray.default_browser" => {
-                // 先补齐 HKCU 注册（幂等），再打开系统「默认应用」页；
-                // Windows 不允许静默改默认，用户点一次「设为默认」即可。
+                // 先补齐 HKCU 注册（幂等）。
                 if let Err(e) = crate::default_browser::register() {
                     log::warn!("[default-browser] 托盘注册失败: {e}");
                 }
-                if let Err(e) = crate::default_browser::open_default_apps_settings() {
+                // 已经是默认时不要再弹系统设置页 —— 那会让用户以为“点了没生效”。
+                if crate::default_browser::is_default() {
+                    log::info!("[default-browser] 已是系统默认浏览器，跳过设置页");
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.show();
+                        let _ = window.unminimize();
+                        let _ = window.set_focus();
+                    }
+                } else if let Err(e) = crate::default_browser::open_default_apps_settings() {
                     log::warn!("[default-browser] 打开默认应用设置失败: {e}");
                 }
             }
@@ -7508,22 +7515,26 @@ pub fn run() {
                     if embedded_browser_dock::has_tabs(&auto_app) {
                         return;
                     }
-                    let url = std::env::var("IHUI_AUTO_OPEN_ETAX_URL").unwrap_or_else(|_| {
-                        "https://etax.jilin.chinatax.gov.cn:8443/".to_string()
-                    });
-                    match tauri::async_runtime::block_on(
-                        embedded_browser_dock::open_default(auto_app.clone(), url),
-                    ) {
-                        Ok(_) => log::info!(
-                            "[desktop] 启动自动打开税局生产登录页(停靠右侧工作区,已广播激活浏览器页签)"
-                        ),
-                        Err(error) => {
-                            log::warn!("[desktop] 启动自动打开税局页失败: {error}")
+                    // 2026-12-12:税局页不再默认自动打开。税局首页加载时会立刻
+                    // window.open 出 SSO 登录页，停靠面板再建第二个宿主窗；实测
+                    // 第二个宿主窗的 add_child 会卡住（用户侧:窗口出来但一直未响应）。
+                    // 改为显式设置 IHUI_AUTO_OPEN_ETAX_URL 才自动打开，默认启动只
+                    // 加载主界面，保证“点开就能用”。税局页仍可从浏览器面板手动打开。
+                    if let Ok(url) = std::env::var("IHUI_AUTO_OPEN_ETAX_URL") {
+                        match tauri::async_runtime::block_on(
+                            embedded_browser_dock::open_default(auto_app.clone(), url),
+                        ) {
+                            Ok(_) => log::info!(
+                                "[desktop] 已按 IHUI_AUTO_OPEN_ETAX_URL 打开税局页(停靠右侧工作区)"
+                            ),
+                            Err(error) => {
+                                log::warn!("[desktop] 启动自动打开税局页失败: {error}")
+                            }
                         }
-                    }
-                    std::thread::sleep(std::time::Duration::from_secs(2));
-                    if let Some(main) = auto_app.get_webview_window("main") {
-                        clip_main_to_client(&main);
+                        std::thread::sleep(std::time::Duration::from_secs(2));
+                        if let Some(main) = auto_app.get_webview_window("main") {
+                            clip_main_to_client(&main);
+                        }
                     }
                 });
             }
