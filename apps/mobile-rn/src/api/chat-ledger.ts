@@ -12,6 +12,7 @@
  *  - 只在服务端已排序的列表里按 `createdAt` 取最新一条,不在端内猜"数组第 0 条最新";
  *  - 请求封装统一走 api-client 的 `fetchApi`(它负责 baseURL/`/api` 前缀/鉴权/401 续期)。
  */
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import { fetchApi, type BudgetEvent } from '@ihui/api-client'
 import type {
   CompactBoundary,
@@ -52,10 +53,6 @@ export interface ChatCompactionBoundaryRow {
 
 interface LedgerListResponse {
   items?: unknown[]
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function isInteger(value: unknown, min: number): value is number {
