@@ -1182,3 +1182,29 @@ hover 是 \`accent\`(不是 \`muted\`)、且**没有前景色**(继承父级)。
 
 `--json` 的用法:`node scripts/check-web-button-single-source.mjs --json` 输出一行 `__JSON__[...]`,
 盘点脚本解析后聚类(参考 `.ihui-agent/tmp/fingerprint-stock.mjs`)。
+
+#### 台账纠错:\`bg-slate-900\` 不是 60 处,是 21 处(2026-12-12)
+
+`SelectableChip` 注释里写「那两族(裸 button 里的 `bg-slate-900` 独立分段约 60 处、
+`bg-muted` 容器内的选中块约 32 处)真要迁时把 variant 加回来」。本次现读:
+
+```
+git grep -o 'bg-slate-900' -- 'apps/web/src' 'apps/web/app' | wc -l   ⇒  21
+```
+
+分布:**10 个文件、最大 4 处**(app-square 4 / SubagentDetailClient 4 / workspace-host 3 /
+subagents 2 / RegistryItemCard 2 / gen-app settings 2 / 其余各 1)。**"约 60 处"是旧读数,错了。**
+
+更要紧的是这 21 处**混了两类语义**,不能当一族:
+
+| 类型 | 样本 | 该去哪 |
+|---|---|---|
+| 真·选中态分段 | `app-square`: `'bg-slate-900 text-white'` + `'border-slate-900 bg-slate-900 text-white'` | `SelectableChip variant="cta"` 或 `Button` |
+| `dark:` 状态徽章 | `SubagentDetailClient`: `'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300'` | 令牌化(`bg-muted text-muted-foreground`),与 chip 无关 |
+
+**所以"把 solid 档加回来"这个动作的触发条件并不成立** —— 真·选中态分段不足 3 处,
+另一类是硬编码色要收令牌,与 chip 档位无关。CHIP 保持两档。
+
+**新发现的下一维度(不在门 343 射程)**:`apps/web` 里仍有裸 `slate-*` / `white` / `red-600`
+这类**硬编码色**充当状态/选中外观。这是"单一色值源"的问题,该由令牌覆盖率那条线管
+(`check-cross-end-tokens` / 圆角描边系),不归"按钮单源"。
