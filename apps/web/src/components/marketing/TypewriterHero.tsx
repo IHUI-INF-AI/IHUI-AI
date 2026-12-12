@@ -117,7 +117,7 @@ function TypewriterHero() {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center text-center">
-      <h1 className="max-w-full break-words font-edix text-2xl font-bold tracking-tight text-primary min-[480px]:text-3xl min-[768px]:text-4xl min-[1024px]:text-5xl min-[1280px]:text-6xl">
+      <h1 className="max-w-full break-words font-edix text-xl font-bold tracking-tight text-primary min-[480px]:text-2xl min-[768px]:text-4xl">
         WELCOME IHUI INF . AI
       </h1>
       {/* 平台口号(2026-12-01 立):紧贴 WELCOME 主标做字标,先立品牌再做副标信息,
