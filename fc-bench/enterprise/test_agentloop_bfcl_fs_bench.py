@@ -285,3 +285,19 @@ def test_system_prompt_uses_real_initial_cwd() -> None:
     assert "The initial working directory is /workspace." in build_system_prompt("")
     assert "call diff instead of reading them one by one" in build_system_prompt("/alex")
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+def test_wc_returns_real_counts_and_du_returns_bytes() -> None:
+    state = create_state(_config())
+    apply_call(state, "cd", {"folder": "document"})
+    content = state.files["/workspace/document/final_report.pdf"]
+
+    chars = apply_call(state, "wc", {"file_name": "final_report.pdf", "mode": "c"})
+    lines = apply_call(state, "wc", {"file_name": "final_report.pdf", "mode": "l"})
+    words = apply_call(state, "wc", {"file_name": "final_report.pdf", "mode": "w"})
+
+    assert chars["output"] == f"{len(content)} characters"
+    assert lines["output"] == "2 lines"
+    assert words["output"] == "3 words"
+
+    du = apply_call(state, "du", {"human_readable": False})
+    assert du["output"] == f"{len(content.encode('utf-8'))} bytes"
