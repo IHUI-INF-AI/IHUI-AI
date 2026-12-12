@@ -26134,6 +26134,7 @@
     "quotaVipMultiple": "（{multiple} 倍）",
     "quotaMonthlyBonus": "，每月再送 {points} 點起",
     "referEarn": "推廣賺佣金",
+    "buyCredits": "儲值算力包（一次性，用完再儲）",
     "enterpriseQuote": "企業版 / 私有化部署詢價（團隊／席位／資料不出門）",
     "badgeRecurringMonthly": "連續包月",
     "trialDaysHint": "前 {days} 天試用",

@@ -25803,6 +25803,7 @@
     "quotaVipMultiple": " ({multiple}배)",
     "quotaMonthlyBonus": ", 매월 {points} 포인트 추가",
     "referEarn": "추천 수익",
+    "buyCredits": "크레딧 패키지 충전(일회성)",
     "enterpriseQuote": "엔터프라이즈 / 프라이빗 배포 견적(팀/시트/데이터 외부 반출 없음)",
     "badgeRecurringMonthly": "매월 갱신",
     "trialDaysHint": "{days}일 체험",
