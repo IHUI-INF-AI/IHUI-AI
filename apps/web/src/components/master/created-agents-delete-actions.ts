@@ -69,7 +69,6 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       setNotice(`已删除「${deleteTarget.displayName}」，30 天内可恢复。`)
       setDeleteTarget(null)
       await load(true)
-      await loadUnified(true)
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : '删除失败')
     } finally {

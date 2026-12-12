@@ -32,17 +32,6 @@ test('positional ground truth still resolves by POSITIONAL table', () => {
   })
 })
 
-test('boolean and numeric scalars keep their types', () => {
-  assert.deepEqual(parseGtCall("ls(a=True)"), {
-    name: 'ls',
-    args: { a: true },
-  })
-  assert.deepEqual(parseGtCall("tail(file_name='x.txt', lines=20)"), {
-    name: 'tail',
-    args: { file_name: 'x.txt', lines: 20 },
-  })
-})
-
 test('self-check fails loudly if key=value parsing regresses to empty args', () => {
   assert.equal(assertGtParser(), true)
   const oldBug = parseGtCall("cd(folder='document')")

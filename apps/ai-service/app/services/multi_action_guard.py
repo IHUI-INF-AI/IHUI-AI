@@ -119,8 +119,7 @@ def _action_identity(item: str | tuple[str, str]) -> tuple[str, str] | None:
 _WRITE_INTENT_STRONG = re.compile(
     r"修复|修好|修掉|修正|纠正|校正|修整|改成|换成|改为|调成|实现|新增|添加|加上|补上|补全|写入|写进|"
     r"删除|删掉|移除|替换|重写|重构|改写|改造|接入|迁移|落地|新建文件|生成文件|"
-    r"\bfix\b|\bimplement\b|\bremove\b|\breplace\b|\brewrite\b|\brefactor\b|\bpatch\b|"
-    r"\b(?:move|copy|create|make|mkdir|touch|sort|write|delete|rename)\b",
+    r"\bfix\b|\bimplement\b|\bremove\b|\breplace\b|\brewrite\b|\brefactor\b|\bpatch\b",
     re.IGNORECASE,
 )
 _WRITE_INTENT_COMMAND = re.compile(

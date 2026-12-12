@@ -30,16 +30,6 @@ const POSITIONAL = {
   ls: ['a'],
 }
 
-/** 标量归一：布尔/整数/小数还原类型；其余保持字符串。 */
-function coerceValue(raw) {
-  const text = String(raw ?? '').trim()
-  if (text === 'True' || text === 'true') return true
-  if (text === 'False' || text === 'false') return false
-  if (/^-?\d+$/.test(text)) return Number(text)
-  if (/^-?\d+\.\d+$/.test(text)) return Number(text)
-  return text
-}
-
 export function parseGtCall(call) {
   const m = String(call).match(/^([A-Za-z0-9_]+)\((.*)\)$/s)
   if (!m) return null
@@ -52,7 +42,7 @@ export function parseGtCall(call) {
     let hit
     while ((hit = re.exec(body))) {
       const value = (hit[3] ?? hit[4] ?? hit[5] ?? '').trim()
-      args[hit[1]] = coerceValue(value.replace(/^['"]|['"]$/g, '').trim())
+      args[hit[1]] = value.replace(/^['"]|['"]$/g, '').trim()
     }
     return { name, args }
   }
@@ -62,7 +52,7 @@ export function parseGtCall(call) {
   const keys = POSITIONAL[name] ?? []
   const args = {}
   values.forEach((v, i) => {
-    if (keys[i]) args[keys[i]] = coerceValue(v)
+    if (keys[i]) args[keys[i]] = v
   })
   return { name, args }
 }

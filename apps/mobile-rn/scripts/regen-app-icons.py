@@ -132,20 +132,6 @@ def splash_drawable(canvas_px: int, logo_px: int, bg: tuple[int, int, int]) -> I
     return canvas.convert("RGB")
 
 
-def splash_icon(canvas_px: int, logo_px: int) -> Image.Image:
-    """Android 12+ 的 windowSplashScreenAnimatedIcon:透明底 288dp 画布 + 居中 logo。
-
-    这张图会被系统裁进直径 192dp 的圆;如果画布带底色,圆内就是一块灰色圆盘
-    (2026-12-12 模拟器实测:legacy 的 splashscreen_logo 被当成 v31 图标,亮档出现
-    一圈 #EBEBEB 灰圆)。因此 v31 必须单独用透明底图,底色交给
-    windowSplashScreenBackground 去铺。
-    """
-    canvas = Image.new("RGBA", (canvas_px, canvas_px), (0, 0, 0, 0))
-    mark = splash_mark(logo_px)
-    canvas.alpha_composite(mark, ((canvas_px - logo_px) // 2, (canvas_px - logo_px) // 2))
-    return canvas
-
-
 def _mark_radius_ratio(mark: Image.Image, ref: int = 512) -> float:
     """(任一不透明像素到中心的最大距离) ÷ mark 宽度。
 
@@ -192,8 +178,6 @@ def main() -> None:
         splash_drawable(canvas_px, logo_px, SPLASH_BG["dark"]).save(
             dark_dir / "splashscreen_logo.png", optimize=True
         )
-        # Android 12+ 只认透明底图标;两档共用同一张(底色由 windowSplashScreenBackground 铺)
-        splash_icon(canvas_px, logo_px).save(light_dir / "splashscreen_icon.png", optimize=True)
 
     print(
         "已生成 App 图标/开屏源资源:"

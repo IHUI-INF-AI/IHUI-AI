@@ -747,23 +747,13 @@ class OpenAICompatLLM:
     """
 
     def __init__(
-        self,
-        model: str,
-        base_url: str,
-        api_key: str,
-        api_secret: str = "",
-        timeout: float = 300.0,
-        attempts: int = 4,
+        self, model: str, base_url: str, api_key: str, api_secret: str = ""
     ) -> None:
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         # 2026-12-09 号池网关试点:ihui_ 主 Key 走双因子,secret 由 --api-secret-env 注入。
         self.api_secret = api_secret
-        # 2026-12-12:免费档偶发“连接建立但不回包”,300s 默认值会把单题拖成半小时;
-        # 评测入口可显式收短,生产调用不传时保持旧默认值。
-        self.timeout = timeout
-        self.attempts = max(1, attempts)
         self.calls = 0
 
     _tool_payload = staticmethod(OllamaLLM._tool_payload)
@@ -823,9 +813,9 @@ class OpenAICompatLLM:
         # 2026-12-09 外部通道稳定性:429/5xx 退避重试 3 次(免费模型上游限流常见)。
         last_error = ""
         response = None
-        for attempt in range(self.attempts):
+        for attempt in range(4):
             # 同 OllamaLLM:绕过系统残留代理,否则外部通道全部 ConnectError。
-            async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
+            async with httpx.AsyncClient(timeout=300, trust_env=False) as client:
                 response = await client.post(
                     f"{self.base_url}/chat/completions", json=body, headers=headers
                 )
@@ -834,7 +824,7 @@ class OpenAICompatLLM:
             last_error = f"openai_compat_http_{response.status_code}: {response.text[:200]}"
             if (
                 response.status_code in (429, 500, 502, 503, 504)
-                and attempt < self.attempts - 1
+                and attempt < 3
             ):
                 await asyncio.sleep(3 * (attempt + 1))
                 continue

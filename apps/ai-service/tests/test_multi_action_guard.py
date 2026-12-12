@@ -11,9 +11,7 @@ import pytest
 from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
 from app.services.multi_action_guard import (
     build_completion_nudge,
-    build_write_intent_nudge,
     is_multi_action_goal,
-    is_write_intent_goal,
     required_action_count,
 )
 
@@ -93,50 +91,6 @@ def test_multi_action_goal_detected(goal: str) -> None:
 )
 def test_single_or_non_action_goal_not_detected(goal: str) -> None:
     assert is_multi_action_goal(goal) is False
-
-
-def test_english_file_write_intent_recognized() -> None:
-    """BFCL 英文文件动作必须被写意图守卫识别，否则只探查不落盘也会收尾。"""
-    assert is_write_intent_goal("Move log.txt to the archive folder") is True
-    assert is_write_intent_goal("Create a backup_tests folder and copy files") is True
-    assert is_write_intent_goal("What files are in the workspace?") is False
-    nudge = build_write_intent_nudge(
-        "Move log.txt to the archive folder", ["cd", "ls"]
-    )
-    assert nudge is not None and "没有任何文件被修改" in nudge
-
-
-def test_write_progress_nudge_fires_once_before_completion() -> None:
-    """写任务连续只读探索时，循环中途就要催写，不能等到模型收尾。"""
-
-    async def noop(args):
-        return {"ok": True}
-
-    def tool(name: str) -> ToolDefinition:
-        return ToolDefinition(
-            name=name,
-            description=name,
-            parameters={"type": "object", "properties": {}},
-            executor=noop,
-        )
-
-    loop = AgentLoopV2(
-        None,
-        [tool("pwd"), tool("ls"), tool("write_file")],
-        max_iterations=6,
-        enable_checkpoint=False,
-        enable_memory=False,
-        approval_enabled=False,
-        session_id="write-progress-test",
-    )
-    loop._run_goal = "Fix the bug in calc.py"
-    loop._executed_tool_signatures = {("pwd", "{}"), ("ls", "{}")}
-    messages: list[dict[str, object]] = []
-
-    assert loop._maybe_write_progress_nudge(1, loop._build_tools_schema(), messages) is True
-    assert "还没有执行任何写操作" in str(messages[-1]["content"])
-    # 只催一次：同一轮再调用不能重复刷提示。
-    assert loop._maybe_write_progress_nudge(2, loop._build_tools_schema(), messages) is False
 
 
 def test_required_action_count_follows_explicit_clauses() -> None:

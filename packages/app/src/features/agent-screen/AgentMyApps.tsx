@@ -20,16 +20,6 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
-/**
- * 头像首字兜底(2026-12-12 立):原实现取 `name.charAt(0)`,以「[」「【」「(」开头的
- * 智能体名会渲染成一对括号,在实拍里被读成"乱码占位"。改为跳过开头的符号,
- * 取第一个中文/字母/数字;仍取不到才回落到「?」。
- */
-function avatarInitial(name: string): string {
-  const matched = name.trim().match(/[\u4e00-\u9fa5A-Za-z0-9]/)
-  return matched ? matched[0].toUpperCase() : '?'
-}
-
 export function AgentMyApps({
   items,
   title,
@@ -77,7 +67,9 @@ export function AgentMyApps({
                   <AppImage source={{ uri: avatar }} style={styles.avatar} />
                 ) : (
                   <View style={[styles.avatar, styles.avatarFallback]}>
-                    <Text style={styles.avatarText}>{avatarInitial(name)}</Text>
+                    <Text style={styles.avatarText}>
+                      {name.trim().charAt(0).toUpperCase() || '?'}
+                    </Text>
                   </View>
                 )}
                 <Text style={styles.name} numberOfLines={2}>
