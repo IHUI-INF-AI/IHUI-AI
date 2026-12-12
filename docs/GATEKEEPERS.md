@@ -956,3 +956,36 @@ className token 频次 Top:`rounded-*` 229 / `px-*` 191 / `py-*` 164 / `items-ce
 **typecheck web 的存量红与本次无关**:6 类 `exam-history`/`page.test.tsx` 的 TS2769/TS2786、
 7 类 `liquid-glass/controls/Checkbox.tsx` 的 TS2307/TS18048/TS2532(缺 `@ui-sdk/react/checkbox` 模块)。
 改动后 9 个文件 + 基座全部不在报错清单内。
+
+#### master 域:补丁收进 base,而不是继续打补丁(2026-12-12)
+
+门 343 现读 **257 → 254**。这 3 处的降量是副产品,真正修的是薄壳的根因。
+
+**发现**:`master-button.tsx`(同日早些时候立的域内薄壳)已有 17 个消费文件、
+37 处调用 —— **不是死壳**。但它的 base 写的是 `gap-1` + `disabled:opacity-40`,
+而真实需求是 `gap-1.5` + `disabled:opacity-50`:
+`disabled:opacity-50` 在 master 目录出现 **19 次**、`gap-1.5` 出现 **60+ 次**,
+37 处调用里约 18 处正在用 `className` 逐个补这两个值。
+
+**这就是「统一」的反面**:薄壳建起来了,但每个调用方都在自己补 ——
+补丁散在 9 处,源头还是错的。统一不是把补丁写得更整齐,是**把补丁收进 base**。
+
+**做法**(净观感零变化,因为收进去的就是补丁本来的值):
+- base `gap-1` → `gap-1.5`、`disabled:opacity-40` → `disabled:opacity-50`
+- `dangerSolid` 档补 `font-medium`(与那 3 处删除确认逐字等价)
+- 用 `@babel/parser` 剥掉 9 处调用里的 `gap-1.5` / `disabled:opacity-50` 补丁
+  (其余类如 `px-3`、`ml-auto` 保留;剥空的整个 className 属性删掉,不留 `className=""`)
+
+**`dangerSolid` 此前是零消费方的空档** —— 它的注释写着「最终确认(实底红,3 处)」,
+但那 3 处根本没迁,还是裸 `<button>`。同一个删除确认对话框里「取消」已用
+`MasterButton`(还带 `className="disabled:opacity-50"` 补丁)、「确认删除」却还是裸 button,
+典型的半成品。本笔把 3 处迁为 `tone="dangerSolid" size="label"`,该档**首次真正装车**。
+
+**观测方法学第二个坑(PowerShell)**:`Select-String -Path 'apps/web/src/**/*.tsx'`
+在 PowerShell 里 `**` **不是递归通配**,会静默返回 0 命中 —— 据此判「MasterButton 零消费」
+会得出完全相反的结论(实际 17 个文件)。查引用面一律用 `Grep` 工具或 `git grep`,不用裸 glob。
+
+**未处理(留给下一批)**:`registry-approval-list.tsx` 3 处 ——
+`L102` 用裸 hex `border-[#e4d6bd]`(§4 违规,须换成 `master-gold-*` 令牌)、
+`L161` 的 hover 是 `bg-master-soft-3`、`L76` 是 `px-3 py-2` 而非 `px-3.5`,
+三处都不完全匹配现有六档 —— 需先定档再迁,不硬塞。
