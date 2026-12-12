@@ -1040,3 +1040,38 @@ web 腿报「Button 仅 web 几何」。**没有给 RN/小程序补数字**(那�
 **观测方法学第三个坑(同一天第三次)**:`Select-String -Path 'apps/web/**/*.tsx'` 在 PowerShell 里
 `**` 不递归、静默返回 0 命中(前两次分别是判 `MasterButton` 零消费、判字号类零存在)。
 **查引用面一律 `Grep` 工具或 `git grep`,不用裸 glob。**
+
+#### 容器型可点项归 TapTarget(2026-12-12)
+
+门 343 存量 **255 → 251**。这 4 处不是"按钮样式不统一",是**被当成按钮的容器**:
+
+| 位置 | 它到底是什么 | 原 className 关键特征 |
+|---|---|---|
+| `edu/.../procurement/components/ai-capture-tab.tsx:145` | 整块拍照上传区(`h-56 w-full`,图标 + 两行说明) | `border-dashed` |
+| `edu/parent/parent-views.tsx:130` | 孩子卡片(头像 + 多行信息,内容 690 字符) | `group` + `p-3 text-left` |
+| `settings/login-security/page.tsx:936` | 恢复码可复制块 | `cursor-pointer` + `font-mono text-left` |
+| `ai-generation/resource-library.tsx:190` | 资源卡片(缩略图 + 元信息,内容 960 字符) | `space-y-1` + `p-2 text-left` |
+
+**为什么不是迁 `Button`**:这四处的"外观"就是它们作为容器的样子(虚线框、卡片底、代码块),
+Button 的 size/variant 档会强加定高与按钮底色。而 `TapTarget` 的契约恰好是
+**不注入任何尺寸/颜色/圆角/display,className 原样透传 ⇒ 视觉零变化**,
+只补两样它们原本真的缺的东西:**统一焦点环**(`FOCUS_RING_CLASS` 单源)与**禁用语义**。
+这 4 处此前**一个都没有 `focus-visible` 类** —— 键盘用户点到它们时看不见焦点在哪,这是可访问性缺陷,不是风格问题。
+
+**我自己在这笔里犯的错(当场被 typecheck 抓住)**:首版补 import 的判据写的是
+`if (!/\bTapTarget\b/.test(out.replace(/<TapTarget/g, '')))` —— 只清掉了开标签,
+`</TapTarget>` 还在文本里,于是正则判定"已经导入",3 个文件漏加 import,
+`tsc` 直接报 3 个文件 6 条 `TS2304 Cannot find name 'TapTarget'`。
+**教训:判"是否已导入"要看 import 声明的 AST 节点(`ImportSpecifier`),不要在整段源码上做标识符正则 ——
+JSX 标签本身就会命中同一个词。**
+
+**`registry-approval-list.tsx` 的裸 hex `border-[#e4d6bd]` 决定不动**:查 tokens.css 原文,
+这个值是 2026-12-04「总管目录 610 处硬编码 hex → 令牌」那次迁移**刻意留下的 5 处之一**
+(连同头像品牌色 `#252b39` / `#9fe3bd`),原文写明「它们不承担主题语义,暗色下也不刺眼,故不进色板」。
+已决策过的豁免不擅自推翻;要动它得先证明暗色下行为等价,不是本轮该顺手做的事。
+
+**顺带登记一个存量事实**:`apps/web` 全量 `typecheck` 现有 **303 条** `error TS`,
+高度集中在 `src/components/liquid-glass/`(`glass-sweep` 54 / `engine` 46 / `dom-snapshot` 40 /
+`controls/Checkbox` 29 / `glass-popup` 23 / `glass-gather` 20 …)。
+此前几次核查用 `Select-Object -First 12` 只看前 12 条,误以为只有 13 条 —— **看错误总数不能用 `-First`**。
+本轮 4 个文件的类型检查均零错误,与这批存量无关。
