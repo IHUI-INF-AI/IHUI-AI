@@ -53,7 +53,8 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(__dirname, '..')
-export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/page.tsx'
+export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-css.ts'
+export const TARGET_VIEW_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'
 /** 每栏格数:号池面板两组各 3 格(实测形态,不是拍的)。 */
 export const CELLS_PER_GROUP = 3
 
@@ -318,20 +319,37 @@ export function runR8(face, readAt, root = REPO_ROOT) {
   return { violations, unjudged, notes: [`R8 已按差值棘轮复核射程内改动的 ${inScope.length} 枚文件`] }
 }
 
-// ─── 取材面(§0.4 同面同轮)──────────────────────────────────
+/**
+ * 取材面 = **两段同面文本的拼接**:`wallboard-css.ts`(样式源:--wb-cell-min /
+ * .wb-cells-c3 / .wb-split-c3 阈值)+ `wallboard-view.tsx`(class 串源:wb-num 大字号
+ * 读数 / wb-split-c3 面板 / StatCell)。
+ * 立因(2026-12-12):4e42188bb 把路由页与呈现视图分家,page.tsx 只剩 18 行跳转/再导出,
+ * 样式整段搬进 wallboard-css.ts —— 本门仍只读 page.tsx 就判出「--wb-cell-min 未定义」
+ * 这种假红。两段必须同一面同轮取(HEAD 面就都取 HEAD,缺一份不许回落另一面)。
+ */
 function readFace(face, root = REPO_ROOT) {
-  if (face === 'worktree') {
+  const readOne = (rel) => {
+    if (face === 'worktree') {
+      try {
+        return readFileSync(resolve(root, rel), 'utf8')
+      } catch {
+        return null
+      }
+    }
     try {
-      return readFileSync(resolve(root, TARGET_REL), 'utf8')
+      return gitRaw(['show', `${FACE_REV[face]}${rel}`], root, { maxBuffer: 64 * 1024 * 1024 })
     } catch {
       return null
     }
   }
-  try {
-    return gitRaw(['show', `${FACE_REV[face]}${TARGET_REL}`], root, { maxBuffer: 64 * 1024 * 1024 })
-  } catch {
+  const css = readOne(TARGET_REL)
+  const view = readOne(TARGET_VIEW_REL)
+  if (css === null && view === null) return null
+  if (css === null || view === null) {
+    // 缺一份 ⇒ 判据输入集不完整,按未判定处理(不冒绿也不冒红)
     return null
   }
+  return `${css}\n${view}`
 }
 
 /**
@@ -343,7 +361,9 @@ export function runGate({ root = REPO_ROOT, face = 'head', faceReader = readFace
   if (text === null) {
     if (face === 'head') {
       // 目标页只存在于某条合并分支的索引面时,HEAD 面本来就没有这一份 ⇒ 不适用,不是红。
-      console.log(`⚪ [读数不断行 240] HEAD 面不含 ${TARGET_REL} ⇒ 本面不适用(NA),不判红也不记绿`)
+      console.log(
+        `⚪ [读数不断行 240] HEAD 面不含 ${TARGET_REL} 或 ${TARGET_VIEW_REL} ⇒ 本面不适用(NA),不判红也不记绿`,
+      )
       return 0
     }
     console.log(`❌ [读数不断行 240] 取数面不可用(${face}:${TARGET_REL})⇒ 未判定,不记绿也不冒红`)
@@ -375,6 +395,7 @@ export function runGate({ root = REPO_ROOT, face = 'head', faceReader = readFace
 export const __test__ = {
   REPO_ROOT,
   TARGET_REL,
+  TARGET_VIEW_REL,
   CELLS_PER_GROUP,
   DURATION_RE,
   gridClassBefore,
@@ -417,9 +438,9 @@ function selfTest() {
     ],
     [
       '大字号读数被摘掉 nowrap ⇒ R1(手写 26px 那三处也在射程内)',
-      // 手写读数的 class 顺序 2026-10-30 现读是「wb-num whitespace-nowrap mt-N text-[26px] …」,
-      // 夹具按现值摘 nowrap(按旧顺序写会替换不到 ⇒ 假失败)
-      real.replace(/(wb-num) whitespace-nowrap (mt-[0-9.]+ text-\[26px\] leading-none font-bold)/, '$1 $2'),
+      // 手写读数的 class 顺序 2026-12-12 现读是「wb-num whitespace-nowrap mt-N text-size-display-xl …」,
+      // 字号档已从 text-[26px] 统一成 text-size-display-xl(夹具按现值摘 nowrap,按旧写法会替换不到 ⇒ 假失败)
+      real.replace(/(wb-num) whitespace-nowrap (mt-[0-9.]+ text-size-display-xl leading-none font-bold)/, '$1 $2'),
       (r) => r.violations.some((x) => x.rule === 'R1'),
     ],
     // 必须把**所有**面板的 wb-split-c3 一起摘掉:大屏现在有三块用该档,只替第一处时
