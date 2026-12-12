@@ -24,8 +24,7 @@ import {
 } from 'lucide-react'
 import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
-import type { ChatMessage } from '@/stores/chat'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { CommunityPublishDialog } from '@/components/chat/community-publish-dialog'
 import CheckpointRewindPanel from '@/components/checkpoint/CheckpointRewindPanel'
 import { useAppearanceStore } from '@/stores/appearance-settings'
@@ -289,8 +288,8 @@ const MessageItem = React.memo(function MessageItem({
   const {
     fileMention,
     foldPolicyMode,
-    activityExpanded,
     setActivityExpanded,
+    toolCallWindow,
     foldSummaryLine,
     foldedView,
     setFoldedView,
