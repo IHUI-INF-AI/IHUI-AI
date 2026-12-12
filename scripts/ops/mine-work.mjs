@@ -34,13 +34,15 @@ const OUT = path.join(STATE, 'work-backlog.json')
 const PLAN = path.join(ROOT, 'PROJECT_PLAN.md')
 const NODE = process.execPath
 
-function runJson(script, args, timeout = 180_000) {
+function runJson(script, args, timeout = 60_000) {
   const r = spawnSync(NODE, [path.join(ROOT, 'scripts', script), ...args, '--json'], {
     cwd: ROOT,
     encoding: 'utf8',
     timeout,
+    killSignal: 'SIGKILL',
     maxBuffer: 64 * 1024 * 1024,
     windowsHide: true,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', NO_COLOR: '1' },
   })
   const out = String(r.stdout ?? '').trim()
   if (!out) return { ok: false, why: `无输出(stderr: ${String(r.stderr ?? '').slice(0, 200)})` }

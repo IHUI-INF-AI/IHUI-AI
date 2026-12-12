@@ -186,6 +186,10 @@
       "everyMinutes": 30,
       "note": "2026-12-13 立:看门类服务跑旧代码的自愈腿(scripts/ops/heal-stale-services.mjs --apply);30 分钟一巡,只碰白名单内看门服务,每次处置必须复判,治不好升级。它停了等于旧代码自愈腿消失,必须被调度哨兵点名。"
     },
+    "IHUI-Work-Miner": {
+      "dailyAt": "05:10",
+      "note": "2026-12-13 立:自动挖掘需求腿(scripts/ops/mine-work.mjs --max 5),每天 05:10 把告警未纳自愈类/TODO 热点/调度告警写成待办;停了等于『自己找工作』断供。"
+    },
     "IHUI-Security-Repair": {
       "everyMinutes": 360,
       "note": "自动修复腿,6 小时一轮;与 autoban 不同源,避免同一条链一起死"
