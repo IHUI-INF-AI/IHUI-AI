@@ -407,9 +407,10 @@ const styles = StyleSheet.create({
   track: {
     marginTop: 24,
     height: 2,
-    // 几何真圆:2px 高的条,半径 = 边长 / 2。写成分数形态而不是裸 1 ——
-    // 门 77 的 B1 判据只认「分子与同一作用域边长逐字同形」的写法(单一源见 radius.js)。
-    borderRadius: 2 / 2,
+    // 取档位表最小档 rnRadius.xs(2px)。2px 高的条上半径 1 与 2 渲染结果相同(RN 会把
+    // 超出边长的半径钳到一半),所以换成档位值不改变观感;写裸数字 1 则会被门 77 判成
+    // 绕开档位表(B1:档位表无 1px)。单一源见 radius.js。
+    borderRadius: rnRadius.xs,
     overflow: 'hidden',
   },
   bar: {
