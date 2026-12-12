@@ -28,6 +28,8 @@ export interface FxSnapshot {
   cnyPer: { USD: number; USDT: number }
   /** 1 CNY 分别等于多少 USD / USDT */
   perCny: { USD: number; USDT: number }
+  /** 1 USD 等于多少 usdPer[币种];主要法币交叉汇率共用这一张表 */
+  usdPer: Record<string, number>
   /** 每个货币对的取值来源(审计用) */
   sources: { usdCny: string; usdtCny: string }
   /** 本轮快照生成时刻(ISO) */
@@ -47,6 +49,41 @@ interface FxDeps {
 
 const DEFAULT_TTL_SECONDS = 300
 
+/**
+ * 参考汇率覆盖的主要法币。只收公开市场常见币种,避免冷门币种的离岸价/黑市价
+ * 混进展示层;USDT 单列,由 CoinGecko 单独取价。
+ */
+export const FX_FIAT_CURRENCIES = [
+  'USD',
+  'CNY',
+  'EUR',
+  'GBP',
+  'JPY',
+  'HKD',
+  'KRW',
+  'AUD',
+  'CAD',
+  'SGD',
+  'CHF',
+  'THB',
+  'MYR',
+  'RUB',
+  'INR',
+  'BRL',
+  'ZAR',
+  'AED',
+  'SAR',
+  'TRY',
+  'MXN',
+  'IDR',
+  'PHP',
+  'VND',
+  'NZD',
+] as const
+
+export const SUPPORTED_FX_CURRENCIES = [...FX_FIAT_CURRENCIES, 'USDT'] as const
+export type FxCurrency = string
+
 function ttlMs(): number {
   const raw = Number(process.env['FX_RATE_TTL_SECONDS'])
   return Number.isFinite(raw) && raw > 0 ? raw * 1000 : DEFAULT_TTL_SECONDS * 1000
@@ -55,6 +92,23 @@ function ttlMs(): number {
 /** 合法汇率区间:防止上游返回 0/负数/离谱值把整站价格带偏 */
 function isValidRate(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0.5 && v <= 20
+}
+
+/** 1 USD = 多少外币:允许日元/韩元/越南盾等大数字,但仍拦住 0、负数与离谱值 */
+function isValidUnitRate(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0.000001 && v <= 1e6
+}
+
+/** 从上游 rates 表里只挑我们声明支持的法币,USD 恒为 1 */
+function pickUsdRates(raw: Record<string, unknown> | undefined): Record<string, number> {
+  const out: Record<string, number> = { USD: 1 }
+  if (!raw) return out
+  for (const code of FX_FIAT_CURRENCIES) {
+    if (code === 'USD') continue
+    const value = Number(raw[code])
+    if (isValidUnitRate(value)) out[code] = value
+  }
+  return out
 }
 
 async function defaultFetchJson(url: string): Promise<unknown> {
@@ -78,36 +132,54 @@ let lastGoodAt = 0
 let inflight: Promise<FxSnapshot> | null = null
 
 /** USD→CNY:优先实时源,失败逐级降级,最终 env 口径兜底 */
-async function resolveUsdCny(): Promise<{ rate: number; source: string }> {
+async function resolveUsdCny(): Promise<{
+  rate: number
+  source: string
+  usdPer: Record<string, number>
+}> {
   try {
     const body = (await deps.fetchJson('https://open.er-api.com/v6/latest/USD')) as {
       result?: string
       rates?: Record<string, unknown>
     }
-    const rate = Number(body?.rates?.['CNY'])
+    const usdPer = pickUsdRates(body?.rates)
+    const rate = Number(usdPer['CNY'])
     if (body?.result === 'success' && isValidRate(rate)) {
-      return { rate, source: 'open.er-api.com' }
+      return { rate, source: 'open.er-api.com', usdPer }
     }
   } catch (e) {
     logger.warn(`[fx-rate] open.er-api 不可用,尝试 frankfurter: ${String(e).slice(0, 120)}`)
   }
   try {
-    const body = (await deps.fetchJson('https://api.frankfurter.app/latest?from=USD&to=CNY')) as {
+    // 取全量 USD 基准表,不只取 CNY:欧元/英镑/日元等交叉汇率共用这一份。
+    const body = (await deps.fetchJson('https://api.frankfurter.app/latest?from=USD')) as {
       rates?: Record<string, unknown>
     }
-    const rate = Number(body?.rates?.['CNY'])
-    if (isValidRate(rate)) return { rate, source: 'frankfurter.app' }
+    const usdPer = pickUsdRates(body?.rates)
+    const rate = Number(usdPer['CNY'])
+    if (isValidRate(rate)) return { rate, source: 'frankfurter.app', usdPer }
   } catch (e) {
     logger.warn(`[fx-rate] frankfurter 不可用,回退数据库: ${String(e).slice(0, 120)}`)
   }
   try {
     const row = await deps.findRate('USD', 'CNY')
     const rate = Number(row?.rate)
-    if (isValidRate(rate)) return { rate, source: 'db:zhs_exchange_rate' }
+    if (isValidRate(rate)) {
+      return {
+        rate,
+        source: 'db:zhs_exchange_rate',
+        usdPer: { USD: 1, CNY: rate },
+      }
+    }
   } catch (e) {
     logger.warn(`[fx-rate] DB 汇率读取失败,回退环境变量: ${String(e).slice(0, 120)}`)
   }
-  return { rate: deps.envUsdCny(), source: 'env:AI_PRICE_USD_TO_CNY' }
+  const rate = deps.envUsdCny()
+  return {
+    rate,
+    source: 'env:AI_PRICE_USD_TO_CNY',
+    usdPer: { USD: 1, CNY: rate },
+  }
 }
 
 /** USDT→CNY:CoinGecko 实时价 → DB → 按 USDT≈USD 锚定 */
@@ -136,14 +208,22 @@ function round6(v: number): number {
 }
 
 function snapshotOf(
-  usd: { rate: number; source: string },
+  usd: { rate: number; source: string; usdPer: Record<string, number> },
   usdt: { rate: number; source: string },
   stale: boolean,
 ): FxSnapshot {
+  // USDT 也放进同一张 USD 基准表:1 USD = cnyPer.USD / cnyPer.USDT 个 USDT。
+  const usdPer = {
+    ...usd.usdPer,
+    USD: 1,
+    CNY: round6(usd.rate),
+    USDT: round6(usd.rate / usdt.rate),
+  }
   return {
     base: 'CNY',
     cnyPer: { USD: round6(usd.rate), USDT: round6(usdt.rate) },
     perCny: { USD: round6(1 / usd.rate), USDT: round6(1 / usdt.rate) },
+    usdPer,
     sources: { usdCny: usd.source, usdtCny: usdt.source },
     fetchedAt: new Date(deps.now()).toISOString(),
     stale,
@@ -164,10 +244,6 @@ async function buildSnapshot(): Promise<FxSnapshot> {
   return snap
 }
 
-/** 展示换算支持的币种。只做参考报价,不构成交易报价。 */
-export const SUPPORTED_FX_CURRENCIES = ['CNY', 'USD', 'USDT'] as const
-export type FxCurrency = (typeof SUPPORTED_FX_CURRENCIES)[number]
-
 export interface FxQuote {
   base: FxCurrency
   quote: FxCurrency
@@ -181,28 +257,21 @@ export interface FxQuote {
   kind: 'reference'
 }
 
-function cnyPerUnit(currency: FxCurrency, snap: FxSnapshot): number {
-  if (currency === 'CNY') return 1
-  return snap.cnyPer[currency]
-}
-
-function isFxCurrency(value: string): value is FxCurrency {
-  return (SUPPORTED_FX_CURRENCIES as readonly string[]).includes(value)
-}
-
 /**
  * 取一个参考汇率报价(2026-12-12 补)。
  *
  * 旧 `/exchange-rates/rate` 与 `/convert` 只查静态 `zhs_exchange_rate` 表,表里没有
  * USD/CNY 行时线上直接 404,而 `/live` 明明是通的。这里让三者共用同一份实时快照,
- * 静态表只在币种超出 CNY/USD/USDT 时兜底。
+ * 静态表只在币种超出 `SUPPORTED_FX_CURRENCIES` 时兜底。
  *
+ * 交叉汇率统一走「1 USD = usdPer[币种]」:1 base = usdPer[quote] / usdPer[base] quote。
  * 口径:`kind` 恒为 `reference`,只服务展示与换算,不得用于扣费、下单或结算。
  */
 export async function getFxQuote(base: string, quote: string): Promise<FxQuote | null> {
   const from = base.trim().toUpperCase()
   const to = quote.trim().toUpperCase()
-  if (!isFxCurrency(from) || !isFxCurrency(to)) return null
+  if (!(SUPPORTED_FX_CURRENCIES as readonly string[]).includes(from)) return null
+  if (!(SUPPORTED_FX_CURRENCIES as readonly string[]).includes(to)) return null
   const snap = await getFxSnapshot()
   if (from === to) {
     return {
@@ -216,7 +285,10 @@ export async function getFxQuote(base: string, quote: string): Promise<FxQuote |
       kind: 'reference',
     }
   }
-  const rate = round6(cnyPerUnit(from, snap) / cnyPerUnit(to, snap))
+  const fromPerUsd = snap.usdPer[from]
+  const toPerUsd = snap.usdPer[to]
+  if (!isValidUnitRate(fromPerUsd) || !isValidUnitRate(toPerUsd)) return null
+  const rate = round6(toPerUsd / fromPerUsd)
   return {
     base: from,
     quote: to,
@@ -243,7 +315,7 @@ export async function getFxSnapshot(): Promise<FxSnapshot> {
       if (lastGood) return { ...lastGood, stale: true, fetchedAt: new Date(now).toISOString() }
       const env = deps.envUsdCny()
       return snapshotOf(
-        { rate: env, source: 'env:AI_PRICE_USD_TO_CNY' },
+        { rate: env, source: 'env:AI_PRICE_USD_TO_CNY', usdPer: { USD: 1, CNY: env } },
         { rate: env, source: 'usdt-peg:USD' },
         true,
       )
