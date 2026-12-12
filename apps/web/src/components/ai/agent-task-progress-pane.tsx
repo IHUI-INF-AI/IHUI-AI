@@ -1814,7 +1814,7 @@ export function AgentTaskProgressPane() {
           <TapTarget
             type="button"
             onClick={scrollToFirstFailure}
-            className="flex shrink-0 w-full items-center gap-1.5 bg-destructive/10 px-2 py-1 text-left text-size-caption text-destructive transition-colors hover:bg-destructive/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex shrink-0 w-full items-center gap-1.5 bg-destructive/10 px-2 py-1 text-left text-size-caption text-destructive transition-colors hover:bg-destructive/20"
             aria-live="polite"
             data-testid="pane-failure-banner"
           >
