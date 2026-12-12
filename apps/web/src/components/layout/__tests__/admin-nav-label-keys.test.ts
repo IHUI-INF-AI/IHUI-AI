@@ -124,6 +124,11 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
       'agentRules',
       'members',
       'memberUsers',
+      'memberRoles',
+      'memberPermissions',
+      'userAgentAudio',
+      'userAgentContext',
+      'userAgentImage',
       'authUserVip',
       'visitTracking',
     ]
