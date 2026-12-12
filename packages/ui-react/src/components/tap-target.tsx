@@ -18,6 +18,11 @@
  *   - **不注入任何尺寸、颜色、圆角、display** —— className 原样透传 ⇒ 换用它时视觉零变化;
  *   - 只注入统一行为:焦点环(`FOCUS_RING_CLASS` 单源)、禁用语义、`type="button"` 默认值;
  *   - 有外观的按钮仍用 `Button` / `IconButton` / `CloseButton`,不要拿本组件当"万能按钮"用。
+ *   - **什么叫"写成了按钮"(门 343 `TAPTARGET_AS_BUTTON` 就这么判,存量只报数、新增即红)**:
+ *     行内布局(`inline-flex`/`flex`) **同时**带左右内边距(`px-*`)、圆角(`rounded-*`)、
+ *     并且有实底(`bg-` 且非 transparent)或描边(`border`)—— 这些齐备就是一颗自己画的按钮。
+ *     整块卡片/整行/上传区(带 `p-3` 以上、`text-left`、`w-full`)与固定尺寸图标方块(`h-N w-N`)
+ *     不算,那几类正是本组件存在的理由。
  *
  * 用法:
  *   <TapTarget className="flex h-9 w-full items-center gap-2 rounded-md px-2" onClick={f}>…</TapTarget>
