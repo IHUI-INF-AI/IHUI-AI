@@ -1596,11 +1596,12 @@ class ModelHealthService:
                 # 账户级(余额/配额/鉴权)与传输层抖动不写:那是账户/网络状态,
                 # 不是"模型不可用",写 FAIL 会把能用的模型永久拉黑。
                 if not outcome.account_level and not _is_infra_error(outcome.error):
-                    persist_tasks.append(
-                        asyncio.create_task(
-                            self._persist_probe_status(mid, provider_hint, outcome)
-                        )
+                    # 同行赋值持有(门 W2 形态):create_task 与 `=` 同 token 行,
+                    # 行尾再显式 append —— 判据只看同行,跨行 append 会被判真裸。
+                    persist_task = asyncio.create_task(
+                        self._persist_probe_status(mid, provider_hint, outcome)
                     )
+                    persist_tasks.append(persist_task)
 
         try:
             await asyncio.gather(
