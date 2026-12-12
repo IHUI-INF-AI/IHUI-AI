@@ -17,14 +17,8 @@
 - [ ] O76 总管面巨组件拆分（2026-12-11 复核：原记 1386/1417/1174/803 与移动 1006/820 已不存在；现读最大 ai-side-panel 4137 行、agent-task-progress-pane 2384、MessageItem 2337、message-input 2007；第一刀拆出 O4，其余按件另取子票；登记 2026-12-09，等：下一班认领）
 - [x] ✅(2026-12-10/自治) O99 测试: 为自动落账补私有索引路径回归,新建 scripts/tests/auto-evolve-private-index-path.test.mjs;验收:node --test scripts/tests/auto-evolve-private-index-path.test.mjs 全绿且不联网。
 - [ ] O4 [质量] ai-side-panel 第一刀：9 枚纯辅助件抽到同目录 ai-side-panel.helpers.ts（isTransientTemplateError/BrandIconDeferred/getDefaultFloatAnchor/getFloatAnchor/getDefaultFabPosition/PanelRightRounded/EnvInfoRounded/isPublicDocsRoute/findPanelScrollContainer，约 260 行）；验收：pnpm -C apps/web exec tsc --noEmit 通过 + 相关测试全绿 + 渲染零变化；登记 2026-12-11，等：下一班认领
-- [ ] O75 跨智能体历史对话接管（总管可调阅/接手子智能体会话上下文；登记 2026-12-09，等：下一班认领）
-- [ ] O74 总管会话改名与搜索（服务端持久化已齐，缺管理入口；登记 2026-12-09，等：下一班认领）
 - [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
 
 - [ ] G-77 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-11/dep-advisory-radar;证据:pnpm audit critical=26/high=57/moderate=49/low=11)
 
 - [ ] D38 [auto-triage] 邮件投递通道故障排查(24h 内连续失败 ≥2 封,查 SMTP 出口/进程/配额)(登记@2026-12-11/auto-triage;来源:mail-failure 哨兵;证据:failed=3 why=SMTP 发送失败,回落 Resend:  / Resend 请求失败: fetch failed)
-- [ ] O70 总管 async 编排扩到多智能体模式（现状 async 仅 single；登记 2026-12-09，等：下一班认领）
-- [ ] O72 总管记忆可视化面板并接通 agent 作用域记忆（master.md 自述未接；登记 2026-12-09，等：下一班认领）
-- [ ] O73 智能体预算/权限/记忆策略补前端界面（预算维 maxTurns＋权限维 permissions.mode 已真接线+编辑器 UI 落仓；memoryPolicy 仍死字段，须先接执行层再补 UI 否则违 §0b；登记 2026-12-09，等：下一班认领）
-- [ ] O71 智能体创建完成页加「建完即派活」直达 CTA（登记 2026-12-09，等：下一班认领）
