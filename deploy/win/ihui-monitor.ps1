@@ -721,6 +721,39 @@ function Get-ServiceCodeFreshnessItems {
   return $out
 }
 
+function Get-ManualBlueGreenStopItems {
+  param($WindowState = $null, [int]$WindowMinutes = 15)
+  # 2026-12-13:12-12 22:30–23:54 有人为上线 pricing 反复 Stop-Service 蓝绿实例,
+  # 每次公网断 40–75 秒,监控只报“访问异常”且被族窗压住。这里直接读 nssm 1040
+  # 的 STOP 控制:部署窗口 Active/Settle 内不判;窗口已收口时,只判收口之后的停止。
+  # 只报**同族两色都已停**的手工停止:蓝绿常态本就一色停着备用,只停非活跃色
+  # 不影响用户;只停活跃色时另一色仍在跑,路由器可切,也不该按断服报。两色都停
+  # 才是真正无上游,此时才点名(2026-12-13 00:51 实测换色期间另一色始终在跑)。
+  if ($WindowState -and ($WindowState.Active -or $WindowState.Settle)) { return @() }
+  $names = @('IHUI-WEB-BLUE', 'IHUI-WEB-GREEN', 'IHUI-API-BLUE', 'IHUI-API-GREEN')
+  $out = @()
+  try {
+    $since = (Get-Date).AddMinutes(-$WindowMinutes)
+    $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'nssm'; StartTime = $since } -ErrorAction SilentlyContinue |
+      Where-Object { $_.Id -eq 1040 -and $_.Message -match 'STOP control' })
+    foreach ($sn in $names) {
+      $stops = @($ev | Where-Object { $_.Message -match [regex]::Escape($sn) })
+      if ($WindowState -and $WindowState.ClosedAt) {
+        $closed = [datetime]$WindowState.ClosedAt
+        $stops = @($stops | Where-Object { $_.TimeCreated -gt $closed.AddMinutes(1) })
+      }
+      if ($stops.Count -eq 0) { continue }
+      $sibling = if ($sn -match '-BLUE$') { $sn -replace '-BLUE$', '-GREEN' } else { $sn -replace '-GREEN$', '-BLUE' }
+      if ((Get-Service -Name $sibling -ErrorAction SilentlyContinue).Status -eq 'Running') { continue }
+      $short = (($sn -replace '^IHUI-', '') -replace '-', ' ').toLower()
+      $out += "蓝绿实例在非部署窗口被停止(${WindowMinutes} 分钟内): $short×$($stops.Count)"
+    }
+  } catch {
+    Log "手工停服检测 未判定:$($_.Exception.Message)"
+  }
+  return $out
+}
+
 function Test-DeployAffectedAlertItem {
   # 部署会让哪些告警项短暂成立:web/api/ai 三个端口、所有公网 URL、三个服务的进程状态。
   # 刻意**不含** cdn(80)、prometheus/alertmanager/alertbridge、Cloudflared、磁盘、备份:
@@ -825,9 +858,15 @@ function Send-Alert($msg, $detail = '') {
     }
     # [2026-11-03 族窗口] 必须先判族窗口、再做 Test-AlertDue:后者在判"该寄"时会登记本项
     # 4h 去重槽,若族窗口随后压住,24h 届满那一次就会被这格新时间戳再压 4h(自家窗杀自家恢复)。
+    # [2026-12-13 硬故障放行] URL 项只有连续 3 次确认才产出,属硬不可达:24h 地址族曾把
+    # 12-12 21:41 那场真断服压成静音(首封距今 23.1h < 24h)。硬故障项跳过族窗,直接交给
+    # 下面稳定的 4h 身份去重 —— 首封必达、持续断服每 4h 一封,不另造族名(族名稳定性测试不破)。
     # dry-run 不读写生产族状态(否则自检会替服务记账)。
     $fam = Get-MonitorAlertFamily -Item $itemTxt
-    if (-not $MailDryRun) {
+    $isHardDown = ($itemTxt -match '^https?://' -and $itemTxt -match '档=访问异常\(连续3次确认\)')
+    if ($isHardDown) {
+      $itemNotes += "[$itemTxt] 硬故障(连续3次确认)绕过族窗,交由 4h 身份去重"
+    } elseif (-not $MailDryRun) {
       $fg = Test-AlertFamilyWindow -Family $fam -RepoRoot $Root -StateFile $AlertFamilyStateFile
       if ($fg.Suppressed) {
         $itemNotes += "[$itemTxt] 族级窗口抑制(族=$fam, 首封距今 $($fg.AgeHours)h < 上限 $($fg.CooldownHours)h): 不登记本项 4h 去重槽"
@@ -1103,7 +1142,8 @@ while ($true) {
 
   # 5. 崩溃循环(2026-12-13 新增):30 分钟内同服务启动 ≥3 次 = 崩循环,不是部署。
   # 6. 代码新鲜度(2026-12-13 新增):进程启动早于它实际加载的脚本 = 旧代码在跑。
-  # 两维都必须在部署窗口内也能报 —— 尤其第 6 维,它抓的正是"部署收尾漏重启进程"。
+  # 7. 非部署窗口手工停蓝绿(2026-12-13 新增):直接读 nssm 1040,避免“停 40 秒换色”只剩公网 ERR。
+  # 前两维必须在部署窗口内也能报 —— 尤其第 6 维,它抓的正是"部署收尾漏重启进程"。
   try {
     $churn = @(Get-ServiceRestartChurnItems)
     if ($churn.Count -gt 0) {
@@ -1116,8 +1156,13 @@ while ($true) {
       foreach ($s in $stale) { $alerts += $s }
       $alertDetail += '代码新鲜度对比:进程启动时刻 vs 生产脚本 mtime'
     }
+    $manualStops = @(Get-ManualBlueGreenStopItems -WindowState $winNow)
+    if ($manualStops.Count -gt 0) {
+      foreach ($m in $manualStops) { $alerts += $m }
+      $alertDetail += '手工停服取 Windows 事件日志 nssm 1040(近 15 分钟,已排除部署窗口内停止)'
+    }
   } catch {
-    Log "崩溃循环/代码新鲜度 未判定(本维整轮未跑起来):$($_.Exception.Message)"
+    Log "崩溃循环/代码新鲜度/手工停服 未判定(本维整轮未跑起来):$($_.Exception.Message)"
   }
 
   # 汇总
