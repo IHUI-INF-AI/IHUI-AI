@@ -75,6 +75,9 @@ const BOTTOM_POPS_DELEGATES = [
   'components/chat/ChatSearchModal.tsx',
   'components/chat/GoalCard.tsx',
   'components/chat/TurnTraceSheet.tsx',
+  // 屏幕级的贴底弹层同样是本族消费者:分类详情从前自绘遮罩 + 标题行 + 关闭钮,
+  // 2026-12-12 整块交底座(import 路径多一层 components/,断言用相对路径正则)。
+  'screens/AgentCategoriesScreen.tsx',
 ] as const
 
 /**
@@ -104,13 +107,8 @@ const PANELS = [
   },
   // 2026-12-12:VoiceNote 收编 BottomPops 后不再自持 useDialogHeightStyle()(standard 档),
   // 从本清单移出,委托形态由下方独立用例断言。
-  {
-    rel: 'screens/AgentCategoriesScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-  },
+  // 2026-12-12:AgentCategoriesScreen 的分类详情弹层同批收编 BottomPops(extraTall 档),
+  // 原自绘遮罩/标题行/关闭钮一并退场,从本清单移出。
   {
     rel: 'screens/ArticleDetailScreen.tsx',
     keys: ['styles.commentSheet'],
@@ -394,7 +392,7 @@ describe('贴底弹层委托 BottomPops(2026-12-12 第二/三批)', () => {
     for (const rel of BOTTOM_POPS_DELEGATES) {
       const src = readSrc(rel)
       expect(HOOK_RE.test(src), rel).toBe(false)
-      expect(src, rel).toContain("from '../BottomPops'")
+      expect(src, rel).toMatch(/from '\.\.\/(?:components\/)?BottomPops'/)
       expect(src, rel).toMatch(/DIALOG_HEIGHT_RATIOS\.\w+/)
       expect(src, rel).not.toContain('AppModal')
       expect(src, rel).not.toContain('<KeyboardAware')

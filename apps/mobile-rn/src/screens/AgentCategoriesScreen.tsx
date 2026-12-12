@@ -16,14 +16,13 @@
  * 点智能体跳已注册的 AgentDetail 路由(参数 { id: agentId })。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../components/common/AppModal'
+import { BottomPops } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { CreditCard, Sparkles, Tag, X } from 'lucide-react-native'
+import { CreditCard, Sparkles, Tag } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
@@ -57,7 +56,6 @@ interface Agent {
 }
 
 export default function AgentCategoriesScreen() {
-  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
   const { t, locale } = useI18n()
   const navigation = useNavigation<NavigationProp>()
 
@@ -159,7 +157,11 @@ export default function AgentCategoriesScreen() {
               <View style={styles.cardHead}>
                 <View style={styles.iconBox}>
                   {cat.icon && (cat.icon.startsWith('http') || cat.icon.startsWith('/')) ? (
-                    <AppImage source={{ uri: cat.icon }} style={styles.iconImage} resizeMode="cover" />
+                    <AppImage
+                      source={{ uri: cat.icon }}
+                      style={styles.iconImage}
+                      resizeMode="cover"
+                    />
                   ) : (
                     <Tag size={18} color={tokens.text.secondary} />
                   )}
@@ -189,98 +191,90 @@ export default function AgentCategoriesScreen() {
         )}
       </ScrollView>
 
-      <AppModal visible={panel !== null} variant="slide" statusBarTranslucent={false} onRequestClose={() => setPanel(null)}>
-        <View style={styles.overlay}>
-          <Tappable style={styles.mask} onPress={() => setPanel(null)} />
-          <View style={[styles.sheet, dialogHeightStyle]}>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle} numberOfLines={1}>
-                {panel?.name}
+      <BottomPops
+        visible={panel !== null}
+        onClose={() => setPanel(null)}
+        title={panel?.name ?? ''}
+        heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
+      >
+        {panel ? (
+          <View style={styles.sheetBody}>
+            <View style={styles.badgeRow}>
+              <View style={styles.statusBadge}>
+                <Text style={styles.statusText}>
+                  {panel.status === '1'
+                    ? t('agentCategories.statusEnabled')
+                    : t('agentCategories.statusDisabled')}
+                </Text>
+              </View>
+              {panel.isPaid ? (
+                <View style={styles.paidBadge}>
+                  <CreditCard size={10} color={tokens.warning.amberText} />
+                  <Text style={styles.paidText}>{t('agentCategories.paid')}</Text>
+                </View>
+              ) : null}
+              <Text style={styles.meta}>
+                {t('agentCategories.createdAt')}: {fmtDate(panel.createdAt)}
               </Text>
-              <Tappable onPress={() => setPanel(null)} hitSlop={8}>
-                <X size={18} color={tokens.text.secondary} />
-              </Tappable>
             </View>
-            {panel ? (
-              <ScrollView contentContainerStyle={styles.sheetBody}>
-                <View style={styles.badgeRow}>
-                  <View style={styles.statusBadge}>
-                    <Text style={styles.statusText}>
-                      {panel.status === '1'
-                        ? t('agentCategories.statusEnabled')
-                        : t('agentCategories.statusDisabled')}
+            {panel.description ? <Text style={styles.muted}>{panel.description}</Text> : null}
+
+            <View style={styles.sectionHead}>
+              <Text style={styles.cardTitle}>{t('agentCategories.agentsTitle')}</Text>
+              <Text style={styles.meta}>
+                {t('agentsCategoriesPage.total', { count: agents.length })}
+              </Text>
+            </View>
+
+            {agentsLoading ? (
+              <Loading size={20} color={tokens.text.secondary} />
+            ) : agentsFailed ? (
+              <Text style={styles.errorText}>{t('agentCategories.agentsLoadFailed')}</Text>
+            ) : agents.length === 0 ? (
+              <View style={styles.agentsEmpty}>
+                <Sparkles size={22} color={tokens.text.secondary} />
+                <Text style={styles.hint}>{t('agentCategories.noAgents')}</Text>
+              </View>
+            ) : (
+              agents.map((agent) => (
+                <Tappable
+                  key={agent.agentId}
+                  style={styles.agentRow}
+                  onPress={() => {
+                    setPanel(null)
+                    navigation.navigate('AgentDetail', { id: agent.agentId })
+                  }}
+                >
+                  {agent.avatar ? (
+                    <AppImage
+                      source={{ uri: resolveWebAssetUrl(agent.avatar) ?? '' }}
+                      style={styles.agentAvatar}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={styles.agentAvatar}>
+                      <Sparkles size={16} color={tokens.text.secondary} />
+                    </View>
+                  )}
+                  <View style={styles.agentMain}>
+                    <Text style={styles.agentName} numberOfLines={1}>
+                      {agent.name}
+                    </Text>
+                    <Text style={styles.desc} numberOfLines={2}>
+                      {agent.description || t('agentCategories.noDescription')}
                     </Text>
                   </View>
-                  {panel.isPaid ? (
-                    <View style={styles.paidBadge}>
-                      <CreditCard size={10} color={tokens.warning.amberText} />
-                      <Text style={styles.paidText}>{t('agentCategories.paid')}</Text>
-                    </View>
-                  ) : null}
-                  <Text style={styles.meta}>
-                    {t('agentCategories.createdAt')}: {fmtDate(panel.createdAt)}
+                  <Text style={[styles.price, agent.isFree && styles.free]}>
+                    {agent.isFree
+                      ? t('agentCategories.free')
+                      : t('agentCategories.price', { price: agent.price })}
                   </Text>
-                </View>
-                {panel.description ? <Text style={styles.muted}>{panel.description}</Text> : null}
-
-                <View style={styles.sectionHead}>
-                  <Text style={styles.cardTitle}>{t('agentCategories.agentsTitle')}</Text>
-                  <Text style={styles.meta}>
-                    {t('agentsCategoriesPage.total', { count: agents.length })}
-                  </Text>
-                </View>
-
-                {agentsLoading ? (
-                  <Loading size={20} color={tokens.text.secondary} />
-                ) : agentsFailed ? (
-                  <Text style={styles.errorText}>{t('agentCategories.agentsLoadFailed')}</Text>
-                ) : agents.length === 0 ? (
-                  <View style={styles.agentsEmpty}>
-                    <Sparkles size={22} color={tokens.text.secondary} />
-                    <Text style={styles.hint}>{t('agentCategories.noAgents')}</Text>
-                  </View>
-                ) : (
-                  agents.map((agent) => (
-                    <Tappable
-                      key={agent.agentId}
-                      style={styles.agentRow}
-                      onPress={() => {
-                        setPanel(null)
-                        navigation.navigate('AgentDetail', { id: agent.agentId })
-                      }}
-                    >
-                      {agent.avatar ? (
-                        <AppImage
-                          source={{ uri: resolveWebAssetUrl(agent.avatar) ?? '' }}
-                          style={styles.agentAvatar}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <View style={styles.agentAvatar}>
-                          <Sparkles size={16} color={tokens.text.secondary} />
-                        </View>
-                      )}
-                      <View style={styles.agentMain}>
-                        <Text style={styles.agentName} numberOfLines={1}>
-                          {agent.name}
-                        </Text>
-                        <Text style={styles.desc} numberOfLines={2}>
-                          {agent.description || t('agentCategories.noDescription')}
-                        </Text>
-                      </View>
-                      <Text style={[styles.price, agent.isFree && styles.free]}>
-                        {agent.isFree
-                          ? t('agentCategories.free')
-                          : t('agentCategories.price', { price: agent.price })}
-                      </Text>
-                    </Tappable>
-                  ))
-                )}
-              </ScrollView>
-            ) : null}
+                </Tappable>
+              ))
+            )}
           </View>
-        </View>
-      </AppModal>
+        ) : null}
+      </BottomPops>
     </View>
   )
 }
@@ -350,31 +344,7 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
     },
-    overlay: { flex: 1, justifyContent: 'flex-end' },
-    mask: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: tokens.overlay.modal,
-    },
-    sheet: {
-      maxHeight: undefined,
-      padding: rnSpacing.lg,
-      gap: rnSpacing.sm,
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tokens.surface.card,
-    },
-    sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sheetTitle: {
-      flex: 1,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
-    sheetBody: { gap: rnSpacing.sm, paddingBottom: rnSpacing.lg },
+    sheetBody: { gap: rnSpacing.sm },
     statusBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
