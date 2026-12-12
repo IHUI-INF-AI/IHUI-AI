@@ -18,7 +18,6 @@ import type {
   CheckinDeviceMapUpdateResponse,
   UpdateCheckinDeviceMapIn,
 } from '@ihui/types'
-import { rnRadius } from '@ihui/design-tokens'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -53,10 +52,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
 } from '@ihui/ui-react'
 import {
   createCheckinAccount,
@@ -77,7 +72,6 @@ import {
   type CheckinCreditsHistoryItem,
   type CheckinRecord,
 } from '@ihui/api-client'
-import { EChart } from '@/components/charts/EChart'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { AuthGatePrompt } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -1721,9 +1715,6 @@ export default function CheckinPage() {
   // 短时间:MM-DD HH:mm
   const formatShortTime = (iso: string) => iso.slice(5, 16).replace('T', ' ')
 
-  const truncate = (text: string, max: number) =>
-    text.length > max ? `${text.slice(0, max)}…` : text
-
   // JWT 到期徽章:过期红色 / 7 天内琥珀(含剩余天数) / 正常灰色小字到期日 / null 不显示
   const renderJwtBadge = (jwtExp: string | null) => {
     if (!jwtExp) return null
@@ -1759,28 +1750,6 @@ export default function CheckinPage() {
       </span>
     )
   }
-
-  // 记录/积分 tab 的按账号过滤下拉
-  const renderAccountFilter = (
-    testId: string,
-    value: number | null,
-    onChange: (value: number | null) => void,
-  ) => (
-    <select
-      data-testid={testId}
-      aria-label={t('filterAll')}
-      value={value ?? 'all'}
-      onChange={(e) => onChange(e.target.value === 'all' ? null : Number(e.target.value))}
-      className="h-8 rounded-md border bg-background px-2 text-label"
-    >
-      <option value="all">{t('filterAll')}</option>
-      {accounts.map((account) => (
-        <option key={account.id} value={account.id}>
-          {account.name}
-        </option>
-      ))}
-    </select>
-  )
 
   const renderResult = (ok: boolean | null) =>
     ok === true ? t('resultOk') : ok === false ? t('resultFail') : t('resultUnknown')
