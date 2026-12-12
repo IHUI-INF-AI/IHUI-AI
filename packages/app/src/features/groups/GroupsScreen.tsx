@@ -28,6 +28,7 @@ import {
 } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
@@ -74,12 +75,6 @@ export interface GroupsScreenProps {
   onAddMember: (id: string, userId: string) => Promise<void>
   /** 危险动作二次确认(必填:不允许静默删除) */
   onConfirm: (options: GroupConfirmOptions) => Promise<boolean>
-}
-
-function errorMessage(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) return err.message
-  const text = String(err ?? '').trim()
-  return text || fallback
 }
 
 export function GroupsScreen({
@@ -145,7 +140,7 @@ export function GroupsScreen({
       setName('')
       setDescription('')
     } catch (err) {
-      setCreateError(errorMessage(err, t('eduAi.groups.error')))
+      setCreateError(toFriendlyOr(err, t('eduAi.groups.error')))
     } finally {
       setCreating(false)
     }
@@ -163,7 +158,7 @@ export function GroupsScreen({
       await onUpdate(editing.id, { name: editName.trim(), description: editDescription.trim() })
       setEditing(null)
     } catch (err) {
-      setEditError(errorMessage(err, t('eduAi.groups.error')))
+      setEditError(toFriendlyOr(err, t('eduAi.groups.error')))
     } finally {
       setSaving(false)
     }
@@ -183,7 +178,7 @@ export function GroupsScreen({
       if (expandedId === group.id) setExpandedId(null)
       if (editing?.id === group.id) setEditing(null)
     } catch (err) {
-      setRowError({ id: group.id, message: errorMessage(err, t('eduAi.groups.error')) })
+      setRowError({ id: group.id, message: toFriendlyOr(err, t('eduAi.groups.error')) })
     } finally {
       setBusyId(null)
     }
@@ -197,7 +192,7 @@ export function GroupsScreen({
       await onAddMember(group.id, memberId.trim())
       setMemberId('')
     } catch (err) {
-      setMemberError(errorMessage(err, t('eduAi.groups.error')))
+      setMemberError(toFriendlyOr(err, t('eduAi.groups.error')))
     } finally {
       setAddingId(null)
     }
@@ -306,10 +301,7 @@ export function GroupsScreen({
         <View style={styles.stateBox}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <Tappable
-              accessibilityRole="button"
-              onPress={() => void onRefresh()}
-            >
+            <Tappable accessibilityRole="button" onPress={() => void onRefresh()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </Tappable>
           ) : null}
