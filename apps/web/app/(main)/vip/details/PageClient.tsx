@@ -27,6 +27,7 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
 import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
+import { buildCatalogBenefitLines } from '@/lib/vip-catalog-benefits'
 
 interface VipLevel {
   id: string
@@ -39,49 +40,6 @@ interface VipLevel {
   benefits: string[]
   status: number
   sortOrder: number
-}
-
-/**
- * catalog 口径权益行（与 /pricing 卡片同源）。DB `benefits` 里残留已下架 content_pack 的旧文案
- * （"每月 30 条口播稿 / 100 张配图 / 去水印导出"），与定价页"算力点"口径互相矛盾；catalog
- * 匹配不上（私有化/特殊 SKU）才返回空数组，调用方回落 DB。
- */
-function buildCatalogBenefitLines(
-  level: VipLevel | null | undefined,
-  tPrice: (key: string, values?: Record<string, string>) => string,
-): string[] {
-  if (!level) return []
-  const cp = MONETIZATION_PRODUCTS.find(
-    (p) =>
-      p.kind === 'subscription' &&
-      p.priceCents === level.price &&
-      p.durationDays === level.durationDays,
-  )
-  if (!cp) return []
-  const lim = (cp.limits ?? {}) as Record<string, string | number | boolean | undefined>
-  const points =
-    cp.pointsIncluded ??
-    (typeof lim.monthlyPoints === 'number' ? lim.monthlyPoints : undefined) ??
-    (typeof lim.annualPoints === 'number' ? lim.annualPoints : undefined)
-  const lines: string[] = []
-  if (points) {
-    lines.push(
-      `${level.durationDays >= 365 ? tPrice('benefitPointsYear') : tPrice('benefitPointsMonth')} ${tPrice('benefitPointsValue', { count: points.toLocaleString() })}`,
-    )
-  }
-  if (typeof lim.concurrency === 'number') {
-    lines.push(`${tPrice('benefitConcurrency')} ${lim.concurrency}`)
-  }
-  if (typeof lim.customAgents === 'number') {
-    lines.push(`${tPrice('benefitAgents')} ${lim.customAgents}`)
-  }
-  if (typeof lim.dailyPoints === 'number') {
-    lines.push(
-      `${tPrice('benefitDailyPoints')} ${tPrice('benefitPointsValue', { count: lim.dailyPoints.toLocaleString() })}`,
-    )
-  }
-  lines.push(`${tPrice('modelWhitelist')} ${tPrice('allModels')}`)
-  return lines
 }
 
 interface PayInfo {
