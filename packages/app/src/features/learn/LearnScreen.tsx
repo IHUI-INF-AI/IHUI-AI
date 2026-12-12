@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { createCourseSectionHeader } from '../../components/SectionHeader'
+import { createCourseSectionHeader } from '../../components/CourseSectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-native'
 import type { LearnCategory, LearnScreenProps } from '../../types'
