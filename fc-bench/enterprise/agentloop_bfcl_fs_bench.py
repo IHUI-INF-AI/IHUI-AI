@@ -407,6 +407,21 @@ def apply_call(state: FsState, name: str, args: dict[str, Any] | None = None) ->
         path = _abs(state, a.get("file_name", a.get("path", a.get("name", ""))))
         _remove_tree(state, path)
         return _ok(f"removed {path}")
+    if fn == "rmdir":
+        path = _abs(state, a.get("dir_name", a.get("path", a.get("folder", ""))))
+        if path not in state.dirs:
+            return _ok(f"rmdir: no such directory: {path}")
+        if path == "/":
+            return {"ok": False, "error": "rmdir: refusing to remove root"}
+        has_child = any(
+            directory.startswith(path + "/") for directory in state.dirs
+        ) or any(file_path.startswith(path + "/") for file_path in state.files)
+        if has_child:
+            return {"ok": False, "error": f"rmdir: directory not empty: {path}"}
+        state.dirs.discard(path)
+        if state.cwd == path or state.cwd.startswith(path + "/"):
+            state.cwd = _norm(_split(path)[:-1])
+        return _ok(f"removed directory {path}")
     if fn == "cat":
         content = _read_file(state, a.get("file_name", a.get("path", a.get("name"))))
         return _ok(content if content is not None else "cat: file not found")

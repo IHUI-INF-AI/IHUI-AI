@@ -136,12 +136,19 @@ def test_expected_state_is_deterministic_and_clone_isolated() -> None:
     assert not states_equal(state, expected)
 
 
-def test_rmdir_is_explicitly_unmodelled_noop() -> None:
-    """BFCL 有 rmdir 题；当前移植与 JS 参考一致按 no-op 处理，不静默改树。"""
+def test_rmdir_removes_empty_directory_only() -> None:
+    """BFCL 真值包含 rmdir，适配器必须真的移除空目录，不能 no-op。"""
     state = create_state(_config())
     before = snapshot(state)
-    apply_call(state, "rmdir", {"dir_name": "archive"})
-    assert snapshot(state) == before
+    result = apply_call(state, "rmdir", {"dir_name": "archive"})
+    assert result["ok"] is True
+    assert "/workspace/archive" not in state.dirs
+    assert snapshot(state) != before
+    # 非空目录必须报错且树不变。
+    apply_call(state, "cd", {"folder": "document"})
+    blocked = apply_call(state, "rmdir", {"dir_name": "."})
+    assert blocked["ok"] is False
+    assert "/workspace/document" in state.dirs
 
 
 def test_readonly_turn_blocks_cd_but_write_turn_allows_it() -> None:

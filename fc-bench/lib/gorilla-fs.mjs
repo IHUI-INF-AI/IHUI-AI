@@ -165,6 +165,18 @@ export function applyCall(state, name, args = {}) {
       removeTree(state, p)
       return ok(`removed ${p}`)
     }
+    case 'rmdir': {
+      const p = abs(state, a.dir_name ?? a.path ?? a.folder ?? '')
+      if (!state.dirs.has(p)) return ok(`rmdir: no such directory: ${p}`)
+      if (p === '/') return { ok: false, error: 'rmdir: refusing to remove root' }
+      const nonEmpty =
+        [...state.dirs].some((d) => d.startsWith(p + '/')) ||
+        [...state.files.keys()].some((f) => f.startsWith(p + '/'))
+      if (nonEmpty) return { ok: false, error: `rmdir: directory not empty: ${p}` }
+      state.dirs.delete(p)
+      if (state.cwd === p || state.cwd.startsWith(p + '/')) state.cwd = parentOf(p)
+      return ok(`removed directory ${p}`)
+    }
     case 'cat': {
       const content = readFile(state, a.file_name ?? a.path ?? a.name)
       return ok(content ?? 'cat: file not found')
