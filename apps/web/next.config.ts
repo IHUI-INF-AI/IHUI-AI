@@ -1083,7 +1083,7 @@ const nextConfig: NextConfig = {
         //   若要让 EO 按语种分别缓存，需在 EO 控制台配「缓存键 → 包含 Cookie: locale」。
         source: '/',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
       {
@@ -1097,25 +1097,25 @@ const nextConfig: NextConfig = {
         //   生产被冻结一个多小时（见下方静态资产规则注释）。精确匹配零解析风险。
         source: '/en',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
       {
         source: '/about',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
       {
         source: '/pricing',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
       {
         source: '/docs',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+          { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
       ...publicHtmlCache.map(({ source, value }) => ({
