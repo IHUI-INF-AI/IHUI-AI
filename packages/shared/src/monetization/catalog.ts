@@ -203,7 +203,10 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     purchaseMode: 'manual',
     name: '内容代做包',
     kind: 'service',
-    status: 'active',
+    // 2026-12-12：全站无页面入口、履约靠人，先下架（与 operator_annual/founder_3y 同先例）；
+    // 有产能后改回 active 并在 /pricing 补询价入口即可，不需要新表。
+    // 同日复核：本档位历史上曾下架后又回 active（见 git 史），本次按"无入口、无履约产能"再下架，非回滚旧版。
+    status: 'retired',
     priceCents: 29900,
     billingPeriod: 'month',
     durationDays: 30,
