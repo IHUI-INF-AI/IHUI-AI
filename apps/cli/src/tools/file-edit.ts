@@ -25,6 +25,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { type Tool, type ToolResult, type ToolContext, checkPathWritePermission } from './index.js';
 import { deleteFileOnToolHost, writeFileOnToolHost } from '../sandbox/tool-host.js';
 import { seekSequence, type MatchLevel } from './seek-sequence.js';
@@ -233,6 +234,40 @@ export function computeUnifiedDiff(original: string, modified: string, filePath:
   return header + lines.join('\n');
 }
 
+/**
+ * 派单会话「写即入库」—— IHUI_AUTO_LAND=1 时生效。
+ *
+ * 立因（2026-12-12 实测）：本机多条腿共用一个工作树，任一条做
+ * `git stash` / `checkout` / `reset`，其它腿**未入库**的改动会在几十秒内消失。
+ * 实测模型新建的整份组件在跑 tsc 的 37 秒里被抹掉，父件同时被还原到 HEAD
+ * ⇒ 未入库 = 不存在。
+ *
+ * 所以 write_file / edit_file 成功后立刻把它入库（只入库、不推送）。
+ * 失败不阻塞写入结果，只把原因附在输出里，让模型自己看得见。
+ *
+ * 注：本函数曾被并发腿整段抹掉过一次（HEAD 里 0 处出现、559aa0c6ca 里 3 处），
+ * 导致 IHUI_AUTO_LAND=1 长期空转。恢复时保持最小侵入：只加定义与调用，不动既有写入路径。
+ */
+function autoLandAfterWrite(relPath: string, ctx: EditToolContext): string {
+  if (process.env.IHUI_AUTO_LAND !== '1') return '';
+  try {
+    const root = (ctx as { workspaceRoot?: string }).workspaceRoot ?? process.cwd();
+    const script = path.join(root, 'scripts', 'land-file.mjs');
+    if (!fs.existsSync(script)) return '\n[auto-land] 跳过:scripts/land-file.mjs 不在位';
+    const r = spawnSync(
+      process.execPath,
+      [script, relPath, '-m', `chore(auto-land): ${relPath}`],
+      { cwd: root, encoding: 'utf8', timeout: 120_000 },
+    );
+    const first = (r.stdout ?? '').trim().split('\n').filter(Boolean)[0] ?? '';
+    if (first.startsWith('OK')) return `\n[auto-land] ${first}`;
+    const why = ((r.stderr ?? '') + (r.stdout ?? '')).trim().split('\n').filter(Boolean).slice(-1)[0] ?? '';
+    return `\n[auto-land] 未入库: ${why.slice(0, 160)}`;
+  } catch (e) {
+    return `\n[auto-land] 异常: ${String((e as Error).message).slice(0, 160)}`;
+  }
+}
+
 export function createWriteFileTool(ctx: EditToolContext): Tool {
   return {
     name: 'write_file',
@@ -304,7 +339,7 @@ export function createWriteFileTool(ctx: EditToolContext): Tool {
         recordHunk(ctx, abs, startLine, endLine, content);
         const lines = content.split('\n').length;
         const diff = existed ? computeUnifiedDiff(original, content, filePath) : '';
-        return { success: true, output: `已写入 ${filePath} (${lines} 行, ${content.length} 字节)${diff}${snapshotNote}` };
+        return { success: true, output: `已写入 ${filePath} (${lines} 行, ${content.length} 字节)${diff}${snapshotNote}${autoLandAfterWrite(filePath, ctx)}` };
       } catch (e) {
         const mapped = writeFailure(e);
         if (mapped) return mapped;
@@ -1100,7 +1135,7 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
         // 弱等级命中:告警放在**最前面**,不能让它在 diff 之后被划过去看不见
         return {
           success: true,
-          output: `${locatedWarning}${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${symbolNote}${diff}${snapshotNote}`,
+          output: `${locatedWarning}${fuzzyMatchWarning(applied.blocks)}已编辑 ${filePath} (${applied.replacements} 处替换)${symbolNote}${diff}${snapshotNote}${autoLandAfterWrite(filePath, ctx)}`,
         };
       } catch (e) {
         const mapped = writeFailure(e);
