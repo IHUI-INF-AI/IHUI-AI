@@ -20,7 +20,7 @@ import { ListPager } from './ListPager'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export interface MyResourceItem {
   id: string
@@ -68,12 +68,6 @@ function resourceToneLabelKey(status: number): string {
 function formatSize(bytes?: number | null): string {
   if (!bytes) return '-'
   return formatFileSizeShared(bytes)
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 export function MyResourcesScreen({
@@ -185,7 +179,9 @@ export function MyResourcesScreen({
                       {resource.fileSize !== null && resource.fileSize !== undefined ? (
                         <Text style={styles.metaText}>{formatSize(resource.fileSize)}</Text>
                       ) : null}
-                      <Text style={styles.metaText}>{formatDate(resource.createdAt)}</Text>
+                      <Text style={styles.metaText}>
+                        {formatDateByTemplateRaw(resource.createdAt, 'YYYY-MM-DD')}
+                      </Text>
                     </View>
                   </Tappable>
                   <Tappable

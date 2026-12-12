@@ -317,15 +317,43 @@ export function formatDateByTemplate(
  * formatDateByTemplate(d,'YYYY-MM-DD')`。判据本身在共享层,重复的只是"空值/非法 → -"
  * 这一层展示口径;散开写就会漂(一处漏判 NaN 就会把 `Invalid Date` 印到卡面上)。
  *
- * 不并进来的一族(有意保留):VipCard / MyComments / TagDetail 等屏在非法输入时
- * **回显原串**而不是 '-' —— 那是"让用户看到后端到底给了什么"的另一诉求,
- * 与服务端对账场景更友好,不属于同一条展示口径。
+ * 与之成对的另一族是"非法输入 **回显原串** 而不是 '-'"(见
+ * {@link formatDateByTemplateRaw}):那是"让用户看到后端到底给了什么"的诉求,
+ * 与服务端对账场景更友好,不属于同一条展示口径,因此是两个出口而不是一个开关。
  */
 export function formatDateYmd(input: string | number | Date | null | undefined): string {
   if (!input) return '-'
   const d = input instanceof Date ? input : new Date(input)
   if (Number.isNaN(d.getTime())) return '-'
   return formatDateByTemplate(d, 'YYYY-MM-DD')
+}
+
+/**
+ * 按模板格式化,**非法输入回显原串**(而不是 `-` 或空串)。
+ *
+ * 立因(2026-12-13):VipCard / MyComments / MyResources / TagDetail 四屏各抄一份
+ * 完全相同的五行包装 —— `new Date(iso)`;`Number.isNaN(getTime())` 就 `return iso`;
+ * 否则 `formatDateByTemplate(d, 模板)`。前三屏模板 `YYYY-MM-DD`,TagDetail 是 `MM-DD`。
+ *
+ * 为什么单独一个出口而不是给 {@link formatDateYmd} 加开关:两者是**不同的展示诉求**。
+ * `-` 说的是"这里没有可展示的日期";回显原串说的是"后端给了这个值,但它不是合法日期,
+ * 让你看见它"。把两条并成一个布尔开关,调用点就要读一个 `rawFallback: true`,
+ * 而读代码的人无法从名字判断这是哪种语义。
+ *
+ * 与 {@link formatDateTimeYmdHmRaw}(时间到分、固定模板)的区别:那个锁死模板,
+ * 本函数开放模板 —— 因为同一族里既有「年月日」也有「月日」两种卡片宽度。
+ *
+ * @param input 原始值(字符串 / 时间戳 / Date);空串与非日期串一律原样返回
+ * @param format 模板,同 {@link formatDateByTemplate}
+ */
+export function formatDateByTemplateRaw(
+  input: string | number | Date | null | undefined,
+  format: string,
+): string {
+  if (input === null || input === undefined) return ''
+  const d = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(d.getTime())) return typeof input === 'string' ? input : String(input)
+  return formatDateByTemplate(d, format)
 }
 
 /**

@@ -8,7 +8,7 @@ import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 
 export interface VipCardProps {
@@ -30,12 +30,6 @@ export interface VipCardProps {
   footer?: ReactNode
   onPress?: () => void
   colorScheme?: 'light' | 'dark'
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 /**
@@ -82,7 +76,9 @@ export function VipCard({
         </View>
         <View style={styles.expireWrap}>
           {showDays ? <Text style={styles.daysText}>{`剩 ${daysRemaining} 天`}</Text> : null}
-          <Text style={styles.expireText}>到期 {formatDate(expireDate)}</Text>
+          <Text style={styles.expireText}>
+            到期 {formatDateByTemplateRaw(expireDate, 'YYYY-MM-DD')}
+          </Text>
         </View>
       </View>
 

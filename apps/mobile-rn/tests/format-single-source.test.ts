@@ -19,6 +19,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { formatCompactCount, formatPriceCny } from '../../../packages/shared/src/utils/format'
 import {
+  formatDateByTemplateRaw,
   formatDateYmd,
   formatDateTimeYmdHm,
   formatLocalDateTime,
@@ -165,6 +166,52 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
       if (/`¥\$\{formatPrice\(/.test(src)) offenders.push(`${file} (本地拼 ¥ 前缀)`)
     }
     expect(offenders).toEqual([])
+  })
+})
+
+/**
+ * 模板日期「非法回显原串」族(第 27 笔收编)。
+ *
+ * 守的是什么:VipCard / MyComments / MyResources / TagDetail 四屏各抄一份五行包装 ——
+ * `new Date(iso)`;`Number.isNaN(getTime())` 就 `return iso`;否则 `formatDateByTemplate`。
+ * 前三屏模板 `YYYY-MM-DD`,TagDetail 是 `MM-DD`。
+ *
+ * 与 formatDateYmd(非法 → '-')是两个出口而不是一个开关:前者说"这里没有可展示的日期",
+ * 后者说"后端给了这个值但它不是合法日期,让你看见它"。并成一个布尔参数,读代码的人
+ * 无法从名字判断是哪种语义。
+ */
+describe('模板日期「非法回显原串」单一出口', () => {
+  const RAW_FAMILY = [
+    'features/cards/VipCard.tsx',
+    'features/student/MyCommentsScreen.tsx',
+    'features/student/MyResourcesScreen.tsx',
+    'features/tags/TagDetailScreen.tsx',
+  ]
+
+  it('四屏都不再有本地 formatDate 包装', () => {
+    for (const rel of RAW_FAMILY) {
+      const src = readApp(rel)
+      expect(src, `${rel} 不应再定义 formatDate(iso)`).not.toMatch(
+        /^function formatDate\(iso: string\)/m,
+      )
+      expect(src, `${rel} 应取 formatDateByTemplateRaw`).toContain('formatDateByTemplateRaw(')
+    }
+  })
+
+  it('合法输入按模板出串,非法输入回显原串', () => {
+    // 用带显式偏移的 ISO,避免本机时区影响
+    expect(formatDateByTemplateRaw('2026-12-13T10:05:00+08:00', 'YYYY-MM-DD')).toBe('2026-12-13')
+    expect(formatDateByTemplateRaw('2026-12-13T10:05:00+08:00', 'MM-DD')).toBe('12-13')
+    for (const bad of ['', 'not-a-date', '2026-13-45']) {
+      expect(formatDateByTemplateRaw(bad, 'YYYY-MM-DD')).toBe(bad)
+    }
+    expect(formatDateByTemplateRaw(null, 'MM-DD')).toBe('')
+    expect(formatDateByTemplateRaw(undefined, 'MM-DD')).toBe('')
+  })
+
+  it('与 formatDateYmd 的分工没被抹平:同一个非法值两种展示语义', () => {
+    expect(formatDateByTemplateRaw('not-a-date', 'YYYY-MM-DD')).toBe('not-a-date')
+    expect(formatDateYmd('not-a-date')).toBe('-')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

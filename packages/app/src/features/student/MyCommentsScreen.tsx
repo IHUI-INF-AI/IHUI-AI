@@ -21,7 +21,7 @@ import { ListPager } from './ListPager'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 export interface MyCommentItem {
   id: string
   content: string
@@ -62,12 +62,6 @@ const TARGET_TYPE_KEYS: Record<string, string> = {
   resource: 'myCommentsPage.typeResource',
   lesson: 'myCommentsPage.typeLesson',
   ask: 'myCommentsPage.typeAsk',
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 export function MyCommentsScreen({
@@ -148,7 +142,9 @@ export function MyCommentsScreen({
                     style={styles.rowMain}
                     disabled={!onPressItem}
                     accessibilityRole={onPressItem ? 'button' : undefined}
-                    accessibilityLabel={onPressItem ? (comment.targetTitle ?? typeLabel) : undefined}
+                    accessibilityLabel={
+                      onPressItem ? (comment.targetTitle ?? typeLabel) : undefined
+                    }
                     onPress={() => onPressItem?.(comment)}
                   >
                     <View
@@ -168,7 +164,9 @@ export function MyCommentsScreen({
                       <Text style={styles.rowSub}>
                         {t('myCommentsPage.targetLabel')}: {typeLabel}
                       </Text>
-                      <Text style={styles.rowSub}>{formatDate(comment.createdAt)}</Text>
+                      <Text style={styles.rowSub}>
+                        {formatDateByTemplateRaw(comment.createdAt, 'YYYY-MM-DD')}
+                      </Text>
                     </View>
                   </Tappable>
                   <Tappable

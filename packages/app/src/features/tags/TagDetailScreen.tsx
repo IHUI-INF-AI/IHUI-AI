@@ -21,7 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
 import { GlassPage } from '../../components/GlassPage'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 
 export interface TagDetailResourceItem {
   id: string
@@ -62,12 +62,6 @@ const RESOURCE_ICON: Record<string, typeof FileText> = {
   post: FileText,
   comment: MessageSquare,
   user: User,
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'MM-DD')
 }
 
 export function TagDetailScreen({
@@ -185,7 +179,9 @@ export function TagDetailScreen({
                           <Text style={styles.resourceId} numberOfLines={1}>
                             {r.resourceId.slice(0, 8)}
                           </Text>
-                          <Text style={styles.resourceDate}>{formatDate(r.createdAt)}</Text>
+                          <Text style={styles.resourceDate}>
+                            {formatDateByTemplateRaw(r.createdAt, 'MM-DD')}
+                          </Text>
                         </>
                       )
                       return onOpenResource ? (
