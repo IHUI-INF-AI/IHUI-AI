@@ -576,6 +576,78 @@
       "expires": "2027-06-30",
       "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
       "evidence": "launch-palette.ts:RIBBON_GRADIENT[2]"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#111114",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#f2eee7",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#8c877f",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#a99bff",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#efece5",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#161616",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#6f6a62",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#8b7cff",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-launch",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
+      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
     }
   ]
 }
