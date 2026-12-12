@@ -301,7 +301,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
           // - border-l 去掉:嵌入工作区场景不需要左边框(AI 对话框也无 border)
           // - rounded-xl 对齐 AI 对话框圆角度(AI 对话框 L929 rounded-xl)
           // - overflow-hidden 保留:彻底干掉外层滚动条(2026-07-25 用户反馈)
-          'relative flex h-full flex-col overflow-hidden rounded-xl bg-transparent',
+          'relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-xl bg-transparent',
           'animate-in slide-in-from-right duration-(--duration-unified) ease-unified',
           className,
         )}
