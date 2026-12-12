@@ -103,7 +103,9 @@ SYSTEM_PROMPT = (
     "After a cancellation, do not call read tools for the canceled entity; answer from "
     "the cancellation result and say the related document is no longer available. "
     "When the user asks to compare files, call diff instead of reading them one by one; "
-    "when the user asks to sort or alphabetize file content, call sort."
+    "when the user asks to sort or alphabetize file content, call sort. Create a file "
+    "with touch when the user asks for a new empty file; only write content the user "
+    "actually supplied in the current request, and never invent document text."
 )
 
 
@@ -308,7 +310,11 @@ async def run_case(
         ]
         decoded.append([call_strings])
         turn_truth = truth[turn_index] if turn_index < len(truth) else []
-        verdict = _check_prefix(row, decoded, truth[: turn_index + 1], args.model)
+        # 官方判分器把工具实例缓存在进程全局，键含 model_name；前缀复核
+        # 必须每次换名，强制从初始状态重放，避免上一轮前缀污染本轮状态。
+        verdict = _check_prefix(
+            row, decoded, truth[: turn_index + 1], f"{args.model}#t{turn_index}"
+        )
         ok = bool(verdict.get("valid"))
         if ok:
             passed += 1
@@ -413,7 +419,12 @@ async def amain(args: argparse.Namespace) -> int:
         case_result = await run_case(row, truth, llm, args)
         results.append(case_result)
         partial_path.write_text(
-            json.dumps({"done": len(results), "results": results}, ensure_ascii=False, indent=2),
+            json.dumps(
+                {"done": len(results), "results": results},
+                ensure_ascii=False,
+                indent=2,
+                default=str,
+            ),
             encoding="utf-8",
         )
         print(
@@ -447,7 +458,10 @@ async def amain(args: argparse.Namespace) -> int:
         "itemAccuracy": round(full_pass / len(results), 4) if results else 0,
         "results": results,
     }
-    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
     partial_path.unlink(missing_ok=True)
     print(
         f"\nitems={len(results)} turnsPass={passed_turns}/{total_turns} "

@@ -72,3 +72,16 @@ def test_official_checker_accepts_ground_truth_prefix() -> None:
     decoded = [[truth[0]]]
     verdict = bench._check_prefix(row, decoded, truth[:1], "unit-test")
     assert verdict["valid"] is True
+
+
+def test_prefix_checks_are_isolated_between_turns() -> None:
+    rows = {row["id"]: row for row in bench._jsonl(bench.DATA_FILE)}
+    answers = {row["id"]: row["ground_truth"] for row in bench._jsonl(bench.ANSWER_FILE)}
+    row = rows["multi_turn_base_2"]
+    truth = answers["multi_turn_base_2"]
+    decoded = [[turn] for turn in truth]
+    for index in range(len(truth)):
+        verdict = bench._check_prefix(
+            row, decoded[: index + 1], truth[: index + 1], f"unit-test#t{index}"
+        )
+        assert verdict["valid"] is True, verdict
