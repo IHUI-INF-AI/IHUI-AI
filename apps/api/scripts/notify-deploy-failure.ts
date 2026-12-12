@@ -1739,15 +1739,27 @@ const defaultVerifySmtp: SmtpVerifyFn = async (opts) => {
   }
 }
 
-/** 状态落盘的默认档:.ihui-agent/state/ 可能整目录不存在(新机 / 被清理),先建目录再写 */
+/**
+ * 状态落盘的默认档:.ihui-agent/state/ 可能整目录不存在(新机 / 被清理),先建目录再写
+ *
+ * 为什么要"rename 失败就退化覆盖写":
+ * 本机安全软件(sysdiag 过滤驱动)拦截 rename/unlink,只放行对已存在文件的覆盖写。
+ * 原来的实现只有 tmp→rename 一条路,一旦 rename 被拦,状态文件就永远停在旧 mtime,
+ * 去重窗口形同不存在 —— 表现为同一个 alert-id 每轮都重发(实测 2026-12-12 21:14 起
+ * scheduler-health-breach / evidence-audit-breach 每 10 分钟一封)。
+ * 所以:先走原子 rename(正常环境仍保原子性);被拦则退回直接覆盖写(火绒放行),
+ * 用"宁可读到半份也不要彻底不写"取舍 —— 半份 JSON 由 parseDedupeState 兜底成空状态,
+ * 最坏只是少去重一轮,不会像现在这样永久失效。
+ */
 function defaultWriteStateFile(p: string, text: string): void {
   mkdirSync(dirname(p), { recursive: true })
-  // tmp→rename:裸 writeFileSync 对已存在文件是 truncate→再写,读侧可能读到半份 JSON
-  // (parseDedupeState 会把半份当成"没寄过" ⇒ 双跑窗口被自己放大)。
   const tmp = `${p}.tmp.${process.pid}.${randomBytes(4).toString('hex')}`
   try {
     writeFileSync(tmp, text, 'utf8')
     renameSync(tmp, p)
+  } catch {
+    // rename 被安全软件拦:退化为覆盖写(对已存在文件 truncate→写,火绒放行)
+    writeFileSync(p, text, 'utf8')
   } finally {
     try {
       if (existsSync(tmp)) unlinkSync(tmp)
