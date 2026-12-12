@@ -1540,6 +1540,18 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                         "try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}",
                     );
                 });
+            } else if crate::main_page_ready() {
+                // 启动探活打的是 /api/health，页面本身可能已经正常加载（典型：
+                // 生产 API 刚重启，health 短暂 502，但前端文档已 Finished）。
+                // 旧逻辑此时仍整页跳离线兜底页，再跳回来——用户看到白闪 + 首屏
+                // 多等 2~3 秒。主文档已就绪就保留前端页，交给常驻循环的
+                // OFFLINE_AFTER_FAILS 阈值判定，不在启动瞬间反复导航。
+                log::warn!(
+                    "[auto-refresh] 启动探活失败但主文档已加载 → 保留前端页，交给常驻阈值判定"
+                );
+                if reveal_on_probe {
+                    let _ = w.show();
+                }
             } else {
                 // 本地联调(2026-11-22):只调前端时后端可能没起,但不能因此把窗口踢到
                 // offline 兜底页 —— 那样本地 web 的 HMR 根本看不到。显式 env 才生效,

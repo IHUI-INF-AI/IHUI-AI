@@ -1352,9 +1352,10 @@ fn open_store_window(
         .map_err(|e| format!("创建账号浏览器配置失败:{e}"))?;
 
     let browser_args_str = crate::embedded_browser::browser_args();
+    let (win_w, win_h) = crate::embedded_browser::capped_browser_inner_size(app);
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed.clone()))
         .title(title)
-        .inner_size(1280.0, 860.0)
+        .inner_size(win_w, win_h)
         .min_inner_size(900.0, 640.0)
         .resizable(true)
         .center()

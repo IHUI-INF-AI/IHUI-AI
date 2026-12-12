@@ -53,7 +53,7 @@ export interface AdminCategory {
 }
 
 export interface AdminCategoryForm {
-  pid?: string
+  pid: string
   name: string
   sort: string
   status: boolean
@@ -90,19 +90,19 @@ export interface CategoryDialogLabels {
   save: string
 }
 
-interface AdminCategoryTableProps {
-  list: AdminCategory[]
+interface AdminCategoryTableProps<T extends AdminCategory> {
+  list: T[]
   isLoading: boolean
   error: Error | null
   deletePending: boolean
-  onEdit: (item: AdminCategory) => void
-  onDelete: (item: AdminCategory) => void
+  onEdit: (item: T) => void
+  onDelete: (item: T) => void
   labels: CategoryTableLabels
   showCreatedAt?: boolean
   createdAtLabel?: string
 }
 
-export function AdminCategoryTable({
+export function AdminCategoryTable<T extends AdminCategory>({
   list,
   isLoading,
   error,
@@ -113,7 +113,7 @@ export function AdminCategoryTable({
   showCreatedAt = false,
   createdAtLabel,
 }: AdminCategoryTableProps) {
-  const [pendingDelete, setPendingDelete] = React.useState<AdminCategory | null>(null)
+  const [pendingDelete, setPendingDelete] = React.useState<T | null>(null)
   const colSpan = showCreatedAt ? 5 : 4
   return (
     <>
