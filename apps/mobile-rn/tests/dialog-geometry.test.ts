@@ -194,12 +194,9 @@ const CARRIERS = [
     forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
   },
   // 2026-12-11 R12:流检视器原写 0.88 字面量,收编到 nearFull 档
-  {
-    rel: 'components/chat/StreamInspectorSheet.tsx',
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
-    required: ['styles.sheet', 'sheetMaxStyle', 'useDialogMaxHeightStyle'],
-    forbidden: ['0.88', "'70%'", "'40%'"],
-  },
+  // 2026-12-12:再收一层——件内不再自持限高 hook,改为把 nearFull 档委托给 BottomPops 底座
+  // (scroll=false 承载 FlatList 虚拟列表)。它已不属于"自持 hook 的消费者"清单,
+  // 委托形态由下方独立用例断言(仍必须按具名档传,不许写裸比例)。
 ] as const
 
 const readSrc = (rel: string) => readFileSync(join(SRC_DIR, rel), 'utf8')
@@ -251,6 +248,13 @@ describe('第四轮:承载件 / 旁路高度 / 视频比例收口', () => {
       })
     })
   }
+
+  it('流检视器按 nearFull 档委托底座限高(件内不再自持 hook,也不得写裸比例)', () => {
+    const src = readSrc('components/chat/StreamInspectorSheet.tsx')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}')
+    expect(src).not.toContain('useDialogMaxHeightStyle')
+    expect(src).not.toContain('0.88')
+  })
 
   it('视频封面与播放器共用同一个 16:9 函数', () => {
     const src = readSrc('screens/ProfileScreen.tsx')
