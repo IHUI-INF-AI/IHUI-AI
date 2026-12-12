@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   FlatList,
@@ -62,7 +63,6 @@ import {
   resolveFileUrl,
   updateProfile,
   type AuthUser,
-  type ConversationDetail,
   type UserStatistics,
 } from '@ihui/api-client'
 import {
@@ -398,7 +398,7 @@ export function ProfileScreen() {
       const res = await listConversations({ page: 1, pageSize: 50 })
       if (res.success) {
         const items: DrawerConversationItem[] = res.data.conversations.map((c) =>
-          mapConversationToDrawer(c, t('plaza.index.untitledConv')),
+          toDrawerConversationItem(c, t('plaza.index.untitledConv'), { titleMaxChars: 40 }),
         )
         setDrawerConversations(items)
       } else {
@@ -2234,26 +2234,6 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
 }
 
 // ============ 辅助函数(对齐 Uniapp formatAudioTime / getVideoPoster) ============
-
-/**
- * 把 API 返回的 ConversationDetail 映射为 DrawerConversationItem。
- * 对齐 Uniapp getModelChat 返回的 { id, title, time, modelName } 结构。
- * - title: 空标题回退 "未命名对话"(对齐 miniapp-compat-routes.ts 行 1547)
- * - modelConfig: 用 conversation.model 作为模型名(空则由 Drawer 内部回退 "默认模型")
- * - createdAt: 优先 lastMessageAt(最近活跃),回退 updatedAt → createdAt
- */
-function mapConversationToDrawer(c: ConversationDetail, untitled: string): DrawerConversationItem {
-  const tsStr = c.lastMessageAt ?? c.updatedAt ?? c.createdAt
-  const createdAt = tsStr ? new Date(tsStr).getTime() : Date.now()
-  const model = c.model ?? ''
-  return {
-    id: c.id,
-    title: plainTitleText(c.title ?? '', 40) ?? untitled,
-    modelConfig: model ? { id: model, name: model, icon: undefined } : undefined,
-    createdAt,
-    favorited: c.favorite === true,
-  }
-}
 
 /** 格式化音频时间(对齐 Uniapp formatAudioTime 行 1243-1247) */
 function formatAudioTime(seconds: number): string {

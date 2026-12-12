@@ -14,15 +14,10 @@ import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import {
-  deleteConversation,
-  fetchApi,
-  getNews,
-  listConversations,
-  type ConversationDetail,
-} from '@ihui/api-client'
+import { deleteConversation, fetchApi, getNews, listConversations } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { tokens } from '../theme/active-tokens'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import Drawer, {
   type DrawerConversationItem,
   type DrawerExtraMenu,
@@ -167,7 +162,7 @@ export default function NewsScreenWrapper() {
       const res = await listConversations({ page: 1, pageSize: 20 })
       if (res.success) {
         const list: DrawerConversationItem[] = res.data.conversations.map((c) =>
-          mapConversationToDrawer(c, t),
+          toDrawerConversationItem(c, t('plaza.index.untitledConv')),
         )
         setDrawerConversations(list)
       } else {
@@ -543,25 +538,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
 })
-
-/** ConversationDetail → DrawerConversationItem 映射(对齐 PlazaScreen/ProfileScreen 写法)
- *  tr 由调用方注入:模块顶层不调 t()(求值早于 I18nProvider 挂载,运行必炸) */
-function mapConversationToDrawer(
-  item: ConversationDetail,
-  tr: (key: string) => string,
-): DrawerConversationItem {
-  const tsStr = item.lastMessageAt ?? item.updatedAt ?? item.createdAt
-  const createdAt = tsStr ? new Date(tsStr).getTime() : Date.now()
-  const model = item.model ?? ''
-  return {
-    id: item.id,
-    title: item.title?.trim() || tr('plaza.index.untitledConv'),
-    modelConfig: model ? { id: model, name: model, icon: undefined } : undefined,
-    createdAt,
-    favorited: item.favorite === true,
-    source: item.source,
-  }
-}
 
 /** RootNavigator 默认导入 NewsScreenWrapper(具名导出 NewsScreen 保持兼容,见上) */
 export { NewsScreenWrapper as NewsScreen }

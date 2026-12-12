@@ -116,7 +116,7 @@ export function AppDataManager({
           onClick={onBack}
           className="ml-2 text-[var(--gen-primary,#0f766e)] underline"
         >
-          <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" />
+          <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" /> {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
           <span>返回</span>
         </button>
       </div>

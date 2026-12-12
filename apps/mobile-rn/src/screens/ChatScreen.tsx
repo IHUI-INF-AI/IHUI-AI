@@ -34,6 +34,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
@@ -119,7 +120,6 @@ import {
   streamChat,
   uploadFileMultipart,
   type Agent,
-  type ConversationDetail,
   type LlmModel,
   type MessageRating,
   type MyCreationItem,
@@ -1347,7 +1347,9 @@ export function ChatScreen() {
   const loadDrawerConversations = useCallback(async (): Promise<void> => {
     const res = await listConversations({ page: 1, pageSize: 50 })
     if (res.success) {
-      setDrawerConversations(res.data.conversations.map((c) => mapConversationToDrawer(c, t)))
+      setDrawerConversations(
+        res.data.conversations.map((c) => toDrawerConversationItem(c, t('chat.untitledChat'))),
+      )
       // D153b:把本端已知的会话 id 交进账本 —— 账本只覆盖"这一端正在显示的行",
       // 没交进去的会话收到广播会报 known:false,由 pullOnly 明示而不是凭空长出一行。
       conversationMetaLedger.remember(res.data.conversations.map((c) => c.id))
@@ -4767,22 +4769,6 @@ export function ChatScreen() {
 const subscribeConversationMeta = (onStoreChange: () => void): (() => void) =>
   conversationMetaLedger.subscribe(onStoreChange)
 const getConversationMetaVersion = (): number => conversationMetaLedger.version()
-
-function mapConversationToDrawer(
-  c: ConversationDetail,
-  tr: (key: string) => string,
-): DrawerConversationItem {
-  const tsStr = c.lastMessageAt ?? c.updatedAt ?? c.createdAt
-  const createdAt = tsStr ? new Date(tsStr).getTime() : Date.now()
-  const mdl = c.model ?? ''
-  return {
-    id: c.id,
-    title: c.title?.trim() || tr('chat.untitledChat'),
-    modelConfig: mdl ? { id: mdl, name: mdl, icon: undefined } : undefined,
-    createdAt,
-    favorited: c.favorite === true,
-  }
-}
 
 // ── 样式(StyleSheet + tokens,禁用 rounded-full / 禁用分割线,compact 紧凑) ──
 
