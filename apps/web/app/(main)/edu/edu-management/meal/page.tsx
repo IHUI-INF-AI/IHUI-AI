@@ -13,15 +13,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Trash2,
   Loader2,
   List,
   ClipboardList,
-  Check,
-  Sun,
-  SunMoon,
-  Moon,
-  Apple,
   BarChart3,
   ShoppingCart,
   ChefHat,
@@ -44,13 +38,13 @@ import {
 } from '@ihui/api-client'
 import { BackButton, toast } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
-import { Card, CardContent, CardHeader, CardTitle, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Dialog, DialogContent, DialogHeader, DialogTitle, Badge, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
 
-import { MealRecipe, MealTemplate, MEAL_TYPES, MEAL_TYPE_LABEL_KEY_MAP, WEEKDAY_KEYS, MEAL_COLORS, MEAL_ICONS, formatDate, getMonday, getDaysInMonth, getMonthFirstWeekday, MealFormData, TemplateEntryForm } from './meal-shared'
+import { type MealRecipe, type MealTemplate, MEAL_TYPES, MEAL_TYPE_LABEL_KEY_MAP, WEEKDAY_KEYS, MEAL_COLORS, MEAL_ICONS, formatDate, getMonday, getDaysInMonth, getMonthFirstWeekday, type MealFormData, type TemplateEntryForm } from './meal-shared'
 import { MealEditDialog } from './components/meal-edit-dialog'
 import { TemplateDialog } from './components/template-dialog'
 
