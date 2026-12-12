@@ -45,13 +45,24 @@ function rules(r) {
   return r.violations.map((x) => x.rule)
 }
 
-const worktree = readFileSync(resolve(ROOT, G.TARGET_REL), 'utf8')
-const head = execFileSync('git', ['show', `HEAD:${G.TARGET_REL}`], {
-  encoding: 'utf8',
-  cwd: ROOT,
-  stdio: ['ignore', 'pipe', 'pipe'],
-  maxBuffer: 64 * 1024 * 1024,
-})
+const worktree =
+  readFileSync(resolve(ROOT, G.TARGET_REL), 'utf8') +
+  '\n\n' +
+  readFileSync(resolve(ROOT, G.TARGET_CSS_REL), 'utf8')
+const head =
+  execFileSync('git', ['show', `HEAD:${G.TARGET_REL}`], {
+    encoding: 'utf8',
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  }) +
+  '\n\n' +
+  execFileSync('git', ['show', `HEAD:${G.TARGET_CSS_REL}`], {
+    encoding: 'utf8',
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  })
 
 it('形状锁:__test__ 出口的判据单元齐全(缺一个就说明源脚本被改薄)', () => {
   for (const k of [
@@ -150,7 +161,9 @@ it('反向锁 R3:c3 档整条被删 ⇒ 翻红', () => {
 })
 
 it('反向锁 R4:wb-split-c3 面板内某组退回裸 wb-cells ⇒ 翻红', () => {
-  const r = G.judge(worktree.replace(/className="wb-cells wb-cells-c3 grid/g, 'className="wb-cells grid'))
+  // 2026-12-12:wallboard 重构后号池组用 c4(固定 2×2,同属长读数档),
+  // 夹具同时覆盖 c3/c4 两种合规范式,只退 c3 会让本用例失去鉴别力。
+  const r = G.judge(worktree.replace(/className="wb-cells wb-cells-c[34] grid/g, 'className="wb-cells grid'))
   if (!rules(r).includes('R4')) throw new Error(`未翻红:${rules(r).join(',') || '无'}`)
 })
 
