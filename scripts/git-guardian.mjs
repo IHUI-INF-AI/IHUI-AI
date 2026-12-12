@@ -9730,6 +9730,42 @@ export function auditAssetPathHealth(opts = {}) {
     const certErr = Number(parsed?.certs?.error || 0)
     const certWarn = Number(parsed?.certs?.warning || 0)
     if (parsed.verdict === 'breach') {
+      /**
+       * 先治后报（2026-12-12 立）。
+       *
+       * 用户原话：「得有治病能力啊，这能力没有叫什么全自动」。此前这个分支只有一条路：
+       * 数断链 → 发信。近 7 天就是以同一副面孔报了 9 封，而那唯一一条断链
+       * （apps/api/.env 的 COZE_PRIVATE_KEY_PATH）**全仓代码 0 处引用、文件从未存在**——
+       * 是死配置，本该退休，不是"缺个文件"。体检器分不出这两种，所以每天忠实地红。
+       *
+       * 现在：先让药剂判一次"这键还有没有人在用"。
+       *   0 引用 ⇒ 当场注释退休；复检 0 条断链 ⇒ **不发信**（真治好了，凭什么报）
+       *   仍有引用 ⇒ 真缺文件，照常报红，人决定补文件还是改用法
+       * 药剂自己失败 ⇒ 不让巡检崩，按原样报红（宁可多报一封，不可静默漏报）
+       */
+      let healed = null
+      try {
+        const healer = join(dirname(fileURLToPath(import.meta.url)), 'repair-dangling-env-paths.mjs')
+        if (existsSync(healer) && missing.length > 0) {
+          const out = execFileSync(process.execPath, [healer, '--apply', '--json'], {
+            cwd: WORKTREE,
+            encoding: 'utf8',
+            windowsHide: true,
+            timeout: ASSET_PATH_TIMEOUT_MS,
+            maxBuffer: 1 << 22,
+            stdio: ['ignore', 'pipe', 'pipe'],
+          })
+          healed = JSON.parse(String(out || '{}'))
+        }
+      } catch (e) {
+        logger(`⚠️ 资产断链自动处置未完成(按原样报红):${String(e?.message ?? e).split(/\r?\n/)[0].slice(0, 140)}`)
+      }
+      if (healed && healed.recheck && Number(healed.recheck.after) === 0) {
+        logger(
+          `✅ 资产断链已自动治好:${(healed.applied || []).length} 行死配置退休(${(healed.applied || []).map((a) => a.key).join(',')})，复检 0 条断链 ⇒ 本轮不发信`,
+        )
+        return { ran: true, judged: true, verdict: 'ok-after-heal', healed }
+      }
       // 身份按"断链数 + 证书错误数 + 持续档"折叠:具体路径会随整改位移,写进身份就是风暴
       const held = alertHeldTier(noteUndeterminedStreak(firstFile, now).firstMs, now)
       const lines = missing.slice(0, 12).map((m) => `· ${m.file}:${m.line} ${m.key} -> ${m.path}`)

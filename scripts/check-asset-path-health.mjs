@@ -209,9 +209,21 @@ function selfTest() {
   if (!process.exitCode) console.log('\n✅ self-test 全过')
 }
 
-if (process.argv.includes('--self-test')) {
+/**
+ * 只有被**直接执行**时才跑主逻辑。被 import（repair-dangling-env-paths.mjs 就复用它这把尺子）
+ * 时保持纯模块，不再顺手 process.exit 把宿主带走。2026-12-12 立。
+ */
+const isMain = (() => {
+  try {
+    return Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  } catch {
+    return false
+  }
+})()
+
+if (isMain && process.argv.includes('--self-test')) {
   selfTest()
-} else {
+} else if (isMain) {
   const result = evaluate()
   const { verdict } = result
   if (jsonOut) {
