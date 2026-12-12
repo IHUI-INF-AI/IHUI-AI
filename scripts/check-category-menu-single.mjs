@@ -165,12 +165,9 @@ if (segImplsRel.length > 1 || (segImplsRel.length === 1 && !segImplsRel[0].endsW
 if (fs.existsSync(path.join(ROOT, 'packages/ui-native/src/tabs.tsx')))
   problems.push('S8 ui-native 第二份分段页签 tabs.tsx 回潮')
 for (const p of files) {
-  // 按判定面取材(与上面 `readAt(rel)` 同一个出口):此前这里直接 readFileSync 工作树,
-  // 判定面是 HEAD 时清单里会含「工作树已删」的旧文件 ⇒ ENOENT 崩门(2026-12-12 删 SideMenu 实测)。
-  const c = readAt(p)
-  if (c === null) continue
+  const c = fs.readFileSync(p, 'utf8')
   if (/import\s*\{[^}]*\bTabs\b[^}]*\}\s*from\s*'@ihui\/ui-native'/.test(c))
-    problems.push(`S8 仍在从 ui-native 取 Tabs: ${p}`)
+    problems.push(`S8 仍在从 ui-native 取 Tabs: ${path.relative(ROOT, p).replace(/\\/g, '/')}`)
 }
 
 for (const rel of files) {

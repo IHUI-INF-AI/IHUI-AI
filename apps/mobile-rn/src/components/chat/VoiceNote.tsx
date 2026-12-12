@@ -35,9 +35,10 @@
  * unarchive 出口)与行内改分组,两跳都只经 `@ihui/api-client`(setVoiceNoteArchived /
  * updateVoiceNote),端内零裸 fetch、零本地桶;查询条件(partition/groupKey/q)交给服务端。
  */
+import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native'
-import BottomPops from '../BottomPops'
+import { AppModal } from '../common/AppModal'
 import {
   Archive,
   ArchiveRestore,
@@ -48,6 +49,7 @@ import {
   Square,
   Tag,
   Trash2,
+  X,
 } from 'lucide-react-native'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import {
@@ -57,7 +59,7 @@ import {
   setVoiceNoteArchived,
   updateVoiceNote,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { VoiceNoteGroupFacet } from '@ihui/types'
 import {
   formatVoiceNoteDuration,
@@ -76,7 +78,7 @@ import {
 import { useI18n } from '../../i18n'
 import { useVoiceRecorder } from '../../hooks/use-voice-recorder'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
+import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../../theme/modal-surface'
 import { Loading, Tappable } from '@ihui/ui-native'
 
 /** RN locale → whisper 语言提示(兜底 zh,与 VoiceInput/useVoiceRecorder 默认同档) */
@@ -98,7 +100,7 @@ export interface VoiceNoteProps {
 }
 
 export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }: VoiceNoteProps) {
-  // 面板高度档由 BottomPops 底座按 heightRatio 承接(standard),件内不再自持 hook
+  const dialogHeightStyle = useDialogHeightStyle()
   const { t, locale } = useI18n()
 
   const [open, setOpen] = useState(false)
@@ -365,288 +367,316 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
         <AudioLines size={16} color={tokens.text.secondary} />
       </Tappable>
 
-      <BottomPops
+      <AppModal
         visible={open}
-        onClose={closePanel}
-        title={t('chat.voiceNote.title')}
-        scroll={false}
-        heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={closePanel}
       >
-        <View style={styles.panelBody} testID="voice-note-panel">
-          {/* phase 徽章(12 相文案全量走 i18n,与 web 同命名空间);
+        <View style={styles.backdrop}>
+          <Tappable style={StyleSheet.absoluteFill} onPress={closePanel} />
+          <View style={[styles.panel, dialogHeightStyle]} testID="voice-note-panel">
+            <View style={styles.panelHeader}>
+              <Text style={styles.panelTitle}>{t('chat.voiceNote.title')}</Text>
+              <Tappable
+                onPress={closePanel}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.voiceNote.action.dismiss')}
+                testID="voice-note-close"
+              >
+                <X size={16} color={tokens.text.secondary} />
+              </Tappable>
+            </View>
+
+            {/* phase 徽章(12 相文案全量走 i18n,与 web 同命名空间);
                 testID 带相名后缀 ⇒ 端上用例能机读「当前处于哪一相」(web 侧同形 data-phase) */}
-          {showPhaseLabel && (
-            <View style={styles.phaseBadge} testID={`voice-note-phase-${phase}`}>
-              <Text style={styles.phaseText}>{t(`chat.voiceNote.phase.${phase}`)}</Text>
-              {(recording || isVoiceNoteTranscriptPending(phase)) && (
-                <Text style={styles.phaseDuration}>
-                  {formatVoiceNoteDuration(durationSecRef.current * 1000)}
-                </Text>
+            {showPhaseLabel && (
+              <View style={styles.phaseBadge} testID={`voice-note-phase-${phase}`}>
+                <Text style={styles.phaseText}>{t(`chat.voiceNote.phase.${phase}`)}</Text>
+                {(recording || isVoiceNoteTranscriptPending(phase)) && (
+                  <Text style={styles.phaseDuration}>
+                    {formatVoiceNoteDuration(durationSecRef.current * 1000)}
+                  </Text>
+                )}
+              </View>
+            )}
+
+            {errorCode && (
+              <Text style={styles.errorText} testID="voice-note-error">
+                {t(`chat.voiceNote.errors.${errorCode}`)}
+              </Text>
+            )}
+
+            {phase === 'completed' && transcript && (
+              <ScrollView style={styles.transcriptBox} testID="voice-note-transcript">
+                <Text style={styles.transcriptText}>{transcript}</Text>
+              </ScrollView>
+            )}
+
+            {/* 降级文案:waitingTranscript 停留 pending(端点缺失) */}
+            {isVoiceNoteTranscriptPending(phase) && !sttEnabled && (
+              <Text style={styles.pendingText} testID="voice-note-stt-pending">
+                {t('chat.voiceNote.errors.sttPending')}
+              </Text>
+            )}
+
+            <View style={styles.actionRow}>
+              {phase === 'ready' && (
+                <Tappable
+                  style={styles.primaryBtn}
+                  onPress={startRecording}
+                  accessibilityRole="button"
+                  testID="voice-note-start"
+                >
+                  <Mic size={14} color={tokens.brand.ctaForeground} />
+                  <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.start')}</Text>
+                </Tappable>
+              )}
+              {busy && (
+                <Tappable
+                  style={styles.stopBtn}
+                  onPress={stopRecording}
+                  accessibilityRole="button"
+                  disabled={!recording}
+                  testID="voice-note-stop"
+                >
+                  {transcribing ? (
+                    <Loading size={20} color={tokens.brand.ctaForeground} />
+                  ) : (
+                    <Square size={12} color={tokens.brand.ctaForeground} />
+                  )}
+                  <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.stop')}</Text>
+                </Tappable>
+              )}
+              {/* 转写 pending 中用户显式存盘(dismiss → completed) */}
+              {isVoiceNoteTranscriptPending(phase) && sttEnabled && (
+                <Tappable
+                  style={styles.outlineBtn}
+                  onPress={saveAudioOnly}
+                  accessibilityRole="button"
+                  testID="voice-note-save-audio-only"
+                >
+                  <Text style={styles.outlineBtnText}>
+                    {t('chat.voiceNote.action.saveAudioOnly')}
+                  </Text>
+                </Tappable>
+              )}
+              {/* 录音中显式取消 ⇒ cancelled 相(共享表 recording --cancel--> cancelled) */}
+              {phase === 'recording' && (
+                <Tappable
+                  style={styles.outlineBtn}
+                  onPress={() => abortRecording('cancel')}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.voiceNote.action.cancel')}
+                  testID="voice-note-cancel"
+                >
+                  <Text style={styles.outlineBtnText}>{t('chat.voiceNote.action.cancel')}</Text>
+                </Tappable>
+              )}
+              {/* 转写完成即插入当前对话(不经服务端归档行,落库失败回滚时这条路径仍通) */}
+              {phase === 'completed' && transcript.trim().length > 0 && (
+                <Tappable
+                  style={styles.outlineBtn}
+                  onPress={insertTranscriptToInput}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
+                  testID="voice-note-insert-current"
+                >
+                  <ClipboardPaste size={12} color={tokens.text.secondary} />
+                  <Text style={styles.outlineBtnText}>
+                    {t('chat.voiceNote.action.insertToInput')}
+                  </Text>
+                </Tappable>
+              )}
+              {isVoiceNotePhaseTerminal(phase) && (
+                <Tappable
+                  style={styles.outlineBtn}
+                  onPress={resetToReady}
+                  accessibilityRole="button"
+                  testID="voice-note-retry"
+                >
+                  <Text style={styles.outlineBtnText}>{t('chat.voiceNote.action.retry')}</Text>
+                </Tappable>
               )}
             </View>
-          )}
 
-          {errorCode && (
-            <Text style={styles.errorText} testID="voice-note-error">
-              {t(`chat.voiceNote.errors.${errorCode}`)}
-            </Text>
-          )}
-
-          {phase === 'completed' && transcript && (
-            <ScrollView style={styles.transcriptBox} testID="voice-note-transcript">
-              <Text style={styles.transcriptText}>{transcript}</Text>
-            </ScrollView>
-          )}
-
-          {/* 降级文案:waitingTranscript 停留 pending(端点缺失) */}
-          {isVoiceNoteTranscriptPending(phase) && !sttEnabled && (
-            <Text style={styles.pendingText} testID="voice-note-stt-pending">
-              {t('chat.voiceNote.errors.sttPending')}
-            </Text>
-          )}
-
-          <View style={styles.actionRow}>
-            {phase === 'ready' && (
-              <Tappable
-                style={styles.primaryBtn}
-                onPress={startRecording}
-                accessibilityRole="button"
-                testID="voice-note-start"
-              >
-                <Mic size={14} color={tokens.brand.ctaForeground} />
-                <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.start')}</Text>
-              </Tappable>
-            )}
-            {busy && (
-              <Tappable
-                style={styles.stopBtn}
-                onPress={stopRecording}
-                accessibilityRole="button"
-                disabled={!recording}
-                testID="voice-note-stop"
-              >
-                {transcribing ? (
-                  <Loading size={20} color={tokens.brand.ctaForeground} />
-                ) : (
-                  <Square size={12} color={tokens.brand.ctaForeground} />
-                )}
-                <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.stop')}</Text>
-              </Tappable>
-            )}
-            {/* 转写 pending 中用户显式存盘(dismiss → completed) */}
-            {isVoiceNoteTranscriptPending(phase) && sttEnabled && (
-              <Tappable
-                style={styles.outlineBtn}
-                onPress={saveAudioOnly}
-                accessibilityRole="button"
-                testID="voice-note-save-audio-only"
-              >
-                <Text style={styles.outlineBtnText}>
-                  {t('chat.voiceNote.action.saveAudioOnly')}
-                </Text>
-              </Tappable>
-            )}
-            {/* 录音中显式取消 ⇒ cancelled 相(共享表 recording --cancel--> cancelled) */}
-            {phase === 'recording' && (
-              <Tappable
-                style={styles.outlineBtn}
-                onPress={() => abortRecording('cancel')}
-                accessibilityRole="button"
-                accessibilityLabel={t('chat.voiceNote.action.cancel')}
-                testID="voice-note-cancel"
-              >
-                <Text style={styles.outlineBtnText}>{t('chat.voiceNote.action.cancel')}</Text>
-              </Tappable>
-            )}
-            {/* 转写完成即插入当前对话(不经服务端归档行,落库失败回滚时这条路径仍通) */}
-            {phase === 'completed' && transcript.trim().length > 0 && (
-              <Tappable
-                style={styles.outlineBtn}
-                onPress={insertTranscriptToInput}
-                accessibilityRole="button"
-                accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
-                testID="voice-note-insert-current"
-              >
-                <ClipboardPaste size={12} color={tokens.text.secondary} />
-                <Text style={styles.outlineBtnText}>
-                  {t('chat.voiceNote.action.insertToInput')}
-                </Text>
-              </Tappable>
-            )}
-            {isVoiceNotePhaseTerminal(phase) && (
-              <Tappable
-                style={styles.outlineBtn}
-                onPress={resetToReady}
-                accessibilityRole="button"
-                testID="voice-note-retry"
-              >
-                <Text style={styles.outlineBtnText}>{t('chat.voiceNote.action.retry')}</Text>
-              </Tappable>
-            )}
-          </View>
-
-          <TextField
-            colorScheme={currentRnTheme()}
-            style={styles.searchInput}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('chat.voiceNote.searchPlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
-            testID="voice-note-search"
-          />
-
-          {/* 分区切换:活跃 ⇄ 已归档(票面②「新建→归档」在 RN 上可见的那一半) */}
-          <View style={styles.groupRow}>
-            <Tappable
-              style={[styles.chip, partition === 'archived' ? styles.chipActive : null]}
-              onPress={() => setPartition((prev) => (prev === 'active' ? 'archived' : 'active'))}
-              accessibilityRole="button"
-              accessibilityLabel={t('quickNotes.archived')}
-              testID="voice-note-partition-toggle"
-            >
-              <Text style={[styles.chipText, partition === 'archived' && styles.chipActiveText]}>
-                {t('quickNotes.archived')}
-              </Text>
-            </Tappable>
-          </View>
-
-          {groups.length > 0 && (
-            /* 分组筛选统一走共享 CategoryMenu(换行平铺);计数走统一 count 徽章,''=全部 */
-            <CategoryMenu
-              items={[
-                { id: '', label: t('chat.voiceNote.groupAll') },
-                ...groups.map((facet) => ({
-                  id: facet.groupKey,
-                  label: facet.groupKey,
-                  count: facet.count,
-                })),
-              ]}
-              selectedId={groupKey ?? ''}
-              onSelect={(id) => setGroupKey(id === '' ? null : id)}
+            <TextField
               colorScheme={currentRnTheme()}
-
-              style={styles.groupRow}
-
-              testID="voice-note-filters"
+              style={styles.searchInput}
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('chat.voiceNote.searchPlaceholder')}
+              placeholderTextColor={tokens.text.secondary}
+              testID="voice-note-search"
             />
-          )}
 
-          {listError && (
-            <Text style={styles.errorText} testID="voice-note-list-error">
-              {t('chat.voiceNote.errors.loadFailed')}
-            </Text>
-          )}
+            {/* 分区切换:活跃 ⇄ 已归档(票面②「新建→归档」在 RN 上可见的那一半) */}
+            <View style={styles.groupRow}>
+              <Tappable
+                style={[styles.chip, partition === 'archived' ? styles.chipActive : null]}
+                onPress={() => setPartition((prev) => (prev === 'active' ? 'archived' : 'active'))}
+                accessibilityRole="button"
+                accessibilityLabel={t('quickNotes.archived')}
+                testID="voice-note-partition-toggle"
+              >
+                <Text style={[styles.chipText, partition === 'archived' && styles.chipActiveText]}>
+                  {t('quickNotes.archived')}
+                </Text>
+              </Tappable>
+            </View>
 
-          {/* 归档列表(服务端事实源:新建→落库→插入对话→归档/分组/删除) */}
-          <ScrollView style={styles.archiveList} keyboardShouldPersistTaps="handled">
-            {archived
-              .slice()
-              .reverse()
-              .map((note) => (
-                <View key={note.id}>
-                  <View style={styles.archiveItem} testID="voice-note-archive-item">
-                    <Text style={styles.archiveDuration}>
-                      {formatVoiceNoteDuration(note.durationMs)}
-                    </Text>
-                    <Text style={styles.archiveText} numberOfLines={1}>
-                      {/* 无转写=只存了音频,给命名空间自带的「语音笔记」文案,不猜任何相 */}
-                      {note.transcript ?? t('chat.voiceNote.title')}
-                    </Text>
-                    {voiceNoteHasInsertableText(note) && (
+            {groups.length > 0 && (
+              /* 分组筛选统一走共享 CategoryMenu(换行平铺);计数走统一 count 徽章,''=全部 */
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('chat.voiceNote.groupAll') },
+                  ...groups.map((facet) => ({
+                    id: facet.groupKey,
+                    label: facet.groupKey,
+                    count: facet.count,
+                  })),
+                ]}
+                selectedId={groupKey ?? ''}
+                onSelect={(id) => setGroupKey(id === '' ? null : id)}
+                colorScheme={currentRnTheme()}
+
+                style={styles.groupRow}
+
+                testID="voice-note-filters"
+              />
+            )}
+
+            {listError && (
+              <Text style={styles.errorText} testID="voice-note-list-error">
+                {t('chat.voiceNote.errors.loadFailed')}
+              </Text>
+            )}
+
+            {/* 归档列表(服务端事实源:新建→落库→插入对话→归档/分组/删除) */}
+            <ScrollView style={styles.archiveList} keyboardShouldPersistTaps="handled">
+              {archived
+                .slice()
+                .reverse()
+                .map((note) => (
+                  <View key={note.id}>
+                    <View style={styles.archiveItem} testID="voice-note-archive-item">
+                      <Text style={styles.archiveDuration}>
+                        {formatVoiceNoteDuration(note.durationMs)}
+                      </Text>
+                      <Text style={styles.archiveText} numberOfLines={1}>
+                        {/* 无转写=只存了音频,给命名空间自带的「语音笔记」文案,不猜任何相 */}
+                        {note.transcript ?? t('chat.voiceNote.title')}
+                      </Text>
+                      {voiceNoteHasInsertableText(note) && (
+                        <Tappable
+                          onPress={() => onInsert(note.transcript ?? '')}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
+                          testID="voice-note-insert"
+                        >
+                          <Text style={styles.archiveAction}>
+                            {t('chat.voiceNote.action.insertToInput')}
+                          </Text>
+                        </Tappable>
+                      )}
+                      {/* 改分组:分组键只落服务端,输入框开在本行下方 */}
                       <Tappable
-                        onPress={() => onInsert(note.transcript ?? '')}
+                        onPress={() => {
+                          setGroupEditing(note.id)
+                          setGroupDraft('')
+                        }}
                         hitSlop={6}
                         accessibilityRole="button"
-                        accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
-                        testID="voice-note-insert"
+                        accessibilityLabel={t('quickNotes.groupPlaceholder')}
+                        testID="voice-note-group-set"
                       >
-                        <Text style={styles.archiveAction}>
-                          {t('chat.voiceNote.action.insertToInput')}
-                        </Text>
+                        <Tag size={14} color={tokens.text.secondary} />
                       </Tappable>
-                    )}
-                    {/* 改分组:分组键只落服务端,输入框开在本行下方 */}
-                    <Tappable
-                      onPress={() => {
-                        setGroupEditing(note.id)
-                        setGroupDraft('')
-                      }}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('quickNotes.groupPlaceholder')}
-                      testID="voice-note-group-set"
-                    >
-                      <Tag size={14} color={tokens.text.secondary} />
-                    </Tappable>
-                    {/* 归档/恢复:方向由当前分区决定 */}
-                    {partition === 'active' ? (
+                      {/* 归档/恢复:方向由当前分区决定 */}
+                      {partition === 'active' ? (
+                        <Tappable
+                          onPress={() => void toggleArchived(note.id, true)}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('quickNotes.archive')}
+                          testID="voice-note-archive-action"
+                        >
+                          <Archive size={14} color={tokens.text.secondary} />
+                        </Tappable>
+                      ) : (
+                        <Tappable
+                          onPress={() => void toggleArchived(note.id, false)}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('quickNotes.unarchive')}
+                          testID="voice-note-unarchive-action"
+                        >
+                          <ArchiveRestore size={14} color={tokens.text.secondary} />
+                        </Tappable>
+                      )}
                       <Tappable
-                        onPress={() => void toggleArchived(note.id, true)}
+                        onPress={() => void removeNote(note.id)}
                         hitSlop={6}
                         accessibilityRole="button"
-                        accessibilityLabel={t('quickNotes.archive')}
-                        testID="voice-note-archive-action"
+                        accessibilityLabel={t('chat.voiceNote.action.dismiss')}
+                        testID="voice-note-archive-delete"
                       >
-                        <Archive size={14} color={tokens.text.secondary} />
-                      </Tappable>
-                    ) : (
-                      <Tappable
-                        onPress={() => void toggleArchived(note.id, false)}
-                        hitSlop={6}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('quickNotes.unarchive')}
-                        testID="voice-note-unarchive-action"
-                      >
-                        <ArchiveRestore size={14} color={tokens.text.secondary} />
-                      </Tappable>
-                    )}
-                    <Tappable
-                      onPress={() => void removeNote(note.id)}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('chat.voiceNote.action.dismiss')}
-                      testID="voice-note-archive-delete"
-                    >
-                      <Trash2 size={14} color={tokens.text.secondary} />
-                    </Tappable>
-                  </View>
-                  {groupEditing === note.id && (
-                    <View style={styles.groupEditor} testID="voice-note-group-editor">
-                      <TextField
-                        colorScheme={currentRnTheme()}
-                        style={styles.groupInput}
-                        value={groupDraft}
-                        onChangeText={setGroupDraft}
-                        placeholder={t('quickNotes.groupPlaceholder')}
-                        placeholderTextColor={tokens.text.secondary}
-                        testID="voice-note-group-input"
-                      />
-                      <Tappable
-                        onPress={() => void assignGroup(note.id, groupDraft)}
-                        hitSlop={6}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('quickNotes.edit')}
-                        testID="voice-note-group-submit"
-                      >
-                        <Check size={14} color={tokens.text.secondary} />
+                        <Trash2 size={14} color={tokens.text.secondary} />
                       </Tappable>
                     </View>
-                  )}
-                </View>
-              ))}
-          </ScrollView>
+                    {groupEditing === note.id && (
+                      <View style={styles.groupEditor} testID="voice-note-group-editor">
+                        <TextField
+                          colorScheme={currentRnTheme()}
+                          style={styles.groupInput}
+                          value={groupDraft}
+                          onChangeText={setGroupDraft}
+                          placeholder={t('quickNotes.groupPlaceholder')}
+                          placeholderTextColor={tokens.text.secondary}
+                          testID="voice-note-group-input"
+                        />
+                        <Tappable
+                          onPress={() => void assignGroup(note.id, groupDraft)}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('quickNotes.edit')}
+                          testID="voice-note-group-submit"
+                        >
+                          <Check size={14} color={tokens.text.secondary} />
+                        </Tappable>
+                      </View>
+                    )}
+                  </View>
+                ))}
+            </ScrollView>
+          </View>
         </View>
-      </BottomPops>
+      </AppModal>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   trigger: { paddingHorizontal: rnSpacing.xs, paddingVertical: rnSpacing.xs },
-  // 底色/圆角/投影/限高由 BottomPops 底座统一提供(scroll=false + standard 档);
-  // 本层只保留原 panel 的内边距(md),内部两段滚动区(转写框 128 / 归档 220)各自滚动。
-  panelBody: {
+  backdrop: { flex: 1, backgroundColor: SOLID_MODAL_SCRIM, justifyContent: 'flex-end' },
+  panel: {
+    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl)
+    ...SOLID_SHEET_SURFACE,
     padding: rnSpacing.md,
+    maxHeight: undefined,
+  },
+  panelHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: rnSpacing.sm,
+  },
+  panelTitle: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
   },
   phaseBadge: {
     flexDirection: 'row',
