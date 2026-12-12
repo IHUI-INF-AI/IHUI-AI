@@ -72,16 +72,17 @@ describe('DBG-37 会员到期时间跟随当前 locale', () => {
     localeBox.value = 'en'
   })
 
-  it('可执行源码用 getCurrentLocale,不再写死 zh-CN', () => {
-    const src = executable(
-      readFileSync(
-        join(dirname(fileURLToPath(import.meta.url)), '../src/components/UserInfoCard.tsx'),
-        'utf8',
-      ),
+  it('用户卡不自造实现,统一出口用 getCurrentLocale 且不写死 zh-CN', () => {
+    const dir = dirname(fileURLToPath(import.meta.url))
+    const cardSrc = executable(
+      readFileSync(join(dir, '../src/components/UserInfoCard.tsx'), 'utf8'),
     )
-    const start = src.indexOf('function formatDateTime')
-    const end = src.indexOf('export interface UserInfoCardProps')
-    const fn = src.slice(start, end)
+    // 2026-12-13:实现从本卡搬到统一出口后,本卡只许"取",不许再自带一份 Intl 格式化。
+    expect(cardSrc).not.toContain('Intl.DateTimeFormat')
+    expect(cardSrc).toContain("from '../lib/format-date'")
+
+    const outletSrc = executable(readFileSync(join(dir, '../src/lib/format-date.ts'), 'utf8'))
+    const fn = outletSrc.slice(outletSrc.indexOf('export function formatDateTime'))
     expect(fn).toContain('new Intl.DateTimeFormat(getCurrentLocale()')
     expect(fn).not.toMatch(/['"]zh-CN['"]/)
   })

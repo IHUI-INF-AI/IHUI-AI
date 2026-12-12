@@ -168,7 +168,14 @@ const CHINESE_TEXT_REGEX = /[\u4e00-\u9fff]{2,}/
 // ─── 文件遍历 ───────────────────────────────────────────────
 function walkDir(dir, results = []) {
   if (!existsSync(dir)) return results
-  for (const entry of readdirSync(dir)) {
+  let entries
+  try {
+    entries = readdirSync(dir)
+  } catch {
+    // 权限受限目录(如 ai-service/data/scan-profiles)整棵跳过:一个目录读不了不该让整门崩成 exit 2
+    return results
+  }
+  for (const entry of entries) {
     const fullPath = join(dir, entry)
     if (EXCLUDED_DIRS.has(entry) || isExcludedDirName(entry)) continue
     let st

@@ -130,6 +130,10 @@ export const OUT_OF_SCOPE = [
     why: 'OUT_OF_SCOPE ①:CSS 无元素可归属,`border:` 简写自带颜色语法与 @layer base 全局默认纠缠,需要 CSS 元素模型,不在第一版',
   },
   {
+    re: /^rescue\//,
+    why: '生产签出外来改动的救援快照(AGENTS.md §0 铁律 14 落仓存档),不是运行代码 —— 判它等于判历史副本',
+  },
+  {
     re: /^.*\.tsx?$|.*\.jsx?$/,
     why: 'OUT_OF_SCOPE ②(2026-11-11 遗留票已收窄):RN 端目录的 StyleSheet 对象面已由 FAMILY_RN 配对判据收进射程;本条只报名"非 RN 端目录的 .ts 无 StyleSheet 维"这一维',
   },
@@ -153,12 +157,15 @@ export function classifyBorderToken(tok) {
   const base = ci >= 0 ? s.slice(ci + 1) : s
   if (!base.startsWith('border')) return null
   if (base === 'border-none') return { kind: 'style', variant }
-  if (/^border(?:-[xysetrlb])?(?:-\d+(?:\.\d+)?)?$/.test(base)) return { kind: 'width', variant }
+  if (/^border(?:-[xysetrlb])?(?:-\d+(?:\.\d+)?)?$/.test(base)) {
+    // 零宽 = 无描边(2026-12-13):border-0 / border-t-0 宽度为 0,再要求显式颜色是把"没有边框"
+    // 当"有边框但缺色"判 —— PlazaDetailModal 的 rounded-xl border-0 就是这类误报。
+    return { kind: /^border(?:-[xysetrlb])?-0+(?:\.0+)?$/.test(base) ? 'zero' : 'width', variant }
+  }
   const arb = /^border(?:-[xysetrlb])?-\[(.+)\]$/.exec(base)
   if (arb) {
-    return /^\d+(?:\.\d+)?(?:px|rem|em)?$/.test(arb[1])
-      ? { kind: 'width', variant }
-      : { kind: 'color', variant }
+    if (!/^\d+(?:\.\d+)?(?:px|rem|em)?$/.test(arb[1])) return { kind: 'color', variant }
+    return { kind: /^0+(?:\.0+)?(?:px|rem|em)?$/.test(arb[1]) ? 'zero' : 'width', variant }
   }
   const m = /^border(?:-[xysetrlb])?-(.+)$/.exec(base)
   if (!m) return null
@@ -337,7 +344,7 @@ export function auditFileText(rel, src, sharedMap) {
         file: rel,
         line: el.line,
         reason: 'no-button-evidence',
-        form: xs.some((x) => x.k.kind === 'width') ? '描边宽度类' : '描边色类',
+        form: xs.some((x) => x.k.kind === 'width' || x.k.kind === 'zero') ? '描边宽度类' : '描边色类',
         detail: `<${el.base}> ${xs.map((x) => x.tok).join(' ')} —— 无按钮类证据,卡片/面板不归本门对账`,
       })
       continue
@@ -1057,9 +1064,14 @@ export async function selfTest(repoRoot = ROOT) {
     const s = got.get(`HEAD:${BUTTON_VARIANTS_REL}`)
     if (typeof s !== 'string') return false
     const m = sharedBorderConstsOf(s)
+    if (!m.has('SHARED_BUTTON_VARIANT_CLASSES.outline')) return false
+    // 断言绑语义不绑令牌名(2026-12-13):outline 的语义 = "有宽度 + 有无状态基础色"。
+    // 色档名会随令牌系统换代(border-input → border-stroke-field,2026-11 容器描边系统),
+    // 旧断言写死 border-input 后腐烂成恒红 —— 判据该问"有没有基础色",不该问"叫什么名"。
+    const cls = m.get('SHARED_BUTTON_VARIANT_CLASSES.outline').split(/\s+/)
     return (
-      m.has('SHARED_BUTTON_VARIANT_CLASSES.outline') &&
-      /border-input/.test(m.get('SHARED_BUTTON_VARIANT_CLASSES.outline')) &&
+      cls.some((t) => classifyBorderToken(t)?.kind === 'width') &&
+      cls.some((t) => classifyBorderToken(t)?.kind === 'color') &&
       !m.has('SHARED_BUTTON_SIZE_CLASSES.sm')
     )
   })

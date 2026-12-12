@@ -16,7 +16,7 @@ export const AGENT_DELETE_COLOR = '#d9534f'
 /** 总管三态小徽章：与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆。 */
 export function MasterPulseInline({ pulse, tk }: { pulse: MasterPulseCounts; tk: AppThemeTokens }) {
   const state = judgeMasterPulse(pulse)
-  const textStyle = { fontSize: rnType.badge.size, color: tk.text.tertiary }
+  const textStyle = { fontSize: rnType.badge.size, color: tk.text.secondary }
   if (state === 'unknown') {
     return <Text style={textStyle}>未同步</Text>
   }

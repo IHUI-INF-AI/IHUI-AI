@@ -227,7 +227,7 @@ export function ContextReferencePanel({
                     </Tooltip>
                   )}
                   {onRemove && (
-                    <Button
+                    <Button aria-label="关闭"
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6 shrink-0 text-muted-foreground hover:text-destructive"

@@ -39,7 +39,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
         </div>
         <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           {onEdit && (
-            <Button
+            <Button aria-label="编辑"
               variant="ghost"
               size="icon-xs"
               onClick={() => onEdit(entry)}
@@ -49,7 +49,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
             </Button>
           )}
           {onDelete && (
-            <Button
+            <Button aria-label="删除"
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground hover:text-destructive"

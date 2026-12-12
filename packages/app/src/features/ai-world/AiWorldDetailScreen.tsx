@@ -14,7 +14,7 @@ import { createAiWorldDetailStyles } from './ai-world-detail-styles'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, openExternal } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
   id: string
@@ -60,11 +60,7 @@ export interface AiWorldDetailScreenProps {
   footer?: ReactNode
 }
 
-function formatDateTime(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '-'
-  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (iso: string) => formatDateTimeYmdHm(iso)
 
 /**
  * AiWorldDetailScreen AI 世界条目详情(共享层)
