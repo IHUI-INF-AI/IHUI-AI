@@ -368,6 +368,9 @@ _TOOL_CODE_IN_TEXT_RE = re.compile(
     + "|".join(sorted((re.escape(k) for k in _TOOL_CODE_LABELS), key=len, reverse=True))
     + r")(?![A-Za-z0-9_])`?"
 )
+# 2026-12-13：创建回执把“上限 8000 token”直接写给用户；中文界面说“字”即可，
+# token 是工程计量单位，普通用户不需要知道。
+_TOKEN_BUDGET_RE = re.compile(r"(\d[\d,]*)\s*(?:个\s*)?tokens?\b", re.IGNORECASE)
 
 
 def _sanitize_master_reply(text: str) -> str:
@@ -393,6 +396,7 @@ def _sanitize_master_reply(text: str) -> str:
     cleaned = _TOOL_CODE_IN_TEXT_RE.sub(
         lambda m: _TOOL_CODE_LABELS[m.group(0).strip("`")], cleaned
     )
+    cleaned = _TOKEN_BUDGET_RE.sub(r"\1 字", cleaned)
     cleaned = _CREATE_DONE_RE.sub("已建好：", cleaned)
     cleaned = _INTERNAL_NAME_ID_PAREN_RE.sub("", cleaned)
     cleaned = _INTERNAL_UUID_RE.sub("", cleaned)

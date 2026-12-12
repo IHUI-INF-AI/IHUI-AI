@@ -556,6 +556,7 @@ def test_finalize_translates_raw_tool_codes_in_create_reply() -> None:
         "final_response": (
             "建好了，「会议纪要助手」已在注册表里。\n\n"
             "- 工具：`generate_content` / `fetch_url` / `search_web`\n"
+            "- 上限：8000 token\n"
             "- 下一步：read_file、write_file、run_command"
         ),
     }
@@ -564,6 +565,8 @@ def test_finalize_translates_raw_tool_codes_in_create_reply() -> None:
     for raw in ("generate_content", "fetch_url", "search_web", "read_file", "write_file", "run_command"):
         assert raw not in text
     assert "生成正文 / 读取网页 / 联网搜索" in text
+    assert "上限：8000 字" in text
+    assert "token" not in text
     assert "读取文件、写文件、运行命令" in text
 
 
