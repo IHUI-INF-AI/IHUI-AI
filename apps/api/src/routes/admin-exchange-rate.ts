@@ -101,7 +101,7 @@ async function findRateWithInverse(
 
 /** 公共路由：查询汇率（不需要管理员权限） */
 export const exchangeRatePublicRoutes: FastifyPluginAsync = async (server) => {
-  // GET /exchange-rates/live — 实时汇率快照(26 法币 + USDT)
+  // GET /exchange-rates/live — 实时汇率快照(25 法币 + USDT)
   // 供前端「美元 / 人民币 / USDT 一键切换」按即时汇率换算;上游全挂时返回兜底值并标 stale。
   server.get('/exchange-rates/live', async (_request, reply) => {
     setFxCache(reply, 60)
@@ -136,7 +136,7 @@ export const exchangeRatePublicRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // GET /exchange-rates/rate?from=USD&to=CNY — 查询两个货币之间的汇率
-  // 2026-12-12:优先走实时快照(26 法币 + USDT),静态表只给其他币种兜底。
+  // 2026-12-12:优先走实时快照(25 法币 + USDT),静态表只给其他币种兜底。
   server.get('/exchange-rates/rate', async (request, reply) => {
     setFxCache(reply, 60)
     const parsed = rateQuerySchema.safeParse(request.query)
