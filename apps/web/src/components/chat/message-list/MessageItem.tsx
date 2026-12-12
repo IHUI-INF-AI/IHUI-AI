@@ -1896,7 +1896,26 @@ const MessageItem = React.memo(function MessageItem({
               )
             })()}
           {showActions && (
-            <div className="flex items-center gap-1" data-testid={`message-actions-${m.id}`}>
+            <MessageActionsBar
+              messageId={m.id}
+              isUser={isUser}
+              streamingThis={streamingThis}
+              isStreaming={isStreaming}
+              contentLength={m.content.length}
+              rating={m.rating ?? null}
+              versionInfo={versionInfo}
+              onSelectMessageVersion={onSelectMessageVersion}
+              contentVisible={contentVisible}
+              copied={copied}
+              copyLabel={copyLabel}
+              moreItems={moreItems}
+              onToggleVisibility={handleToggleVisibility}
+              onCopy={handleCopy}
+              onRegenerate={handleRegenerate}
+              onEdit={handleEdit}
+            />
+          )}
+          {/*__CUT_START__*/}
               {/* 票59 2/3(2026-10-22 立):版本族切换器 —— 交互与 CanvasVersionMenu 同构
                 (History 图标 + 下拉 + 点选)。只有族内 ≥2 个版本才渲染;切换只改读投影的
                 激活版本,不写库、不发请求。 */}
