@@ -621,7 +621,7 @@ function loadEvidence(now) {
   if (evidenceCache.entries && now - evidenceCache.at < EVIDENCE_CACHE_MS) return evidenceCache
   let entries = null
   let anchors = []
-  let notices = {}
+  const notices = {}
   let error = null
   try {
     entries = readJsonLines(EVIDENCE_CHAIN_PATH)
@@ -866,6 +866,11 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   // 体流式判定命中后,这条请求已经"判死":后面的代理错误、上游响应都不该再改判。
   // 声明在 upReq 之前 —— 它的监听器全都要看见这个标志。
   let wafMidBlocked = false
+  // 2026-12-13:整条请求只允许定稿一次。超时回 504 之后,迟到的上游 response 或
+  // 我们自己 destroy 引发的 error 若再写头,会抛 ERR_HTTP_HEADERS_SENT 打崩整个进程
+  // (12-09/10 每天崩 360/353 次,12-12 夜 2 分钟崩 5 次)。所有收尾路径先置位,所有
+  // 写头入口先判位;进程级兜底只吞这一个错,其余仍退出(不掩盖真崩溃)。
+  let settled = false
 
   const upReq = http.request({
     host: fixed ? fixed.host : UPSTREAM_HOST,
@@ -895,8 +900,9 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   // 必须用一次性计时器从"发出请求"计到"收到响应头",不能对 socket 用 setTimeout ——
   // socket 级空闲计时会误杀复用中的连接。
   const respTimer = setTimeout(() => {
-    if (wafMidBlocked) return
+    if (wafMidBlocked || settled) return
     if (res.headersSent) {
+      settled = true
       try {
         res.destroy()
       } catch {
@@ -917,10 +923,12 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
         url: req.url,
         timeoutMs: UPSTREAM_TIMEOUT_MS,
       })
+      settled = true
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
     }
     log('error', 'proxy timeout', { port, url: req.url, timeoutMs: UPSTREAM_TIMEOUT_MS })
+    settled = true
     sendJson(res, 504, { code: 504, message: 'api upstream timeout' })
   }, UPSTREAM_TIMEOUT_MS)
 
@@ -934,10 +942,11 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
     // 2026-12-11 稳定性修复：超时路径可能已经回过 504（或客户端已断开），
     // 此时上游迟到响应再 writeHead 会抛 ERR_HTTP_HEADERS_SENT 把整个路由进程打崩，
     // 表现为 web 路由每分钟重启一次。头已发出就只把上游响应排空，不再写。
-    if (res.headersSent || res.writableEnded) {
+    if (settled || res.headersSent || res.writableEnded) {
       upRes.resume()
       return
     }
+    settled = true
     // 补安全响应头(变更 C):只补上游没设的,不覆盖 api 自身已设的安全头。
     res.writeHead(upRes.statusCode || 502, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
     upRes.pipe(res)
@@ -945,6 +954,7 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
 
   upReq.on('error', (err) => {
     clearTimeout(respTimer)
+    if (settled) return
     // 断上游是我们自己做的,这个 error 是那一下的副产物 —— 不能当成代理故障再回 502,
     // 否则 403 告知页会被一个 502 覆盖掉(或者反过来写两次头)。
     if (wafMidBlocked) return
@@ -958,10 +968,12 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
       })
       // replay 必须一起带过去:body 已被嗅探读走(原流已 end),不带就是让重放那次发空体。
       // scanner 同样要带:不带等于"首色一拒连,体规则对这次重试就整层失效"。
+      settled = true
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
     }
     log('error', 'proxy error', { port, url: req.url, code: err.code, message: err.message })
+    settled = true
     sendJson(res, 502, { code: 502, message: 'api upstream unavailable' })
   })
 
@@ -1000,6 +1012,7 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
         /* 已结束就没什么可丢的 */
       }
       if (res.headersSent) return
+      settled = true
       denyWithNotice(req, res, 403, 'waf')
     })
   }
@@ -1223,4 +1236,15 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
     setTimeout(() => process.exit(0), 5000).unref()
   })
 }
+
+// 2026-12-13 进程级兜底:HEADERS_SENT 是"这条请求已经回过"的迟到竞态,不该带走整个入口;
+// 记一笔后继续服务。其他未捕获异常仍按原样退出,交给 NSSM 拉起 —— 不拿兜底掩盖真崩溃。
+process.on('uncaughtException', (err) => {
+  if (err && err.code === 'ERR_HTTP_HEADERS_SENT') {
+    log('warn', 'late write after headers sent, kept process alive', { message: err.message })
+    return
+  }
+  log('error', 'fatal uncaught exception', { message: err && err.message, stack: err && err.stack })
+  process.exit(1)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
