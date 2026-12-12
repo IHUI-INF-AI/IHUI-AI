@@ -114,6 +114,7 @@ import {
 import { SubAgentTaskTree } from './progress-sections/sub-agent-task-tree'
 import { AgentTaskSubagentBatch } from './agent-task-subagent-batch'
 import { AgentTaskHelpPanel } from './agent-task-help-panel'
+import { AgentTaskEmptyState } from './agent-task-empty-state'
 import { NextStepsCard } from './progress-sections/next-steps-card'
 // D27(2026-09-20 立):交付审查视图 — 实时交付卡复用核心面板(agents 域组件,无循环依赖)
 import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
@@ -1847,48 +1848,8 @@ export function AgentTaskProgressPane() {
               />
             </div>
           )}
-          {!threadId && (
-            <div
-              className="flex flex-col items-center gap-1.5 px-3 py-5 text-center"
-              data-testid="pane-empty-state"
-            >
-              <ListTodo
-                className="h-6 w-6 text-muted-foreground/30"
-                aria-hidden
-                data-testid="pane-empty-icon"
-              />
-              <div className="space-y-0.5">
-                <div
-                  className="text-size-label font-medium text-foreground/80"
-                  data-testid="pane-empty-title"
-                >
-                  {t('emptyTitle')}
-                </div>
-                <div className="text-size-badge leading-relaxed text-muted-foreground/60">
-                  {t('emptySubtitle')}
-                </div>
-              </div>
-              {/* v13: 3 个快速开始提示,引导用户理解 pane 用途 */}
-              <ul
-                className="mt-1 w-full space-y-0.5 text-left text-size-badge text-muted-foreground/60"
-                data-testid="pane-empty-hints"
-                aria-label={t('emptyHintsLabel')}
-              >
-                <li className="flex items-start gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent/30">
-                  <span className="shrink-0 text-primary/80">1.</span>
-                  <span>{t('emptyHint1')}</span>
-                </li>
-                <li className="flex items-start gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent/30">
-                  <span className="shrink-0 text-primary/80">2.</span>
-                  <span>{t('emptyHint2')}</span>
-                </li>
-                <li className="flex items-start gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent/30">
-                  <span className="shrink-0 text-primary/80">3.</span>
-                  <span>{t('emptyHint3')}</span>
-                </li>
-              </ul>
-            </div>
-          )}
+          {/* 2026-12-12 O76a-3：空态搬到 agent-task-empty-state.tsx */}
+          {!threadId && <AgentTaskEmptyState t={t} />}
 
           {threadId && planSteps.length === 0 && (
             // v20(2026-08-02):删除 v13 假 skeleton 4 行(50/62/74/86% 宽度假数据),
