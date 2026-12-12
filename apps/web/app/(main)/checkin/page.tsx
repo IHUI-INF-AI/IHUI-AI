@@ -78,6 +78,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { Container } from '@/components/layout/Container'
 import { WorkbuddyTaskPanel } from '@/components/checkin/WorkbuddyTaskPanel'
 import { CheckinTabs } from './components/checkin-tabs'
+import { AccountDialogs } from './components/account-dialogs'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -2599,149 +2600,43 @@ export default function CheckinPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 更新 JWT 对话框 */}
-      <Dialog open={jwtTarget !== null} onOpenChange={(open) => !open && setJwtTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('editJwtTitle')}</DialogTitle>
-            <DialogDescription>{t('editJwtDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="checkin-jwt-update">{t('jwt')}</Label>
-              <textarea
-                id="checkin-jwt-update"
-                value={jwtText}
-                onChange={(e) => setJwtText(e.target.value)}
-                rows={4}
-                placeholder={t('jwtPlaceholder')}
-                className="w-full resize-y rounded-md border bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-              />
-            </div>
-            {jwtFormError && (
-              <p role="alert" className="text-body text-destructive">
-                {jwtFormError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setJwtTarget(null)} disabled={jwtSubmitting}>
-              {t('cancel')}
-            </Button>
-            <Button onClick={() => void submitJwt()} disabled={jwtSubmitting || !jwtText.trim()}>
-              {jwtSubmitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {jwtSubmitting ? t('submitting') : t('submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 更新分组对话框(空串 = 移出分组) */}
-      <Dialog open={groupTarget !== null} onOpenChange={(open) => !open && setGroupTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('editGroupTitle')}</DialogTitle>
-            <DialogDescription>{t('editGroupDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="checkin-group-update">{t('colGroup')}</Label>
-              <Input
-                id="checkin-group-update"
-                value={groupValue}
-                onChange={(e) => setGroupValue(e.target.value)}
-                placeholder={t('groupPlaceholder')}
-                maxLength={50}
-              />
-            </div>
-            {groupFormError && (
-              <p role="alert" className="text-body text-destructive">
-                {groupFormError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setGroupTarget(null)}
-              disabled={groupSubmitting}
-            >
-              {t('cancel')}
-            </Button>
-            <Button onClick={() => void submitGroup()} disabled={groupSubmitting}>
-              {groupSubmitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {groupSubmitting ? t('submitting') : t('submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 编辑设备头对话框(device_map 手动编辑;TRAE/Qoder 通用;整体替换语义) */}
-      <Dialog
-        open={deviceMapTarget !== null}
-        onOpenChange={(open) => !open && setDeviceMapTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('editDeviceMapTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('editDeviceMapDescription', { platform: deviceMapTarget?.platform ?? '' })}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-label text-muted-foreground">{t('deviceMapProxyHint')}</p>
-            <div className="space-y-1.5">
-              <Label htmlFor="checkin-device-map-update">{t('deviceMap')}</Label>
-              <textarea
-                id="checkin-device-map-update"
-                value={deviceMapEditText}
-                onChange={(e) => setDeviceMapEditText(e.target.value)}
-                rows={10}
-                className="w-full resize-y rounded-md border bg-background p-2 font-mono text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-              />
-            </div>
-            {deviceMapFormError && (
-              <p role="alert" className="text-body text-destructive">
-                {deviceMapFormError}
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeviceMapTarget(null)}
-              disabled={deviceMapSubmitting}
-            >
-              {t('cancel')}
-            </Button>
-            <Button onClick={() => void submitDeviceMap()} disabled={deviceMapSubmitting}>
-              {deviceMapSubmitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {deviceMapSubmitting ? t('submitting') : t('submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 删除确认对话框 */}
-      <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('deleteTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('deleteDescription', { name: deleteTarget?.name ?? '' })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>
-              {t('cancel')}
-            </Button>
-            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={deleting}>
-              {deleting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              {t('confirmDelete')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AccountDialogs
+        jwt={{
+          open: jwtTarget !== null,
+          text: jwtText,
+          submitting: jwtSubmitting,
+          error: jwtFormError,
+          onTextChange: setJwtText,
+          onClose: () => setJwtTarget(null),
+          onSubmit: () => void submitJwt(),
+        }}
+        group={{
+          open: groupTarget !== null,
+          value: groupValue,
+          submitting: groupSubmitting,
+          error: groupFormError,
+          onValueChange: setGroupValue,
+          onClose: () => setGroupTarget(null),
+          onSubmit: () => void submitGroup(),
+        }}
+        deviceMap={{
+          open: deviceMapTarget !== null,
+          platform: deviceMapTarget?.platform,
+          text: deviceMapEditText,
+          submitting: deviceMapSubmitting,
+          error: deviceMapFormError,
+          onTextChange: setDeviceMapEditText,
+          onClose: () => setDeviceMapTarget(null),
+          onSubmit: () => void submitDeviceMap(),
+        }}
+        remove={{
+          open: deleteTarget !== null,
+          name: deleteTarget?.name ?? '',
+          deleting,
+          onClose: () => setDeleteTarget(null),
+          onConfirm: () => void confirmDelete(),
+        }}
+      />
 
       {/* 本机捕获对话框(桌面端专属,WP-C) */}
       {desktop && (
