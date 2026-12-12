@@ -8963,6 +8963,10 @@
           "title": "You have reached the turn limit for this session",
           "action": "Try again later or upgrade your plan"
         },
+        "TOOL_OUTPUT_INVALID": {
+          "title": "Tool output does not match its declared schema",
+          "action": "Retry once; if it still fails, switch tools or adjust the arguments"
+        },
         "DELEGATE_REQUIRED": {
           "title": "Browser session required",
           "action": "Use this tool in the web chat; local direct calls are rejected"
