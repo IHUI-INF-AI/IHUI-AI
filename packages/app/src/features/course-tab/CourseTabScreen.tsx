@@ -28,6 +28,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
+import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import type {
   AppIcon,
   CoursePath,
@@ -75,11 +76,6 @@ const COURSE_CATEGORIES: readonly CourseCategory[] = [
   { id: 'content', name: '内容创作', icon: PenLine },
   { id: 'data', name: '数据分析', icon: BarChart3 },
 ]
-
-function formatPrice(price: number, isFree: boolean): string {
-  if (isFree || price <= 0) return '免费'
-  return `¥${price.toFixed(2)}`
-}
 
 export function CourseTabScreen({
   t,
@@ -227,7 +223,9 @@ export function CourseTabScreen({
                     {item.instructor} · {item.lessons}课时
                   </Text>
                   <View style={styles.popularFooter}>
-                    <Text style={styles.popularPrice}>{formatPrice(item.price, item.isFree)}</Text>
+                    <Text style={styles.popularPrice}>
+                      {formatYuanOrFree(item.price, item.isFree, t('common.free'))}
+                    </Text>
                     <Text style={styles.popularStudents}>
                       {item.studentCount > 0 ? `${item.studentCount} 人学过` : ''}
                     </Text>
@@ -300,7 +298,7 @@ export function CourseTabScreen({
                           </Text>
                         </View>
                         <Text style={c.isFree ? styles.priceFree : styles.pricePaid}>
-                          {formatPrice(c.price, c.isFree)}
+                          {formatYuanOrFree(c.price, c.isFree, t('common.free'))}
                         </Text>
                       </View>
                     </View>

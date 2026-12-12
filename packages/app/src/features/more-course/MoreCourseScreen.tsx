@@ -20,6 +20,7 @@ import type { MoreCourseScreenProps } from '../../types'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -42,11 +43,6 @@ export interface MoreCoursePlanetSection {
   items: readonly MoreCoursePlanetItem[]
   onEnter?: () => void
   onItemPress?: (id: string) => void
-}
-
-function formatPrice(price: number, isFree: boolean): string {
-  if (isFree || price <= 0) return '免费'
-  return `¥${price.toFixed(2)}`
 }
 
 export function MoreCourseScreen({
@@ -104,7 +100,9 @@ export function MoreCourseScreen({
               <Text style={styles.lessonCount}>{item.lessonCount ?? 0} 课时</Text>
             </View>
             <View style={styles.metaRow}>
-              <Text style={styles.price}>{formatPrice(item.price, item.isFree)}</Text>
+              <Text style={styles.price}>
+                {formatYuanOrFree(item.price, item.isFree, t('common.free'))}
+              </Text>
               <Text style={styles.studentCount}>
                 {(item.studentCount ?? 0) > 0 ? `${item.studentCount} 人学过` : ''}
               </Text>

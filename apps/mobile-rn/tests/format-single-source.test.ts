@@ -17,7 +17,11 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { formatCompactCount, formatPriceCny } from '../../../packages/shared/src/utils/format'
+import {
+  formatCompactCount,
+  formatPriceCny,
+  formatYuanOrFree,
+} from '../../../packages/shared/src/utils/format'
 import {
   formatDateByTemplateRaw,
   formatDateYmd,
@@ -212,6 +216,50 @@ describe('模板日期「非法回显原串」单一出口', () => {
   it('与 formatDateYmd 的分工没被抹平:同一个非法值两种展示语义', () => {
     expect(formatDateByTemplateRaw('not-a-date', 'YYYY-MM-DD')).toBe('not-a-date')
     expect(formatDateYmd('not-a-date')).toBe('-')
+  })
+})
+
+/**
+ * 课程价签族(第 28 笔收编)。
+ *
+ * 守的是什么:CourseTabScreen 与 MoreCourseScreen 各写一份
+ * `if (isFree || price <= 0) return '免费'; return `¥${price.toFixed(2)}``,逐字相同。
+ * 两屏都收 `t`,却都把中文「免费」写死 —— 英文用户会看到「¥199.00 / 免费」混排。
+ *
+ * 与 formatPriceCny 的分工是本族最容易被误合的一点:**那个收「分」,这个收「元」**。
+ * 把元当分传,199 元的课会显示成 ¥1.99。
+ */
+describe('课程价签单一出口', () => {
+  const PRICE_SCREENS = [
+    'features/course-tab/CourseTabScreen.tsx',
+    'features/more-course/MoreCourseScreen.tsx',
+  ]
+
+  it('两屏都不再自造价签函数,免费文案改由 t 传入', () => {
+    for (const rel of PRICE_SCREENS) {
+      const src = readApp(rel)
+      expect(src, `${rel} 不应再定义 formatPrice(price, isFree)`).not.toMatch(
+        /^function formatPrice\(price: number, isFree: boolean\)/m,
+      )
+      expect(src, `${rel} 应取共享 formatYuanOrFree`).toContain('formatYuanOrFree(')
+      expect(src, `${rel} 免费文案应走 t('common.free')`).toContain("t('common.free')")
+    }
+  })
+
+  it('元价签口径:免费/0/非法值走调用方文案,其余两位小数', () => {
+    expect(formatYuanOrFree(199, true, '免费')).toBe('免费')
+    expect(formatYuanOrFree(0, false, '免费')).toBe('免费')
+    expect(formatYuanOrFree(-1, false, '免费')).toBe('免费')
+    // NaN / Infinity 不印成 ¥NaN
+    expect(formatYuanOrFree(Number.NaN, false, '免费')).toBe('免费')
+    expect(formatYuanOrFree(Number.POSITIVE_INFINITY, false, '免费')).toBe('免费')
+    expect(formatYuanOrFree(199, false, '免费')).toBe('¥199.00')
+    expect(formatYuanOrFree(9.9, false, 'Free')).toBe('¥9.90')
+  })
+
+  it('分/元两个口径没被互换:同一数字两个函数给出不同量级', () => {
+    expect(formatPriceCny(19900)).toBe('¥199.00')
+    expect(formatYuanOrFree(19900, false, '免费')).toBe('¥19900.00')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
