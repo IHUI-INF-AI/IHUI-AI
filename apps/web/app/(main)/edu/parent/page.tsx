@@ -5,70 +5,36 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
   Users,
-  UserPlus,
   Link2,
-  Loader2,
-  BookOpen,
-  UtensilsCrossed,
-  ClipboardList,
-  CalendarCheck,
-  Award,
-  Clock,
-  MapPin,
-  ChevronRight,
-  ArrowLeft,
-  CheckCircle2,
-  XCircle,
-  Trash2,
   CalendarDays,
-  TrendingUp,
-  TrendingDown,
-  Wallet,
-  LogOut,
 } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+
 import {
-  eduParentBindingCreate,
-  eduParentBindingDelete,
-  eduParentBindingList,
-  eduParentBindingUpdate,
-  eduParentChildAttendance,
-  eduParentChildBills,
-  eduParentChildGrades,
-  eduParentChildMeals,
-  eduParentChildSchedule,
-  eduParentChildStudyPlans,
   eduParentChildren,
 } from '@ihui/api-client'
-import { CHART_BLUE } from '@ihui/design-tokens'
+
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatCny } from '@/lib/display-currency'
-import { Card, CardContent, CardHeader, CardTitle, Button, Tabs, TabsList, TabsTrigger, TabsContent, TapTarget } from '@ihui/ui-react'
-import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
-import { Input } from '@/components/form'
-import { Badge } from '@/components/data'
-import { AiAlert } from '@/components/ai/ai-assist'
+
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+
+
+
+
 
 /* ─── Types ─── */
 import {
-  ChildInfo,
+  type ChildInfo,
 } from './parent-shared'
 import {
   ChildrenListView,
   ChildDetailView,
-  CoursesView,
-  MealsView,
-  BillsView,
-  StudyPlansView,
-  GradesView,
-  AttendanceView,
   BindingsManagement,
 } from './parent-views'
 
