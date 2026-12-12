@@ -227,7 +227,7 @@ export default function SocialInsurancePage() {
 
   React.useEffect(() => {
     const total = draft?.totals.total
-    if (!total || !draft?.month) return
+    if (!total || total === '0.00' || !draft?.month) return
     setReceipt((s) => ({ ...s, totalAmount: total }))
   }, [draft?.month, draft?.totals.total])
 
@@ -356,6 +356,26 @@ export default function SocialInsurancePage() {
     try {
       await navigator.clipboard.writeText(lines.join('\n'))
       toast.success('申报数据已复制，可直接粘贴到申报备注或核对')
+    } catch {
+      toast.error('复制失败，请手动选择表格内容')
+    }
+  }
+
+  const copyDraftTable = async () => {
+    if (!draft) return
+    const header = ['险种', '缴费基数', '单位费率', '个人费率', '单位金额', '个人金额', '小计']
+    const rows = draft.items.map((it) => [
+      it.label,
+      it.base,
+      rateText(it.employerRate),
+      rateText(it.personalRate),
+      it.employerAmount,
+      it.personalAmount,
+      (Number(it.employerAmount) + Number(it.personalAmount)).toFixed(2),
+    ])
+    try {
+      await navigator.clipboard.writeText([header, ...rows].map((r) => r.join('\t')).join('\n'))
+      toast.success('表格已复制，可直接粘贴到 Excel')
     } catch {
       toast.error('复制失败，请手动选择表格内容')
     }
@@ -616,7 +636,16 @@ export default function SocialInsurancePage() {
                 disabled={!draft?.items.length}
               >
                 <Copy className="mr-1 h-3.5 w-3.5" />
-                复制申报数据
+                复制文字
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void copyDraftTable()}
+                disabled={!draft?.items.length}
+              >
+                <Copy className="mr-1 h-3.5 w-3.5" />
+                复制表格
               </Button>
               <Button size="sm" onClick={openTaxBureau}>
                 <ExternalLink className="mr-1 h-3.5 w-3.5" />
@@ -948,9 +977,8 @@ export default function SocialInsurancePage() {
           </Card>
 
           <p className="text-label text-muted-foreground">
-            说明：本页只做台账与提醒。真实申报、缴费请走吉林省电子税务局「地方特色 -
-            社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。
-            参保类型选择「单位职工」时，单位费率会按参保地 + 当年匹配薪资配置里的费率。
+            说明：本页生成待申报数据并登记官方回执，不代提交、不代缴。真实申报、缴费请走吉林省电子税务局「地方特色
+            - 社保业务」；凭证号以官方回执为准。参保类型选择「单位职工」时，按参保地 + 当年费率试算四项明细。
           </p>
         </div>
       </HasPermi>
