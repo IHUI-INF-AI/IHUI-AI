@@ -380,7 +380,7 @@ export default function PageClient({
                           </span>
                         ) : null}
                         <Button
-                          variant={watching ? 'primary' : 'outline'}
+                          variant={watching ? 'default' : 'outline'}
                           disabled={busy}
                           onClick={() => void toggleWatch(folder.root, !watching)}
                           className="font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors hover:bg-accent"
@@ -472,7 +472,7 @@ export default function PageClient({
               ))}
             </div>
             <Button
-              variant={mode === 'quick' ? 'primary' : 'outline'}
+              variant={mode === 'quick' ? 'default' : 'outline'}
               disabled={busy || !query.trim()}
               onClick={() => void runQuick()}
               className="font-[weight:inherit] rounded-md px-3 py-1.5 text-body transition-colors hover:bg-accent"
@@ -480,7 +480,7 @@ export default function PageClient({
               {t('quick')}
             </Button>
             <Button
-              variant={mode === 'deep' ? 'primary' : 'outline'}
+              variant={mode === 'deep' ? 'default' : 'outline'}
               disabled={busy || !query.trim()}
               onClick={() => void runDeep()}
               className="font-[weight:inherit] rounded-md px-3 py-1.5 text-body transition-colors hover:bg-accent"
