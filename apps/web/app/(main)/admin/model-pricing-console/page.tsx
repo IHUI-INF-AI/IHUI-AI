@@ -30,7 +30,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from
 
 const BASE = '/api/admin/ai-pricing'
 
-import { Overview, ProfitReport, UnpricedAlertReport, ChannelCostReport, MissingCostQuarantineResult, PointHoldHealth, Item, AuditRow, fmt, tierLabel, fmtYuan, fmtPct, StatCard } from './pricing-shared'
+import { type Overview, type ProfitReport, type UnpricedAlertReport, type ChannelCostReport, type MissingCostQuarantineResult, type PointHoldHealth, type Item, type AuditRow, fmt, tierLabel, fmtYuan, fmtPct, StatCard } from './pricing-shared'
 
 export default function PricingConsolePage() {
   const qc = useQueryClient()
