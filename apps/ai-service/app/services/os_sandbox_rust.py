@@ -79,7 +79,7 @@ def resolve_binary() -> str:
     root = _repo_root() / "rust"
     if sys.platform == "win32":
         names = ["ihui-sandboxd.exe"]
-        system_dirs = []
+        system_dirs: list[Path] = []
     else:
         names = ["ihui-sandboxd-linux"]
         system_dirs = [Path("/usr/local/bin")]
@@ -301,7 +301,7 @@ class ShadowSandboxBackend:
         cwd: str = ".",
         env: Mapping[str, str] | None = None,
     ) -> ExecResult:
-        primary = self.primary.run(argv, cwd=cwd, env=env)
+        primary: ExecResult = self.primary.run(argv, cwd=cwd, env=env)
         try:
             secondary = self.secondary.run(argv, cwd=cwd, env=env)
         except Exception as exc:  # noqa: BLE001 — 影子失败不能影响生产

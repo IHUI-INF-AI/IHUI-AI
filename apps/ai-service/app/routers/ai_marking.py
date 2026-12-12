@@ -912,7 +912,7 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
                 "model": used_model,
                 "error": err or "AI 批改失败",
             }
-        result = {
+        result: dict[str, Any] = {
             "score": _clamp_score(parsed.get("score", 0), max_score),
             "comment": _as_str(parsed.get("comment")),
             "strengths": _as_str_list(parsed.get("strengths")),
@@ -948,15 +948,17 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
     ]
     # 无显式模型时走 _grade_json(老签名,单测钉住);显式模型走 _call_text。
     # 两条路内部都是「号池对话档 → 默认档 → 网关自动」的候选序。
-    parsed: dict[str, Any] = (
+    # 变量名与上面的视觉分支分开：同函数重复注解 parsed 会触发 mypy no-redef，
+    # 且视觉分支的 parsed 可空（None 已在上面提前 return），这里必须是实表。
+    text_parsed: dict[str, Any] = (
         await _call_text(messages, max_score, req.model) if req.model else await _grade_json(messages, max_score)
     )
-    if req.model and parsed.get("error"):
+    if req.model and text_parsed.get("error"):
         fallback = await _grade_json(messages, max_score)
         if not fallback.get("error"):
-            parsed = fallback
+            text_parsed = fallback
     used_model = req.model or _LAST_TEXT_MODEL["id"] or _DEFAULT_MODEL or ""
-    if not parsed or parsed.get("error"):
+    if not text_parsed or text_parsed.get("error"):
         return {
             "score": 0,
             "comment": "",
@@ -966,15 +968,15 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
             "items": [],
             "maxScore": max_score,
             "model": used_model,
-            "error": str(parsed.get("error") or "AI 批改失败"),
+            "error": str(text_parsed.get("error") or "AI 批改失败"),
         }
     return {
-        "score": _clamp_score(parsed.get("score", 0), max_score),
-        "comment": _as_str(parsed.get("comment")),
-        "strengths": _as_str_list(parsed.get("strengths")),
-        "weaknesses": _as_str_list(parsed.get("weaknesses")),
-        "suggestions": _as_str_list(parsed.get("suggestions")),
-        "items": _normalize_items(parsed.get("items"), max_score),
+        "score": _clamp_score(text_parsed.get("score", 0), max_score),
+        "comment": _as_str(text_parsed.get("comment")),
+        "strengths": _as_str_list(text_parsed.get("strengths")),
+        "weaknesses": _as_str_list(text_parsed.get("weaknesses")),
+        "suggestions": _as_str_list(text_parsed.get("suggestions")),
+        "items": _normalize_items(text_parsed.get("items"), max_score),
         "maxScore": max_score,
         "model": used_model,
     }

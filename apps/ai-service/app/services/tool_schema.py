@@ -331,7 +331,7 @@ def _strictify(node: Any) -> bool:
     return False
 
 
-def _unwrap_free_matrix_cells(item_spec: Any, value: list) -> list:
+def _unwrap_free_matrix_cells(item_spec: Any, value: list[Any]) -> list[Any]:
     """二维表只声明到“每行是数组”、单元格无类型时,模型会把表写变形。
 
     2026-12-09 立,实测两种形态:
@@ -653,7 +653,8 @@ def _argument_prescription(
         f"[{part}]" if isinstance(part, int) else f".{part}"
         for part in getattr(error, "absolute_path", [])
     )
-    props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+    raw_props = schema.get("properties")
+    props: dict[str, Any] = raw_props if isinstance(raw_props, dict) else {}
     tool_example = TOOL_EXAMPLES.get(tool_name) if tool_name else None
     if validator == "required":
         required = getattr(error, "validator_value", None)
@@ -698,12 +699,12 @@ def _argument_prescription(
             ),
         }
     if validator == "additionalProperties":
-        allowed = set(props)
-        extras = [str(key) for key in arguments if key not in allowed and not str(key).startswith("__")]
+        allowed_set = set(props)
+        extras = [str(key) for key in arguments if key not in allowed_set and not str(key).startswith("__")]
         return {
             "action": "remove_extra",
             "fields": extras,
-            "allowed": sorted(allowed),
+            "allowed": sorted(allowed_set),
             "hint": (
                 f"删除未声明字段 {', '.join(extras)}；只保留 schema 允许的字段。"
                 if extras

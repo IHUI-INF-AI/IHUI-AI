@@ -24,7 +24,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 TOKEN_RE = re.compile(r"[a-z0-9_]+|[\u4e00-\u9fff]+")
 # 多工具请求的子意图切分：中文标点 + 高频顺承/并列连接词。宁可多切一刀，
@@ -589,7 +589,9 @@ def _embed_query(text: str) -> list[float] | None:
             # 2026-12-11:直连，不继承 Windows 系统代理。本机注册表里有一个已停掉的
             # 127.0.0.1:7897 代理，requests 默认 trust_env=True 会读到它，导致每次
             # query 向量都秒失败、静默回退 BM25 —— 检索读数因此长期看不到向量增益。
-            proxies={"http": None, "https": None},
+            # requests 运行时接受 None 表示"该协议直连、不查系统代理"，但类型桩只声明
+            # str；显式 cast 保住这条直连语义（不 cast 会被 mypy 判 dict-item）。
+            proxies=cast("dict[str, str]", {"http": None, "https": None}),
         )
         if response.status_code != 200:
             logger.warning(

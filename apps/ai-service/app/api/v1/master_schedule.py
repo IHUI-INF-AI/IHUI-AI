@@ -96,7 +96,8 @@ async def _principal_user_id(request: Request) -> str:
 
 
 def _fail(result: dict[str, Any]) -> None:
-    error = result.get("error") if isinstance(result.get("error"), dict) else {}
+    raw_error = result.get("error")
+    error: dict[str, Any] = raw_error if isinstance(raw_error, dict) else {}
     code = str(error.get("code") or "SCHEDULE_REQUEST_FAILED")
     raise HTTPException(
         status_code=_status_for_error(code),

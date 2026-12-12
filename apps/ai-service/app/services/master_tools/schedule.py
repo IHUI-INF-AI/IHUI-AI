@@ -300,7 +300,8 @@ class MasterScheduleTool:
             if callback.get("title"):
                 params["title"] = callback.get("title")
             return params
-        args = callback.get("args") if isinstance(callback.get("args"), dict) else {}
+        raw_args = callback.get("args")
+        args: dict[str, Any] = raw_args if isinstance(raw_args, dict) else {}
         params = {"text": args.get("note") or "", "task": args.get("task") or ""}
         if args.get("definition"):
             params["dispatchTo"] = args.get("definition")
@@ -390,14 +391,20 @@ class MasterScheduleTool:
 
     @staticmethod
     def _summarize(task: dict[str, Any]) -> dict[str, Any]:
-        callback = task.get("callback") if isinstance(task.get("callback"), dict) else {}
-        callback_args = callback.get("args") if isinstance(callback.get("args"), dict) else {}
+        raw_callback = task.get("callback")
+        callback: dict[str, Any] = raw_callback if isinstance(raw_callback, dict) else {}
+        raw_callback_args = callback.get("args")
+        callback_args: dict[str, Any] = (
+            raw_callback_args if isinstance(raw_callback_args, dict) else {}
+        )
         kind = "dispatch" if str(callback.get("type") or "") == "mcp_tool" else "remind"
         mode = str(callback_args.get("mode") or "").strip()
         target = str(callback_args.get("definition") or "").strip() or None
         if not target and kind == "dispatch":
-            steps = callback_args.get("steps") if isinstance(callback_args.get("steps"), list) else []
-            agents = callback_args.get("agents") if isinstance(callback_args.get("agents"), list) else []
+            raw_steps = callback_args.get("steps")
+            steps: list[Any] = raw_steps if isinstance(raw_steps, list) else []
+            raw_agents = callback_args.get("agents")
+            agents: list[Any] = raw_agents if isinstance(raw_agents, list) else []
             labels = {
                 "parallel": "并行分工",
                 "debate": "多轮辩论",
@@ -550,7 +557,7 @@ class MasterScheduleTool:
                     )
                 if str(current.get("owner_user_id") or "") != user_id:
                     raise MasterToolError("TASK_FORBIDDEN", "这不是你的定时任务，不能改")
-                given = {
+                given: dict[str, Any] = {
                     key: payload[key]
                     for key in (
                         "text",
@@ -567,7 +574,13 @@ class MasterScheduleTool:
                     if key in payload
                 }
                 # 未给的字段从现有回调回填：只改时间时，派活目标与文案必须原样保住。
-                merged = {**self._params_from_callback(current.get("callback") or {}), **given}
+                raw_current_callback = current.get("callback")
+                merged: dict[str, Any] = {
+                    **self._params_from_callback(
+                        raw_current_callback if isinstance(raw_current_callback, dict) else {}
+                    ),
+                    **given,
+                }
                 merged = self._normalize_schedule_payload(merged, for_update=True)
                 result = await task_scheduler.update_task(
                     payload["taskId"],
