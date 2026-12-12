@@ -5,37 +5,15 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+
 import {
-  Plus,
   Loader2,
-  UserPlus,
-  Calendar,
-  BookOpen,
-  Users,
-  CheckCircle2,
-  XCircle,
-  ChevronRight,
 } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+
+
+
 import {
-  eduClassList,
-  eduEnrollmentCreate,
-  eduEnrollmentList,
-  eduLeadCreate,
-  eduLeadList,
-  eduLeadUpdate,
-  eduStudentRoster,
-  eduTermList,
-  eduTrialReservationCreate,
-  eduTrialReservationList,
-  eduTrialReservationUpdate,
-} from '@ihui/api-client'
-import { FeaturePageShell } from '@/components/layout'
-import {
-  Card,
-  CardContent,
   Button,
   Input,
   Select,
@@ -49,20 +27,15 @@ import {
   DialogTitle,
   DialogFooter,
   Label,
-  Badge,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
 } from '@ihui/ui-react'
 
-import { AiAlert } from '@/components/ai/ai-assist'
+
 
 /* ─── Types ─── */
 import {
-  EduClass,
-  Term,
-  EnrollmentFormData,
+  type EduClass,
+  type Term,
+  type EnrollmentFormData,
 } from '../enrollment-shared'
 
 export function EnrollmentDialog({
