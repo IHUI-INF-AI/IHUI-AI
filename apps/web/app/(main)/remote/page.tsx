@@ -17,28 +17,9 @@
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import {
-  AppWindow,
-  Clipboard,
-  FolderUp,
-  Gamepad2,
-  Layers,
   Loader2,
-  Maximize2,
-  Minimize2,
-  MonitorPlay,
   MonitorSmartphone,
-  MoreHorizontal,
-  PictureInPicture2,
   Power,
-  Radio,
-  RotateCw,
-  Shield,
-  ShieldOff,
-  SlidersHorizontal,
-  SquareTerminal,
-  Volume1,
-  Volume2,
-  VolumeX,
 } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -71,6 +52,7 @@ import { RemoteTerminalPanel } from './components/remote-terminal-panel'
 import { RemoteFloatingPanel } from './components/remote-floating-panel'
 import { RemoteGamePanel } from './components/remote-game-panel'
 import { RemoteMiniWindow } from './components/remote-mini-window'
+import { RemoteHeaderBar } from './components/remote-header-bar'
 
 export default function RemotePage() {
   const [phase, setPhase] = React.useState<Phase>('idle')
@@ -2161,261 +2143,41 @@ export default function RemotePage() {
           : 'max-md:overflow-y-auto max-md:bg-background')
       }
     >
-      <div
-        className={
-          'flex flex-wrap items-center gap-3 ' +
-          (immersive
-            ? isPhoneUi
-              ? 'hidden'
-              : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2'
-            : 'relative')
-        }
+      <RemoteHeaderBar
+        immersive={immersive}
+        isPhoneUi={isPhoneUi}
+        phase={phase}
+        busy={busy}
+        link={link}
+        stats={stats}
+        latency={latency}
+        fullscreen={fullscreen}
+        privacyOn={privacyOn}
+        cssRotate={cssRotate}
+        sessionMenu={sessionMenu}
+        clipboardOn={clipboardOn}
+        audioOn={audioOn}
+        termOpen={termOpen}
+        miniOn={miniOn}
+        padPanel={padPanel}
+        onConnect={() => void connect()}
+        onDisconnect={disconnect}
+        onToggleFullscreen={toggleFullscreen}
+        onSendCombo={sendCombo}
+        onSendKey={sendKey}
+        onTogglePrivacy={() => {
+          const next = !privacyOn
+          setPrivacyOn(next)
+          sendInput({ type: 'privacy', on: next })
+        }}
+        onToggleRotate={() => setCssRotate((v) => !v)}
+        onToggleSessionMenu={(menu) => setSessionMenu(sessionMenu === menu ? '' : menu)}
+        onToggleClipboard={toggleClipboard}
+        onToggleAudio={toggleAudio}
+        onToggleTerm={() => setTermOpen((v) => !v)}
+        onToggleMini={() => void toggleMini()}
+        onTogglePad={() => setPadPanel((v) => !v)}
       >
-        <div
-          className={
-            'flex items-center gap-2 text-lg font-semibold ' + (immersive ? 'max-lg:hidden' : '')
-          }
-        >
-          <MonitorPlay className="h-5 w-5" />
-          远程控制
-        </div>
-        {phase === 'idle' || phase === 'error' ? (
-          <button
-            type="button"
-            onClick={() => void connect()}
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-black px-4 text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
-          >
-            <Power className="h-4 w-4" />
-            连接本账号的设备
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={disconnect}
-            aria-label="断开"
-            className={
-              'font-[weight:inherit] inline-flex h-9 items-center gap-2 rounded-md border border-stroke-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
-              (immersive
-                ? 'max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
-                : '')
-            }
-          >
-            <Power className="h-4 w-4" />
-            <span className="max-md:hidden">断开</span>
-          </button>
-        )}
-        {immersive && (
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label={fullscreen ? '退出全屏' : '全屏'}
-            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
-          >
-            {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-            <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
-          </button>
-        )}
-        {/* 手机没有 Win 键，这两个是远程办公最常用的窗口动作，直接给按钮 */}
-        {immersive && phase === 'streaming' && (
-          <>
-            <button
-              type="button"
-              onClick={() => sendCombo('KeyD')}
-              aria-label="显示桌面"
-              className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
-            >
-              <AppWindow className="h-4 w-4" />
-              <span className="max-md:hidden">桌面</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => sendCombo('Tab')}
-              aria-label="切换窗口"
-              className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
-            >
-              <Layers className="h-4 w-4" />
-              <span className="max-md:hidden">窗口</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => sendKey('AudioVolumeDown')}
-              aria-label="音量减"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
-            >
-              <Volume1 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => sendKey('AudioVolumeMute')}
-              aria-label="静音"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
-            >
-              <VolumeX className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => sendKey('AudioVolumeUp')}
-              aria-label="音量加"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
-            >
-              <Volume2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !privacyOn
-                setPrivacyOn(next)
-                sendInput({ type: 'privacy', on: next })
-              }}
-              aria-label={privacyOn ? '关闭隐私屏幕' : '开启隐私屏幕'}
-              aria-pressed={privacyOn}
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
-            >
-              {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-            </button>
-            {/* 自动链路没转成（或想转回来）时的手动开关：整页旋转 90 度 */}
-            <button
-              type="button"
-              onClick={() => setCssRotate((v) => !v)}
-              aria-label={cssRotate ? '恢复竖屏方向' : '旋转到横屏'}
-              aria-pressed={cssRotate}
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
-            >
-              <RotateCw className="h-4 w-4" />
-            </button>
-          </>
-        )}
-        {/* 电脑端会话工具条：对齐 UU 远程 PC 顶栏按钮组，画质/文件/剪贴板/更多随手点 */}
-        {immersive && phase === 'streaming' && (
-          <div className={(isPhoneUi ? 'hidden' : 'flex') + ' items-center gap-1'}>
-            <button
-              type="button"
-              onClick={() => setSessionMenu(sessionMenu === 'quality' ? '' : 'quality')}
-              aria-label="画质"
-              aria-expanded={sessionMenu === 'quality'}
-              className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-white/30 px-2.5 text-body text-white hover:bg-white/10"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-              画质
-            </button>
-            <button
-              type="button"
-              onClick={() => setSessionMenu(sessionMenu === 'files' ? '' : 'files')}
-              aria-label="文件传输"
-              aria-expanded={sessionMenu === 'files'}
-              className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-white/30 px-2.5 text-body text-white hover:bg-white/10"
-            >
-              <FolderUp className="h-4 w-4" />
-              文件
-            </button>
-            <button
-              type="button"
-              onClick={toggleClipboard}
-              aria-label={clipboardOn ? '关闭剪贴板同步' : '开启剪贴板同步'}
-              aria-pressed={clipboardOn}
-              className={
-                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
-                (clipboardOn ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
-              }
-            >
-              <Clipboard className="h-4 w-4" />
-              剪贴板
-            </button>
-            <button
-              type="button"
-              onClick={toggleAudio}
-              aria-label={audioOn ? '关闭声音' : '开启声音'}
-              aria-pressed={audioOn}
-              className={
-                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
-                (audioOn ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
-              }
-            >
-              {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-              声音
-            </button>
-            <button
-              type="button"
-              onClick={() => setTermOpen((v) => !v)}
-              aria-label={termOpen ? '关闭远程终端' : '打开远程终端'}
-              aria-pressed={termOpen}
-              className={
-                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
-                (termOpen ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
-              }
-            >
-              <SquareTerminal className="h-4 w-4" />
-              终端
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                void toggleMini()
-              }}
-              aria-label={miniOn ? '退出小窗模式' : '进入小窗模式'}
-              aria-pressed={miniOn}
-              className={
-                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
-                (miniOn ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
-              }
-            >
-              <PictureInPicture2 className="h-4 w-4" />
-              小窗
-            </button>
-            <button
-              type="button"
-              onClick={() => setPadPanel((v) => !v)}
-              aria-label="游戏手柄与键位"
-              aria-pressed={padPanel}
-              className={
-                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
-                (padPanel ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
-              }
-            >
-              <Gamepad2 className="h-4 w-4" />
-              手柄
-            </button>
-            <button
-              type="button"
-              onClick={() => setSessionMenu(sessionMenu === 'more' ? '' : 'more')}
-              aria-label="更多"
-              aria-expanded={sessionMenu === 'more'}
-              className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-white/30 px-2.5 text-body text-white hover:bg-white/10"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-              更多
-            </button>
-          </div>
-        )}
-        <span
-          className={
-            'font-[weight:inherit] inline-flex items-center gap-1.5 text-body text-black/60 dark:text-white/60 ' +
-            (immersive
-              ? 'font-[weight:inherit] max-md:ml-auto max-md:whitespace-nowrap max-md:text-label max-md:text-white/75'
-              : '')
-          }
-        >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />}
-          {phase === 'idle' && '未连接'}
-          {phase === 'connecting' && '正在连接…'}
-          {phase === 'waiting' && '等待被控端'}
-          {phase === 'streaming' && link === 'p2p' && '直连传输中'}
-          {phase === 'streaming' && link !== 'p2p' && '画面传输中'}
-          {phase === 'error' && '连接异常'}
-        </span>
-        {stats.width > 0 && (
-          <span
-            className={
-              'font-[weight:inherit] text-body tabular-nums text-black/60 dark:text-white/60 ' +
-              (immersive ? 'max-md:hidden' : '')
-            }
-          >
-            {stats.width}×{stats.height} · {stats.fps} 帧/秒 · {stats.kbps} kbps
-            {latency !== null ? ` · 延迟 ${latency}ms` : ''}
-            {' · '}
-            {link === 'p2p' ? 'P2P 直连' : '中继'}
-          </span>
-        )}
         {/* 远程终端：对齐 UU 远程的终端窗口，固定右下角，命令在被控电脑上执行 */}
         {termOpen && immersive && phase === 'streaming' && (
           <RemoteTerminalPanel
@@ -2460,7 +2222,7 @@ export default function RemotePage() {
             e.target.value = ''
           }}
         />
-      </div>
+      </RemoteHeaderBar>
 
       {showDevicePicker && (
         <div className="flex flex-col gap-2 rounded-lg border border-stroke-subtle p-3">
