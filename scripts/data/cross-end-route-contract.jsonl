@@ -319,6 +319,7 @@
 {"web":"admin/sms","webPath":"/admin/sms","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/sms-receive","webPath":"/admin/sms-receive","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/sms/operations","webPath":"/admin/sms/operations","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/social-insurance","webPath":"/admin/social-insurance","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/statistics","webPath":"/admin/statistics","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/system/login-logs","webPath":"/admin/system/login-logs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/system/monitor","webPath":"/admin/system/monitor","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -342,6 +343,7 @@
 {"web":"admin/tool/gen","webPath":"/admin/tool/gen","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/topup-config","webPath":"/admin/topup-config","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/unauthorized","webPath":"/admin/unauthorized","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/user-agent-assets","webPath":"/admin/user-agent-assets","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/user-agent-audio","webPath":"/admin/user-agent-audio","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/user-agent-context","webPath":"/admin/user-agent-context","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/user-agent-image","webPath":"/admin/user-agent-image","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -358,6 +360,7 @@
 {"web":"admin/wechat-hub","webPath":"/admin/wechat-hub","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/withdrawal","webPath":"/admin/withdrawal","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/workflows","webPath":"/admin/workflows","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/zhs","webPath":"/admin/zhs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/zhs-activity","webPath":"/admin/zhs-activity","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/zhs-agent","webPath":"/admin/zhs-agent","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/zhs-user","webPath":"/admin/zhs-user","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -701,6 +704,7 @@
 {"web":"legal/terms","webPath":"/legal/terms","category":"mini-native","rn":"apps/mobile-rn/src/screens/LegalDocScreen.tsx","shared":"packages/app/src/features/legal-doc/LegalDocsHubScreen.tsx","mini":["pkg-user/legal-docs-hub/index"],"reason":"共享屏壳承载"}
 {"web":"legal/usage-policy","webPath":"/legal/usage-policy","category":"mini-native","rn":"apps/mobile-rn/src/screens/LegalDocScreen.tsx","shared":"packages/app/src/features/legal-doc/LegalDocsHubScreen.tsx","mini":["pkg-user/legal-docs-hub/index"],"reason":"共享屏壳承载"}
 {"web":"letters","webPath":"/letters","category":"mini-native","rn":"apps/mobile-rn/src/screens/LettersScreen.tsx","shared":"packages/app/src/features/community/LettersScreen.tsx","mini":["pkg-content/letters/index"],"reason":"共享屏壳承载"}
+{"web":"liquid-glass","webPath":"/liquid-glass","category":"gap-judged","rn":null,"shared":null,"mini":[],"reason":"台账 gap 档：判过 RN 该内容域零承载（欠债登记，见 web-rn-screen-map.jsonl）"}
 {"web":"live","webPath":"/live","category":"mini-native","rn":"packages/app/src/features/live/LiveScreen.tsx","shared":"packages/app/src/features/live/LiveScreen.tsx","mini":["pkg-learn/live/index"],"reason":"共享屏壳承载"}
 {"web":"live/[id]","webPath":"/live/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/LiveDetailScreen.tsx","shared":"packages/app/src/features/live-detail/LiveDetailScreen.tsx","mini":["pkg-learn/live/detail"],"reason":"共享屏壳承载"}
 {"web":"live/[id]/play","webPath":"/live/[id]/play","category":"mini-native","rn":"apps/mobile-rn/src/screens/LivePlaybackScreen.tsx","shared":"packages/app/src/features/live-playback-screen/LivePlaybackScreen.tsx","mini":["pkg-mirror/live-playback/index"],"reason":"共享屏壳承载"}
@@ -905,6 +909,7 @@
 {"web":"teams/[id]","webPath":"/teams/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/TeamWorkspaceScreen.tsx","shared":"packages/app/src/features/teams/TeamWorkspaceScreen.tsx","mini":["pkg-user/team-workspace/index"],"reason":"共享屏壳承载"}
 {"web":"token-value","webPath":"/token-value","category":"mini-native","rn":"apps/mobile-rn/src/screens/TokenValueScreen.tsx","shared":"packages/app/src/features/token-value/TokenValueScreen.tsx","mini":["pkg-shop/token/balance"],"reason":"共享屏壳承载"}
 {"web":"tools","webPath":"/tools","category":"mini-native","rn":"apps/mobile-rn/src/screens/ToolsScreen.tsx","shared":"packages/app/src/features/tools/ToolsScreen.tsx","mini":["pkg-user/tools/index"],"reason":"共享屏壳承载"}
+{"web":"tools/exchange-rates","webPath":"/tools/exchange-rates","category":"gap-judged","rn":null,"shared":null,"mini":[],"reason":"台账 gap 档：判过 RN 该内容域零承载（欠债登记，见 web-rn-screen-map.jsonl）"}
 {"web":"tools/pdf","webPath":"/tools/pdf","category":"rn-only","rn":"apps/mobile-rn/src/screens/PdfToolsScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
 {"web":"tools/pdf/convert","webPath":"/tools/pdf/convert","category":"gap-judged","rn":null,"shared":null,"mini":[],"reason":"台账 gap 档：判过 RN 该内容域零承载（欠债登记，见 web-rn-screen-map.jsonl）"}
 {"web":"tools/pdf/merge","webPath":"/tools/pdf/merge","category":"mini-native","rn":"apps/mobile-rn/src/screens/PdfToolsHubScreen.tsx","shared":"packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx","mini":["pkg-user/pdf-tools-hub/index"],"reason":"共享屏壳承载"}
