@@ -10,8 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition, _IMPERATIVE_ACTION_RE
-
+from app.services.agent_loop_v2 import _IMPERATIVE_ACTION_RE, AgentLoopV2, ToolDefinition
 from app.services.multi_action_guard import (
     build_completion_nudge,
     build_write_intent_nudge,
