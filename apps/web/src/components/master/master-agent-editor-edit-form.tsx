@@ -14,7 +14,13 @@ import { Field, TokenListField, inputClass } from './master-form-fields'
 import { masterRoleLabel } from './master-utils'
 import type { AgentEditorModel } from './master-agent-editor-model'
 
-export function AgentEditorEditForm({ src }: { src: AgentEditorModel }) {
+export function AgentEditorEditForm({
+  src,
+  readOnly = false,
+}: {
+  src: AgentEditorModel
+  readOnly?: boolean
+}) {
   const {
     concurrency,
     description,
@@ -177,6 +183,7 @@ export function AgentEditorEditForm({ src }: { src: AgentEditorModel }) {
                 hint="候选来自你已有的智能体；也可以直接输名字回车"
                 value={tools}
                 options={toolOptions}
+                disabled={readOnly}
                 onChange={setTools}
               />
 
@@ -185,6 +192,7 @@ export function AgentEditorEditForm({ src }: { src: AgentEditorModel }) {
                 hint="同上，留空表示不额外挂技能"
                 value={skills}
                 options={skillOptions}
+                disabled={readOnly}
                 onChange={setSkills}
               />
 

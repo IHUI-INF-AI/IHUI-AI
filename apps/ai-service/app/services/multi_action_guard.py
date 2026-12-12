@@ -25,6 +25,7 @@ from typing import Any
 _ACTION_VERB = re.compile(
     r"查询|查看|读取|列出|统计|汇总|计算|核算|比较|获取|打开|截图|截取|截屏|截|"
     r"搜索|检查|验证|校验|导出|生成|解析|抓取|提取|下载|上传|调用|核对|对比|整理|"
+    r"删除|移除|移动|复制|创建|新建|重命名|改名|写入|保存|编辑|排序|"
     r"排查|定位|回忆|回想|"
     r"查|看|读|列|算|核|比|搜|翻|打开"
 )
@@ -41,7 +42,9 @@ _EN_SEQUENTIAL = re.compile(
 )
 _EN_ACTION_VERB = re.compile(
     r"\b(check|read|list|get|search|compare|summari[sz]e|open|screenshot|fetch|"
-    r"calculate|verify|validate|download|upload|parse|extract)\b",
+    r"calculate|verify|validate|download|upload|parse|extract|delete|remove|move|"
+    r"copy|create|make|mkdir|touch|sort|write|rename|rmdir|edit|append|replace|"
+    r"patch|save)\b",
     re.IGNORECASE,
 )
 
@@ -52,7 +55,10 @@ def _action_count(text: str) -> int:
 
 #: 分句切分:中文逗号/顿号/句号/分号与并列连词。只用来数"几个分句里各有一个动作",
 #: 不参与语义判断。
-_CLAUSE_SPLIT = re.compile(r"[，,。；;、]|并且|并|且|同时|另外")
+_CLAUSE_SPLIT = re.compile(
+    r"[，,。；;、]|并且|并|且|同时|另外|\band then\b|\bthen\b|\band\b",
+    re.IGNORECASE,
+)
 
 
 def _action_clause_count(text: str) -> int:
@@ -69,6 +75,27 @@ def required_action_count(goal: str) -> int:
     抬到七八步,下限 2 与旧行为一致。
     """
     return max(2, min(4, _action_clause_count(goal)))
+
+
+_WRITE_ACTION_VERB = re.compile(
+    r"\b(?:move|copy|create|make|mkdir|touch|sort|write|delete|remove|rename|"
+    r"rmdir|edit|append|replace|patch|save|upload|download)\b"
+    r"|移动|复制|创建|新建|删除|移除|重命名|改名|写入|保存|排序|整理|上传|下载",
+    re.IGNORECASE,
+)
+
+
+def required_write_count(goal: str) -> int:
+    """目标里有几个分句明确要求写动作,夹在 [1, 3]。
+
+    只看写动作分句,不把 `find/ls/cd` 这些探查算成完成度。实测 BFCL 删除目录题:
+    模型做了 find/find/cd/rm 四个动作后自称"工具预算用尽"收尾,旧补步判据按任意
+    动作去重已经数到 4,直接放行,但用户要的 `rmdir` 一次都没做。写动作覆盖度必须
+    单独计算,探查动作永远不能顶替写动作。
+    """
+    clauses = [c for c in _CLAUSE_SPLIT.split(goal or "") if c and c.strip()]
+    return max(1, min(3, sum(1 for c in clauses if _WRITE_ACTION_VERB.search(c))))
+
 
 
 def is_multi_action_goal(goal: str) -> bool:
@@ -402,6 +429,7 @@ def build_completion_nudge(
     executed_tools: Iterable[str | tuple[str, str]],
     *,
     required_tools: int | None = None,
+    write_tools: Iterable[str] = (),
 ) -> str | None:
     """多动作目标只完成不足 `required_tools` 个动作时,返回一条补步提示。
 
@@ -411,6 +439,11 @@ def build_completion_nudge(
     `required_tools=None` 时按目标自己的动作分句数计(夹在 2-4):三动作目标做完
     两步仍要补步 —— 旧行为固定 2,"打开+截图+查控制台"这类会在第二步后被放行。
     返回 None 表示不需要补步(非多动作目标,或已达成最低完成数)。
+
+    2026-12-12 补写动作覆盖度:传了 `write_tools` 且目标是写任务时,探查动作
+    (`find/ls/cd`)不能顶替写动作。BFCL case38 实测 `find/find/cd/rm` 四个动作
+    被旧判据当成“已做四步”放行,用户要的 `rmdir` 一次没做;写任务改按写动作
+    数量判,少一个就补一次。
     """
     if not is_multi_action_goal(goal):
         return None
@@ -421,6 +454,24 @@ def build_completion_nudge(
         for item in executed_tools
         if (identity := _action_identity(item)) is not None
     }
+    writable = {str(name) for name in write_tools}
+    if writable and is_write_intent_goal(goal):
+        required_writes = min(max(1, required_tools), required_write_count(goal))
+        write_identities = {
+            identity for identity in identities if identity[0] in writable
+        }
+        if len(write_identities) < required_writes:
+            done = sorted({name for name, _fingerprint in write_identities})
+            executed_writes = "、".join(done) if done else "0 个"
+            return (
+                f"这个目标要求至少 {required_writes} 个写操作，但到目前为止只成功"
+                f"执行了 {len(write_identities)} 个（涉及写工具：{executed_writes}）。"
+                "`find/ls/cd` 这类探查动作不能算完成写操作。不要现在收尾：请继续"
+                "完成还没做的写动作；删除文件后如果要删空目录，先 `cd ..` 离开该"
+                "目录再 `rmdir`。如果某一步确实缺数据、缺权限或无法执行，请明确"
+                "说出缺哪一步和原因。"
+            )
+        return None
     if len(identities) >= max(1, required_tools):
         return None
     names = sorted({name for name, _fingerprint in identities})

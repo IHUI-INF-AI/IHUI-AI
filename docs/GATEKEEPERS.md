@@ -989,3 +989,54 @@ className token 频次 Top:`rounded-*` 229 / `px-*` 191 / `py-*` 164 / `items-ce
 `L102` 用裸 hex `border-[#e4d6bd]`(§4 违规,须换成 `master-gold-*` 令牌)、
 `L161` 的 hover 是 `bg-master-soft-3`、`L76` 是 `px-3 py-2` 而非 `px-3.5`,
 三处都不完全匹配现有六档 —— 需先定档再迁,不硬塞。
+
+#### 剩余存量的真实形态:配档位路线到此为止(2026-12-12)
+
+门 343 现读 **254**。查完四域后可以下一个定论:**剩下的不再是"同一套外观被抄了 N 份",而是"每次都是临时写的"**。
+
+**四域聚类(复刻门判据,按完整 className 逐字比对)**:
+
+| 域 | 处数 | 文件 | 成簇(≥3 逐字相同) |
+|---|---|---|---|
+| `app/(main)/admin` | 7 | 6 | **0 簇** |
+| `app/(main)/share` | 6 | 4 | **0 簇** |
+| `src/gen-app` | 4 | 2 | **0 簇** |
+| `src/components/ai` | 25 | 17 | **0 簇** |
+
+全仓 151 处(复刻口径)里,成簇的只有已经处理过的两族(master 域 14 处、微徽章 9 处)。
+**没有第三个"逐字相同 ≥3 处"的簇** —— 这就是"立档 + 批量迁"这条路的终点。
+
+**为什么立不出"padding 撑高档"**:114 处(75%)**没有定高**(`h-*`),靠 padding 撑开,
+而 Button 基座每一档都是 `h-*` 定高。看着像是缺一个"撑高档",但实测:
+
+**114 处发散到 43 种 padding/字号组合**(Top 7 只覆盖 40 处 / 35%):
+`px-2 py-1 text-size-caption` ×9、`px-3 py-1.5 text-label` ×6、`px-3 py-1.5 text-size-caption` ×6、
+`px-1.5 py-0.5 text-size-badge` ×5、`px-2 py-1 text-size-badge` ×5、`px-2 py-1 text-label` ×5、
+`px-2 py-0.5 text-size-badge` ×4 …… 且同 padding 下 `text-label`(12px)与 `text-size-caption`(11px)混用。
+
+**43 种 = 平均每种 2.6 处**,立一个档覆盖不了,立七个档等于把 43 种换皮成 7 种再由各处 `className` 覆盖回来 ——
+那是把乱搬到另一处。**结论:这批不该"统一到某个档",该"逐个确认它是不是真需要自成一形"。**
+
+**"门误判容器"这个假说不成立**:判别信号探针(`text-left` / `justify-start` / `flex-col` / `items-start`)
+只命中 **4 处(2.6%)** —— `ai-capture-tab` 的空态上传区、`parent-views` 的卡片、`resource-library` 的行、
+`page.tsx` 的代码块。151 处里 147 处确实是"按钮型",门没冤枉它们。
+
+**顺手查清的一个假警报**:`text-size-caption` 在 `packages/design-tokens` 的 CSS 里搜不到 `--text-size-*`,
+一度怀疑"上千处字号类全是无效 no-op"。实测**不是**:`text-size-*` 由
+`packages/design-tokens/src/styles/tailwind-text-aliases.css` 的 `@utility` 逐条落地
+(`text-size-caption` = `var(--text-caption)` = 11px),构建产物 `.next/**/*.css` 能命中该类名。
+两套命名(`text-caption` 与 `text-size-caption`)**同值等价**,不是漂移。
+
+**但查这条时抓到一个真错**:`scripts/cross-end-ui-parity-baseline.json` 里 `CategoryBar` 的豁免理由
+写着「item `text-size-caption`=13」—— `text-size-caption` 是 **11px**,13px 来自 `--text-body-sm`。
+数值对(10/13 逐值同)、归因错。已改正并注明出处,避免下一个人按错误归因去"修" 11px。
+
+**对账门(128)因本批两个立档被咬,已按 §4 处置**:`badge-xs` 的 `px-1.5 py-0.5` 引入几何值 2/6,
+web 腿报「Button 仅 web 几何」。**没有给 RN/小程序补数字**(那是为消红造第二来源),
+而是在 `webWaivers` 显式登记 `Button` 一条:理由写明该档是 web 独占微徽章档、2/6 就是 `py-0.5`/`px-1.5`
+不是新造刻度、RN 小程序无对应消费方;到期 `2027-06-30`。门复验 `GATE_EXIT=0`。
+将来若 RN/小程序真出现微徽章需求,正路是把它提升进 `SHARED_BUTTON_SIZE_CLASSES` 再同步三端,不是各自加档。
+
+**观测方法学第三个坑(同一天第三次)**:`Select-String -Path 'apps/web/**/*.tsx'` 在 PowerShell 里
+`**` 不递归、静默返回 0 命中(前两次分别是判 `MasterButton` 零消费、判字号类零存在)。
+**查引用面一律 `Grep` 工具或 `git grep`,不用裸 glob。**

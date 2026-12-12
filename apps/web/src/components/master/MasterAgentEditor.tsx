@@ -16,6 +16,7 @@
 'use client'
 
 import { History, Loader2, Save, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
 
 import { createAgentEditorActions } from './master-agent-editor-actions'
 import { AgentEditorEditForm } from './master-agent-editor-edit-form'
@@ -53,7 +54,9 @@ export function MasterAgentEditor({
     : readOnly
       ? '查看智能体'
       : '编辑智能体'
-  return (
+  // 编辑器常被挂在带 transform 的右侧面板里：fixed 会相对面板定位，
+  // 遮罩只盖住右栏，左边页面看起来还能点。挂到 body 才是真正的全屏模态。
+  const drawer = (
     <div className="fixed inset-0 z-modal flex justify-end">
       <button
         type="button"
@@ -131,7 +134,7 @@ export function MasterAgentEditor({
           {loading ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取…</p>
           ) : tab === 'edit' && detail ? (
-            <AgentEditorEditForm src={src} />
+            <AgentEditorEditForm src={src} readOnly={readOnly} />
           ) : tab === 'versions' ? (
             <AgentEditorVersions src={src} readOnly={readOnly} />
           ) : null}
@@ -177,4 +180,5 @@ export function MasterAgentEditor({
       </section>
     </div>
   )
+  return typeof document === 'undefined' ? drawer : createPortal(drawer, document.body)
 }

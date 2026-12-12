@@ -4350,7 +4350,11 @@ class AgentLoopV2:
         actions = sorted(
             set(self._executed_tool_signatures) | set(self._attempted_tool_signatures)
         )
-        return build_completion_nudge(goal, actions)
+        from ..core.tool_name_sets import FILE_WRITE_TOOLS
+
+        return build_completion_nudge(
+            goal, actions, write_tools=FILE_WRITE_TOOLS
+        )
 
     def _maybe_evidence_gap_nudge(
         self, iteration: int, tools_schema: list[dict[str, Any]] | None
