@@ -65,4 +65,40 @@ describe('四屏不得各自长回一份星期映射', () => {
     expect(src).toMatch(/eduWeekdayLabel\(t, /)
   })
 })
+
+describe('词条必须真存在(否则映射永远回落数字)', () => {
+  const MSG = path.resolve(APP, '../../packages/i18n/messages/mobile-rn')
+  const LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
+
+  it.each(LANGS)('%s 的 eduSchedule.weekday 七条齐全', (lang) => {
+    const json = JSON.parse(fs.readFileSync(path.join(MSG, `${lang}.json`), 'utf8')) as {
+      eduSchedule?: { weekday?: Record<string, string> }
+    }
+    const weekday = json.eduSchedule?.weekday
+    expect(weekday).toBeTruthy()
+    for (const key of EDU_WEEKDAY_KEYS) expect(weekday?.[key]).toBeTruthy()
+  })
+
+  it('zh-CN 的显示值与 web 家长端同口径(周一..周日)', () => {
+    const json = JSON.parse(fs.readFileSync(path.join(MSG, 'zh-CN.json'), 'utf8')) as {
+      eduSchedule: { weekday: Record<string, string> }
+    }
+    expect(json.eduSchedule.weekday).toEqual({
+      mon: '周一',
+      tue: '周二',
+      wed: '周三',
+      thu: '周四',
+      fri: '周五',
+      sat: '周六',
+      sun: '周日',
+    })
+  })
+
+  it.each(LANGS)('%s 的 conversationImport.tab 存在(端内导入页 Tab 标签)', (lang) => {
+    const json = JSON.parse(fs.readFileSync(path.join(MSG, `${lang}.json`), 'utf8')) as {
+      conversationImport?: { tab?: string }
+    }
+    expect(json.conversationImport?.tab).toBeTruthy()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

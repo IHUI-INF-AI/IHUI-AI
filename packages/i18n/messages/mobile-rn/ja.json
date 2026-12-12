@@ -5357,7 +5357,8 @@
     "analysisEstimate": "約 {tokens} tokens・難易度 {difficulty}",
     "analysisPickFirst": "まずシナリオを選択してください",
     "analysisSubmit": "分析を開始",
-    "noValidContent": "インポート可能な有効な内容がありません"
+    "noValidContent": "インポート可能な有効な内容がありません",
+    "tab": "会話インポート"
   },
   "permissionTier": {
     "label": "権限モード",
@@ -6677,6 +6678,15 @@
     "teacher": "担当",
     "time": "時間",
     "classroom": "教室",
+    "weekday": {
+      "mon": "月",
+      "tue": "火",
+      "wed": "水",
+      "thu": "木",
+      "fri": "金",
+      "sat": "土",
+      "sun": "日"
+    },
     "title2": "学校の時間割"
   },
   "eduChildAttendance": {

@@ -5357,7 +5357,8 @@
     "analysisEstimate": "약 {tokens} tokens · 난이도 {difficulty}",
     "analysisPickFirst": "먼저 시나리오를 선택하세요",
     "analysisSubmit": "분석 시작",
-    "noValidContent": "가져올 수 있는 유효한 내용이 없습니다"
+    "noValidContent": "가져올 수 있는 유효한 내용이 없습니다",
+    "tab": "대화 가져오기"
   },
   "permissionTier": {
     "label": "권한 등급",
@@ -6677,6 +6678,15 @@
     "teacher": "담당",
     "time": "시간",
     "classroom": "교실",
+    "weekday": {
+      "mon": "월",
+      "tue": "화",
+      "wed": "수",
+      "thu": "목",
+      "fri": "금",
+      "sat": "토",
+      "sun": "일"
+    },
     "title2": "학교 시간표"
   },
   "eduChildAttendance": {
