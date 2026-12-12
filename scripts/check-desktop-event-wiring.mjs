@@ -1090,6 +1090,16 @@ function auditTrayItemDestinations(rawRust, emittedActions = null, registryText 
       nativeIds.push(id)
       continue
     }
+    // 2026-12-12 扩面(不是削判据):tray.default_browser 的去向是「补齐 HKCU 协议注册 +
+    // 打开系统『默认应用』页」—— 用户点一次菜单就能把本应用挂进浏览器/邮件客户端的候选里,
+    // 这是 Windows 上唯一允许的授权路径(系统不允许静默改默认)。判据只认精确写法:
+    // 分支体内同时出现 `default_browser::register(` 与 `open_default_apps_settings(` ——
+    // 单认其中一条会把「只注册不引导」或「只弹设置不注册」的中途态放行(H3 就被放空),故必须成对。
+    if (arm.includes('default_browser::register(') && arm.includes('open_default_apps_settings(')) {
+      native++
+      nativeIds.push(id)
+      continue
+    }
     say(
       `H3 分支 "tray.${id}" 没有任何可识别去向:既不 emit 到 ${TRAY_ACTION_EVENT},也没有原生效果` +
         `(show/hide/set_focus/exit 一族)—— 用户点这一项就是"完全没反应"。注释里写着怎么做不算去向。`,
