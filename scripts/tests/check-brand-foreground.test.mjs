@@ -564,7 +564,9 @@ test('R7 真内容 A/B:HEAD 实档必命中,把前景换成正配后必归 0(证
   )
   // (3) 反向对照:内联在图标上的 color prop(R1/R4 结构上永远看不见的一型)。
   //     CircleIndexScreen 的 fab 也已改正 ⇒ 现状 0,注入 surface.card 后必须重新判出。
-  const circle = read('apps/mobile-rn/src/screens/CircleIndexScreen.tsx').split('\n')
+  //     2026-12-12:UI 已 100% 委托共享包(端内文件只剩取数/分页/导航薄壳),
+  //     fab 的 <Plus color=…> 实际住在 packages/app —— 判据钉在真正承载 UI 的那份文件上。
+  const circle = read('packages/app/src/features/circle-index/CircleIndexScreen.tsx').split('\n')
   assert.ok(
     !circle.some((l) => /<Plus[^>]*color=\{tk\.surface\.card\}/.test(l)),
     'CircleIndexScreen 的 <Plus> 已改成正配,现状不得再残留 surface.card',
@@ -1225,7 +1227,9 @@ test('R4 真内容 A/B:PlazaScreen(票面 4 处缺陷原产地)HEAD 现值 0,把
   const regressed = lines.map((l) => l.replace(/color: tk\.brand\.ctaForeground/g, 'color: tk.text.primary'))
   assert.notEqual(regressed.join('\n'), head, '回退替换没生效 ⇒ 本条会是恒绿')
   const pairs = gate.findR4Violations(regressed)
-  for (const want of ['retryBtn×retryText', 'chatBtn×chatBtnText']) {
+  // 2026-12-12:retry 入口已下沉到共享错误态组件(本文件只剩 onRetry 传参),
+  // 票面形态改用仍在场的兄弟键对做注入阳性 —— 不靠"仓库里还留着这个 bug"。
+  for (const want of ['emptyBtn×emptyBtnText', 'chatBtn×chatBtnText']) {
     assert.ok(pairs.includes(want), `票面点名的缺陷形态必须判出:${want}(实得 ${JSON.stringify(pairs)})`)
   }
   assert.equal(

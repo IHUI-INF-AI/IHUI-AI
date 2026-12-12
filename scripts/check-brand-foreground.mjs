@@ -1349,17 +1349,67 @@ export function isSiblingStylePair(bgKey, fgKey) {
 }
 
 /**
- * R4:brand.DEFAULT 底在 key A、surface.light/text.primary 字在**兄弟** key B。
+ * 一个 style key 名字里携带的状态后缀集合(`chipActivePressed` → {Pressed, Active})。
+ * 状态后缀可能被文字/底侧角色后缀盖住(`toolBtnActiveText` / `toneButtonActiveText`),
+ * styleNameCores 只从原名剥一次状态,看不见这种"状态夹在中间"的形态,故这里两个方向都剥、
+ * 递归收集。用途:把"底带状态后缀、字是基础态字"的兄弟配对让位给真正的状态字键 ——
+ * RN 654 屏美化的标准写法是 `[基础字样式, 激活态 && 状态字样式]`,基础字样式服务的是
+ * **非激活态**,进不了品牌实底(ImageAnnotator.toolBtnText / CategoryMenu.chipText 实测)。
+ */
+function styleStateSuffixes(name) {
+  const out = new Set()
+  const walk = (s, depth = 0) => {
+    if (depth > 3) return
+    for (const suf of [...TEXT_ROLE_SUFFIXES, ...BG_ROLE_SUFFIXES]) {
+      if (s.length > suf.length && s.endsWith(suf)) walk(s.slice(0, -suf.length), depth + 1)
+    }
+    for (const suf of STATE_ROLE_SUFFIXES) {
+      if (s.length > suf.length && s.endsWith(suf)) {
+        out.add(suf)
+        walk(s.slice(0, -suf.length), depth + 1)
+      }
+    }
+  }
+  walk(name)
+  return out
+}
+
+/**
+ * R4:brand.DEFAULT/brand.cta 底在 key A、surface.light/text.primary 字在**兄弟** key B。
  * 返回 'A×B' 形态的配对清单(同块情形归 R1,这里 A!==B 故天然不重叠)。
+ *
+ * 状态配对补盲(2026-12-12):RN 654 屏美化把激活态写成 `[基础字样式, 高亮 && 状态字样式]`
+ * (ImageAnnotator.toolBtnText + toolBtnActiveText、CategoryMenu.chipText + chipTextActive),
+ * 基础字样式服务的是**非激活态**、进不了品牌实底;旧判据只按名字配对,把
+ * `chipActive × chipText` 误判成"品牌底白字"。补盲规则:底 key 带状态后缀(Active/Pressed…)
+ * 而当前字 key 是**基础态字**(无状态后缀)时,若同文件存在"同状态 + 同主干 + 前景合法"的
+ * 兄弟字键(cta 底认 ctaForeground、DEFAULT 底认 brand.foreground),说明激活态的真实配字
+ * 是那个键 —— 本对不计。真实债务(字键自己带状态后缀、色档仍错,如
+ * `modeBtnActive × modeBtnTextActive: surface.light`)不受影响,照旧判红。
  */
 export function findR4Violations(lines) {
   const chunks = extractNamedStyleChunks(lines)
-  const bgKeys = chunks.filter((c) => R1_BG.test(c.text)).map((c) => c.name)
-  const fgKeys = chunks.filter((c) => R1_BAD_FG.test(c.text)).map((c) => c.name)
+  const bgChunks = chunks.filter((c) => R1_BG.test(c.text))
+  const fgChunks = chunks.filter((c) => R1_BAD_FG.test(c.text))
   const pairs = []
-  for (const bg of bgKeys) {
-    for (const fg of fgKeys) {
-      if (isSiblingStylePair(bg, fg)) pairs.push(`${bg}×${fg}`)
+  for (const bg of bgChunks) {
+    const bgStates = styleStateSuffixes(bg.name)
+    const legalFgForBg = R3_FILL_CTA.test(bg.text)
+      ? (chunk) => BRAND_FG_CTA.test(chunk.text)
+      : (chunk) => BRAND_FG.test(chunk.text)
+    for (const fg of fgChunks) {
+      if (!isSiblingStylePair(bg.name, fg.name)) continue
+      if (bgStates.size > 0 && styleStateSuffixes(fg.name).size === 0) {
+        const superseded = chunks.some((g) => {
+          if (g.name === fg.name || g.name === bg.name) return false
+          if (!isSiblingStylePair(bg.name, g.name)) return false
+          if (!legalFgForBg(g)) return false
+          for (const s of styleStateSuffixes(g.name)) if (bgStates.has(s)) return true
+          return false
+        })
+        if (superseded) continue
+      }
+      pairs.push(`${bg.name}×${fg.name}`)
     }
   }
   return pairs
@@ -2141,6 +2191,46 @@ function selfTest() {
   )
   // 名字关系单测:XButton + XButtonText / X + XLabel 同为合法配对
   assert(isSiblingStylePair('shareButton', 'shareButtonText'), 'R4 名字:XButton × XButtonText 成对')
+  // === R4 状态配对补盲(2026-12-12,654 屏美化的标准激活态写法) ===
+  // (g) 底带状态后缀、字是基础态字,但同状态兄弟字键前景合法 → 不命中
+  assert(
+    findR4Violations([
+      '  chipActive: {',
+      '    backgroundColor: tk.brand.cta,',
+      '  },',
+      '  chipText: {',
+      '    color: tk.text.primary,',
+      '  },',
+      '  chipTextActive: {',
+      '    color: tk.brand.ctaForeground,',
+      '  },',
+    ]).length === 0,
+    'R4 (g) 状态字键抢配后,基础态字键不得再被误判(chipActive × chipText)',
+  )
+  // (h) 同样的夹具,把状态字键的前景换成 surface.light → 状态字键自己成为债务,仍须命中
+  assert(
+    findR4Violations([
+      '  modeBtnActive: {',
+      '    backgroundColor: tk.brand.cta,',
+      '  },',
+      '  modeBtnTextActive: {',
+      '    color: tk.surface.light,',
+      '  },',
+    ]).join() === 'modeBtnActive×modeBtnTextActive',
+    'R4 (h) 状态字键自身色档错误仍须判红(真债务不被补盲吞掉)',
+  )
+  // (i) 无状态字键可抢配时,基础态字键仍按旧规则命中(补盲不得整体放行)
+  assert(
+    findR4Violations([
+      '  chipActive: {',
+      '    backgroundColor: tk.brand.cta,',
+      '  },',
+      '  chipText: {',
+      '    color: tk.text.primary,',
+      '  },',
+    ]).join() === 'chipActive×chipText',
+    'R4 (i) 无状态字键抢配时基础态字键仍须命中',
+  )
 
   // R5 范围必须真的含小程序端 —— 缩回范围会让已迁的 37 处重新隐身,且不会有任何声响
   assert(

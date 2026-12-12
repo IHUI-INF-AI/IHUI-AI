@@ -20,6 +20,7 @@
     "apps/miniapp-taro/src/pages/distribution/plan/index.tsx": 2
   },
   "nestMismatchCounts": {},
+  "r4Counts": {},
   "inkBorderCounts": {
     "apps/desktop/src-tauri/offline/source/shell.css": 43
   },

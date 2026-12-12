@@ -138,8 +138,8 @@ export function ChatVoiceTurn({
             disabled || busy ? styles.talkButtonDisabled : null,
           ]}
         >
-          <Text style={[styles.talkGlyph, pressedOn ? styles.talkOnCta : null]}>{'◉'}</Text>
-          <Text style={[styles.talkText, pressedOn ? styles.talkOnCta : null]}>
+          <Text style={[styles.talkGlyph, pressedOn ? styles.talkTextPressed : null]}>{'◉'}</Text>
+          <Text style={[styles.talkText, pressedOn ? styles.talkTextPressed : null]}>
             {phase === 'processing' ? t('chat.thinking') : t('voice.holdToTalk')}
           </Text>
         </View>
@@ -320,15 +320,15 @@ function createStyles(tokens: AppThemeTokens) {
     /**
      * 按下态底取品牌实底(亮 #000 / 暗 #FFF),不再用 `surface.dark`:
      * 后者在亮色主题下是 #262626,与常态 muted 底的差别用户看不出来,却把压在上面的
-     * `text.primary` 从 18.16 打到 1.31(近黑压近黑)。换品牌实底后配套 `talkOnCta` 翻字。
+     * `text.primary` 从 18.16 打到 1.31(近黑压近黑)。换品牌实底后配套 `talkTextPressed` 翻字。
      */
     talkButtonPressed: {
       backgroundColor: tokens.brand.cta,
-      // 按下态的配套前景色(兄弟键 talkOnCta 逐字同值):写进同一块是为了让 R3 能看见配对
+      // 按下态的配套前景色(兄弟键 talkTextPressed 逐字同值):写进同一块是为了让 R3 能看见配对
       color: tokens.brand.ctaForeground,
     },
     /** 与 talkButtonPressed 配套的字色:两处文字共用一档,避免只翻一处留下半黑半白。 */
-    talkOnCta: {
+    talkTextPressed: {
       color: tokens.brand.ctaForeground,
     },
     talkButtonDisabled: {
