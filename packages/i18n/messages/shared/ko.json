@@ -455,6 +455,11 @@
     "toolAgentOps": "실행 원장",
     "toolMasterMemory": "마스터 메모리",
     "toolAgentRegistryActivity": "{state, select, running {에이전트 레지스트리를 조회 중} completed {에이전트 레지스트리를 조회함} other {에이전트 레지스트리 조회}}",
+    "toolAgentRegistryCreateActivity": "{state, select, running {에이전트를 생성 중} completed {에이전트를 생성함} other {에이전트 생성}}",
+    "toolAgentRegistryUpdateActivity": "{state, select, running {에이전트를 수정 중} completed {에이전트를 수정함} other {에이전트 수정}}",
+    "toolAgentRegistryDeleteActivity": "{state, select, running {에이전트를 삭제 중} completed {에이전트를 삭제함} other {에이전트 삭제}}",
+    "toolAgentRegistryListActivity": "{state, select, running {에이전트 목록을 조회 중} completed {에이전트 목록을 조회함} other {에이전트 목록 조회}}",
+    "toolAgentRegistryGetActivity": "{state, select, running {에이전트를 확인 중} completed {에이전트를 확인함} other {에이전트 확인}}",
     "toolAgentOpsActivity": "{state, select, running {실행 원장을 조회 중} completed {실행 원장을 조회함} other {실행 원장 조회}}",
     "toolMasterMemoryActivity": "{state, select, running {마스터 메모리를 조회 중} completed {마스터 메모리를 조회함} other {마스터 메모리 조회}}",
     "toolReadDouyinAccount": "더우인 계정 정보 읽기"
