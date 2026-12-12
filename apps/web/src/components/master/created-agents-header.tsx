@@ -101,8 +101,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           <MasterButton
             size="label"
             type="button"
-            onClick={() => void ctx.load(false)}
-            disabled={ctx.loading}
+            onClick={() => {
+              // 「全部（三套）」的清单来自 /unified，定义明细来自 /definitions；
+              // 只刷后者会出现“按钮转了一圈，页面还是旧的”。两腿都刷才叫刷新。
+              void ctx.load(false)
+              if (ctx.view === 'all') void ctx.loadUnified(false)
+            }}
+            disabled={ctx.loading || (ctx.view === 'all' && ctx.unifiedLoading)}
             className="gap-1.5 px-3"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />

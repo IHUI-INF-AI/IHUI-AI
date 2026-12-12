@@ -516,6 +516,21 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
   })
 
+  it('全部视图点“刷新”会连三套清单一起重拉，不是只转一圈旧数据', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 3 个/)
+
+    const unifiedCalls = () =>
+      calls.filter((call) => call.url.endsWith('/api/agent-registry/unified')).length
+    const before = unifiedCalls()
+    fireEvent.click(screen.getByRole('button', { name: /刷新/ }))
+
+    await waitFor(() => expect(unifiedCalls()).toBeGreaterThan(before))
+  })
+
   it('有来源读不到且读到的是空时，不谎称“三套体系一个都没有”', async () => {
     unifiedPayload = {
       ...unifiedPayload,
