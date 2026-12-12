@@ -3386,6 +3386,11 @@ class AgentLoopV2:
         # 计划收口守卫(2026-12-11):多步计划的步骤终态台账。与“工具回执终态”
         # 分界:后者管单次动作成没成,本层管整份计划有没有按依赖跑完。
         self._plan_ledger: PlanLedger = PlanLedger()
+        # 2026-12-12:执行器逐步上报后，收尾 _observe_plan 只刷新结果、不重复记 attempts。
+        self._plan_progress_used: bool = False
+        # 只有“从 checkpoint/上一轮计划恢复”才允许跳过已完成步骤；普通新计划不跳过。
+        self._resume_replay_enabled: bool = bool(restored_plan)
+        self._plan_progress_lock: asyncio.Lock = asyncio.Lock()
         # run() 入口第一次 _reset_run_state 时消费；消费后置 None，避免
         # 同一实例第二次 run 把上一轮计划又灌回来。
         self._restored_plan: PlanLedger | None = (
@@ -3820,6 +3825,49 @@ class AgentLoopV2:
             self._session_id = uuid.uuid4().hex
         return self._session_id
 
+    async def _on_plan_progress(self, phase: str, payload: Any) -> None:
+        """执行器逐步上报：计划开始登记，每步完成即落 checkpoint（2026-12-12）。
+
+        此前台账只在 `run_tool_plan` 整单返回后一次性登记；12 步长任务跑到第 8 步
+        崩溃，前面 7 步的成功回执全丢。现在 begin 时登记整份计划，每步终态立即
+        写入台账并保存 checkpoint；收尾 `_observe_plan` 只刷新结果，不重复记 attempts。
+        保存失败由 `_save_checkpoint_safe` 自己降级，不阻塞工具执行。
+        """
+        async with self._plan_progress_lock:
+            try:
+                if phase == "begin":
+                    if not isinstance(payload, list) or not payload:
+                        return
+                    errors = self._plan_ledger.register(
+                        payload, generation=self._plan_ledger.generation + 1
+                    )
+                    if errors:
+                        logger.warning(
+                            "计划逐步台账登记失败(忽略): %s", "; ".join(errors[:3])
+                        )
+                        return
+                    self._plan_ledger.goal = self._run_goal.strip()
+                    self._plan_progress_used = True
+                elif phase == "step":
+                    if not isinstance(payload, dict):
+                        return
+                    # 回放/断点续跑不是一次新的执行尝试，不把 attempts 打满。
+                    count_attempts = not (
+                        payload.get("resumed_previously_executed")
+                        or payload.get("duplicate_skipped")
+                    )
+                    self._plan_ledger.mark_result_items(
+                        [payload], count_attempts=count_attempts
+                    )
+                else:
+                    return
+                if self._messages is not None:
+                    await self._save_checkpoint_safe(
+                        self._current_iteration, self._messages, "running"
+                    )
+            except Exception as e:  # noqa: BLE001 - 进度上报失败只降级，不影响执行
+                logger.warning("计划逐步进度上报失败(降级): %s", e)
+
     def _bind_plan_ledger(self) -> None:
         """把本轮计划台账挂到 run_tool_plan 执行器上。
 
@@ -3834,6 +3882,14 @@ class AgentLoopV2:
                 # 由计划工具侧约定，动态目标没有静态类型可依附；这里刻意用 setattr 表达
                 # “在别人对象上挂只读引用”的意图，点语法反而会掩盖它是外部对象。
                 setattr(executor, "_plan_ledger_ref", self._plan_ledger)  # noqa: B010
+                # 逐步进度回调：begin 登记、step 落 checkpoint；异常在回调内降级。
+                setattr(executor, "_plan_progress_ref", self._on_plan_progress)  # noqa: B010
+                # 只有断点/上一轮计划恢复才跳过已成功步骤，普通新计划不跳过。
+                setattr(  # noqa: B010
+                    executor,
+                    "_plan_resume_replay",
+                    bool(self._resume_replay_enabled and self._plan_ledger.steps),
+                )
             except Exception as e:  # noqa: BLE001 - 绑定失败只降级，不影响主链
                 logger.debug("计划台账绑定失败(降级): %s", e)
 
@@ -3875,10 +3931,14 @@ class AgentLoopV2:
         self._evidence_gap_nudges = 0
         self._continuation_nudges = 0
         self._plan_ledger = PlanLedger()
+        self._plan_progress_used = False
         # 跨用户轮继承只消费一次：装配层传入的旧计划在本轮 run 开始时接管，
         # 之后同一实例再 run 不重复灌回。
         if self._restored_plan is not None and self._restored_plan.steps:
             self._plan_ledger = self._restored_plan
+            self._resume_replay_enabled = True
+        else:
+            self._resume_replay_enabled = False
         self._restored_plan = None
         # 跨断点幂等键同样只消费一次:构造时带入的键在本轮生效,之后同一实例
         # 再 run 视为用户新意图,允许重新执行同一写动作。
@@ -4141,6 +4201,10 @@ class AgentLoopV2:
         独立工具成功时按同名工具回填计划步骤，承认“没重规划但单独修好了”的路径。
         """
         args_by_id = {tc.id: tc.args for tc in tool_calls}
+        # 2026-12-12:执行器逐步上报过的计划已经在 begin 时登记、每步 mark 过；
+        # 这里只按最终 results 刷新结果，不再 register、不再重复加 attempts。
+        progress_used = self._plan_progress_used
+        self._plan_progress_used = False
         for tr in tool_results:
             name = str(tr.name or "").strip()
             if name == "run_tool_plan":
@@ -4148,6 +4212,9 @@ class AgentLoopV2:
                 items = result.get("results")
                 raw_steps = (args_by_id.get(tr.tool_call_id) or {}).get("steps")
                 if not isinstance(raw_steps, list) or not isinstance(items, list):
+                    continue
+                if progress_used:
+                    self._plan_ledger.mark_result_items(items, count_attempts=False)
                     continue
                 errors = self._plan_ledger.register(
                     raw_steps, generation=self._plan_ledger.generation + 1
@@ -8759,6 +8826,8 @@ class AgentLoopV2:
             )
             if self._plan_ledger.goal:
                 self._run_goal = self._plan_ledger.goal
+            # 从断点恢复的已完成步骤不再重跑（写动作以持久化成功回执为准）。
+            self._resume_replay_enabled = bool(self._plan_ledger.steps)
             _resumed_keys = checkpoint.metadata.get(IDEMPOTENCY_METADATA_KEY)
             if isinstance(_resumed_keys, list):
                 self._resumed_idempotency_keys.update(
