@@ -88,6 +88,19 @@ describe('describeToolCall 对象提取', () => {
     expect(real.subject).toBe('打卡小助手')
   })
 
+  it('中文界面不把智能体机器名当主语，其他工具不受影响', () => {
+    const slug = describeToolCall({
+      toolName: 'agent_registry',
+      args: { name: 'daka-assistant', action: 'update' },
+    })
+    expect(slug.subject).toBe('')
+    const other = describeToolCall({
+      toolName: 'dispatch_subagent',
+      args: { name: 'daka-assistant' },
+    })
+    expect(other.subject).toBe('daka-assistant')
+  })
+
   it('编排工具取 task 作为对象,并复用派发子智能体标签', () => {
     const view = describeToolCall({
       toolName: 'orchestrate_agents',

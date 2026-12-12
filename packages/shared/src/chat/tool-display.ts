@@ -551,6 +551,11 @@ export function describeToolCall(input: DescribeToolCallInput): ToolCallView {
   }
 
   const writesFile = FILE_WRITE_TOOLS.has(toolName)
+  // 中文界面不把智能体机器名当一句话的主语（daka-xiaozhushou 这类只有内部识别价值，
+  // 详情区仍能在入参里看到）；displayName 是中文时照常显示。
+  if (toolName === 'agent_registry' && /^[a-z0-9][a-z0-9_-]{0,63}$/u.test(subject)) {
+    subject = ''
+  }
   const change = writesFile ? fileChangeForCall(toolName, args ?? undefined, result) : null
   const metric =
     status === 'success'
