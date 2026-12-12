@@ -99,7 +99,7 @@ export default function ManualDeveloperAccessPage() {
           <div className="flex flex-wrap gap-2">
             <a
               href="#other-clients"
-              className="rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90"
+              className="rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground hover:opacity-90"
             >
               看各客户端怎么填
             </a>

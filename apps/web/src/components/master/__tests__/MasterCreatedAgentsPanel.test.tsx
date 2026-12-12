@@ -516,6 +516,37 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
   })
 
+  it('全部视图点“刷新”会连三套清单一起重拉，不是只转一圈旧数据', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 3 个/)
+
+    const unifiedCalls = () =>
+      calls.filter((call) => call.url.endsWith('/api/agent-registry/unified')).length
+    const before = unifiedCalls()
+    fireEvent.click(screen.getByRole('button', { name: /刷新/ }))
+
+    await waitFor(() => expect(unifiedCalls()).toBeGreaterThan(before))
+  })
+
+  it('有来源读不到且读到的是空时，不谎称“三套体系一个都没有”', async () => {
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [],
+      counts: { registry: 0, workspace: 0, subagentRole: 0, total: 0 },
+      degraded: ['registry', 'workspace', 'subagent-role'],
+    }
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    expect(await screen.findByText('读到的部分里还没有智能体')).toBeTruthy()
+    expect(screen.queryByText('三套体系里都还没有智能体')).toBeNull()
+  })
+
   it('全部视图里工作台条目用 definitionId 打开真编辑器，不再跳市场资料页', async () => {
     unifiedPayload = {
       ...unifiedPayload,

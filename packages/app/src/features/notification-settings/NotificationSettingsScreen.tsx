@@ -210,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     saveBtnDisabled: { backgroundColor: tk.text.secondary },
-    saveBtnText: { color: tk.surface.light, ...rnType.title },
+    saveBtnText: { color: tk.brand.ctaForeground, ...rnType.title },
   })
 }
 

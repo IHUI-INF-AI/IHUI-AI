@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarText: {
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     headerInfo: { marginLeft: rnSpacing.md, flex: 1 },
     name: {
@@ -242,7 +242,7 @@ function createStyles(tk: AppThemeTokens) {
     actionPrimaryText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     customActionRow: {
       flexDirection: 'row',

@@ -34,6 +34,8 @@ vi.mock('../src/i18n', () => ({
 
 // vitest 下 import.meta.url 不是 file: 协议 ⇒ 与同端既有测试一致走 __dirname 定位
 const SRC = readFileSync(resolve(__dirname, '../src/components/VerifyCodeModal.tsx'), 'utf8')
+// 2026-12-12 收编 ListDialog 后,避让层住在底座里;本件只声明委托,判据随之移到底座。
+const SHELL = readFileSync(resolve(__dirname, '../src/components/common/ListDialog.tsx'), 'utf8')
 
 /**
  * 形状尺:避让层开标签是否落在 <Modal … </Modal> 之间。
@@ -75,7 +77,10 @@ describe('VerifyCodeModal 键盘避让层', () => {
   })
 
   it('避让层住在 <Modal> 内部,且同一把尺喂坏形态必须判不过', () => {
-    expect(avoidInsideModal(SRC)).toBe(true)
+    // 本件把弹层容器整体委托给 ListDialog ⇒ 先钉委托关系,再钉避让层在底座的 Modal 之内。
+    // 只钉后者会漏掉「某天有人把本件从 ListDialog 改回自绘、却忘了避让」这一型。
+    expect(SRC).toContain("from './common/ListDialog'")
+    expect(avoidInsideModal(SHELL)).toBe(true)
     // 坏形态一:避让层在 </Modal> 之后(对 RN 独立原生窗无效)
     expect(avoidInsideModal('<Modal><View/></Modal><KeyboardAvoidingView />')).toBe(false)
     // 坏形态二:根本没有避让层 —— 不能被读成"检查过且干净"

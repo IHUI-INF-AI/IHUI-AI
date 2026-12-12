@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     resetBtn: { backgroundColor: tk.surface.card },
     applyBtn: { backgroundColor: tk.brand.cta },
     resetText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    applyText: { fontSize: rnType.body.size, color: tk.surface.light },
+    applyText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,

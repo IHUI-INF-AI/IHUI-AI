@@ -137,7 +137,7 @@ export default function AdminSiteMapPage() {
                 aria-pressed={active}
                 className={`rounded-full border px-3 py-1.5 text-label transition-colors ${
                   active
-                    ? 'border-transparent bg-primary text-primary-foreground'
+                    ? 'border-transparent bg-cta text-cta-foreground'
                     : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
                 }`}
               >

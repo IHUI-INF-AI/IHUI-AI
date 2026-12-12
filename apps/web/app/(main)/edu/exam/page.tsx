@@ -109,7 +109,7 @@ export default function EduExamPage() {
       renderAction={(exam) => (
         <Link
           href={`/edu/exam/${exam.id}`}
-          className="inline-flex w-full items-center justify-center gap-1 rounded-md bg-primary px-3 py-2 text-label font-medium text-primary-foreground"
+          className="inline-flex w-full items-center justify-center gap-1 rounded-md bg-cta px-3 py-2 text-label font-medium text-cta-foreground"
         >
           {byId.get(exam.id)?.attempted ? t('retake') : t('start')}
           <ArrowRight className="h-4 w-4" />

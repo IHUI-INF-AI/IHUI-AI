@@ -180,7 +180,7 @@ function createStyles(tk: AppThemeTokens) {
     shareBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     sectionTitle: {
       marginTop: rnSpacing.lg,

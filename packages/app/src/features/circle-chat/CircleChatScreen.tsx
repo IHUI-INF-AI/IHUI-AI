@@ -186,7 +186,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sendBtnDisabled: { opacity: 0.5 },
     sendBtnText: {
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

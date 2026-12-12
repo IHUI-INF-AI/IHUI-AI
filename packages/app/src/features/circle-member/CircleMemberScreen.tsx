@@ -135,7 +135,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     cardBody: { flex: 1 },
     cardName: {
