@@ -12,12 +12,23 @@ import { describe, expect, it } from 'vitest'
  * 背景：单测的 useTranslations mock 对未知键回退返回键名本身 ⇒ 缺键在
  * vitest 恒过、只会在生产渲染时以 next-intl 缺键错误爆出（已实锤两次：
  * 2026-10-08 的 13 键事故、2026-10-09 的 cooldownUntil 遗漏）。本测试把
- * 「page.tsx 引用的 t() 键全集 ⊆ 五语言文件键集」钉成确定性判据，缺一即红。
+ * 「签到页及拆分组件引用的 t() 键全集 ⊆ 五语言文件键集」钉成确定性判据，缺一即红。
  *
  * 路径约定：vitest 工作目录 = apps/web 仓内应用根。
  */
 const appRoot = process.cwd()
-const pageSrc = readFileSync(join(appRoot, 'app', '(main)', 'checkin', 'page.tsx'), 'utf8')
+const sourceFiles = [
+  'page.tsx',
+  'components/account-table.tsx',
+  'components/account-dialogs.tsx',
+  'components/add-account-dialog.tsx',
+  'components/capture-dialogs.tsx',
+  'components/checkin-tabs.tsx',
+  'components/maintenance-dialog.tsx',
+]
+const pageSrc = sourceFiles
+  .map((file) => readFileSync(join(appRoot, 'app', '(main)', 'checkin', file), 'utf8'))
+  .join('\n')
 
 const usedKeys = new Set<string>()
 for (const m of pageSrc.matchAll(/\bt\(\s*'([A-Za-z0-9_.]+)'/g)) {
@@ -43,7 +54,7 @@ function loadLangLeaves(lang: string): Set<string> {
 }
 
 describe('checkin 页面 i18n 键完整性（缺键守门）', () => {
-  it('page.tsx 至少引用了一批 t() 键（防正则失配空转）', () => {
+  it('签到页与拆分组件至少引用了一批 t() 键（防正则失配空转）', () => {
     expect(usedKeys.size).toBeGreaterThan(50)
   })
 
