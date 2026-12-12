@@ -1,0 +1,30 @@
+{
+  "$comment": "『看门类服务跑旧代码』允许自动重启的白名单(2026-12-13 立)。只收**重启不承载业务流量、不中断正在执行的关键动作**的看门/巡检腿;API/web 蓝绿、router、数据库、告警桥一律不进 —— 它们重启会断流或重复发信。每条必须写明为什么重启安全,并带 reviewBy 到期复核;到期即失效、不再自动动手。消费者 = scripts/ops/heal-stale-services.mjs。",
+  "services": [
+    {
+      "name": "IHUI-TUNNEL-WATCH",
+      "reason": "60 秒一巡的隧道看门腿,自身不接流量;重启只丢一轮巡检,下一轮立即补上。",
+      "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-DEPLOYLOOP-WATCH",
+      "reason": "部署环看门腿,只读游标/日志并在异常时拉起部署环;重启不碰构建与换位进程。",
+      "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-API-WATCHDOG",
+      "reason": "API 上游守卫,轮询健康并在失败时切换;重启后按状态文件重新对账,不直接承载请求。",
+      "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-LOGIN-WATCH",
+      "reason": "登录链路巡检腿,只发探测请求不改会话;重启丢一轮探测。",
+      "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-Firewall-Watchdog",
+      "reason": "防火墙规则看门腿,只读规则并在漂移时纠正;重启不改变已生效规则。",
+      "reviewBy": "2027-01-01"
+    }
+  ]
+}

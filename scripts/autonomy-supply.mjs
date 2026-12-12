@@ -30,7 +30,7 @@
  *   node scripts/autonomy-supply.mjs --json     # 机器可读
  *   node scripts/autonomy-supply.mjs --self-test
  */
-import { appendFileSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,6 +41,14 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const PLAN = 'PROJECT_PLAN.md'
 const CLASS_LEDGER = join(ROOT, 'scripts', 'data', 'ticket-classes.jsonl')
 const LIVE_DOC_EDIT = join(ROOT, 'scripts', 'live-doc-edit.mjs')
+const BACKLOG = join(ROOT, '.ihui-agent', 'state', 'work-backlog.json')
+/**
+ * 供给器取号族(2026-12-13 起 = P)。
+ * 为什么不是 O:O 族池内虽仍有 64 个空闲号,但已被打散到没有任何"连续 10 个号"的租约窗
+ * (`NO_CONTIGUOUS_LEASE_WINDOW`),按发号规则该型出路是开新字母族,不是降段长。P 族首行 P1
+ * 由机主侧手写开族;此后供给票在 P 段内连号。P 满再开下一族(同样先手写首行)。
+ */
+const ID_FAMILY = 'P'
 const SUPPLY_SCRIPTS = ['mainline-sync.mjs', 'guardian-pacemaker.mjs', 'ticket-classes.mjs']
 const SECTION_ANCHOR = '## 号段租约登记区(取号器专用,千段租约制)'
 
@@ -80,7 +88,7 @@ function hasOpen(marker) {
 function auditTicketText(date) {
   const outPath = `docs/engineering/autonomy/${date}.md`
   return (
-    `- [ ] {{NEXT_ID:O}} 文档: 生成 ${date} 自治环全链路读数日报 ${outPath}:` +
+    `- [ ] {{NEXT_ID:${ID_FAMILY}}} 文档: 生成 ${date} 自治环全链路读数日报 ${outPath}:` +
     `**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);` +
     '只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、' +
     '`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;' +
@@ -103,7 +111,7 @@ function auditCandidate(date = todayLocal()) {
 
 function selfTestTicketText(name) {
   return (
-    `- [ ] {{NEXT_ID:O}} 测试: 为 scripts/${name} 补 --self-test 断言` +
+    `- [ ] {{NEXT_ID:${ID_FAMILY}}} 测试: 为 scripts/${name} 补 --self-test 断言` +
     `(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/${name}.mjs --self-test 全绿且不联网。`
   )
 }
@@ -125,7 +133,36 @@ function selfTestCandidate() {
 }
 
 function nextCandidate() {
-  return auditCandidate() ?? selfTestCandidate()
+  return auditCandidate() ?? backlogCandidate() ?? selfTestCandidate()
+}
+
+/**
+ * 第三类缺口(2026-12-13 立):需求挖掘器写下的 `work-backlog.json`。
+ * 挖掘器只找缺口、不写计划;造票仍由本器统一走 live-doc-edit 取号/去重/落地。
+ * 只取第一条尚未在册的候选,一次一张,避免一轮灌爆派单面。
+ */
+function backlogCandidate() {
+  if (!existsSync(BACKLOG)) return null
+  let data
+  try {
+    data = JSON.parse(readFileSync(BACKLOG, 'utf8'))
+  } catch {
+    return null
+  }
+  for (const item of data.items ?? []) {
+    if (!item?.title || !item?.marker) continue
+    if (!Array.isArray(item.classes) || item.classes.length === 0) continue
+    if (hasOpen(item.marker)) continue
+    return {
+      kind: 'backlog',
+      classes: item.classes,
+      marker: item.marker,
+      text:
+        `- [ ] {{NEXT_ID:${ID_FAMILY}}} ${item.classes[0]}: ${item.title}` +
+        `(证据:${String(item.evidence ?? '').slice(0, 120)};验收:${String(item.acceptance ?? '').slice(0, 180)})`,
+    }
+  }
+  return null
 }
 
 function anchorLine() {
@@ -139,10 +176,10 @@ function anchorLine() {
 }
 
 function appendClassRecord(id, text, classes) {
-  const rowText = text.replace(/^- \[ \] /, '').replace('{{NEXT_ID:O}}', `O${id}`)
+  const rowText = text.replace(/^- \[ \] /, '').replace('{{NEXT_ID:' + ID_FAMILY + '}}', `${ID_FAMILY}${id}`)
   const rec = {
     key: ticketKeyOf(rowText),
-    id: `O${id}`,
+    id: `${ID_FAMILY}${id}`,
     classes,
     note: rowText.slice(0, 100),
     updatedAt: new Date().toISOString(),
@@ -179,7 +216,8 @@ function apply(candidate) {
   const out = `${r.stdout ?? ''}\n${r.stderr ?? ''}`
   const landed = /回读:本块每一条非空行都在 HEAD/.test(out)
   const idMatch =
-    /令牌取号[^=]*=O(\d+)/.exec(out) ?? /HEAD=[0-9a-f]{40}[^\n]*\n?[^\n]*=O(\d+)/.exec(out)
+    new RegExp(`令牌取号[^=]*=${ID_FAMILY}(\\d+)`).exec(out) ??
+    new RegExp(`HEAD=[0-9a-f]{40}[^\\n]*\\n?[^\\n]*=${ID_FAMILY}(\\d+)`).exec(out)
   if (!landed || !idMatch) {
     return {
       ok: false,
@@ -192,7 +230,7 @@ function apply(candidate) {
   const cls = appendClassRecord(id, candidate.text, candidate.classes)
   return {
     ok: true,
-    id: `O${id}`,
+    id: `${ID_FAMILY}${id}`,
     key: cls.key,
     classes: candidate.classes,
     rc: r.status,
@@ -208,7 +246,7 @@ function selfTest() {
   }
   const a = auditTicketText('2026-12-04')
   assert('日报票题面含文档类词', a.includes('文档:'))
-  assert('取号令牌是唯一出口', a.includes('{{NEXT_ID:O}}'))
+  assert('取号令牌是唯一出口', a.includes(`{{NEXT_ID:${ID_FAMILY}}}`))
   assert('日报票不写绝对路径', !/[A-Za-z]:\\/.test(a))
   assert('自测票题面含测试类词', selfTestTicketText('mainline-sync.mjs').includes('测试:'))
   const cand = nextCandidate()

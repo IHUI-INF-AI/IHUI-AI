@@ -182,6 +182,10 @@
       "everyMinutes": 30,
       "note": "服务与配置面(对外端口 / 服务账号)基线对账"
     },
+    "IHUI-Stale-Code-Cure": {
+      "everyMinutes": 30,
+      "note": "2026-12-13 立:看门类服务跑旧代码的自愈腿(scripts/ops/heal-stale-services.mjs --apply);30 分钟一巡,只碰白名单内看门服务,每次处置必须复判,治不好升级。它停了等于旧代码自愈腿消失,必须被调度哨兵点名。"
+    },
     "IHUI-Security-Repair": {
       "everyMinutes": 360,
       "note": "自动修复腿,6 小时一轮;与 autoban 不同源,避免同一条链一起死"
