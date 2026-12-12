@@ -325,7 +325,6 @@ export default function PageClient({
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Button
-                    variant="primary"
                     disabled={busy || !folderRoot.trim()}
                     onClick={() => void addFolder()}
                     className="font-[weight:inherit] rounded-md px-3 py-2 text-body"
@@ -428,7 +427,6 @@ export default function PageClient({
 
           <div className="grid grid-cols-2 gap-2">
             <Button
-              variant="primary"
               disabled={busy || !docPath.trim() || !docContent.trim()}
               onClick={() => void addDocument()}
               className="font-[weight:inherit] rounded-md px-3 py-2 text-body"

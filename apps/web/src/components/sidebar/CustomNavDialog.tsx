@@ -207,7 +207,7 @@ export function CustomNavDialog({
       footer={
         // 选择即生效(勾选/取消实时写入,无需"应用"步骤),「确定」只负责收口关窗。
         // 主按钮只走共享 <Button>(尺寸/圆角/CTA 色对都由单一源头给),不得在这里手搓 class。
-        <Button variant="primary" size="sm" data-testid="nav-custom-done" onClick={onClose}>
+        <Button size="sm" data-testid="nav-custom-done" onClick={onClose}>
           {tCommon('ok')}
         </Button>
       }

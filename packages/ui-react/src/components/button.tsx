@@ -57,7 +57,8 @@ const buttonVariants = cva(
         warning: 'bg-warning text-warning-foreground shadow-elevation-sm hover:bg-warning/90',
         'brand-ai': 'bg-brand-ai text-brand-ai-foreground shadow-elevation-sm hover:bg-brand-ai/90',
 
-        primary: 'bg-cta text-cta-foreground shadow-elevation-sm hover:bg-cta/90',
+        // 2026-12-13:primary 已删 —— 它与 default 都是「黑底白字主操作」(只差阴影档),
+        // 同义两档让调用方在 11 个档里犹豫。主按钮一律走 default(不写 variant)。
         send: 'bg-cta text-cta-foreground hover:bg-cta/90 rounded-md px-4 py-2',
         // 2026-12-12 删除 `switch-project` 档(0 消费的孤儿档):它的形态与 `outline`
         // 档是同一件事的两种描述,且 `px-3 py-1.5` 永远被 size 档的 `px-4 py-2` 覆盖
