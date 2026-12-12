@@ -441,6 +441,25 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText('批量24')).toBeTruthy()
   })
 
+  it('内置定义在“在用的”卡片上也不给编辑死入口', async () => {
+    definitionItems = [
+      {
+        ...activeDefinition,
+        id: 'd-builtin',
+        name: 'builtin-agent',
+        displayName: '内置助手',
+        isBuiltin: true,
+      },
+    ]
+    render(<MasterCreatedAgentsPanel />)
+
+    const title = await screen.findByText('内置助手')
+    const card = title.closest('li')
+    expect(card).toBeTruthy()
+    expect(within(card as HTMLElement).queryByRole('button', { name: /编辑/ })).toBeNull()
+    expect(within(card as HTMLElement).getByRole('button', { name: /对话/ })).toBeTruthy()
+  })
+
   it('全部视图里系统内置定义补全详情后能直接对话/编辑，删除仍禁用', async () => {
     unifiedPayload = {
       ...unifiedPayload,
