@@ -294,6 +294,10 @@ module.exports = ({ config }) => {
       // 放同名资源，release 仍走 main 的 false（2026-12-05 实测）。
       './plugins/withDebugNetworkSecurityConfig.cjs',
       './plugins/withExpoImportFix.cjs',
+      // release 产物 API 基址回环闸(2026-12-12):android/ 整目录不入仓,直改 build.gradle 会被
+      // 下次 `expo prebuild` 洗掉;本插件注入「判 release bundle 里是否内联了 localhost:<port>
+      // 形态的 API 基址」,命中即让构建失败。实测 55s 拦截,替代原先「打完 5m25s、装到设备才发现」。
+      './plugins/withReleaseApiBaseGuard.cjs',
       // Android 被控端（2026-12-05）：屏幕采集 + H.264 硬编 + WebSocket 推流 + 无障碍手势注入。
       // 让同账号的电脑/手机接管这台手机的画面；android/ 不入仓，必须由插件在 prebuild 生成。
       './plugins/withRemoteHost.cjs',
