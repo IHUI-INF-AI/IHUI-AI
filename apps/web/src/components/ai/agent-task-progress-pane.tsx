@@ -113,6 +113,7 @@ import {
 } from './progress-sections/failure-jump'
 import { SubAgentTaskTree } from './progress-sections/sub-agent-task-tree'
 import { AgentTaskSubagentBatch } from './agent-task-subagent-batch'
+import { AgentTaskHelpPanel } from './agent-task-help-panel'
 import { NextStepsCard } from './progress-sections/next-steps-card'
 // D27(2026-09-20 立):交付审查视图 — 实时交付卡复用核心面板(agents 域组件,无循环依赖)
 import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
@@ -198,44 +199,6 @@ const PREVIEW_TOOL_LIMIT = 4
 /** 完成态庆祝横幅显示时长 */
 const CELEBRATION_DURATION_MS = 3000
 
-/** 快捷键分组(模块级 const 避免每次 render 重新创建) */
-interface ShortcutItem {
-  /** 键组合(如 "↑/↓" / "?" / "Esc") */
-  keys: string
-  /** i18n key — 描述,在 render 内调 t() 翻译 */
-  i18nKey: string
-}
-
-interface ShortcutGroup {
-  /** i18n key */
-  i18nKey: string
-  items: ShortcutItem[]
-}
-
-const SHORTCUT_GROUPS: ReadonlyArray<ShortcutGroup> = [
-  {
-    i18nKey: 'shortcutsGroupNav',
-    items: [
-      { keys: '↑/↓', i18nKey: 'shortcutSectionNav' },
-      { keys: 'Home/End', i18nKey: 'shortcutSectionFirstLast' },
-    ],
-  },
-  {
-    i18nKey: 'shortcutsGroupPane',
-    items: [
-      // 2026-09-22:`?` 的键位唯一归属全局快捷键面板(use-permission-mode-cycle),
-      // 本面板帮助只由 header 钮开,故此处不再文档化 `?`(原文案"按 ? 打开/关闭"已失真)。
-      { keys: 'Esc', i18nKey: 'shortcutCloseHelp' },
-    ],
-  },
-  {
-    i18nKey: 'shortcutsGroupTrigger',
-    items: [
-      { keys: 'Ctrl+Shift+J', i18nKey: 'shortcutTogglePane' },
-      { keys: '↑', i18nKey: 'shortcutOpenPane' },
-    ],
-  },
-]
 
 // ─── 拖拽底边 clamp(2026-09-22 立) ───────────────────────────────────────────
 /**
@@ -1845,58 +1808,8 @@ export function AgentTaskProgressPane() {
         )}
 
         {/* v13: 键盘快捷键帮助面板(VSCode 风格,按 ? 弹出,Esc 关闭) */}
-        {showHelp && (
-          <div
-            id="pane-help-panel"
-            role="dialog"
-            aria-label={t('helpPanelTitle')}
-            className="shrink-0 bg-muted/40 px-3 py-2"
-            data-testid="pane-help-panel"
-          >
-            <div className="mb-1.5 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-size-caption font-medium text-foreground">
-                <Keyboard className="h-3 w-3 text-muted-foreground" aria-hidden />
-                {t('helpPanelTitle')}
-              </div>
-              <TapTarget
-                type="button"
-                onClick={() => setShowHelp(false)}
-                aria-label={t('helpClose')}
-                className="inline-flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                data-testid="pane-help-close"
-              >
-                <X className="h-2.5 w-2.5" />
-              </TapTarget>
-            </div>
-            <div
-              className="space-y-2"
-              role="list"
-              aria-label={t('helpPanelTitle')}
-              data-testid="pane-help-groups"
-            >
-              {SHORTCUT_GROUPS.map((group) => (
-                <div key={group.i18nKey} role="listitem" className="space-y-0.5">
-                  <div className="text-size-badge font-medium uppercase tracking-wider text-muted-foreground/60">
-                    {t(group.i18nKey)}
-                  </div>
-                  <ul className="space-y-0.5">
-                    {group.items.map((item) => (
-                      <li
-                        key={item.i18nKey}
-                        className="flex items-center justify-between gap-2 text-size-badge text-muted-foreground/80"
-                      >
-                        <span>{t(item.i18nKey)}</span>
-                        <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-size-badge font-medium text-foreground/80 shadow-elevation-sm">
-                          {item.keys}
-                        </kbd>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* v13: 键盘快捷键帮助面板(VSCode 风格,按 ? 弹出,Esc 关闭) —— 2026-12-12 O76a-2 搬到 agent-task-help-panel.tsx */}
+        {showHelp && <AgentTaskHelpPanel t={t} onClose={() => setShowHelp(false)} />}
 
         {/* Phase 19: 移动端 ResourceBudget 块模式(无法在 header 内联时降级到内容顶部) */}
         {planSteps.length > 0 && (
