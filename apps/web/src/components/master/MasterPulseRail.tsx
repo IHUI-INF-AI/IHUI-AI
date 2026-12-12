@@ -78,7 +78,7 @@ export interface MasterPulseRailProps {
    */
   onOpen?: (
     view: 'tasks' | 'approvals' | 'artifacts',
-    opts?: { statusGroup?: 'running' | 'failed' },
+    opts?: { statusGroup?: 'running' | 'failed'; runId?: string },
   ) => void
   className?: string
 }
@@ -301,7 +301,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                 <li key={run.id}>
                   <TapTarget
                     type="button"
-                    onClick={() => onOpen?.('tasks')}
+                    onClick={() => onOpen?.('tasks', { runId: run.id })}
                     aria-label={[
                       '查看任务',
                       run.definitionName,

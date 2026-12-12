@@ -131,5 +131,19 @@ describe('MasterPulseRail', () => {
     fireEvent.click(screen.getByRole('button', { name: '重试读取运行账本' }))
     expect(vi.mocked(refreshMasterRunPulse)).toHaveBeenCalledTimes(1)
   })
+
+  it('点最近运行的某一条，带着 runId 直达那一条（不再让用户自己翻列表）', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 1,
+      failed: 1,
+      items: runs,
+      unavailable: false,
+    })
+    const onOpen = vi.fn()
+    render(<MasterPulseRail onOpen={onOpen} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /查看任务：代码评审/ }))
+    expect(onOpen).toHaveBeenCalledWith('tasks', { runId: 'run-1' })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
