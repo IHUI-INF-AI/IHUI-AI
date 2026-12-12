@@ -15,14 +15,7 @@ import {
   CalendarCheck,
   Checkbox,
   Copy,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FileText,
-  Input,
-  Label,
   Loader2,
   LogIn,
   MonitorDown,
@@ -74,7 +67,14 @@ import { DoubaoLoginDialog } from './components/doubao-login-dialog'
 import { UsageDetailSheet } from './components/usage-detail-sheet'
 import { EditAccountDialog } from './components/edit-account-dialog'
 import { StoreAddDialog, StoreProbeDialog } from './components/store-account-dialogs'
+import {
+  ClaimDialog,
+  CompletePhoneDialog,
+  MatchPhoneDialog,
+  ModelsDialog,
+} from './components/account-pool-dialogs'
 import { importRelayAccounts } from './account-import'
+import { ProxyPoolPanel, ModelCatalogPanel } from './pool-panels'
 
 import {
   relayWebLoginCap,
@@ -83,9 +83,7 @@ import {
   storePlatformLogin,
   PAGE_SIZE,
   selectClass,
-  textareaClass,
   MASKED_PHONE_NAME,
-  FULL_PHONE_CN,
   PROVIDER_OPTIONS,
   type ProviderCode,
   LOCAL_LOGIN_LABEL,
@@ -95,8 +93,6 @@ import {
   type ListData,
   type CheckinStatusItem,
   type PoolTab,
-  type CompletePhoneResult,
-  type MatchPhoneResult,
   type RenewalCapabilityItem,
   type RenewalCapabilityData,
   RenewalNote,
@@ -148,16 +144,12 @@ export default function AdminRelayAccountPoolPage() {
   const [tab, setTab] = React.useState<PoolTab>('accounts')
   // 补全手机号 / 批量归位(号池命名规约 = 官方绑定手机号全号,掩码名需归位)
   const [completing, setCompleting] = React.useState<AccountRow | null>(null)
-  const [completePhone, setCompletePhone] = React.useState('')
   const [matchOpen, setMatchOpen] = React.useState(false)
-  const [matchText, setMatchText] = React.useState('')
   // 认领/释放参数面板:claim 收 note,release 收 force(后端参数完整暴露,不再静默丢参)
   const [claimDialog, setClaimDialog] = React.useState<{
     ids: string[]
     action: 'claim' | 'release'
   } | null>(null)
-  const [claimNote, setClaimNote] = React.useState('')
-  const [releaseForce, setReleaseForce] = React.useState(false)
 
   const qs = React.useMemo(() => {
     const p = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
@@ -325,51 +317,6 @@ export default function AdminRelayAccountPoolPage() {
       void checkinStatusQuery.refetch()
     },
     onError: (e: Error) => toast.error(e.message || t('actionFailed')),
-  })
-
-  // 补全手机号:掩码名账号回填官方绑定全号(后端校验前 3 后 2 吻合,不吻合 400 如实报)
-  const completePhoneMut = useMutation({
-    mutationFn: async (vars: { id: string; phone: string }) => {
-      const r = await fetchApi<CompletePhoneResult>(
-        `/api/admin/relay/accounts/${vars.id}/complete-phone`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: vars.phone }),
-        },
-      )
-      if (!r.success) throw new Error(r.error)
-      return r.data
-    },
-    onSuccess: (d) => {
-      const msg = d.message || `已补全为 ${d.name},签到副本已同步`
-      toast.success(d.checkinSync?.pending ? `${msg};签到同步待重试` : msg)
-      setCompleting(null)
-      invalidate()
-    },
-    onError: (e: Error) => toast.error(e.message || '补全手机号失败'),
-  })
-
-  // 批量归位:粘贴候选全号(每行一个),后端按掩码前后缀归位号池内掩码名账号并改名
-  const matchPhoneMut = useMutation({
-    mutationFn: async (phones: string[]) => {
-      const r = await fetchApi<MatchPhoneResult>('/api/admin/relay/account-pool/match-phone', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phones }),
-      })
-      if (!r.success) throw new Error(r.error)
-      return r.data
-    },
-    onSuccess: (d) => {
-      const summary = `归位 ${d.matched.length} 条,歧义 ${d.ambiguous.length},无命中 ${d.unmatched.length},非法 ${d.rejected.length}`
-      if (d.matched.length > 0) toast.success(summary)
-      else toast(summary)
-      setMatchOpen(false)
-      setMatchText('')
-      invalidate()
-    },
-    onError: (e: Error) => toast.error(e.message || '批量归位失败'),
   })
 
   const toggleSelect = (id: string) =>
@@ -633,73 +580,11 @@ export default function AdminRelayAccountPoolPage() {
     onError: (e: Error) => toast.error(e.message || '巡检失败'),
   })
 
-  const claimMut = useMutation({
-    mutationFn: async (vars: {
-      ids: string[]
-      action: 'claim' | 'release'
-      note?: string
-      force?: boolean
-    }) => {
-      const body =
-        vars.action === 'claim' ? { note: vars.note || undefined } : { force: vars.force === true }
-      const results = await Promise.allSettled(
-        vars.ids.map(async (id) => {
-          const r = await fetchApi<unknown>(`/api/admin/relay/accounts/${id}/${vars.action}`, {
-            method: 'POST',
-            body: JSON.stringify(body),
-          })
-          if (!r.success) throw new Error(r.error)
-        }),
-      )
-      const failed = results.filter((x) => x.status === 'rejected').length
-      return { total: vars.ids.length, failed }
-    },
-    onSuccess: (d, vars) => {
-      const label = vars.action === 'claim' ? '认领' : '释放'
-      if (d.failed === 0) toast.success(`已${label} ${d.total} 个账号`)
-      else toast.error(`${label}:成功 ${d.total - d.failed} / 失败 ${d.failed}`)
-      setSelectedIds([])
-      setClaimDialog(null)
-      invalidate()
-    },
-    onError: (e: Error) => toast.error(e.message || '操作失败'),
-  })
-
   const openClaimDialog = (ids: string[], action: 'claim' | 'release') => {
-    setClaimNote('')
-    setReleaseForce(false)
     setClaimDialog({ ids, action })
   }
 
   const openEdit = (k: AccountRow) => setEditing(k)
-
-  const submitCompletePhone = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!completing) return
-    const phone = completePhone.trim()
-    if (!FULL_PHONE_CN.test(phone)) {
-      toast.error('请输入 11 位大陆手机号全号(1[3-9] 开头,掩码不接受)')
-      return
-    }
-    completePhoneMut.mutate({ id: completing.id, phone })
-  }
-
-  const submitMatchPhone = (e: React.FormEvent) => {
-    e.preventDefault()
-    const phones = matchText
-      .split(/\r?\n/)
-      .map((x) => x.trim())
-      .filter(Boolean)
-    if (phones.length === 0) {
-      toast.error('每行一个手机号全号,至少填一行')
-      return
-    }
-    if (phones.length > 200) {
-      toast.error(`单次最多提交 200 个候选号,当前 ${phones.length} 个`)
-      return
-    }
-    matchPhoneMut.mutate(phones)
-  }
 
   // ── 一键重登(第 3 格):凭据死了在页内直接唤起网页登录换票,走同一条导入通道覆盖凭证 ──
   const desktop = useTauriIpcReady()
@@ -1053,7 +938,6 @@ export default function AdminRelayAccountPoolPage() {
           </Button>
         </div>
       </div>
-
       <Tabs value={tab} onValueChange={(v) => setTab(v as PoolTab)}>
         <TabsList>
           <TabsTrigger value="accounts">账号池</TabsTrigger>
@@ -1174,7 +1058,6 @@ export default function AdminRelayAccountPoolPage() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={claimMut.isPending}
                 onClick={() => openClaimDialog(selectedIds, 'claim')}
               >
                 批量认领
@@ -1182,7 +1065,6 @@ export default function AdminRelayAccountPoolPage() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={claimMut.isPending}
                 onClick={() => openClaimDialog(selectedIds, 'release')}
               >
                 批量释放
@@ -1587,7 +1469,6 @@ export default function AdminRelayAccountPoolPage() {
                                   className="px-2 text-label"
                                   onClick={() => {
                                     setCompleting(k)
-                                    setCompletePhone('')
                                   }}
                                 >
                                   补全
@@ -1773,7 +1654,6 @@ export default function AdminRelayAccountPoolPage() {
                                 size="xs"
                                 variant="ghost"
                                 className="px-2 text-label"
-                                disabled={claimMut.isPending}
                                 onClick={() =>
                                   openClaimDialog([k.id], claimed ? 'release' : 'claim')
                                 }
@@ -2024,204 +1904,50 @@ export default function AdminRelayAccountPoolPage() {
           <ModelCatalogPanel />
         </TabsContent>
       </Tabs>
-
       <EditAccountDialog
         account={editing}
         onOpenChange={(open) => {
           if (!open) setEditing(null)
         }}
       />
-
       <DoubaoLoginDialog
         open={doubaoOpen}
         onOpenChange={setDoubaoOpen}
         available={desktop && !embedBrowser}
         onImported={() => setRelogin(null)}
       />
-
       <ImportAccountDialog
         open={importOpen}
         onOpenChange={setImportOpen}
         onImported={() => setRelogin(null)}
       />
-
-      <Dialog open={!!completing} onOpenChange={(o) => !o && setCompleting(null)}>
-        <DialogContent>
-          <form onSubmit={submitCompletePhone} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>补全手机号{completing ? `:${completing.name}` : ''}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label htmlFor="a-complete-phone">官方绑定手机号(11 位全号)</Label>
-              <Input
-                id="a-complete-phone"
-                value={completePhone}
-                onChange={(e) => setCompletePhone(e.target.value)}
-                placeholder="如 18012345669"
-                autoComplete="off"
-                spellCheck={false}
-                required
-              />
-              <p className="text-size-caption text-muted-foreground">
-                号池命名规约 = 官方绑定手机号全号;全号前 3 后 2 需与该掩码名吻合,不吻合会被拒绝。
-              </p>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCompleting(null)}>
-                取消
-              </Button>
-              <Button type="submit" disabled={completePhoneMut.isPending}>
-                {completePhoneMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                提交补全
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={matchOpen} onOpenChange={(o) => !o && setMatchOpen(false)}>
-        <DialogContent className="max-w-2xl">
-          <form onSubmit={submitMatchPhone} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>批量归位手机号</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label htmlFor="a-match-phones">候选手机号(每行一个 11 位全号,1~200 个)</Label>
-              <textarea
-                id="a-match-phones"
-                rows={10}
-                value={matchText}
-                onChange={(e) => setMatchText(e.target.value)}
-                placeholder="每行粘贴一个手机号全号,如:18012345669"
-                className={textareaClass}
-              />
-              <p className="text-label text-muted-foreground">
-                后端按掩码前 3 后 2
-                归位号池内掩码名账号并统一改名为全号;歧义/无命中/非法只汇总报数。
-              </p>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setMatchOpen(false)}>
-                取消
-              </Button>
-              <Button type="submit" disabled={matchPhoneMut.isPending}>
-                {matchPhoneMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                提交归位
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
       <UsageDetailSheet
         account={usageAccount}
         onOpenChange={(open) => {
           if (!open) setUsageAccountId(null)
         }}
       />
-
-      {/* 可用模型点查结果(qoder=本机 CLI 登录态清单,scope 一行如实标注) */}
-      <Dialog open={modelsView !== null} onOpenChange={(o) => !o && setModelsView(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>可用模型{modelsView?.name ? `:${modelsView.name}` : ''}</DialogTitle>
-          </DialogHeader>
-          {modelsView && (
-            <div className="space-y-3">
-              <p className="text-label text-muted-foreground">
-                {modelsView.result.scope === 'local-cli-login'
-                  ? '清单来源:本机 Qoder CLI 登录态(当前登录账号;自定义模型 ID 因 CLI 显示上限截断,转发请用名称或 auto)'
-                  : '清单来源:上游账号凭据点查'}
-                {' · '}
-                {new Date(modelsView.result.queriedAt).toLocaleString()}
-              </p>
-              {modelsView.result.models.length === 0 ? (
-                <p className="py-4 text-center text-body text-muted-foreground">清单为空</p>
-              ) : (
-                <div className="max-h-80 space-y-1 overflow-auto rounded-md border border-border p-2">
-                  {modelsView.result.models.map((m, i) => (
-                    <div key={`${m.name}-${i}`} className="flex items-center gap-2 text-body">
-                      <span className="truncate" title={m.id ?? m.name}>
-                        {m.name}
-                      </span>
-                      {m.idTruncated ? (
-                        <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                          ID 截断
-                        </span>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={claimDialog !== null} onOpenChange={(o) => !o && setClaimDialog(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {claimDialog?.action === 'claim' ? '批量认领账号' : '批量释放认领'}
-            </DialogTitle>
-          </DialogHeader>
-          {claimDialog?.action === 'claim' ? (
-            <div className="space-y-2">
-              <Label htmlFor="claim-note">备注(可选,最多 500 字)</Label>
-              <Input
-                id="claim-note"
-                value={claimNote}
-                maxLength={500}
-                onChange={(e) => setClaimNote(e.target.value)}
-                placeholder="认领原因,记录到账号认领信息"
-              />
-            </div>
-          ) : (
-            <div className="flex items-start gap-2">
-              <Checkbox
-                id="release-force"
-                checked={releaseForce}
-                onCheckedChange={(v) => setReleaseForce(v === true)}
-              />
-              <div className="space-y-1">
-                <Label htmlFor="release-force">强制释放他人认领</Label>
-                <p className="font-[weight:inherit] text-label text-muted-foreground">
-                  默认仅能释放本人认领的账号;勾选后可强制释放他人认领(操作会记 warn 审计日志)。
-                </p>
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setClaimDialog(null)}>
-              取消
-            </Button>
-            <Button
-              disabled={claimMut.isPending || !claimDialog}
-              onClick={() => {
-                if (!claimDialog) return
-                claimMut.mutate({
-                  ids: claimDialog.ids,
-                  action: claimDialog.action,
-                  note: claimNote.trim() || undefined,
-                  force: releaseForce,
-                })
-              }}
-            >
-              {claimMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : claimDialog?.action === 'claim' ? (
-                '确认认领'
-              ) : (
-                '确认释放'
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CompletePhoneDialog
+        account={completing}
+        onOpenChange={(o) => {
+          if (!o) setCompleting(null)
+        }}
+        onDone={invalidate}
+      />
+      <MatchPhoneDialog open={matchOpen} onOpenChange={setMatchOpen} onDone={invalidate} />
+      <ModelsDialog view={modelsView} onOpenChange={(o) => !o && setModelsView(null)} />
+      <ClaimDialog
+        request={claimDialog}
+        onOpenChange={(o) => {
+          if (!o) setClaimDialog(null)
+        }}
+        onDone={() => {
+          setSelectedIds([])
+          invalidate()
+        }}
+      />
 
       <ConfirmDialogRenderer />
     </div>
   )
 }
-
-import { ProxyPoolPanel, ModelCatalogPanel } from './pool-panels'
