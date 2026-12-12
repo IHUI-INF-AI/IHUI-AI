@@ -112,7 +112,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
   labels,
   showCreatedAt = false,
   createdAtLabel,
-}: AdminCategoryTableProps) {
+}: AdminCategoryTableProps<T>) {
   const [pendingDelete, setPendingDelete] = React.useState<T | null>(null)
   const colSpan = showCreatedAt ? 5 : 4
   return (
