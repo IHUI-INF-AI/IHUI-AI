@@ -7,6 +7,7 @@
 
 import { AGENT_TEMPLATES, seedAgentDraft } from './master-agent-draft'
 import { inputClass } from './master-form-fields'
+import { MasterButton } from '@/components/master/master-button'
 
 export function AgentCreateSeedPanel({
   oneLiner,
@@ -36,13 +37,11 @@ export function AgentCreateSeedPanel({
             maxLength={120}
             className={`${inputClass} min-w-0 flex-1`}
           />
-          <button
-            type="button"
+          <MasterButton tone="inkSolid" size="compact"
             onClick={() => applySeed(seedAgentDraft(oneLiner))}
-            className="rounded-md bg-master-ink px-3 py-1.5 text-size-caption text-master-canvas transition hover:opacity-90"
           >
             生成草案
-          </button>
+          </MasterButton>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
           {AGENT_TEMPLATES.map((template) => (

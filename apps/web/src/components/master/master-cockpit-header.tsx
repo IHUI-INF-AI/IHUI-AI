@@ -16,6 +16,7 @@ import { Brain, LayoutGrid, MessageSquare, PanelRightOpen, SlidersHorizontal } f
 import { MasterStatusBar } from './MasterStatusBar'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
+import { MasterButton } from '@/components/master/master-button'
 
 export type CockpitPane = 'agents' | 'pulse'
 
@@ -96,15 +97,13 @@ export function MasterCockpitHeader({
         工作区
       </button>
 
-      <button
-        type="button"
+      <MasterButton tone="inkSolid" size="label"
         onClick={onOpenChat}
-        aria-label="打开总管对话（右侧 AI 面板）"
-        className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-master-ink px-2.5 text-label font-medium text-master-ink-foreground transition hover:opacity-90"
+        aria-label="打开总管对话（右侧 AI 面板）" className="h-8 shrink-0 gap-1"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
         总管对话
-      </button>
+      </MasterButton>
     </header>
   )
 }
