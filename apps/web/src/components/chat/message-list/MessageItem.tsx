@@ -1571,7 +1571,36 @@ const MessageItem = React.memo(function MessageItem({
                 初始态由折叠策略驱动(D21,2026-09-19 立),点击组头「N 个步骤」展开后显示完整内容
                 2026-09-14 修正:gate 由"仅 toolCalls"改为四类区段总数(见 stepSectionsCount)
                 D21:key={foldPolicyMode} — 配置变更时重挂载,动画状态与新初始态一致 */}
-            {stepSectionsCount > 0 && (
+            <MessageStepSections
+              message={m}
+              t={t}
+              tTool={tTool}
+              streamingThis={streamingThis}
+              foldPolicyMode={foldPolicyMode}
+              stepSectionsCount={stepSectionsCount}
+              stepsHeadline={stepsHeadline}
+              idleActivityHeadline={idleActivityHeadline}
+              showSteps={showSteps}
+              setShowSteps={setShowSteps}
+              diffStats={diffStats}
+              onApplyAllDiffs={onApplyAllDiffs}
+              onRejectAllDiffs={onRejectAllDiffs}
+              foldSummaryLine={foldSummaryLine}
+              visibleToolCalls={visibleToolCalls}
+              imageGallery={imageGallery}
+              galleryIndexByCallId={galleryIndexByCallId}
+              galleryIndices={galleryIndices}
+              setGalleryIndices={setGalleryIndices}
+              onApplyDiff={onApplyDiff}
+              onRejectDiff={onRejectDiff}
+              onApplyPartialDiff={onApplyPartialDiff}
+              toolCallWindow={toolCallWindow}
+              setActivityExpanded={setActivityExpanded}
+              canFold={canFold}
+              foldedView={foldedView}
+              setFoldedView={setFoldedView}
+            />
+            {false && (
               <StreamGroup
                 key={foldPolicyMode}
                 active={streamingThis}
