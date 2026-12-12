@@ -136,6 +136,20 @@ def test_expected_state_is_deterministic_and_clone_isolated() -> None:
     assert not states_equal(state, expected)
 
 
+def test_rmdir_from_inside_current_directory() -> None:
+    """case38 实况：cd 进 SuperResearch 后直接 rmdir 同名，必须离开并删掉。"""
+    state = create_state(_config())
+    state.dirs.add("/workspace/SuperResearch")
+    state.files["/workspace/SuperResearch/findings_report"] = "x"
+    apply_call(state, "cd", {"folder": "SuperResearch"})
+    apply_call(state, "rm", {"file_name": "findings_report"})
+    result = apply_call(state, "rmdir", {"dir_name": "SuperResearch"})
+    assert result["ok"] is True
+    assert result["output"].startswith("removed directory")
+    assert "/workspace/SuperResearch" not in state.dirs
+    assert state.cwd == "/workspace"
+
+
 def test_rmdir_removes_empty_directory_only() -> None:
     """BFCL 真值包含 rmdir，适配器必须真的移除空目录，不能 no-op。"""
     state = create_state(_config())

@@ -413,7 +413,7 @@ def apply_call(state: FsState, name: str, args: dict[str, Any] | None = None) ->
         # 模型常站在待删目录里面直接 rmdir 同名子目录；BFCL 真值要求先 cd ..
         # 再删。状态机把“删当前目录”归一成先离开再删，最终树与真值一致。
         if path not in state.dirs and raw_dir and "/" not in raw_dir.strip("/"):
-            current = _norm(state.cwd)
+            current = _norm(_split(state.cwd))
             if current.rsplit("/", 1)[-1] == raw_dir.strip("/") and current in state.dirs:
                 path = current
         if path not in state.dirs:
@@ -671,11 +671,22 @@ class FsWorld:
 def _flatten_calls(result: Any) -> list[dict[str, Any]]:
     calls: list[dict[str, Any]] = []
     for iteration in getattr(result, "iterations", []) or []:
-        for call in getattr(iteration, "tool_calls", []) or []:
+        tool_calls = list(getattr(iteration, "tool_calls", []) or [])
+        tool_results = list(getattr(iteration, "tool_results", []) or [])
+        for index, call in enumerate(tool_calls):
+            output: Any = None
+            error: Any = None
+            if index < len(tool_results):
+                output = getattr(tool_results[index], "result", None)
+                error = getattr(tool_results[index], "error", None)
+                if output is None:
+                    output = getattr(tool_results[index], "output", None)
             calls.append(
                 {
                     "name": getattr(call, "name", ""),
                     "args": getattr(call, "args", {}) or {},
+                    "result": output,
+                    "error": error,
                 }
             )
     return calls
