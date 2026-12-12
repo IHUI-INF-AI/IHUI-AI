@@ -726,27 +726,42 @@ function Get-ManualBlueGreenStopItems {
   # 2026-12-13:12-12 22:30–23:54 有人为上线 pricing 反复 Stop-Service 蓝绿实例,
   # 每次公网断 40–75 秒,监控只报“访问异常”且被族窗压住。这里直接读 nssm 1040
   # 的 STOP 控制:部署窗口 Active/Settle 内不判;窗口已收口时,只判收口之后的停止。
-  # 只报**同族两色都已停**的手工停止:蓝绿常态本就一色停着备用,只停非活跃色
-  # 不影响用户;只停活跃色时另一色仍在跑,路由器可切,也不该按断服报。两色都停
-  # 才是真正无上游,此时才点名(2026-12-13 00:51 实测换色期间另一色始终在跑)。
+  # 只报**停止当时同族另一色也没在跑**的手工停止:蓝绿常态本就一色停着备用,
+  # 只停非活跃色不影响用户;只停活跃色时另一色仍在跑,路由器可切,也不该按断服报。
+  # 必须按事件时刻还原另一色状态,不能拿“现在”的状态反推 —— 00:51 停 blue 时
+  # green 在跑,00:58 green 才停;若按当前状态会把 00:51 的 blue 误报成断服。
   if ($WindowState -and ($WindowState.Active -or $WindowState.Settle)) { return @() }
   $names = @('IHUI-WEB-BLUE', 'IHUI-WEB-GREEN', 'IHUI-API-BLUE', 'IHUI-API-GREEN')
   $out = @()
   try {
+    $hist = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'nssm'; StartTime = (Get-Date).AddHours(-24) } -MaxEvents 5000 -ErrorAction SilentlyContinue |
+      Where-Object { $_.Id -eq 1008 -or ($_.Id -eq 1040 -and $_.Message -match 'STOP control') })
     $since = (Get-Date).AddMinutes(-$WindowMinutes)
-    $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'nssm'; StartTime = $since } -ErrorAction SilentlyContinue |
-      Where-Object { $_.Id -eq 1040 -and $_.Message -match 'STOP control' })
+    $ev = @($hist | Where-Object { $_.Id -eq 1040 -and $_.TimeCreated -ge $since })
     foreach ($sn in $names) {
       $stops = @($ev | Where-Object { $_.Message -match [regex]::Escape($sn) })
       if ($WindowState -and $WindowState.ClosedAt) {
-        $closed = [datetime]$WindowState.ClosedAt
-        $stops = @($stops | Where-Object { $_.TimeCreated -gt $closed.AddMinutes(1) })
+        $closed = [datetimeoffset]$WindowState.ClosedAt
+        $stops = @($stops | Where-Object { [datetimeoffset]$_.TimeCreated -gt $closed.AddMinutes(1) })
       }
       if ($stops.Count -eq 0) { continue }
       $sibling = if ($sn -match '-BLUE$') { $sn -replace '-BLUE$', '-GREEN' } else { $sn -replace '-GREEN$', '-BLUE' }
-      if ((Get-Service -Name $sibling -ErrorAction SilentlyContinue).Status -eq 'Running') { continue }
+      $sibEv = @($hist | Where-Object { $_.Message -match [regex]::Escape($sibling) })
+      $danger = @()
+      foreach ($st in $stops) {
+        $lastStart = @($sibEv | Where-Object { $_.Id -eq 1008 -and $_.TimeCreated -le $st.TimeCreated } | Sort-Object TimeCreated -Descending | Select-Object -First 1)
+        $lastStop = @($sibEv | Where-Object { $_.Id -eq 1040 -and $_.TimeCreated -le $st.TimeCreated } | Sort-Object TimeCreated -Descending | Select-Object -First 1)
+        $sibWasRunning = $false
+        if ($lastStart.Count -gt 0) {
+          $sibWasRunning = ($lastStop.Count -eq 0 -or $lastStop[0].TimeCreated -lt $lastStart[0].TimeCreated)
+        } elseif ((Get-Service -Name $sibling -ErrorAction SilentlyContinue).Status -eq 'Running') {
+          $sibWasRunning = $true
+        }
+        if (-not $sibWasRunning) { $danger += $st }
+      }
+      if ($danger.Count -eq 0) { continue }
       $short = (($sn -replace '^IHUI-', '') -replace '-', ' ').toLower()
-      $out += "蓝绿实例在非部署窗口被停止(${WindowMinutes} 分钟内): $short×$($stops.Count)"
+      $out += "蓝绿实例在非部署窗口被停止(${WindowMinutes} 分钟内,同族另一色当时未运行): $short×$($danger.Count)"
     }
   } catch {
     Log "手工停服检测 未判定:$($_.Exception.Message)"
