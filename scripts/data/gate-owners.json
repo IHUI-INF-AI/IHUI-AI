@@ -836,6 +836,10 @@
       "owner": null
     },
     {
+      "script": "check-merge-drop.mjs",
+      "owner": null
+    },
+    {
       "script": "check-messages-dev-restart.mjs",
       "owner": null
     },

@@ -12110,6 +12110,112 @@ export function auditLandedReverts(opts = {}) {
   return { ran: true, state: 'flagged', hits: hits.length }
 }
 
+export const MERGE_DROP_AUDIT_INTERVAL_MS = 30 * 60 * 1000
+
+/**
+ * 合并提交「把我方改动丢掉」巡检(2026-12-12 立,由本会话三次实测事故 + 一次反向发现驱动)。
+ *
+ * 与上面 auditLandedReverts 的分工是**按提交形态切**,不是重叠:
+ *   · `check-landed-reverts` 判**普通提交**整片退回更早版本,并按设计**跳过合并提交**
+ *     (取一侧是合并的正常结果,纳入会把每一次合并都念成回退);
+ *   · 本腿只判**合并提交**把某路径回退成基线/对方原样 —— 这一格此前零观测。
+ * 立此腿当日实证:`35e4abf6275` 一次丢弃 11 条路径(8 个 RN 弹层组件、SettingsScreen、
+ * dialog-geometry.test.ts、分类菜单单源门 `check-category-menu-single.mjs`);并发会话自己的
+ * 提交标题也写着「重落被三次 sync merge 吞掉的弹层收编与死件删除」,两边互相印证。
+ *
+ * 档位:与 auditLandedReverts 同档 —— **只写守护日志**、不推邮件(§5e-1 准入:先量真实命中数,
+ * 升人通道的前置 = 存量归零)。判机器状态 ⇒ 绝不进提交链。结论取不到只记「本轮没判」(§0.3)。
+ */
+export function auditMergeDrop(opts = {}) {
+  const {
+    now = Date.now(),
+    intervalMs = MERGE_DROP_AUDIT_INTERVAL_MS,
+    tickFile = join(dirname(LOG), 'merge-drop-audit-last.json'),
+    logger = log,
+    runner = null,
+  } = opts
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'check-merge-drop.mjs')
+  if (!existsSync(script)) {
+    logger('ℹ️ 合并丢弃巡检:尺子不在位(scripts/check-merge-drop.mjs)⇒ 本轮跳过,不记为已探测')
+    return { ran: false, why: '尺子不在位' }
+  }
+  let last = NaN
+  try {
+    last = Date.parse(String(JSON.parse(readFileSync(tickFile, 'utf8')).attemptAt ?? '').trim())
+  } catch {
+    /* 没跑过 */
+  }
+  if (Number.isFinite(last) && now - last < intervalMs) return { ran: false, why: '未到节流窗口' }
+  try {
+    mkdirSync(dirname(tickFile), { recursive: true })
+    writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
+  } catch (e) {
+    logger(`⚠️ 合并丢弃巡检:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+  }
+  const run =
+    typeof runner === 'function'
+      ? runner
+      : () => {
+          try {
+            const out = execFileSync(process.execPath, [script, '--json', '--limit', '20'], {
+              cwd: WORKTREE,
+              encoding: 'utf8',
+              windowsHide: true, // §5b:漏此参数在计划任务/守护下必弹控制台窗
+              timeout: 5 * 60 * 1000, // 守门 80:热路径派生一律带上限
+              maxBuffer: 1 << 22,
+              stdio: ['ignore', 'pipe', 'pipe'], // §12g:派生必须显式接管 stdio
+            })
+            return { ok: true, out: String(out ?? ''), status: 0 }
+          } catch (e) {
+            // exit 1 = 判出丢弃,exit 2 = 未判定,两种都**不是**"尺子坏了"
+            return {
+              ok: false,
+              out: String(e?.stdout ?? ''),
+              err: String(e?.stderr ?? ''),
+              status: typeof e?.status === 'number' ? e.status : null,
+            }
+          }
+        }
+  const r = run()
+  beatRoundLock()
+  const stdout = String(r.out ?? r.stdout ?? '')
+  let parsed = null
+  try {
+    const a = stdout.indexOf('{')
+    const b = stdout.lastIndexOf('}')
+    if (a >= 0 && b > a) parsed = JSON.parse(stdout.slice(a, b + 1))
+  } catch {
+    /* 落到下面"结论不可用"那一支 */
+  }
+  if (!parsed || typeof parsed.verdict !== 'string') {
+    logger(
+      `⚠️ 合并丢弃巡检:尺子结论不可用 —— 派生 rc=${r.status ?? '?'};stdout 前 120:${stdout.slice(0, 120) || '(空)'} ⇒ 本轮**没判**,不等于"合并没丢东西"(§0.3)`,
+    )
+    return { ran: true, state: 'undetermined', why: '结论不可用' }
+  }
+  if (parsed.verdict === 'unjudged') {
+    logger(`ℹ️ 合并丢弃巡检:未判定 —— ${String(parsed.reason ?? '(无原因)').slice(0, 140)}`)
+    return { ran: true, state: 'unjudged' }
+  }
+  if (parsed.verdict === 'ok') {
+    logger(
+      `✅ 合并丢弃巡检:审 ${parsed.merges ?? 0} 个合并提交,0 条路径被丢弃(${parsed.warns?.length ?? 0} 条双方都改,交人工)`,
+    )
+    return { ran: true, state: 'ok', merges: parsed.merges ?? 0 }
+  }
+  const reds = parsed.reds ?? []
+  logger(
+    `⚠️ 合并丢弃巡检:审 ${parsed.merges ?? 0} 个合并提交,${reds.length} 条路径被合并丢弃 —— 逐条复核(git show <第一父>:<路径> 取回重落):`,
+  )
+  for (const h of reds.slice(0, 20))
+    logger(
+      `   ⚠ ${String(h.sha ?? '').slice(0, 11)} ${h.path} (我方 ${String(h.mine ?? '').slice(0, 8)} → 结果回到基线 ${String(h.result ?? '').slice(0, 8)})`,
+    )
+  if (reds.length > 20)
+    logger(`   …另有 ${reds.length - 20} 条,用 node scripts/check-merge-drop.mjs --json 看全量`)
+  return { ran: true, state: 'flagged', reds: reds.length }
+}
+
 export const IMMUTABLE_GUARD_AUDIT_INTERVAL_MS = 5 * 60 * 1000
 
 export function auditImmutableGuardNewCommits(opts = {}) {
@@ -16317,6 +16423,9 @@ async function main() {
     if (!CHECK_ONLY) auditImmutableGuardNewCommits()
     beatRoundLock()
     if (!CHECK_ONLY) auditLandedReverts()
+    // 合并提交丢弃我方改动(2026-12-12 接线):与上一腿按提交形态分工,它判普通提交、本腿判合并
+    beatRoundLock()
+    if (!CHECK_ONLY) auditMergeDrop()
     // 根护栏清单自洽性(2026-10-31 立;与 daemon tick 同一挂点语义,共用
     // .ihui-agent/state/root-guard-manifest-audit-last.json 节流戳 ⇒ 双执行体并存只先到那个真跑)
     beatRoundLock()

@@ -12,7 +12,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../common/AppModal'
 import {
   Check,
   CheckCircle2,
@@ -29,21 +28,14 @@ import {
   Zap,
 } from 'lucide-react-native'
 import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
+import BottomPops from '../BottomPops'
 import type { ChatGoal } from '../../hooks/use-chat-goal'
 import type { GoalStatus } from '@ihui/types'
 
@@ -140,9 +132,6 @@ export function GoalCard(props: GoalCardProps) {
   const [editDraft, setEditDraft] = useState('')
   const [blockerDraft, setBlockerDraft] = useState('')
   const [busy, setBusy] = useState<'pause' | 'resume' | null>(null)
-  // 内容短时自适应、内容长时封顶;数值上限给 ScrollView 确定测量边界。
-  const dialogMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
-
   useEffect(() => {
     if (!props.visible) {
       setEditing(false)
@@ -225,232 +214,237 @@ export function GoalCard(props: GoalCardProps) {
   }
 
   return (
-    <AppModal visible={props.visible} variant="slide" statusBarTranslucent={false} onRequestClose={props.onClose}>
-      <Tappable style={s.backdrop} onPress={props.onClose}>
-        <Tappable style={[s.sheet, dialogMaxHeightStyle]} onPress={() => {}}>
-          <View style={s.chrome}>
-            <Target size={16} color={tokens.brand.DEFAULT} />
-            <Text style={s.sheetTitle}>{t('goalCard.title')}</Text>
-            <Tappable hitSlop={8} onPress={props.onClose} accessibilityLabel={t('goalCard.close')}>
-              <X size={18} color={tokens.text.medium} />
+    <BottomPops
+      visible={props.visible}
+      onClose={props.onClose}
+      showHeader={false}
+      scroll={false}
+      heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
+    >
+      {/* 遮罩/滑入/封顶/键盘避让交底座;标题行自画只为保留品牌色 Target 图标。 */}
+      <View style={s.sheet}>
+        <View style={s.chrome}>
+          <Target size={16} color={tokens.brand.DEFAULT} />
+          <Text style={s.sheetTitle}>{t('goalCard.title')}</Text>
+          <Tappable hitSlop={8} onPress={props.onClose} accessibilityLabel={t('goalCard.close')}>
+            <X size={18} color={tokens.text.medium} />
+          </Tappable>
+        </View>
+
+        {!goal ? (
+          <View style={s.empty}>
+            <Target size={28} color={tokens.text.medium} />
+            <Text style={s.emptyTitle}>{t('goalCard.empty')}</Text>
+            <Text style={s.emptyHint}>{t('goalCard.emptyHint')}</Text>
+            <TextField
+              colorScheme={colorScheme}
+              value={blockerDraft}
+              onChangeText={setBlockerDraft}
+              placeholder={t('goalCard.createPlaceholder')}
+              style={s.createInput}
+            />
+            <Tappable
+              style={[s.action, s.primaryAction, !blockerDraft.trim() && s.disabled]}
+              disabled={!blockerDraft.trim()}
+              onPress={() => {
+                const text = blockerDraft.trim()
+                if (!text) return
+                props.onSetGoal(text)
+                setBlockerDraft('')
+              }}
+            >
+              <Plus size={14} color={tokens.brand.ctaForeground} />
+              <Text style={[s.actionText, s.primaryActionText]}>{t('goalCard.create')}</Text>
             </Tappable>
           </View>
-
-          {!goal ? (
-            <View style={s.empty}>
-              <Target size={28} color={tokens.text.medium} />
-              <Text style={s.emptyTitle}>{t('goalCard.empty')}</Text>
-              <Text style={s.emptyHint}>{t('goalCard.emptyHint')}</Text>
-              <TextField
-                colorScheme={colorScheme}
-                value={blockerDraft}
-                onChangeText={setBlockerDraft}
-                placeholder={t('goalCard.createPlaceholder')}
-                style={s.createInput}
-              />
-              <Tappable
-                style={[s.action, s.primaryAction, !blockerDraft.trim() && s.disabled]}
-                disabled={!blockerDraft.trim()}
-                onPress={() => {
-                  const text = blockerDraft.trim()
-                  if (!text) return
-                  props.onSetGoal(text)
-                  setBlockerDraft('')
-                }}
-              >
-                <Plus size={14} color={tokens.brand.ctaForeground} />
-                <Text style={[s.actionText, s.primaryActionText]}>{t('goalCard.create')}</Text>
-              </Tappable>
-            </View>
-          ) : (
-            <ScrollView
-              style={s.body}
-              contentContainerStyle={s.bodyInner}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View style={s.headRow}>
-                <Target size={16} color={tokens.brand.DEFAULT} />
-                {editing ? (
-                  <TextField
-                    colorScheme={colorScheme}
-                    value={editDraft}
-                    onChangeText={setEditDraft}
-                    placeholder={t('goalCard.editPlaceholder')}
-                    style={s.editInput}
-                  />
-                ) : (
-                  <Text style={s.goalText}>{goal.text}</Text>
-                )}
-                <View style={[s.badge, { backgroundColor: statusTone(goal.status).bg }]}>
-                  <Text style={[s.badgeText, { color: statusTone(goal.status).fg }]}>
-                    {t(statusKey(goal.status))}
-                  </Text>
-                </View>
-                {editing ? (
-                  <>
-                    <Tappable
-                      hitSlop={6}
-                      onPress={saveEditing}
-                      accessibilityLabel={t('goalCard.editSave')}
-                    >
-                      <Check size={16} color={tokens.success.deepText} />
-                    </Tappable>
-                    <Tappable
-                      hitSlop={6}
-                      onPress={() => setEditing(false)}
-                      accessibilityLabel={t('goalCard.editCancel')}
-                    >
-                      <X size={16} color={tokens.text.medium} />
-                    </Tappable>
-                  </>
-                ) : (
-                  <>
-                    <Tappable
-                      hitSlop={6}
-                      onPress={startEditing}
-                      accessibilityLabel={t('goalCard.editAriaLabel')}
-                    >
-                      <Pencil size={14} color={tokens.text.medium} />
-                    </Tappable>
-                    <Tappable
-                      hitSlop={6}
-                      onPress={() => setExpanded((v) => !v)}
-                      accessibilityLabel={expanded ? t('goalCard.collapse') : t('goalCard.expand')}
-                    >
-                      {expanded ? (
-                        <ChevronUp size={16} color={tokens.text.medium} />
-                      ) : (
-                        <ChevronDown size={16} color={tokens.text.medium} />
-                      )}
-                    </Tappable>
-                  </>
-                )}
+        ) : (
+          <ScrollView
+            style={s.body}
+            contentContainerStyle={s.bodyInner}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={s.headRow}>
+              <Target size={16} color={tokens.brand.DEFAULT} />
+              {editing ? (
+                <TextField
+                  colorScheme={colorScheme}
+                  value={editDraft}
+                  onChangeText={setEditDraft}
+                  placeholder={t('goalCard.editPlaceholder')}
+                  style={s.editInput}
+                />
+              ) : (
+                <Text style={s.goalText}>{goal.text}</Text>
+              )}
+              <View style={[s.badge, { backgroundColor: statusTone(goal.status).bg }]}>
+                <Text style={[s.badgeText, { color: statusTone(goal.status).fg }]}>
+                  {t(statusKey(goal.status))}
+                </Text>
               </View>
-
-              {expanded ? (
+              {editing ? (
                 <>
-                  {goal.status === 'done' ? (
-                    <View style={s.doneBar}>
-                      <CheckCircle2 size={13} color={tokens.brand.DEFAULT} />
-                      <Text style={s.doneText}>
-                        {t('goalCard.achievedInTime', {
-                          totalTime: formatDuration(achievedMs),
-                        })}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  <View style={s.section}>
-                    <View style={s.sectionHead}>
-                      <Text style={s.sectionLabel}>{t('goalCard.progress')}</Text>
-                      <Text style={s.progressValue}>{goal.progress}%</Text>
-                    </View>
-                    <View style={s.track}>
-                      <View style={[s.trackFill, { width: `${goal.progress}%` }]} />
-                    </View>
-                    <View style={s.pillRow}>
-                      <Tappable style={s.pill} onPress={() => props.onAdvance(-10)}>
-                        <Text style={s.pillText}>-10</Text>
-                      </Tappable>
-                      <Tappable style={s.pill} onPress={() => props.onAdvance(10)}>
-                        <Text style={s.pillText}>+10</Text>
-                      </Tappable>
-                      <Tappable
-                        style={s.pill}
-                        onPress={() => props.onSetProgress(goal.progress >= 100 ? 0 : 100)}
-                      >
-                        <Text style={s.pillText}>
-                          {goal.progress >= 100
-                            ? t('goalCard.resetProgress')
-                            : t('goalCard.fullProgress')}
-                        </Text>
-                      </Tappable>
-                    </View>
-                  </View>
-
-                  <View style={s.section}>
-                    <Text style={s.sectionLabel}>
-                      {t('goalCard.blockers')}
-                      {goal.blockers.length === 0 ? (
-                        <Text style={s.muted}> ({t('goalCard.noBlockers')})</Text>
-                      ) : null}
-                    </Text>
-                    {goal.blockers.map((blocker, index) => (
-                      <View key={`${index}-${blocker}`} style={s.blockerRow}>
-                        <Text style={s.blockerText}>{blocker}</Text>
-                        <Tappable
-                          hitSlop={6}
-                          onPress={() => props.onRemoveBlocker(index)}
-                          accessibilityLabel={t('goalCard.blockerRemove')}
-                        >
-                          <X size={13} color={tokens.text.medium} />
-                        </Tappable>
-                      </View>
-                    ))}
-                    <View style={s.blockerInputRow}>
-                      <TextField
-                        colorScheme={colorScheme}
-                        value={blockerDraft}
-                        onChangeText={setBlockerDraft}
-                        placeholder={t('goalCard.blockerPlaceholder')}
-                        style={s.blockerInput}
-                      />
-                      <Tappable
-                        style={[s.pill, !blockerDraft.trim() && s.disabled]}
-                        disabled={!blockerDraft.trim()}
-                        onPress={() => {
-                          props.onAddBlocker(blockerDraft)
-                          setBlockerDraft('')
-                        }}
-                      >
-                        <Plus size={12} color={tokens.text.primary} />
-                        <Text style={s.pillText}>{t('goalCard.blockerAdd')}</Text>
-                      </Tappable>
-                    </View>
-                  </View>
-
-                  <View style={s.actionRow}>
-                    <Tappable style={[s.action, s.primaryAction]} onPress={handleContinue}>
-                      <Zap size={14} color={tokens.brand.ctaForeground} />
-                      <Text style={[s.actionText, s.primaryActionText]}>
-                        {t('goalCard.continue')}
-                      </Text>
-                    </Tappable>
-                    {goal.status === 'paused' ? (
-                      <Tappable
-                        style={[s.action, busy === 'resume' && s.disabled]}
-                        disabled={busy !== null}
-                        onPress={() => void handleResume()}
-                      >
-                        <Play size={14} color={tokens.text.primary} />
-                        <Text style={s.actionText}>{t('goalCard.resume')}</Text>
-                      </Tappable>
-                    ) : (
-                      <Tappable
-                        style={[s.action, busy === 'pause' && s.disabled]}
-                        disabled={busy !== null}
-                        onPress={() => void handlePause()}
-                      >
-                        <Pause size={14} color={tokens.text.primary} />
-                        <Text style={s.actionText}>{t('goalCard.pause')}</Text>
-                      </Tappable>
-                    )}
-                    <Tappable style={s.action} onPress={() => props.onSetStatus('done')}>
-                      <CheckCircle2 size={14} color={tokens.text.primary} />
-                      <Text style={s.actionText}>{t('goalCard.done')}</Text>
-                    </Tappable>
-                    <Tappable style={[s.action, s.clearAction]} onPress={props.onClear}>
-                      <Trash2 size={14} color={tokens.error.onBg} />
-                      <Text style={[s.actionText, s.clearText]}>{t('goalCard.clear')}</Text>
-                    </Tappable>
-                  </View>
+                  <Tappable
+                    hitSlop={6}
+                    onPress={saveEditing}
+                    accessibilityLabel={t('goalCard.editSave')}
+                  >
+                    <Check size={16} color={tokens.success.deepText} />
+                  </Tappable>
+                  <Tappable
+                    hitSlop={6}
+                    onPress={() => setEditing(false)}
+                    accessibilityLabel={t('goalCard.editCancel')}
+                  >
+                    <X size={16} color={tokens.text.medium} />
+                  </Tappable>
                 </>
-              ) : null}
-            </ScrollView>
-          )}
-        </Tappable>
-      </Tappable>
-    </AppModal>
+              ) : (
+                <>
+                  <Tappable
+                    hitSlop={6}
+                    onPress={startEditing}
+                    accessibilityLabel={t('goalCard.editAriaLabel')}
+                  >
+                    <Pencil size={14} color={tokens.text.medium} />
+                  </Tappable>
+                  <Tappable
+                    hitSlop={6}
+                    onPress={() => setExpanded((v) => !v)}
+                    accessibilityLabel={expanded ? t('goalCard.collapse') : t('goalCard.expand')}
+                  >
+                    {expanded ? (
+                      <ChevronUp size={16} color={tokens.text.medium} />
+                    ) : (
+                      <ChevronDown size={16} color={tokens.text.medium} />
+                    )}
+                  </Tappable>
+                </>
+              )}
+            </View>
+
+            {expanded ? (
+              <>
+                {goal.status === 'done' ? (
+                  <View style={s.doneBar}>
+                    <CheckCircle2 size={13} color={tokens.brand.DEFAULT} />
+                    <Text style={s.doneText}>
+                      {t('goalCard.achievedInTime', {
+                        totalTime: formatDuration(achievedMs),
+                      })}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View style={s.section}>
+                  <View style={s.sectionHead}>
+                    <Text style={s.sectionLabel}>{t('goalCard.progress')}</Text>
+                    <Text style={s.progressValue}>{goal.progress}%</Text>
+                  </View>
+                  <View style={s.track}>
+                    <View style={[s.trackFill, { width: `${goal.progress}%` }]} />
+                  </View>
+                  <View style={s.pillRow}>
+                    <Tappable style={s.pill} onPress={() => props.onAdvance(-10)}>
+                      <Text style={s.pillText}>-10</Text>
+                    </Tappable>
+                    <Tappable style={s.pill} onPress={() => props.onAdvance(10)}>
+                      <Text style={s.pillText}>+10</Text>
+                    </Tappable>
+                    <Tappable
+                      style={s.pill}
+                      onPress={() => props.onSetProgress(goal.progress >= 100 ? 0 : 100)}
+                    >
+                      <Text style={s.pillText}>
+                        {goal.progress >= 100
+                          ? t('goalCard.resetProgress')
+                          : t('goalCard.fullProgress')}
+                      </Text>
+                    </Tappable>
+                  </View>
+                </View>
+
+                <View style={s.section}>
+                  <Text style={s.sectionLabel}>
+                    {t('goalCard.blockers')}
+                    {goal.blockers.length === 0 ? (
+                      <Text style={s.muted}> ({t('goalCard.noBlockers')})</Text>
+                    ) : null}
+                  </Text>
+                  {goal.blockers.map((blocker, index) => (
+                    <View key={`${index}-${blocker}`} style={s.blockerRow}>
+                      <Text style={s.blockerText}>{blocker}</Text>
+                      <Tappable
+                        hitSlop={6}
+                        onPress={() => props.onRemoveBlocker(index)}
+                        accessibilityLabel={t('goalCard.blockerRemove')}
+                      >
+                        <X size={13} color={tokens.text.medium} />
+                      </Tappable>
+                    </View>
+                  ))}
+                  <View style={s.blockerInputRow}>
+                    <TextField
+                      colorScheme={colorScheme}
+                      value={blockerDraft}
+                      onChangeText={setBlockerDraft}
+                      placeholder={t('goalCard.blockerPlaceholder')}
+                      style={s.blockerInput}
+                    />
+                    <Tappable
+                      style={[s.pill, !blockerDraft.trim() && s.disabled]}
+                      disabled={!blockerDraft.trim()}
+                      onPress={() => {
+                        props.onAddBlocker(blockerDraft)
+                        setBlockerDraft('')
+                      }}
+                    >
+                      <Plus size={12} color={tokens.text.primary} />
+                      <Text style={s.pillText}>{t('goalCard.blockerAdd')}</Text>
+                    </Tappable>
+                  </View>
+                </View>
+
+                <View style={s.actionRow}>
+                  <Tappable style={[s.action, s.primaryAction]} onPress={handleContinue}>
+                    <Zap size={14} color={tokens.brand.ctaForeground} />
+                    <Text style={[s.actionText, s.primaryActionText]}>
+                      {t('goalCard.continue')}
+                    </Text>
+                  </Tappable>
+                  {goal.status === 'paused' ? (
+                    <Tappable
+                      style={[s.action, busy === 'resume' && s.disabled]}
+                      disabled={busy !== null}
+                      onPress={() => void handleResume()}
+                    >
+                      <Play size={14} color={tokens.text.primary} />
+                      <Text style={s.actionText}>{t('goalCard.resume')}</Text>
+                    </Tappable>
+                  ) : (
+                    <Tappable
+                      style={[s.action, busy === 'pause' && s.disabled]}
+                      disabled={busy !== null}
+                      onPress={() => void handlePause()}
+                    >
+                      <Pause size={14} color={tokens.text.primary} />
+                      <Text style={s.actionText}>{t('goalCard.pause')}</Text>
+                    </Tappable>
+                  )}
+                  <Tappable style={s.action} onPress={() => props.onSetStatus('done')}>
+                    <CheckCircle2 size={14} color={tokens.text.primary} />
+                    <Text style={s.actionText}>{t('goalCard.done')}</Text>
+                  </Tappable>
+                  <Tappable style={[s.action, s.clearAction]} onPress={props.onClear}>
+                    <Trash2 size={14} color={tokens.error.onBg} />
+                    <Text style={[s.actionText, s.clearText]}>{t('goalCard.clear')}</Text>
+                  </Tappable>
+                </View>
+              </>
+            ) : null}
+          </ScrollView>
+        )}
+      </View>
+    </BottomPops>
   )
 }
 
@@ -477,15 +471,13 @@ const s = StyleSheet.create({
     borderRadius: rnRadiusFor.tiny,
   },
   badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.medium },
-  backdrop: { flex: 1, backgroundColor: rnCssLight.black45, justifyContent: 'flex-end' },
+  // 底座 scroll=false 分支给的是裸 View(无内距、无标题行),内容内距与满高由本件给;
+  // 圆角/底色/封顶/遮罩/滑入统一由 BottomPops 提供。
   sheet: {
-    maxHeight: undefined,
+    flex: 1,
     flexDirection: 'column',
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
-    borderTopLeftRadius: rnRadiusFor.panel,
-    borderTopRightRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.surface.card,
   },
   chrome: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
   sheetTitle: {
@@ -615,3 +607,4 @@ const s = StyleSheet.create({
     color: tokens.text.primary,
   },
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
