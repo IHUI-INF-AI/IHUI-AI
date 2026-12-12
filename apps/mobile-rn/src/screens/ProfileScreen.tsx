@@ -744,6 +744,7 @@ export function ProfileScreen() {
                         ))}
                         <PressScale
                           containerStyle={styles.quickAllRow}
+                          style={styles.quickAllInner}
                           haptic="light"
                           onPress={() => rootNav?.navigate('ProfileAllFunctions')}
                           accessibilityRole="button"
@@ -1165,7 +1166,13 @@ function EditProfileModal({
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
       scroll={false}
     >
-      <ScrollView style={styles.editProfileScroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.editProfileScroll}
+        showsVerticalScrollIndicator={false}
+        // 2026-12-12 修 H3:本容器子树含昵称/签名等输入框,缺 keyboardShouldPersistTaps 时键盘弹起
+        // 后第一次点输入框外只会收键盘、动作不触发,用户得点两次(真机上表现为"按钮失灵")。
+        keyboardShouldPersistTaps="handled"
+      >
         {/* 头像(点击更换 — 相册选图 → 上传 → 更新用户信息) */}
         <View style={styles.editProfileAvatarSection}>
           <Tappable
@@ -2417,14 +2424,20 @@ const styles = StyleSheet.create({
     flexBasis: '100%',
     flexGrow: 0,
     flexShrink: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rpx(8),
     marginTop: rpx(2),
     paddingVertical: rpx(16),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
+  },
+  // 2026-12-12 修:「全部功能」的三枚子元素(宫格图标 / 文字 / 箭头)原先是竖排三层 ——
+  // quickAllRow 的 flexDirection:'row' 通过 containerStyle 落在了 PressScale 的外层
+  // Animated.View(那里只有一个子元素,row 不起作用),内层 Pressable 仍是默认 column。
+  // 横排与对齐必须落在 style(内层 Pressable)上才生效;容器侧只保留尺寸/背景/圆角/内边距。
+  quickAllInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rpx(8),
   },
   quickAllText: {
     fontSize: rnType.label.size,
