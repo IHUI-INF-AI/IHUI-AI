@@ -4,17 +4,26 @@
 
 import * as React from 'react'
 import {
+  Copy,
+  Check,
+  RefreshCw,
   Share2,
   Pencil,
   Trash2,
   MessageCircle,
+  Eye,
+  EyeOff,
   Download,
   Code,
   Megaphone,
   RotateCcw,
   Volume2,
   Square,
+  CheckCheck,
   Ban,
+  Quote,
+  Paperclip,
+  PenLine,
   Pin,
   PinOff,
   Bookmark,
@@ -22,7 +31,7 @@ import {
   MessagesSquare,
   Link2,
 } from 'lucide-react'
-import { type MessageMoreMenuItem } from './message-more-menu'
+import { MessageMoreMenu, type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
@@ -40,11 +49,8 @@ import { RichAnchorText } from '@/components/chat/rich-anchor-text'
 // D129:用户气泡的正文渲染器(附件拍平形态的止血;详见该文件头注)
 import { messageStyleVars, useAppearanceScopeStore } from '@/stores/appearance-scope'
 import { UserMessageBody } from './user-message-body'
-import { type MessageVersionEntry } from './message-version-menu'
-import { SelectionActions } from './message-item-selection-actions'
-import { MessageMetadata } from './message-item-metadata'
-import { MessageStepSections } from './message-item-step-sections'
-import { MessageActionsBar } from './message-item-actions'
+import { MessageStyleMenu } from './message-style-menu'
+import { MessageVersionMenu, type MessageVersionEntry } from './message-version-menu'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -57,6 +63,7 @@ import {
 } from '@/components/chat/message-list/markdown-render-guard'
 // D87(2026-09-23 立):AI 回复文本批注双向锚点(圈选回复选区 → 持久锚点 + 失效态 + 再编辑/删除)
 import { ReplyAnnotationLayer } from '@/components/ai/reply-annotation'
+import { ToolCallCard, deriveDiffInfo } from '@/components/ai/tool-call-card'
 // D94 尾票(2026-09-25 接线):失败位产出可对外提交的脱敏交接单
 import { HandoffPackageCard } from '@/components/ai/handoff-package-card'
 // O60i(2026-09-25):失败卡两份实现合一 —— 本文件的内联卡已删,唯一出口是这张组件卡
@@ -67,6 +74,8 @@ import {
   hasRichAnchors,
   hasSummarizedMetadata,
   humanizeToolText,
+  isChatMetadataKindSummary,
+  METADATA_PROCESS_KIND_KEYS,
   summarizeToolActivity,
 } from '@ihui/shared/chat'
 import {
@@ -75,7 +84,12 @@ import {
   VIEW_FAILURE_ERROR_CODE_KEY,
 } from '@ihui/shared/utils/view-failure-taxonomy'
 import { setMessageFlags } from '@ihui/api-client'
+import { ArtifactCanvas, type Artifact } from '@/components/chat/artifact-canvas'
 import { ThinkingSection } from '@/components/ai/progress-sections/thinking-section'
+import { ToolCallSummaryCard } from '@/components/ai/progress-sections/tool-call-summary-card'
+import { SubAgentActivityFeed } from '@/components/ai/sub-agent-activity-feed'
+import { TerminalSection } from '@/components/ai/progress-sections/terminal-section'
+import { PlanStepsCard } from '@/components/ai/progress-sections/plan-steps-card'
 import { CitationBar } from '@/components/ai/progress-sections/citation-bar'
 import { ContextAssemblyBar } from '@/components/ai/injection-bar'
 import { RetryNotice } from '@/components/ai/progress-sections/retry-notice'
@@ -102,6 +116,7 @@ import { TurnChangesCard } from '@/components/chat/message-list/turn-changes-car
 import { FeedbackSurveyCard } from '@/components/chat/feedback-survey-card'
 import type { FeedbackSurveyPayload } from '@ihui/shared/chat/element-pack'
 // 2026-10-28 reaction 档:操作行常驻轻评分(直连 D49①/D64⑤ 现成端点,本件零新判据)
+import { MessageFeedbackActions } from '@/components/chat/message-list/message-feedback-actions'
 // P3 #39(2026-09-16 立):执行轨迹回放(toolCalls 时序重演)
 import { TraceReplay } from '@/components/ai/trace-replay'
 import { matchesPaneEvent, useOptionalPaneId, usePaneChatStore } from '@/stores/chat-pane-context'
@@ -114,6 +129,7 @@ import { resolvePersistTexts } from '@/hooks/use-chat/persistence'
 import { fetchApi } from '@/lib/api'
 import { buildTurnDeepLinkUrl } from '@/lib/turn-deeplink'
 import { toast } from '@/components/common'
+import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatDuration } from '@/lib/permission-mode-history'
 import { toolActivitySummaryText } from '@/lib/tool-activity-summary-text'
@@ -131,6 +147,8 @@ import {
   MessageUsageBadge,
   MessageUsageMetrics,
   LiveUsageChip,
+  UsageBreakdown,
+  ACTION_BTN_CLASS,
 } from './message-item-parts'
 // D21(2026-09-19 立):中间步骤折叠策略 — 自适应(字数/工具数/耗时)+ 用户可配置
 // (auto/collapsed/expanded,localStorage + 事件广播,复用 voice-toolbar 模板)
@@ -1566,35 +1584,265 @@ const MessageItem = React.memo(function MessageItem({
                 初始态由折叠策略驱动(D21,2026-09-19 立),点击组头「N 个步骤」展开后显示完整内容
                 2026-09-14 修正:gate 由"仅 toolCalls"改为四类区段总数(见 stepSectionsCount)
                 D21:key={foldPolicyMode} — 配置变更时重挂载,动画状态与新初始态一致 */}
-            <MessageStepSections
-              message={m}
-              t={t}
-              tTool={tTool}
-              streamingThis={streamingThis}
-              foldPolicyMode={foldPolicyMode}
-              stepSectionsCount={stepSectionsCount}
-              stepsHeadline={stepsHeadline}
-              idleActivityHeadline={idleActivityHeadline}
-              showSteps={showSteps}
-              setShowSteps={setShowSteps}
-              diffStats={diffStats}
-              onApplyAllDiffs={onApplyAllDiffs}
-              onRejectAllDiffs={onRejectAllDiffs}
-              foldSummaryLine={foldSummaryLine}
-              visibleToolCalls={visibleToolCalls}
-              imageGallery={imageGallery}
-              galleryIndexByCallId={galleryIndexByCallId}
-              galleryIndices={galleryIndices}
-              setGalleryIndices={setGalleryIndices}
-              onApplyDiff={onApplyDiff}
-              onRejectDiff={onRejectDiff}
-              onApplyPartialDiff={onApplyPartialDiff}
-              toolCallWindow={toolCallWindow}
-              setActivityExpanded={setActivityExpanded}
-              canFold={canFold}
-              foldedView={foldedView}
-              setFoldedView={setFoldedView}
-            />
+            {stepSectionsCount > 0 && (
+              <StreamGroup
+                key={foldPolicyMode}
+                active={streamingThis}
+                kind="steps"
+                stepCount={stepSectionsCount}
+                headline={stepsHeadline ?? idleActivityHeadline}
+                elapsedMs={typeof m.meta?.durationMs === 'number' ? m.meta.durationMs : null}
+                open={showSteps}
+                onOpenChange={setShowSteps}
+                testId={`message-steps-group-${m.id}`}
+                className="mt-0"
+              >
+                <div className="space-y-1">
+                  {/* #14 批量 Accept/Reject 按钮条(2026-09-13 立):
+                      仅当消息含 ≥2 个 diff 卡且已注册批量回调时显示;左侧聚合徽章展示应用进度 */}
+                  {diffStats.total >= 2 && (onApplyAllDiffs || onRejectAllDiffs) && (
+                    <div
+                      className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-1.5"
+                      data-testid={`batch-diff-bar-${m.id}`}
+                    >
+                      <span className="text-label text-muted-foreground">
+                        {diffStats.applying
+                          ? t('batchDiff.applying')
+                          : diffStats.pending === 0
+                            ? t('batchDiff.done', {
+                                applied: diffStats.applied,
+                                rejected: diffStats.rejected,
+                              })
+                            : t('batchDiff.pendingCount', {
+                                count: diffStats.pending,
+                                total: diffStats.total,
+                              })}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {onApplyAllDiffs && diffStats.pending > 0 && !diffStats.applying && (
+                          <Button
+                            size="xs"
+                            className="px-2 text-label"
+                            onClick={() => void onApplyAllDiffs(m.id)}
+                            data-testid={`batch-diff-accept-all-${m.id}`}
+                          >
+                            <CheckCheck className="mr-1 h-3.5 w-3.5" />
+                            {t('batchDiff.acceptAll')}
+                          </Button>
+                        )}
+                        {onRejectAllDiffs && diffStats.pending > 0 && !diffStats.applying && (
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            className="px-2 text-label"
+                            onClick={() => onRejectAllDiffs(m.id)}
+                            data-testid={`batch-diff-reject-all-${m.id}`}
+                          >
+                            <Ban className="mr-1 h-3.5 w-3.5" />
+                            {t('batchDiff.rejectAll')}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {/* Qoder 借鉴清单第 4 项:折叠摘要行 —— 连续同类活动折成一句计数短语。
+                      只在**确有被折起来的行**时出现(全是被保留的 group/item ⇒ 摘要为空 ⇒ 不占位)。
+                      流式中不出(此刻组头已经在说"正在做什么",再叠一句会打架)。 */}
+                  {!streamingThis && foldSummaryLine !== '' && (
+                    <p
+                      className="text-label text-muted-foreground/80"
+                      data-testid={`message-fold-summary-${m.id}`}
+                    >
+                      {foldSummaryLine}
+                    </p>
+                  )}
+                  {visibleToolCalls.map((tc) => {
+                    // edit_file/write_file:为 Accept/Reject 回调构造 diffInfo
+                    // 优先用 store 中的 tc.diffInfo,否则从 args 推导(与 ToolCallCard 内部逻辑一致)
+                    const effectiveDiffInfo =
+                      tc.diffInfo ??
+                      deriveDiffInfo(tc.toolName, tc.args, tTool('toolUnknownFile')) ??
+                      undefined
+                    const hasDiff = !!effectiveDiffInfo
+
+                    // image_generation/summarize_artifacts:从 tc 显式字段或 result 推导 imageUrl/summaryData
+                    // 优先用 tc.image_url / tc.summary_data(SSE 推送已填充时),
+                    // 否则从 tc.result 兜底推导(适配旧后端不显式推 image_url 字段的场景)
+                    const tcResult =
+                      tc.result && typeof tc.result === 'object'
+                        ? (tc.result as Record<string, unknown>)
+                        : null
+                    const effectiveImageUrl: string | undefined =
+                      tc.image_url ||
+                      (typeof tcResult?.image_url === 'string' ? tcResult.image_url : undefined) ||
+                      (typeof tcResult?.imageUrl === 'string' ? tcResult.imageUrl : undefined)
+                    // music_generation/video_generation:从 result 兜底推导播放地址
+                    // (完成后 result 顶层含 audio_url/video_url;未完成时无 URL 走通用 result 展示)
+                    const effectiveAudioUrl: string | undefined =
+                      (typeof tcResult?.audio_url === 'string' ? tcResult.audio_url : undefined) ||
+                      (typeof tcResult?.audioUrl === 'string' ? tcResult.audioUrl : undefined)
+                    const effectiveVideoUrl: string | undefined =
+                      (typeof tcResult?.video_url === 'string' ? tcResult.video_url : undefined) ||
+                      (typeof tcResult?.videoUrl === 'string' ? tcResult.videoUrl : undefined)
+                    // 2026-09-09 长任务 task_id:后端 SSE tool-result 顶层扁平化已填充 tc.task_id,
+                    // 无 URL 时透传给 ToolCallCard 渲染"任务进行中"状态
+                    const effectiveTaskId: string | undefined =
+                      tc.task_id ||
+                      (typeof tcResult?.task_id === 'string' ? tcResult.task_id : undefined)
+                    const effectiveSummaryData =
+                      tc.summary_data ??
+                      (tcResult &&
+                      (tcResult.plans ||
+                        tcResult.sources ||
+                        tcResult.artifacts ||
+                        tcResult.tool_calls_summary)
+                        ? ({
+                            plans: Array.isArray(tcResult.plans) ? tcResult.plans : undefined,
+                            sources: Array.isArray(tcResult.sources) ? tcResult.sources : undefined,
+                            artifacts: Array.isArray(tcResult.artifacts)
+                              ? tcResult.artifacts
+                              : undefined,
+                            tool_calls_summary:
+                              tcResult.tool_calls_summary &&
+                              typeof tcResult.tool_calls_summary === 'object'
+                                ? tcResult.tool_calls_summary
+                                : undefined,
+                          } as unknown as React.ComponentProps<typeof ToolCallCard>['summaryData'])
+                        : undefined)
+
+                    // 内联 content 型 artifact(html/css/js 等)→ Artifact 画布渲染对象
+                    const effectiveArtifacts: Artifact[] | undefined =
+                      tcResult && Array.isArray(tcResult.artifacts)
+                        ? (tcResult.artifacts as Array<Record<string, unknown>>).map((a) => ({
+                            type: typeof a.type === 'string' ? a.type : undefined,
+                            content: typeof a.content === 'string' ? a.content : undefined,
+                            path: typeof a.path === 'string' ? a.path : undefined,
+                            name: typeof a.name === 'string' ? a.name : undefined,
+                            created_at: typeof a.created_at === 'string' ? a.created_at : undefined,
+                          }))
+                        : undefined
+
+                    return (
+                      <React.Fragment key={tc.id}>
+                        <ToolCallCard
+                          toolName={tc.toolName}
+                          args={tc.args}
+                          partialDiff={tc.partialDiff}
+                          partialArgs={tc.partialArgs}
+                          argsStreaming={tc.argsStreaming}
+                          result={tc.result}
+                          status={tc.status}
+                          duration={tc.duration ?? tc.durationMs}
+                          error={tc.error}
+                          iteration={tc.iteration}
+                          toolCallId={tc.id}
+                          diffInfo={tc.diffInfo}
+                          applyStatus={tc.applyStatus}
+                          applyError={tc.applyError}
+                          repeated={tc.repeated}
+                          retryCount={tc.retryCount}
+                          imageUrl={effectiveImageUrl}
+                          gallery={imageGallery.length > 1 ? imageGallery : undefined}
+                          galleryIndex={galleryIndices[tc.id] ?? galleryIndexByCallId.get(tc.id)}
+                          onGalleryIndexChange={(index) =>
+                            setGalleryIndices((prev) => ({ ...prev, [tc.id]: index }))
+                          }
+                          audioUrl={effectiveAudioUrl}
+                          videoUrl={effectiveVideoUrl}
+                          taskId={effectiveTaskId}
+                          imagePreview={tc.image_preview}
+                          summaryData={effectiveSummaryData}
+                          serverSource={tc.serverSource}
+                          serverId={tc.serverId}
+                          serverName={tc.serverName}
+                          onApply={
+                            hasDiff && onApplyDiff
+                              ? () => onApplyDiff(m.id, tc.id, effectiveDiffInfo!)
+                              : undefined
+                          }
+                          onReject={
+                            hasDiff && onRejectDiff ? () => onRejectDiff(m.id, tc.id) : undefined
+                          }
+                          onApplyPartial={
+                            hasDiff && onApplyPartialDiff
+                              ? (newContent) =>
+                                  onApplyPartialDiff(m.id, tc.id, effectiveDiffInfo!, newContent)
+                              : undefined
+                          }
+                        />
+                        {/* 内联 content 型 artifact:HTML 走沙箱 iframe 预览,代码型走代码视图 */}
+                        {effectiveArtifacts?.map((art, i) => (
+                          <ArtifactCanvas
+                            key={`${tc.id}-${i}`}
+                            artifact={art}
+                            turnMessageId={m.id}
+                          />
+                        ))}
+                      </React.Fragment>
+                    )
+                  })}
+                  {/* 2026-10-29 立:工具卡窗口化的展开出口 —— 默认只挂首段,
+                      其余条目在点击后全量挂载(状态在本消息内,切换会话即复原)。
+                      只在确有折叠项时出现;toolCalls 为空时不渲染。 */}
+                  {toolCallWindow.hiddenCount > 0 && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      className="px-2 text-label text-muted-foreground"
+                      onClick={() => setActivityExpanded(true)}
+                      data-testid={`activity-expand-more-${m.id}`}
+                    >
+                      {t('activityExpandMore', { n: toolCallWindow.hiddenCount })}
+                    </Button>
+                  )}
+                  {/* Qoder 借鉴清单第 4 项:折叠视图开关 —— 只收起「被折成摘要」的那批卡
+                      (含永不折叠工具的行与单条活动一律留台面,判据在 lib 的 `foldedAwayIds`)。
+                      `visibleToolCalls` 已按窗口与折叠双重过滤,故「挂载数 ≤ 窗口上限」不受影响。 */}
+                  {canFold && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      className="px-2 text-label text-muted-foreground"
+                      onClick={() => setFoldedView((prev) => !prev)}
+                      aria-expanded={foldedView}
+                      data-testid={`activity-fold-toggle-${m.id}`}
+                    >
+                      {t(foldedView ? 'activityFoldShowAll' : 'activityFoldCollapse')}
+                    </Button>
+                  )}
+                  {/* 2026-07-31 立,AI 对话可视化深度接入:工具调用汇总卡片 inline 到 AI 回复末尾 */}
+                  <ToolCallSummaryCard
+                    summary={m.toolCallSummary}
+                    toolCalls={m.toolCalls}
+                    isStreaming={streamingThis}
+                    data-testid={`message-tool-call-summary-${m.id}`}
+                  />
+                  {/* 2026-08-01 Phase 4b/4c/4d:消息级 subagent/terminal/plan inline 到消息气泡 */}
+                  {m.subagentActivities && m.subagentActivities.length > 0 && (
+                    <SubAgentActivityFeed
+                      swarmId={m.id}
+                      activities={m.subagentActivities}
+                      completed={!streamingThis}
+                    />
+                  )}
+                  {/* W1(2026-09-12 立):终端区外层套一层纯定位容器 */}
+                  {m.terminalTasks && m.terminalTasks.length > 0 && (
+                    <div data-testid={`message-terminal-${m.id}`}>
+                      <TerminalSection terminals={m.terminalTasks} />
+                    </div>
+                  )}
+                  {m.planSteps && m.planSteps.length > 0 && (
+                    <PlanStepsCard
+                      steps={m.planSteps}
+                      isStreaming={streamingThis}
+                      data-testid={`message-plan-steps-${m.id}`}
+                    />
+                  )}
+                </div>
+              </StreamGroup>
+            )}
             {/* 差距⑥(2026-10-30 立):过程叙述文本段在回合终态确认后折进既有折叠载体
                 (StreamGroup,与「中间步骤」同一可展开形态,不造新 UI)。
                 gate:`isProcessText` ∧ 正文非空 —— 空内容消息不套折叠壳(空组头是纯噪音);
@@ -1760,40 +2008,161 @@ const MessageItem = React.memo(function MessageItem({
               )
             })()}
           {showActions && (
-            <MessageActionsBar
-              messageId={m.id}
-              isUser={isUser}
-              streamingThis={streamingThis}
-              isStreaming={isStreaming}
-              contentLength={m.content.length}
-              rating={m.rating ?? null}
-              versionInfo={versionInfo}
-              onSelectMessageVersion={onSelectMessageVersion}
-              contentVisible={contentVisible}
-              copied={copied}
-              copyLabel={copyLabel}
-              moreItems={moreItems}
-              onToggleVisibility={() => { void handleToggleVisibility() }}
-              onCopy={handleCopy}
-              onRegenerate={() => { void handleRegenerate() }}
-              onEdit={() => { void handleEdit() }}
-            />
+            <div className="flex items-center gap-1" data-testid={`message-actions-${m.id}`}>
+              {/* 票59 2/3(2026-10-22 立):版本族切换器 —— 交互与 CanvasVersionMenu 同构
+                (History 图标 + 下拉 + 点选)。只有族内 ≥2 个版本才渲染;切换只改读投影的
+                激活版本,不写库、不发请求。 */}
+              {versionInfo && onSelectMessageVersion && (
+                <MessageVersionMenu
+                  versions={versionInfo.entries}
+                  activeId={m.id}
+                  onSelect={(id) => onSelectMessageVersion(versionInfo.rootId, id)}
+                />
+              )}
+              {/* 外观 v3:单条消息样式覆盖(字号/字体/行高/字距/对齐/代码字号) */}
+              <MessageStyleMenu messageId={m.id} />
+              {/* AI 消息:Eye/EyeOff(内容可见性切换)— 原项目 toggleAssistantContentVisibility */}
+              {!isUser && (
+                <Tooltip
+                  content={contentVisible ? t('message.hideContent') : t('message.showContent')}
+                >
+                  <button
+                    type="button"
+                    onClick={handleToggleVisibility}
+                    data-testid={`message-visibility-${m.id}`}
+                    aria-label={
+                      contentVisible ? t('message.hideContent') : t('message.showContent')
+                    }
+                    className={ACTION_BTN_CLASS}
+                  >
+                    {contentVisible ? (
+                      <Eye className="h-4 w-4" aria-hidden />
+                    ) : (
+                      <EyeOff className="h-4 w-4" aria-hidden />
+                    )}
+                  </button>
+                </Tooltip>
+              )}
+              {/* Copy(复制)— AI + 用户,原项目 copyMessage */}
+              <Tooltip content={copyLabel} side="top">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  data-testid={`message-copy-${m.id}`}
+                  aria-label={copyLabel}
+                  className={ACTION_BTN_CLASS}
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4" aria-hidden />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden />
+                  )}
+                </button>
+              </Tooltip>
+              {/* 2026-11-16 降密度:钉选/收藏、朗读、下载、分享、分享回合、元数据、回退、发布、
+                  编辑(用户新版本/AI)、回复、评论、删除 —— 全部收进下方「更多」下拉。
+                  操作栏只保留三枚高频:可见性 / 复制 / 重新生成(或用户消息的编辑)。 */}
+              {!isUser && !streamingThis && m.content.length > 0 && (
+                <MessageFeedbackActions messageId={m.id} initialRating={m.rating ?? null} />
+              )}
+              {/* AI 消息:Regenerate(重新生成)— 原项目 regenerateMessage,streaming 时禁用 */}
+              {!isUser && (
+                <Tooltip content={t('message.regenerate')} side="top">
+                  <button
+                    type="button"
+                    onClick={handleRegenerate}
+                    disabled={streamingThis}
+                    data-testid={`message-regenerate-${m.id}`}
+                    aria-label={t('message.regenerate')}
+                    className={cn(
+                      ACTION_BTN_CLASS,
+                      'disabled:opacity-40 disabled:cursor-not-allowed',
+                    )}
+                  >
+                    <RefreshCw className="h-4 w-4" aria-hidden />
+                  </button>
+                </Tooltip>
+              )}
+              {/* 用户消息:Edit(编辑)— 2026-09-12 立,四竞品对齐 P0-1,保存后从该条重跑。高频,留在外面。 */}
+              {isUser && (
+                <Tooltip content={t('message.edit')} side="top">
+                  <button
+                    type="button"
+                    onClick={handleEdit}
+                    disabled={isStreaming}
+                    data-testid={`message-edit-${m.id}`}
+                    aria-label={t('message.edit')}
+                    className={cn(
+                      ACTION_BTN_CLASS,
+                      'disabled:opacity-40 disabled:cursor-not-allowed',
+                    )}
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden />
+                  </button>
+                </Tooltip>
+              )}
+              {/* 2026-11-16「更多」下拉:收纳其余低频操作。仅当确实存在可显示项时才渲染(≥1 条)。 */}
+              {/* testid = message-more-<id>:组件 docstring 约定的稳定锚点,pin/bookmark/share/metadata 等用例据此展开菜单。 */}
+              <MessageMoreMenu
+                label={t('message.moreActions')}
+                items={moreItems}
+                testId={`message-more-${m.id}`}
+              />
+            </div>
           )}
-          </div>
-        )}
-        {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
+        </div>
+      )}
+      {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
             展示 promptTokens / completionTokens / totalTokens 细分。
             D35(2026-10-31):列表读面的九类过程信息只有摘要信封 ⇒ 展开时懒取全文;
             懒取失败只降级为一行占位(不抛、不白屏),下次展开可重试。 */}
       {!isUser && hasMetadata && metadataExpanded && (
-        <MessageMetadata
-          messageId={m.id}
-          usage={m.meta?.usage}
-          model={m.model}
-          summarizedMetadata={summarizedMetadata}
-          lazyMetadata={lazyMetadata}
-          t={t}
-        />
+        <div
+          className="mt-1.5 rounded-md border border-border bg-muted/30 p-2 text-label"
+          data-testid={`message-metadata-panel-${m.id}`}
+        >
+          <UsageBreakdown usage={m.meta?.usage} model={m.model} />
+          {summarizedMetadata && (
+            <div className="mt-1" data-testid={`message-metadata-lazy-${m.id}`}>
+              {lazyMetadata.status === 'failed' ? (
+                <p
+                  className="text-muted-foreground"
+                  data-testid={`message-metadata-lazy-failed-${m.id}`}
+                >
+                  {t('message.metadataUnavailable')}
+                </p>
+              ) : lazyMetadata.status === 'ready' ? (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5">
+                  {METADATA_PROCESS_KIND_KEYS.map((key) => {
+                    const value = lazyMetadata.metadata?.[key]
+                    const summary = isChatMetadataKindSummary(value) ? value : null
+                    const count = Array.isArray(value) ? value.length : summary?.count
+                    const present = value !== undefined && value !== null
+                    return (
+                      <div
+                        key={key}
+                        className="flex items-center justify-between gap-2"
+                        data-testid={`message-metadata-kind-${key}-${m.id}`}
+                      >
+                        <dt className="font-mono text-muted-foreground">{key}</dt>
+                        <dd className="tabular-nums">
+                          {present ? (count !== undefined ? String(count) : '·') : '—'}
+                        </dd>
+                      </div>
+                    )
+                  })}
+                </dl>
+              ) : (
+                <p
+                  className="text-muted-foreground"
+                  data-testid={`message-metadata-lazy-loading-${m.id}`}
+                >
+                  {t('message.metadataLoading')}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {/* D125(2026-10-23 立):逐消息评论面板(评论开关触发)— 挂操作区之下,
@@ -1826,16 +2195,42 @@ const MessageItem = React.memo(function MessageItem({
             (三档校验/上传复用 G-833 链路),两按钮共组 role=group + 选中文本操作组名。
             D180(2026-09-30 立,对齐竞品 chatSession.selectionAnnotations):补第三出口「添加批注」
             —— 选段直写 d180 批注 store,下方批注条浮现(带序号清单/悬停查看/评论/单删/全删)。 */}
-      <SelectionActions
-        messageId={m.id}
-        hasError={Boolean(m.error)}
-        isUser={isUser}
-        selectionText={selectionText}
-        t={t}
-        onQuote={handleQuoteSelection}
-        onAddAttachment={handleAddSelectionAttachment}
-        onAnnotate={handleAnnotateSelection}
-      />
+      {!isUser && !m.error && selectionText && (
+        <div
+          role="group"
+          aria-label={t('selectionActions.ariaLabel')}
+          className="mt-0.5 flex items-center gap-1"
+          data-testid={`message-selection-actions-${m.id}`}
+        >
+          <Button variant="outline"
+            type="button"
+            onClick={handleQuoteSelection}
+            data-testid={`message-quote-selection-${m.id}`}
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          >
+            <Quote className="h-3 w-3" aria-hidden />
+            <span>{t('quoteSelection')}</span>
+          </Button>
+          <Button variant="outline"
+            type="button"
+            onClick={handleAddSelectionAttachment}
+            data-testid={`message-selection-attachment-${m.id}`}
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          >
+            <Paperclip className="h-3 w-3" aria-hidden />
+            <span>{t('selectionActions.addAsAttachment')}</span>
+          </Button>
+          <Button variant="outline"
+            type="button"
+            onClick={handleAnnotateSelection}
+            data-testid={`message-selection-annotate-${m.id}`}
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          >
+            <PenLine className="h-3 w-3" aria-hidden />
+            <span>{t('selectionAnnotations.add')}</span>
+          </Button>
+        </div>
+      )}
 
       {/* D180(2026-09-30 立):划词批注条 — 本消息已有批注时挂在选区动作组之后(常驻,
           不依赖当前选区);批注归属 = conversationId + messageId,持久化刷新后仍可重放。 */}

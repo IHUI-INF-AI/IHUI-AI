@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Check, ImageDown, Maximize2, RotateCcw, Scan, ZoomIn, ZoomOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' // 24px 图标按钮单一真相源
 // D198:渲染成功图表一键「复制为图片」(SVG→PNG→剪贴板),落盘实现见 lib/copy-as-image.ts
 import { svgElementToPngBlob } from '@/lib/copy-as-image'
 // G-854:倍率域 / 适应视口 / 定点缩放的算式改走共享层唯一出口,组件内不得再留第二份
@@ -295,8 +294,8 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
       .catch(() => {})
   }
 
-  // 原实现是本文件私有的一份图标按钮样式:漏 shrink-0 与 disabled 三件、hover 用 bg-muted、焦点环写裸 outline(一旦被 cn() 合并就会被 twMerge 吞掉,环直接画不出来)。改走共享层。
-  const zoomToolBtnClass = `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES.compact.box}`
+  const zoomToolBtnClass =
+    'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
   // 预算判退:不进 render,回落成源码 + 一条明示原因的提示(不得静默变空白)
   if (skipNoticeKey !== null) {

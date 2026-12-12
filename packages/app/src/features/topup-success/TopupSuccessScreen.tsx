@@ -229,7 +229,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     faqLink: { paddingVertical: rnSpacing['xs-loose'], alignSelf: 'center' },
     faqText: { fontSize: rnType.body.size, color: tk.text.secondary },

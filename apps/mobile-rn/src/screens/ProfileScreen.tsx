@@ -131,7 +131,7 @@ import Drawer, {
 } from '../components/Drawer'
 import { NavBar } from '../components/NavBar'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
-import Loading from '../components/common/Loading'
+import { ColorfulLoader } from '../components/ColorfulLoader'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { MainStackParamList } from '../navigation/tab-utils'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
@@ -657,7 +657,7 @@ export function ProfileScreen() {
               </View>
             ) : (
               <View style={styles.loaderWrap}>
-                <Loading />
+                <ColorfulLoader size={48} />
               </View>
             )
           ) : (
@@ -1172,8 +1172,7 @@ function EditProfileModal({
               {user.avatar ? (
                 <AppImage source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
               ) : (
-                // 无头像时 initials 兜底(与 UserInfoCard 同型;
-                // 原 PersonalInformationCard 那份已零消费,列入待删死件清单)
+                // 无头像时 initials 兜底(与 UserInfoCard/PersonalInformationCard 同型;
                 // 原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
                 <View style={styles.editProfileAvatarFallback}>
                   <Text style={styles.editProfileAvatarFallbackText}>
@@ -1605,7 +1604,7 @@ function ProfileContentSection(): React.JSX.Element {
       <View style={styles.contentDisplayArea}>
         {loading ? (
           <View style={styles.tabLoaderWrap}>
-            <Loading />
+            <ColorfulLoader size={36} />
           </View>
         ) : error ? (
           <View style={styles.tabErrorWrap}>
@@ -2376,11 +2375,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   quickItem: {
-    // 2026-12-12 模拟器实拍修正:百分比 width 在 flexWrap 容器里会被内容宽度挤压,
-    // 8 个入口原样挤成一行、每个文字只剩一个字宽。改用 flexBasis 固定四等分并禁止伸缩。
-    flexBasis: '25%',
-    flexGrow: 0,
-    flexShrink: 0,
+    width: '25%',
     alignItems: 'center',
     gap: rpx(4),
     paddingVertical: rpx(12),
@@ -2397,17 +2392,12 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   quickLabel: {
-    // 撑满格子并居中:Text 在窄容器里默认按内容宽度收缩,曾把「我的订单」裁成「我」
-    width: '100%',
-    textAlign: 'center',
+    maxWidth: '96%',
     fontSize: rnType.bodySm.size,
     color: tokens.text.primary,
   },
   quickAllRow: {
-    // 整行入口同样不能用百分比 width(会被 flexWrap 挤成半宽),用 flexBasis 占满一行
-    flexBasis: '100%',
-    flexGrow: 0,
-    flexShrink: 0,
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

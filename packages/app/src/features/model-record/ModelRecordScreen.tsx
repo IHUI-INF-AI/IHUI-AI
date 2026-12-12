@@ -831,7 +831,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
     },
     sheetItemActive: { backgroundColor: tk.brand.cta },
-    sheetItemText: { flexShrink: 1, fontSize: rnType.body.size, color: tk.brand.ctaForeground },
+    sheetItemText: { flexShrink: 1, fontSize: rnType.body.size, color: tk.text.primary },
     sheetItemActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   })
 }

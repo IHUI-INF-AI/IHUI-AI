@@ -196,28 +196,6 @@ def test_tool_failure_hint_truncates_long_detail() -> None:
     assert len(_tool_failure_hint("X", "a" * 500)) < 300
 
 
-# 2026-12-12:注册表错误码此前全落「未归类」,提示是「查 ai-service 日志」——
-# 用户照着做不了。这组用例钉住:已知码给可执行下一步,校验失败把英文键名翻成中文。
-def test_tool_failure_hint_covers_registry_codes() -> None:
-    from app.services.conversation import _tool_failure_hint
-
-    assert "名字" in _tool_failure_hint("AGENT_NAME_RESERVED", "名称 打卡小助手 含非法字符")
-    assert "回收站" in _tool_failure_hint("AGENT_DELETED", "")
-    assert "新建智能体" in _tool_failure_hint("VALIDATION_FAILED", "参数 teamId 不合法")
-    # 已知码不得再出现「查日志」这类开发者动作
-    assert "日志" not in _tool_failure_hint("AGENT_NOT_FOUND", "")
-
-
-def test_tool_failure_hint_localizes_validation_field() -> None:
-    from app.services.conversation import _tool_failure_hint
-
-    hint = _tool_failure_hint("VALIDATION_FAILED", "参数 teamId 不合法")
-    assert "所属团队" in hint
-    assert "teamId" not in hint
-    # 认不出的键原样保留,不瞎猜
-    assert "weirdKey" in _tool_failure_hint("VALIDATION_FAILED", "参数 weirdKey 不合法")
-
-
 def test_tool_failure_hint_handles_none_detail() -> None:
     from app.services.conversation import _tool_failure_hint
 

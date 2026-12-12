@@ -15,7 +15,8 @@ import type {
   SharedNotificationToggles,
 } from '@ihui/rn-app'
 import { fetchApi, resolveFileUrl, updatePassword } from '@ihui/api-client'
-import { NavBar } from '../components/NavBar'
+import SideMenu, { type SideMenuItem } from '../components/SideMenu'
+import { NavBar, type NavBarAction } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -30,6 +31,37 @@ import {
 import { getCachedAiLanguage, saveAiLanguage, warmAiStyleConfig } from '../lib/ai-style'
 import { useI18n, type Locale } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import {
+  User,
+  Smartphone,
+  Key,
+  Shield,
+  ShieldCheck,
+  BarChart3,
+  CalendarCheck,
+  Link2,
+  IdCard,
+  AlertTriangle,
+  RefreshCw,
+  Package,
+  HelpCircle,
+  Pencil,
+  FileText,
+  Lock,
+  ClipboardList,
+  Landmark,
+  Globe,
+  Bot,
+  Megaphone,
+  Activity,
+  Info,
+  Plug,
+  Database,
+  FileUp,
+  Menu,
+  MonitorSmartphone,
+  ListTodo,
+} from 'lucide-react-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>
 
@@ -47,6 +79,7 @@ export default function SettingsScreen() {
     message: true,
     email: false,
   })
+  const [drawerVisible, setDrawerVisible] = useState(false)
   // 设置页「自动安装权限」行右侧读数(2026-11-23):常驻入口原本只负责跳系统页,
   // 用户从无障碍页回来仍不知道自己到底开没开 —— 右侧显示真实状态,并与引导卡同一判据
   // (服务自报心跳)。读不到(null)时不渲染读数,不用"未开启"冒充"没读到"。
@@ -97,6 +130,15 @@ export default function SettingsScreen() {
       sub.remove()
     }
   }, [])
+
+  // 右侧菜单按钮(对齐 Uniapp settings 使用 ☰ 触发 Drawer 集成)
+  const rightActions: ReadonlyArray<NavBarAction> = [
+    {
+      icon: Menu,
+      label: t('common.menu'),
+      onPress: () => setDrawerVisible(true),
+    },
+  ]
 
   // AI 回答语言(2026-12-05):账号级偏好,与上面"界面语言"是两件事 ——
   // 界面决定看得懂的按钮,它决定读得懂的回答。云端与 Web 同一份 /settings/appearance。
@@ -154,9 +196,6 @@ export default function SettingsScreen() {
     // 会员偏好(通知/隐私七开关):后端 /api/settings/notifications|privacy
     { key: 'MemberSettings', label: t('memberSettings.title') },
     { key: 'ApiKeys', label: t('apiKeys.title') },
-    // API 设置(对齐原项目 pagesA/settings/api-settings.vue:Agent PAT/Base URL 配置;
-    // 2026-12-12 从被删的第二套抽屉清单搬回本清单,保证入口不丢)
-    { key: 'ApiSettings', label: t('menu.apiSettings') },
     // G1 跨设备互联用户面 + E1 审批收件箱(2026-10-30 立)
     { key: 'Devices', label: t('devices.title') },
     { key: 'PendingDecisions', label: t('pendingDecisions.title') },
@@ -198,6 +237,45 @@ export default function SettingsScreen() {
     { key: 'Announcement', label: t('announcement.title') },
     { key: 'Status', label: t('statusPage.title') },
     { key: 'About', label: t('menu.about') },
+  ]
+
+  const drawerMenuItems: SideMenuItem[] = [
+    { key: 'SettingsAccount', label: t('menu.accountManage'), icon: User },
+    { key: 'ChangePhone', label: t('menu.changePhone'), icon: Smartphone },
+    { key: 'ChangePwd', label: t('menu.changePwd'), icon: Key },
+    { key: 'SecurityCenter', label: t('securityCenter.title'), icon: ShieldCheck },
+    { key: 'SecuritySettings', label: t('securitySettings.title'), icon: Shield },
+    { key: 'ApiKeys', label: t('apiKeys.title'), icon: Key },
+    // G1 跨设备互联用户面 + E1 审批收件箱(2026-10-30 立)
+    { key: 'Devices', label: t('devices.title'), icon: MonitorSmartphone },
+    { key: 'PendingDecisions', label: t('pendingDecisions.title'), icon: ListTodo },
+    { key: 'CheckinAssistant', label: t('checkinAssistant.title'), icon: CalendarCheck },
+    { key: 'AccountPool', label: t('accountPool.title'), icon: Database },
+    { key: 'Usage', label: t('usage.title'), icon: BarChart3 },
+    { key: 'ConnectedAccounts', label: t('connectedAccounts.title'), icon: Link2 },
+    { key: 'DataRights', label: t('dataRights.title'), icon: ShieldCheck },
+    { key: 'IdentityVerify', label: t('identityVerify.title'), icon: IdCard },
+    { key: 'AccountCancel', label: t('menu.accountCancel'), icon: AlertTriangle },
+    { key: 'CheckUpdate', label: t('menu.checkUpdate'), icon: RefreshCw },
+    { key: 'AutoInstallPermission', label: t('menu.autoInstallPermission'), icon: ShieldCheck },
+    // D28 多端同步(2026-09-21):外部会话导入
+    { key: 'ConversationImport', label: t('menu.conversationImport'), icon: FileUp },
+    { key: 'SubPackageIndex', label: t('webViewPortal.sections.more'), icon: Package },
+    { key: 'Help', label: t('help.title'), icon: HelpCircle },
+    { key: 'Feedback', label: t('menu.feedback'), icon: Pencil },
+    { key: 'Agreement', label: t('menu.agreement'), icon: FileText },
+    { key: 'Privacy', label: t('menu.privacy'), icon: Lock },
+    { key: 'AppPermission', label: t('menu.appPermission'), icon: Shield },
+    { key: 'UsageRules', label: t('menu.usageRules'), icon: ClipboardList },
+    { key: 'BusinessLicense', label: t('menu.businessLicense'), icon: Landmark },
+    { key: 'IcpRecord', label: t('menu.icpRecord'), icon: Globe },
+    { key: 'ModelRecord', label: t('menu.modelRecord'), icon: Bot },
+    { key: 'OnDeviceModel', label: '端侧模型', icon: Bot },
+    // API 设置(对齐原项目 pagesA/settings/api-settings.vue:Agent PAT/Base URL 配置)
+    { key: 'ApiSettings', label: t('menu.apiSettings'), icon: Plug },
+    { key: 'Announcement', label: t('announcement.title'), icon: Megaphone },
+    { key: 'Status', label: t('statusPage.title'), icon: Activity },
+    { key: 'About', label: t('menu.about'), icon: Info },
   ]
 
   const onSelectLocale = (v: string) => {
@@ -335,10 +413,19 @@ export default function SettingsScreen() {
     navigation.navigate(key as never)
   }
 
+  const onDrawerItemPress = (key: string) => {
+    // Drawer 内菜单点击复用 onMenuPress 的跨栈导航逻辑
+    onMenuPress(key)
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <NavChrome>
-        <NavBar title={t('settings.title')} onBack={() => navigation.goBack()} />
+        <NavBar
+          title={t('settings.title')}
+          onBack={() => navigation.goBack()}
+          rightActions={rightActions}
+        />
       </NavChrome>
       <SharedSettingsScreen
         t={t}
@@ -377,9 +464,14 @@ export default function SettingsScreen() {
         onMenuPress={onMenuPress}
         appVersion={APP_VERSION}
         // 契约传值(SettingsScreenProps.onBack 必填,packages/types):共享组件已不渲染内置页头
-        // (双层页头收敛 2026-09-27),本页页头 = 上方 NavBar(标题 + 返回)唯一一条;
-        // 2026-12-12 收编:右上 ☰ → SideMenu 的第二套菜单已删,菜单只此一份(见 menuItems)。
+        // (双层页头收敛 2026-09-27),本页页头 = 上方 NavBar(标题 + 返回 + 菜单)唯一一条。
         onBack={() => navigation.goBack()}
+      />
+      <SideMenu
+        visible={drawerVisible}
+        onClose={() => setDrawerVisible(false)}
+        items={drawerMenuItems}
+        onSelect={onDrawerItemPress}
       />
     </View>
   )

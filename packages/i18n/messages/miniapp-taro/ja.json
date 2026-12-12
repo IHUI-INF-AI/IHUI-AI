@@ -3330,7 +3330,6 @@
     "progress": "進捗"
   },
   "webViewPortal": {
-      "company": "マイ会社",
     "remoteConsole": "リモートコントロール",
     "agentCreate": "エージェント作成",
     "learnHome": "学習センター",
@@ -3384,7 +3383,6 @@
     "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
     "masterChat": "AI チーフ",
     "sections": {
-        "company": "OPC 会社",
       "master": "AI チーフ",
       "eduAi": "教育 AI",
       "edu": "教務管理 / 保護者",
@@ -4178,20 +4176,6 @@
     "title": "ライブ予告"
   },
   "memory": {
-    "scope": {
-      "global": "グローバル",
-      "user": "ユーザー",
-      "session": "セッション",
-      "project": "プロジェクト"
-    },
-    "type": {
-      "convention": "規約",
-      "decision": "決定",
-      "fact": "事実",
-      "feedback": "フィードバック",
-      "preference": "好み",
-      "skill_ref": "スキル参照"
-    },
     "detail": "詳細",
     "title": "メモリー",
     "empty": "メモリーがありません",

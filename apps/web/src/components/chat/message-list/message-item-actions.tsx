@@ -51,7 +51,7 @@ export interface MessageActionsBarProps {
   /** 「更多」下拉条目 */
   moreItems: MessageMoreMenuItem[]
   onToggleVisibility: () => void
-  onCopy: (e: React.MouseEvent | React.KeyboardEvent) => void | Promise<void>
+  onCopy: () => void
   onRegenerate: () => void
   onEdit: () => void
 }

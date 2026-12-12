@@ -65,8 +65,9 @@ export function SubagentDispatchDetailScreen() {
   const [cancelling, setCancelling] = useState(false)
   const aliveRef = useRef(true)
 
-  const bgClass = 'bg-white dark:bg-neutral-900'
-  const cardClass = 'border-gray-200 bg-white dark:border-neutral-700 dark:bg-neutral-800'
+  const bgClass = resolvedTheme === 'dark' ? 'bg-neutral-900' : 'bg-white'
+  const cardClass =
+    resolvedTheme === 'dark' ? 'border-neutral-700 bg-neutral-800' : 'border-gray-200 bg-white'
   const textPrimary = resolvedTheme === 'dark' ? 'text-white' : 'text-gray-900'
   const textSecondary = resolvedTheme === 'dark' ? 'text-neutral-400' : 'text-gray-500'
   const textTertiary = resolvedTheme === 'dark' ? 'text-neutral-500' : 'text-gray-400'

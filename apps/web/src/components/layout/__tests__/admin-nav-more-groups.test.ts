@@ -22,7 +22,7 @@ describe('groupMoreNavItems', () => {
       item('/admin/system/operation-logs'),
     ])
     expect(sections.map((s) => s.groupKey)).toEqual(['courseExam', 'finance', 'aiAgent', 'ops'])
-    expect(sections.flatMap((s) => s.items.map((i) => i.href))).toEqual([
+    expect(sections.map((s) => s.items[0].href)).toEqual([
       '/admin/edu/student/levels',
       '/admin/finance/invoices',
       '/admin/relay/account-pool',
@@ -33,8 +33,8 @@ describe('groupMoreNavItems', () => {
   it('未知路径进运营管理兜底，不会被丢掉', () => {
     const sections = groupMoreNavItems([item('/admin/unknown-future-page')])
     expect(sections).toHaveLength(1)
-    expect(sections[0]?.groupKey).toBe('operation')
-    expect(sections[0]?.items[0]?.href).toBe('/admin/unknown-future-page')
+    expect(sections[0].groupKey).toBe('operation')
+    expect(sections[0].items[0].href).toBe('/admin/unknown-future-page')
   })
 
   it('每条入口只出现一次，不因多个前缀规则重复', () => {

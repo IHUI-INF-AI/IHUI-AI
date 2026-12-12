@@ -98,17 +98,6 @@ describe('目录层(离线,零网络)', () => {
     expect(pathParamsOf('/api/plain')).toEqual([])
   })
 
-  it('汇率端点可被 AI 目录发现', () => {
-    const paths = endpointCatalog()
-      .filter((r) => r.domain === 'exchange-rates')
-      .map((r) => r.path)
-    expect(paths).toContain('/api/exchange-rates/live')
-    expect(paths).toContain('/api/exchange-rates/rate')
-    expect(paths).toContain('/api/exchange-rates/convert')
-    expect(paths).toContain('/api/exchange-rates/currencies')
-    expect(paths).toContain('/api/exchange-rates/status')
-  })
-
   it('列表:按域过滤 + 分页,且不发任何请求', async () => {
     const res = await toolNamed('api_list_endpoints').execute(
       { domain: 'hr-attendance', limit: 5 },

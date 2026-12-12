@@ -18,7 +18,7 @@ import { X } from 'lucide-react'
 import { MasterMemoryPanel } from './MasterMemoryPanel'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 
-const SHELL = 'fixed inset-0 z-modal flex items-center justify-center bg-black/25 p-4'
+const SHELL = 'fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4'
 const PANEL = 'w-full rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
 const HEAD = 'mb-1 flex items-center justify-between'
 const TITLE = 'text-sm font-medium text-master-ink'

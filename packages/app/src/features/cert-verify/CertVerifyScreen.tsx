@@ -141,7 +141,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { backgroundColor: tk.text.secondary },
     verifyText: {
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

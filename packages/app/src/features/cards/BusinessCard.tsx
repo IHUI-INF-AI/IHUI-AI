@@ -178,7 +178,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarText: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     userMeta: { flex: 1, gap: rnSpacing.xs },
     name: {
@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     contactBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
   })
 }

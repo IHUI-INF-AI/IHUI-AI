@@ -77,8 +77,13 @@ const PANELS = [
     min: 1,
     hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
   },
-  // 2026-12-12:VoiceNote 收编 BottomPops 后不再自持 useDialogHeightStyle()(standard 档),
-  // 从本清单移出,委托形态由下方独立用例断言。
+  {
+    rel: 'components/chat/VoiceNote.tsx',
+    keys: ['styles.panel'],
+    vars: ['dialogHeightStyle'],
+    min: 1,
+    hook: 'useDialogHeightStyle()',
+  },
   {
     rel: 'screens/AgentCategoriesScreen.tsx',
     keys: ['styles.sheet'],
@@ -151,9 +156,7 @@ const PANELS = [
 const CARRIERS = [
   {
     rel: 'components/BottomPops.tsx',
-    // 2026-12-12:底座新增 heightRatio 可选档(默认 tall),供有既定视觉比例的弹层按档覆盖;
-    // 判据相应从"直传 tall"改为"参数兜底 tall",仍是唯一真相源取值、不得写裸小数。
-    hook: 'useDialogMaxHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.tall)',
+    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
     required: [
       'useWindowDimensions()',
       'hiddenOffsetRef.current',
@@ -189,9 +192,12 @@ const CARRIERS = [
     forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
   },
   // 2026-12-11 R12:流检视器原写 0.88 字面量,收编到 nearFull 档
-  // 2026-12-12:再收一层——件内不再自持限高 hook,改为把 nearFull 档委托给 BottomPops 底座
-  // (scroll=false 承载 FlatList 虚拟列表)。它已不属于"自持 hook 的消费者"清单,
-  // 委托形态由下方独立用例断言(仍必须按具名档传,不许写裸比例)。
+  {
+    rel: 'components/chat/StreamInspectorSheet.tsx',
+    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
+    required: ['styles.sheet', 'sheetMaxStyle', 'useDialogMaxHeightStyle'],
+    forbidden: ['0.88', "'70%'", "'40%'"],
+  },
 ] as const
 
 const readSrc = (rel: string) => readFileSync(join(SRC_DIR, rel), 'utf8')
@@ -243,20 +249,6 @@ describe('第四轮:承载件 / 旁路高度 / 视频比例收口', () => {
       })
     })
   }
-
-  it('流检视器按 nearFull 档委托底座限高(件内不再自持 hook,也不得写裸比例)', () => {
-    const src = readSrc('components/chat/StreamInspectorSheet.tsx')
-    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}')
-    expect(src).not.toContain('useDialogMaxHeightStyle')
-    expect(src).not.toContain('0.88')
-  })
-
-  it('语音笔记按 standard 档委托底座限高(件内不再自持 hook,也不得写裸比例)', () => {
-    const src = readSrc('components/chat/VoiceNote.tsx')
-    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.standard}')
-    expect(src).not.toContain('useDialogHeightStyle')
-    expect(src).not.toContain('maxHeight: undefined')
-  })
 
   it('视频封面与播放器共用同一个 16:9 函数', () => {
     const src = readSrc('screens/ProfileScreen.tsx')

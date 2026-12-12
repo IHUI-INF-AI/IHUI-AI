@@ -165,15 +165,6 @@ export interface RNCompatProps {
 export type RNBaseProps = RNCompatProps & { [key: string]: unknown }
 
 /**
- * RN `ViewProps` 的类型位(2026-12-12 补,门 251 C1 收口)。
- * 消费面(packages/app/src/components/GlassHeader.tsx 与
- * apps/mobile-rn/src/components/NativeGlassSurface.tsx)从 'react-native'
- * 具名取用 `type ViewProps` 做 Omit 派生;小程序宿主经 rn-compat 必须同名
- * 出口,缺了 tsc 会报 no exported member(构建 babel 照样绿 = 类型失明)。
- */
-export type ViewProps = RNCompatProps
-
-/**
  * TextInput 专用面:RN 的原生输入键单列一层,不并进 RNCompatProps。
  * 共享层 `Omit<ComponentPropsWithRef<typeof TextInput>, …>`(TextField.tsx:36)会把这些具名键
  * 原样带到 60+ 个调用点;放进通用面则 View/Switch 等也跟着多出输入专有键,面不再诚实。

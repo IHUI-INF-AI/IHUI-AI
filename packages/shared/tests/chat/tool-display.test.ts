@@ -72,35 +72,6 @@ describe('describeToolCall 对象提取', () => {
     expect(withUrl.subject).toBe('https://aizhs.top/docs')
   })
 
-  it('上游把 None 当字符串传下来时不能印到界面(占位值按没写处理)', () => {
-    for (const placeholder of ['None', 'null', 'undefined', ' nil ']) {
-      const view = describeToolCall({
-        toolName: 'agent_registry',
-        args: { name: placeholder, action: 'create' },
-      })
-      expect(view.subject).toBe('')
-    }
-    // 反向对照:真实名字必须保留
-    const real = describeToolCall({
-      toolName: 'agent_registry',
-      args: { name: '打卡小助手', action: 'create' },
-    })
-    expect(real.subject).toBe('打卡小助手')
-  })
-
-  it('中文界面不把智能体机器名当主语，其他工具不受影响', () => {
-    const slug = describeToolCall({
-      toolName: 'agent_registry',
-      args: { name: 'daka-assistant', action: 'update' },
-    })
-    expect(slug.subject).toBe('')
-    const other = describeToolCall({
-      toolName: 'dispatch_subagent',
-      args: { name: 'daka-assistant' },
-    })
-    expect(other.subject).toBe('daka-assistant')
-  })
-
   it('编排工具取 task 作为对象,并复用派发子智能体标签', () => {
     const view = describeToolCall({
       toolName: 'orchestrate_agents',

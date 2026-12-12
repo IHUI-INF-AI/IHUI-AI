@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   },
   toolBtnText: {
     fontSize: rnType.bodySm.size,
-    color: tokens.brand.ctaForeground,
+    color: tokens.text.primary,
   },
   toolBtnActiveText: {
     color: tokens.brand.ctaForeground,

@@ -185,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
     submitText: {
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

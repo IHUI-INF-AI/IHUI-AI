@@ -36,42 +36,9 @@ export function toolActivityKey(toolName: string): string | null {
   return base ? `${base}Activity` : null
 }
 
-/**
- * 动作敏感工具的活动键(2026-12-12 立)。
- * 同一个工具名下 create/update/delete/list 是不同的事,只用 `<功能名>Activity` 会把
- * 「已创建智能体」说成「已查询智能体注册表」——真实截图里出现过,属于会误导用户的假陈述。
- * 只有登记在这里的工具才按 action 分流,其余工具的行为一字不变。
- */
-export const TOOL_ACTION_ACTIVITY_KEYS: Record<string, Record<string, string>> = {
-  toolAgentRegistry: {
-    list: 'toolAgentRegistryListActivity',
-    get: 'toolAgentRegistryGetActivity',
-    create: 'toolAgentRegistryCreateActivity',
-    update: 'toolAgentRegistryUpdateActivity',
-    delete: 'toolAgentRegistryDeleteActivity',
-  },
-}
-
-/** 从工具入参里取 action(只认非空字符串,其余一律缺失) */
-export function toolActionFromArgs(args: unknown): string | undefined {
-  if (!args || typeof args !== 'object' || Array.isArray(args)) return undefined
-  const action = (args as Record<string, unknown>).action
-  return typeof action === 'string' && action.trim() ? action.trim() : undefined
-}
-
-/** 动作键查询:未登记的工具或未登记的动作返回 null(调用方直接回落惯用键) */
-export function toolActionActivityKey(toolName: string, action?: string): string | null {
-  if (!action) return null
-  const base = toolDisplayKey(toolName)
-  if (!base) return null
-  return TOOL_ACTION_ACTIVITY_KEYS[base]?.[action] ?? null
-}
-
 export interface DescribeToolActivityInput {
   toolName: string
   state: ToolActivityState
-  /** 动作(工具入参里的 action);只有登记在 TOOL_ACTION_ACTIVITY_KEYS 的工具会因它改措辞 */
-  action?: string
   /** 端内取词函数:必须接受 params 第二参(web=next-intl t、miniapp/rn/cli=共享 translate 包装) */
   translate: (key: string, params?: Record<string, string | number>) => string
 }
@@ -109,17 +76,9 @@ function resolveNeutralName(
 export function describeToolActivity({
   toolName,
   state,
-  action,
   translate,
 }: DescribeToolActivityInput): string {
   const params = { [TOOL_ACTIVITY_PARAM]: state }
-
-  // 动作敏感键优先:同一工具名下 create/delete 与 list 是不同的事,措辞必须说对动作
-  const actionKey = toolActionActivityKey(toolName, action)
-  if (actionKey) {
-    const acted = translate(actionKey, params)
-    if (isUsable(acted, actionKey)) return acted
-  }
 
   const activityKey = toolActivityKey(toolName)
   if (activityKey) {
@@ -144,8 +103,6 @@ export function describeToolActivity({
 export interface DescribeToolActivityByStatusInput {
   toolName: string
   status: ToolCallStatus
-  /** 动作(工具入参里的 action);未传时与旧行为完全一致 */
-  action?: string
   translate: DescribeToolActivityInput['translate']
 }
 
@@ -153,12 +110,11 @@ export interface DescribeToolActivityByStatusInput {
 export function describeToolActivityByStatus({
   toolName,
   status,
-  action,
   translate,
 }: DescribeToolActivityByStatusInput): string {
   const state = toolActivityState(status)
   if (!state) return resolveNeutralName(toolName, translate) || toolName
-  return describeToolActivity({ toolName, state, action, translate })
+  return describeToolActivity({ toolName, state, translate })
 }
 
 /** 已登记双时态措辞的期望活动键清单(供覆盖率判据与"还剩多少工具待补"计数) */

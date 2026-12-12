@@ -8963,10 +8963,6 @@
           "title": "本輪對話次數已達上限",
           "action": "稍後再試或升級方案"
         },
-        "TOOL_OUTPUT_INVALID": {
-          "title": "工具回傳內容不符合約定格式",
-          "action": "重試一次;仍失敗請換工具或調整參數後再試"
-        },
         "DELEGATE_REQUIRED": {
           "title": "需要瀏覽器端執行",
           "action": "請在網頁端聊天中使用該工具，本機直調會被拒絕"
@@ -21768,7 +21764,6 @@
     "identityProportion": "身份佔比",
     "productIdentity": "產品身份",
     "userAgentAudio": "使用者智慧體·音訊",
-    "userAgentAssets": "使用者智慧體資產",
     "userAgentContext": "使用者智慧體·上下文",
     "userAgentImage": "使用者智慧體·圖像",
     "zhsActivity": "智匯活動",
@@ -23704,9 +23699,6 @@
     "sec3": "三、企業版",
     "s3b1": "企業版按合約執行；合約未約定退款條款時，參照本頁第一條與第二條。",
     "s3b2": "免費企業診斷不收費，也不產生任何退款義務。",
-    "sec4": "四、私有化部署授權",
-    "s4b1": "授權期為一年；部署尚未開始的可全額退款，已開始的按已完成部署進度折算。",
-    "s4b2": "授權到期不續費，可繼續使用已部署版本；後續版本更新與技術支援隨授權一併停止。",
     "invoice": "發票",
     "invB1": "支援開立增值稅電子普通發票，金額為實付金額。",
     "invB2": "需要提供：發票抬頭、納稅人識別號、接收信箱。",
@@ -28593,20 +28585,6 @@
     "failed": "發佈失敗"
   },
   "memory": {
-    "scope": {
-      "global": "全域",
-      "user": "使用者",
-      "session": "工作階段",
-      "project": "專案"
-    },
-    "type": {
-      "convention": "慣例",
-      "decision": "決策",
-      "fact": "事實",
-      "feedback": "回饋",
-      "preference": "偏好",
-      "skill_ref": "技能引用"
-    },
     "autoMemory": "自動記憶",
     "autoMemoryDesc": "開啟後，AI 會在對話後自動提煉重點並沉澱為長期記憶，用於後續個人化回覆。",
     "autoMemorySaveSuccess": "設定已儲存",

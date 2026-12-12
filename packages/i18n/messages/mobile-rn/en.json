@@ -4950,7 +4950,6 @@
     "loadFailed": "Failed to load"
   },
   "webViewPortal": {
-      "company": "My Company",
     "remoteConsole": "Remote Control",
     "agentCreate": "Create Agent",
     "learnHome": "Learning Center",
@@ -5004,7 +5003,6 @@
     "hint": "Open web features in the built-in browser",
     "masterChat": "AI Chief",
     "sections": {
-        "company": "OPC Company",
       "master": "AI Chief",
       "eduAi": "AI Education",
       "edu": "School Admin / Parent",

@@ -3330,7 +3330,6 @@
     "progress": "진도"
   },
   "webViewPortal": {
-      "company": "내 회사",
     "remoteConsole": "원격 제어",
     "agentCreate": "에이전트 생성",
     "learnHome": "학습 센터",
@@ -3384,7 +3383,6 @@
     "hint": "아래는 웹 버전 기능 진입점입니다. 내장 브라우저에서 열립니다",
     "masterChat": "AI 총괄",
     "sections": {
-        "company": "OPC 회사",
       "master": "AI 총괄",
       "eduAi": "교육 AI",
       "edu": "교무 관리 / 학부모",
@@ -4178,20 +4176,6 @@
     "title": "라이브 미리보기"
   },
   "memory": {
-    "scope": {
-      "global": "전역",
-      "user": "사용자",
-      "session": "세션",
-      "project": "프로젝트"
-    },
-    "type": {
-      "convention": "규약",
-      "decision": "결정",
-      "fact": "사실",
-      "feedback": "피드백",
-      "preference": "선호",
-      "skill_ref": "스킬 참조"
-    },
     "detail": "상세",
     "title": "내 메모리",
     "empty": "메모리가 없습니다",
