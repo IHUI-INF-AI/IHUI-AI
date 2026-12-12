@@ -849,6 +849,29 @@ while ($true) {
     }
   }
 
+  # 1a. 多口同时掉 = 系统性抖动的指纹,不是 N 个独立故障(2026-12-12 补)
+  #
+  # 立因:12-12 13:52 寄出一封 "cdn(80) 未监听 | alertbridge(9096) 未监听"。事后实测这两个
+  # 端口当时都活着 —— 撞上的是部署 build 抢满 CPU 的 30~90 秒,而上面单口只有 5 秒复测,
+  # 盖不住这个量级。用户视角就是"邮箱里又是一封严重故障",而系统其实没病。
+  #
+  # 判据刻意选"同轮 ≥2 口":单个端口掉更可能是真故障(进程崩了),必须即时报;
+  # 多个**不相干**的端口在同一秒掉,才符合"整机抖动"的形态(换色 / 批量重启 / CPU 打满)。
+  # 触发时整批再等 20 秒复测一次,恢复的项摘掉只留日志。单项故障路径与改动前逐字相同。
+  if (@($alerts).Count -ge 2) {
+    Write-Host "$(Get-Date -Format 'HH:mm:ss') 同轮 $(@($alerts).Count) 个端口未监听,疑似系统性抖动,20 秒后整批复测" -ForegroundColor DarkYellow
+    Start-Sleep -Seconds 20
+    $kept = @()
+    foreach ($a in @($alerts)) {
+      $m = [regex]::Match([string]$a, '^(.+)\((\d+)\) 未监听$')
+      if ($m.Success -and (Test-PortL ([int]$m.Groups[2].Value))) {
+        Write-Host "$(Get-Date -Format 'HH:mm:ss') 整批复测已恢复(仅记录): $a" -ForegroundColor DarkYellow
+        Add-Content $alertLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [INFO] 整批复测已恢复(不推送): $a" -Encoding utf8
+      } else { $kept += [string]$a }
+    }
+    $alerts = $kept
+  }
+
   # 1b. 公网入口的**进程侧**判据:隧道服务在不在,而不是本机有没有监听 80。
   #     可达性由第 2 组 URL 探测负责,两段互补,不再用端口冒充链路状态。
   try {
