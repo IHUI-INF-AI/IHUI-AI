@@ -304,6 +304,10 @@ module.exports = ({ config }) => {
       // Android 开屏图 + 样式:未装 expo-splash-screen 时 prebuild 的 legacy 分支
       // 不会写 drawable 资源,原生目录里留的是模板灰白占位图(详见插件头注释)
       './plugins/withSplash.cjs',
+      // 原生启动窗口状态栏明暗(2026-12-12):targetSdk 36 + Android 15 edge-to-edge 下
+      // 主题 windowLightStatusBar 对启动窗口不可靠,纸白开屏会给白图标;必须在
+      // MainActivity 拿到 window 后显式落一次。android/ 不入仓,故由插件重放。
+      './plugins/withSplashStatusBar.cjs',
       // 窗口底色(2026-12-09):AppTheme 未写 windowBackground,深色系统下切屏首帧露系统深底
       // (真机实拍切 Tab 近纯黑)。本插件把 values / values-night 两档钉到与 tokens.css
       // --color-background 同值;android/ 不入仓,直改 xml 会被下次 prebuild 洗掉。

@@ -119,9 +119,10 @@ function css(hex: string): string {
   return out
 }
 
-/** 根 View = 渲染容器的第一个子元素;读**落到元素上**的实算底色 */
+/** 根 View = AppContent 的 app-root 节点(2026-12-12 起外层多了一层启动屏容器);读**落到元素上**的实算底色 */
 function rootBackgroundOf(container: HTMLElement): string {
-  const root = container.firstElementChild as HTMLElement | null
+  const root = (container.querySelector('[data-testid="app-root"]') ??
+    container.firstElementChild) as HTMLElement | null
   if (!root) throw new Error('App 根 View 未渲染(容器为空)')
   return root.style.backgroundColor
 }

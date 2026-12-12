@@ -80,6 +80,53 @@ const V31_STYLES = `<?xml version="1.0" encoding="utf-8"?>
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
     <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
+    <item name="android:windowLightStatusBar">@bool/splash_status_bar_light</item>
+  </style>
+</resources>
+`
+
+/**
+ * 系统启动窗口的状态栏图标明暗(2026-12-12 模拟器亮档冷启实测补)。
+ *
+ * 症状:纸白原生开屏上,时间/电量/信号是白色,几乎不可见;等 JS 首帧把 barStyle
+ * 设成 dark 才恢复。原生开屏发生在 JS 之前,只能由主题决定初始外观。
+ *
+ * 用 bool 资源而不是两份 styles.xml:values-night/ 一旦出现 styles.xml,会按 night
+ * 限定符整体盖掉 values-v31 的同名样式(本文件头注已记),Android 12+ 的品牌开屏
+ * 反而丢失。bool 资源走 night 限定符只换值,样式引用不变。
+ */
+const BOOLS_LIGHT = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <bool name="splash_status_bar_light">true</bool>
+</resources>
+`
+const BOOLS_NIGHT = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <bool name="splash_status_bar_light">false</bool>
+</resources>
+`
+
+/**
+ * 暗档整份覆写:Theme.App.SplashScreen 的 windowLightStatusBar 在亮档用了字面量 true,
+ * 夜里必须显式改回 false,否则墨黑开屏配深色图标(等于看不见)。night 限定符会整体
+ * 盖掉同名样式,所以这里把该样式在亮档的全部 item 逐条重写,不能只写一行。
+ * 另补 values-night-v31:Android 12+ 的系统 SplashScreen 三条属性不能丢。
+ */
+const LEGACY_NIGHT_STYLES = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Theme.App.SplashScreen" parent="AppTheme">
+    <item name="android:windowBackground">@drawable/ic_launcher_background</item>
+    <item name="android:windowLightStatusBar">false</item>
+  </style>
+</resources>
+`
+const V31_NIGHT_STYLES = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Theme.App.SplashScreen" parent="AppTheme">
+    <item name="android:windowBackground">@drawable/ic_launcher_background</item>
+    <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
+    <item name="android:windowLightStatusBar">false</item>
   </style>
 </resources>
 `
@@ -120,6 +167,26 @@ const withSplashDrawables = (config) =>
       const v31Dir = path.join(resDir, 'values-v31')
       await fs.promises.mkdir(v31Dir, { recursive: true })
       await fs.promises.writeFile(path.join(v31Dir, 'styles.xml'), V31_STYLES, 'utf8')
+
+      // 原生启动窗口的状态栏图标明暗:亮档深色图标、暗档浅色图标。
+      const valuesDir = path.join(resDir, 'values')
+      await fs.promises.mkdir(valuesDir, { recursive: true })
+      await fs.promises.writeFile(path.join(valuesDir, 'bools.xml'), BOOLS_LIGHT, 'utf8')
+      const valuesNightDir = path.join(resDir, 'values-night')
+      await fs.promises.mkdir(valuesNightDir, { recursive: true })
+      await fs.promises.writeFile(path.join(valuesNightDir, 'bools.xml'), BOOLS_NIGHT, 'utf8')
+      await fs.promises.writeFile(
+        path.join(valuesNightDir, 'styles.xml'),
+        LEGACY_NIGHT_STYLES,
+        'utf8',
+      )
+      const v31NightDir = path.join(resDir, 'values-night-v31')
+      await fs.promises.mkdir(v31NightDir, { recursive: true })
+      await fs.promises.writeFile(
+        path.join(v31NightDir, 'styles.xml'),
+        V31_NIGHT_STYLES,
+        'utf8',
+      )
       return cfg
     },
   ])
@@ -131,7 +198,9 @@ const withSplashWindowBackground = (config) =>
     const target = styles.find((style) => style.$?.name === STYLE_NAME)
     if (target) {
       target.item = (target.item || []).filter(
-        (item) => item.$?.name !== 'android:windowBackground',
+        (item) =>
+          item.$?.name !== 'android:windowBackground' &&
+          item.$?.name !== 'android:windowLightStatusBar',
       )
     }
     cfg.modResults = AndroidConfig.Styles.assignStylesValue(cfg.modResults, {
@@ -140,6 +209,15 @@ const withSplashWindowBackground = (config) =>
       name: 'android:windowBackground',
       value: '@drawable/ic_launcher_background',
     })
+    cfg.modResults = AndroidConfig.Styles.assignStylesValue(cfg.modResults, {
+      add: true,
+      parent: { name: STYLE_NAME, parent: 'AppTheme' },
+      name: 'android:windowLightStatusBar',
+      // 启动窗口主题必须用**字面量**:Android 15 的 starting window 不解析 @bool 引用,
+      // 实测 @bool/splash_status_bar_light=true 仍给白图标,改成 true 才生效。
+      // 暗档由 values-night/styles.xml + values-night-v31/styles.xml 整份覆写为 false。
+      value: 'true',
+    })
     // AppTheme 的窗口底同样换成开屏 layer-list(2026-12-11 实测):
     // 系统开屏撤下后、JS 首帧画出来之前,Hermes 冷启动还有约 1s 只看得见窗口底;
     // 原来这里是纯色 app_window_background(暗档 #242424),表现为一块灰屏。
@@ -147,7 +225,9 @@ const withSplashWindowBackground = (config) =>
     const appTheme = styles.find((style) => style.$?.name === 'AppTheme')
     if (appTheme) {
       appTheme.item = (appTheme.item || []).filter(
-        (item) => item.$?.name !== 'android:windowBackground',
+        (item) =>
+          item.$?.name !== 'android:windowBackground' &&
+          item.$?.name !== 'android:windowLightStatusBar',
       )
     }
     cfg.modResults = AndroidConfig.Styles.assignStylesValue(cfg.modResults, {
@@ -155,6 +235,14 @@ const withSplashWindowBackground = (config) =>
       parent: { name: 'AppTheme' },
       name: 'android:windowBackground',
       value: '@drawable/ic_launcher_background',
+    })
+    // Activity 常驻主题也钉同一份 bool:系统开屏撤下后、RN 首帧前,窗口仍按 AppTheme
+    // 画状态栏;只给 SplashScreen 主题会在换主题的一瞬回白。
+    cfg.modResults = AndroidConfig.Styles.assignStylesValue(cfg.modResults, {
+      add: true,
+      parent: { name: 'AppTheme' },
+      name: 'android:windowLightStatusBar',
+      value: '@bool/splash_status_bar_light',
     })
     return cfg
   })
