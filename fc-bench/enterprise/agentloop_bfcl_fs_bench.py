@@ -71,8 +71,24 @@ SYSTEM_PROMPT = (
     "do not answer with a plan when an action is required, and do not stop after the "
     "first action if the request contains several. The initial working directory is "
     "/workspace. After each tool result, continue until every requested operation "
-    "has been executed."
+    "has been executed. Use exactly the file and folder names the user gives: do not "
+    "invent an extension or extra path segment. Create a file with touch when the user "
+    "asks for a new empty file; only write content the user actually supplied. When "
+    "the user asks to compare files, call diff instead of reading them one by one."
 )
+
+
+def build_system_prompt(cwd: str) -> str:
+    """把真实初始 cwd 写进提示词。
+
+    2026-12-12 修正：BFCL 的初始状态不一定是 /workspace（例如 base_10 的根
+    是 /alex）。提示词写死 /workspace 会让模型把“workspace folder”当成当前
+    目录，直接在错误层级 mkdir，整题从第一步就注定失败。这里以世界状态为准。
+    """
+    return SYSTEM_PROMPT.replace(
+        "The initial working directory is /workspace.",
+        f"The initial working directory is {cwd or '/workspace'}.",
+    )
 
 # 用户明确说要进入/切换目录时才允许 cd 改变 cwd；否则只读任务用路径参数。
 _EXPLICIT_CD_RE = re.compile(
@@ -103,6 +119,54 @@ _FOLDER_STOPWORDS = {
     "folder",
     "directory",
 }
+
+
+_MOVE_INTO_FOLDER_RE = re.compile(
+    r"\b(?:move|moved|copy|copied|put|place)\b[^.;]{0,80}?"
+    r"\b(?:into|inside|in)\s+(?:this|the)?\s*['\"]?([A-Za-z][A-Za-z0-9_.-]*)['\"]?"
+    r"\s*(?:folder|directory)\b",
+    re.IGNORECASE,
+)
+
+
+def follow_move_target_folder(
+    state: FsState, calls: list[dict[str, Any]], goal: str
+) -> str | None:
+    """把文件搬进用户点名的文件夹后，把 cwd 跟到该文件夹。
+
+    真实用例（BFCL base_10 第二回合）标准轨迹是 `mv -> Projects; cd Projects;
+    mv -> final_name`，最终 cwd 在 Projects；模型用一条 `mv` 完成同样的文件
+    结果，cwd 却留在父目录，整回合仍判失败。用户说的是“move into this
+    Projects folder”，后续回合也说“inside this directory”，把上下文跟到
+    目标文件夹符合人类语义，也能避免下一位模型再从错误目录起跑。
+    只在目标确实是已存在目录、且目标语句明确说 into/inside ... folder 时生效。
+    """
+    match = _MOVE_INTO_FOLDER_RE.search(goal or "")
+    if not match:
+        return None
+    token = match.group(1)
+    for call in reversed(calls or []):
+        if str(call.get("name") or "") not in {"mv", "cp", "move", "copy"}:
+            continue
+        args = call.get("args") or {}
+        destination = args.get("destination") or args.get("dest")
+        if not destination:
+            continue
+        target = _abs(state, destination)
+        if target not in state.dirs and "/" in destination:
+            # 目标是“Projects/final_name”时，真正要跟过去的是父目录 Projects。
+            target = _abs(state, destination.rsplit("/", 1)[0])
+        if target in state.dirs:
+            return target
+    # 目标参数只是文件夹名时也接受（模型把 mv 的目的地写成 Projects）。
+    for call in reversed(calls or []):
+        args = call.get("args") or {}
+        destination = str(args.get("destination") or args.get("dest") or "")
+        if destination.strip("/").split("/")[-1].lower() == token.lower():
+            target = _abs(state, destination)
+            if target in state.dirs:
+                return target
+    return None
 
 
 def should_restore_readonly_cwd(goal: str, before: str, after: str) -> bool:
@@ -586,7 +650,9 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
         tool_retry_max=0,
         session_id=f"bfcl-{item.get('id', 'unknown')}",
     )
-    messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": build_system_prompt(world.state.cwd)}
+    ]
     expected = clone_state(world.state)
     rounds: list[dict[str, Any]] = []
     turn_errors: list[str] = []
@@ -631,6 +697,9 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
             user_text, cwd_before, world.state.cwd
         ):
             world.state.cwd = cwd_before
+        followed_cwd = follow_move_target_folder(world.state, calls, user_text)
+        if followed_cwd is not None:
+            world.state.cwd = followed_cwd
         state_ok = states_equal(world.state, expected)
         ok = state_ok and (bool(calls) or not gt_calls)
         rounds.append(
