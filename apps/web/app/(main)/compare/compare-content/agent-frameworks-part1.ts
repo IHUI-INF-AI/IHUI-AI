@@ -60,7 +60,7 @@ export const agentFrameworksCompetitorsPart1: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: true,
-        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支 + 人机协同',
+        ihuiDetail: '节点画布 + 触发器 + 条件分支 + 人机协同',
         competitorDetail: '支持工作流,但节点类型相对有限',
       },
       {
@@ -146,7 +146,7 @@ export const agentFrameworksCompetitorsPart1: Partial<
         dimension: '工作流',
         ihui: true,
         competitor: '基础',
-        ihuiDetail: '节点画布画布',
+        ihuiDetail: '节点画布',
         competitorDetail: '基础节点',
       },
       {
@@ -246,7 +246,7 @@ export const agentFrameworksCompetitorsPart1: Partial<
         dimension: '工作流',
         ihui: '可视化画布 + 触发器',
         competitor: '有限',
-        ihuiDetail: '节点画布节点 + 条件分支 + 人机协同',
+        ihuiDetail: '节点画布 + 条件分支 + 人机协同',
         competitorDetail: 'Assistants + Code Interpreter',
       },
       {
@@ -418,7 +418,7 @@ export const agentFrameworksCompetitorsPart1: Partial<
         dimension: '工作流',
         ihui: '可视化画布 + 触发器',
         competitor: 'Power Automate',
-        ihuiDetail: '节点画布节点 + 条件分支',
+        ihuiDetail: '节点画布 + 条件分支',
         competitorDetail: 'Power Automate 流程集成',
       },
       {
