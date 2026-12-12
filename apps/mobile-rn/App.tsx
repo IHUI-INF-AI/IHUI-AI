@@ -64,7 +64,7 @@ import {
   type OAuthRedirectResult,
 } from './src/lib/oauth-deeplink'
 import { rnAuthStore } from './src/stores/auth-store'
-import { tokens } from './src/theme/active-tokens'
+import { tokens, currentRnTheme } from './src/theme/active-tokens'
 import { RN_FONT_FAMILIES, type RnThemeTokens } from '@ihui/design-tokens'
 import { isVideoImmersive, subscribeVideoImmersive } from './src/lib/video-immersive'
 import type { LoginResult } from '@ihui/api-client'
@@ -76,6 +76,20 @@ import { PrivacyPolicyModal } from './src/components/PrivacyPolicyModal'
 import { AppConfirmHost } from './src/components/BottomPops'
 import { PRIVACY_POLICY_STORAGE_KEY } from './src/constants/privacyPolicy'
 import './src/lib/web-shell'
+
+/**
+ * 状态栏图标在 JS 首帧之前就按已解析主题落一次。
+ *
+ * 只在 <StatusBar> 组件里给 style 还不够:组件走 effect,启动屏已经画上纸白底、
+ * 原生栏还是上一次的浅色图标,就会闪一帧白字(模拟器 1.31.9 d05 帧复现)。
+ * 这里在模块求值阶段先调一次原生 setStyle,之后主题切换仍由组件 prop 持续跟随。
+ * 原生模块尚未就绪时静默让位给组件,不因状态栏把启动链打断。
+ */
+try {
+  StatusBar.setStyle?.(currentRnTheme() === 'dark' ? 'light' : 'dark')
+} catch {
+  // native status bar module not ready yet; the declarative <StatusBar> below will set it
+}
 
 /**
  * 根底色与页面底色不同档的路由(2026-10-07 全面审计)。

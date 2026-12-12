@@ -1,3 +1,10 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "pkg": "@rollup/pluginutils",
+      "version": "5.4.0(rollup@3.30.0)",
+      "reason": "rollup 3.x 与 4.x 并存期,插件链(@rollup/plugin-inject@5.0.5)对 rollup@3.30.0 的 peer 变体钉在 5.4.0;升到 5.6.1 需同步抬 @rollup/plugin-babel/inject 两个插件的 rollup 主版本,随下一轮 rollup 4 收口一并处理,不单独动以免破坏 storybook/webpack 构建链",
+      "reviewBy": "2027-01-31"
+    }
+  ]
 }
