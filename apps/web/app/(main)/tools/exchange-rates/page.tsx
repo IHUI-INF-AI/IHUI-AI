@@ -87,6 +87,7 @@ const REASON_TEXT: Record<string, string> = {
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.replace(/-/g, '/')
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
   return new Intl.DateTimeFormat('zh-CN', {
