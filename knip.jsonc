@@ -242,12 +242,10 @@
         // 2026-12-12 实证清理:此前 2026-12-07 声称已随文件删除的六件实际仍在树里
         //   (FloatingActionButton 属回潮、其余从未删)。本批已真正 git rm:
         //   FloatingActionButton / CommissionFloatingIcon / PersonalInformationCard /
-        //   UserMembershipBenefits / NewsCategoryPagedScreen,
+        //   UserMembershipBenefits / InkBackdrop / NewsCategoryPagedScreen,
         //   + 上段 AutomationCard / MetricCard(两件);
         //   余 use-biometrics/use-push 两件保留(后者被 App.tsx 与 platform/push.ts 引用)。
         // 取证:逐文件在本仓 apps/packages 内检索 import,全部 0 命中。
-        // 反例留档:InkBackdrop 同批被误判(当时扫描面只覆盖 src/,漏了根级 App.tsx:73/:721
-        //   的真实使用),已当场恢复;教训是「零引用」必须以 apps/mobile-rn 整包(含 App.tsx)为检索面。
         // 到期复核 2027-01-31:接入导航/屏幕后删本条。
         "src/hooks/use-biometrics.ts",
         "src/hooks/use-push.ts",
