@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { MasterButton } from './master-button'
+
 /**
  * 总管对话的空态引导（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
  *
@@ -29,14 +31,15 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
         <p className="text-size-label font-medium text-master-ink">可以这样开口</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {PROMPTS.map((prompt) => (
-            <button
+            <MasterButton
+              size="caption"
               key={prompt}
               type="button"
               onClick={() => onPrompt(prompt)}
-              className="rounded-md border border-master-line/70 bg-master-surface px-2.5 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
+              className="border-master-line/70 py-1 hover:text-master-ink"
             >
               {prompt}
-            </button>
+            </MasterButton>
           ))}
         </div>
       </div>

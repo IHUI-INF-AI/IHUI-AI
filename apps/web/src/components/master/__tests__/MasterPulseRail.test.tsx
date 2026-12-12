@@ -6,9 +6,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/hooks/use-master-pending-count', () => ({ useMasterPendingCount: () => 2 }))
-vi.mock('@/hooks/use-master-run-pulse', () => ({ useMasterRunPulse: vi.fn() }))
+vi.mock('@/hooks/use-master-run-pulse', () => ({
+  useMasterRunPulse: vi.fn(),
+  refreshMasterRunPulse: vi.fn(),
+}))
 
-import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { MasterPulseRail } from '../MasterPulseRail'
 
 const runs = [
@@ -90,6 +93,37 @@ describe('MasterPulseRail', () => {
 
     const entry = screen.getByRole('button', { name: '待办：定时任务与待你确认的事' })
     expect(entry.textContent).toContain('2')
+  })
+
+  it('三张数字卡能点开对应工作区，读屏听到的是条数与去向', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 1,
+      failed: 3,
+      items: runs,
+      unavailable: false,
+    })
+    const onOpen = vi.fn()
+    render(<MasterPulseRail onOpen={onOpen} />)
+
+    expect(screen.getByRole('button', { name: '在跑 1 条，查看任务' })).toBeTruthy()
+    const pendingCard = screen.getByRole('button', { name: '待确认 2 件，去审批处理' })
+    expect(screen.getByRole('button', { name: '失败 3 条，查看任务' })).toBeTruthy()
+
+    fireEvent.click(pendingCard)
+    expect(onOpen).toHaveBeenCalledWith('approvals')
+  })
+
+  it('未同步时点一下立刻重试，不必干等 30 秒', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: null,
+      failed: null,
+      items: [],
+      unavailable: true,
+    })
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: '重试读取运行账本' }))
+    expect(vi.mocked(refreshMasterRunPulse)).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -138,8 +138,7 @@ import { shouldRetreatToHead } from './check-api-failure-throw.mjs'
  * 在判定面之外),但除法形态半径的被除数(`SECONDARY_BTN_SIZE / 2`)常常定义在那里 —— 不取这张表,
  * 那一族就永远停在「未判定」,而它恰恰是胶囊最惯用的写法。
  */
-const TIER_SOURCE_RE =
-  /(^|[\\/])geometry\.[jt]s$|^packages\/shared\/src\/ui\/[A-Za-z0-9._-]+\.ts$/
+const TIER_SOURCE_RE = /(^|[\\/])geometry\.[jt]s$|^packages\/shared\/src\/ui\/[A-Za-z0-9._-]+\.ts$/
 
 /**
  * 具名档表 + **单位换算系数**的一张合并常量表。
@@ -204,9 +203,26 @@ export const OUT_OF_SCOPE = [
   { re: /^packages\/i18n\//, why: '语言包与其构建产物,不渲染界面' },
   { re: /^packages\/database\//, why: 'schema 与迁移,不含 UI' },
   { re: /^packages\/types\//, why: '跨端类型声明(.d 语义),取值形态不是界面取用' },
-  { re: /^apps\/api\//, why: '后端;swagger 主题等生成式 CSS 已由守门 77 的 B3 覆盖,本门判的是元素类别,后端无此概念' },
+  {
+    re: /^apps\/api\//,
+    why: '后端;swagger 主题等生成式 CSS 已由守门 77 的 B3 覆盖,本门判的是元素类别,后端无此概念',
+  },
   { re: /^apps\/ai-service\//, why: 'Python 服务与发布内容渲染,不属"这个界面元素该取哪档"的射程' },
-  { re: /(^|\/)(static|assets|public)\/.*\.(svg|png|jpg|jpeg|gif|webp)$/, why: '静态美术资产,rx/ry 是图形轮廓不是容器圆角' },
+  {
+    re: /(^|\/)(static|assets|public)\/.*\.(svg|png|jpg|jpeg|gif|webp)$/,
+    why: '静态美术资产,rx/ry 是图形轮廓不是容器圆角',
+  },
+  // 救援快照(AGENTS §14「生产签出外来改动一律落仓 rescue/」):某一时刻生产目录的原样拷贝,
+  // 供溯源与比对,**不参与任何构建/发布**。快照里的文件若被提升为正式代码,必须先移出 rescue/,
+  // 届时自动回到本门覆盖 —— 排除的是"非运行代码",不是"这一批文件永久免检"。
+  // 登记于 2026-12-12:HEAD 面实测 35 个「文件×角色」族判红、147 处角色档不一致,**全部**落在
+  // rescue/prod-foreign-20261206-tree/;非 rescue 面 0 族。同批兄弟门 check-radius-single-source
+  // 已按同一口径登记(那里 15 处),两门口径必须逐字同源,否则同一份快照会被一台尺子放行、
+  // 被另一台判红(§6 单一真相源)。
+  {
+    re: /^rescue\//,
+    why: '生产外来改动救援快照(AGENTS §14),非运行代码,仅供溯源;提升为正式代码须移出 rescue/,届时回到本门覆盖',
+  },
 ]
 
 /** 角色词元表 ↔ 档位表 的对账(名单类判据必须能被自己发现腐烂)。 */
@@ -282,7 +298,8 @@ export function auditFileText(rel, src, table, baseConsts) {
     const stemName = base.replace(/\.[^.]+$/, '')
     // 浮层身份用**同一套词表**(MODAL_TAG_SUFFIXES / OVERLAY_KEY_STEMS)判定 ——
     // 面板词干里刻意没收 'popup'(它是标签后缀不是角色词干),各写一份就会漏掉 LoginPopUp 这类真目标
-    const modalFile = rolesOfName(stemName).includes('panel') || isModalTag(stemName) || isOverlayName(stemName)
+    const modalFile =
+      rolesOfName(stemName).includes('panel') || isModalTag(stemName) || isOverlayName(stemName)
     surfaces = classifySurfaces(scope.elements, { roleOf: rolesOfName, modalFile })
     out.scopeCorrupt = scope.corrupt
     for (const k of surfaces.contestedKeys) out.contested.push({ file: rel, key: k })
@@ -402,7 +419,8 @@ export function auditFileText(rel, src, table, baseConsts) {
      *  ③ 半径 ≥ 短边一半。
      */
     const geomShort = Number.isFinite(ownShort) ? ownShort : wideShort
-    const halfHit = (f) => Number.isFinite(f.px) && Number.isFinite(geomShort) && f.px >= geomShort / 2
+    const halfHit = (f) =>
+      Number.isFinite(f.px) && Number.isFinite(geomShort) && f.px >= geomShort / 2
     const capsuleWide = (f) => !!gd.own && gd.own.shape === 'wide' && halfHit(f)
     const capsuleRed = (f) => capsuleWide(f) && ownShort >= CAPSULE_MIN_SHORT
     if (!gd.wide.shape && !(gd.own && gd.own.shape)) out.dimsUndetermined += 1
@@ -476,7 +494,13 @@ export function auditFileText(rel, src, table, baseConsts) {
      * "组件名判不出"的报名**必须排在身份通道之后** —— 身份已经给出类别的行再报一次
      * "组件名判不出"是同一格计两遍债,读数会被读成两倍待办(本仓"报数也要报得能看懂"那条)。
      */
-    if (isJsxRoot && !compOwner && !strong.size && !ident.roles.size && !forms.some((x) => x.role)) {
+    if (
+      isJsxRoot &&
+      !compOwner &&
+      !strong.size &&
+      !ident.roles.size &&
+      !forms.some((x) => x.role)
+    ) {
       const own = ownerOfLine(declRanges, i + 1)
       if (own) out.componentUndetermined.push({ file: rel, line: i + 1, owner: own.name })
     }
@@ -515,7 +539,12 @@ export function auditFileText(rel, src, table, baseConsts) {
        * C4:自称 card 而容器给出的是模态面 ⇒ 按 panel 判。
        * 只在**恰好一个** card 信号时生效:角色已经冲突时改判等于替人挑一个(那才是假账)。
        */
-      if (evidence !== 'declared' && roles.size === 1 && roles.has('card') && (thisElementIsSurface || keyIsSurface)) {
+      if (
+        evidence !== 'declared' &&
+        roles.size === 1 &&
+        roles.has('card') &&
+        (thisElementIsSurface || keyIsSurface)
+      ) {
         roles = new Set(['panel'])
         evidence = 'surface'
         rec.via = 'surface'
@@ -735,7 +764,8 @@ export function anchorRegression(prev, next) {
   }
   for (const [k, n] of Object.entries(next || {})) {
     if (k in prev) continue
-    if (Number(n) > 0) bad.push(`${k}:新键带账(${n})—— 台账一经建立只许下调,存量要纳管请人工改并写明理由`)
+    if (Number(n) > 0)
+      bad.push(`${k}:新键带账(${n})—— 台账一经建立只许下调,存量要纳管请人工改并写明理由`)
   }
   return bad
 }
@@ -820,12 +850,16 @@ export function applyAdjudications(weakFindings, items, today, { scopeNarrowed =
         unjudged.push({ key: k, file: it.file, owner: it.owner })
         continue
       }
-      problems.push(`AJ3 清单腐烂:被审面上找不到对应站点 ⇒ 要么已改档要么文件已下线,必须把这条了结:${k}`)
+      problems.push(
+        `AJ3 清单腐烂:被审面上找不到对应站点 ⇒ 要么已改档要么文件已下线,必须把这条了结:${k}`,
+      )
       continue
     }
     if (it.reviewBy < today) {
       // 到期就退回队列:让一条过期裁决继续替站点免检,等于"登记一次、永久免检"。
-      problems.push(`AJ2 裁决到期未复裁(reviewBy=${it.reviewBy} < ${today}),该站点已退回待裁队列:${k}`)
+      problems.push(
+        `AJ2 裁决到期未复裁(reviewBy=${it.reviewBy} < ${today}),该站点已退回待裁队列:${k}`,
+      )
       continue
     }
     seen.add(k)
@@ -874,7 +908,8 @@ export function retreatFacePlan({ face, hasOnlyFiles, inScopeCount }) {
     effFace: 'head',
     // 这句话必须含"已回退 HEAD 全量"且**不得**写成"跳过/无需判定":回退是照判,静默换面等于
     // 把"门换了个面判"与"门什么都没判"在人读面上做成同一个东西(§12f)。
-    retreatReason: '本次无射程内文件，已回退 HEAD 全量(索引 blob 上射程内 0 个 ⇒ 改按 HEAD blob 全量面判,不是跳过)',
+    retreatReason:
+      '本次无射程内文件，已回退 HEAD 全量(索引 blob 上射程内 0 个 ⇒ 改按 HEAD blob 全量面判,不是跳过)',
   }
 }
 
@@ -894,32 +929,47 @@ export function runAudit(repoRoot, face, { only } = {}) {
   if (onlyList) {
     const want = new Set(onlyList.map((p) => p.replaceAll('\\', '/').replace(/^\.?\//, '')))
     files = files.filter((f) => want.has(f))
-    if (!files.length) throw new Undetermined(`--files 指定的路径一个都不在被审面里:${[...want].join(' ')}`)
+    if (!files.length)
+      throw new Undetermined(`--files 指定的路径一个都不在被审面里:${[...want].join(' ')}`)
   }
-  const plan = retreatFacePlan({ face, hasOnlyFiles: !!onlyList, inScopeCount: inScopeOnFace.length })
+  const plan = retreatFacePlan({
+    face,
+    hasOnlyFiles: !!onlyList,
+    inScopeCount: inScopeOnFace.length,
+  })
   const effFace = plan.effFace
   const retreatReason = plan.retreatReason
   if (retreatReason) files = listTracked(repoRoot, effFace).filter(isInScope)
   // 这一条是"空枚举判死不记绿"那一维,**不得因为上面能回退就删**:回退之后仍然枚举到 0 个
   // 在射程文件(HEAD 面上真的没有 UI 源码,或清单被换成空的)⇒ 判"无法判定"。
   // 回退判定与空扫判死是两件事,各由各自的用例命中(镜像 T33/T34)。
-  if (!files.length) throw new Undetermined(`${FACE_TXT[effFace]}上枚举到 0 个在射程文件 —— 空扫不记绿`)
+  if (!files.length)
+    throw new Undetermined(`${FACE_TXT[effFace]}上枚举到 0 个在射程文件 —— 空扫不记绿`)
   // 具名档来源与正文**同面同轮**取:表读盘、内容读 HEAD 会产出自洽却错位的尺子(门 83/101 同条)。
   const tierFiles = listTracked(repoRoot, effFace).filter((p) => TIER_SOURCE_RE.test(p))
   const specAt = (p) => (effFace === 'staged' ? `:${p}` : `HEAD:${p}`)
-  const specs = [...files, ...tierFiles, RADIUS_TABLE_REL, BASELINE_REL, ADJUDICATIONS_REL].map(specAt)
+  const specs = [...files, ...tierFiles, RADIUS_TABLE_REL, BASELINE_REL, ADJUDICATIONS_REL].map(
+    specAt,
+  )
   const got = catBatch(repoRoot, specs, { maxBuffer: 1 << 29, timeout: 180000 })
-  const tableSrc = got.get(effFace === 'staged' ? `:${RADIUS_TABLE_REL}` : `HEAD:${RADIUS_TABLE_REL}`)
+  const tableSrc = got.get(
+    effFace === 'staged' ? `:${RADIUS_TABLE_REL}` : `HEAD:${RADIUS_TABLE_REL}`,
+  )
   if (tableSrc === null || tableSrc === undefined)
     throw new Undetermined(`${FACE_TXT[effFace]}取不到档位表 ${RADIUS_TABLE_REL} ⇒ 本门判据失明`)
   const table = radiusLookup(tableSrc)
   if (!table)
-    throw new Undetermined(`${RADIUS_TABLE_REL} 在 ${FACE_TXT[effFace]} 上解析不出档位表(空表不等于零违规)`)
+    throw new Undetermined(
+      `${RADIUS_TABLE_REL} 在 ${FACE_TXT[effFace]} 上解析不出档位表(空表不等于零违规)`,
+    )
   const baseSpec = effFace === 'staged' ? `:${BASELINE_REL}` : `HEAD:${BASELINE_REL}`
   const baselineSrc = got.get(baseSpec)
   const baseline =
     baselineSrc === null || baselineSrc === undefined
-      ? { anchors: {}, $note: '台账不在被审面上 —— 本次按"零锚点"判,任何存量都会判红(接线前须先入锚)' }
+      ? {
+          anchors: {},
+          $note: '台账不在被审面上 —— 本次按"零锚点"判,任何存量都会判红(接线前须先入锚)',
+        }
       : parseBaseline(baselineSrc, BASELINE_REL)
   /**
    * 裁决账与内容**同面同轮**取(理由与 baseline 同源)。账不在面上 ⇒ 按"零裁决"判:
@@ -1001,19 +1051,27 @@ export function runAudit(repoRoot, face, { only } = {}) {
         .map((s) => s.replaceAll('\\', '/').trim())
         .filter(Boolean)
     } catch (e) {
-      anchorInfo.skipped.push(`git diff 取不到(${String(e?.message ?? e).slice(0, 80)})⇒ 本枚按台账判,未做任何收紧`)
+      anchorInfo.skipped.push(
+        `git diff 取不到(${String(e?.message ?? e).slice(0, 80)})⇒ 本枚按台账判,未做任何收紧`,
+      )
     }
     const targets = changed ? changed.filter((f) => files.includes(f)) : []
     if (targets.length) {
-      const headGot = catBatch(repoRoot, targets.map((p) => `HEAD:${p}`), {
-        maxBuffer: 1 << 29,
-        timeout: 180000,
-      })
+      const headGot = catBatch(
+        repoRoot,
+        targets.map((p) => `HEAD:${p}`),
+        {
+          maxBuffer: 1 << 29,
+          timeout: 180000,
+        },
+      )
       const perFile = []
       for (const rel of targets) {
         const src = headGot.get(`HEAD:${rel}`)
         if (typeof src !== 'string') {
-          anchorInfo.skipped.push(`${rel}:HEAD 正文取不到 ⇒ 这一格不收紧(新增文件由"台账缺键视作 0"兜住)`)
+          anchorInfo.skipped.push(
+            `${rel}:HEAD 正文取不到 ⇒ 这一格不收紧(新增文件由"台账缺键视作 0"兜住)`,
+          )
           continue
         }
         const counts = {}
@@ -1222,7 +1280,8 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
   let res
   try {
     const face = faceFromArgv(argv)
-    res = face === 'worktree' ? runAuditWorktree(repoRoot, only) : runAudit(repoRoot, face, { only })
+    res =
+      face === 'worktree' ? runAuditWorktree(repoRoot, only) : runAudit(repoRoot, face, { only })
   } catch (e) {
     if (e instanceof Undetermined) {
       console.log(`⚠️ 无法判定:${e.message}`)
@@ -1248,10 +1307,15 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
    * 是为了**只有一处实现**:HEAD / 索引 / 工作树三面共用同一条判序,否则"哪个面上算已裁决"
    * 会随面漂开 —— 而漂开的表现是同一份代码在两个面上一个红一个绿。
    */
-  const adj = applyAdjudications(res.weakFindings, res.adjudications || [], new Date().toISOString().slice(0, 10), {
-    // 只有 `--files` 会把面对象切窄成子集(`--staged` 扫的是整个索引 ⇒ 全局台账对得上账)
-    scopeNarrowed: !!res.scopeNarrowed,
-  })
+  const adj = applyAdjudications(
+    res.weakFindings,
+    res.adjudications || [],
+    new Date().toISOString().slice(0, 10),
+    {
+      // 只有 `--files` 会把面对象切窄成子集(`--staged` 扫的是整个索引 ⇒ 全局台账对得上账)
+      scopeNarrowed: !!res.scopeNarrowed,
+    },
+  )
   res.weakFindings = adj.pending
   res.adjudicated = adj.adjudicated
   res.adjudicationProblems = adj.problems
@@ -1305,11 +1369,13 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
     if (res.retreatReason)
       console.log(`↩️ ${res.retreatReason} —— 判序、锚点、退出码一概不变,超锚点照样判红`)
     if (res.face === 'worktree')
-      console.log('⚠️⚠️ 正在按**磁盘**判(工作树档):共享工作树常年滞后 HEAD,本档只供人工排查,不得作为结论 ⚠️⚠️')
+      console.log(
+        '⚠️⚠️ 正在按**磁盘**判(工作树档):共享工作树常年滞后 HEAD,本档只供人工排查,不得作为结论 ⚠️⚠️',
+      )
     console.log(
       `判定面 ${FACE_TXT[res.face]}:扫 ${res.files.length} 个在射程文件、读到 ${res.usages} 处圆角取用` +
         `(带豁免标记的取用 ${res.marked} 处 —— 通道已整体废除,一处也不豁免,写标记本身由守门 77 B8 判红;` +
-          `台账锚点 ${Object.keys(res.baseline?.anchors || {}).length} 条)`,
+        `台账锚点 ${Object.keys(res.baseline?.anchors || {}).length} 条)`,
     )
     if (res.roleTableProblems.length) {
       console.log(
@@ -1326,7 +1392,10 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
       const t = res.anchorInfo.tightened
       console.log(
         `  ⓘ 锚点按 HEAD 面收紧 ${t.length} 键(台账旧值 → 该文件 HEAD 自身计数;这是"同文件加新代码写回旧档"能被拦住的来源):` +
-          t.slice(0, 6).map((x) => ` ${x.key} ${x.was}→${x.now}`).join(' ,') +
+          t
+            .slice(0, 6)
+            .map((x) => ` ${x.key} ${x.was}→${x.now}`)
+            .join(' ,') +
           (t.length > 6 ? ` …其余 ${t.length - 6} 键见 --json` : ''),
       )
     }
@@ -1354,7 +1423,12 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
       )
       const byReason = {}
       for (const u of res.undetermined) byReason[u.reason] = (byReason[u.reason] || 0) + 1
-      console.log('   成因分布:' + Object.entries(byReason).map(([k, v]) => `${k} ${v}`).join(' / '))
+      console.log(
+        '   成因分布:' +
+          Object.entries(byReason)
+            .map(([k, v]) => `${k} ${v}`)
+            .join(' / '),
+      )
       for (const u of res.undetermined.slice(0, 30))
         console.log(`  ${u.file}:${u.line} [${u.reason}] ${u.detail ?? ''} —— ${u.form}`)
       if (res.undetermined.length > 30)
@@ -1397,8 +1471,8 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
     console.log(
       `◦ 身份通道(票㉘):ARIA role / data-testid / ui-<role> / bg-popover 给得出身份的 ${res.identityEvidence} 行。
    ` +
-      `◦ 组件名档(C5):根容器按组件名判 ${res.componentEvidence} 处、名字给不出唯一角色而不启用 ${res.componentUndetermined.length} 处(不启用 ≠ 通过,逐条报名)。\n   ` +
-      `◦ 包含关系(C4):按模态面改判 ${res.surfaceOverrides} 处(自称 card 而容器是模态载体)、` +
+        `◦ 组件名档(C5):根容器按组件名判 ${res.componentEvidence} 处、名字给不出唯一角色而不启用 ${res.componentUndetermined.length} 处(不启用 ≠ 通过,逐条报名)。\n   ` +
+        `◦ 包含关系(C4):按模态面改判 ${res.surfaceOverrides} 处(自称 card 而容器是模态载体)、` +
         `同名既当过面又当过卡 ⇒ 不改判 ${res.contested.length} 键、` +
         `归属判不出退回旧判序 ${res.scopeFallback} 行(其中并列候选 ${res.scopeAmbiguous} 行)、` +
         `闭合失配 ${res.scopeCorrupt} 处。退回与失配都**不是通过**:那些行仍按原逐行判序判,` +
@@ -1415,23 +1489,24 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
         `对它判红等于逼设计改方角);量不出盒形 ${res.dimsUndetermined} 行 ⇒ 只报名,不记通过。`,
     )
     if (argv.includes('--all') && res.componentUndetermined.length) {
-    console.log('◦ 组件名档判不出(根容器所在组件名给不出唯一角色),逐条报名:')
-    for (const u of res.componentUndetermined.slice(0, 60)) {
-      console.log('     ' + u.file + ':' + u.line + ' 组件 ' + u.owner)
-    }
-    if (res.componentUndetermined.length > 60) console.log('     …其余 ' + (res.componentUndetermined.length - 60) + ' 条见 --json')
-  }
-  if (res.capsuleFindings.length) {
-    console.log(
-      `◦ C6 圆头端点队列 ${res.capsuleFindings.length} 处(半径已取到扁盒短边的一半,而短边细于可点下限 ` +
-        `⇒ §4 明令装饰条/骨架行/指示点不得方档化,故不判红;**不判红也不记通过**,逐条附量到的短边与理由):`,
-    )
-    if (argv.includes('--all'))
-      for (const u of res.capsuleFindings.slice(0, 60)) {
-        console.log('     ' + u.file + ':' + u.line + ' ' + u.form + '  ' + u.detail)
+      console.log('◦ 组件名档判不出(根容器所在组件名给不出唯一角色),逐条报名:')
+      for (const u of res.componentUndetermined.slice(0, 60)) {
+        console.log('     ' + u.file + ':' + u.line + ' 组件 ' + u.owner)
       }
-  }
-  if (res.contested.length) {
+      if (res.componentUndetermined.length > 60)
+        console.log('     …其余 ' + (res.componentUndetermined.length - 60) + ' 条见 --json')
+    }
+    if (res.capsuleFindings.length) {
+      console.log(
+        `◦ C6 圆头端点队列 ${res.capsuleFindings.length} 处(半径已取到扁盒短边的一半,而短边细于可点下限 ` +
+          `⇒ §4 明令装饰条/骨架行/指示点不得方档化,故不判红;**不判红也不记通过**,逐条附量到的短边与理由):`,
+      )
+      if (argv.includes('--all'))
+        for (const u of res.capsuleFindings.slice(0, 60)) {
+          console.log('     ' + u.file + ':' + u.line + ' ' + u.form + '  ' + u.detail)
+        }
+    }
+    if (res.contested.length) {
       console.log('   contested(不改判,逐条报名):')
       for (const c of res.contested.slice(0, 10)) console.log(`     ${c.file} 键 ${c.key}`)
       if (res.contested.length > 10)
@@ -1454,7 +1529,11 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
    * 一起变成免检。`--strict` 那条只管"判不出",不管这一维,所以这里不分档都判红。
    */
   if (res.adjudicationProblems.length) return 1
-  if (strict && (res.undetermined.length || res.roleTableProblems.length || res.adjudicationUnjudged.length)) return 2
+  if (
+    strict &&
+    (res.undetermined.length || res.roleTableProblems.length || res.adjudicationUnjudged.length)
+  )
+    return 2
   return 0
 }
 
@@ -1471,7 +1550,8 @@ export async function selfTest(repoRoot = ROOT) {
   t('00 档位表从被审面解析得到(自检不得靠手抄数字跑)', !!table && table.lg === 8 && table.xl === 12)
   if (!table) {
     const { fail, cases } = report()
-    for (const r of cases) console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.pass ? '' : ` —— ${r.got}`}`)
+    for (const r of cases)
+      console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.pass ? '' : ` —— ${r.got}`}`)
     console.log(`--self-test: ${cases.length} 条,失败 ${fail} 条`)
     return 1
   }
@@ -1482,20 +1562,26 @@ export async function selfTest(repoRoot = ROOT) {
   const one = (line) => F(line)[0]
   // —— C1 取用形态:一条形态一个正反例,方向形态是既有解析的盲区,必须单独钉
   t('01 Tailwind 档名 rounded-lg → 8', one('x="rounded-lg"')?.px === 8)
-  t('02 方向形态 rounded-t-xl → 12 且带角标(盲区不得复制)', one('x="rounded-t-xl"')?.px === 12 && one('x="rounded-t-xl"')?.dir === 't')
+  t(
+    '02 方向形态 rounded-t-xl → 12 且带角标(盲区不得复制)',
+    one('x="rounded-t-xl"')?.px === 12 && one('x="rounded-t-xl"')?.dir === 't',
+  )
   t('03 角方向 rounded-tl-lg → 8', one('x="rounded-tl-lg"')?.dir === 'tl')
   t('04 裸 rounded → DEFAULT 档 8', one('x="flex rounded bg-card"')?.px === 8)
   t('05 任意值 rounded-[24rpx] → 12(rpx 折半)', one('x="rounded-[24rpx]"')?.px === 12)
   t('06 任意值 rounded-[16px] → 16', one('className="rounded-[16px]"')?.px === 16)
-  t('07 任意值 rounded-[10px] 不在档位表上 → offScale(不猜一档)', one('x="rounded-[10px]"')?.offScale === true)
+  t(
+    '07 任意值 rounded-[10px] 不在档位表上 → offScale(不猜一档)',
+    one('x="rounded-[10px]"')?.offScale === true,
+  )
   t('08 CSS 变量 var(--radius-md) → 6', one('border-radius: var(--radius-md);')?.px === 6)
   t('09 裸 var(--radius) → 8', one('border-radius: var(--radius);')?.px === 8)
   t('10 rnRadius.xl 点号形态 → 12', one('r: rnRadius.xl')?.px === 12)
-  t('11 rnRadius[\'2xl\'] 括号形态 → 16(§77 B6 同一课)', one(`r: rnRadius['2xl']`)?.px === 16)
+  t("11 rnRadius['2xl'] 括号形态 → 16(§77 B6 同一课)", one(`r: rnRadius['2xl']`)?.px === 16)
   t('12 rnRadius.foo 查表落空 → px null(不得静默消失)', one('r: rnRadius.foo')?.px === null)
   t('13 rnRadius[step] 动态下标 → px null 并报名', one('r: rnRadius[step]')?.px === null)
   t('14 rnRadiusFor.panel → 自带角色 panel', one('r: rnRadiusFor.panel')?.role === 'panel')
-  t('15 radiusFor[\'chip\'] 括号形态 → 角色 chip', one(`r: radiusFor['chip']`)?.role === 'chip')
+  t("15 radiusFor['chip'] 括号形态 → 角色 chip", one(`r: radiusFor['chip']`)?.role === 'chip')
   t('16 RADIUS_ROLES.card 同条声明 → 角色 card', one('x: RADIUS_ROLES.card')?.role === 'card')
   /**
    * 17 的原文是「`rnRadiusFor.hero` 表里无此档 → null」—— 它把**解析器丢项**当成了规格写进断言。
@@ -1509,68 +1595,165 @@ export async function selfTest(repoRoot = ROOT) {
     one('r: rnRadiusFor.notARoleAtAll')?.px === null && one('r: rnRadiusFor.hero')?.px === 16,
   )
   t('18 RN 数值属性 borderRadius: 12', one('borderRadius: 12,')?.px === 12)
-  t('19 RN 方向属性 borderTopLeftRadius: 8', one('borderTopLeftRadius: 8,')?.px === 8 && one('borderTopLeftRadius: 8,')?.dir === 'TopLeft')
-  t('20 **字符串形态** borderRadius: \'8px\'', one(`borderRadius: '8px',`)?.px === 8)
-  t('21 字符串四值形态 "6px 6px 0 0" → 只收非零角', (() => {
-    const fs = F(`borderRadius: "6px 6px 0 0",`)
-    return fs.length === 2 && fs.every((x) => x.px === 6)
-  })())
+  t(
+    '19 RN 方向属性 borderTopLeftRadius: 8',
+    one('borderTopLeftRadius: 8,')?.px === 8 && one('borderTopLeftRadius: 8,')?.dir === 'TopLeft',
+  )
+  t("20 **字符串形态** borderRadius: '8px'", one(`borderRadius: '8px',`)?.px === 8)
+  t(
+    '21 字符串四值形态 "6px 6px 0 0" → 只收非零角',
+    (() => {
+      const fs = F(`borderRadius: "6px 6px 0 0",`)
+      return fs.length === 2 && fs.every((x) => x.px === 6)
+    })(),
+  )
   t('22 CSS 声明 16rpx → 8', one('.a{border-radius:16rpx;}')?.px === 8)
-  t('23 CSS 方向声明 border-top-left-radius 带 TopLeft', one('.a{border-top-left-radius:12px;}')?.dir === 'TopLeft')
-  t('24 四值简写按位序分角(左上/右上/右下/左下)', (() => {
-    const fs = F('.a{border-radius:2px 4px 6px 8px;}')
-    return fs.length === 4 && fs.map((x) => x.slot).join() === '0,1,2,3'
-  })())
-  t('25 rounded-full / rounded-none / 50% 一律不收(正圆不是档位问题)', F('x="rounded-full"; border-radius: 50%; y="rounded-none"').length === 0)
+  t(
+    '23 CSS 方向声明 border-top-left-radius 带 TopLeft',
+    one('.a{border-top-left-radius:12px;}')?.dir === 'TopLeft',
+  )
+  t(
+    '24 四值简写按位序分角(左上/右上/右下/左下)',
+    (() => {
+      const fs = F('.a{border-radius:2px 4px 6px 8px;}')
+      return fs.length === 4 && fs.map((x) => x.slot).join() === '0,1,2,3'
+    })(),
+  )
+  t(
+    '25 rounded-full / rounded-none / 50% 一律不收(正圆不是档位问题)',
+    F('x="rounded-full"; border-radius: 50%; y="rounded-none"').length === 0,
+  )
   // —— 遮罩:注释不得冒充取用(走 kept 面,与生产路径同源)
   t('26 行注释里的 rounded-xl 不得计入', FM('// 这里写 rounded-xl 只是说明').length === 0)
   t('27 块注释里的 border-radius 不得计入', FM('/* border-radius: 24rpx */').length === 0)
   t('28 JSX 注释 {/* */} 里的形态不得计入', FM('{/* x="rounded-xl" */}').length === 0)
-  t('29 真代码里的形态仍要计入(遮罩只关误报)', FM('const a = 1 // 说明').length === 0 && FM('a="rounded-xl"').length === 1)
-  t('30 模板字符串里的假 className 不造类别证据(锚点判据面)', (() => {
-    const s = 'const doc = `<Card className="rounded-xl">`'
-    const { code, kept } = maskFaces(s)
-    return radiusFormsInLine(kept, table).length === 1 && classStringsInLine(code, s).length === 0
-  })())
+  t(
+    '29 真代码里的形态仍要计入(遮罩只关误报)',
+    FM('const a = 1 // 说明').length === 0 && FM('a="rounded-xl"').length === 1,
+  )
+  t(
+    '30 模板字符串里的假 className 不造类别证据(锚点判据面)',
+    (() => {
+      const s = 'const doc = `<Card className="rounded-xl">`'
+      const { code, kept } = maskFaces(s)
+      return radiusFormsInLine(kept, table).length === 1 && classStringsInLine(code, s).length === 0
+    })(),
+  )
   // —— C2/C3 端到端:元素类别 + 档位比
   const A = (src) => auditFileText('x/T.tsx', src, table)
-  t('31 卡片取 xl ⇒ 判红(card/应为 lg)', A('const s = { card: { borderRadius: rnRadius.xl } }').violations[0]?.role === 'card')
+  t(
+    '31 卡片取 xl ⇒ 判红(card/应为 lg)',
+    A('const s = { card: { borderRadius: rnRadius.xl } }').violations[0]?.role === 'card',
+  )
   t('32 卡片取 lg ⇒ 合规', A('const s = { card: { borderRadius: rnRadius.lg } }').compliant === 1)
-  t('33 报告说得出实际档与应有档', (() => {
-    const v = A('const s = { card: { borderRadius: rnRadius.xl } }').violations[0]
-    return v?.actualStep === 'xl' && v?.expectedStep === 'lg' && v?.expectedPx === 8
-  })())
-  t('34 颜色类名单独出现 ⇒ 弱证据:只点名、不判红', (() => {
-    const r = A('<View className="bg-card rounded-t-xl" />')
-    return r.violations.length === 0 && r.weakFindings[0]?.role === 'card' && r.weakFindings[0]?.evidence === 'weak'
-  })())
-  t('34b 组件标签是强证据,压过颜色类名', A('const s = <Button className="bg-card rounded-xl" />').violations[0]?.role === 'control')
-  t('34c 同行两个 { 必须认到嵌套样式键(只认第一个 = 整族静默失证据)', A('const s = { card: { borderRadius: rnRadius.xl } }').violations[0]?.role === 'card')
-  t('35 控件取 md ⇒ 合规(2026-11-26 起 control 与 chip 同档)', A('const s = { primaryButton: { borderRadius: rnRadius.md } }').compliant === 1)
-  t('35b 控件取 lg ⇒ 判红(control 已并到 md=6px)', A('const s = { primaryButton: { borderRadius: rnRadius.lg } }').violations[0]?.role === 'control')
-  t('36 头词元规则:cardHeader 不算卡片(子部件不判)', A('const s = { cardHeader: { borderRadius: rnRadius.xl } }').unclassified.length === 1)
-  t('37 词元而非子串:stage 不得被读成 tag', A('const s = { stage: { borderRadius: rnRadius.xl } }').unclassified.length === 1)
-  t('38 两个类别信号 ⇒ 未判定 role-conflict,不猜一边', (() => {
-    // 组件标签 Card 与 Button 同现 ⇒ 两条强证据互斥,门不许替人挑一个(挑错就是改错设计)
-    const r = A('const s = <Card><Button className="rounded-xl" /></Card>')
-    return r.violations.length === 0 && r.undetermined[0]?.reason === 'role-conflict'
-  })())
-  t('39 无类别证据 ⇒ 不在射程(既不判红也不记通过)', A('const s = { shell: { borderRadius: rnRadius.xl } }').unclassified.length === 1)
-  t('40 CSS 选择器 .card 取 xl ⇒ 判红', A('.card { border-radius: 24rpx; }').violations[0]?.role === 'card')
-  t('41 后代选择器只算最后一个类(祖先不得漏档给子元素)', A('.card .notice { border-radius: 24rpx; }').unclassified.length === 1)
-  t('42 自带角色的取用压过名字证据:rnRadiusFor.panel ⇒ 合规', A('const s = { card: { borderRadius: rnRadiusFor.panel } }').compliant === 1)
+  t(
+    '33 报告说得出实际档与应有档',
+    (() => {
+      const v = A('const s = { card: { borderRadius: rnRadius.xl } }').violations[0]
+      return v?.actualStep === 'xl' && v?.expectedStep === 'lg' && v?.expectedPx === 8
+    })(),
+  )
+  t(
+    '34 颜色类名单独出现 ⇒ 弱证据:只点名、不判红',
+    (() => {
+      const r = A('<View className="bg-card rounded-t-xl" />')
+      return (
+        r.violations.length === 0 &&
+        r.weakFindings[0]?.role === 'card' &&
+        r.weakFindings[0]?.evidence === 'weak'
+      )
+    })(),
+  )
+  t(
+    '34b 组件标签是强证据,压过颜色类名',
+    A('const s = <Button className="bg-card rounded-xl" />').violations[0]?.role === 'control',
+  )
+  t(
+    '34c 同行两个 { 必须认到嵌套样式键(只认第一个 = 整族静默失证据)',
+    A('const s = { card: { borderRadius: rnRadius.xl } }').violations[0]?.role === 'card',
+  )
+  t(
+    '35 控件取 md ⇒ 合规(2026-11-26 起 control 与 chip 同档)',
+    A('const s = { primaryButton: { borderRadius: rnRadius.md } }').compliant === 1,
+  )
+  t(
+    '35b 控件取 lg ⇒ 判红(control 已并到 md=6px)',
+    A('const s = { primaryButton: { borderRadius: rnRadius.lg } }').violations[0]?.role ===
+      'control',
+  )
+  t(
+    '36 头词元规则:cardHeader 不算卡片(子部件不判)',
+    A('const s = { cardHeader: { borderRadius: rnRadius.xl } }').unclassified.length === 1,
+  )
+  t(
+    '37 词元而非子串:stage 不得被读成 tag',
+    A('const s = { stage: { borderRadius: rnRadius.xl } }').unclassified.length === 1,
+  )
+  t(
+    '38 两个类别信号 ⇒ 未判定 role-conflict,不猜一边',
+    (() => {
+      // 组件标签 Card 与 Button 同现 ⇒ 两条强证据互斥,门不许替人挑一个(挑错就是改错设计)
+      const r = A('const s = <Card><Button className="rounded-xl" /></Card>')
+      return r.violations.length === 0 && r.undetermined[0]?.reason === 'role-conflict'
+    })(),
+  )
+  t(
+    '39 无类别证据 ⇒ 不在射程(既不判红也不记通过)',
+    A('const s = { shell: { borderRadius: rnRadius.xl } }').unclassified.length === 1,
+  )
+  t(
+    '40 CSS 选择器 .card 取 xl ⇒ 判红',
+    A('.card { border-radius: 24rpx; }').violations[0]?.role === 'card',
+  )
+  t(
+    '41 后代选择器只算最后一个类(祖先不得漏档给子元素)',
+    A('.card .notice { border-radius: 24rpx; }').unclassified.length === 1,
+  )
+  t(
+    '42 自带角色的取用压过名字证据:rnRadiusFor.panel ⇒ 合规',
+    A('const s = { card: { borderRadius: rnRadiusFor.panel } }').compliant === 1,
+  )
   // —— 豁免通道(O81 票㊵ 整体废除:以下五条断言的是"标记**不再**改变任何结论",
   //    43/44/48 在废除前是"放行",47 从前只判 1 处;逐条翻过来才是判据真有牙的证据)
-  t('43 带原因的标记也不放行(通道已废除)', A('const s = { card: { borderRadius: rnRadius.xl } } // radius-role-exempt: 主视觉卡').violations.length === 1)
-  t('44 标记写在紧邻上一行同样不放行', A('const s = {\n  // radius-role-exempt: 与广告位同档\n  card: { borderRadius: rnRadius.xl },\n}').violations.length === 1)
-  t('45 裸标记(无原因)同判红 —— "必须带原因"那套严格性已整体不适用', A('const s = { card: { borderRadius: rnRadius.xl } } // radius-role-exempt:').violations.length === 1)
-  t('46 注释闭合符形态同判红', A('const s = { card: { borderRadius: rnRadius.xl } } /* radius-role-exempt: */').violations.length === 1)
-  t('47 标记救不了整棵子树,也救不了任何一行(两处错档都判红)', A('const s = { // radius-role-exempt: 想管两行\n  card: { borderRadius: rnRadius.xl },\n  chip: { borderRadius: rnRadius.lg },\n}').violations.length === 2)
-  t('48 另一族(radius-tokens 那一族)在本门同样不放行', A('const s = { card: { borderRadius: rnRadius.xl } } // radius-exempt: 真圆').violations.length === 1)
-  t('48b 标记只被**数**出来:带标记的取用计入 marked,不判红的那一侧也不计合规', (() => {
-    const r = A('const s = { card: { borderRadius: rnRadius.xl } } // radius-exempt: 真圆')
-    return r.marked === 1 && r.compliant === 0 && r.violations.length === 1
-  })())
+  t(
+    '43 带原因的标记也不放行(通道已废除)',
+    A('const s = { card: { borderRadius: rnRadius.xl } } // radius-role-exempt: 主视觉卡')
+      .violations.length === 1,
+  )
+  t(
+    '44 标记写在紧邻上一行同样不放行',
+    A(
+      'const s = {\n  // radius-role-exempt: 与广告位同档\n  card: { borderRadius: rnRadius.xl },\n}',
+    ).violations.length === 1,
+  )
+  t(
+    '45 裸标记(无原因)同判红 —— "必须带原因"那套严格性已整体不适用',
+    A('const s = { card: { borderRadius: rnRadius.xl } } // radius-role-exempt:').violations
+      .length === 1,
+  )
+  t(
+    '46 注释闭合符形态同判红',
+    A('const s = { card: { borderRadius: rnRadius.xl } } /* radius-role-exempt: */').violations
+      .length === 1,
+  )
+  t(
+    '47 标记救不了整棵子树,也救不了任何一行(两处错档都判红)',
+    A(
+      'const s = { // radius-role-exempt: 想管两行\n  card: { borderRadius: rnRadius.xl },\n  chip: { borderRadius: rnRadius.lg },\n}',
+    ).violations.length === 2,
+  )
+  t(
+    '48 另一族(radius-tokens 那一族)在本门同样不放行',
+    A('const s = { card: { borderRadius: rnRadius.xl } } // radius-exempt: 真圆').violations
+      .length === 1,
+  )
+  t(
+    '48b 标记只被**数**出来:带标记的取用计入 marked,不判红的那一侧也不计合规',
+    (() => {
+      const r = A('const s = { card: { borderRadius: rnRadius.xl } } // radius-exempt: 真圆')
+      return r.marked === 1 && r.compliant === 0 && r.violations.length === 1
+    })(),
+  )
   // —— 棘轮与台账
   const counts = { 'a.tsx|card': 2, 'b.tsx|chip': 1 }
   t(
@@ -1578,38 +1761,52 @@ export async function selfTest(repoRoot = ROOT) {
     applyRatchet(counts, { 'a.tsx|card': 2 }).every((r) => r.key !== 'a.tsx|card') &&
       applyRatchet(counts, { 'a.tsx|card': 2 }).length === 1,
   )
-  t('50 超出锚点 ⇒ 判红并点名键', applyRatchet(counts, { 'a.tsx|card': 1 })[0]?.key === 'a.tsx|card')
+  t(
+    '50 超出锚点 ⇒ 判红并点名键',
+    applyRatchet(counts, { 'a.tsx|card': 1 })[0]?.key === 'a.tsx|card',
+  )
   t('51 台账缺键 ⇒ 视作 0(新增即拦,不留清单外空档)', applyRatchet(counts, {})[0]?.count === 2)
-  t('52 锚点粒度到「文件×角色」:换角色写法不能净零逃逸', (() => {
-    const before = applyRatchet({ 'a.tsx|card': 1 }, { 'a.tsx|card': 1 })
-    const after = applyRatchet({ 'a.tsx|control': 1 }, { 'a.tsx|card': 1 })
-    return before.length === 0 && after.length === 1
-  })())
+  t(
+    '52 锚点粒度到「文件×角色」:换角色写法不能净零逃逸',
+    (() => {
+      const before = applyRatchet({ 'a.tsx|card': 1 }, { 'a.tsx|card': 1 })
+      const after = applyRatchet({ 'a.tsx|control': 1 }, { 'a.tsx|card': 1 })
+      return before.length === 0 && after.length === 1
+    })(),
+  )
   t('53 重锚只允许下降:上升必拒', anchorRegression({ 'a|card': 1 }, { 'a|card': 2 }).length === 1)
   t('54 重锚只允许下降:锚点消失也必拒', anchorRegression({ 'a|card': 1 }, {}).length === 1)
   t('55 第一次入锚(空台账)不受"只降"限制', anchorRegression({}, { 'a|card': 3 }).length === 0)
   t(
     '55b 台账一经建立,新键带违规必拒 —— 否则每次判红都能被同一条 --emit-baseline 洗成豁免',
-      anchorRegression({ 'a|card': 1 }, { 'a|card': 1, 'b|chip': 2 }).length === 1 &&
-        anchorRegression({ 'a|card': 1 }, { 'a|card': 0, 'b|chip': 0 }).length === 0,
+    anchorRegression({ 'a|card': 1 }, { 'a|card': 1, 'b|chip': 2 }).length === 1 &&
+      anchorRegression({ 'a|card': 1 }, { 'a|card': 0, 'b|chip': 0 }).length === 0,
   )
   t(
     '55c 一行里多族并列时归属不可判 ⇒ 落未判定,不得挑一个族判红(假阳比漏报更贵)',
-      (() => {
-        const r = A('const s = { card: { borderRadius: rnRadius.xl }, chip: { borderRadius: rnRadius.lg } }')
-        return r.violations.length === 0 && r.compliant === 0 && r.unclassified.length === 2
-      })(),
+    (() => {
+      const r = A(
+        'const s = { card: { borderRadius: rnRadius.xl }, chip: { borderRadius: rnRadius.lg } }',
+      )
+      return r.violations.length === 0 && r.compliant === 0 && r.unclassified.length === 2
+    })(),
   )
-  t('56 emitBaseline 幂等(重跑不产生第二份真相)', (() => {
-    const vs = A('const s = { card: { borderRadius: rnRadius.xl } }').violations
-    const once = emitBaseline(vs, { anchors: {} }).anchors
-    const twice = emitBaseline(vs, { anchors: once }).anchors
-    return JSON.stringify(once) === JSON.stringify(twice) && once['x/T.tsx|card'] === 1
-  })())
-  t('57 清偿完的族降到 0 而不是删键(键消失 = 台账被旧基线回写的指纹)', (() => {
-    const next = emitBaseline([], { anchors: counts }).anchors
-    return Object.keys(next).length === 2 && Object.values(next).every((v) => v === 0)
-  })())
+  t(
+    '56 emitBaseline 幂等(重跑不产生第二份真相)',
+    (() => {
+      const vs = A('const s = { card: { borderRadius: rnRadius.xl } }').violations
+      const once = emitBaseline(vs, { anchors: {} }).anchors
+      const twice = emitBaseline(vs, { anchors: once }).anchors
+      return JSON.stringify(once) === JSON.stringify(twice) && once['x/T.tsx|card'] === 1
+    })(),
+  )
+  t(
+    '57 清偿完的族降到 0 而不是删键(键消失 = 台账被旧基线回写的指纹)',
+    (() => {
+      const next = emitBaseline([], { anchors: counts }).anchors
+      return Object.keys(next).length === 2 && Object.values(next).every((v) => v === 0)
+    })(),
+  )
   let threw = false
   try {
     parseBaseline('{"nope":1}', 'x')
@@ -1621,40 +1818,69 @@ export async function selfTest(repoRoot = ROOT) {
   t('59 在射程:apps/web 的 tsx', isInScope('apps/web/src/a.tsx'))
   t('60 不在射程:apps/api(生成式 CSS 归 77)', !isInScope('apps/api/src/x.ts'))
   t('61 不在射程:design-tokens 档位表自身', !isInScope('packages/design-tokens/src/radius.js'))
-  t('62 不在射程:测试与夹具', !isInScope('apps/web/src/a.test.tsx') && !isInScope('apps/web/tests/a.tsx'))
-  t('63 不在射程:构建产物/依赖族经共享排除清单', !isInScope('apps/web/node_modules/a.tsx') && !isInScope('apps/web/.next-static/a.tsx'))
+  t(
+    '62 不在射程:测试与夹具',
+    !isInScope('apps/web/src/a.test.tsx') && !isInScope('apps/web/tests/a.tsx'),
+  )
+  t(
+    '63 不在射程:构建产物/依赖族经共享排除清单',
+    !isInScope('apps/web/node_modules/a.tsx') && !isInScope('apps/web/.next-static/a.tsx'),
+  )
   t('64 语言包不参与', !isInScope('packages/i18n/messages/web/zh-CN.ts'))
-  t('65 两面旗同给 ⇒ 判死', (() => {
-    try {
-      faceFromArgv(['--staged', '--worktree'])
-      return false
-    } catch (e) {
-      return e instanceof Undetermined
-    }
-  })())
-  t('66 缺省档 = HEAD(不是磁盘)', faceFromArgv([]) === 'head' && faceFromArgv(['--staged']) === 'staged')
-  t('67 OUT_OF_SCOPE 每条都必须带 why(报名式排除)', OUT_OF_SCOPE.every((o) => o.why && o.why.length > 8))
-  t('68 角色词元表只覆盖档位表里有的角色(对账,不猜)', (() => {
-    const stemRoles = Object.keys(ROLE_STEMS)
-    const withRole = stemRoles.filter((r) => table[`role:${r}`] !== undefined)
-    return withRole.length > 0 && roleTableProblems(table).every((r) => stemRoles.includes(r))
-  })())
+  t(
+    '65 两面旗同给 ⇒ 判死',
+    (() => {
+      try {
+        faceFromArgv(['--staged', '--worktree'])
+        return false
+      } catch (e) {
+        return e instanceof Undetermined
+      }
+    })(),
+  )
+  t(
+    '66 缺省档 = HEAD(不是磁盘)',
+    faceFromArgv([]) === 'head' && faceFromArgv(['--staged']) === 'staged',
+  )
+  t(
+    '67 OUT_OF_SCOPE 每条都必须带 why(报名式排除)',
+    OUT_OF_SCOPE.every((o) => o.why && o.why.length > 8),
+  )
+  t(
+    '68 角色词元表只覆盖档位表里有的角色(对账,不猜)',
+    (() => {
+      const stemRoles = Object.keys(ROLE_STEMS)
+      const withRole = stemRoles.filter((r) => table[`role:${r}`] !== undefined)
+      return withRole.length > 0 && roleTableProblems(table).every((r) => stemRoles.includes(r))
+    })(),
+  )
   // —— 真仓阳性对照(关键):同一条违规,写在代码里必命中、只写进注释必不命中
   const PROBE = 'apps/miniapp-taro/src/components/DrawerComponent.tsx'
-  const probeSrc = catBatch(repoRoot, [`${PROBE_REF}:${PROBE}`], { maxBuffer: 1 << 26 }).get(`${PROBE_REF}:${PROBE}`)
+  const probeSrc = catBatch(repoRoot, [`${PROBE_REF}:${PROBE}`], { maxBuffer: 1 << 26 }).get(
+    `${PROBE_REF}:${PROBE}`,
+  )
   let hit = null
   let blind = false
   if (probeSrc) {
     const pr = A(probeSrc)
-    hit = [...pr.violations, ...pr.weakFindings].find((v) => v.form.includes('rounded-t-xl')) || null
+    hit =
+      [...pr.violations, ...pr.weakFindings].find((v) => v.form.includes('rounded-t-xl')) || null
     const rewritten = probeSrc
       .split('\n')
       .map((l) => (l.includes('rounded-t-xl') ? `// ${l.trim()}` : l))
       .join('\n')
     const again = A(rewritten)
-    blind = ![...again.violations, ...again.weakFindings].some((v) => v.form.includes('rounded-t-xl'))
+    blind = ![...again.violations, ...again.weakFindings].some((v) =>
+      v.form.includes('rounded-t-xl'),
+    )
   }
-  t(`69 真仓出处阳性对照(${PROBE_REF.slice(0, 9)}):${PROBE.split(String.fromCharCode(47)).pop()} 的 rounded-t-xl 必须被点名`, !!hit, hit ? `角色 ${hit.role} / 实际 ${hit.actualStep} / 应为 ${hit.expectedStep}` : '未命中 = 判据失明')
+  t(
+    `69 真仓出处阳性对照(${PROBE_REF.slice(0, 9)}):${PROBE.split(String.fromCharCode(47)).pop()} 的 rounded-t-xl 必须被点名`,
+    !!hit,
+    hit
+      ? `角色 ${hit.role} / 实际 ${hit.actualStep} / 应为 ${hit.expectedStep}`
+      : '未命中 = 判据失明',
+  )
   t('70 同一形态只写进注释 ⇒ 必不命中(否则遮罩关掉的是判据)', !!probeSrc && blind)
   /**
    * DR1–DR4:`declarationRanges` 找函数体开括号时必须**跳过参数表**。
@@ -1671,13 +1897,30 @@ export async function selfTest(repoRoot = ROOT) {
       return own ? own.name : null
     }
     const destructure =
-      "export default function RetryButton({ text = 'x', onClick }: P) {\n  return (\n    <View\n      className=\"rounded-md\"\n    />\n  )\n}\n"
-    t('DR1 解构 props 的组件:函数体内的行必须归属到该组件(旧写法在这里返回 null)', span(destructure, 5) === 'RetryButton', '实得 ' + String(span(destructure, 5)))
-    t('DR2 反向:函数体**外**的行不得被认领(区间不是越大越好)', span(destructure, 9) === null, '实得 ' + String(span(destructure, 9)))
-    const arrow = "const SearchInput = ({ a }: P): JSX.Element => {\n  return <View className=\"rounded-md\" />\n}\n"
-    t('DR3 箭头函数 + 括号包参数:同样要跳过参数表', span(arrow, 2) === 'SearchInput', '实得 ' + String(span(arrow, 2)))
-    const objLit = "const TEMPLATES = {\n  a: { x: 1 },\n}\n"
-    t('DR4 PascalCase 常量对象的新旧同结果(只放宽不收紧:旧区间必须被新版覆盖)', span(objLit, 2) === 'TEMPLATES', '实得 ' + String(span(objLit, 2)))
+      'export default function RetryButton({ text = \'x\', onClick }: P) {\n  return (\n    <View\n      className="rounded-md"\n    />\n  )\n}\n'
+    t(
+      'DR1 解构 props 的组件:函数体内的行必须归属到该组件(旧写法在这里返回 null)',
+      span(destructure, 5) === 'RetryButton',
+      '实得 ' + String(span(destructure, 5)),
+    )
+    t(
+      'DR2 反向:函数体**外**的行不得被认领(区间不是越大越好)',
+      span(destructure, 9) === null,
+      '实得 ' + String(span(destructure, 9)),
+    )
+    const arrow =
+      'const SearchInput = ({ a }: P): JSX.Element => {\n  return <View className="rounded-md" />\n}\n'
+    t(
+      'DR3 箭头函数 + 括号包参数:同样要跳过参数表',
+      span(arrow, 2) === 'SearchInput',
+      '实得 ' + String(span(arrow, 2)),
+    )
+    const objLit = 'const TEMPLATES = {\n  a: { x: 1 },\n}\n'
+    t(
+      'DR4 PascalCase 常量对象的新旧同结果(只放宽不收紧:旧区间必须被新版覆盖)',
+      span(objLit, 2) === 'TEMPLATES',
+      '实得 ' + String(span(objLit, 2)),
+    )
   }
   /**
    * 71–73:角色表**值支**必须认得数字开头的档名(`hero: '2xl'`)。
@@ -1745,36 +1988,47 @@ export default function Pop() {
    */
   const AM = (src) => auditFileText('x/LoginModal.tsx', src, table)
   const AP = (src) => auditFileText('x/ManagementPage.tsx', src, table)
-  t('73b 页面文件里对话框内的 <Card> 不被改判(它是内容卡,不是浮层体)', (() => {
-    const src = [
-      'export function ManagementPage() {',
-      '  return (',
-      '    <Dialog>',
-      '      <DialogContent>',
-      '        <div className="grid gap-2">',
-      '          <Card className="rounded-lg">x</Card>',
-      '        </div>',
-      '      </DialogContent>',
-      '    </Dialog>',
-      '  )',
-      '}',
-    ].join('\n')
-    const r = AP(src)
-    return r.violations.length === 0 && r.undetermined.length === 0 && r.surfaceOverrides === 0
-  })())
-  t('74 自称 card 而容器是模态面 ⇒ 按 panel 判(xl 合规)并记 via=surface', (() => {
-    const r = AM(MODAL_FX)
-    return (
-      r.violations.length === 0 &&
-      r.compliant === 1 &&
-      r.surfaceOverrides === 1 &&
-      r.contested.length === 0
-    )
-  })())
+  t(
+    '73b 页面文件里对话框内的 <Card> 不被改判(它是内容卡,不是浮层体)',
+    (() => {
+      const src = [
+        'export function ManagementPage() {',
+        '  return (',
+        '    <Dialog>',
+        '      <DialogContent>',
+        '        <div className="grid gap-2">',
+        '          <Card className="rounded-lg">x</Card>',
+        '        </div>',
+        '      </DialogContent>',
+        '    </Dialog>',
+        '  )',
+        '}',
+      ].join('\n')
+      const r = AP(src)
+      return r.violations.length === 0 && r.undetermined.length === 0 && r.surfaceOverrides === 0
+    })(),
+  )
+  t(
+    '74 自称 card 而容器是模态面 ⇒ 按 panel 判(xl 合规)并记 via=surface',
+    (() => {
+      const r = AM(MODAL_FX)
+      return (
+        r.violations.length === 0 &&
+        r.compliant === 1 &&
+        r.surfaceOverrides === 1 &&
+        r.contested.length === 0
+      )
+    })(),
+  )
   t(
     '75 同一段声明换一个**非模态**容器 ⇒ 仍按 card 判红(容器判据不是免罪通道)',
     (() => {
-      const r = AM(MODAL_FX.replace('<Modal visible>', '<Pressable onPress={x}>').replace('</Modal>', '</Pressable>'))
+      const r = AM(
+        MODAL_FX.replace('<Modal visible>', '<Pressable onPress={x}>').replace(
+          '</Modal>',
+          '</Pressable>',
+        ),
+      )
       return r.violations[0]?.role === 'card' && r.surfaceOverrides === 0
     })(),
   )
@@ -1867,40 +2121,82 @@ export default function P() {
     '81 归属并列(同一行两个等宽开标签)⇒ 计 ambiguous 并退回旧判序,绝不挑一个元素当祖先',
     (() => {
       const r = A('const s = <Card><Button className="rounded-xl" /></Card>')
-      return r.scopeAmbiguous >= 1 && r.scopeFallback >= 1 && r.undetermined[0]?.reason === 'role-conflict'
+      return (
+        r.scopeAmbiguous >= 1 &&
+        r.scopeFallback >= 1 &&
+        r.undetermined[0]?.reason === 'role-conflict'
+      )
     })(),
   )
   // —— 身份通道(票㉘):ARIA role / data-testid / ui-<role> / bg-popover —— 每条都要有"能命中"与"不得命中"两只
-  t('98 身份标记 ui-panel:rounded-xl 合规,rounded-md 必须判红(标记不是豁免)', (() => {
-    const ok = A5('<div className="ui-panel rounded-xl">x</div>', 'x/T.tsx')
-    const bad = A5('<div className="ui-panel rounded-md">x</div>', 'x/T.tsx')
-    return ok.violations.length === 0 && ok.compliant === 1 && bad.violations[0]?.role === 'panel' && bad.violations[0]?.expectedStep === 'xl'
-  })())
-  t('99 ARIA role 是身份:role=menu 判 popover、role=dialog 判 panel(不靠颜色猜)', (() => {
-    const menu = A5('<div role="menu" className="rounded-xl">x</div>', 'x/T.tsx').violations[0]
-    const dlg = A5('<div role="dialog" className="rounded-xl">x</div>', 'x/T.tsx')
-    return menu?.role === 'popover' && menu?.expectedStep === 'md' && dlg.violations.length === 0 && dlg.compliant === 1
-  })())
-  t('100 data-testid 是作者给盒子起的名字:plan-review-panel 压过 bg-card(票㉖ 那处 role-conflict 的实形)', (() => {
-    const r = A5('<div className="rounded-xl border bg-card" data-testid="plan-review-panel">x</div>', 'x/ReviewPanel.tsx')
-    return r.undetermined.length === 0 && r.violations.length === 0 && r.compliant === 1
-  })())
-  t('101 bg-popover 算身份(浮层类族),rounded-xl 的浮层要降到 md', (() => {
-    const v = A5('<div className="rounded-xl border bg-popover">x</div>', 'x/T.tsx').violations[0]
-    return v?.role === 'popover' && v?.expectedStep === 'md'
-  })())
-  t('102 反向:bg-card 仍只是背景档 —— 不得被升成身份(否则颜色又开始替元素定性)', (() => {
-    const r = A5('<div className="rounded-md bg-card">x</div>', 'x/T.tsx')
-    return r.violations.length === 0 && r.weakFindings.length === 1 && r.weakFindings[0].role === 'card'
-  })())
-  t('103 StyleSheet 裸串里的标记也要认(没有 className= 锚点那一型)', (() => {
-    const r = A5("const s = { row: { a: 'flex ui-card rounded-lg bg-card' } }", 'x/T.tsx')
-    return r.violations.length === 0 && r.compliant === 1
-  })())
-  t('104 反向:注释里写的 ui-panel 不得算身份(遮罩面之外判据就成自证)', (() => {
-    const r = A5('// ui-panel\n<div className="rounded-md">x</div>', 'x/Panel.tsx')
-    return r.violations.filter((v) => v.role === 'panel').length === 0
-  })())
+  t(
+    '98 身份标记 ui-panel:rounded-xl 合规,rounded-md 必须判红(标记不是豁免)',
+    (() => {
+      const ok = A5('<div className="ui-panel rounded-xl">x</div>', 'x/T.tsx')
+      const bad = A5('<div className="ui-panel rounded-md">x</div>', 'x/T.tsx')
+      return (
+        ok.violations.length === 0 &&
+        ok.compliant === 1 &&
+        bad.violations[0]?.role === 'panel' &&
+        bad.violations[0]?.expectedStep === 'xl'
+      )
+    })(),
+  )
+  t(
+    '99 ARIA role 是身份:role=menu 判 popover、role=dialog 判 panel(不靠颜色猜)',
+    (() => {
+      const menu = A5('<div role="menu" className="rounded-xl">x</div>', 'x/T.tsx').violations[0]
+      const dlg = A5('<div role="dialog" className="rounded-xl">x</div>', 'x/T.tsx')
+      return (
+        menu?.role === 'popover' &&
+        menu?.expectedStep === 'md' &&
+        dlg.violations.length === 0 &&
+        dlg.compliant === 1
+      )
+    })(),
+  )
+  t(
+    '100 data-testid 是作者给盒子起的名字:plan-review-panel 压过 bg-card(票㉖ 那处 role-conflict 的实形)',
+    (() => {
+      const r = A5(
+        '<div className="rounded-xl border bg-card" data-testid="plan-review-panel">x</div>',
+        'x/ReviewPanel.tsx',
+      )
+      return r.undetermined.length === 0 && r.violations.length === 0 && r.compliant === 1
+    })(),
+  )
+  t(
+    '101 bg-popover 算身份(浮层类族),rounded-xl 的浮层要降到 md',
+    (() => {
+      const v = A5('<div className="rounded-xl border bg-popover">x</div>', 'x/T.tsx').violations[0]
+      return v?.role === 'popover' && v?.expectedStep === 'md'
+    })(),
+  )
+  t(
+    '102 反向:bg-card 仍只是背景档 —— 不得被升成身份(否则颜色又开始替元素定性)',
+    (() => {
+      const r = A5('<div className="rounded-md bg-card">x</div>', 'x/T.tsx')
+      return (
+        r.violations.length === 0 &&
+        r.weakFindings.length === 1 &&
+        r.weakFindings[0].role === 'card'
+      )
+    })(),
+  )
+  t(
+    '103 StyleSheet 裸串里的标记也要认(没有 className= 锚点那一型)',
+    (() => {
+      const r = A5("const s = { row: { a: 'flex ui-card rounded-lg bg-card' } }", 'x/T.tsx')
+      return r.violations.length === 0 && r.compliant === 1
+    })(),
+  )
+  t(
+    '104 反向:注释里写的 ui-panel 不得算身份(遮罩面之外判据就成自证)',
+    (() => {
+      const r = A5('// ui-panel\n<div className="rounded-md">x</div>', 'x/Panel.tsx')
+      return r.violations.filter((v) => v.role === 'panel').length === 0
+    })(),
+  )
   /**
    * —— C6 几何定性。五条成对读:①"正方⇒不判"必须由"同档半径落在扁盒上⇒进队列"钉住,
    * 否则不判可能只是判据没跑;②"胶囊不吃标记"必须由"真圆带同样标记⇒标记照旧生效"钉住,
@@ -1908,21 +2204,45 @@ export default function P() {
    */
   // —— C5:组件名档(根容器按**它自己的**组件名判,内联小组件不被外层顶判)
 
-  t('106 正方盒 + 半径=半边 ⇒ 判真圆装饰件:不判红、不计合规、也不需要任何标记', (() => {
-    const r = A5('const s = { card: { width: 16, height: 16, borderRadius: rnRadius.lg } }', 'x/Dot.tsx')
-    return r.trueCircle === 1 && r.violations.length === 0 && r.compliant === 0 && r.capsuleFindings.length === 0
-  })())
-  t('107 同档半径落在 40×16 的扁盒上 ⇒ **判红** reason=capsule(短边达到可点尺寸)', (() => {
-    const r = A5('const s = { card: { width: 40, height: 16, borderRadius: rnRadius.lg } }', 'x/Bar.tsx')
-    return r.violations.length === 1 && r.violations[0].reason === 'capsule' && r.capsuleFindings.length === 0
-  })())
-  t('108 胶囊不吃豁免:挂标记的扁盒仍判红,并计 exemptionIgnored 与 marked', (() => {
-    const r = A5(
-      'const s = { card: { width: 40, height: 16, borderRadius: rnRadius.lg } } // radius-role-exempt: 想免检',
-      'x/Bar2.tsx',
-    )
-    return r.violations.length === 1 && r.exemptionIgnored >= 1 && r.marked >= 1
-  })())
+  t(
+    '106 正方盒 + 半径=半边 ⇒ 判真圆装饰件:不判红、不计合规、也不需要任何标记',
+    (() => {
+      const r = A5(
+        'const s = { card: { width: 16, height: 16, borderRadius: rnRadius.lg } }',
+        'x/Dot.tsx',
+      )
+      return (
+        r.trueCircle === 1 &&
+        r.violations.length === 0 &&
+        r.compliant === 0 &&
+        r.capsuleFindings.length === 0
+      )
+    })(),
+  )
+  t(
+    '107 同档半径落在 40×16 的扁盒上 ⇒ **判红** reason=capsule(短边达到可点尺寸)',
+    (() => {
+      const r = A5(
+        'const s = { card: { width: 40, height: 16, borderRadius: rnRadius.lg } }',
+        'x/Bar.tsx',
+      )
+      return (
+        r.violations.length === 1 &&
+        r.violations[0].reason === 'capsule' &&
+        r.capsuleFindings.length === 0
+      )
+    })(),
+  )
+  t(
+    '108 胶囊不吃豁免:挂标记的扁盒仍判红,并计 exemptionIgnored 与 marked',
+    (() => {
+      const r = A5(
+        'const s = { card: { width: 40, height: 16, borderRadius: rnRadius.lg } } // radius-role-exempt: 想免检',
+        'x/Bar2.tsx',
+      )
+      return r.violations.length === 1 && r.exemptionIgnored >= 1 && r.marked >= 1
+    })(),
+  )
   t(
     '109 通道已废除:带标记与不带标记的**同一段代码**结论必须逐字相同(只断"不判红"不足以证明标记没生效)',
     (() => {
@@ -1936,35 +2256,49 @@ export default function P() {
         a.undetermined.length === b.undetermined.length &&
         a.capsule === b.capsule
       // 标记自己要被数出来(报名),但它**不移动任何一格判定**。
-      return same && a.marked === 0 && b.marked === 1 && b.exemptionIgnored === 0 && b.trueCircle === 1
+      return (
+        same && a.marked === 0 && b.marked === 1 && b.exemptionIgnored === 0 && b.trueCircle === 1
+      )
     })(),
   )
-  t('110 量不出盒形 ⇒ 计 dimsUndetermined 报名,绝不静默当成"判过了"', (() => {
-    const r = A5('const s = { card: { borderRadius: rnRadius.lg } }', 'x/NoDims.tsx')
-    return r.dimsUndetermined >= 1 && r.trueCircle === 0 && r.violations.length === 0
-  })())
-  t('111 短边低于可点尺寸(60×8 指示条)⇒ 只进队列不判红 —— §4 明令装饰族不得方档化', (() => {
-    const r = A5('const s = { card: { width: 60, height: 8, borderRadius: rnRadius.md } }', 'x/Thin.tsx')
-    return r.capsuleFindings.length === 1 && r.violations.length === 0
-  })())
+  t(
+    '110 量不出盒形 ⇒ 计 dimsUndetermined 报名,绝不静默当成"判过了"',
+    (() => {
+      const r = A5('const s = { card: { borderRadius: rnRadius.lg } }', 'x/NoDims.tsx')
+      return r.dimsUndetermined >= 1 && r.trueCircle === 0 && r.violations.length === 0
+    })(),
+  )
+  t(
+    '111 短边低于可点尺寸(60×8 指示条)⇒ 只进队列不判红 —— §4 明令装饰族不得方档化',
+    (() => {
+      const r = A5(
+        'const s = { card: { width: 60, height: 8, borderRadius: rnRadius.md } }',
+        'x/Thin.tsx',
+      )
+      return r.capsuleFindings.length === 1 && r.violations.length === 0
+    })(),
+  )
   /**
    * 这条是"判红一侧只认窄窗"的存在理由:宽窗会把子节点 `<Icon className="h-4 w-4">` 的尺寸算进
    * 父元素,于是 `w-40 rounded-md` 的浮层被量成 160×10 的"胶囊"。HEAD 现读 14 处候选里 9 处就是
    * 这一型假阳 —— 把它们判红,唯一结局是各会话跳门、连带全部守门作废。
    */
-  t('112 子节点尺寸不得算进父盒:带 h-4 w-4 子图标的 w-40 rounded-md 浮层 ⇒ 不判红', (() => {
-    const src = [
-      'export function Menu() {',
-      '  return (',
-      '    <div className="w-40 rounded-md border">',
-      '      <Icon className="h-4 w-4" />',
-      '    </div>',
-      '  )',
-      '}',
-    ].join('\n')
-    const r = A5(src, 'x/Menu.tsx')
-    return r.violations.filter((v) => v.reason === 'capsule').length === 0
-  })())
+  t(
+    '112 子节点尺寸不得算进父盒:带 h-4 w-4 子图标的 w-40 rounded-md 浮层 ⇒ 不判红',
+    (() => {
+      const src = [
+        'export function Menu() {',
+        '  return (',
+        '    <div className="w-40 rounded-md border">',
+        '      <Icon className="h-4 w-4" />',
+        '    </div>',
+        '  )',
+        '}',
+      ].join('\n')
+      const r = A5(src, 'x/Menu.tsx')
+      return r.violations.filter((v) => v.reason === 'capsule').length === 0
+    })(),
+  )
   /**
    * 票㊼ 的三条成对用例:`minWidth` 是**下限**不是定值。旧尺子只读 `width|height`,于是
    * `minWidth 36 + height 36 + paddingHorizontal 8 + radius 18` 这类"多位数就变宽"的计数徽章 /
@@ -1972,24 +2306,36 @@ export default function P() {
    * 反向两条同样必须有牙:没有水平内边距时 minWidth 可以正好等于高度(不得凭空判胶囊),
    * 而 `width` 写死时加多少内边距都改不了盒宽(不得把真圆顶成胶囊)。
    */
-  t('113 minWidth + 水平内边距 + 半径=高一半 ⇒ 胶囊判红(宽度只会 ≥ 下限,旧尺子读成"量不到"而放行)', (() => {
-    const r = A5(
-      'const s = {\n  addFileBtn: { height: 36, minWidth: 36, paddingHorizontal: 8, borderRadius: 18 },\n}\n',
-      'x/Bar.tsx',
-    )
-    return r.capsule === 1 && r.violations.filter((v) => v.reason === 'capsule').length === 1
-  })())
-  t('113b 反向:有 minWidth 但**没有**水平内边距 ⇒ 不得判胶囊(它可以正好等于高度)', (() => {
-    const r = A5('const s = {\n  dot: { height: 36, minWidth: 36, borderRadius: 18 },\n}\n', 'x/Dot.tsx')
-    return r.capsule === 0 && r.violations.filter((v) => v.reason === 'capsule').length === 0
-  })())
-  t('113c 反向:width 是定值时 paddingHorizontal 不得把真圆顶成胶囊(固定宽的方盒仍是方盒)', (() => {
-    const r = A5(
-      'const s = {\n  icon: { width: 36, height: 36, paddingHorizontal: 8, borderRadius: 18 },\n}\n',
-      'x/Icon.tsx',
-    )
-    return r.trueCircle === 1 && r.capsule === 0
-  })())
+  t(
+    '113 minWidth + 水平内边距 + 半径=高一半 ⇒ 胶囊判红(宽度只会 ≥ 下限,旧尺子读成"量不到"而放行)',
+    (() => {
+      const r = A5(
+        'const s = {\n  addFileBtn: { height: 36, minWidth: 36, paddingHorizontal: 8, borderRadius: 18 },\n}\n',
+        'x/Bar.tsx',
+      )
+      return r.capsule === 1 && r.violations.filter((v) => v.reason === 'capsule').length === 1
+    })(),
+  )
+  t(
+    '113b 反向:有 minWidth 但**没有**水平内边距 ⇒ 不得判胶囊(它可以正好等于高度)',
+    (() => {
+      const r = A5(
+        'const s = {\n  dot: { height: 36, minWidth: 36, borderRadius: 18 },\n}\n',
+        'x/Dot.tsx',
+      )
+      return r.capsule === 0 && r.violations.filter((v) => v.reason === 'capsule').length === 0
+    })(),
+  )
+  t(
+    '113c 反向:width 是定值时 paddingHorizontal 不得把真圆顶成胶囊(固定宽的方盒仍是方盒)',
+    (() => {
+      const r = A5(
+        'const s = {\n  icon: { width: 36, height: 36, paddingHorizontal: 8, borderRadius: 18 },\n}\n',
+        'x/Icon.tsx',
+      )
+      return r.trueCircle === 1 && r.capsule === 0
+    })(),
+  )
   const C5_ROOT = [
     'export function ConfigPanel() {',
     '  return (',
@@ -1999,67 +2345,95 @@ export default function P() {
     '  )',
     '}',
   ].join('\n')
-  t('89 C5 组件根容器按组件名判 panel ⇒ rounded-xl 合规(带 via=component)', (() => {
-    const r = A5(C5_ROOT, 'x/ConfigPanel.tsx')
-    return r.violations.length === 0 && r.compliant >= 1
-  })())
-  t('90 C5 牙的证明:同一根容器改成 rounded-lg 必须判红且 role=panel', (() => {
-    const r = A5(C5_ROOT.replace('rounded-xl', 'rounded-lg'), 'x/ConfigPanel.tsx')
-    const v = r.violations.find((x) => x.via === 'component')
-    return v?.role === 'panel' && v?.expectedStep === 'xl' && v?.line === 3
-  })())
-  t('91 C5 只在 JSX **根**启用:子元素不得吃组件名(rounded-md 不该被顶成 panel)', (() => {
-    const r = A5(C5_ROOT, 'x/ConfigPanel.tsx')
-    return !r.violations.some((v) => v.line === 4) && r.undetermined.length === 0
-  })())
-  t('92 C5 内联小组件的根按它自己的证据判,不被外层组件名顶判', (() => {
-    const src = [
-      'export function ConfigPanel() {',
-      '  return (',
-      '    <div className="rounded-xl">',
-      '      <EditButton />',
-      '    </div>',
-      '  )',
-      '}',
-      'function EditButton() {',
-      '  return <button className="rounded-lg">x</button>',
-      '}',
-    ].join('\n')
-    const r = A5(src, 'x/ConfigPanel.tsx')
-    const v = r.violations.find((x) => x.line === 9)
-    return v?.role === 'control' && v?.expectedStep === 'md' && v?.via !== 'component'
-  })())
-  t('92b C5 内联小组件无标签证据时,按**自己的**组件名判 control(而非外层 ConfigPanel 的 panel)', (() => {
-    const src = [
-      'export function ConfigPanel() {',
-      '  return (',
-      '    <div className="rounded-xl">',
-      '      <EditButton />',
-      '    </div>',
-      '  )',
-      '}',
-      'function EditButton() {',
-      '  return <div className="rounded-lg">x</div>',
-      '}',
-    ].join('\n')
-    const r = A5(src, 'x/ConfigPanel.tsx')
-    const v = r.violations.find((x) => x.line === 9)
-    return v?.role === 'control' && v?.owner === 'EditButton' && v?.via === 'component'
-  })())
-  t('93 C5 声明括号配不平 ⇒ 判"归属判不出"不启用,绝不猜一个区间', (() => {
-    const src = 'export function BrokenPanel() {\n  return <div className="rounded-lg">x</div>\n'
-    const r = A5(src, 'x/BrokenPanel.tsx')
-    return r.violations.filter((v) => v.via === 'component').length === 0
-  })())
-  t('94 类名取证不得越界采兄弟属性(真实站点文本:兄弟属性的值曾被当成类名)', (() => {
-    const line = '<div className="rounded-xl border bg-card" data-testid="plan-review-panel">'
-    const got = classStringsInLine(line, line)
-    return got.length === 1 && got[0].includes('bg-card') && !got.join('').includes('plan-review-panel')
-  })())
-  t('94b 同一个 class 属性的多段形态必须收全(收窄不许变成失明)', (() => {
-    const line = '<div className={cn("rounded-xl bg-card", "px-3 py-2")}>'
-    return classStringsInLine(line, line).length === 2
-  })())
+  t(
+    '89 C5 组件根容器按组件名判 panel ⇒ rounded-xl 合规(带 via=component)',
+    (() => {
+      const r = A5(C5_ROOT, 'x/ConfigPanel.tsx')
+      return r.violations.length === 0 && r.compliant >= 1
+    })(),
+  )
+  t(
+    '90 C5 牙的证明:同一根容器改成 rounded-lg 必须判红且 role=panel',
+    (() => {
+      const r = A5(C5_ROOT.replace('rounded-xl', 'rounded-lg'), 'x/ConfigPanel.tsx')
+      const v = r.violations.find((x) => x.via === 'component')
+      return v?.role === 'panel' && v?.expectedStep === 'xl' && v?.line === 3
+    })(),
+  )
+  t(
+    '91 C5 只在 JSX **根**启用:子元素不得吃组件名(rounded-md 不该被顶成 panel)',
+    (() => {
+      const r = A5(C5_ROOT, 'x/ConfigPanel.tsx')
+      return !r.violations.some((v) => v.line === 4) && r.undetermined.length === 0
+    })(),
+  )
+  t(
+    '92 C5 内联小组件的根按它自己的证据判,不被外层组件名顶判',
+    (() => {
+      const src = [
+        'export function ConfigPanel() {',
+        '  return (',
+        '    <div className="rounded-xl">',
+        '      <EditButton />',
+        '    </div>',
+        '  )',
+        '}',
+        'function EditButton() {',
+        '  return <button className="rounded-lg">x</button>',
+        '}',
+      ].join('\n')
+      const r = A5(src, 'x/ConfigPanel.tsx')
+      const v = r.violations.find((x) => x.line === 9)
+      return v?.role === 'control' && v?.expectedStep === 'md' && v?.via !== 'component'
+    })(),
+  )
+  t(
+    '92b C5 内联小组件无标签证据时,按**自己的**组件名判 control(而非外层 ConfigPanel 的 panel)',
+    (() => {
+      const src = [
+        'export function ConfigPanel() {',
+        '  return (',
+        '    <div className="rounded-xl">',
+        '      <EditButton />',
+        '    </div>',
+        '  )',
+        '}',
+        'function EditButton() {',
+        '  return <div className="rounded-lg">x</div>',
+        '}',
+      ].join('\n')
+      const r = A5(src, 'x/ConfigPanel.tsx')
+      const v = r.violations.find((x) => x.line === 9)
+      return v?.role === 'control' && v?.owner === 'EditButton' && v?.via === 'component'
+    })(),
+  )
+  t(
+    '93 C5 声明括号配不平 ⇒ 判"归属判不出"不启用,绝不猜一个区间',
+    (() => {
+      const src = 'export function BrokenPanel() {\n  return <div className="rounded-lg">x</div>\n'
+      const r = A5(src, 'x/BrokenPanel.tsx')
+      return r.violations.filter((v) => v.via === 'component').length === 0
+    })(),
+  )
+  t(
+    '94 类名取证不得越界采兄弟属性(真实站点文本:兄弟属性的值曾被当成类名)',
+    (() => {
+      const line = '<div className="rounded-xl border bg-card" data-testid="plan-review-panel">'
+      const got = classStringsInLine(line, line)
+      return (
+        got.length === 1 &&
+        got[0].includes('bg-card') &&
+        !got.join('').includes('plan-review-panel')
+      )
+    })(),
+  )
+  t(
+    '94b 同一个 class 属性的多段形态必须收全(收窄不许变成失明)',
+    (() => {
+      const line = '<div className={cn("rounded-xl bg-card", "px-3 py-2")}>'
+      return classStringsInLine(line, line).length === 2
+    })(),
+  )
   // —— C4 的真仓双向对照(夹具只能证明函数会给答案,证明不了有人在问它)
   /**
    * 取材 ref 钉在**清偿前的出处提交**而不是 HEAD:票⑳ 把该形态从 HEAD 清掉之后,"HEAD 上还能量到"
@@ -2071,9 +2445,9 @@ export default function P() {
   const surfSrc = catBatch(repoRoot, [`${PROBE_REF}:${SURF_PROBE}`], { maxBuffer: 1 << 27 }).get(
     `${PROBE_REF}:${SURF_PROBE}`,
   )
-  const notsurfSrc = catBatch(repoRoot, [`${PROBE_REF}:${NOTSURF_PROBE}`], { maxBuffer: 1 << 27 }).get(
-    `${PROBE_REF}:${NOTSURF_PROBE}`,
-  )
+  const notsurfSrc = catBatch(repoRoot, [`${PROBE_REF}:${NOTSURF_PROBE}`], {
+    maxBuffer: 1 << 27,
+  }).get(`${PROBE_REF}:${NOTSURF_PROBE}`)
   let surfOk = false
   if (surfSrc) {
     const r = auditFileText(SURF_PROBE, surfSrc, table)
@@ -2081,7 +2455,9 @@ export default function P() {
     // 面成立的两条同时要看:改判确实发生,且 16px 的模态面**仍被判红**(panel 应 xl=12)
     surfOk =
       r.surfaceOverrides >= 1 &&
-      r.violations.some((v) => v.role === 'panel' && v.actualStep === '2xl' && v.expectedStep === 'xl') &&
+      r.violations.some(
+        (v) => v.role === 'panel' && v.actualStep === '2xl' && v.expectedStep === 'xl',
+      ) &&
       overridden >= 1
   }
   t(
@@ -2139,8 +2515,10 @@ export default function P() {
   t(
     '86 被除数是跨文件常量 ⇒ 落 divide-operand-unknown 报名,既不静默也不拿被除数凑数',
     (() => {
-      const r = A5('const s = {\n  a: { width: 56, height: 56, borderRadius: EXTERNAL_PX / 2 },\n}\n')
-      const hit = r.undetermined.find(u => u.reason === 'divide-operand-unknown')
+      const r = A5(
+        'const s = {\n  a: { width: 56, height: 56, borderRadius: EXTERNAL_PX / 2 },\n}\n',
+      )
+      const hit = r.undetermined.find((u) => u.reason === 'divide-operand-unknown')
       return (
         !!hit &&
         r.trueCircle === 0 &&
@@ -2189,14 +2567,18 @@ export default function P() {
   t(
     '91 反向:分子与本盒边长不同形 ⇒ 不得按几何放行(声称在算一半 ≠ 证明)',
     (() => {
-      const r = A5('const s = {\n  a: { width: 40, height: 40, borderRadius: OTHER_SIZE / 2 },\n}\n')
+      const r = A5(
+        'const s = {\n  a: { width: 40, height: 40, borderRadius: OTHER_SIZE / 2 },\n}\n',
+      )
       return r.trueCircle === 0 && r.capsule === 0
     })(),
   )
   t(
     '92 自引用常量不得崩栈(上一版注释写着"最多再解一层,防环"而实现里根本没有 depth)',
     (() => {
-      const r = A5('const A = A\nconst s = {\n  x: { width: A, height: A, borderRadius: A / 2 },\n}\n')
+      const r = A5(
+        'const A = A\nconst s = {\n  x: { width: A, height: A, borderRadius: A / 2 },\n}\n',
+      )
       // 修前:radiusOperandPx 无限互调 ⇒ RangeError 把整门打挂。修后:解不到值,但分子与边长逐字
       // 同形 ⇒ 字面路线仍然给出真圆。两个结论都要成立,只断"不崩"就等于允许它判不出。
       return r.trueCircle === 1 && r.capsule === 0
@@ -2208,14 +2590,9 @@ export default function P() {
       const src =
         'const s = {\n  btn: { width: 44, height: 44, borderRadius: rnGeometry.tapBox / 2 },\n}\n'
       const noTable = auditFileText('x/T.tsx', src, table)
-      const withTable = auditFileText(
-        'x/T.tsx',
-        src,
-        table,
-        new Map([['geometry.tapBox', '44']]),
-      )
+      const withTable = auditFileText('x/T.tsx', src, table, new Map([['geometry.tapBox', '44']]))
       return (
-        noTable.undetermined.some(u => u.reason === 'divide-operand-unknown') &&
+        noTable.undetermined.some((u) => u.reason === 'divide-operand-unknown') &&
         noTable.trueCircle === 0 &&
         withTable.trueCircle === 1 &&
         withTable.undetermined.length === 0
@@ -2223,7 +2600,14 @@ export default function P() {
     })(),
   )
   const weakSite = [
-    { file: 'a/X.tsx', line: 10, form: 'rounded-md', role: 'card', expectedStep: 'lg', evidence: 'weak' },
+    {
+      file: 'a/X.tsx',
+      line: 10,
+      form: 'rounded-md',
+      role: 'card',
+      expectedStep: 'lg',
+      evidence: 'weak',
+    },
   ]
   const goodItem = {
     file: 'a/X.tsx',
@@ -2255,7 +2639,11 @@ export default function P() {
   t(
     'AJ2-到期 ⇒ 红并把站点退回队列(过期账继续免检 = 登记一次、永久免检)',
     (() => {
-      const r = applyAdjudications(weakSite, [{ ...goodItem, reviewBy: '2026-01-01' }], '2026-09-29')
+      const r = applyAdjudications(
+        weakSite,
+        [{ ...goodItem, reviewBy: '2026-01-01' }],
+        '2026-09-29',
+      )
       return r.problems.some((p) => p.startsWith('AJ2')) && r.pending.length === 1
     })(),
   )
@@ -2287,13 +2675,16 @@ export default function P() {
   t(
     'AJ3-方向锁:同一条目在同一次收窄调用里既不被判红、也不被算成"已裁决"(收窄只换定性,不换结论)',
     (() => {
-      const narrowed = applyAdjudications(weakSite, [goodItem], '2026-09-29', { scopeNarrowed: true })
+      const narrowed = applyAdjudications(weakSite, [goodItem], '2026-09-29', {
+        scopeNarrowed: true,
+      })
       const full = applyAdjudications(weakSite, [goodItem], '2026-09-29', { scopeNarrowed: false })
       return (
         narrowed.adjudicated.length === 1 &&
         narrowed.unjudged.length === 0 &&
         full.adjudicated.length === 1 &&
-        applyAdjudications([], [goodItem], '2026-09-29', { scopeNarrowed: false }).unjudged.length === 0
+        applyAdjudications([], [goodItem], '2026-09-29', { scopeNarrowed: false }).unjudged
+          .length === 0
       )
     })(),
   )
@@ -2320,21 +2711,28 @@ export default function P() {
   t(
     '114 回退判定只认"暂存档 + 无 --files + 射程内 0 个"(判读引自门 135,四路构造面)',
     retreatFacePlan({ face: 'staged', hasOnlyFiles: false, inScopeCount: 0 }).effFace === 'head' &&
-      retreatFacePlan({ face: 'staged', hasOnlyFiles: false, inScopeCount: 1 }).effFace === 'staged' &&
-      retreatFacePlan({ face: 'staged', hasOnlyFiles: true, inScopeCount: 0 }).effFace === 'staged' &&
+      retreatFacePlan({ face: 'staged', hasOnlyFiles: false, inScopeCount: 1 }).effFace ===
+        'staged' &&
+      retreatFacePlan({ face: 'staged', hasOnlyFiles: true, inScopeCount: 0 }).effFace ===
+        'staged' &&
       retreatFacePlan({ face: 'head', hasOnlyFiles: false, inScopeCount: 0 }).effFace === 'head',
   )
   t(
     '115 回退必须留可打印的理由,不回退时必须是 null(静默换面 = "换个面判过"与"没判"同形,§12f)',
     (() => {
-      const r = retreatFacePlan({ face: 'staged', hasOnlyFiles: false, inScopeCount: 0 }).retreatReason
+      const r = retreatFacePlan({
+        face: 'staged',
+        hasOnlyFiles: false,
+        inScopeCount: 0,
+      }).retreatReason
       // 判的是"这句话有没有把换面说成判过",不是抠字眼:允许"不是跳过"这种澄清句,禁的是
       // 把这一格写成"无需判定/不适用/跳过检查"那类**结论措辞**(那才是把没判写成判过)。
       return (
         typeof r === 'string' &&
         /本次无射程内文件，已回退 HEAD 全量/.test(r) &&
         !/无需判定|不适用|跳过检查/.test(r) &&
-        retreatFacePlan({ face: 'head', hasOnlyFiles: false, inScopeCount: 999 }).retreatReason === null
+        retreatFacePlan({ face: 'head', hasOnlyFiles: false, inScopeCount: 999 }).retreatReason ===
+          null
       )
     })(),
   )
@@ -2351,7 +2749,7 @@ export default function P() {
   )
   // 95-98:锚点收紧(G-621 最后一格)。缝隙本体是"台账是冻结的":一处清完后旧锚还写着 3,
   // 于是同一文件里新加的 1 处被读成 `n(1) <= cap(3)` 的存量 —— 功能提交顺手写回旧挡位就藏在这里。
-  t('95 台账留旧锚(3)而该文件 HEAD 自身是 0 ⇒ 收紧到 0,新写回的那 1 处判红', (() => {
+  t('95 台账留旧锚(3)而该文件 HEAD 自身是 0 ⇒ 收紧到 0,新写回的那 1 处判红', () => {
     const a = tightenAnchors({ 'x.tsx|control': 3 }, [{ file: 'x.tsx', counts: {} }])
     const red = applyRatchet({ 'x.tsx|control': 1 }, a.anchors)
     return (
@@ -2360,67 +2758,66 @@ export default function P() {
       red.length === 1 &&
       red[0].key === 'x.tsx|control'
     )
-  }))
-  t('96 反向不放宽:该文件 HEAD 自己就有 2 处 ⇒ 锚点仍是 2,存量不误判成新增', (() => {
+  })
+  t('96 反向不放宽:该文件 HEAD 自己就有 2 处 ⇒ 锚点仍是 2,存量不误判成新增', () => {
     const a = tightenAnchors({ 'y.tsx|card': 2 }, [{ file: 'y.tsx', counts: { 'y.tsx|card': 2 } }])
     return (
       a.tightened.length === 0 &&
       a.anchors['y.tsx|card'] === 2 &&
       applyRatchet({ 'y.tsx|card': 2 }, a.anchors).length === 0
     )
-  }))
-  t('97 没改的文件一律不动锚(只作用于本次改动面,否则把别人存量顶成新增红 = §12e)', (() => {
+  })
+  t('97 没改的文件一律不动锚(只作用于本次改动面,否则把别人存量顶成新增红 = §12e)', () => {
     const a = tightenAnchors({ 'z.tsx|panel': 5 }, [{ file: 'w.tsx', counts: {} }])
     return a.tightened.length === 0 && a.anchors['z.tsx|panel'] === 5
-  }))
-  t('98 同文件多角色各自算账:另一角色的锚同样受该文件 HEAD 计数约束(不因收紧漏掉)', (() => {
-    const a = tightenAnchors(
-      { 'x.tsx|control': 3, 'x.tsx|panel': 1 },
-      [{ file: 'x.tsx', counts: { 'x.tsx|panel': 1 } }],
+  })
+  t('98 同文件多角色各自算账:另一角色的锚同样受该文件 HEAD 计数约束(不因收紧漏掉)', () => {
+    const a = tightenAnchors({ 'x.tsx|control': 3, 'x.tsx|panel': 1 }, [
+      { file: 'x.tsx', counts: { 'x.tsx|panel': 1 } },
+    ])
+    return (
+      a.anchors['x.tsx|control'] === 0 && a.anchors['x.tsx|panel'] === 1 && a.tightened.length === 1
     )
-    return a.anchors['x.tsx|control'] === 0 && a.anchors['x.tsx|panel'] === 1 && a.tightened.length === 1
-  }))
+  })
   // 117:属性表达式里的 JSX 必须建元素并归属到它自己 —— 这是 2026-11-11 用户实拍
   // "删除弹窗按钮圆角过大"能长期漏网的盲区本体:`footer={<button className="h-7 rounded-xl"/>}`
   // 的按钮行原先被归到外层 `Modal`(panel)的开标签区间,`rounded-xl` 按 panel 档判成合规放行。
   // 夹具逐字取自 ConfirmDialog 修复前的形态(内联固定串,不随 HEAD 演进失效 —— 同 PROBE_REF 那条教训)。
-  t('117 属性表达式里的 JSX 建独立元素:footer 按钮按 control 判红,不再被外层 Modal 顶成 panel 合规', (() => {
-    const src = [
-      'export function D() {',
-      '  return (',
-      '    <Modal',
-      '      open={true}',
-      '      footer={',
-      '        <>',
-      '          <button',
-      '            className="h-7 rounded-xl px-3 text-label"',
-      '          >',
-      '            cancel',
-      '          </button>',
-      '        </>',
-      '      }',
-      '    >',
-      '      body',
-      '    </Modal>',
-      '  )',
-      '}',
-    ].join('\n')
-    const r = A(src)
-    const v = r.violations.find((x) => x.role === 'control')
-    /** 反臂:同一段里按钮若真取 md,必须判合规 —— 只钉"判红"不钉"判对",恒红也算通过。 */
-    const ok = A(src.replace('rounded-xl', 'rounded-md')).violations.length === 0
-    return (
-      !!v &&
-      v.form === 'rounded-xl' &&
-      v.expectedStep === 'md' &&
-      v.line === 8 &&
-      ok
-    )
-  })())
+  t(
+    '117 属性表达式里的 JSX 建独立元素:footer 按钮按 control 判红,不再被外层 Modal 顶成 panel 合规',
+    (() => {
+      const src = [
+        'export function D() {',
+        '  return (',
+        '    <Modal',
+        '      open={true}',
+        '      footer={',
+        '        <>',
+        '          <button',
+        '            className="h-7 rounded-xl px-3 text-label"',
+        '          >',
+        '            cancel',
+        '          </button>',
+        '        </>',
+        '      }',
+        '    >',
+        '      body',
+        '    </Modal>',
+        '  )',
+        '}',
+      ].join('\n')
+      const r = A(src)
+      const v = r.violations.find((x) => x.role === 'control')
+      /** 反臂:同一段里按钮若真取 md,必须判合规 —— 只钉"判红"不钉"判对",恒红也算通过。 */
+      const ok = A(src.replace('rounded-xl', 'rounded-md')).violations.length === 0
+      return !!v && v.form === 'rounded-xl' && v.expectedStep === 'md' && v.line === 8 && ok
+    })(),
+  )
   // "两处算同一件事必漂移"是本仓记过最多次的失败型:回退判定只有一份(门 135 的
   // `shouldRetreatToHead`),本门不得再写一个 —— 那条反向源码锁由镜像 T35 钉。
-  const { pass, fail, cases } = report()
-  for (const r of cases) console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.pass ? '' : ` —— ${r.got}`}`)
+  const { fail, cases } = report()
+  for (const r of cases)
+    console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.pass ? '' : ` —— ${r.got}`}`)
   console.log(`--self-test: ${cases.length} 条,失败 ${fail} 条`)
   return fail ? 1 : 0
 }

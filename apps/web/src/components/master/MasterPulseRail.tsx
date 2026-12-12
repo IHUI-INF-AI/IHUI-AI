@@ -27,8 +27,9 @@ import {
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { toast } from '@/components/common/Toaster'
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
@@ -143,6 +144,20 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
     },
   ] as const
 
+  // 三个数字都能点，但读屏只能听到「在跑」「3」两段文字：把去向和条数一起说清楚，
+  // 也不拿「—」冒充 0（取不到时说「暂未取到」）。
+  const tileLabel = (tile: (typeof tiles)[number]): string => {
+    const n = tile.value
+    const has = typeof n === 'number'
+    if (tile.key === 'pending') {
+      return has ? `待确认 ${n} 件，去审批处理` : '待确认条数暂未取到，去审批处理'
+    }
+    if (tile.key === 'failed') {
+      return has ? `失败 ${n} 条，查看任务` : '失败条数暂未取到，查看任务'
+    }
+    return has ? `在跑 ${n} 条，查看任务` : '在跑条数暂未取到，查看任务'
+  }
+
   return (
     <>
       <section
@@ -156,7 +171,18 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
           <h2 className="text-body font-semibold text-master-ink">总管动态</h2>
           <div className="flex items-center gap-2">
             {unavailable ? (
-              <span className="text-size-caption text-master-ink-subtle">未同步</span>
+              <TooltipProvider>
+                <Tooltip content="运行账本暂时读不到：点一下立刻重试，也会每 30 秒自动重试">
+                  <button
+                    type="button"
+                    onClick={refreshMasterRunPulse}
+                    aria-label="重试读取运行账本"
+                    className="cursor-pointer rounded-sm text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
+                  >
+                    未同步
+                  </button>
+                </Tooltip>
+              </TooltipProvider>
             ) : null}
             <TapTarget
               type="button"
@@ -209,8 +235,9 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                 key={tile.key}
                 type="button"
                 onClick={tile.onClick}
+                aria-label={tileLabel(tile)}
                 className={cn(
-                  'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
+                  'group relative flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
                   tile.bg,
                 )}
               >
@@ -221,6 +248,11 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                 <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
                   {tile.value === null ? '—' : tile.value}
                 </span>
+                {/* 数字卡能点开对应工作区：给一枚只在悬浮时出现的箭头，别让"能点"靠猜。 */}
+                <ChevronRight
+                  className="pointer-events-none absolute right-1 top-1 h-3 w-3 opacity-0 transition group-hover:opacity-60"
+                  aria-hidden
+                />
               </TapTarget>
             )
           })}
@@ -250,6 +282,14 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                   <TapTarget
                     type="button"
                     onClick={() => onOpen?.('tasks')}
+                    aria-label={[
+                      '查看任务',
+                      run.definitionName,
+                      statusText(run.status),
+                      timeText(run.createdAt),
+                    ]
+                      .filter(Boolean)
+                      .join('：')}
                     className="w-full rounded-md px-2 py-1.5 text-left transition hover:bg-master-soft"
                   >
                     <div className="flex items-center gap-1.5">

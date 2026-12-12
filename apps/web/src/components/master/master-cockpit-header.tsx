@@ -26,7 +26,7 @@ const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare
 
 /** 宽屏那四个动作按钮共用的形状；只换图标与文案，不各写一套 class。 */
 const ACTION_BUTTON =
-  'hidden h-8 items-center gap-1 rounded-md border border-master-soft-4 px-2.5 text-xs text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink sm:inline-flex'
+  'hidden h-8 shrink-0 items-center gap-1 rounded-md border border-master-soft-4 px-2.5 text-xs text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink sm:inline-flex'
 
 export interface MasterCockpitHeaderProps {
   pane: CockpitPane
@@ -47,13 +47,13 @@ export function MasterCockpitHeader({
   onOpenChat,
 }: MasterCockpitHeaderProps) {
   return (
-    <header className="flex h-11 shrink-0 items-center gap-2 px-4">
-      <span className="text-body font-semibold">AI 总管</span>
-      <span className="hidden text-size-caption text-master-ink-subtle sm:inline">
+    <header className="flex h-11 shrink-0 items-center gap-2 overflow-hidden px-4">
+      <span className="shrink-0 whitespace-nowrap text-body font-semibold">AI 总管</span>
+      <span className="hidden min-w-0 truncate text-size-caption text-master-ink-subtle sm:inline">
         一个入口，调度、对话、增删、操控全部智能体
       </span>
 
-      <nav className="ml-auto flex items-center gap-0.5 rounded-md bg-master-surface p-0.5 lg:hidden">
+      <nav className="ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-master-surface p-0.5 lg:hidden">
         {PANES.map((item) => {
           const Icon = item.icon
           const active = pane === item.key
@@ -77,7 +77,7 @@ export function MasterCockpitHeader({
         })}
       </nav>
 
-      <div className="lg:ml-auto">
+      <div className="shrink-0 lg:ml-auto">
         <MasterStatusBar />
       </div>
 
@@ -100,7 +100,7 @@ export function MasterCockpitHeader({
         type="button"
         onClick={onOpenChat}
         aria-label="打开总管对话（右侧 AI 面板）"
-        className="inline-flex h-8 items-center gap-1 rounded-md bg-master-ink px-2.5 text-label font-medium text-master-ink-foreground transition hover:opacity-90"
+        className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-master-ink px-2.5 text-label font-medium text-master-ink-foreground transition hover:opacity-90"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
         总管对话
