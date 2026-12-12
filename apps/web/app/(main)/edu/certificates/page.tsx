@@ -8,11 +8,11 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 
 // Canonical merge: /certificate is the single certificate hub (list/download/detail/verify).
-// This legacy route is retained (no deletion) and redirects to canonical, preserving bookmarks.
+// This legacy route is retained (no deletion) and redirects to canonical verify page, preserving bookmarks.
 export default function EduCertificatesPage() {
   const router = useRouter()
   React.useEffect(() => {
-    router.replace('/certificate')
+    router.replace('/certificate/verify')
   }, [router])
   return null
 }
