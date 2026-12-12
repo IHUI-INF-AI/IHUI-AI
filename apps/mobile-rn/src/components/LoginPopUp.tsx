@@ -43,8 +43,6 @@ import {
   LOGIN_POPUP_CHANGE_HINT_FONT_PX,
   LOGIN_POPUP_CHECKBOX_SIZE_PX,
   LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
-  LOGIN_POPUP_CLOSE_ICON_FONT_PX,
-  LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
   LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX,
   LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
@@ -72,7 +70,7 @@ import {
   LOGIN_POPUP_TITLE_FONT_PX,
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
 } from '@ihui/shared/ui/login-popup-spec'
-import { BadgeCheck, Check, Phone, User } from 'lucide-react-native'
+import { BadgeCheck, Check, Phone, User, X as CloseIcon } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
@@ -268,7 +266,7 @@ export function LoginPopUp({
           hitSlop={8}
           accessibilityLabel={t('common.close')}
         >
-          <Text style={styles.closeIcon}>×</Text>
+          <CloseIcon size={18} color={tokens.text.secondary} />
         </Tappable>
         {showProfile ? (
           <ProfileForm
@@ -658,13 +656,6 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius['2xl'],
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  closeIcon: {
-    fontSize: LOGIN_POPUP_CLOSE_ICON_FONT_PX,
-    lineHeight: LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX,
-    color: tokens.text.secondary,
-    fontWeight: FONT_WEIGHTS.medium,
-    textAlign: 'center',
   },
   title: {
     fontSize: LOGIN_POPUP_TITLE_FONT_PX,

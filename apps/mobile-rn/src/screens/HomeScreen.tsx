@@ -62,7 +62,7 @@ import {
   Mic,
   UserPlus,
   MessageCircle,
-  SlidersHorizontal,
+  SlidersHorizontal, X as CloseIcon,
 } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { tokens } from '../theme/active-tokens'
@@ -2020,7 +2020,7 @@ export function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('home.closeBtn')}
                 >
-                  <Text style={shellStyles.modelModalClose}>×</Text>
+                  <CloseIcon size={22} color={tokens.text.medium} />
                 </Tappable>
               </View>
               {/* 搜索框:头部搜索图标开关控制展开/收起(收起即清词);非空时跨全部分类过滤 */}
@@ -2047,7 +2047,7 @@ export function HomeScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={t('home.a11yClearQuery')}
                     >
-                      <Text style={shellStyles.modelSearchClear}>×</Text>
+                      <CloseIcon size={18} color={tokens.text.medium} />
                     </Tappable>
                   ) : null}
                 </View>
@@ -2144,7 +2144,7 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('home.closeBtn')}
               >
-                <Text style={shellStyles.materialSheetClose}>×</Text>
+                <CloseIcon size={22} color={tokens.text.medium} />
               </Tappable>
             </View>
             <MaterialList
@@ -2244,7 +2244,7 @@ export function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('home.closeBtn')}
             >
-              <Text style={shellStyles.qrCloseText}>×</Text>
+              <CloseIcon size={24} color={tokens.text.medium} />
             </Tappable>
           </Tappable>
         </Tappable>
@@ -2305,7 +2305,7 @@ export function HomeScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={t('home.a11yRemoveMat')}
                     >
-                      <Text style={shellStyles.materialCardClose}>×</Text>
+                      <CloseIcon size={16} color={tokens.text.medium} />
                     </Tappable>
                   </View>
                 ))}
@@ -2436,14 +2436,6 @@ const shellStyles = {
     fontSize: rnType.bodySm.size,
     color: tokens.text.primary,
   } as const,
-  materialCardClose: {
-    fontSize: rnType.title.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: tokens.text.medium,
-    fontWeight: FONT_WEIGHTS.regular,
-    marginLeft: rpx(taroSpacing['xs-loose']),
-    paddingHorizontal: rpx(taroSpacing['2xs']),
-  } as const,
   // ── MaterialList Modal 弹窗(对齐 BottomPopup sheet 风格) ──
   materialBackdrop: {
     flex: 1,
@@ -2463,13 +2455,6 @@ const shellStyles = {
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(12),
     backgroundColor: tokens.surface.card,
-  } as const,
-  materialSheetClose: {
-    fontSize: rnType.headline.size,
-    lineHeight: rnType.title.lineHeight,
-    color: tokens.text.medium,
-    fontWeight: FONT_WEIGHTS.light,
-    paddingHorizontal: rpx(taroSpacing.xs),
   } as const,
   // ── 素材详情弹窗:容器/标题栏/关闭钮已交 ListDialog,这里只留内容段 ──
   detailDialogBody: {
@@ -2549,13 +2534,6 @@ const shellStyles = {
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
-  } as const,
-  modelModalClose: {
-    fontSize: rnType.headline.size,
-    lineHeight: rnType.title.lineHeight,
-    color: tokens.text.medium,
-    fontWeight: FONT_WEIGHTS.light,
-    paddingHorizontal: rpx(taroSpacing.xs),
   } as const,
   // ── 弹窗深化(2026-10-15):把手 + 副标题计数 + 分类 tab + 发丝线 + 搜索 ──
   modelModalGrabber: {
@@ -2650,12 +2628,6 @@ const shellStyles = {
     // RN web 端 TextInput 默认内边距偏大,压平与图标同行
     paddingVertical: rnSpacing.none,
   } as const,
-  modelSearchClear: {
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.medium,
-    paddingHorizontal: rpx(taroSpacing.xs),
-  } as const,
   // ── 分享领智汇值弹窗(2026-10-15 重构为共享组件 ShareRewardDialog,样式随组件) ──
   modalMask: {
     flex: 1,
@@ -2690,12 +2662,6 @@ const shellStyles = {
     top: 10,
     right: 14,
     padding: rnSpacing.xs,
-  } as const,
-  qrCloseText: {
-    fontSize: rnType.display.size,
-    lineHeight: rnType.subtitle.lineHeight,
-    color: tokens.text.medium,
-    fontWeight: FONT_WEIGHTS.light,
   } as const,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

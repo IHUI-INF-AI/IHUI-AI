@@ -66,6 +66,7 @@ import { buildSharePayload } from './share-payload'
 import { AppImage, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
+import { X as CloseIcon } from 'lucide-react-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface FloatBoxState {
@@ -363,7 +364,7 @@ export function ShareScreen() {
                   >
                     {({ pressed }) => (
                       <View style={[styles.clearBtnFace, pressed ? styles.clearBtnPressed : null]}>
-                        <Text style={styles.clearText}>×</Text>
+                        <CloseIcon size={16} color={tk.surface.light} />
                       </View>
                     )}
                   </Tappable>
@@ -529,11 +530,6 @@ function createStyles(tk: RnThemeTokens) {
     clearBtnPressed: {
       opacity: 0.6,
     } as ViewStyle,
-    clearText: {
-      fontSize: rnType.title.size,
-      color: tk.surface.light,
-      lineHeight: rnType.bodySm.lineHeight,
-    } as TextStyle,
     bottomBar: {
       paddingHorizontal: rpx(taroSpacing.lg),
       paddingVertical: rpx(24),

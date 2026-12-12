@@ -43,9 +43,9 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
+import { X as CloseIcon } from 'lucide-react-native'
 
 export interface VoiceInputProps extends VoiceInputMinimalProps {
   /** ai-service URL(默认 http://localhost:8803) */
@@ -272,9 +272,7 @@ export function VoiceInput({
           accessibilityRole="button"
           accessibilityLabel={t('voice.clearResult')}
         >
-          <Text style={styles.clearIcon} allowFontScaling={false}>
-            {'×'}
-          </Text>
+          <CloseIcon size={16} color={tokens.text.secondary} />
         </Tappable>
       ) : null}
     </View>
@@ -369,12 +367,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  clearIcon: {
-    fontSize: rnType.title.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: tokens.text.secondary,
-    fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
   imagePopup: {
     position: 'absolute',
     bottom: '110%',
