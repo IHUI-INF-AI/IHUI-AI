@@ -8963,6 +8963,10 @@
           "title": "本轮对话次数已达上限",
           "action": "稍后再试或升级套餐"
         },
+        "TOOL_OUTPUT_INVALID": {
+          "title": "工具返回内容不符合约定格式",
+          "action": "重试一次;仍失败请换工具或调整参数后再试"
+        },
         "DELEGATE_REQUIRED": {
           "title": "需要浏览器端执行",
           "action": "请在网页端聊天中使用该工具，本地直调会被拒绝"
@@ -21774,11 +21778,10 @@
     "identityProportion": "身份占比",
     "productIdentity": "产品身份",
     "userAgentAudio": "用户智能体·音频",
+    "userAgentAssets": "用户智能体资产",
     "userAgentContext": "用户智能体·上下文",
     "userAgentImage": "用户智能体·图像",
-    "zhsActivity": "智汇活动",
-    "zhsAgent": "智汇智能体",
-    "zhsUser": "智汇用户",
+    "zhsManage": "智汇管理",
     "authAccounts": "认证账户",
     "authDept": "认证部门",
     "authFindInfo": "认证信息查询",
@@ -23709,6 +23712,9 @@
     "sec3": "三、企业版",
     "s3b1": "企业版按合同执行；合同未约定退款条款时，参照本页第一条与第二条。",
     "s3b2": "免费企业诊断不收费，也不产生任何退款义务。",
+    "sec4": "四、私有化部署授权",
+    "s4b1": "授权期为一年；部署尚未开始的可全额退款，已开始的按已完成部署进度折算。",
+    "s4b2": "授权到期不续费，可继续使用已部署版本；后续版本更新与技术支持随授权一并停止。",
     "invoice": "发票",
     "invB1": "支持开具增值税电子普通发票，金额为实付金额。",
     "invB2": "需要提供：发票抬头、纳税人识别号、接收邮箱。",
@@ -28595,6 +28601,20 @@
     "failed": "发布失败"
   },
   "memory": {
+    "scope": {
+      "global": "全局",
+      "user": "用户",
+      "session": "会话",
+      "project": "项目"
+    },
+    "type": {
+      "convention": "约定",
+      "decision": "决策",
+      "fact": "事实",
+      "feedback": "反馈",
+      "preference": "偏好",
+      "skill_ref": "技能引用"
+    },
     "autoMemory": "自动记忆",
     "autoMemoryDesc": "开启后，AI 会在对话后自动提炼要点并沉淀为长期记忆，用于后续个性化回复。",
     "autoMemorySaveSuccess": "设置已保存",
