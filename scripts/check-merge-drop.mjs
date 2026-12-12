@@ -49,6 +49,12 @@
  *   node scripts/check-merge-drop.mjs --self-test            # 自检(含正控/反控/形状锁)
  */
 import { gitRaw } from './lib/face-reader.mjs'
+// 判据单源(§0.6,2026-12-12):路径值级丢弃的分类器与 union-converge 落地前闸共用一份,
+// 本尺不再自己写第三份。`treeOidMap` 与原 `treeOf` 同形(Map<path,blobOid>|null)。
+// 换源带来的**口径变化**(有意放宽,不是回归):原尺 `if (!b1||!bp2||!bb||!bm) continue`
+// 把「一侧不存在」的增/删形态整格跳过 ⇒ 我方删除被合并复活的那一型从来没被发现
+// (`35e4abf6275` 实测 19 条丢弃里有 8 条是这一型)。新版纳入射程。
+import { judgePathValueLoss, treeOidMap } from './lib/path-value-loss.mjs'
 
 const RED = '\x1b[31m'
 const GREEN = '\x1b[32m'
@@ -75,24 +81,9 @@ function oidAt(rev, p) {
   }
 }
 
-/** 一次 ls-tree 拿全表:Map<path, oid>。取不到返回 null(交给 unjudged) */
+/** 一次 ls-tree 拿全表:Map<path,oid>。实现与 union-converge 落地闸同一份(lib/path-value-loss.mjs) */
 function treeOf(rev) {
-  let out
-  try {
-    out = gitRaw(['ls-tree', '-r', '-z', '--full-tree', rev], ROOT, { timeout: 60000 })
-  } catch {
-    return null
-  }
-  const map = new Map()
-  for (const rec of out.split('\0')) {
-    if (!rec) continue
-    const tab = rec.indexOf('\t')
-    if (tab < 0) continue
-    const meta = rec.slice(0, tab).split(' ')
-    if (meta[1] !== 'blob') continue
-    map.set(rec.slice(tab + 1), meta[2])
-  }
-  return map
+  return treeOidMap(ROOT, rev)
 }
 
 function mergeBase(a, b) {
@@ -146,33 +137,33 @@ function judgeMerge(sha, parents, onlyPaths, tH = null) {
   }
   if (!tM || !t1 || !t2 || !tB) return { reds, warns, undetermined }
 
-  const paths = onlyPaths?.length ? onlyPaths : [...t1.keys()]
-  for (const p of paths) {
-    const b1 = t1.get(p)
-    const bp2 = t2.get(p)
-    const bb = tB.get(p)
-    const bm = tM.get(p)
-    if (!b1 || !bp2 || !bb || !bm) continue // 一侧不存在(增/删)不在本尺射程
-    const mineChanged = b1 !== bb
-    if (!mineChanged) continue
-    if (bp2 === bb && bm === bb) {
-      // stillLost: HEAD 面这条路径是否**仍是**那次合并退回的旧 blob。
-      //   true  = 还在丢(要人去取回);  false = 后续已恢复或又改过;  null = HEAD 树取不到(未判定)
-      // 没有这一维,量出来的就只有"历史上发生过几次",人无法判断该不该动手。
-      const headBlob = tH ? (tH.get(p) ?? null) : null
-      reds.push({
-        sha,
-        path: p,
-        mine: b1,
-        result: bm,
-        base: bb,
-        other: bp2,
-        stillLost: tH ? headBlob === bm : null,
-        headBlob,
-      })
-    } else if (bp2 !== bb && bm === bp2) {
-      warns.push({ sha, path: p, mine: b1, result: bm, base: bb, other: bp2 })
-    }
+  // 判据走单源分类器(§0.6):硬档 = 我方改过 ∧ 对侧没碰 ∧ 结果没保住我方(含删除被复活);
+  // 软档 = 双方都改过但结果取对侧(只报数,交人工)。
+  const r = judgePathValueLoss({
+    baseMap: tB,
+    oursMap: t1,
+    theirsMap: t2,
+    mergedMap: tM,
+    paths: onlyPaths?.length ? onlyPaths : null,
+  })
+  for (const d of r.dropped) {
+    // stillLost: HEAD 面这条路径是否**仍是**那次合并退回的旧 blob。
+    //   true  = 还在丢(要人去取回);  false = 后续已恢复或又改过;  null = HEAD 树取不到(未判定)
+    // 没有这一维,量出来的就只有"历史上发生过几次",人无法判断该不该动手。
+    const headBlob = tH ? (tH.get(d.path) ?? null) : null
+    reds.push({
+      sha,
+      path: d.path,
+      mine: d.ours,
+      result: d.merged,
+      base: d.base,
+      other: d.theirs,
+      stillLost: tH ? headBlob === d.merged : null,
+      headBlob,
+    })
+  }
+  for (const soft of r.soft) {
+    warns.push({ sha, path: soft.path, mine: soft.ours, result: soft.merged, base: soft.base, other: soft.theirs })
   }
   return { reds, warns, undetermined }
 }
