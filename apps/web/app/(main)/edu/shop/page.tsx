@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { ShoppingCart } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react'
 
 import {
   EduShopScreen,
@@ -173,16 +173,16 @@ export default function EduShopPage() {
             size="sm"
             disabled={cfg.page <= 1}
             onClick={() => cfg.setPage(cfg.page - 1)}
-          >
-            ‹
+           aria-label={t('prev')}>
+            <ChevronLeft className="size-4" />
           </Button>
           <Button
             variant="outline"
             size="sm"
             disabled={cfg.page >= cfg.totalPages}
             onClick={() => cfg.setPage(cfg.page + 1)}
-          >
-            ›
+           aria-label={t('next')}>
+            <ChevronRight className="size-4" />
           </Button>
         </div>
       </div>

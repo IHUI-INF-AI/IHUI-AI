@@ -12,6 +12,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
+import { X as CloseIcon } from 'lucide-react-native'
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
 
@@ -194,7 +195,7 @@ export function FeedbackScreen({
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       accessibilityLabel={t('common.remove')}
                     >
-                      <Text style={styles.imageRemoveText}>×</Text>
+                      <CloseIcon size={14} color={tk.surface.light} />
                     </Tappable>
                   </View>
                 ))}
@@ -297,11 +298,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.overlay.modal,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    imageRemoveText: {
-      color: tk.surface.light,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.bodySm.lineHeight,
     },
     imageAdd: {
       width: 70,

@@ -21,6 +21,7 @@ import { assertRequiredPort, isPortErrorState } from '../../host/ports'
 import type { MediaPort, OnToast } from '../../host/ports'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
+import { X as CloseIcon } from 'lucide-react-native'
 /** 配图上限(与改动前的端内常量 IMAGE_MAX 同值)。 */
 export const ASK_IMAGE_MAX = 3
 
@@ -131,7 +132,7 @@ export function AskImageField({
             // 补 (44-18)/2 = 13,实得 18+26=44,视觉不变;36 只够旧下限,44 才是拇指可靠命中区。
             hitSlop={13}
           >
-            <Text style={styles.delText}>×</Text>
+            <CloseIcon size={12} color={tk.surface.onBrand} />
           </Tappable>
         </View>
       ))}
@@ -176,7 +177,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.danger.DEFAULT,
       zIndex: 2,
     },
-    delText: { color: tk.surface.onBrand, ...rnType.label },
     add: {
       width: 80,
       height: 80,

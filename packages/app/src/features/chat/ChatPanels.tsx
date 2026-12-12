@@ -7,6 +7,7 @@ import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { AppModal, Tappable } from '@ihui/ui-native'
+import { X as CloseIcon } from 'lucide-react-native'
 export type ChatPanelMode = 'none' | 'functions' | 'source'
 
 export interface ChatPanelItem {
@@ -82,7 +83,7 @@ export function ChatPanels({
               onPress={onClose}
               accessibilityLabel={t('common.close')}
             >
-              <Text style={styles.closeGlyph}>×</Text>
+              <CloseIcon size={16} color={tk.text.secondary} />
             </Tappable>
           </View>
 
@@ -157,11 +158,6 @@ function createStyles(tk: AppThemeTokens) {
       height: rnSpacing['4xl'],
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    closeGlyph: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      color: tk.text.secondary,
     },
     body: { maxHeight: PANEL_MAX_HEIGHT },
     grid: {

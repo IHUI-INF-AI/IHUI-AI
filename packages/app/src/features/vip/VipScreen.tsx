@@ -12,6 +12,7 @@ import {
   Palette,
   Radio,
   Sparkles,
+  X as CloseIcon,
 } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
@@ -246,7 +247,7 @@ export function VipScreen({
                   accessibilityLabel={t('common.close')}
                   onPress={overlay.onClose}
                 >
-                  <Text style={styles.overlayClose}>×</Text>
+                  <CloseIcon size={24} color={tk.text.secondary} />
                 </Tappable>
               ) : null}
             </View>
@@ -479,7 +480,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     overlayTitle: { ...rnType.title, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    overlayClose: { fontSize: rnType.display.size, color: tk.text.secondary },
     overlayLine: {
       marginBottom: rnSpacing.sm,
       fontSize: rnType.body.size,

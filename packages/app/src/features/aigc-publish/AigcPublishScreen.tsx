@@ -14,6 +14,7 @@ import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
 import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { X as CloseIcon } from 'lucide-react-native'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
 
@@ -192,7 +193,7 @@ export function AigcPublishScreen({
                     accessibilityLabel={t('common.remove')}
                     onPress={() => onRemoveFile(f.id)}
                   >
-                    <Text style={styles.fileRemoveText}>×</Text>
+                    <CloseIcon size={14} color={tk.surface.light} />
                   </Tappable>
                 </View>
               ))}
@@ -413,12 +414,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.error.onBg,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    fileRemoveText: {
-      color: tk.surface.light,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      lineHeight: 14,
     },
     fileAdd: {
       width: 76,

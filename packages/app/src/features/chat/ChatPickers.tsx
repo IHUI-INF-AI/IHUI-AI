@@ -23,6 +23,7 @@ import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
+import { X as CloseIcon, Check } from 'lucide-react-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
 export interface ChatPickerModel {
@@ -147,7 +148,7 @@ export function ChatPickers({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <Text style={styles.closeGlyph}>{'✕'}</Text>
+              <CloseIcon size={20} color={tokens.text.medium} />
             </Tappable>
           </View>
 
@@ -225,7 +226,7 @@ export function ChatPickers({
                         </Text>
                       ) : null}
                     </View>
-                    {active ? <Text style={styles.check}>{'✓'}</Text> : null}
+                    <Check size={14} color={tokens.brand.DEFAULT} />
                   </Tappable>
                 )
               })}
@@ -331,10 +332,6 @@ function createStyles(tokens: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    closeGlyph: {
-      fontSize: rnType.title.size,
-      color: tokens.text.medium,
-    },
     body: {
       flexGrow: 0,
     },
@@ -398,10 +395,6 @@ function createStyles(tokens: AppThemeTokens) {
       backgroundColor: tokens.surface.muted,
       fontSize: rnType.caption.size,
       color: tokens.text.medium,
-    },
-    check: {
-      fontSize: rnType.body.size,
-      color: tokens.brand.DEFAULT,
     },
     materialWrap: {
       flexGrow: 0,

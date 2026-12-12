@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
-import { Check, Play } from 'lucide-react-native'
+import { Check, Play, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   NotificationRingtoneConfig,
@@ -132,7 +132,7 @@ export function NotificationSettingsScreen({
                     <Text style={styles.label}>{link.label}</Text>
                     {link.desc ? <Text style={styles.linkDesc}>{link.desc}</Text> : null}
                   </View>
-                  <Text style={styles.linkChevron}>{'>'}</Text>
+                  <ChevronRight size={14} color={tk.text.secondary} />
                 </Tappable>
               ))}
             </View>
@@ -198,7 +198,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     linkText: { flex: 1, marginRight: rnSpacing.md },
     linkDesc: { ...rnType.caption, color: tk.text.secondary, marginTop: rnSpacing.xs },
-    linkChevron: { ...rnType.body, color: tk.text.secondary },
     errorText: { ...rnType.body, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
     successText: { ...rnType.body, color: tk.success.deepText, marginBottom: rnSpacing.sm },
     saveBtn: {

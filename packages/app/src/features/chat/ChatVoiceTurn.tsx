@@ -24,6 +24,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { AppModal, DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import { X as CloseIcon } from 'lucide-react-native'
 export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
 export interface ChatVoiceTurnProps {
@@ -220,7 +221,7 @@ export function ChatVoicePanel({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <Text style={styles.closeGlyph}>{'✕'}</Text>
+              <CloseIcon size={20} color={tokens.text.medium} />
             </Tappable>
           </View>
 
@@ -367,10 +368,6 @@ function createStyles(tokens: AppThemeTokens) {
       height: rnControlHeight.compact,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    closeGlyph: {
-      fontSize: rnType.title.size,
-      color: tokens.text.medium,
     },
     tones: {
       gap: rnSpacing.sm,

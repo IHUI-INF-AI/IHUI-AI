@@ -9,7 +9,7 @@
  * 契约与执行器单一真相源 = @ihui/types/ai-assist。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { Check, Sparkles } from 'lucide-react-native'
+import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
@@ -68,7 +68,7 @@ export function AiAssistButton({
         <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
       )}
       <Text style={styles.buttonText}>{label}</Text>
-      <Text style={styles.buttonArrow}>→</Text>
+      <ArrowRight size={12} color={tk.text.secondary} />
     </Tappable>
   )
 }
@@ -158,11 +158,7 @@ export function AiDiagnosisCard({
         <Text style={styles.hintText}>{labels.anonymousHint}</Text>
         <View style={styles.actionRow}>
           {onLogin ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.ghostBtn}
-              onPress={onLogin}
-            >
+            <Tappable accessibilityRole="button" style={styles.ghostBtn} onPress={onLogin}>
               <Text style={styles.ghostBtnText}>{labels.loginAction}</Text>
             </Tappable>
           ) : null}
@@ -185,11 +181,7 @@ export function AiDiagnosisCard({
         <Text style={styles.mutedText}>{labels.failedLabel}</Text>
         <View style={styles.actionRow}>
           {onRetry ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.ghostBtn}
-              onPress={onRetry}
-            >
+            <Tappable accessibilityRole="button" style={styles.ghostBtn} onPress={onRetry}>
               <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
             </Tappable>
           ) : null}
@@ -255,11 +247,7 @@ export function AiDiagnosisCard({
           colorScheme={colorScheme}
         />
         {diagnosis.retryable && onRetry ? (
-          <Tappable
-            accessibilityRole="button"
-            style={styles.ghostBtn}
-            onPress={onRetry}
-          >
+          <Tappable accessibilityRole="button" style={styles.ghostBtn} onPress={onRetry}>
             <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
           </Tappable>
         ) : null}
@@ -334,7 +322,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    buttonArrow: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     ghostBtn: {
       borderRadius: rnRadius.md,
       borderWidth: 1,

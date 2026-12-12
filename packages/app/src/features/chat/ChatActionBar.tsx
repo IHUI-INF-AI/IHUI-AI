@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { StyleSheet, Text, View } from 'react-native'
-import { ChevronDown, Maximize2, Scissors, Settings, Sparkles } from 'lucide-react-native'
+import {
+  ChevronDown,
+  Maximize2,
+  Scissors,
+  Settings,
+  Sparkles,
+  X as CloseIcon,
+} from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
   FONT_WEIGHTS,
@@ -173,7 +180,11 @@ export function ChatActionBar({
         <View style={styles.imageRow}>
           {images.map((img: ChatActionBarImage, index: number) => (
             <View key={img.id} style={styles.imagePreview}>
-              <AppImage source={{ uri: img.uri }} style={styles.imagePreviewImg} resizeMode="cover" />
+              <AppImage
+                source={{ uri: img.uri }}
+                style={styles.imagePreviewImg}
+                resizeMode="cover"
+              />
               {onImageRemove ? (
                 <Tappable
                   accessibilityRole="button"
@@ -182,7 +193,7 @@ export function ChatActionBar({
                   onPress={() => onImageRemove(index)}
                   accessibilityLabel={t('chat.imageDelete')}
                 >
-                  <Text style={styles.imageRemoveText}>×</Text>
+                  <CloseIcon size={11} color={tk.surface.onBrand} />
                 </Tappable>
               ) : null}
             </View>
@@ -369,12 +380,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.danger.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    imageRemoveText: {
-      color: tk.surface.onBrand,
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
     },
     row: {
       flexDirection: 'row',

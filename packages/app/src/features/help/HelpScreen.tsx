@@ -22,6 +22,7 @@ import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
 import { Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
 export { filterHelpItems } from './filter-help-items'
@@ -109,7 +110,7 @@ export function HelpScreen({
                   style={styles.neighborBtn}
                   onPress={() => onOpenNeighbor(articleDetail.prev!.slug)}
                 >
-                  <Text style={styles.neighborHint}>‹</Text>
+                  <ChevronLeft size={20} color={tk.brand.DEFAULT} />
                   <Text style={styles.neighborTitle} numberOfLines={2}>
                     {articleDetail.prev.title}
                   </Text>
@@ -127,7 +128,7 @@ export function HelpScreen({
                   <Text style={[styles.neighborTitle, styles.neighborTitleRight]} numberOfLines={2}>
                     {articleDetail.next.title}
                   </Text>
-                  <Text style={styles.neighborHint}>›</Text>
+                  <ChevronRight size={20} color={tk.brand.DEFAULT} />
                 </Tappable>
               ) : (
                 <View style={styles.neighborBtn} />
@@ -417,7 +418,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     neighborBtnRight: { justifyContent: 'flex-end' },
-    neighborHint: { fontSize: rnType.heading.size, color: tk.brand.DEFAULT },
     neighborTitle: {
       flex: 1,
       fontSize: rnType.body.size,
