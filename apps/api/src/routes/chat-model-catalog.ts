@@ -241,6 +241,45 @@ function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[
   return out
 }
 
+/**
+ * 选择器目录的硬预算(2026-12-13 立)。
+ *
+ * 背景:2026-12-13 01:04–01:40 生产 `/api/chat/models` 反复被 WEB-ROUTER 在 8s 处判超时,
+ * 同时 API 请求日志只有 incoming、没有 completion。根因是平台腿(20s)与号池腿串行等待,
+ * 而号池腿的 qoder 上游探测单号可等 60s;选择器每打开一次就再起一轮探测,越积越多,
+ * 最终把请求生命周期拖到路由超时之后。
+ *
+ * 这里给两腿各自加硬预算并并行启动:平台 4s、号池 3.5s,总耗时不超过 5.5s,稳在路由 8s 以内。
+ * 任一条腿超时只降级该腿(平台超时→只返回号池;号池超时→只返回平台),绝不让整个目录挂死。
+ * 号池超时后再开 60s 冷却,期间直接跳过号池腿,避免每个请求都重新点燃 60s 探测。
+ */
+const CHAT_CATALOG_PLATFORM_BUDGET_MS = 4_000
+const CHAT_CATALOG_POOL_BUDGET_MS = 3_500
+const CHAT_CATALOG_POOL_COOLDOWN_MS = 60_000
+let chatCatalogPoolCooldownUntil = 0
+
+async function withDeadline<T>(
+  task: Promise<T>,
+  budgetMs: number,
+  label: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      task,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`${label}超时(${budgetMs}ms)`)),
+          budgetMs,
+        )
+        timer.unref?.()
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', checkAuth)
 
@@ -252,36 +291,71 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     const auth = request.headers.authorization
     let payload: Record<string, unknown> = {}
     let platformOk = true
-    try {
+
+    // 三腿并行启动:平台目录、管理员判定、号池目录互不等待。
+    // 平台腿的 fetch 自身也设 4s deadline,这里再套同一预算,连读 body 一起封顶。
+    const platformTask = (async () => {
       const upstream = await aiServiceFetch(request, '/api/llm/models', {
         method: 'GET',
         headers: auth ? { Authorization: auth } : {},
-        timeoutMs: 20_000,
+        timeoutMs: CHAT_CATALOG_PLATFORM_BUDGET_MS,
       })
-      if (!upstream.ok) {
+      if (!upstream.ok) return { ok: false, status: upstream.status, payload: {} }
+      return {
+        ok: true,
+        status: upstream.status,
+        payload: (await upstream.json()) as Record<string, unknown>,
+      }
+    })()
+    // 管理员判定失败按非管理员处理(fail-closed),且最多等 2s,不能拖住目录。
+    const adminTask = isSystemAdminUser(userId).catch(() => false)
+    const poolTask =
+      Date.now() >= chatCatalogPoolCooldownUntil
+        ? listUserPoolModels(userId, {
+            includeOpsPool: true,
+            splitScopes: true,
+          })
+        : null
+
+    try {
+      const platform = await withDeadline(
+        platformTask,
+        CHAT_CATALOG_PLATFORM_BUDGET_MS,
+        '平台模型目录',
+      )
+      if (!platform.ok) {
         platformOk = false
         request.log.warn(
-          { status: upstream.status },
+          { status: platform.status },
           '[chat-model-catalog] 平台模型目录返回非 2xx,本次只返回号池行',
         )
       } else {
-        payload = (await upstream.json()) as Record<string, unknown>
+        payload = platform.payload
       }
     } catch (e) {
       platformOk = false
       request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败,本次只返回号池行')
     }
 
-    const rawModels =
-      platformOk && Array.isArray(payload.models) ? (payload.models as unknown[]) : []
-    // 管理员判定失败按非管理员处理(fail-closed):目录可以降级,受限模型不能放出去。
     let admin = false
     try {
-      admin = await isSystemAdminUser(userId)
+      admin = await withDeadline(adminTask, 2_000, '管理员判定')
     } catch {
       admin = false
     }
-    const withPoints = await attachPointsMultiplier(rawModels)
+    const rawModels =
+      platformOk && Array.isArray(payload.models) ? (payload.models as unknown[]) : []
+    // 积分倍率补全要查库,同样给 1.5s 硬预算;失败就按原目录返回,不能把目录拖到路由超时。
+    let withPoints: unknown = rawModels
+    try {
+      withPoints = await withDeadline(
+        attachPointsMultiplier(rawModels),
+        1_500,
+        '积分倍率补全',
+      )
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 积分倍率补全超时,本次按原目录返回')
+    }
     const platformRows = Array.isArray(withPoints) ? withPoints : []
     // 厂商 code 集合来自平台目录:号池 id 形如 `<端口>/<厂商>/<模型>` 时,
     // 只剥这层已知厂商前缀,才能与平台腿的 `<厂商>/<模型>` 对齐成同一个模型键。
@@ -316,10 +390,12 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       // 管理员差异只在平台受限模型过滤,不在号池归属。
       // splitScopes=true:同一模型在个人池与运营池都有号时各出一条带 poolScope 的路线,
       // 目录聚合成一行,选择器的切换键才有真实的两档可选面。
-      const poolRows = await listUserPoolModels(userId, {
-        includeOpsPool: true,
-        splitScopes: true,
-      })
+      if (!poolTask) throw new Error('号池模型目录处于超时冷却期')
+      const poolRows = await withDeadline(
+        poolTask,
+        CHAT_CATALOG_POOL_BUDGET_MS,
+        '号池模型目录',
+      )
       const enriched = attachPoolReasoningEfforts(poolRows)
       for (const item of enriched) {
         if (!item?.id) continue
@@ -333,6 +409,10 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       }
     } catch (e) {
       // 号池清单失败不拖垮平台目录:选择器至少还能用平台模型;错误只记日志。
+      // 超时则进入 60s 冷却,后续请求直接走平台腿,避免反复点燃长探测。
+      if ((e as Error)?.message?.includes('超时')) {
+        chatCatalogPoolCooldownUntil = Date.now() + CHAT_CATALOG_POOL_COOLDOWN_MS
+      }
       request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')
     }
 
