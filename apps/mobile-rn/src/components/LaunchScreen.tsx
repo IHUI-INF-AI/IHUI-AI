@@ -14,7 +14,7 @@ import {
 } from 'react-native'
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { paletteFor } from '../theme/launch-palette'
 
@@ -109,6 +109,8 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const compact = viewportHeight < 560
   const markSize = compact ? 112 : MARK_SIZE
   const haloSize = compact ? 280 : HALO_SIZE
+  /** 亮档墨台:比飘带四周各留 26/34dp,给糖果色飘带一个黑底舞台 */
+  const plateSize = markSize + (compact ? 52 : 68)
   /**
    * 轨道直径:比飘带大一档,让中心有"被托住"的层次,而不是一枚 logo 孤零零挂在纸上。
    * 亮档轨道取墨 16%,暗档取纸 15%,只做结构不抢主体。
@@ -121,6 +123,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const iceId = `launch-ice-${uid}`
   const vignetteId = `launch-vignette-${uid}`
   const haloId = `launch-halo-${uid}`
+  const plateGlowId = `launch-plate-${uid}`
 
   // 入场只在本次 JS 生命周期的第一段启动里播;后两段直接落在终态,避免重复弹跳。
   const animateIntro = useRef(!introPlayed).current
@@ -411,6 +414,41 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
                 </Svg>
               </Animated.View>
 
+              {/* 亮档墨台:用户定稿"亮色 logo 后面必须带黑色背景"。用 16dp 圆角的墨色方台,
+                  四边留 34dp,飘带仍落在正中;细白描边 + 硬投影把台面从浅紫纸面上托起来。
+                  暗档已自带黑底,markPlateOpacity=0 不渲染。 */}
+              {palette.markPlateOpacity > 0 ? (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.markPlate,
+                    {
+                      width: plateSize,
+                      height: plateSize,
+                      top: (markSize - plateSize) / 2,
+                      left: (markSize - plateSize) / 2,
+                      borderRadius: rnRadius['2xl'],
+                      backgroundColor: palette.markPlate,
+                      borderColor: palette.markPlateBorder,
+                      shadowColor: palette.markPlate,
+                      opacity: palette.markPlateOpacity,
+                    },
+                  ]}
+                >
+                  {/* 墨台内部留一团极淡的品牌紫,避免纯黑方板在大屏上发死 */}
+                  <Svg width="100%" height="100%">
+                    <Defs>
+                      <RadialGradient id={plateGlowId} cx="50%" cy="34%" r="72%">
+                        <Stop offset="0" stopColor={palette.violet} stopOpacity={0.24} />
+                        <Stop offset="0.62" stopColor={palette.violet} stopOpacity={0.08} />
+                        <Stop offset="1" stopColor={palette.violet} stopOpacity={0} />
+                      </RadialGradient>
+                    </Defs>
+                    <Rect width="100%" height="100%" fill={`url(#${plateGlowId})`} />
+                  </Svg>
+                </View>
+              ) : null}
+
               <Animated.Image
                 source={SPLASH_MARK}
                 resizeMode="contain"
@@ -566,6 +604,16 @@ const styles = StyleSheet.create({
   },
   halo: {
     position: 'absolute',
+  },
+  markPlate: {
+    position: 'absolute',
+    borderWidth: 1,
+    overflow: 'hidden',
+    // Android 只有 elevation 会真画阴影;iOS 走下面三件套。台面是实底,不会被切方框。
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.24,
+    shadowRadius: 28,
+    elevation: 14,
   },
   copy: {
     position: 'absolute',
