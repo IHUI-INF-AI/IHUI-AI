@@ -601,7 +601,8 @@ export function AgentTaskProgressPane() {
 
   // v15: 实时计时器 — 仅在 streaming 或 sessionStart 存在时每秒 tick,空闲时停止
   // elapsed 派生:基于 sessionStart + 累计 tick 秒数,避免依赖当前 Date.now()(避免重渲染后时间跳变)
-  const shouldTick = isStreaming || overview.sessionStart !== null
+  // 2026-12-12 根治静置高 CPU:只在流式进行中计时。会话结束后 sessionStart 仍非 null,旧条件会让已完成会话每秒重渲染整个进度面板。
+  const shouldTick = isStreaming && overview.sessionStart !== null
   React.useEffect(() => {
     if (!shouldTick) return
     const id = window.setInterval(() => {
