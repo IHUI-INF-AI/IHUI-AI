@@ -27,7 +27,12 @@ import {
   updateAgent,
 } from '../db/agents-queries.js'
 import { db } from '../db/index.js'
-import { createAgentDefinition, updateAgentDefinition } from '../services/agent-registry-service.js'
+import { updateAgentDefinition } from '../services/agent-registry-service.js'
+import {
+  findLinkedDefinition,
+  linkWorkspaceAgent,
+  LinkError,
+} from '../services/workspace-agent-link-service.js'
 import { broadcastAgentRegistryChange } from '../services/agent-registry-invalidation.js'
 import { AppError } from '../errors/AppError.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
@@ -50,96 +55,6 @@ const opsSchema = z.object({
 interface RegistryActor {
   userId: string
   roleId: number
-}
-
-/** 工作台智能体必须属于调用者本人才允许接进派单面（防止替别人建定义）。 */
-class LinkError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly statusCode: number,
-  ) {
-    super(message)
-  }
-}
-
-async function findLinkedDefinition(userId: string, agentId: string) {
-  const rows = await db
-    .select({
-      id: agentDefinitions.id,
-      name: agentDefinitions.name,
-      status: agentDefinitions.status,
-      isDispatchable: agentDefinitions.isDispatchable,
-    })
-    .from(agentDefinitions)
-    .where(
-      and(
-        eq(agentDefinitions.marketAgentId, agentId),
-        eq(agentDefinitions.ownerUserId, userId),
-        ne(agentDefinitions.status, 'deleted'),
-      ),
-    )
-    .limit(1)
-  return rows[0]
-}
-
-/**
- * 工作台智能体 → 可派定义（幂等）。
- *
- * 定义是总管 `agent_ops.dispatch` 唯一能解析的种类（AgentDefinitionProvider 读
- * agent_definitions），所以“接进调度”就是在这里建一条 personal 定义：
- * systemPrompt 取 agents.agent_prompt、model 取 agents.agent_model，
- * marketAgentId 回指 agents.agent_id，isDispatchable=true。
- * 机器名用 `ws_<agentId 前 8 位>`，与工作台的中文名解耦（定义名有字符集约束）。
- */
-async function linkWorkspaceAgent(actor: RegistryActor, agentId: string) {
-  const agent = await findAgentById(agentId)
-  if (!agent) throw new LinkError('AGENT_NOT_FOUND', '工作台智能体不存在', 404)
-  if (String(agent.userId ?? '') !== actor.userId) {
-    throw new LinkError('AGENT_FORBIDDEN', '只能把自己创建的工作台智能体接进调度', 403)
-  }
-  const existing = await findLinkedDefinition(actor.userId, agentId)
-  if (existing) {
-    return {
-      created: false,
-      definitionId: existing.id,
-      definitionName: existing.name,
-      definitionStatus: existing.status,
-      isDispatchable: existing.isDispatchable,
-    }
-  }
-  const baseName = `ws_${agentId.replace(/-/g, '').slice(0, 8)}`
-  const candidates = [baseName, `${baseName}_${Date.now().toString(36).slice(-4)}`]
-  let lastError: unknown
-  for (const name of candidates) {
-    try {
-      const view = await createAgentDefinition(actor, {
-        scope: 'personal',
-        name,
-        displayName: agent.name.slice(0, 100),
-        description: agent.description ?? '',
-        role: 'custom',
-        systemPrompt: agent.agentPrompt ?? '',
-        model: agent.agentModel ?? null,
-        isDispatchable: true,
-        marketAgentId: agentId,
-        metadata: { source: 'workspace_agents.link' },
-        reason: '总管把工作台智能体接进派单面',
-      })
-      return {
-        created: true,
-        definitionId: view.id,
-        definitionName: view.name,
-        definitionStatus: view.status,
-        isDispatchable: view.isDispatchable,
-      }
-    } catch (err) {
-      lastError = err
-      // 只有名称撞车才换后缀重试；越权/校验错直接抛给调用方。
-      if (!(err instanceof AppError) || err.errorCode !== 'AGENT_NAME_TAKEN') throw err
-    }
-  }
-  throw lastError
 }
 
 export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Promise<void> {

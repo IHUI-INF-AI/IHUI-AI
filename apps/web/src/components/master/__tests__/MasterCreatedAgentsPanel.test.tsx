@@ -160,6 +160,29 @@ beforeEach(() => {
       if (url.includes('/definitions?mine=1')) {
         return ok({ items: definitionItems, total: definitionItems.length })
       }
+      // 工作台条目「接进总管调度」：成功后同一条目变成已接、并给出定义名。
+      if (url.endsWith('/workspace-agents/ws-1/link') && init?.method === 'POST') {
+        unifiedPayload = {
+          ...unifiedPayload,
+          items: unifiedPayload.items.map((item) =>
+            item.id === 'ws-1'
+              ? {
+                  ...item,
+                  dispatchable: true,
+                  definitionId: 'def-ws-1',
+                  definitionName: 'shelf-bot',
+                }
+              : item,
+          ),
+        }
+        return ok({
+          created: true,
+          definitionId: 'def-ws-1',
+          definitionName: 'shelf-bot',
+          definitionStatus: 'active',
+          isDispatchable: true,
+        })
+      }
       // 工作台条目「编辑提示词与模型」按 definitionId 拉详情，走的是这条
       if (url.endsWith('/definitions/def-ws-1')) {
         return ok({
@@ -456,7 +479,6 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(calls.some((call) => call.url.endsWith('/definitions/d-system'))).toBe(true)
   })
 
-
   it('全部视图里角色可以就地删除，确认弹层把不可恢复说在前面', async () => {
     render(<MasterCreatedAgentsPanel />)
 
@@ -644,6 +666,31 @@ describe('MasterCreatedAgentsPanel', () => {
       expect(calls.some((call) => call.url.endsWith('/definitions/d-active/clone'))).toBe(true)
     })
     expect(await screen.findByText(/已复制「内容策划助手」/)).toBeTruthy()
+  })
+
+  it('工作台智能体在清单里能直接接进总管调度，接上后原地变成已接状态', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    const linkButton = await screen.findByRole('button', { name: /接进总管调度/ })
+    fireEvent.click(linkButton)
+
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url.endsWith('/workspace-agents/ws-1/link') && call.init?.method === 'POST',
+        ),
+      ).toBe(true)
+    })
+    expect(await screen.findByText(/已把「上架机器人」接进总管调度/)).toBeTruthy()
+    // 刷新后同一条目应变成已接状态，不再给第二个「接进」按钮；
+    // 角标不暴露 ws_ 机器名，机器名只留在定义详情里。
+    await waitFor(() => expect(screen.getByText('已接调度')).toBeTruthy())
+    expect(screen.queryByText(/shelf-bot/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /接进总管调度/ })).toBeNull()
   })
 
   it('搜索框按名字/描述过滤，清空后恢复全量', async () => {

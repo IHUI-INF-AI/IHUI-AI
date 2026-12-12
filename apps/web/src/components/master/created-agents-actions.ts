@@ -4,11 +4,11 @@
 /** 「我的智能体」的启停/复制/批量动作：只依赖取数层 ctx，不自己持有状态。 */
 'use client'
 
-
 import { masterApi as api } from './master-api'
 import type { AgentChatTarget } from './MasterAgentChatDrawer'
 import type { AgentDefinitionView } from './created-agents-card'
 import type { CreatedAgentsSource } from './created-agents-source'
+import type { UnifiedAgentItem } from './master-types'
 
 export function createLifecycleActions(
   src: CreatedAgentsSource,
@@ -122,6 +122,40 @@ export function createLifecycleActions(
     }
   }
 
+  /**
+   * 工作台智能体 → 总管派单面（2026-12-12）。
+   *
+   * 以前只能靠对话让总管代劳，网页上没有按钮；服务端早已有幂等 link（同一智能体
+   * 只建一条 personal 定义），这里只负责给一次明确结果：新接上 / 早就接上了。
+   */
+  async function linkWorkspace(item: UnifiedAgentItem) {
+    if (busyId) return
+    setBusyId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      const linked = await api<{
+        created: boolean
+        definitionId: string
+        definitionName: string
+      }>(`/api/agent-registry/workspace-agents/${item.id}/link`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+      const name = item.displayName?.trim() || item.name
+      setNotice(
+        linked.created
+          ? `已把「${name}」接进总管调度，现在可以派活给它。`
+          : `「${name}」早就接进调度了，可以直接派活。`,
+      )
+      await loadUnified(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '接入调度失败')
+    } finally {
+      setBusyId('')
+    }
+  }
+
   async function copyDefinition(item: AgentDefinitionView) {
     if (copyingId) return
     setCopyingId(item.id)
@@ -161,5 +195,12 @@ export function createLifecycleActions(
     }
   }
 
-  return { toggleDefinition, restoreDefinition, copyDefinition, toggleSelect, bulkAction }
+  return {
+    toggleDefinition,
+    restoreDefinition,
+    copyDefinition,
+    linkWorkspace,
+    toggleSelect,
+    bulkAction,
+  }
 }
