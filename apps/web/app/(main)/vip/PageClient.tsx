@@ -272,20 +272,18 @@ export default function VipPage() {
                 {t('newUserCta')}
               </Link>
             ) : (
-              <a
-                href="https://api.aizhs.top/landing"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/pricing"
                 onClick={() =>
                   track({
                     name: 'vip_buy_landing_click',
-                    props: { location: 'vip_page', target: 'landing' },
+                    props: { location: 'vip_page', target: 'pricing' },
                   })
                 }
               >
                 <Crown className="h-4 w-4" />
                 {t('buyButton')}
-              </a>
+              </Link>
             )}
           </Button>
         </div>
