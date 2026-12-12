@@ -336,7 +336,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **门名点名(R4 去后缀同名命中面;2026-11-18 由 7 条历史重复行合并为一枚并集,门名一枚未减,并补登 320/守夜人两门)**；判据与档位见 `docs/GATEKEEPERS.md`。
 - **临时派生检出寿命由 Y-71 判** — `scripts/check-temp-worktree-lifetime.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **屏/路由/小程序页登记同步由门 302r 判**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **12i 旧 blob 回写由门 298 判** — `scripts/check-staged-downgrade.mjs`；判据与档位见 `docs/GATEKEEPERS.md`（见 README）。
+- **298/346** — `scripts/check-staged-downgrade.mjs`、`scripts/check-icon-button-accessible-name.mjs`；判据见 `docs/GATEKEEPERS.md`。
 - **207 体积对账**；判据与档位见 `docs/GATEKEEPERS.md`。
 - **门名点名(R4)全量补登(2026-11-22,共 294 枚)** — `scripts/guardian-runner.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **防膨胀器物存活由门判** — `scripts/check-bloat-guards-alive.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
