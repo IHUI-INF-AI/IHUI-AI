@@ -405,6 +405,113 @@ function sendAlert(result, remediation) {
   }
 }
 
+/**
+ * 把枚举结果 + 台账 + 启动失败事件合成判据条目。抽成函数是为了让「先治后报」那一段
+ * 在补跑之后能用同一把尺子重新量一次 —— 两处各写一份拼装逻辑,迟早会漂。
+ */
+function buildEntries(base, roster, bootAt, now) {
+  const entries = base.map((t) => {
+    const cfg = roster.tasks[t.name] || {}
+    const cad = roster.expectedCadence[t.name] || null
+    const e = enrichRepetition(enrich(t, now), Boolean(cad))
+    return {
+      name: e.name,
+      lastResult: e.lastResult,
+      lastRun: e.lastRun,
+      status: e.status,
+      trigger: e.trigger || '',
+      intervalMin: e.intervalMin ?? null,
+      registeredAt: e.registeredAt ?? null,
+      bootAt,
+      disabledIntent: cfg.disabledIntent === true,
+      resident: cfg.resident === true,
+      benignResults: Array.isArray(cfg.benignResults) ? cfg.benignResults : null,
+      /* 重复窗口维(第二十二件) */
+      repeatEvery: e.repeatEvery ?? '',
+      repeatDuration: e.repeatDuration ?? '',
+      nextRun: e.nextRun ?? '',
+      logonType: e.logonType ?? '',
+      /* 触发锚点/声明节律维(第二十三件) */
+      triggerKinds: e.triggerKinds ?? null,
+      expectedEveryMin: cad?.everyMinutes ?? null,
+      expectedDailyAt: cad?.dailyAt ?? '',
+      oneTime: e.oneTime === true,
+      ignoreFailure: cfg.ignoreFailure === true,
+    }
+  })
+
+  /* 声明在册但本机没有这条任务 ⇒ 补一条「缺失」条目。
+     否则「删掉一个哨兵」是最安静的动作:它消失之后,报告里连一行都不会留。 */
+  for (const n of Object.keys(roster.expectedCadence)) {
+    if (!base.some((t) => t.name === n)) entries.push({ name: n, declaredButMissing: true })
+  }
+
+  /* 启动失败维(第二十五件,2026-11-26):把 id=104/101 的次数挂到条目上。
+     取不到 ⇒ 不挂(这一维不判,其余维照判)。 */
+  const startFails = readStartFailures(START_FAILURE_WINDOW_MIN)
+  if (startFails) {
+    for (const e of entries) {
+      const n = startFails.get(e.name)
+      if (n) e.startFailures = n
+    }
+  }
+  return entries
+}
+
+/** 同步等待:告警腿串行跑,不跟并发腿抢 CPU。 */
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/**
+ * 先治后报(2026-12-13 立):breach 里有一型是「该跑没跑/已过点」—— 这型补跑一次就能好,
+ * 没有理由让一封"任务失效"的信先飞到人面前。做法与 check-self-integrity 同构:
+ *   ① 只对可补跑型动手(枚举不到/登录失败/触发定义坏/Repetition 缺失 补跑无用,原样上报);
+ *   ② schtasks /run 后等一轮,用同一把尺子复判;
+ *   ③ 治好了就不寄信,只在台账记 cure;治不好原样寄。
+ * 判定"治好"的标准不是器物 exit 0,而是复判结果里这条名字不再 breach。
+ */
+const REPAIRABLE_REASON = /(已过期|仍未运行|过期未跑|尚未运行|已过点|未运行)/
+
+function tryRepairBreaches(result, roster, bootAt) {
+  const rows = (result?.rows || []).filter((r) => r.verdict === 'breach')
+  const targets = rows
+    .filter((r) => REPAIRABLE_REASON.test(String(r.reason || '')))
+    .filter((r) => !/枚举不到|启动失败|Repetition|触发锚点|触发器/.test(String(r.reason || '')))
+  if (targets.length === 0) return { attempted: [], cured: [], result }
+
+  const attempted = []
+  for (const r of targets) {
+    const name = r.name
+    try {
+      execFileSync('schtasks', ['/run', '/tn', '\\' + name], {
+        encoding: 'utf8', timeout: 30_000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      attempted.push({ name, run: 'ok' })
+    } catch (e) {
+      attempted.push({ name, run: 'fail', error: String(e?.message || e).split(/\r?\n/)[0].slice(0, 160) })
+    }
+  }
+  const ran = attempted.filter((a) => a.run === 'ok').map((a) => a.name)
+  if (ran.length === 0) return { attempted, cured: [], result }
+
+  /* 给补跑留出落账时间:多数 IHUI 任务几秒内出结果;20 秒覆盖实测最慢的一档。 */
+  sleepSync(20_000)
+
+  let result2
+  try {
+    const base2 = enumerateTasks()
+    result2 = judgeSchedulerHealth(buildEntries(base2, roster, bootAt, Date.now()), {
+      now: Date.now(),
+      startFailureWindowMin: START_FAILURE_WINDOW_MIN,
+    })
+  } catch {
+    return { attempted, cured: [], result }
+  }
+  const cured = ran.filter((n) => !result2.breaches.includes(n))
+  return { attempted, cured, result: result2 }
+}
+
 function main() {
   const argv = process.argv.slice(2)
   const json = argv.includes('--json')
@@ -443,56 +550,24 @@ function main() {
     return 0
   }
 
-  const entries = base.map((t) => {
-    const cfg = roster.tasks[t.name] || {}
-    const cad = roster.expectedCadence[t.name] || null
-    const e = enrichRepetition(enrich(t, now), Boolean(cad))
-    return {
-      name: e.name,
-      lastResult: e.lastResult,
-      lastRun: e.lastRun,
-      status: e.status,
-      trigger: e.trigger || '',
-      intervalMin: e.intervalMin ?? null,
-      registeredAt: e.registeredAt ?? null,
-      bootAt,
-      disabledIntent: cfg.disabledIntent === true,
-      resident: cfg.resident === true,
-      benignResults: Array.isArray(cfg.benignResults) ? cfg.benignResults : null,
-      /* 重复窗口维(第二十二件) */
-      repeatEvery: e.repeatEvery ?? '',
-      repeatDuration: e.repeatDuration ?? '',
-      nextRun: e.nextRun ?? '',
-      logonType: e.logonType ?? '',
-      /* 触发锚点/声明节律维(第二十三件) */
-      triggerKinds: e.triggerKinds ?? null,
-      expectedEveryMin: cad?.everyMinutes ?? null,
-      expectedDailyAt: cad?.dailyAt ?? '',
-      oneTime: e.oneTime === true,
-      ignoreFailure: cfg.ignoreFailure === true,
-      benignResults: Array.isArray(cfg.benignResults) ? cfg.benignResults : [],
-    }
-  })
+  const entries = buildEntries(base, roster, bootAt, now)
 
-  /* 声明在册但本机没有这条任务 ⇒ 补一条「缺失」条目。
-     否则「删掉一个哨兵」是最安静的动作:它消失之后,报告里连一行都不会留。 */
-  const declaredNames = Object.keys(roster.expectedCadence)
-  for (const n of declaredNames) {
-    if (!base.some((t) => t.name === n)) entries.push({ name: n, declaredButMissing: true })
-  }
+  let result = judgeSchedulerHealth(entries, { now, startFailureWindowMin: START_FAILURE_WINDOW_MIN })
+  let remediation = remediationForScheduler(result)
 
-  /* 启动失败维(第二十五件,2026-11-26):把 id=104/101 的次数挂到条目上。
-     取不到 ⇒ 不挂(这一维不判,其余维照判)。 */
-  const startFails = readStartFailures(START_FAILURE_WINDOW_MIN)
-  if (startFails) {
-    for (const e of entries) {
-      const n = startFails.get(e.name)
-      if (n) e.startFailures = n
+  /* 先治后报(2026-12-13):可补跑型的 breach 先动一次手、再复判;治好了不该有一封信飞出去。 */
+  let repair = null
+  if (alert && result.state === SCHEDULER_STATE.BREACH) {
+    repair = tryRepairBreaches(result, roster, bootAt)
+    if (repair.cured.length > 0) {
+      result = repair.result
+      remediation = remediationForScheduler(result)
+      console.error('   先治后报:补跑后已恢复 ' + repair.cured.length + ' 条(' + repair.cured.join('、') + '),按复判结果继续')
+    } else if (repair.attempted.length > 0) {
+      console.error('   先治后报:已尝试补跑 ' + repair.attempted.length + ' 条,复判仍未恢复,按原结论上报')
     }
   }
 
-  const result = judgeSchedulerHealth(entries, { now, startFailureWindowMin: START_FAILURE_WINDOW_MIN })
-  const remediation = remediationForScheduler(result)
   const confirm = result.state === SCHEDULER_STATE.BREACH ? confirmSchedulerBreach(result) : null
   if (result.state === SCHEDULER_STATE.OK) resetSchedulerConfirm()
 
@@ -505,6 +580,7 @@ function main() {
     undetermined: result.undetermined,
     reason: result.reason,
     confirmation: confirm ? { count: confirm.count, confirmed: confirm.confirmed } : null,
+    cure: repair ? { attempted: repair.attempted, cured: repair.cured } : null,
   })
 
   if (json) {
