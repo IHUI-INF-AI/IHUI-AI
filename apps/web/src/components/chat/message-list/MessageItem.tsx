@@ -21,9 +21,6 @@ import {
   Square,
   CheckCheck,
   Ban,
-  Quote,
-  Paperclip,
-  PenLine,
   Pin,
   PinOff,
   Bookmark,
@@ -51,6 +48,7 @@ import { messageStyleVars, useAppearanceScopeStore } from '@/stores/appearance-s
 import { UserMessageBody } from './user-message-body'
 import { MessageStyleMenu } from './message-style-menu'
 import { MessageVersionMenu, type MessageVersionEntry } from './message-version-menu'
+import { SelectionActions } from './message-item-selection-actions'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -2195,42 +2193,16 @@ const MessageItem = React.memo(function MessageItem({
             (三档校验/上传复用 G-833 链路),两按钮共组 role=group + 选中文本操作组名。
             D180(2026-09-30 立,对齐竞品 chatSession.selectionAnnotations):补第三出口「添加批注」
             —— 选段直写 d180 批注 store,下方批注条浮现(带序号清单/悬停查看/评论/单删/全删)。 */}
-      {!isUser && !m.error && selectionText && (
-        <div
-          role="group"
-          aria-label={t('selectionActions.ariaLabel')}
-          className="mt-0.5 flex items-center gap-1"
-          data-testid={`message-selection-actions-${m.id}`}
-        >
-          <Button variant="outline"
-            type="button"
-            onClick={handleQuoteSelection}
-            data-testid={`message-quote-selection-${m.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-          >
-            <Quote className="h-3 w-3" aria-hidden />
-            <span>{t('quoteSelection')}</span>
-          </Button>
-          <Button variant="outline"
-            type="button"
-            onClick={handleAddSelectionAttachment}
-            data-testid={`message-selection-attachment-${m.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-          >
-            <Paperclip className="h-3 w-3" aria-hidden />
-            <span>{t('selectionActions.addAsAttachment')}</span>
-          </Button>
-          <Button variant="outline"
-            type="button"
-            onClick={handleAnnotateSelection}
-            data-testid={`message-selection-annotate-${m.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-          >
-            <PenLine className="h-3 w-3" aria-hidden />
-            <span>{t('selectionAnnotations.add')}</span>
-          </Button>
-        </div>
-      )}
+      <SelectionActions
+        messageId={m.id}
+        hasError={Boolean(m.error)}
+        isUser={isUser}
+        selectionText={selectionText}
+        t={t}
+        onQuote={handleQuoteSelection}
+        onAddAttachment={handleAddSelectionAttachment}
+        onAnnotate={handleAnnotateSelection}
+      />
 
       {/* D180(2026-09-30 立):划词批注条 — 本消息已有批注时挂在选区动作组之后(常驻,
           不依赖当前选区);批注归属 = conversationId + messageId,持久化刷新后仍可重放。 */}
