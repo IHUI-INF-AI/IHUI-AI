@@ -85,7 +85,7 @@ const BASE_EVIDENCE = /\bbuttonVariants\b/
  *  tool-approval-dialog 7 / message-input 6 ...),此前全被算成"自搓按钮"。
  */
 const SEMANTIC_ROLE_RE =
-  /roles*=s*["'](?:switch|tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|checkbox|separator|slider|treeitem)["']/
+  /\brole\s*=\s*["'](?:switch|tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|checkbox|separator|slider|treeitem)["']/
 const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
 /**
  * 整文件豁免(2026-12-12 立,同日被并发 merge 覆盖过一版,已重建)。
