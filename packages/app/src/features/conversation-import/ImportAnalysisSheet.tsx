@@ -10,21 +10,14 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { AlertTriangle, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import {
-  FONT_WEIGHTS,
-  rnCssLight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { buildAnalysisPrompt, type ImportSource } from '@ihui/shared/import-analysis'
 import type {
   ImportAnalysisCategory,
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
 
-import { AppModal, Loading, Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS, Loading, Sheet, Tappable } from '@ihui/ui-native'
 /**
  * 导入会话「用场景分析」弹层(RN 端,2026-10-03)
  *
@@ -148,161 +141,160 @@ export function ImportAnalysisSheet({
       : []
 
   return (
-    <AppModal visible={visible} variant="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop} accessibilityViewIsModal onAccessibilityEscape={onClose}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title}>{t('conversationImport.analysisTitle')}</Text>
-            <Tappable accessibilityRole="button" onPress={onClose}>
-              <Text style={styles.close}>{t('conversationImport.analysisClose')}</Text>
-            </Tappable>
-          </View>
+    <Sheet
+      open={visible}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={t('conversationImport.analysisTitle')}
+      // 原手写 maxHeight 88% = nearFull 档;内部已自带 ScrollView,故不再叠一层滚动容器
+      heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}
+      scroll={false}
+      headerAction={
+        <Tappable accessibilityRole="button" onPress={onClose}>
+          <Text style={styles.close}>{t('conversationImport.analysisClose')}</Text>
+        </Tappable>
+      }
+    >
+      <Text style={styles.desc}>{t('conversationImport.analysisDesc')}</Text>
 
-          <Text style={styles.desc}>{t('conversationImport.analysisDesc')}</Text>
-
-          {catalog.phase === 'loading' && (
-            <View style={styles.stateRow}>
-              <Loading size={20} color={tk.brand.cta} />
-              <Text style={styles.hint}>{t('conversationImport.analysisLoading')}</Text>
-            </View>
-          )}
-
-          {catalog.phase === 'error' && (
-            <View style={styles.errorBox}>
-              <AlertTriangle size={13} color={tk.danger.DEFAULT} />
-              <Text style={styles.errorText}>
-                {t('conversationImport.analysisLoadFailed', { error: catalog.message })}
-              </Text>
-            </View>
-          )}
-
-          {catalog.phase === 'ready' && (
-            <ScrollView
-              style={styles.scroll}
-              contentContainerStyle={styles.scrollBody}
-              keyboardShouldPersistTaps="handled"
-            >
-              {/* ① 选场景:推荐区(按来源给默认)+ 全库浏览 */}
-              <Text style={styles.sectionTitle}>
-                {t('conversationImport.analysisScenarioLabel')}
-              </Text>
-              {catalog.recommended.length > 0 && (
-                <>
-                  <Text style={styles.hint}>{t('conversationImport.analysisRecommended')}</Text>
-                  {catalog.recommended.map((s) => (
-                    <ScenarioRow
-                      key={s.id}
-                      title={s.title}
-                      subtitle={s.useCase || s.description}
-                      active={selectedId === s.id}
-                      onPress={() => handleSelect(s)}
-                      styles={styles}
-                    />
-                  ))}
-                </>
-              )}
-
-              <Tappable
-                accessibilityRole="button"
-                style={styles.browseToggle}
-                onPress={() => setBrowseOpen((v) => !v)}
-              >
-                <Text style={styles.linkText}>
-                  {t('conversationImport.analysisBrowseAll', { count: catalog.all.length })}
-                </Text>
-              </Tappable>
-
-              {browseOpen && (
-                <View style={styles.browseBox}>
-                  <Text style={styles.hint}>{t('conversationImport.analysisCategoryLabel')}</Text>
-                  {/* 分类菜单统一走 CategoryMenu(换行平铺):计数走统一徽章,不再拼进文案 */}
-                  <CategoryMenu
-                    items={[
-                      { id: '', label: t('conversationImport.analysisAllCategories') },
-                      ...catalog.categories.map((c) => ({
-                        id: c.id,
-                        label: c.categoryZh,
-                        count: c.count,
-                      })),
-                    ]}
-                    selectedId={categoryId ?? ''}
-                    onSelect={(id) => setCategoryId(id || null)}
-                    colorScheme={colorScheme}
-
-                    style={styles.categoryRow}
-
-                    testID="import-analysis-category-bar"
-                  />
-                  {categoryId !== null &&
-                    inCategory.map((s) => (
-                      <ScenarioRow
-                        key={s.id}
-                        title={s.title}
-                        subtitle=""
-                        active={selectedId === s.id}
-                        onPress={() => handleSelect(s)}
-                        styles={styles}
-                      />
-                    ))}
-                </View>
-              )}
-
-              {/* ② 填 variables */}
-              {selected && (
-                <View>
-                  <Text style={styles.sectionTitle}>
-                    {t('conversationImport.analysisVariablesLabel', { title: selected.title })}
-                  </Text>
-                  {selected.variables.length === 0 ? (
-                    <Text style={styles.hint}>{t('conversationImport.analysisNoVariables')}</Text>
-                  ) : (
-                    selected.variables.map((name) => (
-                      <View key={name} style={styles.field}>
-                        <Text style={styles.fieldLabel}>{name}</Text>
-                        <TextField
-                          colorScheme={colorScheme}
-                          style={styles.input}
-                          value={variables[name] ?? ''}
-                          placeholder={t('conversationImport.analysisVarPlaceholder', { name })}
-                          placeholderTextColor={tk.text.secondary}
-                          onChangeText={(v: string) =>
-                            setVariables((prev) => ({ ...prev, [name]: v }))
-                          }
-                        />
-                      </View>
-                    ))
-                  )}
-                  <Text style={styles.hint}>{t('conversationImport.analysisOptionalHint')}</Text>
-                </View>
-              )}
-            </ScrollView>
-          )}
-
-          {/* ③ 发起 */}
-          {catalog.phase === 'ready' && (
-            <View style={styles.footer}>
-              <Text style={styles.footerHint} numberOfLines={2}>
-                {selected
-                  ? t('conversationImport.analysisEstimate', {
-                      tokens: selected.estimatedTokens,
-                      difficulty: selected.difficulty,
-                    })
-                  : t('conversationImport.analysisPickFirst')}
-              </Text>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.submit, !selected || !preview ? styles.submitDisabled : null]}
-                onPress={handleSubmit}
-                disabled={!selected || !preview}
-              >
-                <Sparkles size={15} color={tk.brand.ctaForeground} />
-                <Text style={styles.submitText}>{t('conversationImport.analysisSubmit')}</Text>
-              </Tappable>
-            </View>
-          )}
+      {catalog.phase === 'loading' && (
+        <View style={styles.stateRow}>
+          <Loading size={20} color={tk.brand.cta} />
+          <Text style={styles.hint}>{t('conversationImport.analysisLoading')}</Text>
         </View>
-      </View>
-    </AppModal>
+      )}
+
+      {catalog.phase === 'error' && (
+        <View style={styles.errorBox}>
+          <AlertTriangle size={13} color={tk.danger.DEFAULT} />
+          <Text style={styles.errorText}>
+            {t('conversationImport.analysisLoadFailed', { error: catalog.message })}
+          </Text>
+        </View>
+      )}
+
+      {catalog.phase === 'ready' && (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollBody}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* ① 选场景:推荐区(按来源给默认)+ 全库浏览 */}
+          <Text style={styles.sectionTitle}>{t('conversationImport.analysisScenarioLabel')}</Text>
+          {catalog.recommended.length > 0 && (
+            <>
+              <Text style={styles.hint}>{t('conversationImport.analysisRecommended')}</Text>
+              {catalog.recommended.map((s) => (
+                <ScenarioRow
+                  key={s.id}
+                  title={s.title}
+                  subtitle={s.useCase || s.description}
+                  active={selectedId === s.id}
+                  onPress={() => handleSelect(s)}
+                  styles={styles}
+                />
+              ))}
+            </>
+          )}
+
+          <Tappable
+            accessibilityRole="button"
+            style={styles.browseToggle}
+            onPress={() => setBrowseOpen((v) => !v)}
+          >
+            <Text style={styles.linkText}>
+              {t('conversationImport.analysisBrowseAll', { count: catalog.all.length })}
+            </Text>
+          </Tappable>
+
+          {browseOpen && (
+            <View style={styles.browseBox}>
+              <Text style={styles.hint}>{t('conversationImport.analysisCategoryLabel')}</Text>
+              {/* 分类菜单统一走 CategoryMenu(换行平铺):计数走统一徽章,不再拼进文案 */}
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('conversationImport.analysisAllCategories') },
+                  ...catalog.categories.map((c) => ({
+                    id: c.id,
+                    label: c.categoryZh,
+                    count: c.count,
+                  })),
+                ]}
+                selectedId={categoryId ?? ''}
+                onSelect={(id) => setCategoryId(id || null)}
+                colorScheme={colorScheme}
+
+                style={styles.categoryRow}
+
+                testID="import-analysis-category-bar"
+              />
+              {categoryId !== null &&
+                inCategory.map((s) => (
+                  <ScenarioRow
+                    key={s.id}
+                    title={s.title}
+                    subtitle=""
+                    active={selectedId === s.id}
+                    onPress={() => handleSelect(s)}
+                    styles={styles}
+                  />
+                ))}
+            </View>
+          )}
+
+          {/* ② 填 variables */}
+          {selected && (
+            <View>
+              <Text style={styles.sectionTitle}>
+                {t('conversationImport.analysisVariablesLabel', { title: selected.title })}
+              </Text>
+              {selected.variables.length === 0 ? (
+                <Text style={styles.hint}>{t('conversationImport.analysisNoVariables')}</Text>
+              ) : (
+                selected.variables.map((name) => (
+                  <View key={name} style={styles.field}>
+                    <Text style={styles.fieldLabel}>{name}</Text>
+                    <TextField
+                      colorScheme={colorScheme}
+                      style={styles.input}
+                      value={variables[name] ?? ''}
+                      placeholder={t('conversationImport.analysisVarPlaceholder', { name })}
+                      placeholderTextColor={tk.text.secondary}
+                      onChangeText={(v: string) => setVariables((prev) => ({ ...prev, [name]: v }))}
+                    />
+                  </View>
+                ))
+              )}
+              <Text style={styles.hint}>{t('conversationImport.analysisOptionalHint')}</Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
+
+      {/* ③ 发起 */}
+      {catalog.phase === 'ready' && (
+        <View style={styles.footer}>
+          <Text style={styles.footerHint} numberOfLines={2}>
+            {selected
+              ? t('conversationImport.analysisEstimate', {
+                  tokens: selected.estimatedTokens,
+                  difficulty: selected.difficulty,
+                })
+              : t('conversationImport.analysisPickFirst')}
+          </Text>
+          <Tappable
+            accessibilityRole="button"
+            style={[styles.submit, !selected || !preview ? styles.submitDisabled : null]}
+            onPress={handleSubmit}
+            disabled={!selected || !preview}
+          >
+            <Sparkles size={15} color={tk.brand.ctaForeground} />
+            <Text style={styles.submitText}>{t('conversationImport.analysisSubmit')}</Text>
+          </Tappable>
+        </View>
+      )}
+    </Sheet>
   )
 }
 
@@ -340,27 +332,6 @@ function ScenarioRow({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: rnCssLight.black45, justifyContent: 'flex-end' },
-    sheet: {
-      maxHeight: '88%',
-      padding: rnSpacing.lg,
-      gap: rnSpacing.sm,
-      // 档位表单源:panel 角色档 = xl(12px),不得写死数字(守门 77 B1 / §4 圆角单一源头)
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-    },
-    title: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     close: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     desc: {
       fontSize: rnType.label.size,
