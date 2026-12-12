@@ -3665,6 +3665,13 @@
       "when": 1796781600000,
       "tag": "20261209100000_monetization_referral_funnel_tables",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 526,
+      "when": 1797048000000,
+      "tag": "20261212120000_social_insurance_ledger",
+      "breakpoints": true
     }
   ]
 }
