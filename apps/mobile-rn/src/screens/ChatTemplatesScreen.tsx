@@ -17,13 +17,12 @@
  * 「预览 + 复制 + 去对话」:复制到剪贴板,由用户在输入框粘贴并补全占位符。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../components/common/AppModal'
+import { ListDialog } from '../components/common/ListDialog'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { LayoutTemplate, Sparkles, X } from 'lucide-react-native'
+import { LayoutTemplate, Sparkles } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   FONT_WEIGHTS,
@@ -73,7 +72,6 @@ interface ChatTemplatesData {
 }
 
 export default function ChatTemplatesScreen() {
-  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
   const { t, locale } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
@@ -284,29 +282,16 @@ export default function ChatTemplatesScreen() {
         }
       />
 
-      <AppModal visible={preview !== null} variant="fade" statusBarTranslucent={false} onRequestClose={closePreview}>
-        <Tappable style={styles.overlay} onPress={closePreview}>
-          <Tappable style={[styles.sheet, dialogHeightStyle]} onPress={() => undefined}>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle} numberOfLines={2}>
-                {preview?.title ?? t('chatTemplates.previewTitle')}
-              </Text>
-              <Tappable
-                onPress={closePreview}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('common.close')}
-              >
-                <X size={20} color={tokens.text.secondary} />
-              </Tappable>
-            </View>
-            <Text style={styles.sheetLabel}>{t('chatTemplates.contentLabel')}</Text>
-            <ScrollView style={styles.sheetContentBox}>
-              <Text selectable style={styles.sheetContent}>
-                {preview?.content ?? ''}
-              </Text>
-            </ScrollView>
-            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+      {/* 2026-12-12 收编 ListDialog:圆角/遮罩/标题栏/关闭钮交底座,
+          「复制 / 去对话」两个动作从内容末尾移到 footer,常驻卡底不随正文滚。 */}
+      <ListDialog
+        visible={preview !== null}
+        onClose={closePreview}
+        title={preview?.title ?? t('chatTemplates.previewTitle')}
+        closeLabel={t('common.close')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.tall}
+        footer={
+          <View style={styles.previewFooter}>
             <Tappable
               style={styles.button}
               onPress={() => {
@@ -323,9 +308,19 @@ export default function ChatTemplatesScreen() {
             >
               <Text style={styles.secondaryButtonText}>{t('chatTemplates.goChat')}</Text>
             </Tappable>
-          </Tappable>
-        </Tappable>
-      </AppModal>
+          </View>
+        }
+      >
+        <View style={styles.previewBody}>
+          <Text style={styles.sheetLabel}>{t('chatTemplates.contentLabel')}</Text>
+          <ScrollView style={styles.sheetContentBox}>
+            <Text selectable style={styles.sheetContent}>
+              {preview?.content ?? ''}
+            </Text>
+          </ScrollView>
+          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        </View>
+      </ListDialog>
     </View>
   )
 }
@@ -406,32 +401,20 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
-  overlay: {
+  // ── 预览弹窗:容器/遮罩/标题栏已交 ListDialog,这里只留内容段与动作行 ──
+  previewBody: {
     flex: 1,
-    justifyContent: 'center',
-    padding: rnSpacing.xl,
-    backgroundColor: tokens.overlay.modal,
-  },
-  sheet: {
-    borderRadius: rnRadius.xl,
-    backgroundColor: tokens.surface.card,
-    padding: rnSpacing.lg,
     gap: rnSpacing['sm-loose'],
-    maxHeight: undefined,
+    paddingHorizontal: rnSpacing.lg,
+    paddingTop: rnSpacing['sm-loose'],
   },
-  sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
-  sheetTitle: {
-    flex: 1,
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
+  previewFooter: { gap: rnSpacing.sm },
   sheetLabel: { fontSize: rnType.label.size, color: tokens.text.medium },
   sheetContentBox: {
+    flex: 1,
     padding: rnSpacing['sm-loose'],
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.card,
-    maxHeight: 260,
+    backgroundColor: tokens.surface.bg,
   },
   sheetContent: {
     fontSize: rnType.bodySm.size,

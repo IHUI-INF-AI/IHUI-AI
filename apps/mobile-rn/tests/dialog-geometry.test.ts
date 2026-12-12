@@ -67,6 +67,9 @@ const LIST_DIALOG_DELEGATES = [
   // 2026-12-12:验证码弹窗并入本族 —— 它是「居中卡 + 标题 + 底部确认按钮」的
   // 短表单形态,收编后靠 heightMode="auto" 只封顶不钉高。
   'components/VerifyCodeModal.tsx',
+  // 2026-12-12:聊天模板预览。原是 fade + 可点遮罩 + 居中卡(tall 固定高),
+  // 收编后「复制 / 去对话」两个动作移进 footer 常驻卡底。
+  'screens/ChatTemplatesScreen.tsx',
 ] as const
 
 /**
@@ -119,13 +122,8 @@ const PANELS = [
     min: 1,
     hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.articleComment)',
   },
-  {
-    rel: 'screens/ChatTemplatesScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
-  },
+  // 2026-12-12:聊天模板预览收编 ListDialog(tall 档,双动作进 footer)后不再自持
+  // useDialogHeightStyle(tall),从本清单移出,委托形态见 LIST_DIALOG_DELEGATES。
   {
     rel: 'screens/EduAttendanceScreen.tsx',
     keys: ['styles.statsArea'],
@@ -356,7 +354,7 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toContain("'0.7'")
   })
 
-  it('五件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
+  it('六件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
     for (const rel of LIST_DIALOG_DELEGATES) {
       const src = readSrc(rel)
       expect(HOOK_RE.test(src), rel).toBe(false)
