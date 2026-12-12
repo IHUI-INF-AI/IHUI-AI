@@ -18,6 +18,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { eduWeekdayLabel } from '../lib/edu-weekday'
 
 interface Term {
   id: string
@@ -36,8 +37,6 @@ interface TeacherSchedule {
   isAvailable: boolean
 }
 
-const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
-
 function EduSchedulingScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
@@ -45,15 +44,6 @@ function EduSchedulingScreen() {
   const [rows, setRows] = useState<ConsoleRowView[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  const weekdayLabel = useCallback(
-    (n: number) => {
-      const key = `eduSchedule.weekday.${WEEKDAY_KEYS[n - 1] ?? ''}`
-      const v = t(key)
-      return v === key ? String(n) : v
-    },
-    [t],
-  )
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -73,7 +63,7 @@ function EduSchedulingScreen() {
           id: s.id,
           cells: {
             teacher: s.teacherId,
-            weekday: weekdayLabel(s.dayOfWeek),
+            weekday: eduWeekdayLabel(t, s.dayOfWeek),
             time: s.timeSlot ?? `${s.startTime.slice(0, 5)}-${s.endTime.slice(0, 5)}`,
             availability: s.isAvailable ? t('eduScheduling.available') : t('eduScheduling.busy'),
           },
@@ -85,7 +75,7 @@ function EduSchedulingScreen() {
     } finally {
       setLoading(false)
     }
-  }, [weekdayLabel, t])
+  }, [t])
 
   useEffect(() => {
     void load()

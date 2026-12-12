@@ -17,6 +17,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { eduWeekdayLabel } from '../lib/edu-weekday'
 
 interface MealTemplate {
   id: string
@@ -29,8 +30,6 @@ interface MealTemplate {
   notes: string | null
 }
 
-const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
-
 function EduMealScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
@@ -38,15 +37,6 @@ function EduMealScreen() {
   const [rows, setRows] = useState<ConsoleRowView[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  const weekdayLabel = useCallback(
-    (n: number) => {
-      const key = `eduSchedule.weekday.${WEEKDAY_KEYS[n - 1] ?? ''}`
-      const v = t(key)
-      return v === key ? String(n) : v
-    },
-    [t],
-  )
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -59,7 +49,7 @@ function EduMealScreen() {
           id: m.id,
           cells: {
             name: m.name,
-            weekday: weekdayLabel(m.weekday),
+            weekday: eduWeekdayLabel(t, m.weekday),
             mealType: m.mealType,
             dish: m.dishName,
             ingredients: m.ingredients ?? '—',
@@ -72,7 +62,7 @@ function EduMealScreen() {
     } finally {
       setLoading(false)
     }
-  }, [weekdayLabel, t])
+  }, [t])
 
   useEffect(() => {
     void load()
