@@ -84,12 +84,15 @@ export function NativeGlassSurface({
         cornerRadius={cornerRadius}
         glassEffectStyle={variant}
         tintColor={tintColor}
-        // 没有 backdropSource(例如旧屏没包取样层)时,原生模块自己要有一块可读的底;
-        // 有取样源时这个颜色不参与折射,只作为最后的可读性保险。
-        fallbackColor={withAlpha(
-          resolvedTheme === 'dark' ? tk.surface.dark : tk.surface.light,
-          0.88,
-        )}
+        // 没有 backdropSource(例如旧屏没包取样层)或取样未命中(BackdropMode.FLAT)时,
+        // 原生模块用这块底色顶上。必须取页底色 surface.bg(明 #F5F5F5 / 暗 #242424):
+        // 2026-12-13 模拟器取证 —— 原值 surface.light(#FFFFFF,明暗同值)是"对比白字/白卡面"档,
+        // 不是页底色。FLAT 模式下原生侧按 GradientDrawable 画一块圆角矩形(AndroidGlassView.kt
+        // commit(): "the tab bar, whose droplet swells past it, would otherwise show a square
+        // surface"),12dp 圆角在 1015px 宽的面板上读起来接近直角,四角外露出纯白 ——
+        // 用户实报"底部菜单栏后面还有个容器,注意看四个角"正是这块 fallback。
+        // 取页底色后与页面同源,FLAT 兜底也读不出边界(门 342 R1 页底单一真相源)。
+        fallbackColor={withAlpha(tk.surface.bg, 0.9)}
         theme={resolvedTheme}
         backdropSource={backdropSource}
         blurRadius={blurRadius}

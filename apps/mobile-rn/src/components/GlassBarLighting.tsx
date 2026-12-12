@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useId } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { PixelRatio, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { tokens as tk } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -51,6 +51,11 @@ export function GlassBarLighting({
 }: GlassBarLightingProps = {}) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
+  // SVG 坐标是物理 px,宿主传进来的 radius 是 dp —— 必须按屏幕密度换算。
+  // 2026-12-13 模拟器取证:原来直接把 dp 当 px 用(12dp 写成 12px),
+  // 在 2.75 倍密度屏上受光边只有 4.2dp 圆角,玻璃面板本体是 12dp 圆角,
+  // 四角因此支出一条"方角"白线,用户读成"底部菜单栏后面还有个容器"。
+  const radiusPx = radius ? radius * PixelRatio.get() : 0
   const uid = useId().replace(/:/g, '')
   const tintId = `glass-tint-${uid}`
   const sheenId = `glass-sheen-${uid}`
@@ -85,7 +90,17 @@ export function GlassBarLighting({
   }
 
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View
+      pointerEvents="none"
+      // 2026-12-13 模拟器取证:受光层的色散/柔光都是整块 Rect 直角填充,原来靠宿主
+      // overflow 裁圆角 —— 走原生玻璃时宿主 `nativeClip` 刻意不设 overflow(会裁掉
+      // iOS 折射),四角因此漏出淡蓝色散,读成"玻璃后面还有一块方形容器"。
+      // 传了 radius 就在这里自裁:只影响光层自己,不碰原生玻璃本体的折射。
+      style={[
+        StyleSheet.absoluteFill,
+        radius ? { borderRadius: radius, overflow: 'hidden' } : null,
+      ]}
+    >
       <Svg width="100%" height="100%">
         <Defs>
           {/* 冷调染色:玻璃是"有厚度的介质",不是纯白雾;极淡的品牌冷蓝让白底页上也能看出材质,
@@ -150,14 +165,15 @@ export function GlassBarLighting({
         <Rect width="100%" height="100%" fill={`url(#${auroraBId})`} />
         <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
         {radius ? (
-          // 贴着圆角走的一圈 1px 受光边;x/y 各让 0.5 让描边完整落在盒内,不被宿主裁掉一半
+          // 贴着圆角走的一圈 1px 受光边;x/y 各让 0.5 让描边完整落在盒内,不被宿主裁掉一半。
+          // rx/ry 取换算后的物理 px(见上方 radiusPx),与原生玻璃/容器圆角同一条尺寸。
           <Rect
             x={0.5}
             y={0.5}
             width="99%"
             height="99%"
-            rx={Math.max(0, radius - 0.5)}
-            ry={Math.max(0, radius - 0.5)}
+            rx={Math.max(0, radiusPx - 0.5)}
+            ry={Math.max(0, radiusPx - 0.5)}
             fill="none"
             stroke={`url(#${rimId})`}
             strokeWidth={1}

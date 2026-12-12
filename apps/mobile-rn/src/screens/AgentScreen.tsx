@@ -12,6 +12,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
@@ -31,7 +32,6 @@ import {
   type Agent,
   type AgentCategoryItem,
   type AiModel,
-  type ConversationDetail,
 } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
@@ -526,7 +526,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       const res = await listConversations({ page: 1, pageSize: 50 })
       if (res.success) {
         const items: DrawerConversationItem[] = (res.data.conversations ?? []).map((c) =>
-          mapConversationToDrawer(c, t('plaza.index.untitledConv')),
+          toDrawerConversationItem(c, t('plaza.index.untitledConv')),
         )
         setDrawerConversations(items)
         setDrawerHistoryTotal(res.data.total ?? items.length)
@@ -935,22 +935,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       ) : null}
     </View>
   )
-}
-
-/** ConversationDetail → DrawerConversationItem 映射(对齐 ProfileScreen mapConversationToDrawer;
- *  空标题兜底文案由调用方以 i18n 传入,禁止端内写死) */
-function mapConversationToDrawer(c: ConversationDetail, untitled: string): DrawerConversationItem {
-  const tsStr = c.lastMessageAt ?? c.updatedAt ?? c.createdAt
-  const createdAt = tsStr ? new Date(tsStr).getTime() : Date.now()
-  const model = c.model ?? ''
-  return {
-    id: c.id,
-    title: c.title?.trim() || untitled,
-    modelConfig: model ? { id: model, name: model, icon: undefined } : undefined,
-    createdAt,
-    favorited: c.favorite === true,
-    source: c.source,
-  }
 }
 
 /** 赛道弹层自身上下留白(与状态栏避让无关,单列以免和 `insets.top` 混成一个数) */

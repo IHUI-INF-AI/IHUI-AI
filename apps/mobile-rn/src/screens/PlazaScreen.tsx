@@ -27,6 +27,7 @@ import {
   type TextStyle,
 } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
@@ -38,7 +39,6 @@ import {
   getPlazaList,
   listConversations,
   type AgentCategoryItem,
-  type ConversationDetail,
 } from '@ihui/api-client'
 import {
   PlazaScreen as SharedPlazaScreen,
@@ -125,22 +125,6 @@ function navigateRoot(
       navigate: (name: string, params?: Record<string, unknown>) => void
     }
     loose.navigate(route, params)
-  }
-}
-
-/** ConversationDetail → DrawerConversationItem 映射(对齐 ProfileScreen mapConversationToDrawer;
- *  空标题兜底文案由调用方以 i18n 传入,禁止端内写死) */
-function mapConversationToDrawer(c: ConversationDetail, untitled: string): DrawerConversationItem {
-  const tsStr = c.lastMessageAt ?? c.updatedAt ?? c.createdAt
-  const createdAt = tsStr ? new Date(tsStr).getTime() : Date.now()
-  const model = c.model ?? ''
-  return {
-    id: c.id,
-    title: c.title?.trim() || untitled,
-    modelConfig: model ? { id: model, name: model, icon: undefined } : undefined,
-    createdAt,
-    favorited: c.favorite === true,
-    source: c.source,
   }
 }
 
@@ -295,7 +279,7 @@ export function PlazaScreen() {
     const res = await listConversations({ page: 1, pageSize: 50 })
     if (res.success) {
       const list: DrawerConversationItem[] = res.data.conversations.map((c) =>
-        mapConversationToDrawer(c, t('plaza.index.untitledConv')),
+        toDrawerConversationItem(c, t('plaza.index.untitledConv')),
       )
       setDrawerConversations(list)
     } else {

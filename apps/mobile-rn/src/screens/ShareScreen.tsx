@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { t as tStatic } from '../i18n'
+import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 
 /**
@@ -38,7 +39,7 @@ import {
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import * as ImagePicker from '@/platform/image-picker'
-import { deleteConversation, listConversations, type ConversationDetail } from '@ihui/api-client'
+import { deleteConversation, listConversations } from '@ihui/api-client'
 import { getRnTokens, type RnThemeTokens } from '@ihui/design-tokens'
 import { ShareScreen as SharedShareScreen } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
@@ -107,7 +108,7 @@ export function ShareScreen() {
       const res = await listConversations({ page: 1, pageSize: 50 })
       if (res.success) {
         const list: DrawerConversationItem[] = res.data.conversations.map((c) =>
-          mapConversationToDrawer(c, t),
+          toDrawerConversationItem(c, t('plaza.index.untitledConv')),
         )
         setDrawerConversations(list)
       } else {
@@ -443,25 +444,6 @@ export function ShareScreen() {
       />
     </>
   )
-}
-
-/** ConversationDetail → DrawerConversationItem 映射(对齐 NewsScreen/ProfileScreen 写法)
- *  tr 由调用方注入:模块顶层不调 t()(求值早于 I18nProvider 挂载,运行必炸) */
-function mapConversationToDrawer(
-  item: ConversationDetail,
-  tr: (key: string) => string,
-): DrawerConversationItem {
-  const tsStr = item.lastMessageAt ?? item.updatedAt ?? item.createdAt
-  const createdAt = tsStr ? new Date(tsStr).getTime() : Date.now()
-  const model = item.model ?? ''
-  return {
-    id: item.id,
-    title: item.title?.trim() || tr('plaza.index.untitledConv'),
-    modelConfig: model ? { id: model, name: model, icon: undefined } : undefined,
-    createdAt,
-    favorited: item.favorite === true,
-    source: item.source,
-  }
 }
 
 function createStyles(tk: RnThemeTokens) {
