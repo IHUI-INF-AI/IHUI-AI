@@ -1184,7 +1184,7 @@ const MessageItem = React.memo(function MessageItem({
     <MessageAnswerBody
       messageId={m.id}
       content={m.content}
-      conversationId={conversationId}
+      conversationId={conversationId ?? undefined}
       isUser={isUser}
       streamingThis={streamingThis}
       codeCollapseLines={codeCollapseLines}
