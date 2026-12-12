@@ -397,7 +397,9 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => {
       expect(within(row as HTMLElement).getByRole('button', { name: '对话' })).toBeTruthy()
     })
-    expect(within(row as HTMLElement).getByRole('button', { name: '编辑' })).toBeTruthy()
+    // 内置定义后端只允许启停；「编辑」不给入口，避免点了必失败。
+    expect(within(row as HTMLElement).queryByRole('button', { name: '编辑' })).toBeNull()
+    expect(within(row as HTMLElement).getByRole('button', { name: '停用' })).toBeTruthy()
     // 内置定义可以看、可以聊，但不许从这里删。
     expect(
       (within(row as HTMLElement).getByRole('button', { name: '删除' }) as HTMLButtonElement)

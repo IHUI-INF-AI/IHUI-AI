@@ -1,7 +1,8 @@
-import { useI18n, t as tStatic } from '../i18n'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useI18n, t as tStatic } from '../i18n'
 
 /**
  * LoginPopUp 登录弹窗 (mobile-rn 端)
@@ -30,7 +31,8 @@ import { useI18n, t as tStatic } from '../i18n'
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import BottomPops from './BottomPops'
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
   LOGIN_POPUP_AVATAR_HINT_GAP_PX,
@@ -72,7 +74,6 @@ import {
 } from '@ihui/shared/ui/login-popup-spec'
 import { BadgeCheck, Check, Phone, User } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
-import { AppModal } from './common/AppModal'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
@@ -252,146 +253,149 @@ export function LoginPopUp({
   )
 
   return (
-    <AppModal visible={visible} variant="slide" onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Tappable style={styles.overlay} onPress={onClose} accessibilityLabel={t('lp.closeA11y')} />
-        <View style={styles.card}>
-          <View style={styles.dragBar} />
-          <Tappable
-            style={styles.closeButton}
-            onPress={onClose}
-            hitSlop={8}
-            accessibilityLabel={t('common.close')}
-          >
-            <Text style={styles.closeIcon}>×</Text>
-          </Tappable>
-          {showProfile ? (
-            <ProfileForm
-              avatarUrl={resolvedAvatarUrl}
-              defaultAvatar={defaultAvatar}
-              initialNickname={resolvedNickname}
-              role={resolvedRole}
-              onNicknameChange={onNicknameChange}
-              onChooseAvatar={onChooseAvatar}
-              onBindPhone={onBindPhone}
-              onSave={onSave}
-              onLogout={onLogout}
-              onUpgrade={onUpgrade}
-            />
-          ) : (
-            <>
-              <Text style={styles.title}>{title}</Text>
-              <Text style={styles.description}>{description}</Text>
-              {/* 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
+    <BottomPops
+      visible={visible}
+      onClose={onClose}
+      showHeader={false}
+      scroll={false}
+      heightRatio={DIALOG_HEIGHT_RATIOS.tall}
+    >
+      <View style={styles.card}>
+        <View style={styles.dragBar} />
+        <Tappable
+          style={styles.closeButton}
+          onPress={onClose}
+          hitSlop={8}
+          accessibilityLabel={t('common.close')}
+        >
+          <Text style={styles.closeIcon}>×</Text>
+        </Tappable>
+        {showProfile ? (
+          <ProfileForm
+            avatarUrl={resolvedAvatarUrl}
+            defaultAvatar={defaultAvatar}
+            initialNickname={resolvedNickname}
+            role={resolvedRole}
+            onNicknameChange={onNicknameChange}
+            onChooseAvatar={onChooseAvatar}
+            onBindPhone={onBindPhone}
+            onSave={onSave}
+            onLogout={onLogout}
+            onUpgrade={onUpgrade}
+          />
+        ) : (
+          <>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.description}>{description}</Text>
+            {/* 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
                   interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
                   (守门 131 那一型)。拆成「外框承载声明好的盒/布局 + 面层承载 pressed」。 */}
-              <Tappable style={styles.primaryButton} onPress={onPrimary}>
+            <Tappable style={styles.primaryButton} onPress={onPrimary}>
+              {({ pressed }) => (
+                <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
+                  <Text style={styles.primaryButtonLabel}>{primaryLabel}</Text>
+                </View>
+              )}
+            </Tappable>
+            <Tappable style={styles.secondaryButton} onPress={onSecondary}>
+              {({ pressed }) => (
+                <View style={[styles.face, pressed ? styles.secondaryButtonPressed : null]}>
+                  <Text style={styles.secondaryButtonLabel}>{secondaryLabel}</Text>
+                </View>
+              )}
+            </Tappable>
+            {/* 登录方式(与小程序端同槽;传入才渲染):一键登录 / 网页授权 / 账号密码兜底 */}
+            {onOneClickLogin ? (
+              <Tappable
+                style={styles.primaryButton}
+                onPress={() => void handleOneClickLogin()}
+                disabled={oneClickLoading}
+              >
                 {({ pressed }) => (
                   <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
-                    <Text style={styles.primaryButtonLabel}>{primaryLabel}</Text>
+                    {oneClickLoading ? (
+                      <Spinner size="sm" color={tokens.brand.ctaForeground} />
+                    ) : (
+                      <Text style={styles.primaryButtonLabel}>{t('login.wechatOneClick')}</Text>
+                    )}
                   </View>
                 )}
               </Tappable>
-              <Tappable style={styles.secondaryButton} onPress={onSecondary}>
-                {({ pressed }) => (
-                  <View style={[styles.face, pressed ? styles.secondaryButtonPressed : null]}>
-                    <Text style={styles.secondaryButtonLabel}>{secondaryLabel}</Text>
-                  </View>
-                )}
+            ) : null}
+            {onWebAuthLogin ? (
+              <Tappable style={styles.methodLink} onPress={onWebAuthLogin}>
+                <Text style={styles.methodLinkText}>{t('login.webAuthLogin')}</Text>
               </Tappable>
-              {/* 登录方式(与小程序端同槽;传入才渲染):一键登录 / 网页授权 / 账号密码兜底 */}
-              {onOneClickLogin ? (
-                <Tappable
-                  style={styles.primaryButton}
-                  onPress={() => void handleOneClickLogin()}
-                  disabled={oneClickLoading}
-                >
-                  {({ pressed }) => (
-                    <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
-                      {oneClickLoading ? (
-                        <Spinner size="sm" color={tokens.brand.ctaForeground} />
-                      ) : (
-                        <Text style={styles.primaryButtonLabel}>{t('login.wechatOneClick')}</Text>
+            ) : null}
+            {onPasswordLogin ? (
+              <View style={styles.pwdBlock}>
+                {pwdOpen ? (
+                  <>
+                    <TextField
+                      colorScheme={currentRnTheme()}
+                      style={styles.pwdInput}
+                      value={account}
+                      onChangeText={setAccount}
+                      placeholder={t('login.accountPlaceholder')}
+                      placeholderTextColor={tokens.text.secondary}
+                      autoCapitalize="none"
+                    />
+                    <PasswordField
+                      colorScheme={currentRnTheme()}
+                      style={styles.pwdInput}
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder={t('login.passwordPlaceholder')}
+                      placeholderTextColor={tokens.text.secondary}
+                      showLabel={t('a11y.showPassword')}
+                      hideLabel={t('a11y.hidePassword')}
+                      textContentType="password"
+                    />
+                    <Tappable
+                      style={styles.primaryButton}
+                      onPress={() => void handlePasswordLogin()}
+                      disabled={pwdSubmitting}
+                    >
+                      {({ pressed }) => (
+                        <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
+                          {pwdSubmitting ? (
+                            <Spinner size="sm" color={tokens.brand.ctaForeground} />
+                          ) : (
+                            <Text style={styles.primaryButtonLabel}>{t('login.login')}</Text>
+                          )}
+                        </View>
                       )}
-                    </View>
-                  )}
-                </Tappable>
-              ) : null}
-              {onWebAuthLogin ? (
-                <Tappable style={styles.methodLink} onPress={onWebAuthLogin}>
-                  <Text style={styles.methodLinkText}>{t('login.webAuthLogin')}</Text>
-                </Tappable>
-              ) : null}
-              {onPasswordLogin ? (
-                <View style={styles.pwdBlock}>
-                  {pwdOpen ? (
-                    <>
-                      <TextField
-                        colorScheme={currentRnTheme()}
-                        style={styles.pwdInput}
-                        value={account}
-                        onChangeText={setAccount}
-                        placeholder={t('login.accountPlaceholder')}
-                        placeholderTextColor={tokens.text.secondary}
-                        autoCapitalize="none"
-                      />
-                      <PasswordField
-                        colorScheme={currentRnTheme()}
-                        style={styles.pwdInput}
-                        value={password}
-                        onChangeText={setPassword}
-                        placeholder={t('login.passwordPlaceholder')}
-                        placeholderTextColor={tokens.text.secondary}
-                        showLabel={t('a11y.showPassword')}
-                        hideLabel={t('a11y.hidePassword')}
-                        textContentType="password"
-                      />
-                      <Tappable
-                        style={styles.primaryButton}
-                        onPress={() => void handlePasswordLogin()}
-                        disabled={pwdSubmitting}
-                      >
-                        {({ pressed }) => (
-                          <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
-                            {pwdSubmitting ? (
-                              <Spinner size="sm" color={tokens.brand.ctaForeground} />
-                            ) : (
-                              <Text style={styles.primaryButtonLabel}>{t('login.login')}</Text>
-                            )}
-                          </View>
-                        )}
-                      </Tappable>
-                    </>
-                  ) : (
-                    <Tappable style={styles.methodLink} onPress={() => setPwdOpen(true)}>
-                      <Text style={styles.methodLinkText}>{t('login.passwordLogin')}</Text>
                     </Tappable>
-                  )}
+                  </>
+                ) : (
+                  <Tappable style={styles.methodLink} onPress={() => setPwdOpen(true)}>
+                    <Text style={styles.methodLinkText}>{t('login.passwordLogin')}</Text>
+                  </Tappable>
+                )}
+              </View>
+            ) : null}
+            {loginError ? <Text style={styles.loginErrorText}>{loginError}</Text> : null}
+            {showAgreementRow ? (
+              <Tappable style={styles.agreementRow} onPress={handleAgreeToggle}>
+                <View style={[styles.checkbox, agreeChecked ? styles.checkboxChecked : null]}>
+                  {agreeChecked ? (
+                    <Check
+                      size={LOGIN_POPUP_AGREEMENT_MARK_PX}
+                      color={tokens.brand.ctaForeground}
+                    />
+                  ) : null}
                 </View>
-              ) : null}
-              {loginError ? <Text style={styles.loginErrorText}>{loginError}</Text> : null}
-              {showAgreementRow ? (
-                <Tappable style={styles.agreementRow} onPress={handleAgreeToggle}>
-                  <View style={[styles.checkbox, agreeChecked ? styles.checkboxChecked : null]}>
-                    {agreeChecked ? (
-                      <Check
-                        size={LOGIN_POPUP_AGREEMENT_MARK_PX}
-                        color={tokens.brand.ctaForeground}
-                      />
-                    ) : null}
-                  </View>
-                  <Text style={styles.agreementText}>
-                    <Text style={styles.agreementLink}>{tStatic('uiText.userAgreementTitle')}</Text>
-                    <Text style={styles.agreementSeparator}> {tStatic('uiText.and')} </Text>
-                    <Text style={styles.agreementLink}>{tStatic('uiText.privacyPolicyTitle')}</Text>
-                  </Text>
-                </Tappable>
-              ) : null}
-            </>
-          )}
-        </View>
+                <Text style={styles.agreementText}>
+                  <Text style={styles.agreementLink}>{tStatic('uiText.userAgreementTitle')}</Text>
+                  <Text style={styles.agreementSeparator}> {tStatic('uiText.and')} </Text>
+                  <Text style={styles.agreementLink}>{tStatic('uiText.privacyPolicyTitle')}</Text>
+                </Text>
+              </Tappable>
+            ) : null}
+          </>
+        )}
       </View>
-    </AppModal>
+    </BottomPops>
   )
 }
 
@@ -628,18 +632,11 @@ function ProfileForm({
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: SOLID_MODAL_SCRIM,
-  } as ViewStyle,
+  // 2026-12-12 收编:遮罩/滑入动画/高度封顶/键盘避让全部由 BottomPops 底座提供,
+  // 原 root(满屏容器)与 overlay(自绘遮罩)两份声明已删。
+  // card 只保留业务内边距(几何档来自 login-popup-spec,与小程序端同表,逐字未动)。
   card: {
     width: '100%',
-    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl,无投影)
-    ...SOLID_SHEET_SURFACE,
     paddingTop: LOGIN_POPUP_SHEET_PADDING_TOP_PX,
     paddingHorizontal: LOGIN_POPUP_CARD_PADDING_X_PX,
     paddingBottom: LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
