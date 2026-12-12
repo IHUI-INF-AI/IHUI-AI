@@ -122,6 +122,15 @@ function statusLine(live: FxLive | undefined, quote: FxQuote | undefined): strin
   return STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? '参考汇率'
 }
 
+function sourceLabel(source: string | undefined): string {
+  if (!source) return '公开汇率源'
+  if (source.includes('frankfurter')) return '公开汇率源 B'
+  if (source.includes('er-api')) return '公开汇率源 A'
+  if (source.includes('coingecko')) return 'USDT 参考源'
+  if (source.includes('db:')) return '平台兜底价'
+  return '公开汇率源'
+}
+
 export default function ExchangeRatesToolPage() {
   const [from, setFrom] = React.useState(DEFAULT_FROM)
   const [to, setTo] = React.useState(DEFAULT_TO)
@@ -273,7 +282,7 @@ export default function ExchangeRatesToolPage() {
               </label>
             </div>
 
-            <div className="rounded-lg bg-muted/40 p-4">
+            <div className="rounded-lg bg-muted/40 p-4" aria-live="polite">
               <div className="text-label text-muted-foreground">
                 {amountValid ? `${amountNumber} ${from} ≈` : '请输入有效金额'}
               </div>
@@ -304,7 +313,7 @@ export default function ExchangeRatesToolPage() {
                 {status}
               </span>
               <span>生效时间：{formatDateTime(quote?.effectiveAt ?? live?.effectiveAt)}</span>
-              <span>来源：{quote?.source ?? '公开汇率源'}</span>
+              <span>来源：{sourceLabel(quote?.source)}</span>
             </div>
           </CardContent>
         </Card>
