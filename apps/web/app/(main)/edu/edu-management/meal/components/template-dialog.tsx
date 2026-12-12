@@ -5,57 +5,32 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+
 import { useTranslations } from 'next-intl'
 import {
-  Calendar,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   Trash2,
   Loader2,
-  List,
   ClipboardList,
   Check,
-  Sun,
-  SunMoon,
-  Moon,
-  Apple,
-  BarChart3,
-  ShoppingCart,
-  ChefHat,
-  UtensilsCrossed,
 } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
-import {
-  eduMealApplyTemplate,
-  eduMealCreate,
-  eduMealDelete,
-  eduMealGenerateShoppingList,
-  eduMealList,
-  eduMealNutritionSummary,
-  eduMealTemplateCreate,
-  eduMealTemplateDelete,
-  eduMealTemplateList,
-  eduMealTemplateNames,
-  eduMealUpdate,
-} from '@ihui/api-client'
-import { BackButton, toast } from '@/components/common'
-import { FeaturePageShell } from '@/components/layout'
-import { Card, CardContent, CardHeader, CardTitle, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge, TapTarget } from '@ihui/ui-react'
-import { Tooltip } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
+
+
+
+
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge } from '@ihui/ui-react'
+
+
 
 /* ─── Types ─── */
 import {
-  MealTemplate,
+  type MealTemplate,
   MEAL_TYPES,
   WEEKDAY_KEYS,
   formatDate,
   getMonday,
-  TemplateEntryForm,
+  type TemplateEntryForm,
 } from '../meal-shared'
 
 export function TemplateDialog({
