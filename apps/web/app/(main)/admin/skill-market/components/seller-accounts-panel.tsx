@@ -8,7 +8,6 @@
 // 后端：GET /api/admin/skills-market/purchases、POST .../:id/refund、
 // GET /api/admin/skills-market/settlement、GET .../seller-accounts、
 // GET .../settlement/payout-manifest（只读参考，不发起转账）。
-import * as React from 'react'
 
 import {
   Loader2,
