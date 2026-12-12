@@ -12,13 +12,9 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Refreshable } from '@ihui/ui-native'
-import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
+import { formatFileSize } from '@ihui/shared/utils/format'
 /** 课程资源共享屏 — props 注入式跨端组件 */
 export type { CourseResourceItem, CourseResourceScreenProps }
-
-function fmtSize(b: number): string {
-  return formatFileSizeShared(b)
-}
 
 export function CourseResourceScreen({
   t,
@@ -63,7 +59,7 @@ export function CourseResourceScreen({
               <View style={styles.metaRow}>
                 <Text style={styles.cardMeta}>
                   {t('courseResource.type')}: {item.type} · {t('courseResource.size')}:{' '}
-                  {fmtSize(item.size)}
+                  {formatFileSize(item.size)}
                 </Text>
                 <Text style={styles.cardAction}>{t('courseResource.open')}</Text>
               </View>

@@ -61,8 +61,6 @@ const TRIGGER_OPTIONS: WfTriggerType[] = ['manual', 'schedule', 'event', 'webhoo
 
 const DEFAULT_STEPS_JSON = '[\n  { "name": "Step 1", "type": "echo", "input": "hello world" }\n]'
 
-const formatDateTime = (iso: string) => formatDateTimeYmdHmRaw(iso)
-
 /**
  * 工作流列表共享屏(Wave1 workflows 域,对齐 web /workflows 三件套语义):
  * 头部返回 + 标题 + 新建入口;内联创建表单(名称/描述/触发四选一/步骤 JSON);
@@ -302,7 +300,7 @@ export function WorkflowListScreen({
                   </View>
                   <View style={styles.metaItem}>
                     <Clock size={12} color={tk.text.secondary} strokeWidth={2} />
-                    <Text style={styles.metaText}>{formatDateTime(w.createdAt)}</Text>
+                    <Text style={styles.metaText}>{formatDateTimeYmdHmRaw(w.createdAt)}</Text>
                   </View>
                 </View>
               </Tappable>

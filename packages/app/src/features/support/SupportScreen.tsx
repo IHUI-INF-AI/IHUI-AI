@@ -138,8 +138,6 @@ const PRIORITY_KEYS: Record<
 
 const PRIORITY_OPTIONS: SupportTicketPriority[] = ['low', 'medium', 'high', 'urgent']
 
-const formatDateTime = (iso: string) => formatDateTimeYmdHmRaw(iso)
-
 /**
  * 客服中心共享屏(Wave1 support 域,对齐 web /support 页三件套语义):
  * 头部返回 + 标题;「我的工单 / 提交工单」双页签;列表行(标题 + 工单号·日期 + 状态徽章),
@@ -388,7 +386,9 @@ export function SupportScreen({
                           <Text style={styles.commentRole}>
                             {c.isAdmin ? t('supportPage.adminRole') : t('supportPage.userRole')}
                           </Text>
-                          <Text style={styles.commentMeta}>{formatDateTime(c.createdAt)}</Text>
+                          <Text style={styles.commentMeta}>
+                            {formatDateTimeYmdHmRaw(c.createdAt)}
+                          </Text>
                         </View>
                         <Text style={styles.commentText}>{c.content}</Text>
                       </View>
@@ -609,7 +609,7 @@ export function SupportScreen({
                 <View style={styles.rowMain}>
                   <Text style={styles.rowTitle}>{ticket.title}</Text>
                   <Text style={styles.rowSub}>
-                    {ticket.ticketNo} · {formatDateTime(ticket.createdAt)}
+                    {ticket.ticketNo} · {formatDateTimeYmdHmRaw(ticket.createdAt)}
                   </Text>
                 </View>
                 {statusBadge(ticket.status)}

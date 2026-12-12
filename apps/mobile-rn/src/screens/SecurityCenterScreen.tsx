@@ -83,7 +83,6 @@ const ACTION_LABEL_KEY: Record<string, string> = {
  *     (apps/api/src/routes/user/security-config-routes.ts)后,本屏经 `IpWhitelistPanel` 接上。
  * 评分/2FA/会话均为真实现端点,逐项在调用处标注路径。
  */
-const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
 
 export default function SecurityCenterScreen() {
   const { t, locale } = useI18n()
@@ -360,7 +359,8 @@ export default function SecurityCenterScreen() {
               <Text style={styles.statusOn}>{t('securityCenter.twoFactor.enabled')}</Text>
               {twoFactor.enabledAt ? (
                 <Text style={styles.muted}>
-                  {t('securityCenter.twoFactor.enabledAt')} {fmt(twoFactor.enabledAt, locale)}
+                  {t('securityCenter.twoFactor.enabledAt')}{' '}
+                  {formatLocalDateTime(twoFactor.enabledAt, locale)}
                 </Text>
               ) : null}
               <Text style={styles.muted}>{t('securityCenter.twoFactor.disableHint')}</Text>
@@ -462,10 +462,10 @@ export default function SecurityCenterScreen() {
               <View key={s.id} style={[styles.row, i === sessions.length - 1 && styles.rowLast]}>
                 <View style={styles.rowMain}>
                   <Text style={styles.rowPrimary}>
-                    {t('settings.authorizedAt')} {fmt(s.createdAt, locale)}
+                    {t('settings.authorizedAt')} {formatLocalDateTime(s.createdAt, locale)}
                   </Text>
                   <Text style={styles.rowSecondary}>
-                    {t('settings.sessionExpiresAt')} {fmt(s.expiresAt, locale)}
+                    {t('settings.sessionExpiresAt')} {formatLocalDateTime(s.expiresAt, locale)}
                   </Text>
                 </View>
                 <Tappable onPress={() => onRevoke(s)}>
@@ -495,7 +495,7 @@ export default function SecurityCenterScreen() {
                 <View style={styles.rowMain}>
                   <Text style={styles.rowPrimary}>{t(ACTION_LABEL_KEY[l.action] ?? l.action)}</Text>
                   <Text style={styles.rowSecondary}>
-                    {fmt(l.createdAt, locale)}
+                    {formatLocalDateTime(l.createdAt, locale)}
                     {l.ip ? ` · ${l.ip}` : ''}
                   </Text>
                 </View>

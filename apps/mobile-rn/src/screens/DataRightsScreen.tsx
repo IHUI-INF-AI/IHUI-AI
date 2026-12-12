@@ -60,7 +60,6 @@ interface ExportPackageResult {
   taskId: string
 }
 const ERASE_WORD = 'DELETE'
-const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
 function countOf(value: unknown[] | undefined): number {
   return Array.isArray(value) ? value.length : 0
 }
@@ -263,9 +262,9 @@ export default function DataRightsScreen() {
                 <View style={styles.resultBox}>
                   <Text style={styles.subTitle}>{t('dataRights.exportPackageLast')}</Text>
                   <Text style={styles.meta}>
-                    {fmt(pkg.exportedAt, locale)}
+                    {formatLocalDateTime(pkg.exportedAt, locale)}
                     {pkg.expiresAt
-                      ? ` · ${t('dataRights.exportPackageExpires')}: ${fmt(pkg.expiresAt, locale)}`
+                      ? ` · ${t('dataRights.exportPackageExpires')}: ${formatLocalDateTime(pkg.expiresAt, locale)}`
                       : ''}
                   </Text>
                   <View style={styles.buttonRow}>
@@ -356,8 +355,8 @@ export default function DataRightsScreen() {
                   <Text style={styles.subTitle}>{t('dataRights.portabilityResult')}</Text>
                   <Text style={styles.meta}>
                     {t('dataRights.schema')}: {portability.schema} · {t('dataRights.exportedAt')}:{' '}
-                    {fmt(portability.exportedAt, locale)} · {t('dataRights.subject')}:{' '}
-                    {portability.subject.identifier || '—'}
+                    {formatLocalDateTime(portability.exportedAt, locale)} ·{' '}
+                    {t('dataRights.subject')}: {portability.subject.identifier || '—'}
                   </Text>
                   <Text style={styles.subTitle}>{t('dataRights.summaryTitle')}</Text>
                   <Text style={styles.meta}>
@@ -453,7 +452,7 @@ export default function DataRightsScreen() {
                     >
                       {r.ok ? t('dataRights.statusSuccess') : t('dataRights.statusFailed')}
                     </Text>
-                    <Text style={styles.meta}>{fmt(r.at, locale)}</Text>
+                    <Text style={styles.meta}>{formatLocalDateTime(r.at, locale)}</Text>
                   </View>
                 ))
               )}

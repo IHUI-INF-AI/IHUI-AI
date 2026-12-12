@@ -12,13 +12,9 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
+import { formatFileSize } from '@ihui/shared/utils/format'
 /** 课程附件共享屏 — props 注入式跨端组件 */
 export type { CourseAnnexItem, CourseAnnexScreenProps }
-
-function fmtSize(bytes: number): string {
-  return formatFileSizeShared(bytes)
-}
 
 export function CourseAnnexScreen({
   t,
@@ -63,7 +59,7 @@ export function CourseAnnexScreen({
               </Text>
               <View style={styles.metaRow}>
                 <Text style={styles.cardMeta}>
-                  {t('courseAnnex.size')}: {fmtSize(item.size)}
+                  {t('courseAnnex.size')}: {formatFileSize(item.size)}
                 </Text>
                 {/* 下载动作:仅在 wrapper 注入 onOpen 且本行有 url 时才可点;否则保持纯文案(与 web <a href={fileUrl}> 同语义)。 */}
                 {onOpen && item.url ? (

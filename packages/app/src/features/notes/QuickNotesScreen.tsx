@@ -62,10 +62,6 @@ export interface QuickNotesScreenProps {
   onBack: () => void
 }
 
-function formatStamp(ts: number): string {
-  return formatQuickNoteStamp(ts)
-}
-
 export function QuickNotesScreen({
   t,
   colorScheme,
@@ -162,7 +158,7 @@ export function QuickNotesScreen({
               </Text>
             ) : null}
             <Text style={styles.cardMeta}>
-              {[item.group, formatStamp(item.updatedAt)].filter(Boolean).join(' · ')}
+              {[item.group, formatQuickNoteStamp(item.updatedAt)].filter(Boolean).join(' · ')}
             </Text>
             <View style={styles.cardActions}>
               <Tappable
