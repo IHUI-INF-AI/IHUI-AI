@@ -168,7 +168,7 @@ export default function ExchangeRatesToolPage() {
     staleTime: 30_000,
   })
 
-  const currencies = currenciesQuery.data?.list ?? []
+  const currencies = React.useMemo(() => currenciesQuery.data?.list ?? [], [currenciesQuery.data?.list])
   const metaMap = React.useMemo(
     () => new Map(currencies.map((item) => [item.code, item])),
     [currencies],
