@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { formatNumber } from '@/lib/format'
 import { buildTurnTraceRows, type TurnTraceMessageLike } from '@/lib/turn-trace'
 
 export interface TurnTraceTableProps {
@@ -30,10 +31,6 @@ function formatDuration(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
   return `${Math.floor(ms / 60_000)}m${Math.round((ms % 60_000) / 1000)}s`
-}
-
-function formatNumber(value: number): string {
-  return value.toLocaleString('en-US')
 }
 
 export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {

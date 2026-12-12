@@ -20,6 +20,7 @@ import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { fetchRaw } from '@/lib/api'
+import { formatBytes } from '@/lib/format'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useFileHandoffStore } from '@/stores/file-handoff'
 import { AiDocumentPanel, canAnalyzeWithAi } from './ai-document-panel'
@@ -56,18 +57,6 @@ export interface FileViewerTarget {
 interface Props {
   target: FileViewerTarget | null
   onClose: () => void
-}
-
-function formatBytes(bytes: number): string {
-  if (!bytes) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let value = bytes
-  let unit = 0
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit += 1
-  }
-  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
 }
 
 function extOf(name: string): string {

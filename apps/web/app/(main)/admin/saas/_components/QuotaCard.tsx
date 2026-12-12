@@ -18,6 +18,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 import { Skeleton } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
+import { formatNumber } from '@/lib/format'
 import { useCustomerQuotaQuery } from '@/hooks/use-saas-tenants'
 
 interface QuotaCardProps {
@@ -141,10 +142,6 @@ function QuotaRow({
       </div>
     </div>
   )
-}
-
-function formatNumber(n: number): string {
-  return new Intl.NumberFormat().format(n)
 }
 
 function formatBytes(bytes: number): string {

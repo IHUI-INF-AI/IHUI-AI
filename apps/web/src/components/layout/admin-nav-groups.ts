@@ -381,9 +381,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/monitor/wallboard', labelKey: 'monitorWallboard', icon: MonitorCog },
   { href: '/admin/monitor/funnel', labelKey: 'monitorFunnel', icon: Filter },
   { href: '/admin/monitor/alerts', labelKey: 'monitorAlerts', icon: AlertTriangle },
-  // 会员管理(组织成员已并入「用户中心」标签,不再单列重复入口)
-  { href: '/admin/member/roles', labelKey: 'memberRoles', icon: ShieldCheck },
-  { href: '/admin/member/permissions', labelKey: 'memberPermissions', icon: Lock },
+  // 会员管理(组织成员/角色/权限点均已并入「用户中心」「角色中心」「权限总览」,不再单列重复入口)
   { href: '/admin/member/blacklist', labelKey: 'memberBlacklist', icon: Ban },
   // 系统管理
   { href: '/admin/system/monitor', labelKey: 'systemMonitor', icon: Activity },
