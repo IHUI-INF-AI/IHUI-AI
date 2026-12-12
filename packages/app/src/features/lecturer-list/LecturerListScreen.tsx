@@ -15,8 +15,7 @@ import {
 } from 'react-native'
 import { ChevronRight, Search } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
-import { BackChevron } from '../../components/BackChevron'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -133,15 +132,10 @@ export function LecturerListScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <Header
-          title={t('teacher.list.title')}
-          onBack={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
-      }
+      title={t('teacher.list.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <FlatList
         keyboardShouldPersistTaps="handled"
@@ -186,30 +180,6 @@ export function LecturerListScreen({
   )
 }
 
-// ── 私有:顶部导航行(返回箭头 + 标题,替代 RN 端 NavBar) ──
-
-function Header({
-  title,
-  onBack,
-  label,
-  colorScheme,
-  styles,
-}: {
-  title: string
-  onBack: () => void
-  label: string
-  colorScheme: AppThemeMode
-  styles: ReturnType<typeof createStyles>
-}) {
-  return (
-    <GlassPage.Header>
-      <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text numberOfLines={1}>{title}</Text>
-      <View style={styles.headerSidePlaceholder} />
-    </GlassPage.Header>
-  )
-}
-
 /**
  * 样式:750 设计稿 rpx 值 / 2 转 dp(共享层惯例,对齐 packages/app 其他迁移屏)。
  * 全部颜色走 AppThemeTokens 语义 token,零 hex。
@@ -232,16 +202,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.DEFAULT,
-      textAlign: 'center',
-    },
-    headerSidePlaceholder: {
-      width: 32,
     },
     /* 搜索框(ListHeader) */
     searchWrap: {

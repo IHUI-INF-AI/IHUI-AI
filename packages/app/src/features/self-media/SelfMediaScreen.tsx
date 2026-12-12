@@ -12,10 +12,9 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { BackChevron } from '../../components/BackChevron'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -123,15 +122,10 @@ export function SelfMediaScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <Header
-          title={t('selfMedia.title')}
-          onBack={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
-      }
+      title={t('selfMedia.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {/* 页签:技能 / 记录 两个互斥视图 —— 走唯一分段页签组件,外观由组件自带 */}
       <SegmentedTabs
@@ -305,30 +299,6 @@ export function SelfMediaScreen({
   )
 }
 
-// ── 私有:顶部导航行(返回箭头 + 标题,对齐共享层 Header 范式) ──
-
-function Header({
-  title,
-  onBack,
-  label,
-  colorScheme,
-  styles,
-}: {
-  title: string
-  onBack: () => void
-  label: string
-  colorScheme: AppThemeMode
-  styles: ReturnType<typeof createStyles>
-}) {
-  return (
-    <GlassPage.Header>
-      <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text numberOfLines={1}>{title}</Text>
-      <View style={styles.headerSidePlaceholder} />
-    </GlassPage.Header>
-  )
-}
-
 /**
  * 样式:对齐原屏 tailwind 间距(数值即 dp)。
  * 全部颜色走 AppThemeTokens 语义 token,零 hex。
@@ -348,16 +318,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.DEFAULT,
-      textAlign: 'center',
-    },
-    headerSidePlaceholder: {
-      width: 32,
     },
     /* tab 切换 */
     /* 页签:外观全由 SegmentedTabs 自带,这里只留与页面左右边距对齐的外层间距 */

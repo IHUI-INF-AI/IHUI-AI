@@ -10,7 +10,6 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
@@ -71,24 +70,19 @@ export function SpecScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <Header
-          title={t('spec.title')}
-          onBack={onBack}
-          backLabel={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-          right={
-            <Tappable
-              onPress={onReload}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.retry')}
-            >
-              <Text style={styles.headerAction}>{t('common.retry')}</Text>
-            </Tappable>
-          }
-        />
+      title={t('spec.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+      actions={
+        <Tappable
+          onPress={onReload}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.retry')}
+        >
+          <Text style={styles.headerAction}>{t('common.retry')}</Text>
+        </Tappable>
       }
     >
       {/* 说明条:生成已原生接入;onGenerate 仅给需要独立入口的宿主 */}
@@ -141,32 +135,6 @@ export function SpecScreen({
   )
 }
 
-// ── 私有:顶部导航行(返回箭头 + 标题 + 右侧动作,对齐共享层 Header 范式) ──
-
-function Header({
-  title,
-  onBack,
-  backLabel,
-  colorScheme,
-  right,
-  styles,
-}: {
-  title: string
-  onBack: () => void
-  backLabel: string
-  colorScheme: 'light' | 'dark'
-  right?: ReactNode
-  styles: ReturnType<typeof createStyles>
-}) {
-  return (
-    <GlassPage.Header>
-      <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
-      <Text numberOfLines={1}>{title}</Text>
-      <View style={styles.headerSide}>{right}</View>
-    </GlassPage.Header>
-  )
-}
-
 /**
  * 样式:对齐原屏 tailwind 间距(数值即 dp)。
  * 全部颜色走 AppThemeTokens 语义 token,零 hex。
@@ -195,17 +163,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerIcon: {
       color: tk.brand.DEFAULT,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.DEFAULT,
-      textAlign: 'center',
-    },
-    headerSide: {
-      minWidth: 32,
-      alignItems: 'flex-end',
     },
     headerAction: {
       fontSize: rnType.body.size, // text-sm
