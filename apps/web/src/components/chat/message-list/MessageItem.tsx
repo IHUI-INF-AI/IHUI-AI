@@ -1914,8 +1914,8 @@ const MessageItem = React.memo(function MessageItem({
               onRegenerate={handleRegenerate}
               onEdit={handleEdit}
             />
-          </div>
-      )}
+          )}
+        </div>
       {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
             展示 promptTokens / completionTokens / totalTokens 细分。
             D35(2026-10-31):列表读面的九类过程信息只有摘要信封 ⇒ 展开时懒取全文;
