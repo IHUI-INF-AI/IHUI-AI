@@ -13,11 +13,11 @@ import { Plus, Download } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
-import { ZhsUserFilter } from '../ZhsUserFilter'
-import { ZhsUserTable } from '../ZhsUserTable'
-import { ZhsUserDialog } from '../ZhsUserDialog'
-import { PAGE_SIZE, api, EMPTY, FIELDS, buildQuery, zhsUserToForm, exportZhsUser } from '../helpers'
-import type { ZhsUser, ListData } from '../types'
+import { ZhsUserFilter } from '../../zhs-user/ZhsUserFilter'
+import { ZhsUserTable } from '../../zhs-user/ZhsUserTable'
+import { ZhsUserDialog } from '../../zhs-user/ZhsUserDialog'
+import { PAGE_SIZE, api, EMPTY, FIELDS, buildQuery, zhsUserToForm, exportZhsUser } from '../../zhs-user/helpers'
+import type { ZhsUser, ListData } from '../../zhs-user/types'
 import { ListPager } from '@/components/common'
 
 export function ZhsUserView() {

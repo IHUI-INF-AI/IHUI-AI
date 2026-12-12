@@ -14,11 +14,11 @@ import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
-import { ZhsAgentFilter } from '../ZhsAgentFilter'
-import { ZhsAgentTable } from '../ZhsAgentTable'
-import { ZhsAgentDialog } from '../ZhsAgentDialog'
-import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, zhsAgentToForm } from '../helpers'
-import type { ZhsAgent, ZhsAgentForm, ListData } from '../types'
+import { ZhsAgentFilter } from '../../zhs-agent/ZhsAgentFilter'
+import { ZhsAgentTable } from '../../zhs-agent/ZhsAgentTable'
+import { ZhsAgentDialog } from '../../zhs-agent/ZhsAgentDialog'
+import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, zhsAgentToForm } from '../../zhs-agent/helpers'
+import type { ZhsAgent, ZhsAgentForm, ListData } from '../../zhs-agent/types'
 import { ListPager } from '@/components/common'
 
 export function ZhsAgentView() {
