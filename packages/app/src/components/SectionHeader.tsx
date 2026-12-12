@@ -19,7 +19,7 @@ import {
 import { MoreLink } from './MoreLink'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 import type { ReactNode } from 'react'
-import { FONT_WEIGHTS } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 区段头(标题 + 可选副标题 + 可选「更多」)的 RN 唯一渲染腿。
@@ -129,4 +129,32 @@ const styles = StyleSheet.create({
     marginLeft: SECTION_HEADER_MORE_MARGIN_LEFT_PX,
   } as ViewStyle,
 })
+
+/** 课程区段的统一下间距(两屏原先各写一份,值相同)。 */
+const COURSE_SECTION_GAP = { marginBottom: rnSpacing.md } as ViewStyle
+
+/**
+ * 课程/学习两屏的区段头工厂:标题 + 「更多」+ 统一区段下间距。
+ *
+ * 立因(2026-12-13):CourseTabScreen 与 LearnScreen 各写一份 `renderSectionHeader`,
+ * 连 `styles.sectionHeader`(row + space-between + marginBottom md)都逐字相同 ——
+ * 区段下间距改一处漏一处,两个课程屏的节奏就会差一档。
+ *
+ * 为什么做成工厂而不是组件:两屏的调用点是 `renderSectionHeader('学习路径', onMore)`
+ * 这种函数调用(7 处),直接换组件要改 7 处 JSX、把 moreText 与 colorScheme 各抄 7 遍。
+ * 工厂只换函数体一行,调用点零改动。
+ *
+ * 「更多」文案仍由调用方传 `t(...)`,共享层不持文案。
+ */
+export function createCourseSectionHeader(ctx: { moreText: string; colorScheme?: AppThemeMode }) {
+  return (title: string, onMore?: () => void) => (
+    <SectionHeader
+      title={title}
+      moreText={ctx.moreText}
+      onMore={onMore}
+      colorScheme={ctx.colorScheme}
+      style={COURSE_SECTION_GAP}
+    />
+  )
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

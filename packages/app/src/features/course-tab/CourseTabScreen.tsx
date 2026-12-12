@@ -25,7 +25,7 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
-import { SectionHeader } from '../../components/SectionHeader'
+import { createCourseSectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
@@ -105,15 +105,10 @@ export function CourseTabScreen({
     timelineTitle: t('share.timelineTitle'),
   })
 
-  const renderSectionHeader = (title: string, onMore?: () => void) => (
-    <SectionHeader
-      title={title}
-      moreText={t('common.more')}
-      onMore={onMore}
-      colorScheme={colorScheme}
-      style={styles.sectionHeader}
-    />
-  )
+  const renderSectionHeader = createCourseSectionHeader({
+    moreText: t('common.more'),
+    colorScheme,
+  })
 
   return (
     <View style={styles.container}>
@@ -388,12 +383,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.sm,
       backgroundColor: tk.surface.card,
-    } as ViewStyle,
-    sectionHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: rnSpacing.md,
     } as ViewStyle,
 
     // 学习路径

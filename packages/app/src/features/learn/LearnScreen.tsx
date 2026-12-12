@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { SectionHeader } from '../../components/SectionHeader'
+import { createCourseSectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-native'
 import type { LearnCategory, LearnScreenProps } from '../../types'
@@ -64,15 +64,10 @@ export function LearnScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const renderSectionHeader = (title: string, onMore?: () => void) => (
-    <SectionHeader
-      title={title}
-      moreText={t('common.more')}
-      onMore={onMore}
-      colorScheme={colorScheme}
-      style={styles.sectionHeader}
-    />
-  )
+  const renderSectionHeader = createCourseSectionHeader({
+    moreText: t('common.more'),
+    colorScheme,
+  })
 
   return (
     <GlassPage
@@ -275,12 +270,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.sm,
       backgroundColor: tk.surface.card,
-    } as ViewStyle,
-    sectionHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: rnSpacing.md,
     } as ViewStyle,
 
     horizontalList: {
