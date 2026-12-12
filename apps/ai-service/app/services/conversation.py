@@ -645,17 +645,66 @@ _TOOL_FAILURE_HINTS: dict[str, str] = {
     "SELECTOR_NOT_FOUND": "目标页面元素没找到:确认页面停在正确位置,不要停在空白页或登录页。",
     "MODEL_NOT_CONFIGURED": "这个模型没配置密钥:需要服务端补齐,重试无用。",
     "TOOL_NOT_FOUND": "调用的工具不存在:可能拼写不对,或该工具没有注册。",
+    # 2026-12-12:注册表这几型此前全落进「未归类的工具错误」,提示让用户「查 ai-service
+    # 日志里的上游原文」—— 那是开发者动作,用户照着做不了。按码给「他下一步能做什么」。
+    "VALIDATION_FAILED": "这次操作的参数没被接受:把要求说具体一点(名字、职责、归属),或直接点「新建智能体」手动填。",
+    "AGENT_NAME_RESERVED": "这个名字不能用:换一个名字;中文名填展示名,机器名用英文小写字母、数字、下划线或连字符。",
+    "AGENT_NAME_TAKEN": "这个机器名已经被占了:换一个名字再来。",
+    "AGENT_SCOPE_INVALID": "归属范围或角色不合法:个人智能体选「个人」,团队智能体要先选一个团队。",
+    "AGENT_PROMPT_TOO_LONG": "角色设定太长了:删减到 32768 字以内再试。",
+    "AGENT_FORBIDDEN": "当前账号没有权限动这条定义:换有权限的账号,或让管理员处理。",
+    "AGENT_NOT_FOUND": "没找到这条智能体定义:可能已被删除或改了名字,先在「我的智能体」里确认。",
+    "AGENT_DELETED": "这条定义已经删了:到「回收站」里能在 30 天内恢复。",
+    "AGENT_PROTECTED": "内置智能体只能停用或启用,不能改字段。",
 }
+
+# VALIDATION_FAILED 的原文是「参数 teamId 不合法」这类英文键名 —— 对用户等于黑话。
+# 只翻总管建/改智能体真会碰到的字段,认不出的键原样保留(不猜)。
+_VALIDATION_FIELD_LABELS: dict[str, str] = {
+    "teamid": "所属团队",
+    "name": "机器名",
+    "displayname": "展示名",
+    "description": "职责描述",
+    "systemprompt": "角色设定",
+    "scope": "归属范围",
+    "role": "角色",
+    "tools": "工具",
+    "skills": "技能",
+    "model": "模型",
+    "temperature": "温度",
+    "maxtokens": "最大输出长度",
+    "concurrencylimit": "并发上限",
+    "metadata": "扩展信息",
+    "id": "智能体",
+    "ifversion": "版本号",
+}
+
+
+def _localize_validation_detail(detail: Any) -> str:
+    """把「参数 teamId 不合法」翻成「参数 所属团队 不合法」。"""
+    text = detail if isinstance(detail, str) else ("" if detail is None else str(detail))
+    text = " ".join(text.split())
+    if not text:
+        return ""
+
+    def _swap(match: "re.Match[str]") -> str:
+        label = _VALIDATION_FIELD_LABELS.get(match.group(1).strip().lower())
+        return f"参数 {label} 不合法" if label else match.group(0)
+
+    return re.sub(r"参数\s*([A-Za-z0-9_.]+)\s*不合法", _swap, text)
 
 
 def _tool_failure_hint(code: str, detail: Any) -> str:
     """按工具回执里的真实错误码给一步可执行的下一步(未登记则不猜,如实报)。"""
     key = str(code or "").strip().upper()
+    localized = _localize_validation_detail(detail)
     hint = _TOOL_FAILURE_HINTS.get(key)
     if hint:
+        # 校验失败的具体字段名拼进提示,用户才知道是哪一项没被接受。
+        if key == "VALIDATION_FAILED" and localized:
+            return f"这次操作的参数没被接受（{localized}）:把要求说具体一点（名字、职责、归属），或直接点「新建智能体」手动填。"
         return hint
-    text = detail if isinstance(detail, str) else ("" if detail is None else str(detail))
-    text = " ".join(text.split())
+    text = localized or ""
     if len(text) > 160:
         text = text[:160] + "…"
     return (

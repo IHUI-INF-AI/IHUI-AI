@@ -12,14 +12,17 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
+import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { paletteFor } from '../theme/launch-palette'
 
-/** 不定量加载条几何:轨道与滑块宽度,扫光位移按这两个值算,不写魔法数 */
-const TRACK_WIDTH = 108
+/** 不定量加载条几何:五段刻度 + 一段扫光,扫光位移按总宽算,不写魔法数 */
+const SEGMENT_COUNT = 5
+const SEGMENT_WIDTH = 16
+const SEGMENT_GAP = 6
+const TRACK_WIDTH = SEGMENT_COUNT * SEGMENT_WIDTH + (SEGMENT_COUNT - 1) * SEGMENT_GAP
 const BAR_WIDTH = 36
 /**
  * 主视觉尺寸:与原生开屏图里飘带的可见宽度逐值一致(160dp)。
@@ -51,15 +54,18 @@ const SPLASH_MARK = require('../../assets/splash-icon.png')
  *   转圈 + "加载中"、纯色底),用户看到的是同一块屏反复换形。现在三处共用本组件:
  *   同一张画布、同一个入场动画,模块级 introPlayed 保证只播一次,不会每过一道门重弹一遍。
  *
- * 视觉:
+ * 视觉(2026-12-12 二版,回应"只有一枚 logo、没有设计感"):
  *   - 画布取"纸白 / 墨黑"两档,与原生开屏(plugins/withSplash.cjs、app.json splash.dark)
  *     逐值同色,JS 首帧接上原生图不闪色;
- *   - 极光层用 SVG 径向渐变(淡紫 + 冰蓝)+ 边缘晕影,暗档不发死;
- *   - 主视觉只留品牌飘带(assets/splash-icon.png 透明底图形),黑方板不上屏 ——
- *     飘带本身是品牌最可识别的部分,在纸白与墨黑上都站得住;
- *   - 入场:飘带与原生开屏同尺寸同位置接上(只做 1.02→1 的落定,不淡入、不移位),
- *     字标与副题随后上浮,底部加载条最后淡入;另有一层呼吸光晕,
- *     以及不定量扫光条(没有真实进度,不假装百分比)。
+ *   - 背景用偏轴极光(淡紫 76%/16% + 冰蓝 8%/88%)+ 边缘晕影,再压一行超大字 IHUI 水印,
+ *     静止画面也有前后层次,不是一块纯色;
+ *   - 顶栏 IHUI INF / EST. 2026、四角裁切标记、底部 IHUI AI / CHANGCHUN · CN,
+ *     把整屏收成一张有边距的版式开屏,而不是居中堆一枚图标;
+ *   - 中心舞台:两道极慢反向轨道 + 两个 accent 节点,160dp 飘带仍落在屏幕正中,
+ *     与原生开屏图同尺寸同位置,交班不位移;
+ *   - 字标块:IHUI INTELLIGENCE eyebrow + 42px 智汇 AI + IHUI INF · AI SUPER APP +
+ *     功能词行(对话 · 创作 · 智能体 · 办公),信息从品牌落到"能做什么";
+ *   - 底部五段刻度 + 一段扫光块表达"还在启动",不假装百分比;另有呼吸光晕做活体感。
  *
  * 兼容:
  *   - 动效全部走 RN 内置 Animated,不新增运行时依赖;Web 端 useNativeDriver 自动关掉
@@ -103,7 +109,13 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const compact = viewportHeight < 560
   const markSize = compact ? 112 : MARK_SIZE
   const haloSize = compact ? 280 : HALO_SIZE
-  const copyGap = markSize / 2 + (compact ? rnSpacing.sm : rnSpacing.xl)
+  /**
+   * 轨道直径:比飘带大一档,让中心有"被托住"的层次,而不是一枚 logo 孤零零挂在纸上。
+   * 亮档轨道取墨 16%,暗档取纸 15%,只做结构不抢主体。
+   */
+  const orbitSize = compact ? 236 : 336
+  const orbitInner = Math.round(orbitSize * 0.72)
+  const copyGap = markSize / 2 + (compact ? rnSpacing['5xl'] : 92)
   const uid = useId().replace(/:/g, '')
   const violetId = `launch-violet-${uid}`
   const iceId = `launch-ice-${uid}`
@@ -126,6 +138,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const footerOpacity = useRef(new Animated.Value(animateIntro ? 0.5 : 1)).current
   const breath = useRef(new Animated.Value(0)).current
   const sweep = useRef(new Animated.Value(0)).current
+  const spin = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     introPlayed = true
@@ -166,6 +179,18 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
     sweepLoop.start()
     loops.push(sweepLoop)
 
+    // 轨道:一圈 52s,比呼吸还慢,肉眼看不出"在转",只觉得画面没死。
+    const spinLoop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 52000,
+        easing: Easing.linear,
+        useNativeDriver,
+      }),
+    )
+    spinLoop.start()
+    loops.push(spinLoop)
+
     if (animateIntro) {
       Animated.parallel([
         Animated.spring(markScale, {
@@ -202,7 +227,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
     return () => {
       loops.forEach((loop) => loop.stop())
     }
-  }, [animateIntro, breath, copyOpacity, copyShift, footerOpacity, markScale, sweep])
+  }, [animateIntro, breath, copyOpacity, copyShift, footerOpacity, markScale, spin, sweep])
 
   const haloOpacity = breath.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] })
   const haloScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] })
@@ -210,6 +235,13 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
     inputRange: [0, 1],
     outputRange: [-BAR_WIDTH, TRACK_WIDTH],
   })
+  const spinForward = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })
+  const spinBackward = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-360deg'] })
+  /**
+   * 顶栏自己的安全边:fullBleed 覆盖层不在 SafeAreaView 里,insets 可能取不到;
+   * 取不到时按 24dp 状态栏兜底,顶栏文字才不会和系统时间/电量叠在一起(首版实拍叠字)。
+   */
+  const chromeTop = Math.max(insets?.top ?? 0, 24)
 
   return (
     <View
@@ -222,7 +254,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Svg width="100%" height="100%">
           <Defs>
-            <RadialGradient id={violetId} cx="50%" cy="30%" r="64%">
+            <RadialGradient id={violetId} cx="76%" cy="16%" r="72%">
               <Stop offset="0" stopColor={palette.violet} stopOpacity={palette.violetOpacity} />
               <Stop
                 offset="0.55"
@@ -231,7 +263,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
               />
               <Stop offset="1" stopColor={palette.violet} stopOpacity={0} />
             </RadialGradient>
-            <RadialGradient id={iceId} cx="16%" cy="84%" r="58%">
+            <RadialGradient id={iceId} cx="8%" cy="88%" r="68%">
               <Stop offset="0" stopColor={palette.ice} stopOpacity={palette.iceOpacity} />
               <Stop offset="0.6" stopColor={palette.ice} stopOpacity={palette.iceOpacity * 0.28} />
               <Stop offset="1" stopColor={palette.ice} stopOpacity={0} />
@@ -247,6 +279,43 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
         </Svg>
       </View>
 
+      {/* 版面骨架(2026-12-12 亮档重做):超大字水印 + 顶栏 + 四角裁切标记。
+          这三层都不动飘带的中心位置,只给纸面建立坐标系,解决"只有一个 logo"的空。 */}
+      {compact ? null : (
+        <Text
+          pointerEvents="none"
+          style={[
+            styles.ghost,
+            { top: chromeTop + 34, color: palette.ghost, opacity: palette.ghostOpacity },
+          ]}
+        >
+          IHUI
+        </Text>
+      )}
+      <View pointerEvents="none" style={[styles.metaRow, { top: chromeTop + 22 }]}>
+        <View style={styles.metaLead}>
+          <View style={[styles.metaDot, { backgroundColor: palette.accent }]} />
+          <Text style={[styles.meta, { color: palette.tagline }]}>IHUI INF</Text>
+        </View>
+        <Text style={[styles.meta, { color: palette.tagline }]}>EST. 2026</Text>
+      </View>
+      <View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerTL, { top: chromeTop + 10, borderColor: palette.rule }]}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerTR, { top: chromeTop + 10, borderColor: palette.rule }]}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerBL, { bottom: 22, borderColor: palette.rule }]}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerBR, { bottom: 22, borderColor: palette.rule }]}
+      />
+
       {/* 主视觉:飘带中心严格落在屏幕正中(与原生开屏图同一位置/同一宽度),
           原生图撤下时不做位移也不做淡入,只轻轻落定;字标在下方单独起浮。
           body 上的 translates 是 SafeAreaView 的 inset 补偿,见 topInset 注释。 */}
@@ -255,41 +324,99 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
         style={[styles.body, topInset > 0 ? { transform: [{ translateY: -topInset / 2 }] } : null]}
       >
         <View style={styles.stage}>
-          <View style={[styles.markWrap, { width: markSize, height: markSize }]}>
-            {/* 飘带背后的呼吸光晕:暗档是淡紫晕,亮档是极淡的墨紫,给纸面一点厚度 */}
+          <View style={[styles.orbitStage, { width: orbitSize, height: orbitSize }]}>
+            {/* 外圈:慢速顺时针;内圈反向且更虚,两圈叠出"系统在运行"的纵深 */}
+            <Animated.View
+              style={[StyleSheet.absoluteFill, { transform: [{ rotate: spinForward }] }]}
+            >
+              <Svg width={orbitSize} height={orbitSize}>
+                <Circle
+                  cx={orbitSize / 2}
+                  cy={orbitSize / 2}
+                  r={orbitSize / 2 - 2}
+                  stroke={palette.orbit}
+                  strokeWidth={1}
+                  strokeDasharray="2 7"
+                  fill="none"
+                />
+                <Circle
+                  cx={orbitSize * 0.82}
+                  cy={orbitSize * 0.5}
+                  r={2.6}
+                  fill={palette.accent}
+                  opacity={0.8}
+                />
+              </Svg>
+            </Animated.View>
             <Animated.View
               style={[
-                styles.halo,
+                styles.orbitInner,
                 {
-                  width: haloSize,
-                  height: haloSize,
-                  top: -(haloSize - markSize) / 2,
-                  left: -(haloSize - markSize) / 2,
+                  width: orbitInner,
+                  height: orbitInner,
+                  top: (orbitSize - orbitInner) / 2,
+                  left: (orbitSize - orbitInner) / 2,
+                  transform: [{ rotate: spinBackward }],
                 },
-                { opacity: haloOpacity, transform: [{ scale: haloScale }] },
               ]}
             >
-              <Svg width="100%" height="100%">
-                <Defs>
-                  <RadialGradient id={haloId} cx="50%" cy="50%" r="50%">
-                    <Stop offset="0" stopColor={palette.halo} stopOpacity={palette.haloOpacity} />
-                    <Stop
-                      offset="0.58"
-                      stopColor={palette.halo}
-                      stopOpacity={palette.haloOpacity * 0.4}
-                    />
-                    <Stop offset="1" stopColor={palette.halo} stopOpacity={0} />
-                  </RadialGradient>
-                </Defs>
-                <Rect width="100%" height="100%" fill={`url(#${haloId})`} />
+              <Svg width={orbitInner} height={orbitInner}>
+                <Circle
+                  cx={orbitInner / 2}
+                  cy={orbitInner / 2}
+                  r={orbitInner / 2 - 1}
+                  stroke={palette.orbit}
+                  strokeWidth={1}
+                  strokeDasharray="1 10"
+                  fill="none"
+                  opacity={0.7}
+                />
+                <Circle
+                  cx={orbitInner * 0.5}
+                  cy={orbitInner * 0.1}
+                  r={1.8}
+                  fill={palette.accent}
+                  opacity={0.55}
+                />
               </Svg>
             </Animated.View>
 
-            <Animated.Image
-              source={SPLASH_MARK}
-              resizeMode="contain"
-              style={{ width: markSize, height: markSize, transform: [{ scale: markScale }] }}
-            />
+            <View style={[styles.markWrap, { width: markSize, height: markSize }]}>
+              {/* 飘带背后的呼吸光晕:暗档是淡紫晕,亮档是极淡的墨紫,给纸面一点厚度 */}
+              <Animated.View
+                style={[
+                  styles.halo,
+                  {
+                    width: haloSize,
+                    height: haloSize,
+                    top: -(haloSize - markSize) / 2,
+                    left: -(haloSize - markSize) / 2,
+                  },
+                  { opacity: haloOpacity, transform: [{ scale: haloScale }] },
+                ]}
+              >
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <RadialGradient id={haloId} cx="50%" cy="50%" r="50%">
+                      <Stop offset="0" stopColor={palette.halo} stopOpacity={palette.haloOpacity} />
+                      <Stop
+                        offset="0.58"
+                        stopColor={palette.halo}
+                        stopOpacity={palette.haloOpacity * 0.4}
+                      />
+                      <Stop offset="1" stopColor={palette.halo} stopOpacity={0} />
+                    </RadialGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill={`url(#${haloId})`} />
+                </Svg>
+              </Animated.View>
+
+              <Animated.Image
+                source={SPLASH_MARK}
+                resizeMode="contain"
+                style={{ width: markSize, height: markSize, transform: [{ scale: markScale }] }}
+              />
+            </View>
           </View>
         </View>
 
@@ -299,6 +426,10 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
             { marginTop: copyGap, opacity: copyOpacity, transform: [{ translateY: copyShift }] },
           ]}
         >
+          <View style={styles.eyebrowRow}>
+            <View style={[styles.eyebrowDot, { backgroundColor: palette.accent }]} />
+            <Text style={[styles.eyebrow, { color: palette.tagline }]}>IHUI INTELLIGENCE</Text>
+          </View>
           <Text
             style={[
               styles.wordmark,
@@ -310,13 +441,19 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
           </Text>
           <View style={[styles.rule, { backgroundColor: palette.rule }]} />
           <Text style={[styles.tagline, { color: palette.tagline }]}>IHUI INF · AI SUPER APP</Text>
+          <Text style={[styles.features, { color: palette.caption }]}>
+            对话 · 创作 · 智能体 · 办公
+          </Text>
         </Animated.View>
       </View>
 
       <Animated.View
         style={[styles.footer, compact && styles.footerCompact, { opacity: footerOpacity }]}
       >
-        <View style={[styles.track, { backgroundColor: palette.track }]}>
+        <View style={[styles.progressRow, { width: TRACK_WIDTH }]}>
+          {Array.from({ length: SEGMENT_COUNT }).map((_, index) => (
+            <View key={index} style={[styles.segment, { backgroundColor: palette.track }]} />
+          ))}
           <Animated.View
             style={[
               styles.bar,
@@ -328,6 +465,12 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
           <Text style={[styles.caption, { color: palette.caption }]}>© 2026 IHUI AI</Text>
         )}
       </Animated.View>
+      {compact ? null : (
+        <View pointerEvents="none" style={styles.bottomMeta}>
+          <Text style={[styles.meta, { color: palette.caption }]}>IHUI AI</Text>
+          <Text style={[styles.meta, { color: palette.caption }]}>CHANGCHUN · CN</Text>
+        </View>
+      )}
     </View>
   )
 }
@@ -355,6 +498,68 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  orbitStage: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orbitInner: {
+    position: 'absolute',
+  },
+  ghost: {
+    position: 'absolute',
+    left: -20,
+    fontSize: 132,
+    fontWeight: '800',
+    letterSpacing: 6,
+  },
+  metaRow: {
+    position: 'absolute',
+    left: 28,
+    right: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  metaLead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  metaDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    marginRight: 8,
+  },
+  meta: {
+    fontSize: 8.5,
+    fontWeight: '600',
+    letterSpacing: 2.2,
+  },
+  corner: {
+    position: 'absolute',
+    width: 12,
+    height: 12,
+  },
+  cornerTL: {
+    left: 18,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+  },
+  cornerTR: {
+    right: 18,
+    borderTopWidth: 1,
+    borderRightWidth: 1,
+  },
+  cornerBL: {
+    left: 18,
+    borderBottomWidth: 1,
+    borderLeftWidth: 1,
+  },
+  cornerBR: {
+    right: 18,
+    borderBottomWidth: 1,
+    borderRightWidth: 1,
+  },
   markWrap: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -370,54 +575,96 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   wordmark: {
-    fontSize: rnType.display.size,
-    fontWeight: '600',
-    letterSpacing: 6,
+    fontSize: 42,
+    fontWeight: '700',
+    letterSpacing: 4,
     // letterSpacing 会在末字后也留一份,视觉重心偏左;补同样宽度把字标推回正中
-    paddingLeft: rnSpacing['xs-loose'],
+    paddingLeft: 4,
     textAlign: 'center',
   },
   wordmarkCompact: {
-    fontSize: rnType.heading.size,
+    fontSize: 28,
+  },
+  eyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  eyebrowDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    marginRight: 8,
+  },
+  eyebrow: {
+    fontSize: 8.5,
+    fontWeight: '600',
+    letterSpacing: 2.8,
+    paddingLeft: 2.8,
   },
   rule: {
     width: 28,
     height: 1,
-    marginTop: rnSpacing.md,
-    marginBottom: rnSpacing.md,
+    marginTop: 14,
+    marginBottom: 12,
   },
   tagline: {
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: '500',
-    letterSpacing: 3.2,
-    paddingLeft: 3.2,
+    letterSpacing: 3.4,
+    paddingLeft: 3.4,
+    textAlign: 'center',
+  },
+  features: {
+    marginTop: 14,
+    fontSize: 8.5,
+    fontWeight: '400',
+    letterSpacing: 1.8,
+    paddingLeft: 1.8,
     textAlign: 'center',
   },
   footer: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 54,
+    bottom: 86,
     alignItems: 'center',
   },
   footerCompact: {
     bottom: 18,
   },
-  track: {
-    width: TRACK_WIDTH,
+  progressRow: {
     height: 2,
-    borderRadius: rnRadius.xs,
+    flexDirection: 'row',
+    columnGap: SEGMENT_GAP,
     overflow: 'hidden',
   },
+  segment: {
+    width: SEGMENT_WIDTH,
+    height: 2,
+    borderRadius: 1,
+  },
   bar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
     width: BAR_WIDTH,
     height: 2,
-    borderRadius: rnRadius.xs,
+    borderRadius: 1,
   },
   caption: {
-    marginTop: rnSpacing.lg,
-    fontSize: 9.5,
+    marginTop: 18,
+    fontSize: 9,
     letterSpacing: 1.2,
+  },
+  bottomMeta: {
+    position: 'absolute',
+    left: 28,
+    right: 28,
+    bottom: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
