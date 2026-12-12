@@ -12,6 +12,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
+import { X as CloseIcon } from 'lucide-react-native'
 export type { StageOption, StudyCategory, StudyPublishScreenProps }
 
 /** 课程分类(共享层简化类型,对齐 @ihui/types CourseCategory) */
@@ -121,7 +122,7 @@ function CoverPicker({
           >
             {({ pressed }) => (
               <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <Text style={coverStyles.clearText}>×</Text>
+                <CloseIcon size={16} color={baseTokens.surface.light} />
               </View>
             )}
           </Pressable>
@@ -179,7 +180,7 @@ function VideoPicker({
           >
             {({ pressed }) => (
               <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <Text style={coverStyles.clearText}>×</Text>
+                <CloseIcon size={16} color={baseTokens.surface.light} />
               </View>
             )}
           </Pressable>
@@ -675,11 +676,6 @@ function createCoverStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)
-    clearText: {
-      fontSize: rnType.subtitle.size,
-      color: baseTokens.surface.light,
-      lineHeight: rnType.bodySm.lineHeight,
-    },
     icon: { fontSize: rnType.displayXl.size, color: tk.text.medium },
     hint: { fontSize: rnType.body.size, color: tk.text.medium },
     pressed: { opacity: 0.6 },

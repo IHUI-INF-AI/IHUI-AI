@@ -10,7 +10,7 @@ import { getCircles, submitCirclePost, uploadFileMultipart } from '@ihui/api-cli
 import { CirclePostScreen as SharedCirclePostScreen, type CircleOption } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { API_BASE_URL } from '../lib/config'
+import { resolveApiAssetUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -18,12 +18,6 @@ type Route = RouteProp<RootStackParamList, 'CirclePost'>
 
 /** 与 web ImageUpload 同上限(circles/post/page.tsx:115 maxCount=9)与同分页(circles 拉取 page=1&pageSize=100) */
 const MAX_IMAGES = 9
-
-/** 相对路径 → 可渲染绝对 URL(后端 path 已是 /uploads/<id> 或 CDN 绝对 URL;提交仍用原相对值,与 web 同口径) */
-function toAbsolute(uri: string): string {
-  if (/^https?:\/\//i.test(uri)) return uri
-  return `${API_BASE_URL.replace(/\/$/, '')}${uri.startsWith('/') ? '' : '/'}${uri}`
-}
 
 /**
  * RN 端「圈子发帖」薄壳 —— 承载 web /circles/post。渲染全部委托共享屏,本文件只管:
@@ -147,7 +141,7 @@ export function CirclePostScreen() {
       onTitleChange={setTitle}
       content={content}
       onContentChange={setContent}
-      images={images.map((img) => ({ key: img.key, uri: toAbsolute(img.value) }))}
+      images={images.map((img) => ({ key: img.key, uri: resolveApiAssetUrl(img.value) }))}
       onPickImage={() => void pickImage()}
       onRemoveImage={removeImage}
       uploading={uploading}

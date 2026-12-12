@@ -13,7 +13,7 @@ import {
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Check, ChevronUp, Gem, Radio, Star } from 'lucide-react-native'
+import { Check, ChevronUp, Gem, Radio, Star, X as CloseIcon } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
 import type { VipBenefitItem, VipBenefitScreenProps } from '../../types'
@@ -191,7 +191,7 @@ export function VipBenefitScreen({
                 onPress={popup.onClose}
                 accessibilityLabel={t('common.close')}
               >
-                <Text style={styles.popupClose}>×</Text>
+                <CloseIcon size={24} color={tk.text.secondary} />
               </Tappable>
             </View>
             <ScrollView style={styles.popupBody} contentContainerStyle={styles.popupBodyInner}>
@@ -332,7 +332,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     popupTitle: { ...rnType.title, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    popupClose: { fontSize: rnType.display.size, color: tk.text.secondary },
     popupBody: { flexGrow: 0 },
     popupBodyInner: { paddingBottom: rnSpacing.md },
     popupDesc: {

@@ -26,7 +26,7 @@ import {
 // 2026-11-23:会话标题显示兜底 —— 与 web 侧栏/生成侧同一份净化规则。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import type { TFunction } from '@ihui/types'
-import { MessageSquare } from 'lucide-react-native'
+import { MessageSquare, X as CloseIcon } from 'lucide-react-native'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -120,16 +120,12 @@ export function ChatDrawer({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <Text style={styles.closeGlyph}>{'✕'}</Text>
+              <CloseIcon size={20} color={tokens.text.medium} />
             </Tappable>
           </View>
 
           {showClaimFree && onClaimFree ? (
-            <Tappable
-              style={styles.claimFree}
-              onPress={onClaimFree}
-              accessibilityRole="button"
-            >
+            <Tappable style={styles.claimFree} onPress={onClaimFree} accessibilityRole="button">
               <Text style={styles.claimFreeText}>{t('drawer.claimFree')}</Text>
             </Tappable>
           ) : null}
@@ -250,11 +246,7 @@ export function ChatDrawer({
               </Tappable>
             ) : null}
             {onGoHome ? (
-              <Tappable
-                style={styles.footerButton}
-                onPress={onGoHome}
-                accessibilityRole="button"
-              >
+              <Tappable style={styles.footerButton} onPress={onGoHome} accessibilityRole="button">
                 <Text style={styles.footerText}>{t('profile.backHome')}</Text>
               </Tappable>
             ) : null}
@@ -297,10 +289,6 @@ function createStyles(tokens: AppThemeTokens) {
       height: rnControlHeight.compact,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    closeGlyph: {
-      fontSize: rnType.title.size,
-      color: tokens.text.medium,
     },
     claimFree: {
       paddingHorizontal: rnSpacing.sm,

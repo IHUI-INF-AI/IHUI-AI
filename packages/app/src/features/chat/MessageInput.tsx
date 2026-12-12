@@ -18,6 +18,7 @@ import {
   Plus,
   X,
   ChevronLeft,
+  X as CloseIcon,
 } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -169,7 +170,7 @@ export function MessageInput({
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
-                  <Text style={styles.fileRemoveText}>×</Text>
+                  <CloseIcon size={12} color={tk.surface.onBrand} />
                 </Tappable>
               </View>
             ))}
@@ -430,12 +431,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.danger.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    fileRemoveText: {
-      color: tk.surface.onBrand,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.badge.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
     },
     inputRow: {
       flexDirection: 'row',

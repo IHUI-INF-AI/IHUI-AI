@@ -12,6 +12,8 @@ import {
   Paperclip,
   Play,
   Settings,
+  ChevronLeft,
+  X as CloseIcon,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
@@ -177,7 +179,7 @@ export function ChatComposer({
               style={styles.fullscreenBackBtn}
               accessibilityLabel={t('messageInput.fullscreenBack')}
             >
-              <Text style={styles.fullscreenBackGlyph}>‹</Text>
+              <ChevronLeft size={20} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
@@ -259,7 +261,7 @@ export function ChatComposer({
                     onPress={() => onRemoveFile(f.id)}
                     accessibilityLabel={t('chat.imageDelete')}
                   >
-                    <Text style={styles.fileRemoveText}>×</Text>
+                    <CloseIcon size={12} color={tk.surface.onBrand} />
                   </Tappable>
                 ) : null}
               </View>
@@ -424,7 +426,7 @@ export function ChatComposer({
               hitSlop={4}
               accessibilityLabel={t('common.close')}
             >
-              <Text style={styles.iconGlyph}>×</Text>
+              <CloseIcon size={20} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {onPlusToggle ? (
@@ -532,11 +534,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    fullscreenBackGlyph: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.secondary,
-    },
     fullscreenHint: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -621,12 +618,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.danger.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    fileRemoveText: {
-      color: tk.surface.onBrand,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
     },
     toggleRow: {
       flexDirection: 'row',
