@@ -35,6 +35,7 @@ import { sanitizeMessagesForTransport } from '../util/invisible-transport.js';
 import {
   registerTools,
   registerBrowserTools,
+  registerAiTaskTemplateTools,
   listTools,
   parsePlanBlock,
   formatToolResult,
@@ -756,6 +757,8 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   registerTools(MEMORY_TOOLS);
   // 浏览器自动化工具:注册后由模型按需调用(执行时经 MCP 连 playwright,不可用自动降级)
   registerBrowserTools();
+  // AI 任务模板族(模板建库 + 触发执行):此前只有定义没有族级注册点,属造好没装车。
+  registerAiTaskTemplateTools();
   // P2-3 剪贴板工具:feature flag 启用时注册(默认关闭,零回归)
   if (loadSettings().clipboard?.enabled === true) {
     registerTools(CLIPBOARD_TOOLS);

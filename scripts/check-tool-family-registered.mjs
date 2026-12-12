@@ -232,8 +232,16 @@ export function findDeclarations(rel, masked) {
     }
     out.push({ name, kind, file: rel, text, at: idx })
   }
-  for (const m of masked.matchAll(/^[ \t]*export[ \t]+const[ \t]+([A-Z][A-Z0-9_]*_TOOLS)\b/gm))
+  for (const m of masked.matchAll(/^[ \t]*export[ \t]+const[ \t]+([A-Z][A-Z0-9_]*_TOOLS)\b/gm)) {
+    // 2026-12-12 修假阳:值是**字符串数组**时不是 Tool 对象族,是工具名白名单
+    // (DEDUP_ELIGIBLE_TOOLS 一型)。spec-drift.ts:804 早已登记同一事实
+    // 「值是工具名字符串数组,不是 Tool 对象族,不参与声明面审计」;本门此前只按名字
+    // 匹配 `_TOOLS`,把白名单也当族报"未注册",属判据与既有登记不一致。
+    // 元素首字符是引号 ⇒ 字符串数组 ⇒ 跳过;对象/标识符元素仍按族判(不收窄已纳形态)。
+    const litHead = arrayLiteralOf(masked, m.index).replace(/^\[\s*/, '').charAt(0)
+    if (litHead === "'" || litHead === '"' || litHead === '`') continue
     add(m[1], 'array', m.index)
+  }
   for (const m of masked.matchAll(
     /^[ \t]*export[ \t]+(?:async[ \t]+)?function[ \t]+((?:register|install)[A-Z][A-Za-z0-9]*Tools)\b/gm,
   ))
