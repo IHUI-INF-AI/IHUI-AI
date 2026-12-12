@@ -1,0 +1,336 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+
+/**
+ * This is the configuration block to customize your React Native Android app.
+ * By default you don't need to apply any configuration, just uncomment the lines you need.
+ */
+react {
+    entryFile = file(["node", "-e", "require('expo/scripts/resolveAppEntry')", projectRoot, "android", "absolute"].execute(null, rootDir).text.trim())
+    reactNativeDir = new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, rootDir).text.trim()).getParentFile().getAbsoluteFile()
+    hermesCommand = new File(["node", "--print", "require.resolve('hermes-compiler/package.json', { paths: [require.resolve('react-native/package.json')] })"].execute(null, rootDir).text.trim()).getParentFile().getAbsolutePath() + "/hermesc/%OS-BIN%/hermesc"
+    codegenDir = new File(["node", "--print", "require.resolve('@react-native/codegen/package.json', { paths: [require.resolve('react-native/package.json')] })"].execute(null, rootDir).text.trim()).getParentFile().getAbsoluteFile()
+
+    enableBundleCompression = (findProperty('android.enableBundleCompression') ?: false).toBoolean()
+    // Use Expo CLI to bundle the app, this ensures the Metro config
+    // works correctly with Expo projects.
+    cliFile = new File(["node", "--print", "require.resolve('@expo/cli', { paths: [require.resolve('expo/package.json')] })"].execute(null, rootDir).text.trim())
+    bundleCommand = "export:embed"
+
+    /* Folders */
+     //   The root of your project, i.e. where "package.json" lives. Default is '../..'
+    // root = file("../../")
+    //   The folder where the react-native NPM package is. Default is ../../node_modules/react-native
+    // reactNativeDir = file("../../node_modules/react-native")
+    //   The folder where the react-native Codegen package is. Default is ../../node_modules/@react-native/codegen
+    // codegenDir = file("../../node_modules/@react-native/codegen")
+
+    /* Variants */
+    //   The list of variants to that are debuggable. For those we're going to
+    //   skip the bundling of the JS bundle and the assets. By default is just 'debug'.
+    //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
+    // debuggableVariants = ["liteDebug", "prodDebug"]
+
+    /* Bundling */
+    //   A list containing the node command and its flags. Default is just 'node'.
+    // nodeExecutableAndArgs = ["node"]
+
+    //
+    //   The path to the CLI configuration file. Default is empty.
+    // bundleConfig = file(../rn-cli.config.js)
+    //
+    //   The name of the generated asset file containing your JS bundle
+    // bundleAssetName = "MyApplication.android.bundle"
+    //
+    //   The entry file for bundle generation. Default is 'index.android.js' or 'index.js'
+    // entryFile = file("../js/MyApplication.android.js")
+    //
+    //   A list of extra flags to pass to the 'bundle' commands.
+    //   See https://github.com/react-native-community/cli/blob/main/docs/commands.md#bundle
+    // extraPackagerArgs = []
+
+    /* Hermes Commands */
+    //   The hermes compiler command to run. By default it is 'hermesc'
+    // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
+    //
+    //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
+    // hermesFlags = ["-O", "-output-source-map"]
+
+    /* Autolinking */
+    autolinkLibrariesWithApp()
+}
+
+// [IHUI bundle-inputs] workspace 共享包变更必须触发重打 JS bundle(2026-12-10)
+// 细节见 plugins/withBundleInputs.cjs 头注:不改这里,改 packages/* 会命中 UP-TO-DATE 复用旧包。
+tasks.configureEach { t ->
+    if (t.name.startsWith("createBundle") && t.name.endsWith("JsAndAssets")) {
+        ["packages/app/src", "packages/ui-native/src", "packages/design-tokens/src", "packages/shared/src"].each { rel ->
+            def sharedDir = new File(projectRoot, "../../" + rel)
+            if (sharedDir.exists()) {
+                t.inputs.dir(sharedDir).withPathSensitivity(PathSensitivity.RELATIVE).optional()
+            }
+        }
+    }
+}
+
+
+/**
+ * Set this to true in release builds to optimize the app using [R8](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
+ */
+def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBuilds') ?: false).toBoolean()
+
+/**
+ * The preferred build flavor of JavaScriptCore (JSC)
+ *
+ * For example, to use the international variant, you can use:
+ * `def jscFlavor = 'org.webkit:android-jsc-intl:+'`
+ *
+ * The international variant includes ICU i18n library and necessary data
+ * allowing to use e.g. `Date.toLocaleString` and `String.localeCompare` that
+ * give correct results when using with locales other than en-US. Note that
+ * this variant is about 6MiB larger per architecture than default.
+ */
+def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+
+// 版本号(2026-09-03 P2): 显示版本优先 -PversionName(自动发版注入), 缺省读仓库根 app-version.json
+// (对外唯一真源,2026-12-09 立;上次事故:界面 1.29.2 / 原生 1.30.1 分裂导致降级安装)。
+// 缺失才回落 apps/mobile-rn/package.json。
+// versionCode 支持 -PversionCode=N 覆盖(脚本内自增), 缺省沿用模板值。
+// runtimeVersion 仍由 package.json version 决定(app.config.js), 两者解耦是刻意为之。
+// ⚠️ 必须让 appVersionName 保持 **String** 类型;禁止 `new File(...)` 包裹(AGP 会置 null)。
+def ihuiMarketingVersionFile = new File(rootProject.projectDir, '../../../app-version.json')
+def appVersionNameRaw = findProperty('versionName') ?: (ihuiMarketingVersionFile.exists() ? new groovy.json.JsonSlurper().parse(ihuiMarketingVersionFile).version : ["node", "--print", "require('./package.json').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim())
+def appVersionName = appVersionNameRaw.toString()
+
+android {
+// [IHUI abi-splits] 按 reactNativeArchitectures 逐 ABI 出包,禁止 universal APK
+    def ihuiTargetAbis = (findProperty('reactNativeArchitectures') ?: 'arm64-v8a,x86_64')
+            .split(',').collect { it.trim() }.findAll { it }
+    splits {
+        abi {
+            enable true
+            reset()
+            ihuiTargetAbis.each { abi -> include abi }
+            universalApk false
+        }
+    }
+    ndkVersion rootProject.ext.ndkVersion
+
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace 'zh.ai.sq'
+    defaultConfig {
+        applicationId 'zh.ai.sq'
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode((findProperty('versionCode') ?: '26160187').toString().toInteger())
+        versionName appVersionName
+
+        buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+    }
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        // 2026-09-03 P2: release 真签名 —— 凭据读用户级 ~/.gradle/gradle.properties(IHUI_RELEASE_*),
+        // keystore 在仓库外(~/.android/ihui-release.keystore), 两者均不入库。
+        // 未配置时本块为空, release 构建回退 debug 签名(见 buildTypes.release)。
+        release {
+            if (project.hasProperty('IHUI_RELEASE_STORE_FILE')) {
+                storeFile file(IHUI_RELEASE_STORE_FILE)
+                storePassword IHUI_RELEASE_STORE_PASSWORD
+                keyAlias IHUI_RELEASE_KEY_ALIAS
+                keyPassword IHUI_RELEASE_KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // [IHUI signing-unify] debug 变体同样使用正式 keystore(见本插件头注释)
+            signingConfig((project.hasProperty('IHUI_RELEASE_STORE_FILE') && signingConfigs.findByName('release')?.storeFile != null) ? signingConfigs.release : signingConfigs.debug)
+        }
+        release {
+            // Caution! In production, you need to generate your own keystore file.
+            // see https://reactnative.dev/docs/signed-apk-android.
+            if (project.hasProperty('IHUI_RELEASE_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            } else if (!project.hasProperty('allowDebugSigning')) {
+                throw new GradleException('IHUI AI 签名纪律(2026-11-04 立):缺 IHUI_RELEASE_* 凭据 ⇒ 拒绝产出 debug.keystore 签名的包。 静默回落会让账面 BUILD SUCCESSFUL 而产物证书是 CN=Android Debug,装到正式签名机上 当场 INSTALL_FAILED_UPDATE_INCOMPATIBLE,而唯一"能装上"的出路 uninstall 会清掉登录态。 确需 dev 包(CI)请在 gradle 命令行显式加 -PallowDebugSigning=true,让签名身份由调用方声明而不是由缺件决定。')
+            } else {
+                // 显式授权档(CI dev 包):产物名带 dev- 前缀、禁发布到 Release
+                signingConfig signingConfigs.debug
+            }
+            def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
+            shrinkResources enableShrinkResources.toBoolean()
+            minifyEnabled enableMinifyInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
+            crunchPngs enablePngCrunchInRelease.toBoolean()
+        }
+    }
+    packagingOptions {
+        jniLibs {
+            def enableLegacyPackaging = findProperty('expo.useLegacyPackaging') ?: 'false'
+            useLegacyPackaging enableLegacyPackaging.toBoolean()
+        }
+    }
+    androidResources {
+        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+}
+
+
+// ============================================================================
+// fixExpoImport: @react-native/gradle-plugin autolinking 从 expo build.gradle 的 namespace
+// "expo.core" 推导 import 路径,但 expo 源代码实际包名是 "expo.modules"。
+// 在 compileJavaWithJavac 之前修正生成的 PackageList.java import 路径。
+// 不能改 expo namespace:expo-modules-core 的 namespace 也是 "expo.modules",
+// 改了会导致 BuildConfig 重复定义(dex merge 冲突)。
+// ============================================================================
+project.afterEvaluate {
+    tasks.matching { it.name ==~ /compile\w*JavaWithJavac/ }.configureEach {
+        doFirst {
+            def f = file("$buildDir/generated/autolinking/src/main/java/com/facebook/react/PackageList.java")
+            if (f.exists() && f.text.contains('expo.core.ExpoModulesPackage')) {
+                f.text = f.text.replace('expo.core.ExpoModulesPackage', 'expo.modules.ExpoModulesPackage')
+                println '[fixExpoImport] fixed expo import: expo.core -> expo.modules'
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 2026-12-12 立:release 产物「API 基址是回环」终局闸 —— 判产物,不判输入
+//
+// 立因(2026-12-12 AVD 实测,非推测):本地 `gradlew assembleRelease` 未在进程环境里注入
+// EXPO_PUBLIC_API_BASE_URL 时,metro 回落到 apps/mobile-rn/.env(现值 http://localhost:8802)
+// 并把它内联进 bundle;该包装到设备后立刻被 src/lib/config.ts 的运行时判据拒绝启动
+// (`[ihui-rn] 拒绝启动:EXPO_PUBLIC_API_BASE_URL 指向本机回环`),整批包报废。
+// 门 202(check-mobile-api-base-bake.mjs)只审 CI 工作流 YAML 的 env 可见性 ⇒ 管不到本地这一步。
+//
+// 判据(端口单一真相,不写死):
+//   ① 端口从 src/lib/config.ts 的 `EXPO_PUBLIC_API_BASE_URL || 'http://localhost:<port>'` 现取;
+//   ② 在 release bundle 里搜 `localhost:<port>` / `127.0.0.1:<port>` / `10.0.2.2:<port>`;
+//   ③ 命中即让构建失败。
+//
+// 为什么只搜「主机:端口」而不搜裸主机名(2026-12-12 对一枚真实生产包实测):
+//   裸 `localhost` 在包里出现 5 次且全部正当 —— config.ts 那条回环判据的正则源码本身
+//   被原样内联(`(?:localhost|127\.0\.0\.1|10\.0\.2\.2)`),另有 Metro 8081、
+//   memory 8803 的默认值;而 `localhost:8802` 出现 0 次。按裸主机名判会 100% 误报。
+//
+// 自测逃生口(仅排查用):-PapiBaseGuardBundle=<path> 指定另一份 bundle 复核判据,
+//   判定逻辑完全相同,不改变生产路径。
+// ============================================================================
+def apiBaseGuardBundlePath = findProperty('apiBaseGuardBundle')
+    ? file(findProperty('apiBaseGuardBundle'))
+    : file("$buildDir/generated/assets/react/release/index.android.bundle")
+
+def verifyReleaseBundleApiBase = tasks.register('verifyReleaseBundleApiBase') {
+    group = 'verification'
+    description = 'release bundle 不得把回环地址内联成 EXPO_PUBLIC_API_BASE_URL(2026-12-12 立)'
+    dependsOn 'createBundleReleaseJsAndAssets'
+    doLast {
+        // projectDir = apps/mobile-rn/android/app ⇒ 上两级才是 apps/mobile-rn
+        def cfg = file("$projectDir/../../src/lib/config.ts")
+        if (!cfg.exists()) {
+            throw new GradleException('[api-base-guard] 取不到 src/lib/config.ts ⇒ 无法判定回环端口,拒绝放行。'
+                + '(本闸纪律:未判定 ≠ 通过)')
+        }
+        def m = (cfg.text =~ /EXPO_PUBLIC_API_BASE_URL\s*\|\|\s*'http:\/\/localhost:(\d+)'/)
+        if (!m.find()) {
+            throw new GradleException('[api-base-guard] 未能从 src/lib/config.ts 提取回环端口'
+                + '(期望形态:EXPO_PUBLIC_API_BASE_URL || \'http://localhost:<port>\')'
+                + ' ⇒ 判据失效,拒绝放行。改了那行请同步本闸,不要删判据换绿。')
+        }
+        def port = m.group(1)
+        if (!apiBaseGuardBundlePath.exists()) {
+            throw new GradleException("[api-base-guard] 取不到 release bundle(${apiBaseGuardBundlePath})"
+                + ' ⇒ 无法判定,拒绝放行。RN 升级若改了产出路径,请同步本闸。')
+        }
+        // ISO-8859-1 每字节一字符:无损映射二进制(bundle 可能是 Hermes 字节码),可安全 contains
+        def raw = new String(apiBaseGuardBundlePath.bytes, 'ISO-8859-1')
+        def hits = ["localhost:${port}", "127.0.0.1:${port}", "10.0.2.2:${port}"].findAll { raw.contains(it) }
+        if (!hits.isEmpty()) {
+            def fixCmd = '① 命令行注入真实域名: $env:EXPO_PUBLIC_API_BASE_URL=\'https://www.aizhs.top\'; .\\gradlew.bat :app:assembleRelease'
+            throw new GradleException("[api-base-guard] 拒绝产出:release bundle 内出现回环 API 基址 "
+                + hits.join('、') + "(端口 ${port})。\n"
+                + '  后果:该包装到任何设备都会被 src/lib/config.ts 的运行时判据拒绝启动 —— 不是"可能连不上",是 100% 起不来。\n'
+                + '  成因:打包时 EXPO_PUBLIC_API_BASE_URL 未注入,metro 回落到 apps/mobile-rn/.env。\n'
+                + '  修法(二选一,不许为放行删判据):\n'
+                + '    ' + fixCmd + '\n'
+                + '       (进程环境变量优先于 .env;只有新起的 Gradle daemon 才继承,日志出现 Starting a Gradle Daemon 才说明生效)\n'
+                + '    ② 确需连本地 API 做调试:用 assembleDebug,不要用 assembleRelease。\n'
+                + '  判据出处:端口取自 src/lib/config.ts 的回退值,单一真相。')
+        }
+        def mb = (apiBaseGuardBundlePath.length() / 1024 / 1024).round(2)
+        println "[api-base-guard] OK:release bundle 无回环 API 基址(端口 ${port});bundle ${mb}MB"
+    }
+}
+
+// 挂点选 mergeReleaseAssets(单一出口):APK 的 mergeReleaseAssets→packageRelease 与
+// AAB 的 mergeReleaseAssets→packageReleaseBundle 都经它。挂在 assembleRelease/bundleRelease
+// 上会排在 packageRelease 之后 —— 实测 dry-run:APK 已产出才校验,最耗时的 CMake/dex/打包全白跑。
+tasks.matching { it.name == 'mergeReleaseAssets' }.configureEach {
+    dependsOn verifyReleaseBundleApiBase
+}
+
+// Apply static values from `gradle.properties` to the `android.packagingOptions`
+// Accepts values in comma delimited lists, example:
+// android.packagingOptions.pickFirsts=/LICENSE,**/picasa.ini
+["pickFirsts", "excludes", "merges", "doNotStrip"].each { prop ->
+    // Split option: 'foo,bar' -> ['foo', 'bar']
+    def options = (findProperty("android.packagingOptions.$prop") ?: "").split(",");
+    // Trim all elements in place.
+    for (i in 0..<options.size()) options[i] = options[i].trim();
+    // `[] - ""` is essentially `[""].filter(Boolean)` removing all empty strings.
+    options -= ""
+
+    if (options.length > 0) {
+        println "android.packagingOptions.$prop += $options ($options.length)"
+        // Ex: android.packagingOptions.pickFirsts += '**/SCCS/**'
+        options.each {
+            android.packagingOptions[prop] += it
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.huawei.hms:push:6.13.0.300'
+  implementation fileTree(include: ['*.aar'], dir: 'libs')
+    implementation('com.squareup.okhttp3:okhttp:4.12.0')
+    // The version of react-native is set by the React Native Gradle Plugin
+    implementation("com.facebook.react:react-android")
+
+    def isGifEnabled = (findProperty('expo.gif.enabled') ?: "") == "true";
+    def isWebpEnabled = (findProperty('expo.webp.enabled') ?: "") == "true";
+    def isWebpAnimatedEnabled = (findProperty('expo.webp.animated') ?: "") == "true";
+
+    if (isGifEnabled) {
+        // For animated gif support
+        implementation("com.facebook.fresco:animated-gif:${expoLibs.versions.fresco.get()}")
+    }
+
+    if (isWebpEnabled) {
+        // For webp support
+        implementation("com.facebook.fresco:webpsupport:${expoLibs.versions.fresco.get()}")
+        if (isWebpAnimatedEnabled) {
+            // Animated webp support
+            implementation("com.facebook.fresco:animated-webp:${expoLibs.versions.fresco.get()}")
+        }
+    }
+
+    if (hermesEnabled.toBoolean()) {
+        implementation("com.facebook.react:hermes-android")
+    } else {
+        implementation jscFlavor
+    }
+}
+
+apply plugin: 'com.google.gms.google-services'
