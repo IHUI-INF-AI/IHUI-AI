@@ -220,7 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     secondaryText: {
       fontSize: rnType.strong.size,

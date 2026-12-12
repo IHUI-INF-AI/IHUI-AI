@@ -237,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     goBtn: { backgroundColor: tk.surface.card },
     claimedBtn: { backgroundColor: tk.surface.card },
-    actionBtnText: { fontSize: rnType.body.size, color: tk.surface.light },
+    actionBtnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
     claimedBtnText: { fontSize: rnType.body.size, color: tk.text.medium },
   })
 }

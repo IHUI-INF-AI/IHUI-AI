@@ -15,7 +15,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../common/AppModal'
+import BottomPops from '../BottomPops'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   clearStreamFrames,
@@ -33,9 +33,7 @@ import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
 
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 import { useTheme } from '../../context/ThemeContext'
-import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../../theme/modal-surface'
 
 import { copyText } from '../../lib/clipboard-copy'
 const RENDER_CAP = 300
@@ -56,7 +54,7 @@ export interface StreamInspectorSheetProps {
 export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamInspectorSheetProps) {
   const { resolvedTheme } = useTheme()
   // 弹层高度单一出口(R12):不在 StyleSheet 里写 Dimensions.get —— 那个值取一次就定死
-  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
+  // 限高档(nearFull)由 BottomPops 底座按 heightRatio 承接,件内不再自持 hook
   const [on, setOn] = useState(false)
   const [frames, setFrames] = useState<readonly RawStreamFrame[]>([])
   const [total, setTotal] = useState(0)
@@ -135,112 +133,111 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
   }
 
   return (
-    <AppModal
+    <BottomPops
       visible={visible}
-      variant="slide"
-      statusBarTranslucent={false}
-      onRequestClose={onClose}
+      onClose={onClose}
+      showHeader={false}
+      scroll={false}
+      heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}
     >
-      <View style={styles.overlay}>
-        <View style={[styles.sheet, sheetMaxStyle]}>
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
-              <Text style={styles.subtitle}>{t('chat.streamInspectorSubtitle')}</Text>
-            </View>
-            <Tappable
-              hitSlop={8}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-            >
-              <X size={rnType.title.size} color={tokens.text.medium} />
-            </Tappable>
+      <View style={styles.sheet}>
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
+            <Text style={styles.subtitle}>{t('chat.streamInspectorSubtitle')}</Text>
           </View>
-
-          <FlatList
-            style={styles.list}
-            data={visibleFrames}
-            keyExtractor={(item) => String(item.seq)}
-            contentContainerStyle={styles.listContent}
-            ListHeaderComponent={
-              <View style={styles.controls}>
-                <View style={styles.actionRow}>
-                  <Tappable
-                    style={[styles.action, on && styles.actionStop]}
-                    onPress={toggle}
-                    accessibilityRole="button"
-                  >
-                    {on ? (
-                      <Square size={14} color={tokens.danger.deepText} />
-                    ) : (
-                      <Play size={14} color={tokens.text.primary} />
-                    )}
-                    <Text style={[styles.actionText, on && styles.actionStopText]}>
-                      {t(on ? 'chat.streamInspectorStop' : 'chat.streamInspectorStart')}
-                    </Text>
-                  </Tappable>
-                  <Tappable style={styles.action} onPress={handleExport} accessibilityRole="button">
-                    <Download size={14} color={tokens.text.primary} />
-                    <Text style={styles.actionText}>{t('chat.streamInspectorExport')}</Text>
-                  </Tappable>
-                  <Tappable style={styles.action} onPress={handleClear} accessibilityRole="button">
-                    <Trash2 size={14} color={tokens.text.primary} />
-                    <Text style={styles.actionText}>{t('chat.streamInspectorClear')}</Text>
-                  </Tappable>
-                </View>
-
-                <Text style={styles.count}>
-                  {t('chat.streamInspectorCount', {
-                    total,
-                    shown: visibleFrames.length,
-                  })}
-                </Text>
-
-                {/* sheet-flex-ok: 横向筛选条只占固定高度，不参与纵向弹性分配 */}
-                {/* 事件类型筛选统一走共享 CategoryMenu(横滑条);''=全部 */}
-                <CategoryMenu
-                  items={[
-                    { id: '', label: t('chat.streamInspectorFilterAll') },
-                    ...kinds.map((kind) => ({ id: kind, label: kind })),
-                  ]}
-                  selectedId={kindFilter}
-                  onSelect={setKindFilter}
-                  colorScheme={resolvedTheme}
-                  testID="stream-inspector-kind-bar"
-                />
-              </View>
-            }
-            renderItem={({ item }) => (
-              <FrameRow
-                frame={item}
-                t={t}
-                expanded={expandedSeq === item.seq}
-                onToggle={() => setExpandedSeq(expandedSeq === item.seq ? null : item.seq)}
-                onCopy={() => handleCopy(item)}
-              />
-            )}
-            ListEmptyComponent={
-              <EmptyState
-                colorScheme={resolvedTheme}
-                title={on ? t('chat.streamInspectorWaiting') : t('chat.streamInspectorHint')}
-                bare
-                bareSize="bodySm"
-                bareTone="secondary"
-                barePadding="xl"
-              />
-            }
-            ListFooterComponent={
-              total > RENDER_CAP ? (
-                <Text style={styles.footerNote}>
-                  {t('chat.streamInspectorTruncated', { n: RENDER_CAP })}
-                </Text>
-              ) : null
-            }
-          />
+          <Tappable
+            hitSlop={8}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          >
+            <X size={rnType.title.size} color={tokens.text.medium} />
+          </Tappable>
         </View>
+
+        <FlatList
+          style={styles.list}
+          data={visibleFrames}
+          keyExtractor={(item) => String(item.seq)}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <View style={styles.controls}>
+              <View style={styles.actionRow}>
+                <Tappable
+                  style={[styles.action, on && styles.actionStop]}
+                  onPress={toggle}
+                  accessibilityRole="button"
+                >
+                  {on ? (
+                    <Square size={14} color={tokens.danger.deepText} />
+                  ) : (
+                    <Play size={14} color={tokens.text.primary} />
+                  )}
+                  <Text style={[styles.actionText, on && styles.actionStopText]}>
+                    {t(on ? 'chat.streamInspectorStop' : 'chat.streamInspectorStart')}
+                  </Text>
+                </Tappable>
+                <Tappable style={styles.action} onPress={handleExport} accessibilityRole="button">
+                  <Download size={14} color={tokens.text.primary} />
+                  <Text style={styles.actionText}>{t('chat.streamInspectorExport')}</Text>
+                </Tappable>
+                <Tappable style={styles.action} onPress={handleClear} accessibilityRole="button">
+                  <Trash2 size={14} color={tokens.text.primary} />
+                  <Text style={styles.actionText}>{t('chat.streamInspectorClear')}</Text>
+                </Tappable>
+              </View>
+
+              <Text style={styles.count}>
+                {t('chat.streamInspectorCount', {
+                  total,
+                  shown: visibleFrames.length,
+                })}
+              </Text>
+
+              {/* sheet-flex-ok: 横向筛选条只占固定高度，不参与纵向弹性分配 */}
+              {/* 事件类型筛选统一走共享 CategoryMenu(横滑条);''=全部 */}
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('chat.streamInspectorFilterAll') },
+                  ...kinds.map((kind) => ({ id: kind, label: kind })),
+                ]}
+                selectedId={kindFilter}
+                onSelect={setKindFilter}
+                colorScheme={resolvedTheme}
+                testID="stream-inspector-kind-bar"
+              />
+            </View>
+          }
+          renderItem={({ item }) => (
+            <FrameRow
+              frame={item}
+              t={t}
+              expanded={expandedSeq === item.seq}
+              onToggle={() => setExpandedSeq(expandedSeq === item.seq ? null : item.seq)}
+              onCopy={() => handleCopy(item)}
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              colorScheme={resolvedTheme}
+              title={on ? t('chat.streamInspectorWaiting') : t('chat.streamInspectorHint')}
+              bare
+              bareSize="bodySm"
+              bareTone="secondary"
+              barePadding="xl"
+            />
+          }
+          ListFooterComponent={
+            total > RENDER_CAP ? (
+              <Text style={styles.footerNote}>
+                {t('chat.streamInspectorTruncated', { n: RENDER_CAP })}
+              </Text>
+            ) : null
+          }
+        />
       </View>
-    </AppModal>
+    </BottomPops>
   )
 }
 
@@ -300,15 +297,10 @@ function FrameRow({
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: SOLID_MODAL_SCRIM,
-  },
+  // 底色/圆角/投影/限高由 BottomPops 底座统一提供(showHeader=false + scroll=false + nearFull);
+  // 本件只保留内容内边距与满高布局,让 FlatList 在底座封顶高度内自己滚。
   sheet: {
-    maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加
-    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 panel=xl 同档)
-    ...SOLID_SHEET_SURFACE,
+    flex: 1,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.md,
     paddingBottom: rnSpacing.lg,

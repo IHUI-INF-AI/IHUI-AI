@@ -340,7 +340,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     talkText: {
       fontSize: rnType.body.size,
-      color: tokens.text.primary,
+      color: tokens.brand.ctaForeground,
     },
     actions: {
       flexDirection: 'row',
@@ -405,7 +405,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     toneText: {
       fontSize: rnType.body.size,
-      color: tokens.text.primary,
+      color: tokens.brand.ctaForeground,
     },
     toneButtonActiveText: {
       color: tokens.brand.ctaForeground,

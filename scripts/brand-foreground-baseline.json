@@ -20,7 +20,9 @@
     "apps/miniapp-taro/src/pages/distribution/plan/index.tsx": 2
   },
   "nestMismatchCounts": {},
-  "inkBorderCounts": {},
+  "inkBorderCounts": {
+    "apps/desktop/src-tauri/offline/source/shell.css": 43
+  },
   "r7NestMismatchLedger": {
     "addedBy": "R7 立门 2026-09-25",
     "why": "nestMismatchCounts 是 R7(跨 JSX 嵌套层的品牌底/前景错配)的存量登记:立门当日按 HEAD blob 实测 16 处 / 9 文件,逐条人工目检成立 —— 容器 style key 与文字 style key 既不在同一块(R1 看不见)也不同名兄弟(R4 看不见),只有渲染嵌套能把两者连起来。",
@@ -72,5 +74,54 @@
       "packages/app/src/features/plaza/PlazaScreen.tsx": 4
     },
     "note": "只作台账说明,守门不读;真要减白填充就从 perFile 逐处迁回 surface.*/brandAccent 并下调本表。"
-  }
+  },
+  "ctaCounts": {
+    "packages/app/src/features/ai-group/AiGroupScreen.tsx": 1,
+    "packages/app/src/features/app-topup/AppTopupScreen.tsx": 1,
+    "packages/app/src/features/check-in/CheckInScreen.tsx": 1,
+    "packages/app/src/features/circle-chat/CircleChatScreen.tsx": 2,
+    "packages/app/src/features/circle-member/CircleMemberScreen.tsx": 1,
+    "packages/app/src/features/message-chat/MessageChatScreen.tsx": 2,
+    "packages/app/src/features/model-income/ModelIncomeScreen.tsx": 1,
+    "apps/mobile-rn/src/screens/AgentScreen.tsx": 1,
+    "packages/app/src/features/skills-market/SkillMarketPurchasesScreen.tsx": 1,
+    "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx": 1,
+    "packages/app/src/features/api-settings/ApiSettingsScreen.tsx": 1,
+    "packages/app/src/features/master/master-styles-editor.ts": 3,
+    "apps/mobile-rn/src/components/CommissionFloatingIcon.tsx": 1,
+    "packages/app/src/features/agent-market/AgentMarketScreen.tsx": 1,
+    "apps/mobile-rn/src/components/LoginPopUp.tsx": 1,
+    "packages/app/src/features/payment/PaymentScreen.tsx": 1,
+    "packages/app/src/features/teams/TeamsScreen.tsx": 1,
+    "packages/app/src/features/master/master-styles-bar.ts": 2,
+    "packages/app/src/features/master/master-screen-persona-sheet.tsx": 1,
+    "apps/mobile-rn/src/screens/ChatScreen.tsx": 1,
+    "apps/mobile-rn/src/components/Drawer.tsx": 1,
+    "packages/app/src/features/ask-detail/AskDetailScreen.tsx": 1,
+    "apps/mobile-rn/src/components/AddPanel.tsx": 1,
+    "packages/app/src/features/study-progress/StudyProgressScreen.tsx": 1,
+    "packages/app/src/components/PayButton.tsx": 1,
+    "packages/app/src/features/bank-card/BankCardScreen.tsx": 1,
+    "packages/app/src/features/agent-chat/AgentChatScreen.tsx": 2,
+    "apps/mobile-rn/src/screens/PlazaScreen.tsx": 1,
+    "packages/app/src/features/plaza/PlazaScreen.tsx": 1,
+    "apps/mobile-rn/src/components/KnowledgePlanet.tsx": 1,
+    "packages/app/src/features/study-index/StudyIndexScreen.tsx": 1,
+    "apps/mobile-rn/src/screens/LoginScreen.tsx": 1,
+    "packages/app/src/features/live-host/LiveHostScreen.tsx": 1,
+    "packages/app/src/features/profile-edit/ProfileEditScreen.tsx": 4,
+    "apps/mobile-rn/src/components/PayButton.tsx": 1,
+    "apps/mobile-rn/src/components/BottomActionBar.tsx": 2,
+    "packages/app/src/features/skills-market/SkillMarketDetailScreen.tsx": 1,
+    "packages/app/src/features/token-value/TokenValueScreen.tsx": 3,
+    "packages/app/src/features/ai-world/AiWorldScreen.tsx": 1,
+    "packages/app/src/features/register/RegisterScreen.tsx": 1,
+    "packages/app/src/features/login/LoginScreen.tsx": 4,
+    "packages/app/src/features/ai-career/AiCareerScreen.tsx": 2,
+    "packages/app/src/components/UserInfoCard.tsx": 1,
+    "apps/mobile-rn/src/components/InputArea.tsx": 2,
+    "packages/app/src/features/course-comment/CourseCommentScreen.tsx": 1,
+    "packages/app/src/features/live-playback-screen/LivePlaybackScreen.tsx": 1
+  },
+  "ledgerNote20261212": "门 83 收口(2026-12-12):R3 判据补四类盲区(状态后缀 Active/Pressed/Selected/Disabled/Checked/Open 可叠加、Icon 作文字侧后缀、装饰 key track/progress/fill 等不要求前景、inline 对象同行成对归 R1);R4 的 surface.light/text.primary 在 cta 底上按 §4 档位对齐到 ctaForeground(51 文件 66 处);R5 web 退役档 bg-primary→bg-cta(11 文件 14 行);R2 两处 bg-white 补 dark 变体;R8 聚焦守卫扩认 xxxField === 与 xxxFocused 前缀形态。剩余 7 文件 9 处是\"命名不规整(气泡/卡片/徽章)但视觉两态可读\"的存量,登记上限,随 RN 美化收口时逐块改名对齐。 全量面 39 文件 48 处已登记为存量上限(字母在兄弟块但命名跨档/气泡卡片样式/纯装饰实底三类,视觉两态可读),只减不增。 R8 的 offline/source/shell.css 43 处 border-foreground 是 Tailwind v4 对 offline/source HTML 的构建产物(不手改生成物),登记存量上限,随离线包重建时改源 HTML 收口。"
 }

@@ -107,7 +107,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     secondaryBtn: {
       borderRadius: rnRadius.md,

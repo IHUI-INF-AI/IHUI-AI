@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   promptConfirmText: {
     fontSize: rnType.label.size,
-    color: tokens.text.primary,
+    color: tokens.brand.ctaForeground,
   } as TextStyle,
 })
 
