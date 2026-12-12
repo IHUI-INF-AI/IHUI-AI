@@ -17,6 +17,7 @@
 //     徽章显式标注已转入后台,前台不再假装还在等它。
 
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -90,18 +91,17 @@ export function TurnStatusBadge({
       ) : null}
 
       {action && onAction ? (
-        <button
-          type="button"
-          onClick={() => onAction(action)}
-          data-action={action}
-          className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
+        <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction(action)}
+  data-action={action}
+>
           {action === 'stop'
             ? t('action.stop')
             : action === 'retry'
               ? t('action.retry')
               : t('action.resume')}
-        </button>
+        </Button>
       ) : null}
     </div>
   )

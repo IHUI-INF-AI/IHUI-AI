@@ -19,6 +19,7 @@
 // 两者同源 —— 用户看到什么,工单里就是什么,不存在"界面干净、复制出去带密钥"的分叉。
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -109,15 +110,14 @@ export function HandoffPackageCard({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
         {onCopy ? (
-          <button
-            type="button"
-            onClick={onCopyClick}
-            aria-label={t('copy')}
-            data-handoff-copy="true"
-            className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
+          <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={onCopyClick}
+  aria-label={t('copy')}
+  data-handoff-copy="true"
+>
             {t('copy')}
-          </button>
+          </Button>
         ) : null}
       </div>
 

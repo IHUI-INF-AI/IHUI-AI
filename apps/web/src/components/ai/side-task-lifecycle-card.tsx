@@ -24,6 +24,7 @@
 // (`message-input.tsx` 流结束 effect)不受本卡影响(见 `__tests__` 源码级用例)。
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -142,23 +143,21 @@ export function SideTaskLifecycleCard({
 
           {onAction ? (
             <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onAction('close')}
-                data-action="close"
-                className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
+              <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction('close')}
+  data-action="close"
+>
                 {t('action.close')}
-              </button>
+              </Button>
               {view.state === 'expired' ? (
-                <button
-                  type="button"
-                  onClick={() => onAction('cleanup')}
-                  data-action="cleanup"
-                  className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
+                <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction('cleanup')}
+  data-action="cleanup"
+>
                   {t('action.cleanup')}
-                </button>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -184,14 +183,13 @@ export function SideTaskLifecycleCard({
                 })}
               </p>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => onAction?.('confirmClose')}
-                  data-action="confirmClose"
-                  className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
+                <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction?.('confirmClose')}
+  data-action="confirmClose"
+>
                   {t('closeConfirm.confirm')}
-                </button>
+                </Button>
                 <TapTarget
                   type="button"
                   onClick={() => onAction?.('cancelClose')}

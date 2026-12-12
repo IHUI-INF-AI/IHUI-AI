@@ -24,6 +24,7 @@
 //   3. **插值文案全部走词表**:`chat.connectorAuth.*`,`{connectorName}` 由调用方传入。
 
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
@@ -114,24 +115,22 @@ export function ConnectorAuthCard({
       {onAction && needsDecision ? (
         <div className="flex flex-wrap items-center gap-1">
           {state === 'disconnected' ? (
-            <button
-              type="button"
-              onClick={() => onAction?.('connect')}
-              data-action="connect"
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-foreground transition-colors hover:bg-muted"
-            >
+            <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction?.('connect')}
+  data-action="connect" className="text-foreground"
+>
               {t('connect')}
-            </button>
+            </Button>
           ) : null}
           {state === 'reconnect' ? (
-            <button
-              type="button"
-              onClick={() => onAction?.('reconnect')}
-              data-action="reconnect"
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-foreground transition-colors hover:bg-muted"
-            >
+            <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction?.('reconnect')}
+  data-action="reconnect" className="text-foreground"
+>
               {t('reconnect', { connectorName })}
-            </button>
+            </Button>
           ) : null}
           {/* 负向出口:三态恒在,拒绝只影响该连接器动作,不阻断本轮对话 */}
           <TapTarget

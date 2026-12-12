@@ -44,7 +44,8 @@ const buttonVariants = cva(
         // 2026-12-12 立档:弱底色档。收编 9 处逐字相同的微徽章底色
         // (`bg-muted/50 text-muted-foreground hover:bg-muted`)。与 secondary 的差别是
         // 不带阴影、底色更轻 —— 专用于徽章/标签这类低强调容器,作主按钮会用不出力。
-        muted: 'bg-muted/50 text-muted-foreground transition-colors hover:bg-muted',
+        muted:
+          'bg-muted/50 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
         // 语义档三件套(2026-12-12 立,收编此前 36 处裸语义色实底按钮):
         // 令牌已存在(--color-success / --color-warning / --color-brand-ai),此处只做档位归位,
         // 底色与前景逐字取自对应令牌,故迁移零观感变化。详见 docs/GATEKEEPERS.md 第 343 项。

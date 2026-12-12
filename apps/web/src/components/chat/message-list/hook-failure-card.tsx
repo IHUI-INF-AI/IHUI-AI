@@ -31,6 +31,7 @@
 // (渲染件见到它就画占位说明;静默留空 = 把"没记录"伪装成"没问题")。
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Ban, Clock, HelpCircle, Wrench, type LucideIcon } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -278,16 +279,15 @@ function HookFailureRow({
 
       {knownAction && onAction ? (
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onAction(knownAction, record)}
-            data-testid="hook-failure-action"
-            data-hook-action={knownAction}
-            className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
+          <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction(knownAction, record)}
+  data-testid="hook-failure-action"
+  data-hook-action={knownAction} className="gap-1"
+>
             <Wrench className="h-3 w-3" aria-hidden="true" />
             <span>{t(`action.${knownAction}`)}</span>
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

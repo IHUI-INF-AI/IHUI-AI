@@ -18,6 +18,7 @@
 // 其中「修复」只在**确有失败**时提供(`shouldOfferFix`)—— 无失败还给「修复」入口是对用户撒谎。
 
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -143,15 +144,14 @@ export function PrChecksCard({
       {onAction ? (
         <div className="flex flex-wrap items-center gap-1">
           {visibleActions.map((action) => (
-            <button
-              key={action}
-              type="button"
-              onClick={() => onAction(action)}
-              data-action={action}
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
+            <Button variant="muted" size="badge-xs"
+  key={action}
+  type="button"
+  onClick={() => onAction(action)}
+  data-action={action}
+>
               {actionLabel[action]}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
