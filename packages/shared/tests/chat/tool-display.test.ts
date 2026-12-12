@@ -16,6 +16,9 @@ describe('toolDisplayKey', () => {
     expect(toolDisplayKey('edu_send_fee_reminder')).toBe('toolEduSendReminder')
     expect(toolDisplayKey('orchestrate_agents')).toBe('toolDispatchSubagent')
     expect(toolDisplayKey('dispatch_subagent')).toBe('toolDispatchSubagent')
+    // 「全部三套」清单会真实调用两个只读集合工具；缺映射时回放里露出英文码名。
+    expect(toolDisplayKey('workspace_agents')).toBe('toolWorkspaceAgents')
+    expect(toolDisplayKey('subagent_roles')).toBe('toolSubagentRoles')
   })
 
   it('插件/MCP 动态名返回 null(由调用方回落,不得直显英文码名当作功能名)', () => {

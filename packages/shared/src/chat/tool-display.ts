@@ -62,6 +62,10 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   // 总管工具族(2026-11-30 立):本机豆包会话接管后,总管会真实调用这三枚;
   // 缺映射时工具卡与轨迹回放会退化成裸码名/缺词兜底。
   agent_registry: 'toolAgentRegistry',
+  // 总管查“全部三套”时会真实调这两个只读工具；缺映射时轨迹回放直接露出
+  // workspace_agents / subagent_roles 两个英文码名。
+  workspace_agents: 'toolWorkspaceAgents',
+  subagent_roles: 'toolSubagentRoles',
   agent_ops: 'toolAgentOps',
   master_memory: 'toolMasterMemory',
   // G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具
