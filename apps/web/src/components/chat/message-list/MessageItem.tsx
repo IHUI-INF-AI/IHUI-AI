@@ -1916,8 +1916,9 @@ const MessageItem = React.memo(function MessageItem({
               onEdit={handleEdit}
             />
           )}
-        </div>
-      {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
+          </div>
+        )}
+        {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
             展示 promptTokens / completionTokens / totalTokens 细分。
             D35(2026-10-31):列表读面的九类过程信息只有摘要信封 ⇒ 展开时懒取全文;
             懒取失败只降级为一行占位(不抛、不白屏),下次展开可重试。 */}
