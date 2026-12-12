@@ -4,7 +4,7 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import type { useTranslations } from 'next-intl'
 import { Unplug } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
