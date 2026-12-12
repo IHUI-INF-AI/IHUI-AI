@@ -9,7 +9,7 @@
 
 - 日期：2026-12-12
 - 任务：RN 端美化细化收尾（本轮修 4 个真 bug + 2 处可用性细节，并打通本机 release 打包链）
-- 变更范围：6 个文件，见下「改动清单」
+- 变更范围：第一轮 6 文件 + 第二轮共享层收敛 3 文件，见下「改动清单」
 - 是否新增用户可见页面或功能：否（只修既有页面的布局与热区）
 
 ## 一、这一版是给谁用的、在什么场景、要办成什么
@@ -27,21 +27,22 @@
 - 无新增能力入口。本轮把既有页面修到可用，并修好共享组件 `PressScale` 的布局语义（共享层单点，Web/小程序复用同一份）。
 - `PressScale` 新增 `containerStyle`：把布局属性(flexBasis/百分比宽)交给外层 `Animated.View`，让它在 `flexWrap` 容器里拿到父宽基准。这是共享层能力修正，三端同源。
 
-## 三、改动清单（6 文件）
+## 三、改动清单（第一轮 6 文件 + 第二轮 3 文件）
 
 | 文件 | 改什么 | 为什么 |
 |---|---|---|
 | `apps/mobile-rn/src/screens/ProfileScreen.tsx` | ① `quickGrid` 加 `width: '100%'`；② `quickItem` 由 `width: '25%'` 改 `flexBasis: '25%' + flexGrow/flexShrink: 0`；③ `quickLabel` 改 `width: '100%' + textAlign: 'center'`；④ `quickAllRow` 改 `flexBasis: '100%'`；⑤ 8 个入口与「全部功能」改用 `PressScale` 的 `containerStyle` | 模拟器实拍：8 个入口挤成一行、每个文字只剩一个字宽、「全部功能」只剩半宽。根因是百分比宽在无确定宽度的 `flexWrap` 容器里无基准，且 `PressScale` 的布局样式落在内层 `Pressable` 上（见下行） |
 | `packages/ui-native/src/press-scale.tsx` | 新增 `containerStyle` prop，外层 `Animated.View` 接收它（transform 保留） | 修复后仍挤一行的真根因：`PressScale` 外层 `Animated.View` 是 `flexWrap` 容器的直接子元素，但它不接收 `style`，布局属性被套在内层 `Pressable` 上，百分比宽失去父宽基准 |
 | `apps/mobile-rn/src/components/AutoInstallGuide.tsx` | 关闭按钮加 `hitSlop={12}`（触控区 32→56dp） | 实拍里关闭 X 只有 16dp 图标、32dp 热区，浮在 `bottom: 18%` 时极难点中，用户会以为"关不掉" |
-| `packages/app/src/features/agent-screen/AgentMyApps.tsx` | 新增 `avatarInitial()`：跳过开头 `[`/`【`/`(` 等符号，取第一个中文/字母/数字；`charAt(0)` 改为调用它 | 实拍：「[视频]一键生成哄睡视频-IHUI AI」的头像兜底显示成「[」，被读成乱码占位 |
-| `packages/app/src/features/agent-screen/AgentRecentUsed.tsx` | 同上，与 AgentMyApps 同口径 | 「最近使用」里同类命名同样会显示括号 |
+| `packages/shared/src/utils/avatar-initial.ts` | **第二轮新增**：共享唯一出口 `avatarInitial()`——跳过开头 `[`/`【`/`(`/`《` 等符号，取第一个中文/字母/数字并大写归一，空/全符号回落「?」；附 4 组单测 | 原先两处各写一份（`AgentRecentUsed` 注释「与 AgentMyApps 同口径」即同源信号），按「三端最大化共用」收口到 `@ihui/shared` |
+| `packages/app/src/features/agent-screen/AgentMyApps.tsx` | 删本地 `charAt(0)` 兜底，改 `import { avatarInitial } from '@ihui/shared'` | 实拍：「[视频]一键生成哄睡视频-IHUI AI」的头像兜底显示成「[」，被读成乱码占位 |
+| `packages/app/src/features/agent-screen/AgentRecentUsed.tsx` | 删本地副本，改 import 共享版 | 「最近使用」里同类命名同样会显示括号 |
 | `apps/mobile-rn/android/app/build.gradle` | `react {}` 块内：Windows 平台下 `hermesFlags = ["-O"]`（跳过 hermes sourcemap 合成），Linux/CI 不变 | 本机 Windows 上 RN 0.86.2 的 `compose-source-maps.js` 读到 0 字节 `packager.map` 必崩（`Unexpected end of JSON input`），导致 release 打包连败；跳过合成不影响 APK 运行 |
 
 ## 四、验收方式（模拟器实拍，非预览图/非合成）
 
 - 设备：安卓模拟器 `emulator-5554`，AVD `ihui_test`，Android 15（API 35）x86_64，1080×2400 / density 420
-- 被测包：`app-x86_64-release.apk`（98.3MB，2026-12-12 17:52 构建），打包时注入 `EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top`
+- 被测包：`app-x86_64-release.apk`（第二轮第 14 版，2026-12-12 19:41 构建，5m26s；第一轮为第 13 版 17:52），打包时注入 `EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top`
 - 包名/版本：`zh.ai.sq` / `1.31.9` / versionCode 26160187
 - 登录：`admin` 密码登录成功，进入主界面
 - 截图目录：`.ihui-agent/state/rn-acceptance-20261212/`
@@ -54,12 +55,21 @@
 | 4 | 资讯 | 搜索 + 分类 + 置顶 + 文章列表正常 | `v4-news.png` |
 | 5 | 我的 | **本轮核心修复对象**：8 个快捷入口 4 列 × 2 行、文字完整、「全部功能」整行卡片 | `v4-mine3.png` |
 | 6 | 我的（修复前） | 对照证据：同一台模拟器、旧包，8 个挤一行、文字只剩一个字 | `v2-07-mine.png` |
+| 7 | 首页（第二轮） | 「我的 AI APP」段「[视频]一键生成哄睡视频-IHUI AI」头像位显示「视」，不再显示「[」；「M」头像正常 | `v5-home-avatar.png` |
+| 8 | 我的（第二轮） | 头像工具改造后无回归：快捷入口仍 4 列 × 2 行、文字完整、「全部功能」整行 | `v5-mine.png` |
 
 ## 五、前后对比
 
 - 「我的」页快捷入口：**修前** 8 个挤一行、文字只剩「我/赔/我/智/会/我/消/设」、全部功能半宽；**修后** 4 列 × 2 行（我的订单/购物车/我的钱包/智汇值 + 会员中心/我的收藏/消息/设置）、文字完整、全部功能整行卡片。证据见 `v2-07-mine.png` 与 `v4-mine3.png`。
 - 自动更新引导卡：**修前** 关闭键命中区 32dp，实拍多次点不中；**修后** 56dp，本次 `tap(820,1660)` 一次关闭成功。
-- 智能体头像兜底：**修前**「[视频]…」显示「[」；**修后** 显示「视」。
+- 智能体头像兜底：**修前**「[视频]…」显示「[」；**修后** 显示「视」（证据 `v4-mine3.png` 同批与 `v5-home-avatar.png` 第二轮实拍）。
+
+## 七、第二轮：头像工具共享层收敛（2026-12-12 19:41）
+
+- **收敛理由**：两处本地副本违反「单一真相源」（`AgentRecentUsed` 注释已写「与 AgentMyApps 同口径」）。共享层 `@ihui/shared` 新增 `avatar-initial.ts`，两处改 import，三端（RN / Web / 小程序）将来可直接复用。
+- **单测**：`packages/shared/src/utils/__tests__/avatar-initial.test.ts` 4 组用例（前缀符号 / 数字开头 / 空值与全符号 / 大写归一）——vitest 4/4 绿。
+- **类型**：`turbo typecheck --filter=@ihui/shared --filter=@ihui/rn-app` 6/6 success（含 `^build` 依赖链）。
+- **实拍**：第 14 版 APK（5m26s 构建）装入 `emulator-5554`，登录态在，`v5-home-avatar.png` 可读「视」、`v5-mine.png` 无回归。
 
 ## 六、未覆盖 / 不适用项（如实列出）
 
