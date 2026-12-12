@@ -16,16 +16,16 @@ import { Check } from 'lucide-react'
  * 不列竞品、不打对错，事实可核，宣传合规。
  */
 const CAPABILITY_KEYS = [
-  'price',
-  'llmCount',
-  'multiTenant',
-  'rag',
-  'agentMarket',
-  'eightEnds',
-  'openSource',
-  'selfHost',
-  'apache2',
-  'privateDeploy',
+  'comparison.price',
+  'comparison.llmCount',
+  'comparison.multiTenant',
+  'comparison.rag',
+  'comparison.agentMarket',
+  'comparison.eightEnds',
+  'comparison.openSource',
+  'comparison.selfHost',
+  'comparison.apache2',
+  'comparison.privateDeploy',
 ] as const
 
 export function ComparisonTable(): React.JSX.Element {
@@ -48,7 +48,7 @@ export function ComparisonTable(): React.JSX.Element {
             className="flex items-center gap-2 rounded-md border border-stroke-default bg-card p-2 text-body"
           >
             <Check className="h-4 w-4 shrink-0 text-emerald-500" />
-            <span className="font-medium">{t(`comparison.${key}`)}</span>
+            <span className="font-medium">{t(key)}</span>
           </li>
         ))}
       </ul>
