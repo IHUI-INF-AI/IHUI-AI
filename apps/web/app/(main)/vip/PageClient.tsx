@@ -187,7 +187,7 @@ export default function VipPage() {
   // 体验档是一次性 500 点,不参与"每月送"对比。
   const freeDailyPoints = Number(
     (MONETIZATION_PRODUCTS.find((p) => p.id === 'free')?.limits?.dailyPoints as
-      number | undefined) ?? 60,
+      number | undefined) ?? 100,
   )
   const cheapestPaidLevel = sellableLevels
     .filter(
