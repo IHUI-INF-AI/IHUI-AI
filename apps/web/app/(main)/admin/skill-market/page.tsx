@@ -23,24 +23,20 @@ import {
   Search,
   Undo2,
   Wallet,
-  Users,
 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
-import type {
-  AdminSkillRefundRequestItem,
-  AdminSkillRefundRequestListResponse,
-  AdminSkillRefundRequestReviewResponse,
-  SkillMarketPurchaseAdminItem,
-  SkillMarketPurchaseAdminListResponse,
-  SkillMarketSettlementResponse,
-  SkillPayoutManifestFlag,
-  SkillPayoutManifestResponse,
-  SkillPayoutManifestStatus,
-  SkillPurchaseRefundResponse,
-  SkillSellerAccountFlag,
-  SkillSellerAccountsResponse,
+import {
+  type AdminSkillRefundRequestItem,
+  type AdminSkillRefundRequestListResponse,
+  type AdminSkillRefundRequestReviewResponse,
+  type SkillMarketPurchaseAdminItem,
+  type SkillMarketPurchaseAdminListResponse,
+  type SkillMarketSettlementResponse,
+  type SkillPayoutManifestResponse,
+  type SkillPurchaseRefundResponse,
+  type SkillSellerAccountsResponse,
 } from '@ihui/shared/skills/market'
 import { apiOrThrow, fetchRaw } from '@/lib/api'
 import { ListPager } from '@/components/common'
