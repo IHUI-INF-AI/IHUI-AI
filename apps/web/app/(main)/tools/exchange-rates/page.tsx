@@ -48,6 +48,7 @@ interface FxLive {
   marketStatus?: 'open' | 'closed_weekend' | 'unknown'
   stale: boolean
   staleReasons?: string[]
+  sourceDivergencePercent?: number | null
   refreshing?: boolean
 }
 
@@ -95,6 +96,8 @@ const HISTORY_RANGES = [
   { days: 90, label: '90 天' },
   { days: 365, label: '1 年' },
 ] as const
+
+const QUICK_CODES = ['USD', 'CNY', 'EUR', 'GBP', 'JPY', 'HKD', 'AUD', 'CAD'] as const
 
 const STATUS_TEXT: Record<string, string> = {
   open: '参考汇率',
@@ -163,6 +166,7 @@ function formatDay(date: string): string {
 
 function HistoryChart({ data }: { data: FxHistory }) {
   const gradientId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
   const width = 640
   const height = 180
   const padX = 6
@@ -180,14 +184,34 @@ function HistoryChart({ data }: { data: FxHistory }) {
   const area = `${line} L${x(data.points.length - 1).toFixed(2)},${height - padY} L${padX},${height - padY} Z`
   const first = data.points[0]
   const last = data.points[data.points.length - 1]
+  const active = activeIndex === null ? null : data.points[activeIndex]
   const change = first && first.rate > 0 ? ((last!.rate - first.rate) / first.rate) * 100 : 0
+
+  const selectPoint = (event: React.PointerEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const plotRatio =
+      (((event.clientX - rect.left) / rect.width) * width - padX) / (width - padX * 2)
+    const index = Math.round(
+      Math.max(0, Math.min(1, plotRatio)) * (data.points.length - 1),
+    )
+    setActiveIndex(index)
+  }
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="text-body">
           1 {data.base} ={' '}
-          <span className="font-semibold tabular-nums">{formatRate(last?.rate)}</span> {data.quote}
+          <span className="font-semibold tabular-nums">
+            {formatRate(active?.rate ?? last?.rate)}
+          </span>{' '}
+          {data.quote}
+          {active ? (
+            <span className="ml-2 text-label text-muted-foreground">
+              {formatDay(active.date)}
+            </span>
+          ) : null}
         </div>
         <div
           className={`text-label font-medium tabular-nums ${
@@ -201,9 +225,13 @@ function HistoryChart({ data }: { data: FxHistory }) {
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-44 w-full text-primary"
+        preserveAspectRatio="none"
+        className="h-44 w-full touch-pan-y text-primary"
         role="img"
         aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势`}
+        onPointerMove={selectPoint}
+        onPointerDown={selectPoint}
+        onPointerLeave={() => setActiveIndex(null)}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -221,7 +249,23 @@ function HistoryChart({ data }: { data: FxHistory }) {
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        <circle cx={x(data.points.length - 1)} cy={y(last?.rate ?? 0)} r="3.5" fill="currentColor" />
+        {activeIndex !== null && active ? (
+          <>
+            <line
+              x1={x(activeIndex)}
+              x2={x(activeIndex)}
+              y1={padY}
+              y2={height - padY}
+              stroke="currentColor"
+              strokeOpacity="0.28"
+              strokeDasharray="4 4"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle cx={x(activeIndex)} cy={y(active.rate)} r="4" fill="currentColor" />
+          </>
+        ) : (
+          <circle cx={x(data.points.length - 1)} cy={y(last?.rate ?? 0)} r="3.5" fill="currentColor" />
+        )}
       </svg>
 
       <div className="flex justify-between text-label text-muted-foreground">
@@ -346,6 +390,33 @@ export default function ExchangeRatesToolPage() {
     staleTime: 60 * 60_000,
     retry: false,
   })
+
+  const quickRows = React.useMemo(() => {
+    if (!amountValid || !live?.usdPer || !fromMeta || fromMeta.stablecoin) return []
+    const fromUsd = live.usdPer[from]
+    if (typeof fromUsd !== 'number' || !Number.isFinite(fromUsd) || fromUsd <= 0) return []
+    const rows: Array<{
+      code: string
+      nameZh: string
+      symbol: string
+      decimals: number
+      value: number
+    }> = []
+    for (const code of QUICK_CODES) {
+      if (code === from) continue
+      const perUsd = live.usdPer[code]
+      const meta = metaMap.get(code)
+      if (typeof perUsd !== 'number' || !Number.isFinite(perUsd)) continue
+      rows.push({
+        code,
+        nameZh: meta?.nameZh ?? code,
+        symbol: meta?.symbol ?? '',
+        decimals: meta?.decimals ?? 2,
+        value: (amountNumber / fromUsd) * perUsd,
+      })
+    }
+    return rows
+  }, [amountNumber, amountValid, from, fromMeta, live, metaMap])
 
   const filtered = React.useMemo(() => {
     const q = keyword.trim().toLowerCase()
@@ -522,7 +593,7 @@ export default function ExchangeRatesToolPage() {
               </div>
               {convertQuery.isError ? (
                 <p className="mt-2 text-label text-destructive">
-                  换算失败：{(convertQuery.error as Error).message}
+                  当前参考价暂时不可用，请稍后重试。
                 </p>
               ) : null}
             </div>
@@ -561,6 +632,12 @@ export default function ExchangeRatesToolPage() {
             <div className="space-y-1 text-label text-muted-foreground">
               <p>市场状态：{STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown']}</p>
               <p>快照时间：{formatDateTime(live?.fetchedAt)}</p>
+              {typeof live?.sourceDivergencePercent === 'number' ? (
+                <p>
+                  源间校验：{live.sourceDivergencePercent.toFixed(2)}% 偏差，
+                  {live.sourceDivergencePercent <= 2 ? '正常' : '超过阈值'}
+                </p>
+              ) : null}
               <p>支持币种：{currencies.length || '—'} 个（含 USDT）</p>
             </div>
             <p className="rounded-md bg-muted/40 p-3 text-label leading-relaxed text-muted-foreground">
@@ -570,6 +647,53 @@ export default function ExchangeRatesToolPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>同一金额速查</CardTitle>
+          <CardDescription>
+            {amountValid && fromMeta
+              ? `${amountNumber} ${from} 按美元基准折算`
+              : '输入有效金额后显示主要币种参考值'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {quickRows.length === 0 ? (
+            <p className="py-4 text-center text-label text-muted-foreground">
+              暂无可用的交叉参考价
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
+              {quickRows.map((row) => (
+                <button
+                  key={row.code}
+                  type="button"
+                  onClick={() => setTo(row.code)}
+                  aria-label={`将目标币种切换为 ${row.nameZh}`}
+                  aria-pressed={row.code === to}
+                  className={`rounded-md p-2 text-left transition-colors ${
+                    row.code === to
+                      ? 'bg-primary/10 ring-1 ring-primary/30'
+                      : 'bg-muted/40 hover:bg-muted/60'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-1 text-label text-muted-foreground">
+                    <span>{row.code}</span>
+                    <span className="truncate">{row.nameZh}</span>
+                  </div>
+                  <div className="mt-1 truncate font-semibold tabular-nums">
+                    {row.symbol}
+                    {formatAmount(row.value, row.decimals)}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mt-2 text-label text-muted-foreground">
+            按美元基准交叉计算，仅作参考；不含兑换手续费、价差和税费。
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-start min-[640px]:justify-between">
@@ -614,9 +738,21 @@ export default function ExchangeRatesToolPage() {
           ) : historyQuery.isLoading ? (
             <p className="py-6 text-center text-label text-muted-foreground">正在加载历史参考…</p>
           ) : historyQuery.isError || !historyQuery.data ? (
-            <p className="py-6 text-center text-label text-muted-foreground">
-              该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
-            </p>
+            <div className="flex flex-col items-center gap-3 py-6 text-center">
+              <p className="text-label text-muted-foreground">
+                该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void historyQuery.refetch()}
+                disabled={historyQuery.isFetching}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${historyQuery.isFetching ? 'animate-spin' : ''}`} />
+                重新加载
+              </Button>
+            </div>
           ) : (
             <HistoryChart data={historyQuery.data} />
           )}
@@ -644,9 +780,18 @@ export default function ExchangeRatesToolPage() {
           {currenciesQuery.isLoading ? (
             <p className="py-8 text-center text-label text-muted-foreground">正在加载币种…</p>
           ) : currenciesQuery.isError ? (
-            <p className="py-8 text-center text-label text-destructive">
-              币种加载失败：{(currenciesQuery.error as Error).message}
-            </p>
+            <div className="py-8 text-center">
+              <p className="text-label text-destructive">币种目录暂时不可用，请稍后重试。</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={refreshAll}
+              >
+                重新加载
+              </Button>
+            </div>
           ) : filtered.length === 0 ? (
             <p className="py-8 text-center text-label text-muted-foreground">没有匹配的币种</p>
           ) : (
@@ -662,7 +807,7 @@ export default function ExchangeRatesToolPage() {
                     aria-pressed={active}
                     className={`rounded-lg border p-3 text-left transition-colors ${
                       active
-                        ? 'border-stroke-selected bg-primary/5'
+                        ? 'border-primary bg-primary/5'
                         : 'border-border bg-background hover:bg-accent'
                     }`}
                   >
