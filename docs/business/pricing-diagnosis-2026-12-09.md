@@ -285,4 +285,26 @@ C 端订阅（¥19.9 / ¥69 / ¥699 / ¥1,699）打的是"个人创作者效率"
 - 页面本就用 `isRetiredCatalogOffer` 过滤，用户无感知；清理后接口与数据双源一致，防止未来经接口泄露已下架档位。
 - 现存可售档位 4 个：体验月 ¥19.9 / 创作者月 ¥69 / 创作者年 ¥699 / 专业年 ¥1699。
 
+## 12. 定价卡权益补全（2026-12-12，本轮）
+
+### 12.1 问题
+`/pricing` 四张订阅卡每张只显示一条「模型白名单：全部模型」——`BENEFIT_ROWS`（每日/每月 Token、消费上限、QPS、并发）全部取自接口 `level.benefits`，而该字段在生产长期为空，所有行被 null 跳过，各档差异对用户完全不可见，付费决策失去依据。
+
+### 12.2 改法
+- 卡片按 `priceCents + durationDays` 匹配 `MONETIZATION_PRODUCTS`（货架单源），用 `pointsIncluded` 与 `limits.{monthlyPoints|annualPoints, concurrency, customAgents, dailyPoints}` 渲染 4 类实际权益：算力点（月/年标签自适应）、并发数、自定义智能体、每日赠送。
+- 年付卡自动对照同 tier 月付（catalog id `_annual ↔ _monthly`）计算省比例：创作者年省 16%（699 vs 69×12=828）、专业年省 29%（1699 vs 199×12=2388）。
+- 权益行 `flex-wrap + whitespace-nowrap`：窄卡片下标签整词换行，不再折字。
+- 五语言补齐 6 键：`benefitPointsMonth / benefitPointsYear / benefitPointsValue / benefitAgents / benefitDailyPoints / savePercent`。
+
+### 12.3 验证
+- i18n parity：pricing 命名空间 69 键五语言逐字一致；placeholder-arity 零基线外新增。
+- web tsc：本文件零错误（仓库仅余他席 `liquid-glass/*` 存量错误，与本票无关）。
+- 构建：`IHUI_BUILD_DIST=.next-pricing` + `IHUI_SKIP_TS_CHECK=1`，BUILD_ID `6Eqtb46243LM0w6TxkEX9`，6259 文件 / 625.5MB / tar 76.4MB。
+- 并发会话随后把含本改动的 HEAD 构建为 `xEHqFD8jovTqxP6MPjoS0` 并部署蓝绿双槽，实测 green/blue chunk 均含 `savePercent`。
+- 公网实测 `https://www.aizhs.top/pricing`：四卡权益全部渲染（500/2,000/24,000/72,000 点，并发 3/3/5/8，智能体 20/20/20/50，每日 100/100/100/300 点，省 16%/29%），真实浏览器截图取证。
+
+### 12.4 过程中排除的两个他席阻断
+- `app/(main)/liquid-glass/`（未跟踪预览页）引用不存在的 `@ui-sdk/react/*` ⇒ 构建期临时隔离、构建后原样移回。
+- `src/components/admin/role-permission-dialog.tsx` 在「空树事故」（dd580c2b0 → 7c5aaca32）中被丢，HEAD 的 `auth-grant.tsx` 引用悬空 ⇒ 查证 `a25e2ba09` 有完整 blob（41a335e6），并发会话随后已把它补回 HEAD。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
