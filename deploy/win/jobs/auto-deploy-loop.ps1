@@ -68,6 +68,21 @@ function Invoke-Build([string]$commit) {
     return ($tail -match 'BUILD_OK')
 }
 
+function Wait-RouterHealthy([int]$Seconds = 90) {
+    # 2026-12-13: DEPLOY DONE 只代表换位日志写完，不代表活跃槽位已重新监听。
+    # 实测 deploy-main 收尾阶段会短暂停掉活跃色，旧逻辑 5 秒后 taskkill 会把启动腿一起掐掉，
+    # 结果 marker 落成功、线上 8801 却 500。这里以用户入口 8801 的 200 作为真正完成判据。
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8801/' -UseBasicParsing -TimeoutSec 3
+            if ($r.StatusCode -eq 200) { return $true }
+        } catch { }
+        Start-Sleep -Seconds 3
+    }
+    return $false
+}
+
 function Invoke-Deploy([string]$commit) {
     $depLog = Join-Path $Jobs 'deploy-main.log'
     Remove-Item $depLog -ErrorAction SilentlyContinue
@@ -85,7 +100,29 @@ function Invoke-Deploy([string]$commit) {
     }
     if (-not $p.HasExited) {
         if ($done) {
-            Start-Sleep -Seconds 5
+            # 先等活跃入口恢复；仍 500/拒绝则按 web-bluegreen.json 把活跃色服务拉起后再验。
+            $healthy = Wait-RouterHealthy -Seconds 90
+            if (-not $healthy) {
+                $bgPath = 'D:\DevEnv\ihui-prod\deploy\run\web-bluegreen.json'
+                $color = ''
+                if (Test-Path -LiteralPath $bgPath) {
+                    try {
+                        $bg = Get-Content -LiteralPath $bgPath -Raw | ConvertFrom-Json
+                        if ($bg.active -eq 'green' -or $bg.active -eq 'blue') { $color = $bg.active }
+                    } catch { }
+                }
+                if ($color) {
+                    $svc = 'IHUI-WEB-' + $color.ToUpper()
+                    W ("DEPLOY DONE 但 8801 未就绪，拉起活跃服务 " + $svc)
+                    try { Start-Service -Name $svc -ErrorAction Stop } catch { W ('启动活跃服务失败:' + $_.Exception.Message) }
+                    $healthy = Wait-RouterHealthy -Seconds 60
+                }
+            }
+            if (-not $healthy) {
+                W 'DEPLOY DONE 但 8801 持续未恢复 200，保留 deploy 进程继续收尾并判失败'
+                return $false
+            }
+            Start-Sleep -Seconds 3
             & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
         } else {
             & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
