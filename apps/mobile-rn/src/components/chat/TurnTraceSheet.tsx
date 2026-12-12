@@ -22,6 +22,7 @@ import {
   type TurnTraceToolDetail,
 } from '@ihui/shared/chat/turn-trace'
 import { toolDisplayKey } from '@ihui/shared/chat'
+import { formatTokenCount } from '@ihui/shared/utils/format'
 import { Activity, BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
@@ -354,10 +355,8 @@ function formatDuration(ms: number): string {
 }
 
 function formatTokens(n: number): string {
-  if (!n) return '—'
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-  return String(n)
+  // 空值显示破折号,数值口径走共享 formatTokenCount(32K / 1M,与模型上下文写法一致)
+  return n ? formatTokenCount(n) : '—'
 }
 
 const styles = StyleSheet.create({

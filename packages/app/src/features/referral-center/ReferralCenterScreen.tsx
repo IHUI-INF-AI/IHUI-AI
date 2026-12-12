@@ -13,7 +13,7 @@ import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPriceCny } from '@ihui/shared/utils/format'
 /** 佣金明细行：金额一律按分，展示时换算。 */
 export interface ReferralCommissionItem {
   id: string
@@ -56,10 +56,8 @@ const STATUS_LABEL: Record<string, string> = {
   reversed: '已冲销',
 }
 
-/** 分转元，保留两位；只做展示，不参与任何金额判定。 */
-function yuan(cents: number): string {
-  return `¥${formatPrice(cents)}`
-}
+/** 分转元展示(符号与非法值兜底走共享出口)。 */
+const yuan = formatPriceCny
 
 /**
  * 推广中心共享屏 — 平台无关
@@ -113,11 +111,7 @@ export function ReferralCenterScreen({
             <View style={styles.codeRow}>
               <Text style={styles.code}>{data.code}</Text>
               {onCopyCode ? (
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.copyBtn}
-                  onPress={onCopyCode}
-                >
+                <Tappable accessibilityRole="button" style={styles.copyBtn} onPress={onCopyCode}>
                   <Text style={styles.copyText}>复制</Text>
                 </Tappable>
               ) : null}
@@ -188,7 +182,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    label: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    label: {
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     desc: { fontSize: rnType.body.size, color: tk.text.secondary },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     mutedSmall: { fontSize: rnType.body.size, color: tk.text.secondary },
@@ -200,7 +198,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     emptyBox: { alignItems: 'center', gap: rnSpacing.xs },
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    code: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.bold, letterSpacing: 2 },
+    code: {
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.bold,
+      letterSpacing: 2,
+    },
     copyBtn: {
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
@@ -212,7 +215,11 @@ function createStyles(tk: AppThemeTokens) {
     statRow: { flexDirection: 'row', gap: rnSpacing.sm },
     statCard: { flex: 1 },
     statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
-    statValue: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    statValue: {
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     statPositive: { color: tk.success.deepText },
     row: {
       flexDirection: 'row',
@@ -222,7 +229,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowLeft: { gap: rnSpacing['2xs'] },
     rowTitle: { fontSize: rnType.body.size, color: tk.text.primary },
-    rowAmount: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    rowAmount: {
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

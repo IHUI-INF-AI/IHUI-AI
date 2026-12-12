@@ -18,7 +18,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { AppImage } from '@ihui/ui-native'
-import { formatPrice as formatPriceShared } from '@ihui/shared/utils/format'
+import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
 export interface CourseCardProps {
   /** 封面 URL */
   cover: string
@@ -47,18 +47,6 @@ export interface CourseCardProps {
 
 const FREE_TINT = rnHueTintOnly.green.tintStrong
 const LEVEL_TINT = rnHue.blue.tintStrong
-
-function formatPrice(cents: number): string {
-  if (!Number.isFinite(cents) || cents < 0) return '¥0.00'
-  return `¥${formatPriceShared(cents)}`
-}
-
-function formatCount(n: number): string {
-  if (!Number.isFinite(n) || n < 0) return '0'
-  if (n >= 10000) return `${(n / 10000).toFixed(1)}w`
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-  return String(n)
-}
 
 function formatRating(r: number): string {
   if (!Number.isFinite(r) || r < 0) return '★0'
@@ -103,7 +91,7 @@ export function CourseCard({
       <Text style={styles.freeTagText}>免费</Text>
     </View>
   ) : (
-    <Text style={styles.price}>{formatPrice(price)}</Text>
+    <Text style={styles.price}>{formatPriceCny(price)}</Text>
   )
 
   const inner = (
@@ -145,7 +133,7 @@ export function CourseCard({
         ) : null}
         <View style={styles.footerRow}>
           {priceNode}
-          <Text style={styles.enroll}>{formatCount(enrollCount)} 报名</Text>
+          <Text style={styles.enroll}>{formatCompactCount(enrollCount)} 报名</Text>
         </View>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </View>

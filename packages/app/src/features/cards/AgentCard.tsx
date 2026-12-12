@@ -18,7 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
 
 import { AppImage } from '@ihui/ui-native'
-import { formatPrice as formatPriceShared } from '@ihui/shared/utils/format'
+import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
 export interface AgentCardProps {
   /** 图标组件(AppIcon)/URL(图片)/emoji 字符串 */
   icon: AppIcon | string
@@ -43,18 +43,6 @@ export interface AgentCardProps {
 
 const ICON_TINT = rnHue.emerald.tintStrong
 const FREE_TINT = rnHueTintOnly.green.tintStrong
-
-function formatCount(n: number): string {
-  if (!Number.isFinite(n) || n < 0) return '0'
-  if (n >= 10000) return `${(n / 10000).toFixed(1)}w`
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-  return String(n)
-}
-
-function formatPrice(cents: number): string {
-  if (!Number.isFinite(cents) || cents < 0) return '¥0.00'
-  return `¥${formatPriceShared(cents)}`
-}
 
 function formatRating(r: number): string {
   if (!Number.isFinite(r) || r < 0) return '★0'
@@ -98,7 +86,7 @@ export function AgentCard({
       )
     }
     if (typeof price === 'number' && Number.isFinite(price) && price >= 0) {
-      return <Text style={styles.price}>{formatPrice(price)}</Text>
+      return <Text style={styles.price}>{formatPriceCny(price)}</Text>
     }
     return null
   })()
@@ -137,7 +125,7 @@ export function AgentCard({
       ) : null}
 
       <View style={styles.footerRow}>
-        <Text style={styles.footerText}>{formatCount(usageCount)} 次使用</Text>
+        <Text style={styles.footerText}>{formatCompactCount(usageCount)} 次使用</Text>
         {showRating ? (
           <Text style={styles.ratingText}>{formatRating(rating as number)}</Text>
         ) : null}

@@ -12,6 +12,7 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { fetchApi } from '@ihui/api-client'
 import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ihui/rn-app'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
+import { formatTokenCount } from '@ihui/shared/utils/format'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -69,10 +70,7 @@ function DeveloperConversationsScreen() {
             title: c.title ?? c.conversationId,
             model: c.model ?? '—',
             messages: String(c.messageCount),
-            tokens:
-              c.totalTokens > 1000
-                ? `${(c.totalTokens / 1000).toFixed(1)}k`
-                : String(c.totalTokens),
+            tokens: formatTokenCount(c.totalTokens),
             cost: formatPrice(c.totalCostCents),
             last: fmtDate(c.lastMessageAt),
           },

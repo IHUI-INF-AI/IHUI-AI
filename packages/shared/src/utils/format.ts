@@ -130,4 +130,32 @@ export function formatDuration(sec: number): string {
   const s = sec % 60
   return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':')
 }
+
+/**
+ * 人民币展示(分 → `¥12.00`),非法值与负数一律回落 `¥0.00`。
+ *
+ * 立因(2026-12-13):AgentCard / CourseCard / VipCard 三张卡片各抄了一份
+ * `if (!Number.isFinite(cents) || cents < 0) return '¥0.00'; return `¥${formatPrice(cents)}``,
+ * 一字不差三份。符号位置与非法值兜底属于展示口径,散在三处必然漂(一处忘了判负数,
+ * 用户就会看到 `¥-0.01`)。分转元本身仍只走 formatPrice 一条出口。
+ */
+export function formatPriceCny(cents: number): string {
+  if (!Number.isFinite(cents) || cents < 0) return '¥0.00'
+  return `¥${formatPrice(cents)}`
+}
+
+/**
+ * 窄空间数字缩写(12000 → `1.2w` / 1200 → `1.2k`),卡片角标专用。
+ *
+ * 立因(2026-12-13):AgentCard / CourseCard 各抄一份,一字不差。
+ * 与 formatTokenValue 的 `1.20万 / 1.00亿` 是**两个口径**,不要互换 ——
+ * 本函数服务卡片右上角那种只有几个字符宽的角标,`万` 字会把行撑开;
+ * 正文/详情类的数字仍用 formatTokenValue 的中文口径。
+ */
+export function formatCompactCount(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return '0'
+  if (n >= 10000) return `${(n / 10000).toFixed(1)}w`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+  return String(n)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

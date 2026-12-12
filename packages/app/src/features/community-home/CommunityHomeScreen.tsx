@@ -16,14 +16,7 @@
  */
 
 import { useMemo, useState } from 'react'
-import {
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
@@ -70,7 +63,7 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPriceCny } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
   | 'subtitle'
@@ -673,11 +666,7 @@ export function CommunityHomeScreen({
         <View style={styles.sectionHead}>
           <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recent}</Text>
           {onPressMore ? (
-            <Tappable
-              onPress={onPressMore}
-              accessibilityRole="button"
-              style={styles.moreRow}
-            >
+            <Tappable onPress={onPressMore} accessibilityRole="button" style={styles.moreRow}>
               <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
               <ChevronRight size={16} color={txt.secondary} />
             </Tappable>
@@ -760,11 +749,7 @@ export function CommunityHomeScreen({
         <View style={styles.sectionHead}>
           <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recommended}</Text>
           {onPressMore ? (
-            <Tappable
-              onPress={onPressMore}
-              accessibilityRole="button"
-              style={styles.moreRow}
-            >
+            <Tappable onPress={onPressMore} accessibilityRole="button" style={styles.moreRow}>
               <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
               <ChevronRight size={16} color={txt.secondary} />
             </Tappable>
@@ -895,7 +880,7 @@ export function CommunityHomeScreen({
                       {a.isFree
                         ? (labels.free ?? '免费')
                         : typeof a.price === 'number'
-                          ? `¥${formatPrice(a.price)}`
+                          ? formatPriceCny(a.price)
                           : ''}
                     </Text>
                   </View>

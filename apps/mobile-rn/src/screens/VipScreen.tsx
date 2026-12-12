@@ -44,7 +44,7 @@ import { rpx } from '../utils/rpx'
 import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing, rnSpacing } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 import { Tappable, openExternal } from '@ihui/ui-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPrice, formatPriceCny } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -600,7 +600,7 @@ export function VipScreen() {
               cycle: '新客首月体验',
               amount: experienceLevel.price,
               defAmount: experienceLevel.price,
-              detail: `¥${formatPrice(experienceLevel.price)} 体验 ${experienceLevel.durationDays} 天，到期不自动续费`,
+              detail: `${formatPriceCny(experienceLevel.price)} 体验 ${experienceLevel.durationDays} 天，到期不自动续费`,
               durationDays: experienceLevel.durationDays,
               vipLevelId: experienceLevel.id,
             })
@@ -613,7 +613,7 @@ export function VipScreen() {
               style={[styles.experienceBannerFace, pressed ? styles.traderBannerPressed : null]}
             >
               <Text style={styles.experienceBannerTitle}>
-                {`新客首月 ¥${formatPrice(experienceLevel.price)} 体验`}
+                {`新客首月 ${formatPriceCny(experienceLevel.price)} 体验`}
               </Text>
               <Text style={styles.experienceBannerHint}>
                 先试一个月，产出不满意就走；老客请看下方正式方案

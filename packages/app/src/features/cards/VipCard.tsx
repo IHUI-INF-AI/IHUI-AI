@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { formatPrice as formatPriceShared } from '@ihui/shared/utils/format'
+import { formatPriceCny } from '@ihui/shared/utils/format'
 
 export interface VipCardProps {
   /** VIP 等级 1-9 */
@@ -36,11 +36,6 @@ function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   return formatDateByTemplate(d, 'YYYY-MM-DD')
-}
-
-function formatPrice(cents: number): string {
-  if (!Number.isFinite(cents) || cents < 0) return '¥0.00'
-  return `¥${formatPriceShared(cents)}`
 }
 
 /**
@@ -72,7 +67,7 @@ export function VipCard({
 
   const purchaseInner = (
     <Text style={styles.purchaseBtnText}>
-      {showPurchase ? `${formatPrice(price as number)} 购买` : '购买'}
+      {showPurchase ? `${formatPriceCny(price as number)} 购买` : '购买'}
     </Text>
   )
 

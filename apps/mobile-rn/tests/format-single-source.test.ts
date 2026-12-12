@@ -1,0 +1,84 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 卡片族金额/数字缩写只有一个出口 —— `@ihui/shared/utils/format`。
+ *
+ * 病根(2026-12-13 实测):AgentCard / CourseCard / VipCard 三张卡片各抄了一份
+ *   `if (!Number.isFinite(cents) || cents < 0) return '¥0.00'; return `¥${formatPrice(cents)}``
+ * 一字不差三份;AgentCard / CourseCard 又各抄一份 `formatCount`(`1.2w` / `1.2k` 口径)。
+ *
+ * 为什么要收:符号位置与非法值兜底属**展示口径**,散在三处必然漂 —— 只要有一处忘了
+ * 判负数,用户就会看到 `¥-0.01`;而 `w/k` 与 `万/亿` 是两套口径,谁在哪个屏用没有据可查。
+ * 收口后 `¥` 前缀只在 formatPriceCny 一处,缩写只在 formatCompactCount 一处,
+ * 分转元仍只走 formatPrice(与守门 R15 同向)。
+ */
+import { describe, it, expect } from 'vitest'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { formatCompactCount, formatPriceCny } from '../../../packages/shared/src/utils/format'
+
+const APP_SRC = resolve(__dirname, '../../../packages/app/src')
+const RN_SRC = resolve(__dirname, '../src')
+
+const readApp = (rel: string) => readFileSync(resolve(APP_SRC, rel), 'utf8')
+
+/** 递归取源码文件(跳过测试与快照)。 */
+function walk(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) {
+      if (name === '__tests__' || name === 'node_modules') continue
+      walk(full, out)
+      continue
+    }
+    if (/\.(ts|tsx)$/.test(name) && !/\.(test|spec)\./.test(name)) out.push(full)
+  }
+  return out
+}
+
+describe('卡片金额 / 数字缩写 / 单一出口', () => {
+  it('三张卡片都从共享 format 取,不再自带 formatPrice / formatCount', () => {
+    for (const rel of [
+      'features/cards/AgentCard.tsx',
+      'features/cards/CourseCard.tsx',
+      'features/cards/VipCard.tsx',
+    ]) {
+      const src = readApp(rel)
+      expect(src, rel).toMatch(/from '@ihui\/shared\/utils\/format'/)
+      expect(src, rel).not.toMatch(/function formatPrice\s*\(/)
+      expect(src, rel).not.toMatch(/function formatCount\s*\(/)
+      expect(src, rel).toContain('formatPriceCny(')
+    }
+  })
+
+  it('共享实现:分转元带符号、非法值与负数一律 ¥0.00', () => {
+    expect(formatPriceCny(12345)).toBe('¥123.45')
+    expect(formatPriceCny(0)).toBe('¥0.00')
+    expect(formatPriceCny(-1)).toBe('¥0.00')
+    expect(formatPriceCny(Number.NaN)).toBe('¥0.00')
+    expect(formatPriceCny(Number.POSITIVE_INFINITY)).toBe('¥0.00')
+  })
+
+  it('共享实现:缩写口径固定为 w / k,负值与非法值回落 0', () => {
+    expect(formatCompactCount(999)).toBe('999')
+    expect(formatCompactCount(1200)).toBe('1.2k')
+    expect(formatCompactCount(12000)).toBe('1.2w')
+    expect(formatCompactCount(-5)).toBe('0')
+    expect(formatCompactCount(Number.NaN)).toBe('0')
+  })
+
+  it('端内与共享包不许再把这两份口径抄回去', () => {
+    const offenders: string[] = []
+    for (const file of [...walk(APP_SRC), ...walk(RN_SRC)]) {
+      const src = readFileSync(file, 'utf8')
+      // 本地再写一份 w/k 缩写
+      if (/toFixed\(1\)\}\s*[wk]/.test(src)) offenders.push(`${file} (本地 w/k 缩写)`)
+      // 本地把 ¥ 与 formatPrice 拼一遍(符号口径第二出口)
+      if (/`¥\$\{formatPrice\(/.test(src)) offenders.push(`${file} (本地拼 ¥ 前缀)`)
+    }
+    expect(offenders).toEqual([])
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

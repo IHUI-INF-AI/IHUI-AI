@@ -26,6 +26,7 @@ import type {
 
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
+import { formatCompactCount } from '@ihui/shared/utils/format'
 import { AppImage, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
@@ -376,13 +377,8 @@ function Header({
 
 // ── 工具(金额走 @ihui/shared/utils formatPrice 唯一出口;此处仅人数格式化,对齐 miniapp formatStudents) ──
 
-/** 人数格式化:>=1万 → x.xw;>=1000 → x.xk(对齐 miniapp formatStudents) */
-function formatStudents(n?: number): string {
-  const v = n ?? 0
-  if (v >= 10000) return `${(v / 10000).toFixed(1)}w`
-  if (v >= 1000) return `${(v / 1000).toFixed(1)}k`
-  return String(v)
-}
+/** 人数格式化(缩写口径唯一实现 = 共享 formatCompactCount)。 */
+const formatStudents = (n?: number) => formatCompactCount(n ?? 0)
 
 /**
  * 样式:750 设计稿 rpx 值 / 2 转 dp(共享层惯例,对齐 packages/app 其他迁移屏)。
