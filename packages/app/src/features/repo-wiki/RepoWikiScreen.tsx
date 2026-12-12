@@ -19,6 +19,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
@@ -74,12 +75,6 @@ export interface RepoWikiScreenProps {
   renderDetailActions?: () => ReactNode
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) return err.message
-  const text = String(err ?? '').trim()
-  return text || fallback
-}
-
 export function RepoWikiScreen({
   t,
   colorScheme = 'light',
@@ -120,7 +115,7 @@ export function RepoWikiScreen({
     try {
       await onLoad()
     } catch (e) {
-      setActionError(errorMessage(e, t('repoWiki.loadFailed')))
+      setActionError(toFriendlyOr(e, t('repoWiki.loadFailed')))
     }
   }
 
@@ -130,7 +125,7 @@ export function RepoWikiScreen({
     try {
       await onLoad()
     } catch (e) {
-      setActionError(errorMessage(e, t('repoWiki.loadFailed')))
+      setActionError(toFriendlyOr(e, t('repoWiki.loadFailed')))
     } finally {
       setRefreshing(false)
     }
@@ -145,7 +140,7 @@ export function RepoWikiScreen({
     try {
       setDetail(await onLoadDoc(doc.id))
     } catch (e) {
-      setActionError(errorMessage(e, t('repoWiki.loadFailed')))
+      setActionError(toFriendlyOr(e, t('repoWiki.loadFailed')))
       setViewingId('')
       setDetail('')
     } finally {
@@ -172,7 +167,7 @@ export function RepoWikiScreen({
       await onDelete(doc.id)
       if (viewingId === doc.id) handleBack()
     } catch (e) {
-      setActionError(errorMessage(e, t('repoWiki.loadFailed')))
+      setActionError(toFriendlyOr(e, t('repoWiki.loadFailed')))
     } finally {
       setBusyId('')
     }

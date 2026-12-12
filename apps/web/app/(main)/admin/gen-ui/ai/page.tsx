@@ -22,6 +22,7 @@ import {
   ClipboardCopy,
   Database,
   ExternalLink,
+  ChevronLeft,
   Loader2,
   Rocket,
   Sparkles,
@@ -557,7 +558,8 @@ export default function GenUiAiPage() {
         </p>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
           <a className="underline" href="/admin/gen-ui">
-            ← 返回生成式 UI 管理台
+            <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
+            <span>返回生成式 UI 管理台</span>
           </a>
         </p>
       </header>

@@ -15,16 +15,13 @@ import {
 import { PersonalHubScreen as SharedPersonalHubScreen } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 function newClientTurnId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 export function PersonalHubScreen() {
@@ -41,20 +38,23 @@ export function PersonalHubScreen() {
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
 
-  const load = useCallback(async (refresh = false) => {
-    if (refresh) setRefreshing(true)
-    else setLoading(true)
-    try {
-      const next = await getHubInbox()
-      setView(next)
-      setError(null)
-    } catch (e) {
-      setError(errorMessage(e))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [])
+  const load = useCallback(
+    async (refresh = false) => {
+      if (refresh) setRefreshing(true)
+      else setLoading(true)
+      try {
+        const next = await getHubInbox()
+        setView(next)
+        setError(null)
+      } catch (e) {
+        setError(toFriendlyOr(e, t('common.loadFailed')))
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
+      }
+    },
+    [t],
+  )
 
   useEffect(() => {
     void load()
@@ -82,7 +82,7 @@ export function PersonalHubScreen() {
       }
       await load(true)
     } catch (e) {
-      setFeedback(t('hub.actionFailed', { message: errorMessage(e) }))
+      setFeedback(t('hub.actionFailed', { message: toFriendlyOr(e, t('common.error')) }))
     } finally {
       setSubmitting(false)
     }
@@ -96,7 +96,7 @@ export function PersonalHubScreen() {
       setView(next)
       setError(null)
     } catch (e) {
-      setFeedback(t('hub.actionFailed', { message: errorMessage(e) }))
+      setFeedback(t('hub.actionFailed', { message: toFriendlyOr(e, t('common.error')) }))
     } finally {
       setSyncing(false)
     }
@@ -109,7 +109,7 @@ export function PersonalHubScreen() {
         await markHubItemRead(itemId)
         await load(true)
       } catch (e) {
-        setFeedback(t('hub.actionFailed', { message: errorMessage(e) }))
+        setFeedback(t('hub.actionFailed', { message: toFriendlyOr(e, t('common.error')) }))
       } finally {
         setMarkingId(null)
       }

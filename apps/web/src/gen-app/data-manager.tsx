@@ -13,6 +13,7 @@ import {
   CircleAlert,
   Database,
   FileUp,
+  ChevronLeft,
   Loader2,
   RefreshCw,
   Search,
@@ -115,7 +116,8 @@ export function AppDataManager({
           onClick={onBack}
           className="ml-2 text-[var(--gen-primary,#0f766e)] underline"
         >
-          返回
+          <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" />
+          <span>返回</span>
         </button>
       </div>
     )
