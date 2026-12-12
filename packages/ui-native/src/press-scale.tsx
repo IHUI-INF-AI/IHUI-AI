@@ -26,6 +26,13 @@ import { triggerHaptic, type HapticKind } from './haptics'
 
 export interface PressScaleProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>
+  /**
+   * 外层 Animated.View 的样式。
+   * 2026-12-12 模拟器实拍修正:flexWrap 容器的直接子元素是这个外层 View,
+   * 布局属性(flexBasis / width 百分比)必须落在这里才生效;落在 style 上只作用于内层 Pressable,
+   * 百分比会失去父宽基准(8 个快捷入口仍挤成一行)。
+   */
+  containerStyle?: StyleProp<ViewStyle>
   /** 按下时缩到的比例；默认 0.97（克制档） */
   scaleTo?: number
   /** 触发哪一档触感；传 null 关闭。默认 'light' */
@@ -34,13 +41,22 @@ export interface PressScaleProps extends Omit<PressableProps, 'style'> {
 }
 
 export const PressScale = forwardRef<unknown, PressScaleProps>(function PressScale(
-  { style, scaleTo = 0.97, haptic = 'light', onPressIn, onPressOut, children, ...rest },
+  {
+    style,
+    containerStyle,
+    scaleTo = 0.97,
+    haptic = 'light',
+    onPressIn,
+    onPressOut,
+    children,
+    ...rest
+  },
   ref,
 ) {
   const scale = useRef(new Animated.Value(1)).current
 
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
       {/* pressable-exempt: 本组件就是"自定义 pressed 弹簧档"——onPressIn/Out 驱动 Animated scale，
           Tappable 的 0.6 透明度会与缩放叠成双档反馈；用法与 ScreenStates 的 PressableCard 同族 */}
       <Pressable
