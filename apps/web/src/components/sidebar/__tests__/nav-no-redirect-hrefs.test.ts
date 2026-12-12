@@ -29,7 +29,9 @@ describe('导航不得指向重定向页', () => {
       ...flatten(NAV_LITE_PRIMARY as Item[]),
       ...ADMIN_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.href)),
     ]
-    const dead = [...new Set(hrefs.filter((href) => redirectSources.has(href.split('?')[0])))]
+    const dead = [
+      ...new Set(hrefs.filter((href) => redirectSources.has(href.split('?')[0] ?? href))),
+    ]
     expect(dead).toEqual([])
   })
 })
