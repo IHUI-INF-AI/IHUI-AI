@@ -1,0 +1,89 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# 自治底座引导器(2026-12-13 立)。
+# 用途:把仓库拷到一台新的 Windows 机器后,按 deploy/win/autonomy-manifest.json 把
+#   39 个服务 + 83 个计划任务 + 外置件检查一次性装回同一套自愈骨架。
+# 用法:
+#   pwsh -File deploy/win/bootstrap-autonomy.ps1 -Verify   # 只核对,不改任何东西(默认)
+#   pwsh -File deploy/win/bootstrap-autonomy.ps1 -Apply    # 缺失才安装,已存在不覆盖
+# 约定:路径固定 D:\IHUI-AI(仓) 与 D:\DevEnv(环境);密钥类文件只检查存在,内容必须人带。
+param(
+  [switch]$Apply,
+  [string]$Manifest = ''
+)
+$ErrorActionPreference = 'Continue'
+if (-not $Manifest) { $Manifest = Join-Path $PSScriptRoot 'autonomy-manifest.json' }
+$nssm = 'C:\Windows\System32\nssm.exe'
+$missing = New-Object System.Collections.ArrayList
+$fixed = New-Object System.Collections.ArrayList
+$failed = New-Object System.Collections.ArrayList
+
+function W($m) { Write-Output $m }
+
+if (-not (Test-Path -LiteralPath $Manifest)) { W "清单不存在: $Manifest"; exit 2 }
+$m = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json
+
+W ("=== 自治底座引导 " + ($(if ($Apply) { 'APPLY' } else { 'VERIFY' })) + " ===")
+W ("清单: 服务 " + $m.services.Count + " / 任务 " + $m.tasks.Count + " / 外置件 " + $m.external.Count)
+
+# 0. 运行时
+foreach ($rt in @($nssm, 'C:\Program Files\PowerShell\7\pwsh.exe', 'C:\Program Files\Git\cmd\git.exe')) {
+  if (-not (Test-Path -LiteralPath $rt)) { [void]$missing.Add("运行时缺失: $rt") }
+}
+
+# 1. 外置件(只检查存在;密钥/数据不代传)
+foreach ($e in $m.external) {
+  if (-not (Test-Path -LiteralPath $e.path)) { [void]$missing.Add("外置件缺失: " + $e.path + " —— " + $e.why) }
+}
+
+# 2. 服务
+foreach ($s in $m.services) {
+  $cur = Get-CimInstance Win32_Service -Filter ("Name='" + $s.name + "'")
+  if (-not $cur) {
+    [void]$missing.Add("服务缺失: " + $s.name)
+    if ($Apply -and $s.application) {
+      & $nssm install $s.name $s.application $s.appParameters 2>&1 | Out-Null
+      if ($LASTEXITCODE -eq 0) {
+        if ($s.appDirectory) { & $nssm set $s.name AppDirectory $s.appDirectory 2>&1 | Out-Null }
+        if ($s.start) { & $nssm set $s.name Start $s.start 2>&1 | Out-Null }
+        [void]$fixed.Add("已安装服务: " + $s.name)
+      } else { [void]$failed.Add("安装失败: " + $s.name) }
+    }
+    continue
+  }
+  if ($s.start) {
+    $want = switch ($s.start) { 'SERVICE_AUTO_START' { 'Auto' } 'SERVICE_DISABLED' { 'Disabled' } default { 'Manual' } }
+    if ($cur.StartMode -ne $want) {
+      [void]$missing.Add("服务启动型不符: " + $s.name + " 现=" + $cur.StartMode + " 期望=" + $want)
+      if ($Apply) { sc.exe config $s.name start= $(if ($want -eq 'Auto') { 'auto' } elseif ($want -eq 'Disabled') { 'disabled' } else { 'demand' }) | Out-Null }
+    }
+  }
+}
+
+# 3. 计划任务
+foreach ($t in $m.tasks) {
+  $exists = $null -ne (schtasks /Query /TN $t.name 2>$null)
+  if (-not $exists) {
+    [void]$missing.Add("任务缺失: " + $t.name)
+    if ($Apply) {
+      $tmp = Join-Path $env:TEMP ('ihui-task-' + [guid]::NewGuid().ToString('N') + '.xml')
+      [IO.File]::WriteAllText($tmp, $t.xml, [Text.UTF8Encoding]::new($false))
+      & schtasks /Create /TN $t.name /XML $tmp /F 2>&1 | Out-Null
+      if ($LASTEXITCODE -eq 0) { [void]$fixed.Add("已创建任务: " + $t.name) } else { [void]$failed.Add("创建任务失败: " + $t.name) }
+    }
+  }
+}
+
+# 4. 汇总
+if ($missing.Count -eq 0) {
+  W "结果: 全部就位(服务/任务/外置件/运行时)"
+} else {
+  W ("结果: 缺 " + $missing.Count + " 项")
+  $missing | Select-Object -First 30 | ForEach-Object { W ("  - " + $_) }
+  if ($missing.Count -gt 30) { W ("  ... 其余 " + ($missing.Count - 30) + " 项省略") }
+}
+if ($fixed.Count -gt 0) { W ("已补装 " + $fixed.Count + " 项"); $fixed | ForEach-Object { W ("  + " + $_) } }
+if ($failed.Count -gt 0) { W ("失败 " + $failed.Count + " 项"); $failed | ForEach-Object { W ("  ! " + $_) } }
+
+if ($failed.Count -gt 0) { exit 4 }
+if ($missing.Count -gt 0 -and -not $Apply) { exit 3 }
+exit 0
