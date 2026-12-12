@@ -4180,6 +4180,20 @@
     "title": "直播预告"
   },
   "memory": {
+    "scope": {
+      "global": "全局",
+      "user": "用户",
+      "session": "会话",
+      "project": "项目"
+    },
+    "type": {
+      "convention": "约定",
+      "decision": "决策",
+      "fact": "事实",
+      "feedback": "反馈",
+      "preference": "偏好",
+      "skill_ref": "技能引用"
+    },
     "detail": "详情",
     "title": "我的记忆",
     "empty": "暂无记忆",

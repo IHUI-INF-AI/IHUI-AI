@@ -4176,6 +4176,20 @@
     "title": "Live Preview"
   },
   "memory": {
+    "scope": {
+      "global": "Global",
+      "user": "User",
+      "session": "Session",
+      "project": "Project"
+    },
+    "type": {
+      "convention": "Convention",
+      "decision": "Decision",
+      "fact": "Fact",
+      "feedback": "Feedback",
+      "preference": "Preference",
+      "skill_ref": "Skill reference"
+    },
     "detail": "Details",
     "title": "My Memory",
     "empty": "No memories",

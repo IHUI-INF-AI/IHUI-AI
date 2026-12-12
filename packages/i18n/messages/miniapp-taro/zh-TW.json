@@ -4176,6 +4176,20 @@
     "title": "直播預告"
   },
   "memory": {
+    "scope": {
+      "global": "全域",
+      "user": "使用者",
+      "session": "工作階段",
+      "project": "專案"
+    },
+    "type": {
+      "convention": "慣例",
+      "decision": "決策",
+      "fact": "事實",
+      "feedback": "回饋",
+      "preference": "偏好",
+      "skill_ref": "技能引用"
+    },
     "detail": "詳情",
     "title": "我的記憶",
     "empty": "暫無記憶",

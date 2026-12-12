@@ -28602,6 +28602,20 @@
     "failed": "发布失败"
   },
   "memory": {
+    "scope": {
+      "global": "全局",
+      "user": "用户",
+      "session": "会话",
+      "project": "项目"
+    },
+    "type": {
+      "convention": "约定",
+      "decision": "决策",
+      "fact": "事实",
+      "feedback": "反馈",
+      "preference": "偏好",
+      "skill_ref": "技能引用"
+    },
     "autoMemory": "自动记忆",
     "autoMemoryDesc": "开启后，AI 会在对话后自动提炼要点并沉淀为长期记忆，用于后续个性化回复。",
     "autoMemorySaveSuccess": "设置已保存",

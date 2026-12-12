@@ -4176,6 +4176,20 @@
     "title": "라이브 미리보기"
   },
   "memory": {
+    "scope": {
+      "global": "전역",
+      "user": "사용자",
+      "session": "세션",
+      "project": "프로젝트"
+    },
+    "type": {
+      "convention": "규약",
+      "decision": "결정",
+      "fact": "사실",
+      "feedback": "피드백",
+      "preference": "선호",
+      "skill_ref": "스킬 참조"
+    },
     "detail": "상세",
     "title": "내 메모리",
     "empty": "메모리가 없습니다",

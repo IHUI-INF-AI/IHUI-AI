@@ -28261,6 +28261,20 @@
     "failed": "게시 실패"
   },
   "memory": {
+    "scope": {
+      "global": "전역",
+      "user": "사용자",
+      "session": "세션",
+      "project": "프로젝트"
+    },
+    "type": {
+      "convention": "규약",
+      "decision": "결정",
+      "fact": "사실",
+      "feedback": "피드백",
+      "preference": "선호",
+      "skill_ref": "스킬 참조"
+    },
     "autoMemory": "자동 기억",
     "autoMemoryDesc": "활성화하면 대화 후 AI가 핵심 내용을 자동으로 요약해 장기 기억으로 저장하며, 이후 맞춤형 답변에 활용됩니다.",
     "autoMemorySaveSuccess": "설정이 저장되었습니다",

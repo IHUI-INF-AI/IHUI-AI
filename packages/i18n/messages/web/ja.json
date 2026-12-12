@@ -28261,6 +28261,20 @@
     "failed": "投稿に失敗しました"
   },
   "memory": {
+    "scope": {
+      "global": "グローバル",
+      "user": "ユーザー",
+      "session": "セッション",
+      "project": "プロジェクト"
+    },
+    "type": {
+      "convention": "規約",
+      "decision": "決定",
+      "fact": "事実",
+      "feedback": "フィードバック",
+      "preference": "好み",
+      "skill_ref": "スキル参照"
+    },
     "autoMemory": "自動記憶",
     "autoMemoryDesc": "有効にすると、会話後にAIが要点を自動で抽出して長期記憶として蓄積し、その後のパーソナライズ応答に活用します。",
     "autoMemorySaveSuccess": "設定を保存しました",

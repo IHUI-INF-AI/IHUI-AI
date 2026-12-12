@@ -4176,6 +4176,20 @@
     "title": "ライブ予告"
   },
   "memory": {
+    "scope": {
+      "global": "グローバル",
+      "user": "ユーザー",
+      "session": "セッション",
+      "project": "プロジェクト"
+    },
+    "type": {
+      "convention": "規約",
+      "decision": "決定",
+      "fact": "事実",
+      "feedback": "フィードバック",
+      "preference": "好み",
+      "skill_ref": "スキル参照"
+    },
     "detail": "詳細",
     "title": "メモリー",
     "empty": "メモリーがありません",
