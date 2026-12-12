@@ -1112,13 +1112,13 @@ export function WebWorkPanel() {
           }
         >
           <Tooltip content={t.title || t.url}>
-            <button
+            <TapTarget
               type="button"
               onClick={() => handleDockTabSelect(t.id)}
               className="min-w-0 flex-1 truncate text-left"
             >
               {dockTabLabel(t)}
-            </button>
+            </TapTarget>
           </Tooltip>
           <TapTarget
             type="button"

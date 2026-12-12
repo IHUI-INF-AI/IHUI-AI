@@ -14,6 +14,7 @@ import { Eraser, MessageSquareText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 import {
   EMPTY_SELECTION_ANNOTATIONS,
   selectionAnnotationKey,
@@ -56,24 +57,22 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
       }}
     >
       <div className="flex items-center gap-1">
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="xs"
           onClick={() => setPinned((p) => !p)}
           aria-expanded={open}
           aria-label={t('selectionAnnotations.hoverHint')}
           data-testid={`selection-annotation-trigger-${messageId}`}
-          className={cn(
-            'inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1',
-            'text-label text-muted-foreground shadow-elevation-sm transition-colors',
-            'hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
-          )}
+          className="gap-1 shadow-elevation-sm text-muted-foreground hover:text-foreground"
         >
           <MessageSquareText className="h-3 w-3" aria-hidden />
           {/* 数字计数徽章:确定性居中模板(AGENTS §4),不裸 span 手搓 */}
           <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/15 px-1 text-size-badge font-semibold leading-none tabular-nums text-primary">
             {annotations.length}
           </span>
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => removeAllAnnotations(conversationId, messageId)}
@@ -130,23 +129,20 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                         ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                       )}
                     />
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="xs"
                       disabled={!draft.trim()}
                       onClick={() => {
                         setComment(conversationId, messageId, a.id, draft.trim())
                         setDrafts((d) => ({ ...d, [a.id]: '' }))
                       }}
                       data-testid={`selection-annotation-comment-add-${messageId}-${index}`}
-                      className={cn(
-                        'rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground',
-                        'shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground',
-                        'disabled:cursor-not-allowed disabled:opacity-50',
-                        ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
-                      )}
+                      className="shadow-elevation-sm text-muted-foreground hover:text-foreground"
                     >
                       {t('selectionAnnotations.addComment')}
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       onClick={() => removeAnnotation(conversationId, messageId, a.id)}
