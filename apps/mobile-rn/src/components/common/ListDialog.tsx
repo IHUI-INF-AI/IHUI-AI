@@ -1,0 +1,138 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type { ReactNode } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import { X } from 'lucide-react-native'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../../lib/dialog-geometry'
+import { useDialogHeightStyle } from '../../lib/use-dialog-height'
+import { tokens } from '../../theme/active-tokens'
+import { rpx } from '../../utils/rpx'
+import { AppModal } from './AppModal'
+
+/**
+ * ListDialog —— 居中列表对话框唯一底座(2026-12-12 立)
+ *
+ * 收编前这套容器在五处各抄一份(modalMask / listDialogContent / listDialogHeader /
+ * listDialogTitle / listDialogClose 逐字同值):
+ * AgentSelector、SlashCommandPalette、NotesPanel、VoicePanel、ChatScreen(素材库/模型/
+ * 文件上传/二维码四处)。任一处改圆角或内距都要同步五遍,必然漂移 —— 故收成唯一出口。
+ *
+ * 形态 = 全屏遮罩(点遮罩关闭) + 居中卡片(宽 88% / xl 圆角 / 卡片底 / 裁切) +
+ *        固定高度档(默认 standard .7;内容是滚动列表,必须有确定测量边界) +
+ *        header(标题 + 可选右动作 + 关闭钮) + 内容区(flex:1,内部滚动由调用方决定)。
+ *
+ * 与 BottomPops 的分工(不是同一形态,不得互相替代):
+ * - BottomPops:贴底滑入(justifyContent flex-end、底部圆角、抓手、高度封顶)
+ * - ListDialog:居中弹出(justifyContent center、四角 xl)
+ */
+
+export interface ListDialogProps {
+  visible: boolean
+  onClose: () => void
+  /** 标题文案(调用方走 i18n,件内零硬编码) */
+  title: string
+  /** 关闭钮无障碍文案(必填:件内不落中文/英文常量) */
+  closeLabel: string
+  /** 标题右侧动作(如「清空历史」);不传则只有关闭钮 */
+  headerAction?: ReactNode
+  /** 高度档,取 DIALOG_HEIGHT_RATIOS 具名档(默认 standard .7,与收编前无参调用同值) */
+  heightRatio?: DialogHeightRatio
+  /** 卡片宽度占屏比例(默认 88%,与收编前逐字同值) */
+  widthPercent?: number
+  children: ReactNode
+}
+
+const styles = StyleSheet.create({
+  mask: {
+    flex: 1,
+    backgroundColor: tokens.overlay.modal,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
+    backgroundColor: tokens.surface.card,
+    borderRadius: rnRadius.xl,
+    overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingVertical: rpx(20),
+    backgroundColor: tokens.surface.card,
+  },
+  title: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+    flexShrink: 1,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(8),
+  },
+  close: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    flex: 1,
+  },
+})
+
+export function ListDialog({
+  visible,
+  onClose,
+  title,
+  closeLabel,
+  headerAction,
+  heightRatio,
+  widthPercent = 88,
+  children,
+}: ListDialogProps) {
+  const heightStyle = useDialogHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.standard)
+  if (!visible) return null
+  return (
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
+      <Tappable style={styles.mask} onPress={onClose}>
+        <Tappable
+          style={[styles.card, { width: `${widthPercent}%` }, heightStyle]}
+          onPress={(e) => e.stopPropagation()}
+        >
+          <View style={styles.header}>
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
+            <View style={styles.headerRight}>
+              {headerAction}
+              <Tappable
+                hitSlop={8}
+                onPress={onClose}
+                style={styles.close}
+                accessibilityRole="button"
+                accessibilityLabel={closeLabel}
+              >
+                <X size={20} color={tokens.text.primary} />
+              </Tappable>
+            </View>
+          </View>
+          <View style={styles.body}>{children}</View>
+        </Tappable>
+      </Tappable>
+    </AppModal>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
