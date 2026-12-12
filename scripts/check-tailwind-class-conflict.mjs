@@ -150,6 +150,9 @@ function collectFiles(dir, result = []) {
   }
   for (const entry of entries) {
     if (EXCLUDE_DIRS.has(entry)) continue
+    // pnpm 构建临时目录(dist.__building__<pid>)随构建起落:枚举到、读正文前就被 rename 掉,
+    // 旧实现 readFileSync 直接 ENOENT 让整门崩(2026-12-13 全量档实测)。临时产物不是源码,跳过。
+    if (/^dist\.__building__/.test(entry)) continue
     const full = join(dir, entry)
     let st
     try {
@@ -285,7 +288,18 @@ for (const file of files) {
       process.exit(2)
     }
   } else {
-    src = readFileSync(file, 'utf8')
+    // 并发构建会把刚枚举到的文件 rename 走(ENOENT/ENOTDIR):那是构建临时物不是源码,
+    // 跳过并如实报数;其余读失败仍按未判定退出,不拿"跳过"冒充"判过"。
+    try {
+      src = readFileSync(file, 'utf8')
+    } catch (e) {
+      if (e?.code === 'ENOENT' || e?.code === 'ENOTDIR') {
+        console.log(`${C.dim}⚠️  跳过并发构建中被移走的文件 ${rel}${C.reset}`)
+        continue
+      }
+      console.error(`⚠️  ${rel} 读取失败,无法判定:${e?.message ?? e}`)
+      process.exit(2)
+    }
   }
   const lines = src.split('\n')
   lines._file = file // 给 findTemplateClassNames 用
