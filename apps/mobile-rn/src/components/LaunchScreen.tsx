@@ -407,12 +407,15 @@ const styles = StyleSheet.create({
   track: {
     marginTop: 24,
     height: 2,
-    borderRadius: 1,
+    // 几何真圆:2px 高的条,半径 = 边长 / 2。写成分数形态而不是裸 1 ——
+    // 门 77 的 B1 判据只认「分子与同一作用域边长逐字同形」的写法(单一源见 radius.js)。
+    borderRadius: 2 / 2,
     overflow: 'hidden',
   },
   bar: {
     height: '100%',
-    borderRadius: 1,
+    // 圆角由 track 的 overflow:'hidden' 裁出,bar 自己的半径在裁剪下不可见;
+    // 留着只是一处绕开档位表的裸数字(门 77 B1),删除后渲染结果不变。
   },
   footer: {
     position: 'absolute',
