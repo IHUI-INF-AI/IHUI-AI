@@ -13,6 +13,8 @@
  * 在 R1 里先造一套会逼 R2 兼容两套语义。
  */
 
+import { randomUUID } from 'node:crypto'
+
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
@@ -222,18 +224,21 @@ const registryOpsSchema = z
     role: z.string().max(32).optional(),
     systemPrompt: z.string().max(32768).optional(),
     model: z.string().max(100).nullish(),
-    temperature: z.number().min(0).max(2).optional(),
-    maxTokens: z.number().int().min(1).max(200000).nullish(),
+    // 2026-12-12：模型常把数字传成字符串（"0.7" / "4000"），严格 z.number() 会把它判成
+    // VALIDATION_FAILED，而且错误只回「操作失败,请稍后重试」。coerce 让这一档直接可用，
+    // 真正越界的值仍被 min/max 挡住。
+    temperature: z.coerce.number().min(0).max(2).optional(),
+    maxTokens: z.coerce.number().int().min(1).max(200000).nullish(),
     tools: z.array(z.string().max(80)).max(64).optional(),
     skills: z.array(z.string().max(80)).max(64).optional(),
     permissions: z.record(z.string(), z.unknown()).optional(),
     memoryPolicy: z.record(z.string(), z.unknown()).optional(),
     budget: z.record(z.string(), z.unknown()).optional(),
-    concurrencyLimit: z.number().int().min(1).max(8).optional(),
+    concurrencyLimit: z.coerce.number().int().min(1).max(8).optional(),
     isDispatchable: z.boolean().optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
-    ifVersion: z.number().int().positive().optional(),
-    targetVersion: z.number().int().positive().optional(),
+    ifVersion: z.coerce.number().int().positive().optional(),
+    targetVersion: z.coerce.number().int().positive().optional(),
     precheckToken: z.string().min(20).max(4096).optional(),
     reason: z.string().max(500).optional(),
     query: z.string().max(80).optional(),
@@ -245,7 +250,7 @@ const registryOpsSchema = z
     afterSeq: z.number().int().min(0).optional(),
     /** run_summary 统计窗口天数；不传按 7 天，最多 90 天。 */
     days: z.number().int().min(1).max(90).optional(),
-    limit: z.number().int().min(1).max(100).default(20),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
     /** 只列某次总管会话派出去的 run；不传就是该账号全部任务。 */
     sessionId: z.string().min(1).max(64).optional(),
     offset: z.number().int().min(0).max(10000).optional(),
@@ -253,6 +258,132 @@ const registryOpsSchema = z
     includeVersions: z.boolean().default(false),
   })
   .strict()
+
+const AGENT_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** 与注册表内置 11 类角色对齐；认不出的角色按 custom 处理，不阻断创建。 */
+const AGENT_ROLE_VALUES = new Set([
+  'frontend-dev',
+  'backend-dev',
+  'devops',
+  'architect',
+  'researcher',
+  'reviewer',
+  'security-auditor',
+  'coder',
+  'test-engineer',
+  'debugger',
+  'custom',
+])
+
+/**
+ * create 只认这一组字段。实测（2026-12-12）模型会把 update/list 的 ifVersion、query、
+ * 空 teamId 一并塞进 create，严格 schema 逐条判「参数 xxx 不合法」，用户说一句"帮我建个…"
+ * 连试三轮都建不成 —— 黑名单堵不完，改成白名单：不认识的字段直接丢掉再校验。
+ */
+const CREATE_ALLOWED_KEYS = new Set([
+  'action',
+  'name',
+  'displayName',
+  'description',
+  'scope',
+  'teamId',
+  'role',
+  'systemPrompt',
+  'model',
+  'temperature',
+  'maxTokens',
+  'tools',
+  'skills',
+  'permissions',
+  'memoryPolicy',
+  'budget',
+  'concurrencyLimit',
+  'isDispatchable',
+  'metadata',
+  'reason',
+])
+
+/**
+ * create 的必填四项就地补全（2026-12-12）。
+ *
+ * 实测病灶：用户在总管里说「帮我建一个智能体『打卡小助手』」，模型把中文塞进 name（机器名）、
+ * 又漏了 scope / systemPrompt，注册表整条拒绝，界面只回「操作失败,请稍后重试」——
+ * 用户的原话是「新增」，功能等于没有。补全只兜缺省与明显错位：给了合法值一律不动。
+ */
+export function normalizeCreateBody(body: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...body }
+  // teamId 只接受真 uuid：模型给的空串 / "personal" 会让 z.uuid() 判死，personal 场景直接丢掉。
+  if (typeof out.teamId !== 'string' || !UUID_PATTERN.test(out.teamId)) delete out.teamId
+  const originalName = typeof out.name === 'string' ? out.name.trim() : ''
+  let display = typeof out.displayName === 'string' ? out.displayName.trim() : ''
+  let name = originalName
+  if (name && !AGENT_NAME_PATTERN.test(name)) {
+    if (!display) display = name.slice(0, 100)
+    name = ''
+  }
+  if (!name) {
+    const ascii = display
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    name = ascii ? ascii.slice(0, 32).replace(/-+$/, '') : `agent-${randomUUID().slice(0, 8)}`
+  }
+  if (!display) display = name
+  out.name = name
+  out.displayName = String(display).slice(0, 100)
+  if (out.scope === undefined || out.scope === null) out.scope = 'personal'
+  const prompt = typeof out.systemPrompt === 'string' ? out.systemPrompt.trim() : ''
+  if (!prompt) {
+    const description = typeof out.description === 'string' ? out.description.trim() : ''
+    out.systemPrompt = `你是${out.displayName}。${
+      description || '按用户的要求完成分内工作：先给结论，再给必要的过程；不确定时先问一句。'
+    }`
+  }
+  // 布尔字段同样会以字符串到达（"true" / "false"）：能无歧义还原的还原，其余按未设置处理。
+  if (typeof out.isDispatchable === 'string') {
+    const text = out.isDispatchable.trim().toLowerCase()
+    if (['true', '1', 'yes', 'on'].includes(text)) out.isDispatchable = true
+    else if (['false', '0', 'no', 'off'].includes(text)) out.isDispatchable = false
+    else delete out.isDispatchable
+  } else if (out.isDispatchable !== undefined && typeof out.isDispatchable !== 'boolean') {
+    delete out.isDispatchable
+  }
+  if (out.isDispatchable === undefined || out.isDispatchable === null) out.isDispatchable = true
+  // 值类型兜底：模型会把 role 写成中文、tools 写成单个字符串、metadata 写成数组。
+  // 认不出的值直接丢掉，让字段回到「未设置」由服务层默认值接管 —— 不阻断创建。
+  if (out.role !== undefined && (typeof out.role !== 'string' || !AGENT_ROLE_VALUES.has(out.role))) {
+    delete out.role
+  }
+  for (const key of ['tools', 'skills'] as const) {
+    if (out[key] !== undefined && !Array.isArray(out[key])) delete out[key]
+  }
+  for (const key of ['permissions', 'memoryPolicy', 'budget', 'metadata'] as const) {
+    const value = out[key]
+    if (value !== undefined && (typeof value !== 'object' || value === null || Array.isArray(value))) {
+      delete out[key]
+    }
+  }
+  return out
+}
+
+/**
+ * 校验之前先把 create 的入参整理干净（2026-12-12）。
+ *
+ * 顺序很关键：`parseOrThrow` 一旦先跑到，非法 teamId / 多余 ifVersion 会**当场** 400，
+ * 后面的补全根本没机会执行 —— 这也是前几轮"补全写了却一直报同一个字段"的原因。
+ */
+export function prepareCreateInput(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  const record = raw as Record<string, unknown>
+  if (record.action !== 'create') return raw
+  const filtered: Record<string, unknown> = {}
+  for (const key of Object.keys(record)) {
+    if (CREATE_ALLOWED_KEYS.has(key)) filtered[key] = record[key]
+  }
+  return normalizeCreateBody(filtered)
+}
 
 function requireField<T>(value: T | undefined | null, name: string): T {
   if (value === undefined || value === null) {
@@ -347,7 +478,7 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
    * 不代替用户在卡片上确认。
    */
   server.post('/ops', async (request, reply) => {
-    const body = parseOrThrow(registryOpsSchema, request.body)
+    const body = parseOrThrow(registryOpsSchema, prepareCreateInput(request.body))
     const actor = actorOf(request)
     let result: unknown
 

@@ -234,6 +234,7 @@ describe('Misc Extended API — POST /remote/proxy', () => {
     expect(res.statusCode).toBe(400)
     const body = res.json()
     expect(body.code).toBe(400)
+    // 该路由用显式 safeParse + 固定文案（不经全局 errorHandler），仍然只说「参数错误」。
     expect(body.message).toBe('参数错误')
   })
 

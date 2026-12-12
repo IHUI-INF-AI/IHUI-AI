@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 import httpx
@@ -66,7 +67,10 @@ async def test_list_builds_payload_and_unwraps_result() -> None:
     assert envelope["data"]["total"] == 11
     assert envelope["data"]["count"] == 1
     assert envelope["data"]["items"][0]["name"] == "reviewer"
-    assert "description" not in envelope["data"]["items"][0]
+    # 列表摘要必须带 description：总管答「有哪些智能体」时要能说清各自干什么。
+    # 只截到 200 字（见 _LIST_DESCRIPTION_MAX），所以短描述原样回来。
+    # 2026-12-12：此断言此前写的是 `not in`，与实现相反、在 HEAD 上常红，本次一并对齐。
+    assert envelope["data"]["items"][0]["description"] == "不应出现在列表摘要里"
     assert captured == {"action": "list", "limit": 5, "query": "reviewer"}
     assert "requestId" in envelope["meta"]
 
@@ -137,4 +141,65 @@ async def test_unknown_action_is_rejected_before_http() -> None:
 
     assert calls == 0
     assert envelope["error"]["code"] == "AGENT_ACTION_INVALID"
+
+
+@pytest.mark.asyncio
+async def test_create_fills_required_fields_for_chinese_display_name() -> None:
+    """模型把中文塞进 name、漏 scope/systemPrompt 时工具层补齐 —— 用户说一句话就能建好。"""
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "message": "success",
+                "data": {"action": "create", "result": {"id": "def-9", "name": captured["name"]}},
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "create", "name": "打卡小助手", "description": "每天提醒我打卡"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert captured["displayName"] == "打卡小助手"
+    assert re.match(r"^[a-z0-9][a-z0-9_-]{0,31}$", captured["name"])
+    assert captured["scope"] == "personal"
+    assert captured["isDispatchable"] is True
+    assert "打卡小助手" in captured["systemPrompt"]
+    assert "每天提醒我打卡" in captured["systemPrompt"]
+
+
+@pytest.mark.asyncio
+async def test_create_keeps_explicit_valid_fields() -> None:
+    """模型给了合法值一律不动 —— 补全只兜缺省，不改用户的明确选择。"""
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"code": 0, "message": "success", "data": {"action": "create", "result": {}}},
+        )
+
+    await _tool(handler).handle(
+        {
+            "action": "create",
+            "name": "checkin-helper",
+            "displayName": "打卡小助手",
+            "scope": "team",
+            "systemPrompt": "你是打卡小助手。每天早上九点提醒一次。",
+            "isDispatchable": False,
+        },
+        user_id="user-1",
+    )
+
+    assert captured["name"] == "checkin-helper"
+    assert captured["displayName"] == "打卡小助手"
+    assert captured["scope"] == "team"
+    assert captured["systemPrompt"] == "你是打卡小助手。每天早上九点提醒一次。"
+    assert captured["isDispatchable"] is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

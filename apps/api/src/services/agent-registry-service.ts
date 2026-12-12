@@ -211,7 +211,14 @@ function isAdmin(actor: AgentRegistryActor): boolean {
 
 function assertScopedNameValid(name: string, allowReserved: boolean): string {
   const normalized = normalizeAgentName(name)
-  if (normalized.issues.includes('empty')) fail('AGENT_NAME_RESERVED', '名称不能为空')
+  // 2026-12-12：中文名会被 normalize 清成空串，原来只回「名称不能为空」——
+  // 用户看不出是"这个字段只收机器名"。规则要说全，中文名的正确去处是 displayName。
+  if (normalized.issues.includes('empty')) {
+    fail(
+      'AGENT_NAME_RESERVED',
+      '名称只支持英文小写字母、数字、下划线或连字符；中文名请填到显示名（displayName）',
+    )
+  }
   if (normalized.issues.includes('reserved') && !allowReserved) {
     fail('AGENT_NAME_RESERVED', `名称 ${normalized.name} 是保留名`)
   }
@@ -236,8 +243,11 @@ function assertPromptLength(systemPrompt: string | undefined): void {
 export function assertDisplayNameReadable(displayName: string): string {
   const trimmed = (displayName ?? '').trim()
   if (!/\p{Script=Han}/u.test(trimmed)) {
-    throw new Error(
-      '展示名必须含中文(英文名/机器名请填到 name 字段),例如「周报整理员」',
+    // 2026-12-12：原先抛裸 Error（无状态码、无 errorCode），全局 handler 只能回 500「服务器错误」，
+    // 用户看到的是一句系统故障，而不是"这个词填错了地方"。改成有 code 的 400，话里带正确做法。
+    fail(
+      'AGENT_NAME_RESERVED',
+      '展示名必须含中文（英文名/机器名请填到 name 字段），例如「周报整理员」',
     )
   }
   return trimmed

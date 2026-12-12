@@ -10,7 +10,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import time
 import uuid
 from typing import Any
@@ -86,6 +88,143 @@ DESCRIPTION = (
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
 
+# list 摘要字段：description 必须留（总管的回答要能说清「这个智能体是干什么的」），
+# 但只带前 200 字 —— 列表一次最多 100 条，全文会把上下文吃掉。
+_LIST_SUMMARY_KEYS = (
+    "id",
+    "name",
+    "displayName",
+    "scope",
+    "status",
+    "role",
+    "isDispatchable",
+    "version",
+    "updatedAt",
+    "stats",
+)
+_LIST_DESCRIPTION_MAX = 200
+
+
+def _list_summary(item: dict[str, Any]) -> dict[str, Any]:
+    out = {key: item.get(key) for key in _LIST_SUMMARY_KEYS if key in item}
+    description = str(item.get("description") or "").strip()
+    if description:
+        out["description"] = description[:_LIST_DESCRIPTION_MAX]
+    return out
+
+# 注册表的 name 是机器标识（^[a-z0-9][a-z0-9_-]{0,31}$），displayName 才是给人看的中文名。
+# 2026-12-12 实测：用户说「帮我建一个打卡小助手」，模型把中文直接塞进 name、又漏了
+# scope / systemPrompt，注册表回 VALIDATION_FAILED，总管只能转述「操作失败,请稍后重试」——
+# 用户的原话是「新增」，功能等于没有。这里在工具层把这一步补全，不再把模型的小失误当用户错误。
+_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+
+# 模型给数字/布尔/数组传字符串是 function call 的高频形态（实测 2026-12-12：
+# temperature="0.7"、maxTokens="4000"、isDispatchable="true"、tools="web_search" 四型
+# 全被注册表的严格 schema 判成 VALIDATION_FAILED，总管只能回「操作失败,请稍后重试」）。
+# 纠偏放在工具层：能无歧义还原的就还原，还原不了就丢掉这一项，让必填校验自己去给可整改的错。
+_DROP = object()
+_NUMBER_KEYS = frozenset(
+    ("temperature", "maxTokens", "limit", "concurrencyLimit", "ifVersion", "targetVersion")
+)
+_BOOL_KEYS = frozenset(("isDispatchable", "mine", "includeVersions"))
+_ARRAY_KEYS = frozenset(("tools", "skills"))
+_OBJECT_KEYS = frozenset(("permissions", "memoryPolicy", "budget", "metadata"))
+_TRUE_WORDS = frozenset(("true", "1", "yes", "on"))
+_FALSE_WORDS = frozenset(("false", "0", "no", "off"))
+
+# create 用不到的字段（update/list 的版本号与游标）。模型实测会把 ifVersion 一并带上，
+# 注册表严格的 positive() 直接判「参数 ifVersion 不合法」，整条创建被打回。
+_CREATE_IGNORED_KEYS = frozenset(
+    (
+        "ifVersion",
+        "targetVersion",
+        "precheckToken",
+        "runId",
+        "definitionId",
+        "runStatus",
+        "afterSeq",
+        "days",
+        "sessionId",
+        "offset",
+        "cursor",
+        "includeVersions",
+        "query",
+        "status",
+        "mine",
+        "limit",
+    )
+)
+
+
+def _coerce_value(key: str, value: Any) -> Any:
+    if key in _NUMBER_KEYS and isinstance(value, str):
+        text = value.strip()
+        if re.fullmatch(r"[+-]?\d+", text):
+            return int(text)
+        try:
+            return float(text)
+        except ValueError:
+            return _DROP
+    if key in _BOOL_KEYS and isinstance(value, str):
+        text = value.strip().lower()
+        if text in _TRUE_WORDS:
+            return True
+        if text in _FALSE_WORDS:
+            return False
+        return _DROP
+    if key in _ARRAY_KEYS:
+        if isinstance(value, str):
+            return [value] if value.strip() else []
+        if isinstance(value, list):
+            return [item for item in value if isinstance(item, (str, int, float))]
+    if key in _OBJECT_KEYS and isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except ValueError:
+            return _DROP
+        return parsed if isinstance(parsed, dict) else _DROP
+    return value
+
+
+def _slugify_agent_name(text: str) -> str:
+    """英文/数字转 slug；纯中文等非 ASCII 名字退化成稳定可读的 agent-<8位>。"""
+    ascii_part = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    if ascii_part:
+        return (ascii_part[:32].rstrip("-") or "agent")
+    return f"agent-{uuid.uuid4().hex[:8]}"
+
+
+def _normalize_create(payload: dict[str, Any]) -> dict[str, Any]:
+    """create 的必填四项（scope/name/displayName/systemPrompt）就地补齐。
+
+    边界：只在缺省或明显不合法时补；模型给了合法值一律不动。
+    中文名挪进 displayName，name 重新生成 —— 这是唯一能让「说一句话就建好」成立的做法。
+    """
+    if payload.get("action") != "create":
+        return payload
+    out = {key: value for key, value in payload.items() if key not in _CREATE_IGNORED_KEYS}
+    display = str(out.get("displayName") or "").strip()
+    name = str(out.get("name") or "").strip()
+    if name and not _NAME_RE.match(name):
+        if not display:
+            display = name[:100]
+        name = ""
+    if not name:
+        name = _slugify_agent_name(display) if display else f"agent-{uuid.uuid4().hex[:8]}"
+    if not display:
+        display = name
+    out["name"] = name[:32]
+    out["displayName"] = display[:100]
+    out.setdefault("scope", "personal")
+    if not str(out.get("systemPrompt") or "").strip():
+        desc = str(out.get("description") or "").strip()
+        out["systemPrompt"] = f"你是{display}。" + (
+            desc if desc else "按用户的要求完成分内工作：先给结论，再给必要的过程；不确定时先问一句。"
+        )
+    # 用户建智能体就是为了派活；建完落在「不可被派发」等于建了个摆设。
+    out.setdefault("isDispatchable", True)
+    return out
+
 
 def _api_base_url() -> str:
     override = os.environ.get("API_INTERNAL_BASE_URL", "").strip()
@@ -146,7 +285,9 @@ class AgentRegistryTool:
         payload = {"action": action}
         for key, value in arguments.items():
             if key in _ALLOWED_ARGS and key != "action" and value is not None:
-                payload[key] = value
+                coerced = _coerce_value(key, value)
+                if coerced is not _DROP:
+                    payload[key] = coerced
         return payload
 
     async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
@@ -176,7 +317,7 @@ class AgentRegistryTool:
             return body
 
         try:
-            payload = self._build_payload(arguments)
+            payload = _normalize_create(self._build_payload(arguments))
             result = await self._post_ops(payload, user_id=user_id)
         except MasterToolError as error:
             return envelope(error=error)
@@ -212,27 +353,7 @@ class AgentRegistryTool:
                 data={
                     "total": result.get("total", len(items)),
                     "count": len(items),
-                    "items": [
-                        {
-                            key: item.get(key)
-                            for key in (
-                                "id",
-                                "name",
-                                "displayName",
-                                "description",
-                                "scope",
-                                "status",
-                                "role",
-                                "isDispatchable",
-                                "version",
-                                "updatedAt",
-                                "stats",
-                            )
-                            if isinstance(item, dict) and key in item
-                        }
-                        for item in items
-                        if isinstance(item, dict)
-                    ],
+                    "items": [_list_summary(item) for item in items if isinstance(item, dict)],
                     "nextCursor": result.get("nextCursor"),
                 }
             )

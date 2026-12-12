@@ -65,7 +65,19 @@ export function emptyToUndefined(v: unknown): unknown {
 export function parseOrThrow<T>(schema: ZodSchema<T>, input: unknown): T {
   const result = schema.safeParse(input)
   if (!result.success) {
-    throw new AppError(result.error.issues[0]?.message ?? '参数错误', 400, 'VALIDATION_FAILED')
+    const issue = result.error.issues[0]
+    const path = Array.isArray(issue?.path) && issue.path.length > 0 ? issue.path.join('.') : ''
+    const raw = issue?.message ?? ''
+    // 2026-12-12 实测：这里原先把 zod 英文原文当 message 抛给全局 errorHandler，
+    // 英文被判为不可展示 ⇒ 统一兜底成「操作失败,请稍后重试」。总管建智能体漏传字段时
+    // 用户只看到这句话，既不知道改哪一项，总管也无从转述。字段路径是唯一可整改的信息。
+    const asciiOnly = /^[\x20-\x7E\s]*$/.test(raw)
+    const message = path
+      ? `参数 ${path} 不合法${asciiOnly || !raw ? '' : `：${raw}`}`
+      : asciiOnly || !raw
+        ? '参数错误'
+        : raw
+    throw new AppError(message, 400, 'VALIDATION_FAILED')
   }
   return result.data
 }

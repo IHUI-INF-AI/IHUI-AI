@@ -147,7 +147,11 @@ export function useCustomNav(): CustomNavApi {
         return
       }
       syncedUserRef.current = userId
-      const remote = filterValid(res.data.hrefs)
+      // 2026-12-12：接口在「从未设置过」时 data 可能是 null —— 原来直接读 res.data.exists，
+      // 侧边栏当场抛 Cannot read properties of null (reading 'exists')，整页落进 Next 错误浮层。
+      // 按"远端没有记录"处理，让 null 止步在这里。
+      const data = res.data ?? { hrefs: [], exists: false }
+      const remote = filterValid(data.hrefs)
       // 远端从未设置过时的首次上云内容(本地也空则无需写)
       const local = readUserHrefs(userId)
       // GET 在飞期间本机加上的项(现在列表里有、而载入快照里没有)是本会话刚做的那一下,
@@ -169,9 +173,9 @@ export function useCustomNav(): CustomNavApi {
       //
       // 基线取「远端那一份」:远端有记录 ⇒ 采用值 = 远端 ∪ 本机待落库的新增,后者与基线
       // 不等时由"变更上推"那条 effect 自动把完整列表推上去(本机无新增则不推,不产生回声)。
-      lastSyncedRef.current = JSON.stringify(res.data.exists ? remote : local)
+      lastSyncedRef.current = JSON.stringify(data.exists ? remote : local)
 
-      if (res.data.exists) {
+      if (data.exists) {
         setHrefs(pendingAdds.length > 0 ? [...remote, ...pendingAdds] : remote)
         return
       }
@@ -265,7 +269,8 @@ export function useCustomNav(): CustomNavApi {
         if (syncedUserRef.current !== userId) return
         if (!res.success) return // 单次失败静默跳过,下次聚焦自然重来(不做退避重试打爆接口)
         // 远端仍无记录 ⇒ 没有任何新东西可跟随,保持本地(基线也别动)
-        if (!res.data.exists) return
+        // 注意 data 可能是 null（从未设置过），这里的可选链与上面 attempt 的兜底同源。
+        if (!res.data?.exists) return
         if (lastSyncedRef.current !== baselineAtStart) return // 期间本机动过,结果过期
         const remote = filterValid(res.data.hrefs)
         const settled = JSON.stringify(remote)
