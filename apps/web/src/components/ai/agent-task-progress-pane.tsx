@@ -24,7 +24,6 @@ import {
   ShieldCheck,
   TerminalSquare,
   Package,
-  Webhook,
   ShieldAlert,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
