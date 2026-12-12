@@ -12,11 +12,11 @@
  *      SPLASH_COLOR_DARK、scripts/regen-app-icons.py 的 SPLASH_BG)。若取 tokens.surface.bg,
  *      水墨皮肤会把它重映射成宣纸色,原生图撤下接 JS 首帧就闪一条色差。
  *
- * 六版「黑白分栏海报」只保留这些色:
+ * 八版「黑脊 · 定稿」只保留这些色:
  *   - canvas:整页画布,亮 #F5F5F5 / 暗 #0A0A0C(与原生图逐值同色)
  *   - wordmark / tagline / caption:左栏字标、主张与页脚
  *   - track / bar:左栏底部细进度线
- *   - field:右栏整块黑底(亮档近黑,暗档比页底亮一阶)
+ *   - field:右栏整块黑底(亮档近黑;暗档与页底同色,只留 1px 紫缝勾出黑脊)
  *   - seam:分栏边缘与右栏竖向导轨的品牌紫细线
  *   - fieldText / fieldMuted:右栏白字与次级白字
  */
@@ -34,7 +34,7 @@ export type LaunchPalette = {
   caption: string
   track: string
   bar: string
-  /** 右栏黑底:亮档近黑,暗档比页底亮一阶 */
+  /** 右栏黑底:亮档近黑;暗档与页底同色,靠 1px 紫缝勾出黑脊 */
   field: string
   /** 分栏边缘与右栏竖向导轨的品牌紫细线 */
   seam: string
@@ -48,11 +48,11 @@ export function paletteFor(dark: boolean): LaunchPalette {
     return {
       canvas: DARK_CANVAS,
       wordmark: '#F7F4FF',
-      tagline: 'rgba(247,244,255,0.44)',
+      tagline: 'rgba(247,244,255,0.56)',
       caption: 'rgba(247,244,255,0.30)',
       track: 'rgba(247,244,255,0.12)',
       bar: '#C9B8F2',
-      field: '#141419',
+      field: '#0A0A0C',
       seam: '#6A58C8',
       fieldText: '#F7F4FF',
       fieldMuted: 'rgba(247,244,255,0.42)',
@@ -61,7 +61,7 @@ export function paletteFor(dark: boolean): LaunchPalette {
   return {
     canvas: LIGHT_CANVAS,
     wordmark: '#0B0B0F',
-    tagline: 'rgba(11,11,15,0.46)',
+    tagline: 'rgba(11,11,15,0.58)',
     caption: 'rgba(11,11,15,0.34)',
     track: 'rgba(11,11,15,0.10)',
     bar: '#5B4BC4',
