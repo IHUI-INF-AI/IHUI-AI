@@ -73,6 +73,9 @@ try {
     if (Test-Path -LiteralPath $distMain) { Remove-Item -LiteralPath $distMain -Recurse -Force }
     $env:IHUI_BUILD_DIST = '.next-main'
     $env:NODE_ENV = 'production'
+    # 2026-12-12: 构建期 tsc 在大仓上即使 24GB 堆也会 OOM（实测三次）。类型门禁由独立
+    # `pnpm turbo typecheck` 负责，构建期不再重复全量 tsc；开关本体见 apps/web/next.config.ts L103。
+    $env:IHUI_SKIP_TS_CHECK = '1'
     $pnpm = (Get-Command pnpm -ErrorAction Stop).Source
     Push-Location $Web
     try {
@@ -95,12 +98,18 @@ try {
   Move-Item -LiteralPath (Join-Path $Web '.next-main') -Destination (Join-Path $Web '.next-prod') -Force
   Write-ReleaseLog "switch: old=$oldBuild new=$newBuild backup=$prevDir"
 
+  # 2026-12-12: 备份只留最近 2 份（每份约 600MB，无限积累会吃掉数 GB）。回滚只需一级。
+  Get-ChildItem -LiteralPath $Web -Directory -Filter '.next-prod-prev-*' |
+    Sort-Object Name | Select-Object -SkipLast 2 |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue; Write-ReleaseLog "pruned backup $($_.Name)" }
+
   $auth = Join-Path $Root 'deploy\local-prod\run-web-prod-auth.ps1'
   if (-not (Test-Path -LiteralPath $auth)) { throw "缺少 web 生产启动器: $auth" }
   $webOut = Join-Path $LogDir 'web-prod.out.log'
   $webErr = Join-Path $LogDir 'web-prod.err.log'
   # 构建期的 IHUI_BUILD_DIST=.next-main 会被 Start-Process 继承；启动前必须清掉。
   Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+  Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue
   $pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
   $proc = Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr -PassThru
   Write-ReleaseLog "web launcher pid=$($proc.Id)"
