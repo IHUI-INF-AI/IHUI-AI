@@ -599,7 +599,7 @@ Node(node_exporter) ──┘         ├─→ Alertmanager ──→ 邮件 / 
 |----|--------|------|------|
 | api-alerts | `ApiDown` | `up{job="api"} == 0` 持续 1m | critical |
 | api-alerts | `ApiHighErrorRate` | 5xx 占比 >5% 持续 5m | warning |
-| api-alerts | `ApiSlowResponse` | P95 >1000ms 持续 5m | warning |
+| api-alerts | `ApiSlowResponse` | 非流式请求 P95 >3000ms 持续 10m | warning |
 | ai-service-alerts | `AiServiceDown` | `up{job="ai-service"} == 0` 持续 1m | critical |
 | infrastructure-alerts | `DiskSpaceLow` | 剩余空间 <10% 持续 5m | warning |
 | infrastructure-alerts | `MemoryLow` | 可用内存 <10% 持续 5m | warning |
