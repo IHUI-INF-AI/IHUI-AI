@@ -145,6 +145,24 @@ export function formatPriceCny(cents: number): string {
 }
 
 /**
+ * 课程/商品价签(元 → `¥199.00`),免费档交调用方文案。
+ *
+ * 立因(2026-12-13):CourseTabScreen 与 MoreCourseScreen 各写一份
+ * `if (isFree || price <= 0) return '免费'; return `¥${price.toFixed(2)}``,逐字相同。
+ * 两处都把中文「免费」写死 —— 两屏都收 `t`,英文用户会看到「¥0.00 / 免费」混排。
+ * 本函数把免费文案交回调用方(`t('common.free')`),价格口径只留一条。
+ *
+ * 与 {@link formatPriceCny} 的分工:**那个收「分」(支付通道口径),本函数收「元」**
+ * (课程表价签口径)。两者不能互换 —— 把元当分传会让 199 元的课显示成 `¥1.99`。
+ *
+ * 非法值(NaN/Infinity)与 0 一律按免费处理:宁可显示「免费」,也不把 `¥NaN` 印在价签上。
+ */
+export function formatYuanOrFree(price: number, isFree: boolean, freeLabel: string): string {
+  if (isFree || !Number.isFinite(price) || price <= 0) return freeLabel
+  return `¥${price.toFixed(2)}`
+}
+
+/**
  * 窄空间数字缩写(12000 → `1.2w` / 1200 → `1.2k`),卡片角标专用。
  *
  * 立因(2026-12-13):AgentCard / CourseCard 各抄一份,一字不差。
