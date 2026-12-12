@@ -12,18 +12,30 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
  * 之前安卓用 elevation 会在圆角外画出一圈均匀灰线，被李总读成“灰描边”；
  * 这层改成一条从玻璃底沿向下迅速衰减的渐变，只在玻璃正下方落影，左右不勾边。
  * 只给顶栏用：底栏下方是手势区，深色阴影会脏掉系统横条。
+ *
+ * 2026-12-12 修「顶部标签栏下面像还有一层容器」：本层原先 left/right 都取 0
+ * （全宽），而玻璃胶囊自身左右各有 GLASS_HEADER_INSET_PX 的留边 —— 阴影比胶囊
+ * 宽出 2×10dp、横跨整屏，在浅色页底上读成一条独立的暗板（= 用户看到的“第二个
+ * 容器”）。投影必须与它服务的实体同宽，故新增 insetX 由调用方传入胶囊的左右留边。
  */
-export function GlassBarShadow({ height = 18 }: { height?: number }) {
+export function GlassBarShadow({
+  height = 18,
+  insetX = 0,
+}: {
+  height?: number
+  /** 与玻璃胶囊左右留边对齐；0 = 贴屏幕两边（旧行为，仅无留边的实体可用）。 */
+  insetX?: number
+}) {
   const uid = useId().replace(/:/g, '')
   const gradientId = `glass-bar-shadow-${uid}`
 
   return (
-    <View pointerEvents="none" style={[styles.host, { height }]}>
+    <View pointerEvents="none" style={[styles.host, { height, left: insetX, right: insetX }]}>
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#17344F" stopOpacity={0.12} />
-            <Stop offset="0.42" stopColor="#17344F" stopOpacity={0.06} />
+            <Stop offset="0" stopColor="#17344F" stopOpacity={0.1} />
+            <Stop offset="0.42" stopColor="#17344F" stopOpacity={0.05} />
             <Stop offset="1" stopColor="#17344F" stopOpacity={0} />
           </LinearGradient>
         </Defs>

@@ -77,7 +77,7 @@ export function NavChrome({
       >
         {children}
       </GlassHeaderSurface>
-      <GlassBarShadow />
+      <GlassBarShadow insetX={GLASS_HEADER_INSET_PX} />
     </View>
   )
 }
