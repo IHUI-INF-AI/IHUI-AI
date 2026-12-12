@@ -1,3 +1,56 @@
 {
-  "counts": {}
+  "counts": {
+    "apps/mobile-rn/src/components/IpWhitelistPanel.tsx": {
+      "missing": 1,
+      "literal": 0
+    },
+    "apps/mobile-rn/src/components/ModelPickerList.tsx": {
+      "missing": 1,
+      "literal": 0
+    },
+    "apps/mobile-rn/src/components/chat/CompactionBoundaryNote.tsx": {
+      "missing": 1,
+      "literal": 0
+    },
+    "apps/mobile-rn/src/components/common/Empty.tsx": {
+      "missing": 2,
+      "literal": 0
+    },
+    "apps/mobile-rn/src/components/common/Loading.tsx": {
+      "missing": 1,
+      "literal": 0
+    },
+    "apps/mobile-rn/src/screens/ReferralCenterScreen.tsx": {
+      "missing": 1,
+      "literal": 0
+    },
+    "packages/app/src/components/GenericListScreen.tsx": {
+      "missing": 1,
+      "literal": 0
+    },
+    "packages/app/src/features/master/__tests__/MasterApprovalsScreen.test.tsx": {
+      "missing": 0,
+      "literal": 5
+    },
+    "packages/app/src/features/master/__tests__/MasterArtifactsScreen.test.tsx": {
+      "missing": 0,
+      "literal": 1
+    },
+    "packages/app/src/features/master/__tests__/MasterTasksScreen.control.test.tsx": {
+      "missing": 0,
+      "literal": 4
+    },
+    "packages/app/src/features/search/__tests__/SearchScreen.reveal.test.tsx": {
+      "missing": 0,
+      "literal": 1
+    },
+    "packages/app/src/features/settings/__tests__/SettingsScreen.ai-language.test.tsx": {
+      "missing": 2,
+      "literal": 0
+    },
+    "packages/app/src/features/settings/__tests__/SettingsScreen.avatar.test.tsx": {
+      "missing": 2,
+      "literal": 0
+    }
+  }
 }
