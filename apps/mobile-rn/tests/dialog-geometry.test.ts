@@ -418,6 +418,20 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toContain('unsubscribeCard')
     expect(src).not.toContain('unsubscribeTitle')
   })
+
+  it('个人中心图片分享:居中卡委托 ListDialog,字符 × 关闭钮退场', () => {
+    const src = readSrc('screens/ProfileScreen.tsx')
+    expect(src).toContain("title={t('profile.shareEarnTitle')}")
+    expect(src).toContain("closeLabel={t('profile.closeShare')}")
+    expect(src).not.toContain('sharePopupOverlay')
+    expect(src).not.toContain('sharePopupCard')
+    expect(src).not.toContain('sharePopupClose')
+    expect(src).not.toContain('sharePopupTitle')
+    // 注释里的 1×1 会撞 not.toContain('×'),按标签形态判
+    expect(src).not.toMatch(/>\s*×\s*</)
+    // 分享图仍是截图目标,必须留在内容段
+    expect(src).toContain('shareViewRef')
+  })
 })
 
 describe('贴底弹层委托 BottomPops(2026-12-12 第二/三批)', () => {
