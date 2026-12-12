@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { MasterButton } from './master-button'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { judgeAgentHealth } from './master-agent-health'
 import {
@@ -141,11 +142,10 @@ export function AgentDefinitionCard({
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {deleted ? (
-              <button
-                type="button"
+              <MasterButton
                 onClick={onRestore}
                 disabled={busy || item.isBuiltin}
-                className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
+               
               >
                 {busy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -153,45 +153,26 @@ export function AgentDefinitionCard({
                   <RotateCcw className="h-3.5 w-3.5" />
                 )}
                 恢复
-              </button>
+              </MasterButton>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={onChat}
-                  disabled={!active}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
-                >
+                <MasterButton onClick={onChat} disabled={!active}>
                   <MessageCircle className="h-3.5 w-3.5" />
                   对话
-                </button>
-                <button
-                  type="button"
-                  onClick={onEdit}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
-                >
+                </MasterButton>
+                <MasterButton onClick={onEdit}>
                   <Pencil className="h-3.5 w-3.5" />
                   编辑
-                </button>
-                <button
-                  type="button"
-                  onClick={onCopy}
-                  disabled={copying}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
-                >
+                </MasterButton>
+                <MasterButton onClick={onCopy} disabled={copying}>
                   {copying ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
                   复制
-                </button>
-                <button
-                  type="button"
-                  onClick={onToggle}
-                  disabled={busy}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
-                >
+                </MasterButton>
+                <MasterButton onClick={onToggle} disabled={busy}>
                   {busy ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : active ? (
@@ -200,16 +181,11 @@ export function AgentDefinitionCard({
                     <PlayCircle className="h-3.5 w-3.5" />
                   )}
                   {active ? '停用' : '启用'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  disabled={busy || item.isBuiltin}
-                  className="inline-flex items-center gap-1 rounded-md border border-master-red-soft bg-master-surface px-2.5 py-1.5 text-size-caption text-master-red transition hover:bg-master-red-soft disabled:cursor-not-allowed disabled:opacity-40"
-                >
+                </MasterButton>
+                <MasterButton onClick={onDelete} disabled={busy || item.isBuiltin} tone="danger">
                   <Trash2 className="h-3.5 w-3.5" />
                   删除
-                </button>
+                </MasterButton>
               </>
             )}
           </div>
