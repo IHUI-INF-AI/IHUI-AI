@@ -93,12 +93,23 @@ async function main() {
   const bal = Number(balance.Balance || 0)
 
   const prev = readState()
+  // 2026-12-13：EO 已按零成本铁律永久退役，欠费 17 元是"已接受"的长期状态。
+  // 口径：欠费但余额未继续下降 ⇒ debt-accepted（不发信、不判红）；
+  //       余额比基线下降 ⇒ charged（真事件，照发）。
+  const eoRetired = (() => {
+    try { return Boolean(JSON.parse(readFileSync(join(HERE, 'eo-retired.json'), 'utf8')).retired) } catch { return false }
+  })()
   // 余额上升 = 充值，重置基线；余额下降 = 扣费，按分计差。
   const baseline = args.has('--reset-baseline') || !prev || bal > Number(prev.balance) + 0.009
     ? bal
     : Number(prev.baseline ?? bal)
   const delta = Number((bal - baseline).toFixed(6))
-  const status = owe > 0 ? 'debt' : delta <= -0.009 ? 'charged' : 'ok'
+  const charged = delta <= -0.009
+  const status = charged
+    ? 'charged'
+    : owe > 0
+      ? (eoRetired ? 'debt-accepted' : 'debt')
+      : 'ok'
   const state = {
     checkedAt: new Date().toISOString(),
     uin: balance.Uin,
@@ -110,7 +121,7 @@ async function main() {
   }
   writeJson(STATE_FILE, state)
 
-  if (status !== 'ok') {
+  if (status === 'debt' || status === 'charged') {
     writeJson(ALERT_FILE, {
       ...state,
       alert: status === 'debt'
@@ -119,11 +130,11 @@ async function main() {
     })
     console.error(`ZERO-SPEND ${status}: owe=${owe} balance=${bal} baseline=${baseline} delta=${delta}`)
   } else {
-    console.log(`ZERO-SPEND ok: owe=${owe} balance=${bal} baseline=${baseline} delta=${delta}`)
+    console.log(`ZERO-SPEND ${status}: owe=${owe} balance=${bal} baseline=${baseline} delta=${delta}`)
   }
 
   if (args.has('--status')) console.log(JSON.stringify(state, null, 2))
-  if (args.has('--assert') && status !== 'ok') process.exit(2)
+  if (args.has('--assert') && (status === 'debt' || status === 'charged')) process.exit(2)
 }
 
 main().catch((err) => {

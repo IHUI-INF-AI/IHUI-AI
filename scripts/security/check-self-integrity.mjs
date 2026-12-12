@@ -132,8 +132,25 @@ if (listPaths) {
   process.exit(0)
 }
 
-const rows = collectRows(paths)
-const j = judgeSelfIntegrity(rows)
+let rows = collectRows(paths)
+let j = judgeSelfIntegrity(rows)
+
+// 2026-12-13：先治后报 —— 受管面上的"盘上缺失"是可恢复形态（并发腿搬运 / 热冻结未还原 /
+// 火绒拦删除），先按 HEAD 逐件恢复再重判；只有恢复失败的缺失才值得寄信。
+// 内容漂移仍只留痕（见下方 --alert 段：施工窗口不发信）。
+let restoredCount = 0
+if (j.state !== 'ok') {
+  const missingList = (j.drift ?? []).filter((d) => !d.disk).map((d) => d.path)
+  if (missingList.length) {
+    const r = git(['checkout', '--', ...missingList], 180000)
+    if (!r.ok) console.error(`   缺失件恢复失败: ${String(r.err).slice(0, 160)}`)
+    rows = collectRows(paths)
+    j = judgeSelfIntegrity(rows)
+    restoredCount = missingList.length - (j.drift ?? []).filter((d) => !d.disk).length
+    if (restoredCount > 0) console.error(`   🔧 已按 HEAD 恢复缺失件 ${restoredCount} 个（先治后报）`)
+  }
+}
+
 const record = {
   at: new Date().toISOString(),
   state: j.state,
@@ -141,6 +158,7 @@ const record = {
   total: j.total,
   drifted: (j.drift ?? []).map((d) => d.path),
   missing: (j.drift ?? []).filter((d) => !d.disk).map((d) => d.path),
+  restored: restoredCount,
 }
 
 mkdirSync(dirname(LEDGER), { recursive: true })

@@ -50,6 +50,19 @@ const RESPONSE_TIME_BAND_ORDER = [
  * 判序:第 i 个 le 的累计值 = 前 i 档之和;`+Inf` = 总计数(**不用**各档相加,
  * 因为 sum/count 由钩子独立维护,取 count 才不会因两边不同步而给出"累计 > 总数")。
  */
+/**
+ * G-57(2026-12-13):SSE/事件流响应不是“慢响应”,不能计入 HTTP 响应时间直方图。
+ * 实测 /api/ai/chat/stream 的 reply.elapsedTime 是整条流寿命(18–23s),会把真实 1.3s 的
+ * 慢请求经 1–5s 桶插值放大成 P95≈3.9s,触发 ApiSlowResponse 假警。
+ * 只排除响应时间统计;请求量/状态码/路由仍照常统计。
+ */
+export function isStreamingResponseContentType(
+  value: string | number | string[] | undefined,
+): boolean {
+  const raw = Array.isArray(value) ? value.join(';') : String(value ?? '')
+  return raw.toLowerCase().includes('text/event-stream')
+}
+
 export function cumulativeResponseTimeBuckets(
   bands: Record<string, number>,
   count: number,
@@ -153,9 +166,22 @@ const metricsPluginInner: FastifyPluginAsync = async (server: FastifyInstance) =
     // 活跃连接数递减（onResponse 在请求结束时触发，包括错误场景）
     metrics.activeConnections--
 
-    const elapsed = reply.elapsedTime // 毫秒
-    metrics.responseTimeSum += elapsed
-    metrics.responseTimeCount++
+    // 响应时间只统计非流式响应:SSE 的 elapsedTime 是整条连接寿命,不是首字节延迟。
+    // 不能让一条 20s 的 AI 流把一个 1.3s 的正常请求放大成 P95 3.9s 的假告警。
+    if (!isStreamingResponseContentType(reply.getHeader('content-type'))) {
+      const elapsed = reply.elapsedTime // 毫秒
+      metrics.responseTimeSum += elapsed
+      metrics.responseTimeCount++
+
+      // 响应时间桶
+      if (elapsed < 10) metrics.responseTimeBuckets['<10ms']++
+      else if (elapsed < 50) metrics.responseTimeBuckets['<50ms']++
+      else if (elapsed < 100) metrics.responseTimeBuckets['<100ms']++
+      else if (elapsed < 500) metrics.responseTimeBuckets['<500ms']++
+      else if (elapsed < 1000) metrics.responseTimeBuckets['<1s']++
+      else if (elapsed < 5000) metrics.responseTimeBuckets['<5s']++
+      else metrics.responseTimeBuckets['>=5s']++
+    }
 
     // 方法统计（归一化大写，与 audit.ts 一致）
     const method = request.method.toUpperCase()
@@ -171,15 +197,6 @@ const metricsPluginInner: FastifyPluginAsync = async (server: FastifyInstance) =
     // 状态码统计
     const status = reply.statusCode
     metrics.requestsByStatus.set(status, (metrics.requestsByStatus.get(status) ?? 0) + 1)
-
-    // 响应时间桶
-    if (elapsed < 10) metrics.responseTimeBuckets['<10ms']++
-    else if (elapsed < 50) metrics.responseTimeBuckets['<50ms']++
-    else if (elapsed < 100) metrics.responseTimeBuckets['<100ms']++
-    else if (elapsed < 500) metrics.responseTimeBuckets['<500ms']++
-    else if (elapsed < 1000) metrics.responseTimeBuckets['<1s']++
-    else if (elapsed < 5000) metrics.responseTimeBuckets['<5s']++
-    else metrics.responseTimeBuckets['>=5s']++
   })
 
   // ===== 新增：基础设施指标装饰器 =====

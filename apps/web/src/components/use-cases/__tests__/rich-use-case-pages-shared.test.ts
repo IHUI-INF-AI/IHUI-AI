@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const PAGES = [
+  'app/(main)/use-cases/ai-design/page.tsx',
+  'app/(main)/use-cases/ai-marketing/page.tsx',
+  'app/(main)/use-cases/ai-research/page.tsx',
+  'app/(main)/use-cases/ai-translation/page.tsx',
+] as const
+
+describe('四类增强用例页共用落地骨架', () => {
+  it.each(PAGES)('%s 只保留元数据与业务文案', (route) => {
+    const source = readFileSync(join(process.cwd(), route), 'utf8')
+    expect(source).toContain('RichUseCasePage')
+    expect(source).toContain("from '../RichUseCasePage'")
+    expect(source).not.toContain('BackButton')
+    expect(source).not.toContain('jsonLdHtml')
+    expect(source).not.toContain('<section')
+    expect(source).not.toContain("from 'next/link'")
+  })
+
+  it('共用骨架导出痛点、案例、工具链与联系入口类型', () => {
+    const source = readFileSync(
+      join(process.cwd(), 'app/(main)/use-cases/RichUseCasePage.tsx'),
+      'utf8',
+    )
+    expect(source).toContain('export function RichUseCasePage')
+    expect(source).toContain('RichUseCaseCase')
+    expect(source).toContain('RichUseCaseTool')
+    expect(source).toContain('RichUseCaseContact')
+  })
+})

@@ -405,7 +405,7 @@ service:
 |--------|--------|------|--------|------|
 | `ApiDown` | `up{job="api"} == 0` | 1m | critical | API 服务宕机 |
 | `ApiHighErrorRate` | 5xx 占比 > 5% | 5m | warning | API 5xx 错误率过高 |
-| `ApiSlowResponse` | P95 > 1000ms | 5m | warning | API 响应时间过长 |
+| `ApiSlowResponse` | 非流式请求 P95 > 3000ms | 10m | warning | API 非流式响应时间过长（SSE 不计入） |
 | `AiServiceDown` | `up{job="ai-service"} == 0` | 1m | critical | AI 服务宕机 |
 | `DiskSpaceLow` | 剩余空间 < 10% | 5m | warning | 磁盘空间不足 |
 | `MemoryLow` | 可用内存 < 10% | 5m | warning | 内存不足 |
