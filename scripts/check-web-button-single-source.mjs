@@ -877,7 +877,7 @@ function selfTest() {
   }
   if (bad) process.exit(1)
   console.log(
-    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + ratchet.length + crossCases.length} cases)`,
+    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + ratchet.length + crossCases.length} cases)`,
   )
   process.exit(0)
 }
