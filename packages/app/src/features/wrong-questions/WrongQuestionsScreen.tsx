@@ -17,7 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { AppModal, Input, Loading, Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS, Input, Loading, Sheet, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /**
@@ -290,31 +290,25 @@ export function WrongQuestionsScreen({
         }
       />
 
-      <AppModal
-        visible={explanation !== null}
-        variant="slide"
-        onRequestClose={onCloseExplanation}
+      <Sheet
+        open={explanation !== null}
+        onOpenChange={(next) => {
+          if (!next) onCloseExplanation()
+        }}
+        // 原手写 maxHeight 70% = standard 档;标题行带图标,自绘后交给底座的滚动容器
+        heightRatio={DIALOG_HEIGHT_RATIOS.standard}
       >
-        <View
-          style={styles.overlay}
-          accessibilityViewIsModal
-          onAccessibilityEscape={onCloseExplanation}
-        >
-          <Tappable style={styles.mask} onPress={onCloseExplanation} />
-          <View style={styles.sheet}>
-            <View style={styles.sheetHead}>
-              <Sparkles size={16} color={tk.text.primary} />
-              <Text style={styles.sheetTitle} numberOfLines={1}>
-                {t('wrongQuestions.aiExplain')} · {explanation?.title}
-              </Text>
-              <Tappable onPress={onCloseExplanation} hitSlop={8}>
-                <X size={18} color={tk.text.secondary} />
-              </Tappable>
-            </View>
-            <Text style={styles.explainText}>{explanation?.text}</Text>
-          </View>
+        <View style={styles.sheetHead}>
+          <Sparkles size={16} color={tk.text.primary} />
+          <Text style={styles.sheetTitle} numberOfLines={1}>
+            {t('wrongQuestions.aiExplain')} · {explanation?.title}
+          </Text>
+          <Tappable onPress={onCloseExplanation} hitSlop={8}>
+            <X size={18} color={tk.text.secondary} />
+          </Tappable>
         </View>
-      </AppModal>
+        <Text style={styles.explainText}>{explanation?.text}</Text>
+      </Sheet>
     </GlassPage>
   )
 }
@@ -437,23 +431,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     moreText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    overlay: { flex: 1, justifyContent: 'flex-end' },
-    mask: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: tk.overlay.modal,
-    },
-    sheet: {
-      maxHeight: '70%',
-      padding: rnSpacing.lg,
-      gap: rnSpacing['sm-loose'],
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
     sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sheetTitle: {
       flex: 1,
