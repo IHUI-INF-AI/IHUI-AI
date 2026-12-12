@@ -124,8 +124,8 @@ function listMerges({ limit, from }) {
     .filter(([, ps]) => ps.length >= 2)
 }
 
-/** 判一个合并提交。返回 { reds, warns, undetermined } */
-function judgeMerge(sha, parents, onlyPaths) {
+/** 判一个合并提交。`tH` = HEAD 树,用于把「历史发生过」与「现在还在丢」分开 */
+function judgeMerge(sha, parents, onlyPaths, tH = null) {
   const reds = []
   const warns = []
   const undetermined = []
@@ -156,7 +156,20 @@ function judgeMerge(sha, parents, onlyPaths) {
     const mineChanged = b1 !== bb
     if (!mineChanged) continue
     if (bp2 === bb && bm === bb) {
-      reds.push({ sha, path: p, mine: b1, result: bm, base: bb, other: bp2 })
+      // stillLost: HEAD 面这条路径是否**仍是**那次合并退回的旧 blob。
+      //   true  = 还在丢(要人去取回);  false = 后续已恢复或又改过;  null = HEAD 树取不到(未判定)
+      // 没有这一维,量出来的就只有"历史上发生过几次",人无法判断该不该动手。
+      const headBlob = tH ? (tH.get(p) ?? null) : null
+      reds.push({
+        sha,
+        path: p,
+        mine: b1,
+        result: bm,
+        base: bb,
+        other: bp2,
+        stillLost: tH ? headBlob === bm : null,
+        headBlob,
+      })
     } else if (bp2 !== bb && bm === bp2) {
       warns.push({ sha, path: p, mine: b1, result: bm, base: bb, other: bp2 })
     }
@@ -180,18 +193,25 @@ function runScan({ limit, from, onlyPaths }) {
     }
   }
   const all = { reds: [], warns: [], undetermined: [] }
+  const tH = treeOf('HEAD')
   for (const [sha, parents] of merges) {
-    const r = judgeMerge(sha, parents, onlyPaths)
+    const r = judgeMerge(sha, parents, onlyPaths, tH)
     all.reds.push(...r.reds)
     all.warns.push(...r.warns)
     all.undetermined.push(...r.undetermined)
   }
   const unjudgedAll = all.reds.length === 0 && all.undetermined.length > 0 && all.merges === 0
   const verdict = all.reds.length ? 'flagged' : unjudgedAll ? 'unjudged' : 'ok'
+  const stillLost = all.reds.filter((r) => r.stillLost === true).length
+  const resolved = all.reds.filter((r) => r.stillLost === false).length
+  const headUnknown = all.reds.filter((r) => r.stillLost === null).length
   return {
     verdict,
     code: all.reds.length ? 1 : verdict === 'unjudged' ? 2 : 0,
     merges: merges.length,
+    stillLost,
+    resolved,
+    headUnknown,
     ...all,
   }
 }
@@ -255,16 +275,33 @@ if (has('--json')) {
     `${BOLD}[merge-drop]${RESET} 扫描 ${result.merges} 个合并提交${onlyPaths ? ` · 限定 ${onlyPaths.length} 条路径` : ''}${result.reason ? ` · ${result.reason}` : ''}`,
   )
   if (result.reds.length) {
-    console.log(`${RED}${BOLD}MERGE_DROP=FAIL${RESET} (${result.reds.length} 条路径被合并丢弃)`)
-    for (const r of result.reds.slice(0, 20)) {
+    // 「历史发生过」与「现在还在丢」必须分开报:前者是留痕,后者才要人去取回。
+    // 只报一个总数,人会以为全都要修 —— 而本轮实测 10 条里 8 条已由别人恢复。
+    const lost = result.reds.filter((r) => r.stillLost === true)
+    const gone = result.reds.filter((r) => r.stillLost === false)
+    const unknown = result.reds.filter((r) => r.stillLost === null)
+    const showList = has('--actionable') ? lost : result.reds
+    console.log(
+      `${RED}${BOLD}MERGE_DROP=FAIL${RESET} (${result.reds.length} 条路径曾被合并丢弃:` +
+        `${RED}${lost.length} 条仍在丢${RESET}${DIM}、${gone.length} 条已恢复、${unknown.length} 条 HEAD 取不到${RESET})`,
+    )
+    for (const r of showList.slice(0, 20)) {
+      const tag =
+        r.stillLost === true
+          ? `${RED}[仍在丢]${RESET}`
+          : r.stillLost === false
+            ? `${DIM}[已恢复]${RESET}`
+            : `${YELLOW}[未判定]${RESET}`
       console.log(
-        `  ${RED}✗${RESET} ${r.sha.slice(0, 11)} ${r.path} ${DIM}(我方 ${r.mine.slice(0, 8)} → 结果回到基线 ${r.result.slice(0, 8)},对方未改过)${RESET}`,
+        `  ${RED}✗${RESET} ${tag} ${r.sha.slice(0, 11)} ${r.path} ${DIM}(我方 ${r.mine.slice(0, 8)} → 结果回到基线 ${r.result.slice(0, 8)},对方未改过)${RESET}`,
       )
     }
-    if (result.reds.length > 20) console.log(`  ${DIM}…另有 ${result.reds.length - 20} 条,用 --json 看全量${RESET}`)
-    console.log(
-      `${DIM}  出路: git show <第一父>:<路径> 取回我方版本重落,或让同步器改走 merge-tree 三方合并${RESET}`,
-    )
+    if (showList.length > 20) console.log(`  ${DIM}…另有 ${showList.length - 20} 条,用 --json 看全量${RESET}`)
+    if (lost.length)
+      console.log(
+        `${DIM}  出路(只针对「仍在丢」): git show <第一父>:<路径> 取回我方版本重落;或用 --actionable 只看这 ${lost.length} 条${RESET}`,
+      )
+    else console.log(`${DIM}  全部已恢复 —— 留痕即可,无需动手${RESET}`)
   }
   if (result.warns.length) {
     console.log(`${YELLOW}⚠ ${result.warns.length} 条为双方都改过、合并取对方侧(可能是正当冲突裁决,交人工)${RESET}`)
