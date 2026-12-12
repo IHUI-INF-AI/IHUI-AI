@@ -285,6 +285,22 @@ pub fn enqueue_wake() -> std::io::Result<()> {
     enqueue("wake", "")
 }
 
+/// 消费完的收件箱文件必须“消失”：优先删除；若被安全软件/句柄锁住删不掉，
+/// 就改名成 watcher 不认识的扩展名。只靠删除会得到一个永远删不掉、每次启动
+/// 都被当新链接重放的文件——实测 3 个历史标签让冷启动多花 4 秒。
+fn retire_inbox_file(path: &std::path::Path) {
+    if std::fs::remove_file(path).is_ok() {
+        return;
+    }
+    let retired = path.with_extension("ihui-consumed");
+    if let Err(e) = std::fs::rename(path, &retired) {
+        log::warn!(
+            "[default-browser] 收件箱文件删除/改名均失败 {}: {e}",
+            path.display()
+        );
+    }
+}
+
 /// 已运行实例的收件箱轮询：每 400ms 取一次，URL 走新增标签，wake 走主窗前置。
 pub fn start_inbox_watcher(app: tauri::AppHandle) {
     use std::time::{Duration, SystemTime};
@@ -308,7 +324,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
                 .map(|t| now.duration_since(t).unwrap_or_default() > Duration::from_secs(120))
                 .unwrap_or(false);
             if legacy || expired {
-                let _ = std::fs::remove_file(path);
+                retire_inbox_file(&path);
             }
         }
     }
@@ -317,6 +333,36 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
         // 已消费过的文件：即使 remove_file 被安全软件/句柄短暂占用而失败，
         // 也不会在下一轮被重复打开（否则会一次点击连开十几个标签）。
         let mut seen: HashSet<PathBuf> = HashSet::new();
+        // 启动前就躺在收件箱里的旧文件一律视为“已消费”：安全软件可能长期锁住
+        // 这些文件导致 remove_file 永远失败，若按内容重放，每次启动都会把历史
+        // 链接重新开成标签（实测 3 个 example.com 标签让冷启动多花 4 秒）。
+        // 只有 10 秒内新投递的文件才可能是“本次启动瞬间第二实例送来的链接”。
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            let cutoff = SystemTime::now() - Duration::from_secs(10);
+            for path in entries.flatten().map(|e| e.path()) {
+                let is_target = matches!(
+                    path.extension().and_then(|x| x.to_str()),
+                    Some("ihui-url") | Some("ihui-wake")
+                );
+                if !is_target {
+                    continue;
+                }
+                let old = path
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .map(|t| t < cutoff)
+                    .unwrap_or(true);
+                if old {
+                    seen.insert(path);
+                }
+            }
+            if !seen.is_empty() {
+                log::info!(
+                    "[default-browser] 收件箱启动忽略 {} 个历史文件（删除被占用时也不会重复打开）",
+                    seen.len()
+                );
+            }
+        }
         loop {
             std::thread::sleep(Duration::from_millis(400));
         let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -336,7 +382,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
         for path in files {
             if seen.contains(&path) {
                 // 上一轮打开过、但删除被短暂占用：这里只重试删除，绝不重复开标签。
-                let _ = std::fs::remove_file(&path);
+                retire_inbox_file(&path);
                 continue;
             }
             let ext = path
@@ -346,12 +392,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
             let kind = ext.strip_prefix("ihui-").unwrap_or(ext).to_string();
             let payload = std::fs::read_to_string(&path).unwrap_or_default();
             seen.insert(path.clone());
-            if let Err(e) = std::fs::remove_file(&path) {
-                log::warn!(
-                    "[default-browser] 删除收件箱文件失败 {}: {e}",
-                    path.display()
-                );
-            }
+            retire_inbox_file(&path);
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 if kind == "url" {

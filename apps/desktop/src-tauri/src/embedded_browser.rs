@@ -1679,13 +1679,14 @@ fn spawn_degraded_window(
     // F-100:降级窗同样注入 per-webview 令牌(单 webview 也是独立一条链路)。
     let sentinel_token = new_sentinel_token();
     let browser_args_str = browser_args();
+    let (win_w, win_h) = capped_browser_inner_size(app);
     let mut degraded_builder = tauri::WebviewWindowBuilder::new(
         app,
         BROWSER_WINDOW_LABEL,
         WebviewUrl::External(parsed.clone()),
     )
     .title(title.unwrap_or_else(|| "智汇AI 浏览器".to_string()))
-    .inner_size(1280.0, 860.0)
+    .inner_size(win_w, win_h)
     .min_inner_size(900.0, 640.0)
     .resizable(true)
     .center()
@@ -1738,6 +1739,46 @@ fn spawn_degraded_window(
 }
 
 // ==================== 建窗 / 建标签 ====================
+
+/// 浏览器窗的初始内容尺寸：默认 1280×860，但必须收进当前屏幕工作区。
+///
+/// 旧实现固定 1280×860 逻辑像素，在 1536×864（工作区 1536×816）这类屏幕上
+/// 加标题栏后外框约 1294×891，底部直接超出屏幕 75px；同时 `add_child` 先按
+/// 未收敛的 1600×1055 建子 webview，再靠 700ms 后校正，首帧既裁切又浪费一次
+/// 大尺寸光栅化。这里在建窗前先按工作区把高度压到 768（外框约 799，完整可见），
+/// 子 webview 一次就按最终尺寸创建，不再“先超大再缩回”。
+#[cfg(windows)]
+pub(crate) fn capped_browser_inner_size(app: &AppHandle) -> (f64, f64) {
+    use winapi::shared::windef::RECT;
+    use winapi::um::winuser::{SystemParametersInfoW, SPI_GETWORKAREA};
+
+    let scale = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| m.scale_factor())
+        .unwrap_or(1.0);
+    let mut rect: RECT = unsafe { std::mem::zeroed() };
+    let ok = unsafe {
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut rect as *mut _ as *mut _, 0)
+    };
+    if ok == 0 || scale <= 0.0 {
+        return (1280.0, 860.0);
+    }
+    let avail_w = (rect.right - rect.left) as f64 / scale;
+    let avail_h = (rect.bottom - rect.top) as f64 / scale;
+    (
+        1280.0_f64.min((avail_w - 8.0).max(900.0)),
+        // 48 = 标题栏 + 窗口边框 + 底部留白；保证外框完整落在工作区内。
+        860.0_f64.min((avail_h - 56.0).max(640.0)),
+    )
+}
+
+#[cfg(not(windows))]
+pub(crate) fn capped_browser_inner_size(_app: &AppHandle) -> (f64, f64) {
+    (1280.0, 860.0)
+}
+
 
 /// 为一个 URL 建内容 webview 并挂到窗口上。返回 webview label。
 ///
@@ -1825,9 +1866,10 @@ pub async fn open_or_navigate(
 
     // 新建:裸窗 + 第一个内容 webview(unstable 多 webview)。两条降级路:
     // ①裸窗建不起来;②裸窗建起来但 add_child 失败 —— 都退到「窗口自带 webview」的单窗。
+    let (win_w, win_h) = capped_browser_inner_size(&app);
     let bare = tauri::window::WindowBuilder::new(&app, BROWSER_WINDOW_LABEL)
         .title(title.clone().unwrap_or_else(|| "智汇AI 浏览器".to_string()))
-        .inner_size(1280.0, 860.0)
+        .inner_size(win_w, win_h)
         .min_inner_size(900.0, 640.0)
         .resizable(true)
         .center()
@@ -2846,3 +2888,4 @@ mod tests {
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
