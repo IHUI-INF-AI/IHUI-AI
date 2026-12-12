@@ -35,7 +35,7 @@
  *
  * 用法:`node scripts/check-web-button-single-source.mjs`(判 HEAD,棘轮);
  *   `--staged`(提交门,棘轮);`--worktree`(人工排查/迁移期,棘轮);`--full`(全量档);
- *   `--list`(逐条明细);`--self-test`(固定正反样本)。
+ *   `--list`(逐条明细);`--json`(全量逐条 JSON,清账盘点用);`--self-test`(固定正反样本)。
  *   取不到被审面或锚点面 ⇒ exit 2(未判定,不记绿也不冒红)。
  */
 import { resolve } from 'node:path'
@@ -810,6 +810,9 @@ function main() {
   const face = picked.face
   const fullMode = hasFlag('--full')
   const listMode = hasFlag('--list')
+  // `--json`:全量逐条明细以 `__JSON__` 前缀单独一行输出(供清账盘点脚本解析)。
+  // 不参与判定、不影响退出码 —— 只为「剩余存量到底是什么形态」给一个人可审计的出口。
+  const jsonMode = hasFlag('--json')
 
   let list
   try {
@@ -976,6 +979,7 @@ function main() {
     console.log(
       `FOCUS_BARE_OUTLINE=PASS (新增 0 处;存量 ${oc.stock} 处按文件对 ${anchorRev} 棘轮只报数;face=${face})`,
     )
+    if (jsonMode) console.log(`__JSON__${JSON.stringify(judged)}`)
     if (stock > 0) {
       console.log('  存量前 8 个文件(`--full` 看全量、`--list` 看明细):')
       for (const [file, n] of top) console.log(`  存量 ${file} ${n} 处`)
