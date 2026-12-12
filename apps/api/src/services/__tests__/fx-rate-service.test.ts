@@ -164,5 +164,97 @@ describe('fx-rate-service', () => {
     const unsupported = await getFxQuote('XYZ', 'CNY')
     expect(unsupported).toBeNull()
   })
+
+  it('上游给出生效时间时按生效时间计算年龄,过期标 rate_aged', async () => {
+    const effective = Date.parse('2026-12-10T00:00:00Z') / 1000
+    __setFxDepsForTest({
+      fetchJson: fetchByUrl({
+        'open.er-api.com': { ...ER_OK, time_last_update_unix: effective },
+        'coingecko.com': { tether: { cny: 6.66, last_updated_at: effective } },
+      }),
+      findRate: async () => null,
+      envUsdCny: () => 7.2,
+      // 周一 00:00 UTC：外汇市场开市，48 小时阈值生效
+      now: () => Date.parse('2026-12-14T00:00:00Z'),
+    })
+    const snap = await getFxSnapshot()
+    expect(snap.effectiveAt).toBe('2026-12-10T00:00:00.000Z')
+    expect(snap.effectiveAtSource).toBe('upstream')
+    expect(snap.ageSeconds).toBe(4 * 24 * 3600)
+    expect(snap.marketStatus).toBe('open')
+    expect(snap.stale).toBe(true)
+    expect(snap.staleReasons).toContain('rate_aged')
+  })
+
+  it('主备源偏离超过 2% 时标 source_divergence,仍以 open.er-api 为主', async () => {
+    __setFxDepsForTest({
+      fetchJson: fetchByUrl({
+        'open.er-api.com': { ...ER_OK, rates: { ...ER_OK.rates, CNY: 6.67 } },
+        'frankfurter.app': { ...FRANK_OK, rates: { ...FRANK_OK.rates, CNY: 6.3 } },
+        'coingecko.com': CG_OK,
+      }),
+      findRate: async () => null,
+      envUsdCny: () => 7.2,
+      now: () => Date.parse('2026-12-12T00:00:00Z'),
+    })
+    const snap = await getFxSnapshot()
+    expect(snap.cnyPer.USD).toBe(6.67)
+    expect(snap.sourceDivergencePercent).toBeGreaterThan(2)
+    expect(snap.staleReasons).toContain('source_divergence')
+  })
+
+  it('周末返回 closed_weekend,但不把休市误报成故障', async () => {
+    __setFxDepsForTest({
+      fetchJson: fetchByUrl({
+        'open.er-api.com': { ...ER_OK, time_last_update_unix: Date.now() / 1000 },
+        'coingecko.com': { tether: { cny: 6.66, last_updated_at: Date.now() / 1000 } },
+      }),
+      findRate: async () => null,
+      envUsdCny: () => 7.2,
+      // 2026-12-12 是周六
+      now: () => Date.parse('2026-12-12T08:00:00Z'),
+    })
+    const snap = await getFxSnapshot()
+    expect(snap.marketStatus).toBe('closed_weekend')
+    expect(snap.stale).toBe(false)
+    expect(snap.staleReasons).not.toContain('rate_aged')
+  })
+
+  it('缓存过期先返回旧快照并标 refreshing,后台刷新完成后返回新价', async () => {
+    let nowMs = Date.parse('2026-12-12T00:00:00Z')
+    let usdCny = 6.67
+    const fetchJson = vi.fn(async (url: string) => {
+      if (url.includes('open.er-api.com')) {
+        return { ...ER_OK, rates: { ...ER_OK.rates, CNY: usdCny }, time_last_update_unix: nowMs / 1000 }
+      }
+      if (url.includes('coingecko.com')) {
+        return { tether: { cny: 6.66, last_updated_at: nowMs / 1000 } }
+      }
+      throw new Error(`unexpected url ${url}`)
+    })
+    __setFxDepsForTest({
+      fetchJson,
+      findRate: async () => null,
+      envUsdCny: () => 7.2,
+      now: () => nowMs,
+    })
+
+    const first = await getFxSnapshot()
+    expect(first.cnyPer.USD).toBe(6.67)
+    expect(first.refreshing).toBe(false)
+
+    usdCny = 6.7
+    nowMs += 301 * 1000
+    const second = await getFxSnapshot()
+    expect(second.cnyPer.USD).toBe(6.67)
+    expect(second.refreshing).toBe(true)
+
+    // 等后台刷新完成；刷新用的是同一个 nowMs，新快照应落在 TTL 内
+    await vi.waitFor(async () => {
+      const third = await getFxSnapshot()
+      expect(third.cnyPer.USD).toBe(6.7)
+      expect(third.refreshing).toBe(false)
+    })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

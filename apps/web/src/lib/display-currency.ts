@@ -15,6 +15,19 @@
  */
 import type { LiveFxRates } from '@ihui/api-client'
 
+/**
+ * 后端 2026-12-12 新增的快照字段。
+ *
+ * 仓库 node_modules 里的 `@ihui/api-client` 当前指向生产构建产物，类型声明可能落后于
+ * 本仓源码；这里做一次结构化扩展，运行期按新字段读取，类型检查不依赖生产包是否重建。
+ */
+type LiveFxRatesWithMeta = LiveFxRates & {
+  effectiveAt?: string
+  refreshing?: boolean
+  marketStatus?: 'open' | 'closed_weekend' | 'unknown'
+  staleReasons?: string[]
+}
+
 export type CurrencyCode = 'CNY' | 'USD' | 'USDT'
 /** 'auto' = 跟随浏览器语言 */
 export type DisplayCurrency = 'auto' | CurrencyCode
@@ -45,7 +58,7 @@ interface CurrencyState {
   serverCurrency: DisplayCurrency
   /** 服务端渲染期间生效的币种(auto 已按 Accept-Language 解开) */
   serverEffective: CurrencyCode
-  fxSnapshot: LiveFxRates | null
+  fxSnapshot: LiveFxRatesWithMeta | null
   /** 展示货币/汇率变化的订阅者(CurrencyRuntime 据此就地重渲染全站金额) */
   listeners: Set<() => void>
 }
@@ -134,7 +147,7 @@ export function setFxSnapshot(next: LiveFxRates | null): void {
   if (!hadSnapshot && next) notifyDisplayCurrencyChanged()
 }
 
-export function getFxSnapshot(): LiveFxRates | null {
+export function getFxSnapshot(): LiveFxRatesWithMeta | null {
   return getCurrencyState().fxSnapshot
 }
 
@@ -148,7 +161,7 @@ function isLiveFxRates(value: unknown): value is LiveFxRates {
 }
 
 /** 解析汇率快照串(根布局读 cookie 后调用;非法值返回 null) */
-export function parseFxSnapshot(raw: string | undefined | null): LiveFxRates | null {
+export function parseFxSnapshot(raw: string | undefined | null): LiveFxRatesWithMeta | null {
   if (!raw) return null
   try {
     const parsed: unknown = JSON.parse(decodeURIComponent(raw))
@@ -335,6 +348,25 @@ export function formatRateLine(): string {
   const usd = snapshot.cnyPer.USD
   const usdt = snapshot.cnyPer.USDT
   const fmt = (v: number) => (v >= 1 ? v.toFixed(2) : v.toFixed(4))
-  return `1 USD = ¥${fmt(usd)} · 1 USDT = ¥${fmt(usdt)}`
+  const day = snapshot.effectiveAt?.slice(0, 10)
+  return `1 USD = ¥${fmt(usd)} · 1 USDT = ¥${fmt(usdt)}${day ? ` · ${day}` : ''}`
+}
+
+/** 参考汇率状态说明：休市 / 降级 / 后台刷新，避免把参考价写成“实时价” */
+export function formatFxStatusLine(snapshot: LiveFxRatesWithMeta | null | undefined): string {
+  if (!snapshot) return '参考汇率加载中'
+  if (snapshot.refreshing) return '参考汇率 · 后台更新中'
+  if (snapshot.marketStatus === 'closed_weekend') return '参考汇率 · 周末休市'
+  if (snapshot.stale) {
+    const labels: Record<string, string> = {
+      source_fallback: '上游不可用',
+      source_divergence: '源间偏离',
+      rate_aged: '汇率过期',
+      refresh_failed: '刷新失败',
+    }
+    const reason = snapshot.staleReasons?.map((r) => labels[r] ?? r).join('、')
+    return `参考汇率${reason ? ` · ${reason}` : ''}`
+  }
+  return '参考汇率'
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

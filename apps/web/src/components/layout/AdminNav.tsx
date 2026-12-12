@@ -125,6 +125,7 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   userAgentAudio: 'nav.userAgentAudio',
   userAgentContext: 'nav.userAgentContext',
   userAgentImage: 'nav.userAgentImage',
+  userAgentAssets: 'nav.userAgentAssets',
   authAccounts: 'nav.authAccounts',
   authDept: 'nav.authDept',
   authFindInfo: 'nav.authFindInfo',
@@ -207,11 +208,14 @@ const NAV_GROUP_KEY: Record<AdminGroupKey, string> = {
 }
 
 const STORAGE_KEY = 'adminNav.collapsed'
-/** 2026-12-12:同表重复页已改 301 到用户中心/角色中心/权限总览,动态菜单里也不再重复出现。 */
-const REDUNDANT_MEMBER_HREFS = new Set([
+/** 2026-12-12:同表重复页与已合一的资产页已改 301,动态菜单里也不再重复出现。 */
+const REDUNDANT_ADMIN_HREFS = new Set([
   '/admin/member/users',
   '/admin/member/roles',
   '/admin/member/permissions',
+  '/admin/user-agent-audio',
+  '/admin/user-agent-context',
+  '/admin/user-agent-image',
 ])
 const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)))
 /** 2026-12-07:后台天天要点的入口固定在首屏,其余未归组入口收进「更多」。 */
@@ -310,12 +314,10 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
           dynamicLabel: r.name,
         }))
         .filter((r) => !GROUPED_HREFS.has(r.href))
-        .filter((r) => !REDUNDANT_MEMBER_HREFS.has(r.href))
+        .filter((r) => !REDUNDANT_ADMIN_HREFS.has(r.href))
       return dynItems
     }
-    return ADMIN_NAV.filter(
-      (n) => !GROUPED_HREFS.has(n.href) && !REDUNDANT_MEMBER_HREFS.has(n.href),
-    )
+    return ADMIN_NAV.filter((n) => !GROUPED_HREFS.has(n.href) && !REDUNDANT_ADMIN_HREFS.has(n.href))
   }, [loaded, dynamicList])
 
   // 常用入口钉在最上面;其余未归组入口收进「更多」。

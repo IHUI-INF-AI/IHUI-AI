@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useExchangeRates } from '@/hooks/use-exchange-rates'
 import {
+  formatFxStatusLine,
   formatRateLine,
   getActiveCurrency,
   getSelectedCurrency,
@@ -19,25 +20,30 @@ import { cn } from '@/lib/utils'
  * 展示货币一键切换(2026-11-14 立)。
  *
  * USD / CNY / USDT 三段切换;偏好写入 localStorage + cookie(见 @/lib/display-currency)。
- * 切换后由 CurrencyRuntime 就地重挂载内容树,全站金额立即按实时汇率重算;
+ * 切换后由 CurrencyRuntime 就地重挂载内容树,全站金额立即按参考汇率重算;
  * 不整页 reload —— CDN 对 HTML 有 300s 缓存,reload 反而会拿到旧币种的页面。
  *
  * 计费不受影响:平台仍以 CNY 为扣费基准,这里只换展示币种。
+ * 2026-12-12:文案从“实时汇率”改为“参考汇率”,并显示周末休市/源降级,避免误导。
  */
-const OPTIONS: CurrencyCode[] = ['USD', 'CNY', 'USDT']
+const OPTIONS: Array<{ code: CurrencyCode; label: string }> = [
+  { code: 'USD', label: '美元' },
+  { code: 'CNY', label: '人民币' },
+  { code: 'USDT', label: 'USDT' },
+]
 
 export function CurrencySwitcher({ className }: { className?: string }) {
-  // 订阅汇率查询:数据到达后触发重渲染,标题里的实时汇率与生效币种随之更新。
+  // 订阅汇率查询:数据到达后触发重渲染,标题里的参考汇率与生效币种随之更新。
   // 首帧口径由根布局写入的 cookie(data-currency / data-currency-effective)播种,
   // 服务端与客户端首帧一致,不会水合错位。
   const { data } = useExchangeRates()
   const selected = getSelectedCurrency()
   const active = getActiveCurrency()
   const rateLine = formatRateLine()
-  const staleHint = data?.stale ? ' · 非实时(上游不可用)' : ''
+  const statusLine = formatFxStatusLine(data)
   const title = `展示货币(实际扣费以人民币结算) · ${
     selected === 'auto' ? '当前跟随浏览器语言 · ' : ''
-  }${rateLine || '实时汇率加载中'}${staleHint}`
+  }${rateLine || '参考汇率加载中'} · ${statusLine}`
 
   const pick = React.useCallback((currency: CurrencyCode) => {
     if (getSelectedCurrency() === currency) return
@@ -55,7 +61,7 @@ export function CurrencySwitcher({ className }: { className?: string }) {
         className,
       )}
     >
-      {OPTIONS.map((code) => {
+      {OPTIONS.map(({ code, label }) => {
         const isActive = selected === 'auto' ? active === code : selected === code
         return (
           <button
@@ -63,6 +69,7 @@ export function CurrencySwitcher({ className }: { className?: string }) {
             type="button"
             onClick={() => pick(code)}
             aria-pressed={isActive}
+            aria-label={label}
             className={cn(
               'h-7 rounded-md px-1.5 text-size-badge font-medium tabular-nums transition-colors',
               isActive
@@ -70,7 +77,7 @@ export function CurrencySwitcher({ className }: { className?: string }) {
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {code}
+            {label}
           </button>
         )
       })}
