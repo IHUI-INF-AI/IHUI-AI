@@ -1075,3 +1075,46 @@ JSX 标签本身就会命中同一个词。**
 `controls/Checkbox` 29 / `glass-popup` 23 / `glass-gather` 20 …)。
 此前几次核查用 `Select-Object -First 12` 只看前 12 条,误以为只有 13 条 —— **看错误总数不能用 `-First`**。
 本轮 4 个文件的类型检查均零错误,与这批存量无关。
+
+#### ai 域三组逐处判定(2026-12-12)
+
+门 343 存量 **250 → 248**。三组看着像"同族尺寸变体",逐处查完是三种不同情况:
+
+**① \`github-config-dialog\`:3 处自立 CTA,已收正(-3)**
+
+原写法 \`bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90\`,
+看着就是主按钮。**关键在令牌值不同源**:
+
+| 令牌 | 亮档 | 暗档 |
+|---|---|---|
+| \`bg-foreground\` / \`text-background\` | \`#0a0a0a\` / \`#f5f5f5\` | \`#fafafa\` / \`#242424\` |
+| \`bg-cta\` / \`text-cta-foreground\` | \`#000000\` / \`#ffffff\` | \`#ffffff\` / \`#000000\` |
+
+**近黑 vs 纯黑、浅灰 vs 纯白** —— 这正是 §4「禁止端内自立 CTA 档」要堵的形态。
+迁 \`<Button size="sm">\`(默认 variant=default):尺寸同(\`h-8 px-3\`)、字重同(基座有 \`font-medium\`)、
+字号同(\`sm\` 的 \`text-xs\` = \`var(--text-label)\` = 12px = 原文 \`text-label\`)。
+**观感变化(如实登记)**:底色从近黑收正到纯黑、字从浅灰收正到纯白,并带上基座 \`shadow\`。
+这是"收正到单一 CTA 源"的代价,方向正确。
+
+同文件另两处(\`hover:underline\` 的文字链接)**没有迁** —— 它们无边框无底色,不是按钮外观。
+
+**② \`spec-panel/SpecBranchesTab\`:3 处动作按钮,不迁(待观察)**
+
+不是 chip:它们是**「合并 / 对比 / 废弃」三个动作按钮**(图标 + 文字,Tooltip 包裹)。
+和 \`SelectableChip\` 的差异是实质性的:原文有 \`h-6\` 定高(24px)、\`bg-background\` 底色、\`text-foreground\` 主色;
+chip 刻意「靠 \`py-\` 撑高、不定高、未选中透明、\`text-muted-foreground\`」,两者语义也不同(chip 是选中态)。
+迁 chip 会把「动作按钮」画成「筛选标签」。
+
+不立档的理由:3 处里**只有 2 处逐字相同**(第 3 处是 \`text-red-600 hover:bg-red-500/10\` 危险色变体),
+按「≥3 处逐字相同才立档」不够。**这是台账里记过的「24px 文本型档」的真实样本** ——
+将来若出现第 4、第 5 处 \`h-6 + 图标 + 文字 + 描边\` 的消费方,按规矩立 \`size: '2xs'\` 并把消费方同笔带进来。
+
+**③ \`change-request-panel\`:2 处,不同族,不迁**
+
+\`rounded-md bg-muted px-1.5 py-0.5 text-size-caption hover:bg-accent\` —— 底色是 **100% \`bg-muted\`**(不是 \`/50\`)、
+hover 是 \`accent\`(不是 \`muted\`)、且**没有前景色**(继承父级)。与已立的 \`badge-xs + muted\`
+(\`bg-muted/50 + text-muted-foreground + hover:bg-muted hover:text-foreground\`)**三项都不同**。
+只有 2 处,不够立第二条微徽章档。硬套会让观感变(底色加深、加前景色、换 hover 色)。
+
+**方法学**:这三组说明「同一目录 / 相似外观」不足以判定同族 ——
+必须逐处看**令牌值、定高与否、语义(动作 vs 选中)**三件事,否则会把三种东西硬塞进一个档。
