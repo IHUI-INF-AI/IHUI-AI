@@ -223,6 +223,11 @@ def _normalize_create(payload: dict[str, Any]) -> dict[str, Any]:
         )
     # 用户建智能体就是为了派活；建完落在「不可被派发」等于建了个摆设。
     out.setdefault("isDispatchable", True)
+    # 个人智能体不需要 teamId；模型偶发会塞一个编造的 teamId（实测报
+    # 「参数 teamId 不合法」把整条 create 打回）。scope 不是 team 时直接裁掉，
+    # 属于 create 用不到的字段，不改变用户明确选择的 team 分支。
+    if out.get("scope") != "team":
+        out.pop("teamId", None)
     return out
 
 

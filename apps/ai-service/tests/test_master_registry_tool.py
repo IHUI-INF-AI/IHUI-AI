@@ -160,11 +160,21 @@ async def test_create_fills_required_fields_for_chinese_display_name() -> None:
         )
 
     envelope = await _tool(handler).handle(
-        {"action": "create", "name": "打卡小助手", "description": "每天提醒我打卡"},
+        {
+            "action": "create",
+            "name": "打卡小助手",
+            "description": "每天提醒我打卡",
+            # 模型实测会顺带塞这两个 create 用不到的字段；注册表严格校验会
+            # 直接判「参数 ifVersion / teamId 不合法」，整条创建被打回。
+            "ifVersion": 3,
+            "teamId": "not-a-uuid",
+        },
         user_id="user-1",
     )
 
     assert envelope["ok"] is True
+    assert "ifVersion" not in captured
+    assert "teamId" not in captured
     assert captured["displayName"] == "打卡小助手"
     assert re.match(r"^[a-z0-9][a-z0-9_-]{0,31}$", captured["name"])
     assert captured["scope"] == "personal"
@@ -191,6 +201,7 @@ async def test_create_keeps_explicit_valid_fields() -> None:
             "name": "checkin-helper",
             "displayName": "打卡小助手",
             "scope": "team",
+            "teamId": "123e4567-e89b-12d3-a456-426614174000",
             "systemPrompt": "你是打卡小助手。每天早上九点提醒一次。",
             "isDispatchable": False,
         },
@@ -200,6 +211,7 @@ async def test_create_keeps_explicit_valid_fields() -> None:
     assert captured["name"] == "checkin-helper"
     assert captured["displayName"] == "打卡小助手"
     assert captured["scope"] == "team"
+    assert captured["teamId"] == "123e4567-e89b-12d3-a456-426614174000"
     assert captured["systemPrompt"] == "你是打卡小助手。每天早上九点提醒一次。"
     assert captured["isDispatchable"] is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
