@@ -37,12 +37,6 @@ import {
 } from 'lucide-react'
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Switch,
   Table,
@@ -73,12 +67,16 @@ import {
 } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { AuthGatePrompt } from '@/components/common'
-import { PasswordInput } from '@/components/ui/password-input'
 import { Container } from '@/components/layout/Container'
 import { WorkbuddyTaskPanel } from '@/components/checkin/WorkbuddyTaskPanel'
 import { CheckinTabs } from './components/checkin-tabs'
 import { AccountDialogs } from './components/account-dialogs'
 import { AddAccountDialog } from './components/add-account-dialog'
+import {
+  QoderCaptureDialog,
+  TraeCaptureDialog,
+  WorkbuddyCaptureDialog,
+} from './components/capture-dialogs'
 import { MaintenanceDialog } from './components/maintenance-dialog'
 import { minimaxDeviceMap, qoderDeviceMap, qoderKey, traeDeviceMap, wbDeviceMap, wbKey } from './checkin-capture-maps'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
@@ -1930,314 +1928,60 @@ export default function CheckinPage() {
         }}
       />
 
-      {/* 本机捕获对话框(桌面端专属,WP-C) */}
+      {/* 本机捕获(桌面端专属):扫描与入库状态仍由页面持有,界面内聚到组件 */}
       {desktop && (
-        <Dialog open={captureOpen} onOpenChange={setCaptureOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('captureTitle')}</DialogTitle>
-              <DialogDescription>
-                {traeDir ? t('captureDirFound', { dir: traeDir }) : t('captureDirMissing')}
-              </DialogDescription>
-            </DialogHeader>
-            {captureError && (
-              <p role="alert" className="text-body text-destructive">
-                {captureError}
-              </p>
-            )}
-            {captured.length > 0 && (
-              <div className="max-h-60 space-y-2 overflow-y-auto">
-                {captured.map((item) => (
-                  <label key={item.user_id} className="flex items-center gap-2 text-body">
-                    <input
-                      type="checkbox"
-                      aria-label={`captureAccount:${item.user_id}`}
-                      checked={capturedSelected.has(item.user_id)}
-                      disabled={!item.jwt}
-                      onChange={(e) => {
-                        setCapturedSelected((prev) => {
-                          const next = new Set(prev)
-                          if (e.target.checked) next.add(item.user_id)
-                          else next.delete(item.user_id)
-                          return next
-                        })
-                      }}
-                    />
-                    <span className="font-mono">{item.nickname || item.user_id}</span>
-                    <span className="truncate text-label text-muted-foreground">{item.source}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            <DialogFooter>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={capturing}
-                onClick={() => void runCapture()}
-              >
-                {capturing ? (
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                ) : (
-                  <RefreshCw className="mr-1 h-4 w-4" />
-                )}
-                {t('captureScan')}
-              </Button>
-              <Button
-                size="sm"
-                disabled={capturing || importing || capturedSelected.size === 0}
-                onClick={() => void importCaptured()}
-              >
-                {importing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                {t('captureImport', { count: capturedSelected.size })}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <TraeCaptureDialog
+          open={captureOpen}
+          onOpenChange={setCaptureOpen}
+          traeDir={traeDir}
+          error={captureError}
+          captured={captured}
+          selected={capturedSelected}
+          onSelectedChange={setCapturedSelected}
+          capturing={capturing}
+          importing={importing}
+          onScan={() => void runCapture()}
+          onImport={() => void importCaptured()}
+        />
       )}
-
-      {/* 本机 Qoder 捕获对话框(桌面端专属,2026-10-10 平台化) */}
       {desktop && (
-        <Dialog open={qoderCaptureOpen} onOpenChange={setQoderCaptureOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('captureQoderTitle')}</DialogTitle>
-              <DialogDescription>{t('captureQoderDescription')}</DialogDescription>
-            </DialogHeader>
-            {captureError && (
-              <p role="alert" className="text-body text-destructive">
-                {captureError}
-              </p>
-            )}
-            {qoderCaptured.length > 0 && (
-              <div className="max-h-60 space-y-2 overflow-y-auto">
-                {qoderCaptured.map((item) => {
-                  const key = qoderKey(item)
-                  return (
-                    <label key={key} className="flex items-center gap-2 text-body">
-                      <input
-                        type="checkbox"
-                        aria-label={`captureQoderAccount:${key}`}
-                        checked={qoderCapturedSelected.has(key)}
-                        onChange={(e) => {
-                          setQoderCapturedSelected((prev) => {
-                            const next = new Set(prev)
-                            if (e.target.checked) next.add(key)
-                            else next.delete(key)
-                            return next
-                          })
-                        }}
-                      />
-                      <span className="font-mono">{item.nickname || item.uid || '本机会话'}</span>
-                      <span className="truncate text-label text-muted-foreground">
-                        {item.edition}
-                        {item.version ? ` · v${item.version}` : ''}
-                        {item.machine_id ? ` · ${item.machine_id}` : ''}
-                      </span>
-                    </label>
-                  )
-                })}
-              </div>
-            )}
-            <DialogFooter>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={capturing}
-                onClick={() => void runQoderCapture()}
-              >
-                {capturing ? (
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                ) : (
-                  <RefreshCw className="mr-1 h-4 w-4" />
-                )}
-                {t('captureQoderScan')}
-              </Button>
-              <Button
-                size="sm"
-                disabled={capturing || importing || qoderCapturedSelected.size === 0}
-                onClick={() => void importQoderCaptured()}
-              >
-                {importing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                {t('captureImport', { count: qoderCapturedSelected.size })}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <QoderCaptureDialog
+          open={qoderCaptureOpen}
+          onOpenChange={setQoderCaptureOpen}
+          error={captureError}
+          captured={qoderCaptured}
+          selected={qoderCapturedSelected}
+          onSelectedChange={setQoderCapturedSelected}
+          capturing={capturing}
+          importing={importing}
+          onScan={() => void runQoderCapture()}
+          onImport={() => void importQoderCaptured()}
+        />
       )}
-
-      {/* 本机 WorkBuddy 捕获对话框(桌面端专属,2026-10-12 第三平台);
-          加密行(5.8+ 信封)展示 token 粘贴框,明文行直接导入 */}
       {desktop && (
-        <Dialog open={wbCaptureOpen} onOpenChange={setWbCaptureOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('captureWbTitle')}</DialogTitle>
-              <DialogDescription>{t('captureWbDescription')}</DialogDescription>
-            </DialogHeader>
-            {captureError && (
-              <p role="alert" className="text-body text-destructive">
-                {captureError}
-              </p>
-            )}
-            {/* 网页登录(2026-10-18 自动闭环版):主入口 = 项目内嵌浏览器打开
-                登录页 → 登录成功后自动获取授权与账号信息(uid/昵称)并自动回到
-                本页入库(cookie jar 归应用,无需粘贴);下级入口 = 系统默认浏览器
-                打开(浏览器安全隔离,应用读不到它的 Cookie,需手动粘贴导入,
-                粘贴时同样先探测账号再入库) */}
-            <div className="space-y-2 rounded-md border bg-muted/40 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-body font-medium">{t('captureWbWebTitle')}</p>
-                  <p className="text-label text-muted-foreground">{t('captureWbWebDescription')}</p>
-                </div>
-                {wbWebLoginState === 'waiting' ? (
-                  // 等待态仍保留「系统浏览器打开」:内嵌窗里登录嫌麻烦(扫码/风控)时
-                  // 不必先取消再换入口,一键切默认浏览器 + 粘贴导入(2026-10-18)。
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={cancelWbWebLogin}>
-                      {t('captureWbWebCancel')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => void startWbWebLoginSystemBrowser()}
-                    >
-                      {t('captureWbWebOpen')}
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      size="sm"
-                      disabled={wbWebLoginState === 'importing'}
-                      onClick={() => void startWbWebLogin()}
-                    >
-                      {wbWebLoginState === 'importing' && (
-                        <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                      )}
-                      {t('captureWbWebEmbed')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={wbWebLoginState === 'importing'}
-                      onClick={() => void startWbWebLoginSystemBrowser()}
-                    >
-                      {t('captureWbWebOpen')}
-                    </Button>
-                  </div>
-                )}
-              </div>
-              {wbWebLoginState === 'waiting' && (
-                // 系统浏览器路径的收尾一步:把浏览器里的登录 Cookie 粘进来导入
-                // (内嵌浏览器自动路径不显示此框:登录成功即自动入库)
-                <div className="flex items-center gap-2">
-                  <Input
-                    data-testid="wb-paste-input"
-                    value={wbPasteDraft}
-                    onChange={(e) => setWbPasteDraft(e.target.value)}
-                    placeholder={t('captureWbWebPastePlaceholder')}
-                    className="h-8 min-w-0 flex-1 text-label"
-                  />
-                  <Button size="sm" onClick={() => void importWbPastedCookie()}>
-                    {t('captureWbWebPasteImport')}
-                  </Button>
-                </div>
-              )}
-              {wbWebLoginMsg && (
-                <p
-                  data-testid="wb-web-login-msg"
-                  className={`text-label ${
-                    wbWebLoginState === 'done' ? 'text-emerald-600' : 'text-amber-600'
-                  }`}
-                >
-                  {wbWebLoginMsg}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center justify-center gap-2 pt-1 text-label text-muted-foreground">
-              <span>{t('captureWbManualDivider')}</span>
-            </div>
-            {wbCaptured.length > 0 && (
-              <div className="max-h-72 space-y-2 overflow-y-auto">
-                {wbCaptured.map((item) => {
-                  const key = wbKey(item)
-                  return (
-                    <div key={key} className="space-y-1">
-                      <label className="flex items-center gap-2 text-body">
-                        <input
-                          type="checkbox"
-                          aria-label={`captureWbAccount:${key}`}
-                          checked={wbCapturedSelected.has(key)}
-                          onChange={(e) => {
-                            setWbCapturedSelected((prev) => {
-                              const next = new Set(prev)
-                              if (e.target.checked) next.add(key)
-                              else next.delete(key)
-                              return next
-                            })
-                          }}
-                        />
-                        <span className="font-mono">{item.nickname || item.uid || '本机会话'}</span>
-                        <span className="truncate text-label text-muted-foreground">
-                          {item.domain}
-                          {item.expires_at > 0
-                            ? ` · ${new Date(item.expires_at * 1000).toLocaleString()}`
-                            : ''}
-                        </span>
-                        {item.encrypted && (
-                          <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
-                            {t('captureWbEncrypted')}
-                          </span>
-                        )}
-                      </label>
-                      {item.encrypted && wbCapturedSelected.has(key) && (
-                        <div className="ml-6 w-[calc(100%-1.5rem)]">
-                          <PasswordInput
-                            data-testid={`wb-token-input:${key}`}
-                            autoComplete="off"
-                            value={wbTokenDrafts[key] ?? ''}
-                            onChange={(e) =>
-                              setWbTokenDrafts((prev) => ({ ...prev, [key]: e.target.value }))
-                            }
-                            placeholder={t('captureWbTokenPlaceholder')}
-                            className="h-8 font-mono text-label"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-            <DialogFooter>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={capturing}
-                onClick={() => void runWbCapture()}
-              >
-                {capturing ? (
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                ) : (
-                  <RefreshCw className="mr-1 h-4 w-4" />
-                )}
-                {t('captureWbScan')}
-              </Button>
-              <Button
-                size="sm"
-                disabled={capturing || importing || wbCapturedSelected.size === 0}
-                onClick={() => void importWbCaptured()}
-              >
-                {importing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                {t('captureImport', { count: wbCapturedSelected.size })}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <WorkbuddyCaptureDialog
+          open={wbCaptureOpen}
+          onOpenChange={setWbCaptureOpen}
+          error={captureError}
+          webLoginState={wbWebLoginState}
+          webLoginMsg={wbWebLoginMsg}
+          pasteDraft={wbPasteDraft}
+          onPasteDraftChange={setWbPasteDraft}
+          onCancelWebLogin={cancelWbWebLogin}
+          onStartWebLogin={() => void startWbWebLogin()}
+          onStartWebLoginSystemBrowser={() => void startWbWebLoginSystemBrowser()}
+          onImportPastedCookie={() => void importWbPastedCookie()}
+          captured={wbCaptured}
+          selected={wbCapturedSelected}
+          onSelectedChange={setWbCapturedSelected}
+          tokenDrafts={wbTokenDrafts}
+          onTokenDraftsChange={setWbTokenDrafts}
+          capturing={capturing}
+          importing={importing}
+          onScan={() => void runWbCapture()}
+          onImport={() => void importWbCaptured()}
+        />
       )}
-
       {/* 本机维护对话框(桌面端专属):向导、重置与快照状态由弹窗自管 */}
       {desktop && <MaintenanceDialog open={maintOpen} onOpenChange={setMaintOpen} />}
     </Container>
