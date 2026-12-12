@@ -16,6 +16,10 @@
  * 权限沿用 hr:payroll:manage(参保金额与工资同档敏感)。
  */
 
+import { existsSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { spawn } from 'node:child_process'
+
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { and, desc, eq, gte, lte } from 'drizzle-orm'
@@ -95,6 +99,10 @@ const socialInsurancePayment = pgTable(
 )
 
 const MANAGE = 'hr:payroll:manage'
+const TAX_BUREAU_URL = 'https://etax.chinatax.gov.cn/'
+// 本机默认安装路径,可用环境变量覆盖,避免换机器后写死失效
+const CLIENT_EXE =
+  process.env.SHEBAO_CLIENT_EXE || 'D:\\电脑软件\\EPPortal_SB1.0\\EPEvenue_SB.exe'
 const moneySchema = z.string().regex(/^\d+(\.\d{1,2})?$/, '金额必须是非负数,最多两位小数')
 const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, '月份必须是 YYYY-MM')
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期必须是 YYYY-MM-DD')
@@ -163,6 +171,56 @@ function monthsBetween(start: string, end: string): string[] {
 }
 
 export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
+  // 0. 申报入口:电子税务局为主,本机客户端为兜底
+  server.get(
+    '/entry',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '社保申报入口与客户端安装状态' }),
+    },
+    async (_request, reply) => {
+      reply.send(
+        success({
+          taxBureauUrl: TAX_BUREAU_URL,
+          client: { installed: existsSync(CLIENT_EXE), path: CLIENT_EXE },
+          notes: [
+            '电子税务局是主路径,申报、缴费、证明开具都在里面',
+            '社保费管理客户端只做年度缴费工资申报和特殊业务兜底',
+            '客户端首次使用必须选“吉林省”,选错不可修改',
+          ],
+        }),
+      )
+    },
+  )
+
+  server.post(
+    '/launch-client',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '启动本机社保费管理客户端' }),
+    },
+    async (_request, reply) => {
+      if (!existsSync(CLIENT_EXE)) {
+        reply
+          .status(404)
+          .send(error(404, '本机未安装社保费管理客户端', 'CLIENT_NOT_INSTALLED'))
+        return
+      }
+      try {
+        const child = spawn(CLIENT_EXE, [], {
+          cwd: dirname(CLIENT_EXE),
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: false,
+        })
+        child.unref()
+        reply.send(success({ launched: true, path: CLIENT_EXE }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
   // A. 参保档案
   server.get(
     '/profile',
