@@ -4,7 +4,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Animated, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from './rn'
+import {
+  Animated,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from './rn'
 import { AppModal } from './app-modal'
 import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
@@ -38,6 +46,11 @@ export interface SheetProps {
   heightRatio?: DialogHeightRatio
   /** 抓手条,默认仅贴底方向显示 */
   showHandle?: boolean
+  /**
+   * 内容是否加 12px 统一间距(默认 true)。
+   * 紧凑列表(每行自带内边距)或字段自带下边距的表单传 false,免间距叠成 24。
+   */
+  contentGap?: boolean
 }
 
 const ANIM_DURATION = SHEET_ANIM_DURATION_MS
@@ -59,6 +72,7 @@ export function Sheet({
   scroll = true,
   heightRatio = DIALOG_HEIGHT_RATIOS.extraTall,
   showHandle,
+  contentGap = true,
 }: SheetProps) {
   // 旋转/分屏后窗口高度会变,隐藏位移必须取当次值
   const { height: screenHeight } = useWindowDimensions()
@@ -127,7 +141,7 @@ export function Sheet({
           style={[{ transform: [{ translateY }] }, ELEVATION_STEPS.lg, maxHeightStyle]}
           className={cn(
             'absolute left-0 right-0 bg-card flex-col',
-            CONTENT_GAP_CLASS[SHEET_CONTENT_GAP_PX],
+            contentGap && CONTENT_GAP_CLASS[SHEET_CONTENT_GAP_PX],
             PADDING_CLASS[SHEET_PADDING_PX],
             side === 'bottom'
               ? `bottom-0 ${RADIUS_CLASS[SHEET_RADIUS_TIER].top}`
@@ -156,7 +170,7 @@ export function Sheet({
             <ScrollView
               // 父级 maxHeight 已封顶:这里必须可收缩,否则超长内容把卡片撑出屏幕
               className="shrink"
-              contentContainerClassName="gap-md"
+              contentContainerClassName={contentGap ? 'gap-md' : undefined}
               showsVerticalScrollIndicator={false}
             >
               {children}
