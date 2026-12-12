@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { getBaseUrl, getToken } from '@/lib/api'
+import { fetchApi } from '@ihui/api-client'
 
 export type FunnelWebStage = 'exposure' | 'detail'
 
@@ -12,14 +13,11 @@ export type FunnelWebStage = 'exposure' | 'detail'
  * 就丢掉这一次,不能让"看价格"变成"被要求登录";③ 层名原样上报,归一由后端
  * resolveFunnelStage 一处做,端内不自行映射。
  */
-export function trackFunnelStage(
-  stage: FunnelWebStage,
-  extra: { productId?: string } = {},
-): void {
+export function trackFunnelStage(stage: FunnelWebStage, extra: { productId?: string } = {}): void {
   if (typeof window === 'undefined') return
   try {
     const token = getToken()
-    void fetch(`${getBaseUrl()}/api/vip/funnel/track`, {
+    void fetchApi<unknown>(`${getBaseUrl()}/api/vip/funnel/track`, {
       method: 'POST',
       credentials: 'include',
       keepalive: true,
@@ -28,7 +26,7 @@ export function trackFunnelStage(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ stage, channel: 'web', ...extra }),
-    }).catch(() => null)
+    })
   } catch {
     // 埋点永不抛错
   }

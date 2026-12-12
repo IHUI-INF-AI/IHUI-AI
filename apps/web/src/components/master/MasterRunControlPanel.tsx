@@ -13,6 +13,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { fetchApi } from '@ihui/api-client'
 
 interface RunControlResult {
   outcome?: string
@@ -20,13 +21,6 @@ interface RunControlResult {
   checkpointId?: string | null
   detail?: string | null
   [key: string]: unknown
-}
-
-interface ControlReply {
-  code?: number
-  message?: string
-  detail?: { code?: string; message?: string }
-  data?: RunControlResult
 }
 
 type Action = 'pause' | 'resume' | 'stop'
@@ -101,16 +95,18 @@ export function MasterRunControlPanel({
     setError('')
     setResult(null)
     try {
-      const response = await fetch(`/api/master/runs/${encodeURIComponent(id)}/${action}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: body ? JSON.stringify(body) : undefined,
-      })
-      const payload = (await response.json().catch(() => ({}))) as ControlReply
-      if (!response.ok || payload.code !== 0 || !payload.data) {
-        const code = payload.detail?.code || payload.message || `HTTP ${response.status}`
-        const text = payload.detail?.message || payload.message || '控制请求失败'
+      const payload = await fetchApi<RunControlResult>(
+        `/api/master/runs/${encodeURIComponent(id)}/${action}`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined,
+        },
+      )
+      if (!payload.success || !payload.data) {
+        const code = (payload.success ? undefined : payload.errorCode) || 'CONTROL_FAILED'
+        const text = (payload.success ? undefined : payload.error) || '控制请求失败'
         throw new Error(`${code}: ${text}`)
       }
       setResult(payload.data)

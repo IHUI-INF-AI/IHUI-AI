@@ -21,6 +21,7 @@ import { History, Plus, Search, X } from 'lucide-react'
 import type { MasterSessionSummary } from './master-chat-panel-types'
 import { MasterSessionList } from './master-session-list'
 import { TapTarget } from '@ihui/ui-react'
+import { apiOrThrow } from '@ihui/api-client'
 
 export interface MasterSessionBarProps {
   /** 当前会话；行高亮与「删的就是当前这条」都按它判。 */
@@ -60,15 +61,10 @@ export function MasterSessionBar({
     enabled: open,
     staleTime: 10_000,
     queryFn: async (): Promise<MasterSessionSummary[]> => {
-      const response = await fetch('/api/master/chat/sessions')
-      const payload = (await response.json().catch(() => ({}))) as {
-        code?: number
-        data?: { sessions?: MasterSessionSummary[] }
-      }
-      if (!response.ok || payload.code !== 0 || !payload.data) {
-        throw new Error('会话列表读取失败')
-      }
-      return payload.data.sessions ?? []
+      const data = await apiOrThrow<{ sessions?: MasterSessionSummary[] }>(
+        '/api/master/chat/sessions',
+      )
+      return data.sessions ?? []
     },
   })
 
@@ -79,12 +75,11 @@ export function MasterSessionBar({
       if (!text || renameBusy) return
       setRenameBusy(true)
       try {
-        const response = await fetch(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
+        await apiOrThrow<unknown>(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title: text }),
         })
-        if (!response.ok) throw new Error(String(response.status))
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
         setRenamingId(null)
         setRenamingText('')
@@ -102,10 +97,9 @@ export function MasterSessionBar({
     async (sid: string) => {
       if (busy) return
       try {
-        const response = await fetch(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
+        await apiOrThrow<unknown>(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
           method: 'DELETE',
         })
-        if (!response.ok) throw new Error(String(response.status))
         if (sid === sessionId) onCurrentDeleted()
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
       } catch {

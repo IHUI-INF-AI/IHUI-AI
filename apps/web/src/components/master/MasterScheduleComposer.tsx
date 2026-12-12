@@ -23,6 +23,7 @@ import { CalendarClock, Loader2, Repeat, Sunrise } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
+import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
 
@@ -102,16 +103,16 @@ function draftOf(initial: ScheduleDraft) {
 }
 
 /** 把上游 detail.code 翻成能让用户动手的下一步。 */
-function errorHint(status: number, body: { code?: number; message?: string; detail?: unknown }): string {
-  const detail = (body.detail ?? {}) as { code?: string; message?: string }
-  const code = String(detail.code ?? '')
+function errorHint(status: number, body: { message?: string; errorCode?: string }): string {
+  // 2026-12-12 门 73：请求改走 @ihui/api-client 后，结论码不再需要自己解析 detail——
+  // 客户端库已按「顶层 errorCode → detail.errorCode → detail.code」三级派生到 errorCode。
+  const code = String(body.errorCode ?? '')
   if (code === 'SCHEDULE_QUOTA_REACHED') return '每人最多 20 条，先撤销几条旧的再建'
   if (code === 'SCHEDULER_UNAVAILABLE') return '调度器没起来，任务不会触发；先让服务恢复再建'
   if (code === 'SCHEDULE_MODE_CONFLICT') return '「指派给某个智能体」和「多智能体工作流」只能二选一'
   if (code === 'SCHEDULE_TIME_REQUIRED') return '还要选触发时间'
   if (code === 'SCHEDULE_TIME_INVALID') return '时间格式不对，换一个再试'
   if (code === 'SCHEDULE_LOGIN_REQUIRED') return '先登录，定时任务按账号归属'
-  if (detail.message) return detail.message
   if (body.message) return body.message
   return status === 502 ? '定时任务面暂时连不上，稍后再试' : '没建成，稍后再试'
 }
@@ -208,24 +209,24 @@ export function MasterScheduleComposer({
     }
     setBusy(true)
     try {
-      const response = await fetch(
+      const body = await fetchApi<unknown>(
         isEdit && initial
           ? `/api/master/schedule/${encodeURIComponent(initial.taskId)}`
           : '/api/master/schedule',
         {
           method: isEdit ? 'PATCH' : 'POST',
           credentials: 'include',
-          headers: { 'content-type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          headers: { 'content-type': 'application/json' },
           body: JSON.stringify(payload),
         },
       )
-      const body = (await response.json().catch(() => ({}))) as {
-        code?: number
-        message?: string
-        detail?: unknown
-      }
-      if (!response.ok || body.code !== 0) {
-        toast.error(isEdit ? '没改成' : '没建成', { description: errorHint(response.status, body) })
+      if (!body.success) {
+        toast.error(isEdit ? '没改成' : '没建成', {
+          description: errorHint(body.status ?? 0, {
+            message: body.error,
+            errorCode: body.errorCode,
+          }),
+        })
         return
       }
       if (isEdit) {
@@ -333,7 +334,8 @@ export function MasterScheduleComposer({
 
       {seed?.isWorkflow ? (
         <p className="text-size-badge leading-4 text-master-ink-subtle">
-          这条是多智能体工作流（{initial?.target || '已编排'}），编排原样保留。这里只改触发时间或文案；要改分工，就在总管对话里说。
+          这条是多智能体工作流（{initial?.target || '已编排'}
+          ），编排原样保留。这里只改触发时间或文案；要改分工，就在总管对话里说。
         </p>
       ) : (
         <div className="space-y-1">

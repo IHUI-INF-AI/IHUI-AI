@@ -16,6 +16,7 @@
 import * as React from 'react'
 import { Sunrise } from 'lucide-react'
 
+import { fetchApi } from '@ihui/api-client'
 import type { MasterRunView } from './master-types'
 import { Nudge } from './master-nudge-card'
 
@@ -59,17 +60,13 @@ export function MasterMorningBrief({ className }: { className?: string }) {
     let alive = true
     void (async () => {
       try {
-        const response = await fetch('/api/agent-registry/runs?limit=40&excludeHidden=1', {
-          credentials: 'include',
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        })
-        const body = (await response.json().catch(() => ({}))) as {
-          code?: number
-          data?: { items?: MasterRunView[] }
-        }
+        const body = await fetchApi<{ items?: MasterRunView[] }>(
+          '/api/agent-registry/runs?limit=40&excludeHidden=1',
+          { credentials: 'include' },
+        )
         if (!alive) return
         // 取不到就不落水位：下次打开页面再试，不把「没读到」当成「昨天没事」。
-        if (!response.ok || body.code !== 0 || !Array.isArray(body.data?.items)) return
+        if (!body.success || !Array.isArray(body.data?.items)) return
 
         const yesterday = dayKey(new Date(Date.now() - DAY_MS))
         const items = body.data.items.filter((run) => {

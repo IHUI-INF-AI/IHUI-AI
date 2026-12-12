@@ -11,28 +11,21 @@
  */
 'use client'
 
-interface ApiBody<T> {
-  code: number
-  message: string
-  errorCode?: string
-  data?: T
-}
+import { apiOrThrow } from '@ihui/api-client'
 
+/**
+ * 2026-12-12 门 73：本壳原先自带一份 fetch + 信封解包，属「端内绕开 @ihui/api-client
+ * 直连后端」。归并到客户端库的 apiOrThrow 后，Bearer 注入、CSRF 头(X-Requested-With)、
+ * 401 静默续期、设备指纹、30s 超时全部由库承担，本壳只保留 cookie 语义与错误文案格式。
+ * 错误文案保持 `<errorCode>: <message>` 前缀，调用方按原样解析，行为零变化。
+ */
 export async function masterApi<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      'content-type': 'application/json',
-      // cookie 鉴权下，API 的写方法要求这个头过 CSRF；Bearer 链路不受影响。
-      'X-Requested-With': 'XMLHttpRequest',
-      ...(init?.headers ?? {}),
-    },
-  })
-  const body = (await response.json()) as ApiBody<T>
-  if (!response.ok || body.code !== 0) {
-    throw new Error(body.errorCode ? `${body.errorCode}: ${body.message}` : body.message)
+  try {
+    return await apiOrThrow<T>(path, { credentials: 'include', ...init })
+  } catch (err) {
+    const e = err as Error & { errorCode?: string }
+    if (e.errorCode) throw new Error(`${e.errorCode}: ${e.message}`)
+    throw err
   }
-  return body.data as T
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

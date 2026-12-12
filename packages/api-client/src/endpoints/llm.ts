@@ -270,9 +270,26 @@ export async function fetchModels(): Promise<FetchModelsResult> {
 /**
  * 获取统一模型目录 — GET /chat/models(平台目录 + 个人/运营号池合并)。
  * 返回每一行带 `channel`,选择器按它决定发送通道;老接口保留兼容。
+ *
+ * 2026-12-12 门 73:补两个**单次请求级**覆盖项,给 CLI 的 `--api-url` / `--api-key` 用。
+ * 缺省一律走 setBaseUrl 注册值与 tokenProvider 注入,既有调用方零变化。
  */
-export async function fetchChatModels(): Promise<FetchModelsResult> {
-  const res = await fetchApi<FetchModelsResult>('/chat/models', { method: 'GET' })
+export interface FetchChatModelsOptions {
+  baseUrl?: string
+  apiKey?: string
+  /** 单次请求超时(毫秒);缺省走 fetchApi 的 30s。 */
+  timeoutMs?: number
+}
+
+export async function fetchChatModels(
+  options: FetchChatModelsOptions = {},
+): Promise<FetchModelsResult> {
+  const res = await fetchApi<FetchModelsResult>('/chat/models', {
+    method: 'GET',
+    ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
+    ...(options.apiKey ? { headers: { Authorization: `Bearer ${options.apiKey}` } } : {}),
+    ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+  })
   if (!res.success) {
     throw new Error(res.error || '获取模型目录失败')
   }

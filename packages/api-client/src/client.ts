@@ -128,6 +128,14 @@ export type FetchApiOptions = RequestInit & {
    * 调用方按需调大(建议 >=120_000)。<=0 时回退到默认 30s。
    */
   timeoutMs?: number
+  /**
+   * 单次请求的后端基址覆盖(2026-12-12,门 73)。
+   *
+   * 只给「同一进程内要按调用方给的地址查某一台后端」的腿用 —— 典型是 CLI 的
+   * `--api-url`:它必须按用户显式指定的地址拉模型目录,又不能改全局 `setBaseUrl`
+   * (会污染同进程里其它并发请求)。缺省 = 走 `setBaseUrl` 注册值,行为零变化。
+   */
+  baseUrl?: string
 }
 
 /**
@@ -884,12 +892,20 @@ export function deriveFailureFromBody(
       detailObject && typeof detailObject.errorCode === 'string'
         ? detailObject.errorCode
         : undefined
+    // 2026-12-12 门 73:FastAPI 透传族的另一种写法是 `detail.code`(字符串结论码),
+    // 典型样本 `/api/master/schedule` 的 `{detail:{code:'SCHEDULE_QUOTA_REACHED'}}`。
+    // 旧实现只认 detail.errorCode ⇒ 端上想按结论格给友好文案,只能再解析一遍 detail。
+    const nestedCode =
+      detailObject && typeof detailObject.code === 'string' && detailObject.code.trim()
+        ? detailObject.code
+        : undefined
     // message 优先于 detail(自家 api 契约是 {code,message,data};detail 只作 FastAPI 透传的补位)
     if (typeof parsed.message === 'string' && parsed.message.trim()) message = parsed.message
     else if (typeof parsed.detail === 'string' && parsed.detail.trim()) message = parsed.detail
     else if (nestedMessage) message = nestedMessage
     if (typeof parsed.errorCode === 'string') errorCode = parsed.errorCode
     else if (nestedErrorCode) errorCode = nestedErrorCode
+    else if (nestedCode) errorCode = nestedCode
   }
   // 429 人机验证挑战降级(2026-11-13 立,治「做不了的 CAPTCHA」死锁)。
   //
@@ -1303,12 +1319,12 @@ export async function fetchApi<T>(
   options: FetchApiOptions = {},
 ): Promise<ApiResult<T>> {
   const token = authRuntime.tokenProvider.getToken()
-  const { params: rawParams, ...restOptions } = options
+  const { params: rawParams, baseUrl: baseOverride, ...restOptions } = options
   // b76-08a:转发前摘除连接级能力位(connectionId/clientMode/deliveryProfile/
   // subscriberScope/workflowRunDeltas)—— 这些是连接事实,客户端自报一律不得出网;
   // 宿主真值由服务端注入口(engine.py::_bind_principal)写。唯一出口见 @ihui/types。
   const params = rawParams ? stripClientCapabilityFields(rawParams) : rawParams
-  let normalizedUrl = normalizeUrl(url)
+  let normalizedUrl = normalizeUrl(url, false, baseOverride ?? undefined)
   if (params) {
     const qs = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) {
@@ -1333,7 +1349,14 @@ export async function fetchApi<T>(
   }
   applyClientSignature(headers)
 
-  if (token && shouldAttachCredential(normalizedUrl, currentCredentialAllowedOrigins())) {
+  // 2026-12-12 门 73:调用方显式给的 Authorization 优先。CLI 的 `--api-key` 必须按用户
+  // 指定的凭据查目录,不能被进程级 tokenProvider 的信封盖掉。没给手动头时行为一字不变。
+  if (
+    token &&
+    !headers['Authorization'] &&
+    !headers['authorization'] &&
+    shouldAttachCredential(normalizedUrl, currentCredentialAllowedOrigins())
+  ) {
     headers['Authorization'] = `Bearer ${token}`
   }
 

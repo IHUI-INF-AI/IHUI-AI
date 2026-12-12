@@ -15,6 +15,7 @@
 import * as React from 'react'
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
+import { fetchApi } from '@ihui/api-client'
 
 const POLL_MS = 30_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -50,22 +51,15 @@ async function load(): Promise<void> {
   if (inFlight) return
   inFlight = true
   try {
-    const response = await fetch('/api/agent-registry/runs?limit=100&excludeHidden=1', {
-      credentials: 'include',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    })
-    const body = (await response.json().catch(() => ({}))) as {
-      code?: number
-      data?: {
-        items?: Array<{
-          id?: string
-          definitionName?: string
-          status?: string
-          createdAt?: string
-        }>
-      }
-    }
-    if (!response.ok || body.code !== 0 || !Array.isArray(body.data?.items)) {
+    const body = await fetchApi<{
+      items?: Array<{
+        id?: string
+        definitionName?: string
+        status?: string
+        createdAt?: string
+      }>
+    }>('/api/agent-registry/runs?limit=100&excludeHidden=1', { credentials: 'include' })
+    if (!body.success || !Array.isArray(body.data?.items)) {
       throw new Error('runs unavailable')
     }
     const raw = body.data.items

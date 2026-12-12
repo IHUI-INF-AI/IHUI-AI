@@ -18,6 +18,7 @@
  */
 
 import * as React from 'react'
+import { fetchApi } from '@ihui/api-client'
 
 const ACTIVE_MS = 2_500
 const IDLE_MS = 12_000
@@ -37,15 +38,11 @@ async function load(): Promise<void> {
   if (inFlight) return
   inFlight = true
   try {
-    const response = await fetch('/api/agent-registry/approvals?status=pending&limit=1', {
-      credentials: 'include',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    })
-    const body = (await response.json().catch(() => ({}))) as {
-      code?: number
-      data?: { total?: number }
-    }
-    if (!response.ok || body.code !== 0 || typeof body.data?.total !== 'number') {
+    const body = await fetchApi<{ total?: number }>(
+      '/api/agent-registry/approvals?status=pending&limit=1',
+      { credentials: 'include' },
+    )
+    if (!body.success || typeof body.data?.total !== 'number') {
       throw new Error('pending unavailable')
     }
     snapshot = body.data.total

@@ -12,7 +12,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { fetchApi } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
+import { runMasterChatStream } from './master-chat-stream-reader'
 import { SESSION_KEY_PREFIX, type AgentChatTarget, type HistoryRow } from './agent-chat-types'
 
 export function useAgentChat({
@@ -54,14 +56,10 @@ export function useAgentChat({
     if (!saved) return
     void (async () => {
       try {
-        const response = await fetch(
+        const payload = await fetchApi<{ messages?: HistoryRow[] }>(
           `/api/master/chat/history?session_id=${encodeURIComponent(saved)}`,
         )
-        const payload = (await response.json().catch(() => ({}))) as {
-          code?: number
-          data?: { messages?: HistoryRow[] }
-        }
-        if (cancelled || !response.ok || payload.code !== 0 || !payload.data) return
+        if (cancelled || !payload.success || !payload.data) return
         const restored: ChatMessage[] = []
         for (const row of payload.data.messages ?? []) {
           if (row.role !== 'user' && row.role !== 'assistant') continue
@@ -131,58 +129,18 @@ export function useAgentChat({
 
       void (async () => {
         try {
-          const response = await fetch(
-            `/api/master/chat/${encodeURIComponent(agent.id)}/chat/stream`,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Accept: 'text/event-stream',
-              },
-              body: JSON.stringify({ message, session_id: sessionIdRef.current }),
-              signal: controller.signal,
-            },
-          )
-          if (!response.ok || !response.body) {
-            // 非流式兜底前先看错误正文：停用/看不到这类 4xx 要说人话，不要退回去再撞一次。
-            const payload = (await response.json().catch(() => ({}))) as { detail?: string }
-            throw new Error(payload.detail || `单聊通道不可用（HTTP ${response.status}）`)
-          }
-
-          const reader = response.body.getReader()
-          const decoder = new TextDecoder()
-          let buffer = ''
-
-          for (;;) {
-            const { done, value } = await reader.read()
-            if (done) break
-            buffer += decoder.decode(value, { stream: true })
-            for (;;) {
-              const match = /\r?\n\r?\n/.exec(buffer)
-              if (!match) break
-              const frame = buffer.slice(0, match.index)
-              buffer = buffer.slice(match.index + match[0].length)
-
-              let name = 'message'
-              const dataLines: string[] = []
-              for (const line of frame.split(/\r?\n/)) {
-                if (line.startsWith('event:')) name = line.slice(6).trim()
-                else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart())
-              }
-              if (dataLines.length === 0) continue
-              let payload: Record<string, unknown>
-              try {
-                payload = JSON.parse(dataLines.join('\n')) as Record<string, unknown>
-              } catch {
-                continue
-              }
-
-              if (name === 'token') {
-                answer += String(payload.text ?? '')
+          await runMasterChatStream({
+            path: `/api/master/chat/${encodeURIComponent(agent.id)}/chat/stream`,
+            body: JSON.stringify({ message, session_id: sessionIdRef.current }),
+            signal: controller.signal,
+            handlers: {
+              onToken: (text) => {
+                answer += text
                 upsert(answer)
-                continue
-              }
-              if (name === 'final') {
+              },
+              // 单聊通道不下发 stage 帧；总管那套过渡语在这里不适用。
+              onStage: () => {},
+              onFinal: (payload) => {
                 finalArrived = true
                 const sid = String(payload.session_id ?? '').trim()
                 if (sid) {
@@ -195,13 +153,9 @@ export function useAgentChat({
                 }
                 const text = String(payload.final_response ?? '').trim()
                 upsert(text || answer || `（${displayName}没有返回文本）`)
-                continue
-              }
-              if (name === 'error') {
-                throw new Error(String(payload.message ?? '单聊失败'))
-              }
-            }
-          }
+              },
+            },
+          })
 
           if (!finalArrived) throw new Error('连接意外中断，请重试')
         } catch (err) {

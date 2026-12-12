@@ -15,6 +15,7 @@
  */
 
 import * as React from 'react'
+import { fetchApi } from '@ihui/api-client'
 import {
   BellRing,
   ChevronRight,
@@ -130,15 +131,10 @@ export function MasterScheduleDialog({
 
   const load = React.useCallback(async () => {
     try {
-      const response = await fetch('/api/master/schedule', {
+      const body = await fetchApi<{ items?: ScheduleItem[] }>('/api/master/schedule', {
         credentials: 'include',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
       })
-      const body = (await response.json().catch(() => ({}))) as {
-        code?: number
-        data?: { items?: ScheduleItem[] }
-      }
-      if (!response.ok || body.code !== 0 || !Array.isArray(body.data?.items)) {
+      if (!body.success || !Array.isArray(body.data?.items)) {
         setUnavailable(true)
         return
       }
@@ -174,14 +170,15 @@ export function MasterScheduleDialog({
     setConfirmId(null)
     window.clearTimeout(confirmTimer.current)
     try {
-      const response = await fetch(`/api/master/schedule/${encodeURIComponent(item.taskId)}`, {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      })
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { message?: string }
-        toast.error('没撤成', { description: body.message || '稍后再试' })
+      const body = await fetchApi<unknown>(
+        `/api/master/schedule/${encodeURIComponent(item.taskId)}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        },
+      )
+      if (!body.success) {
+        toast.error('没撤成', { description: body.error || '稍后再试' })
         return
       }
       setItems((prev) => (prev ? prev.filter((row) => row.taskId !== item.taskId) : prev))
@@ -220,22 +217,16 @@ export function MasterScheduleDialog({
     async (item: ScheduleItem) => {
       setRunBusyId(item.taskId)
       try {
-        const response = await fetch(
+        const body = await fetchApi<unknown>(
           `/api/master/schedule/${encodeURIComponent(item.taskId)}/run`,
           {
             method: 'POST',
             credentials: 'include',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
           },
         )
-        const body = (await response.json().catch(() => ({}))) as {
-          code?: number
-          message?: string
-          detail?: { message?: string }
-        }
-        if (!response.ok || body.code !== 0) {
+        if (!body.success) {
           toast.error('试跑没成', {
-            description: body.detail?.message || body.message || '稍后再试',
+            description: body.error || '稍后再试',
           })
           return
         }
