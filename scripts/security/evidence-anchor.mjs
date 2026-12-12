@@ -33,7 +33,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { GENESIS, canonical, readChain, sha256, verifyChain } from './lib/evidence-chain.mjs'
+import { GENESIS, canonical, readChain, resolveChainPath, sha256, verifyChain } from './lib/evidence-chain.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
@@ -41,7 +41,7 @@ const ROOT = resolve(HERE, '..', '..')
 // 否则只有改真链才测得到,那等于拿生产当试验场。
 const CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN_PATH
   ? resolve(process.env.IHUI_EVIDENCE_CHAIN_PATH)
-  : join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
+  : resolveChainPath(ROOT)
 const ANCHOR_PATH = process.env.IHUI_EVIDENCE_ANCHOR_PATH
   ? resolve(process.env.IHUI_EVIDENCE_ANCHOR_PATH)
   : join(ROOT, '.ihui-agent', 'state', 'evidence-anchors.jsonl')
@@ -192,6 +192,28 @@ export function verifyAnchors(chain, anchors) {
       state: ANCHOR_STATE.BREACH,
       notes: [`链被截断/重写:最新锚已锚到 ${anchoredCount} 条,当前只有 ${entries.length} 条`],
     }
+  }
+  /**
+   * 代次识别(2026-12-12 立)。
+   *
+   * 背景:旧链 2026-12-10 02:22 被两个并发写者写分叉,seal-evidence-chain.mjs 随即
+   * 把它封存为证物、另起 v2,并在 v2 创世条的 ref 里钉死旧链链头(`CHAIN-SEAL-<前12位>`)。
+   * 但锚台账里 170 条锚全是旧链时代的 ⇒ 切到 v2 后「已锚位置的 hash 对不上」必然成立,
+   * 每天被判「链被改写」并寄信,而实际是**换了链,不是被改了链**。
+   *
+   * 判据只认链自己钉死的那个指纹:最新锚的 chainHead 必须以创世条 ref 里的旧链头开头。
+   * 只这一种情形放行,任何其它不匹配仍判 BREACH —— 不弱化。
+   * 放行时明确记下 legacyAnchor,让上层知道"这条链此刻还没有自己的锚",需要尽快补锚。
+   */
+  const genesisRef =
+    typeof entries[0]?.ref === 'string' && entries[0].ref.startsWith('CHAIN-SEAL-')
+      ? entries[0].ref.slice('CHAIN-SEAL-'.length)
+      : null
+  if (genesisRef && anchoredHead.startsWith(genesisRef)) {
+    notes.push(
+      `最新锚属于已封存旧链(count=${anchoredCount} head=${anchoredHead.slice(0, 12)}…)—— 本链为封存后新链,跳过内容对照,待新锚接上`,
+    )
+    return { state: ANCHOR_STATE.OK, notes, legacyAnchor: true }
   }
   // ② 已锚位置上的 hash 必须与锚记录一致:变了 = 链被整体重写成一条同样自洽的假链。
   if (anchoredCount > 0 && String(entries[anchoredSeq]?.hash) !== anchoredHead) {
