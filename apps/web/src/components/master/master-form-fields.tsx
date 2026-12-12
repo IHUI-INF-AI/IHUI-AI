@@ -17,7 +17,7 @@ import { Button } from '@ihui/ui-react'
 import { Plus, X } from 'lucide-react'
 
 export const inputClass =
-  'w-full rounded-md border border-master-line-2 bg-master-canvas px-2.5 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint'
+  'w-full rounded-md border border-master-line-2 bg-master-canvas px-2.5 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint disabled:cursor-not-allowed disabled:bg-master-soft-2 disabled:text-master-ink-muted'
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -39,12 +39,14 @@ export function TokenListField({
   hint,
   value,
   options,
+  disabled = false,
   onChange,
 }: {
   label: string
   hint: string
   value: string[]
   options: string[]
+  disabled?: boolean
   onChange: (next: string[]) => void
 }) {
   const [draft, setDraft] = React.useState('')
@@ -76,8 +78,9 @@ export function TokenListField({
               <button
                 type="button"
                 aria-label={`移除 ${name}`}
+                disabled={disabled}
                 onClick={() => onChange(value.filter((item) => item !== name))}
-                className="text-master-ink-faint transition hover:text-master-red"
+                className="text-master-ink-faint transition hover:text-master-red disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -89,6 +92,7 @@ export function TokenListField({
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          disabled={disabled}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault()
@@ -107,8 +111,9 @@ export function TokenListField({
         <Button variant="outline"
           type="button"
           onClick={add}
+          disabled={disabled}
           aria-label={`添加${label}`}
-          className="inline-flex shrink-0 items-center rounded-md border border-master-line px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
+          className="inline-flex shrink-0 items-center rounded-md border border-master-line px-2.5 text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" />
         </Button>
