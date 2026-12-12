@@ -17,3 +17,5 @@
 - [ ] G-61 [auto-triage] API 5xx 错误签名聚类(POST /api/github-app/webhook 503)(登记@2026-12-12/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 475 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/github-app/webhook → 503 POST /api/github-app/webhook -> 503)
 
 - [ ] O70 [auto-triage] API 5xx 错误签名聚类(GET /api/exchange-rates/live 503)(登记@2026-12-12/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 11 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/exchange-rates/live → 503 GET /api/exchange-rates/live -> 503 / FastifyError: Service Unavailable)
+
+- [ ] O77 [auto-triage] API 5xx 错误签名聚类(GET /api/agent-registry/definitions 503)(登记@2026-12-12/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 4 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/agent-registry/definitions → 503 GET /api/agent-registry/definitions -> 503 / FastifyError: Service Unavailable)
