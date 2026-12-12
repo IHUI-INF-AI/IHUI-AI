@@ -39,7 +39,6 @@ import {
   Volume1,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -70,6 +69,8 @@ import { useIsCoarsePointer } from './use-is-coarse-pointer'
 import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
 import { RemoteTerminalPanel } from './components/remote-terminal-panel'
 import { RemoteFloatingPanel } from './components/remote-floating-panel'
+import { RemoteGamePanel } from './components/remote-game-panel'
+import { RemoteMiniWindow } from './components/remote-mini-window'
 
 export default function RemotePage() {
   const [phase, setPhase] = React.useState<Phase>('idle')
@@ -2906,107 +2907,23 @@ export default function RemotePage() {
 
       {/* 游戏模式面板：手柄映射与游戏键位开关（对齐 UU 远程「游戏键位/手柄」） */}
       {padPanel && immersive && (
-        <div className="absolute bottom-3 left-3 z-40 w-64 rounded-lg border border-white/20 bg-black/85 p-3 text-label text-white/85 shadow-xl backdrop-blur">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-medium text-white">
-              <Gamepad2 className="h-4 w-4" />
-              手柄与键位
-            </span>
-            <button
-              type="button"
-              onClick={() => setPadPanel(false)}
-              aria-label="关闭手柄面板"
-              className="rounded px-1 text-[10px] text-white/60 hover:bg-white/10 hover:text-white"
-            >
-              关闭
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPadOn((v) => !v)}
-            aria-pressed={padOn}
-            className={
-              'flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
-              (padOn
-                ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-white/25 text-white/85 hover:bg-white/10')
-            }
-          >
-            <span>手柄映射</span>
-            <span className="text-[10px]">{padOn ? '已开启' : '已关闭'}</span>
-          </button>
-          <div className="mt-1 min-h-4 text-[10px] text-white/60">
-            {padInfo || '开启后按一下手柄任意键唤醒'}
-          </div>
-          <div className="mt-1 text-[10px] leading-5 text-white/55">
-            左摇杆=光标 · A=左键 · B=右键 · X=中键 · LB/RB=滚轮 · Start=Esc · 十字键=方向键
-          </div>
-          <button
-            type="button"
-            onClick={() => setGameKeys((v) => !v)}
-            aria-pressed={gameKeys}
-            className={
-              'mt-2 flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
-              (gameKeys
-                ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-white/25 text-white/85 hover:bg-white/10')
-            }
-          >
-            <span>游戏键位</span>
-            <span className="text-[10px]">{gameKeys ? 'WASD=方向键' : '已关闭'}</span>
-          </button>
-        </div>
+        <RemoteGamePanel
+          padOn={padOn}
+          padInfo={padInfo}
+          gameKeys={gameKeys}
+          onTogglePad={() => setPadOn((v) => !v)}
+          onToggleGameKeys={() => setGameKeys((v) => !v)}
+          onClose={() => setPadPanel(false)}
+        />
       )}
       {/* 小窗模式：对齐 UU 远程「小窗」；支持文档画中画时挂在系统级置顶窗口里，
           浏览器不支持或用户不授权时，退成右下角一枚页面内浮动小窗 */}
       {miniOn && !pipOn && immersive && phase === 'streaming' && (
-        <div className="absolute bottom-20 right-3 z-50 overflow-hidden rounded-lg border border-white/30 bg-black shadow-2xl">
-          <canvas
-            ref={miniRef}
-            width={960}
-            height={540}
-            aria-label="小窗画面"
-            className="block w-[min(38vw,320px)] cursor-crosshair touch-none"
-            onPointerDown={(e) => {
-              const r = e.currentTarget.getBoundingClientRect()
-              const p = {
-                x: (e.clientX - r.left) / r.width,
-                y: (e.clientY - r.top) / r.height,
-              }
-              sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-              sendInput({ type: 'mouse_button', button: 'left', down: true })
-            }}
-            onPointerUp={() => sendInput({ type: 'mouse_button', button: 'left', down: false })}
-            onPointerMove={(e) => {
-              // 只在按住拖动时推光标，避免鼠标悬停把小窗当触控板乱动
-              if (e.buttons === 0) return
-              const r = e.currentTarget.getBoundingClientRect()
-              sendInput({
-                type: 'mouse_move',
-                x: (e.clientX - r.left) / r.width,
-                y: (e.clientY - r.top) / r.height,
-              })
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault()
-              sendInput({ type: 'mouse_button', button: 'right', down: true })
-              sendInput({ type: 'mouse_button', button: 'right', down: false })
-            }}
-            onWheel={(e) => {
-              e.preventDefault()
-              sendInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => setMiniOn(false)}
-            aria-label="还原画面"
-            className="absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-md bg-black/60 px-1.5 text-[10px] text-white/80 hover:bg-black/80 hover:text-white"
-          >
-            <Maximize2 className="h-3 w-3" />
-            还原
-          </button>
-        </div>
+        <RemoteMiniWindow
+          canvasRef={miniRef}
+          onInput={sendInput}
+          onClose={() => setMiniOn(false)}
+        />
       )}
       {/* UU 远程同款：侧边悬浮球 + 功能面板。全屏远控时不再常驻工具栏，
           画面本身占满整屏，键鼠模式、缩放、键盘、系统动作全从球里进。 */}
