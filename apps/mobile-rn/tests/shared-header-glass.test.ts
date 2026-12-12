@@ -51,7 +51,10 @@ describe('共享屏页头玻璃插槽', () => {
     expect(app).toMatch(
       /<GlassScreenBackdropProvider renderBackdropSource=\{renderGlassScreenBackdrop\}>/,
     )
-    expect(app).toMatch(/<ThemedNavigation \/>/)
+    // 2026-12-12 口径:<ThemedNavigation> 已带 onNavReady 回调(启动屏单实例收口,
+    // 通知冷启动要在导航 onReady 后再 flush),不再是无 props 的空标签 —— 这里只锁
+    // "根部由它承载"这个不变量,不锁它带不带 props。
+    expect(app).toMatch(/<ThemedNavigation[\s\S]*?\/>/)
     expect(app).toMatch(/function renderGlassHeaderBackdrop/)
     expect(app).toMatch(/function renderGlassScreenBackdrop/)
   })
