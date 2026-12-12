@@ -263,30 +263,7 @@ const safeParse = (s) => { try { return JSON.parse(s || '{}') } catch { return {
 // 这是把“调用集合字符串相等”升级成“状态执行校验”的最小实现。
 import { applyCall, cloneState, createState, statesEqual } from './lib/gorilla-fs.mjs'
 
-// ground_truth 是 Python 调用串：既有 cd(folder='workspace')，也有 sort('a.pdf') 这种位置参数。
-const POSITIONAL = {
-  cd: ['folder'], mkdir: ['dir_name'], touch: ['file_name'], mv: ['source', 'destination'],
-  cp: ['source', 'destination'], rm: ['file_name'], cat: ['file_name'], echo: ['content', 'file_name'],
-  grep: ['file_name', 'pattern'], sort: ['file_name'], tail: ['file_name', 'lines'],
-  diff: ['file_name1', 'file_name2'], find: ['name'], pwd: [], ls: ['a'],
-}
-function parseGtCall(call) {
-  const m = String(call).match(/^([A-Za-z0-9_]+)\((.*)\)$/s)
-  if (!m) return null
-  const [, name, raw] = m
-  const body = raw.trim()
-  if (!body) return { name, args: {} }
-  if (body.includes('=')) {
-    return { name, args: safeParse(`{${body.replace(/'/g, '"')}}`) }
-  }
-  const values = [...body.matchAll(/'([^']*)'|"([^"]*)"|([^,]+)/g)]
-    .map((x) => (x[1] ?? x[2] ?? x[3] ?? '').trim())
-    .filter((x) => x !== '')
-  const keys = POSITIONAL[name] ?? []
-  const args = {}
-  values.forEach((v, i) => { if (keys[i]) args[keys[i]] = v })
-  return { name, args }
-}
+import { parseGtCall } from './lib/gt-parse.mjs'
 
 await ensureData();
 
@@ -385,3 +362,4 @@ fs.writeFileSync(file, JSON.stringify(out, null, 2));
 console.log(`\nitems=${results.length}/${picked.length} turnsPass=${passedTurns}/${totalTurns} (${out.turnAccuracy}) fullPass=${fullPass} rateLimited=${out.rateLimitedItems} in ${elapsedMs}ms`);
 console.log('->', file);
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
