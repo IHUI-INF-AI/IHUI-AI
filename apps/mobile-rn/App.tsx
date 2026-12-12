@@ -317,16 +317,15 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
   return true
 }
 
-function ThemedNavigation() {
+function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   const { resolvedTheme } = useTheme()
   const { ready } = useAuth()
   /**
    * 导航容器是否交出第一帧(2026-12-11 真机实测补)。
    * ready 一翻 true 就整棵换成 NavigationContainer,但容器内部首帧要等 RootNavigator
-   * 的屏树挂完 —— 真机录屏里这段约 0.6s 只有 surface.bg 的灰底。这里把启动屏压在
-   * 最上层,直到 onReady(导航 state 就绪的那一刻)才撤,撤的时候下面已经是真界面。
+   * 的屏树挂完 —— 真机录屏里这段约 0.6s 只有 surface.bg 的灰底。启动屏由 AppInner
+   * 以全屏覆盖层压在最上层,直到 onNavReady(导航 state 就绪)才撤,撤的时候下面已经是真界面。
    */
-  const [navReady, setNavReady] = useState(false)
   const initialDeepLinkHandled = useRef(false)
   // 共享屏「问 AI」出口(2026-12-08):提示词先落待发槽,再跳 Chat 屏;
   // ChatScreen 挂载时 takePendingAskPrompt() 消费一次并预填输入框(不自动发送)。
@@ -375,7 +374,7 @@ function ThemedNavigation() {
           linking={linking}
           theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
           onReady={() => {
-            setNavReady(true)
+            onNavReady()
             reportScreenView(navigationRef.getCurrentRoute()?.name)
             flushPendingPushNavigation()
             if (pendingInitialDeepLinkState) {
@@ -391,13 +390,6 @@ function ThemedNavigation() {
         >
           <RootNavigator />
         </NavigationContainer>
-      ) : null}
-      {/* 启动屏压在最上层:认证未就绪、或导航首帧未交出时,用户看到的始终是品牌屏,
-          不会在换树的一瞬间露出 surface.bg 的灰底。 */}
-      {!ready || !navReady ? (
-        <View style={LAUNCH_OVERLAY_STYLE}>
-          <LaunchScreen />
-        </View>
       ) : null}
     </View>
   )
@@ -515,6 +507,14 @@ function AppInner() {
   // 旧写法 `isOnline={isOnline}` 把"探测目标不可达""慢网""真断网"三种结论渲染成同一句红色
   // 「网络已断开」,而真机同屏的 ping 与 dumpsys 证明设备有网。档位判据在共享层那一份。
   const { banner, reason } = useNetwork()
+  /**
+   * 启动覆盖层的两道门(认证 + 导航首帧)在 AppInner 收口:
+   * 覆盖层必须挂在 SafeAreaView **之外**才能盖住状态栏带 —— 留在里面时那条带由根 View
+   * 的 surface.bg 绘制,暗档会在品牌屏顶部露出一条 #242424。LaunchScreen 用 fullBleed
+   * 关掉自己的 inset 中心补偿,飘带仍落在整屏正中,与原生开屏图同位置。
+   */
+  const { ready } = useAuth()
+  const [navReady, setNavReady] = useState(false)
   return (
     /**
      * 顶部安全区在**这一处单点**注入:RN 0.86 + Expo 强制 edge-to-edge,而全端 180 个共享屏
@@ -532,7 +532,7 @@ function AppInner() {
         <PushRegistrar />
         <GlassHeaderProvider renderBackdrop={renderGlassHeaderBackdrop}>
           <GlassScreenBackdropProvider renderBackdropSource={renderGlassScreenBackdrop}>
-            <ThemedNavigation />
+            <ThemedNavigation onNavReady={() => setNavReady(true)} />
           </GlassScreenBackdropProvider>
         </GlassHeaderProvider>
         <DevErrorToast />
@@ -542,6 +542,14 @@ function AppInner() {
         {/* NavBar 不存在时（登录页）的兜底重启小钮；已登录时由 NavBar 自己挂，不重复 */}
         <UpdateReadyMiniGlobal />
       </SafeAreaView>
+      {/* 启动屏覆盖层:认证未就绪、或导航首帧未交出时,始终显示品牌屏。
+          挂在 SafeAreaView 之外,absolute 相对 AppContent 根 View 铺满整屏(含状态栏带),
+          换树的一瞬间不会露出 surface.bg 的灰底,也不会在顶部留一条异色带。 */}
+      {!ready || !navReady ? (
+        <View style={LAUNCH_OVERLAY_STYLE}>
+          <LaunchScreen fullBleed />
+        </View>
+      ) : null}
       {/* 网络档位浮层(2026-12-06):从页面流内的"一行"改成顶部覆盖层 —— absolute + 滑下淡入,
           不占高度、不再把下面的导航容器整体下推。刻意挂在 SafeAreaView **之外**,与 HostToastLayer
           的 FloatBox 同一坐标系(同为 top 80),两者从同一个位置滑下;留在 SafeAreaView 内会多算

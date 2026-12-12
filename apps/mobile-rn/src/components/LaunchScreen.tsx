@@ -73,7 +73,16 @@ const SPLASH_MARK = require('../../assets/splash-icon.png')
  * 字体门里会直接抛错,context 缺失只会得到 null。测试替身须与真实包同 API 面导出该 context
  * (共享替身 tests/__mocks__/react-native-safe-area-context.ts 已收录)。
  */
-export function LaunchScreen(): React.JSX.Element {
+type LaunchScreenProps = {
+  /**
+   * 覆盖层已经铺满整屏(含状态栏带)时置 true。
+   * 此时画布自己盖住了状态栏,不再需要为 SafeAreaView 已消费的 inset 做中心补偿;
+   * 否则飘带会比原生开屏图高半条状态栏。
+   */
+  fullBleed?: boolean
+}
+
+export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
   const palette = paletteFor(dark)
@@ -81,10 +90,11 @@ export function LaunchScreen(): React.JSX.Element {
    * 认证门 / 导航门画在 App 的 <SafeAreaView edges=['top']> 里,可用高度比整屏少一条
    * 状态栏;而原生开屏图是**整屏居中**的。这里用父级已消费的 inset 反向补偿一半,
    * 让飘带在三种启动态、以及原生图交班的那一刻都落在同一个屏幕中心。
-   * 字体门没有 SafeAreaProvider,context 为 null,天然不偏移。
+   * 字体门没有 SafeAreaProvider,context 为 null,天然不偏移;全屏覆盖层(fullBleed)
+   * 同理不需要补偿。
    */
   const insets = useContext(SafeAreaInsetsContext)
-  const topInset = insets?.top ?? 0
+  const topInset = fullBleed ? 0 : (insets?.top ?? 0)
   /**
    * 横屏/小屏收一档:主视觉与字标整体缩小,底部版权行让位(否则 360dp 高的横屏里
    * 字标会压到加载条上)。竖屏手机与平板走完整档。

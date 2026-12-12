@@ -17,18 +17,23 @@ import { cn } from '../lib/utils'
  * 本组件把这两件事一次收进基座:**选中态由 `selected` 驱动,`aria-pressed` 由基座保证**,
  * 调用方不再有机会漏标。
  *
- * 四种外观对应四种真实的交互场景(不是四种皮肤,不可互串):
- *  - `outline` 描边强调:默认形态,选中靠描边加深 + 文字变主色。适合筛选项、天数/周期选择。
- *  - `solid`   实底反转:选中整块反色(取 `selection` = 亮档白底黑字)。适合紧凑分段控件(2-4 个短选项)。
+ * 两种外观对应两种真实的交互场景(不是两种皮肤,不可互串):
+ *  - `outline` 描边强调:默认形态,选中靠描边加深 + 文字变主色。适合筛选项、天数/周期选择、视图切换。
  *  - `cta`     品牌实底:选中整块取品牌 CTA 色(亮档黑底白字),与主按钮同源。适合「主导航级」分段。
- *  - `soft`    柔底:选中只加浅底。适合弱强调的多选/标签。
  *
- * `cta` 与 `solid` 同名同事却必须分开:两者的令牌在亮档正好相反(`cta` 黑底白字 /
- * `selection` 白底黑字),互串会把「主按钮级选中」画成「反白选中」,暗档同理。
+ * `cta` 不能并入 `outline`:两者的令牌在亮档正好相反(cta 黑底白字 / 反白选中是白底黑字),
+ * 互串会把「主按钮级选中」画成「反白选中」,暗档同理。
  *
- * 不覆盖的两种(刻意不并进来,语义不同):
+ * 刻意**不预留**空 variant(2026-12-12 立规矩后自查):AGENTS §4「新增角色必须同笔有消费方」。
+ * 早先写过的 `solid`(`bg-selection`)/`soft`(`bg-accent`)两档在迁完 39 处时是 **0 消费方**,
+ * 属"造了没人用、还让人以为有两种形态可选"的死代码,已删除。那两族(裸 button 里的
+ * `bg-slate-900` 独立分段、`bg-muted` 容器内的选中块)真要迁时,连同**同笔的消费方**一起
+ * 把 variant 加回来 —— 先有调用点,再有档位。
+ *
+ * 不覆盖的三种(刻意不并进来,语义不同):
  *  - 下划线标签页(选中 `border-b-2`):属 Tab 语义,用 `Tabs`;
- *  - 卡片式切换(选中加阴影):属卡片选择,用 Card + 选中描边。
+ *  - 卡片式切换(选中加阴影/描边、`flex-col p-3`):属卡片选择,用 Card + 选中描边;
+ *  - 有固定高度的图标方块(如 `h-6 w-6`):属图标按钮,用 `Button size="icon"`。
  *
  * 高度:靠上下内边距撑出,不走 Button 的 `h-*` 固定档 —— 可选项常与文本同排,
  * 固定高度会在密集列表里错行。
@@ -46,9 +51,7 @@ const chipVariants = cva(
     variants: {
       variant: {
         outline: '',
-        solid: '',
         cta: '',
-        soft: 'border-transparent',
       },
       size: {
         sm: 'rounded-md px-2 py-0.5 text-size-badge',
@@ -71,16 +74,6 @@ const chipVariants = cva(
         class: 'border-stroke-field text-muted-foreground hover:text-foreground',
       },
       {
-        variant: 'solid',
-        selected: true,
-        class: 'border-transparent bg-selection text-selection-foreground',
-      },
-      {
-        variant: 'solid',
-        selected: false,
-        class: 'border-stroke-field text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-      },
-      {
         variant: 'cta',
         selected: true,
         class: 'border-transparent bg-cta text-cta-foreground',
@@ -89,16 +82,6 @@ const chipVariants = cva(
         variant: 'cta',
         selected: false,
         class: 'border-stroke-field text-muted-foreground hover:bg-muted hover:text-foreground',
-      },
-      {
-        variant: 'soft',
-        selected: true,
-        class: 'bg-accent text-accent-foreground',
-      },
-      {
-        variant: 'soft',
-        selected: false,
-        class: 'text-muted-foreground hover:bg-accent/50',
       },
     ],
     defaultVariants: { variant: 'outline', size: 'md', selected: false },
