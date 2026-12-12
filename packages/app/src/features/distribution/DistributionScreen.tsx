@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Package, Wallet } from 'lucide-react-native'
+import { Package, Wallet, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   DistributionProduct,
@@ -24,7 +24,6 @@ import {
   rnControlHeight,
   rnRadius,
   rnSpacing,
-  rnSpacingFor,
   rnType,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
@@ -33,7 +32,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Dialog, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type {
@@ -174,7 +173,10 @@ export function DistributionScreen({
             <View style={styles.overviewCard}>
               <View style={styles.overviewAvatar}>
                 {overviewCard.avatar ? (
-                  <AppImage source={{ uri: overviewCard.avatar }} style={styles.overviewAvatarImg} />
+                  <AppImage
+                    source={{ uri: overviewCard.avatar }}
+                    style={styles.overviewAvatarImg}
+                  />
                 ) : (
                   <Text style={styles.overviewAvatarText}>{overviewInitial}</Text>
                 )}
@@ -344,116 +346,104 @@ export function DistributionScreen({
       ) : null}
 
       {qrSheet?.visible ? (
-        <AppModal visible variant="fade" onRequestClose={qrSheet.onClose}>
-          <View
-            style={styles.qrBackdrop}
-            accessibilityViewIsModal
-            onAccessibilityEscape={qrSheet.onClose}
-          >
+        <Dialog
+          visible
+          onClose={qrSheet.onClose}
+          title={qrSheet.title}
+          maxWidth={340}
+          padding={12}
+          className="border-0"
+          headerAction={
             <Tappable
-              style={styles.qrBackdropFill}
+              style={styles.qrCloseBtn}
               onPress={qrSheet.onClose}
               accessibilityRole="button"
-            />
-            <View style={styles.qrCard}>
-              <View style={styles.qrHeader}>
-                <Text style={styles.qrTitle} numberOfLines={1}>
-                  {qrSheet.title}
-                </Text>
-                <Tappable
-                  style={styles.qrCloseBtn}
-                  onPress={qrSheet.onClose}
-                  accessibilityRole="button"
-                  accessibilityLabel={qrSheet.title}
-                >
-                  <Text style={styles.qrClose}>×</Text>
-                </Tappable>
-              </View>
-
-              <View style={styles.qrCodeBox}>
-                {qrSheet.qrNode ? (
-                  qrSheet.qrNode
-                ) : qrSheet.imageUrl ? (
-                  <AppImage
-                    source={{ uri: qrSheet.imageUrl }}
-                    style={styles.qrImage}
-                    resizeMode="contain"
+              accessibilityLabel={qrSheet.title}
+            >
+              <X size={18} color={tk.text.secondary} />
+            </Tappable>
+          }
+        >
+          <View style={styles.qrBody}>
+            <View style={styles.qrCodeBox}>
+              {qrSheet.qrNode ? (
+                qrSheet.qrNode
+              ) : qrSheet.imageUrl ? (
+                <AppImage
+                  source={{ uri: qrSheet.imageUrl }}
+                  style={styles.qrImage}
+                  resizeMode="contain"
+                />
+              ) : (
+                <>
+                  <Text style={styles.qrPlaceholder}>{qrSheet.emptyText ?? ''}</Text>
+                  <InlineAiAsk
+                    prompt="我的邀请二维码还没有生成,帮我看看邀请链接怎么来、为什么拿不到"
+                    colorScheme={colorScheme}
                   />
-                ) : (
-                  <>
-                    <Text style={styles.qrPlaceholder}>{qrSheet.emptyText ?? ''}</Text>
-                    <InlineAiAsk
-                      prompt="我的邀请二维码还没有生成,帮我看看邀请链接怎么来、为什么拿不到"
-                      colorScheme={colorScheme}
-                    />
-                  </>
-                )}
-              </View>
+                </>
+              )}
+            </View>
 
-              {qrSheet.linkText && qrSheet.onCopy ? (
+            {qrSheet.linkText && qrSheet.onCopy ? (
+              <Tappable
+                style={styles.qrLinkBtn}
+                onPress={qrSheet.onCopy}
+                accessibilityRole="button"
+                accessibilityLabel={qrSheet.linkText}
+              >
+                <Text style={styles.qrLinkText} numberOfLines={1}>
+                  {qrSheet.linkText}
+                </Text>
+              </Tappable>
+            ) : null}
+
+            {qrSheet.tips?.length
+              ? qrSheet.tips.map((tip) => (
+                  <Text key={tip} style={styles.qrTip}>
+                    {tip}
+                  </Text>
+                ))
+              : null}
+
+            {qrSheet.copyright ? <Text style={styles.qrCopyright}>{qrSheet.copyright}</Text> : null}
+
+            <View style={styles.qrActions}>
+              {qrSheet.shareAction ??
+                (qrSheet.shareLabel && qrSheet.onShare ? (
+                  <Tappable
+                    style={styles.qrActionBtn}
+                    onPress={qrSheet.onShare}
+                    accessibilityRole="button"
+                    accessibilityLabel={qrSheet.shareLabel}
+                  >
+                    <Text style={styles.qrActionText}>{qrSheet.shareLabel}</Text>
+                  </Tappable>
+                ) : null)}
+              {qrSheet.copyLabel && qrSheet.onCopy ? (
                 <Tappable
-                  style={styles.qrLinkBtn}
+                  style={[styles.qrActionBtn, styles.qrActionGhost]}
                   onPress={qrSheet.onCopy}
                   accessibilityRole="button"
-                  accessibilityLabel={qrSheet.linkText}
+                  accessibilityLabel={qrSheet.copyLabel}
                 >
-                  <Text style={styles.qrLinkText} numberOfLines={1}>
-                    {qrSheet.linkText}
-                  </Text>
+                  <Text style={styles.qrActionGhostText}>{qrSheet.copyLabel}</Text>
                 </Tappable>
               ) : null}
-
-              {qrSheet.tips?.length
-                ? qrSheet.tips.map((tip) => (
-                    <Text key={tip} style={styles.qrTip}>
-                      {tip}
-                    </Text>
-                  ))
-                : null}
-
-              {qrSheet.copyright ? (
-                <Text style={styles.qrCopyright}>{qrSheet.copyright}</Text>
-              ) : null}
-
-              <View style={styles.qrActions}>
-                {qrSheet.shareAction ??
-                  (qrSheet.shareLabel && qrSheet.onShare ? (
-                    <Tappable
-                      style={styles.qrActionBtn}
-                      onPress={qrSheet.onShare}
-                      accessibilityRole="button"
-                      accessibilityLabel={qrSheet.shareLabel}
-                    >
-                      <Text style={styles.qrActionText}>{qrSheet.shareLabel}</Text>
-                    </Tappable>
-                  ) : null)}
-                {qrSheet.copyLabel && qrSheet.onCopy ? (
-                  <Tappable
-                    style={[styles.qrActionBtn, styles.qrActionGhost]}
-                    onPress={qrSheet.onCopy}
-                    accessibilityRole="button"
-                    accessibilityLabel={qrSheet.copyLabel}
-                  >
-                    <Text style={styles.qrActionGhostText}>{qrSheet.copyLabel}</Text>
-                  </Tappable>
-                ) : null}
-                <Tappable
-                  style={[styles.qrActionBtn, qrSheet.saving ? styles.qrActionDisabled : null]}
-                  onPress={qrSheet.onSave}
-                  disabled={qrSheet.saving}
-                  accessibilityRole="button"
-                  accessibilityLabel={qrSheet.saveLabel}
-                >
-                  <Text style={styles.qrActionText}>
-                    {qrSheet.saving
-                      ? (qrSheet.savingLabel ?? qrSheet.saveLabel)
-                      : qrSheet.saveLabel}
-                  </Text>
-                </Tappable>
-              </View>
+              <Tappable
+                style={[styles.qrActionBtn, qrSheet.saving ? styles.qrActionDisabled : null]}
+                onPress={qrSheet.onSave}
+                disabled={qrSheet.saving}
+                accessibilityRole="button"
+                accessibilityLabel={qrSheet.saveLabel}
+              >
+                <Text style={styles.qrActionText}>
+                  {qrSheet.saving ? (qrSheet.savingLabel ?? qrSheet.saveLabel) : qrSheet.saveLabel}
+                </Text>
+              </Tappable>
             </View>
           </View>
-        </AppModal>
+        </Dialog>
       ) : null}
     </GlassPage>
   )
@@ -490,36 +480,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     functionBlockDesc: { fontSize: rnType.caption.size, color: tk.text.medium },
-    qrBackdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.55)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: rnSpacing['md-loose'],
-    },
-    qrBackdropFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-    qrCard: {
-      width: '100%',
-      maxWidth: 340,
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.card,
-      padding: rnSpacingFor.cardPad,
-      gap: rnSpacing.sm,
-    },
-    qrHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-    },
-    qrTitle: {
-      flex: 1,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
+    // 弹层容器交给共享 Dialog;本层只留内容间距与卡片内网格
+    qrBody: { gap: rnSpacing.sm },
     qrCloseBtn: { padding: rnSpacing.sm },
-    qrClose: { fontSize: rnType.heading.size, color: tk.text.secondary },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
     qrImage: { width: 180, height: 180 },
     qrPlaceholder: { fontSize: rnType.caption.size, color: tk.text.medium },
