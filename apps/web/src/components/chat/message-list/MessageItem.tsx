@@ -1774,7 +1774,7 @@ const MessageItem = React.memo(function MessageItem({
               copyLabel={copyLabel}
               moreItems={moreItems}
               onToggleVisibility={() => { void handleToggleVisibility() }}
-              onCopy={() => { void handleCopy() }}
+              onCopy={handleCopy}
               onRegenerate={() => { void handleRegenerate() }}
               onEdit={() => { void handleEdit() }}
             />
