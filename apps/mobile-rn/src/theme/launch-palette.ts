@@ -54,6 +54,10 @@ export type LaunchPalette = {
   /** 背景超大字的水印色,只给 opacity 用 */
   ghost: string
   ghostOpacity: number
+  /** 亮档飘带后的墨色台面:把糖果色飘带压回品牌最有力的黑底形态 */
+  markPlate: string
+  markPlateOpacity: number
+  markPlateBorder: string
 }
 
 export function paletteFor(dark: boolean): LaunchPalette {
@@ -78,6 +82,9 @@ export function paletteFor(dark: boolean): LaunchPalette {
       accent: '#C9B8F2',
       ghost: '#F7F4FF',
       ghostOpacity: 0.045,
+      markPlate: '#08080B',
+      markPlateOpacity: 0,
+      markPlateBorder: 'transparent',
     }
   }
   return {
@@ -100,6 +107,9 @@ export function paletteFor(dark: boolean): LaunchPalette {
     accent: '#5B4BC4',
     ghost: '#0B0B0F',
     ghostOpacity: 0.035,
+    markPlate: '#08080B',
+    markPlateOpacity: 1,
+    markPlateBorder: 'rgba(255,255,255,0.16)',
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

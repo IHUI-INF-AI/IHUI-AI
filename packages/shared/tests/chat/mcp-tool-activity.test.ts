@@ -273,6 +273,27 @@ describe('渲染位:命中的键在端内取不到值 ⇒ 继续走链,不把键
     })
     expect(text).toBe('create_issue')
   })
+
+  it('非 MCP 工具也走本入口时,action 必须继续传给既有链(否则建体仍说成"已查询")', () => {
+    const translate = translateFrom(loadTaskStatus('zh-CN'))
+    const created = describeMcpToolActivity({
+      serverName: null,
+      toolName: 'agent_registry',
+      state: 'completed',
+      action: 'create',
+      translate,
+    })
+    const listed = describeMcpToolActivity({
+      serverName: null,
+      toolName: 'agent_registry',
+      state: 'completed',
+      action: 'list',
+      translate,
+    })
+    expect(created).toContain('创建')
+    expect(created).not.toContain('查询')
+    expect(created).not.toBe(listed)
+  })
 })
 
 describe('登记表与语言包同票(缺一个语言的键即红)', () => {

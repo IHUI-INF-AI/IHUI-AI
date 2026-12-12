@@ -12,6 +12,8 @@ import {
   describeToolActivity,
   describeToolActivityByStatus,
   looksLikeUnrenderedIcu,
+  toolActionActivityKey,
+  toolActionFromArgs,
   toolActivityKey,
   toolActivityKeyList,
   toolActivityState,
@@ -186,6 +188,56 @@ describe('工具活动行双时态措辞(D81①/D83)', () => {
         translate,
       }),
     ).toBe('totally_unknown_tool')
+  })
+
+  it('动作敏感工具按 action 出正确措辞(建智能体不再说成"已查询注册表")', () => {
+    const status = loadTaskStatus('zh-CN')
+    const translate = makeTranslate(status)
+    const created = describeToolActivityByStatus({
+      toolName: 'agent_registry',
+      status: 'success',
+      action: 'create',
+      translate,
+    })
+    const listed = describeToolActivityByStatus({
+      toolName: 'agent_registry',
+      status: 'success',
+      action: 'list',
+      translate,
+    })
+    expect(created).toBe(renderValue(status.toolAgentRegistryCreateActivity!, { state: 'completed' }))
+    expect(listed).toBe(renderValue(status.toolAgentRegistryListActivity!, { state: 'completed' }))
+    expect(created).not.toBe(listed)
+    expect(created).not.toContain('查询')
+  })
+
+  it('没有 action 或 action 未登记时回落惯用键(旧行为不变)', () => {
+    const status = loadTaskStatus('zh-CN')
+    const translate = makeTranslate(status)
+    const legacy = renderValue(status.toolAgentRegistryActivity!, { state: 'completed' })
+    expect(
+      describeToolActivityByStatus({ toolName: 'agent_registry', status: 'success', translate }),
+    ).toBe(legacy)
+    expect(
+      describeToolActivityByStatus({
+        toolName: 'agent_registry',
+        status: 'success',
+        action: 'archive',
+        translate,
+      }),
+    ).toBe(legacy)
+    expect(toolActionActivityKey('agent_registry', 'create')).toBe(
+      'toolAgentRegistryCreateActivity',
+    )
+    expect(toolActionActivityKey('read_file', 'create')).toBeNull()
+  })
+
+  it('从入参取 action 只认非空字符串', () => {
+    expect(toolActionFromArgs({ action: ' create ' })).toBe('create')
+    expect(toolActionFromArgs({ action: '' })).toBeUndefined()
+    expect(toolActionFromArgs({ action: 1 })).toBeUndefined()
+    expect(toolActionFromArgs(null)).toBeUndefined()
+    expect(toolActionFromArgs(['create'])).toBeUndefined()
   })
 
   it('活动键清单由功能名词表派生', () => {

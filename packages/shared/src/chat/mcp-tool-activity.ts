@@ -304,6 +304,8 @@ export function resolveMcpToolActivityKey(
 export interface DescribeMcpToolActivityInput extends ResolveMcpToolActivityInput {
   /** running / completed;error / cancelled 由调用方按既有 toolActivityState 挡在外面 */
   state: ToolActivityState
+  /** 动作(工具入参里的 action),只对登记了动作键的工具生效;缺省行为不变 */
+  action?: string
   /** 可展示的对象文本(议题标题/检索词/URL…);空即按不带上下文措辞 */
   context?: string | null
   /** 端内取词函数:必须接受 params 第二参(与 tool-activity 同一契约) */
@@ -354,6 +356,7 @@ export function describeMcpToolActivity(
   return describeToolActivity({
     toolName: input.toolName,
     state: input.state,
+    action: input.action,
     translate: input.translate,
   })
 }
