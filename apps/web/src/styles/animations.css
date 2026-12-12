@@ -576,10 +576,10 @@
 @keyframes pulse-glow-light {
   0%,
   100% {
-    filter: drop-shadow(0 0 5px rgba(0, 150, 100, 0.4));
+    opacity: 0.72;
   }
   50% {
-    filter: drop-shadow(0 0 15px rgba(0, 150, 100, 0.4));
+    opacity: 1;
   }
 }
 
@@ -3505,10 +3505,10 @@
 @keyframes mag-value-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 0 transparent);
+    opacity: 0.88;
   }
   50% {
-    filter: drop-shadow(0 0 6px rgb(16 185 129 / 0.25));
+    opacity: 1;
   }
 }
 .animate-mag-value-glow {
