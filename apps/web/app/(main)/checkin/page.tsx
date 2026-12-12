@@ -83,6 +83,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Container } from '@/components/layout/Container'
 import { WorkbuddyTaskPanel } from '@/components/checkin/WorkbuddyTaskPanel'
+import { CheckinTabs } from './components/checkin-tabs'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -2375,282 +2376,28 @@ export default function CheckinPage() {
             </>
           )}
 
-          {/* 记录 / 积分历史 */}
-          <Tabs defaultValue="records" className="mt-6">
-            <TabsList>
-              <TabsTrigger value="records">{t('recordsTab')}</TabsTrigger>
-              <TabsTrigger value="credits">{t('creditsTab')}</TabsTrigger>
-              <TabsTrigger value="board">{t('boardTab')}</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="records" className="mt-3">
-              <div className="mb-3">
-                {renderAccountFilter('record-filter', recordFilter, setRecordFilter)}
-              </div>
-              {records.length === 0 ? (
-                <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
-                  {t('emptyRecords')}
-                </div>
-              ) : (
-                <div className="rounded-xl border">
-                  <Table className="table-fixed">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[140px]">{t('colTime')}</TableHead>
-                        <TableHead className="w-[76px]">{t('colResult')}</TableHead>
-                        <TableHead className="checkin-col-action w-[104px]">
-                          {t('colAction')}
-                        </TableHead>
-                        <TableHead className="checkin-col-message">{t('colMessage')}</TableHead>
-                        <TableHead className="w-[96px]">{t('colCreditsDelta')}</TableHead>
-                        <TableHead className="checkin-col-error-class w-[148px]">
-                          {t('colErrorClass')}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {records.map((record) => (
-                        <TableRow key={record.id}>
-                          <TableCell className="text-label">
-                            {formatTime(record.created_at)}
-                          </TableCell>
-                          <TableCell>
-                            <span
-                              className={
-                                record.ok === true
-                                  ? 'text-green-600'
-                                  : record.ok === false
-                                    ? 'text-destructive'
-                                    : 'text-muted-foreground'
-                              }
-                            >
-                              {renderResult(record.ok)}
-                            </span>
-                          </TableCell>
-                          <TableCell className="checkin-col-action text-label">
-                            {record.action ?? '-'}
-                          </TableCell>
-                          <TableCell className="checkin-col-message text-label">
-                            {record.message ? (
-                              <TruncatedText
-                                value={truncate(record.message, 60)}
-                                className="max-w-full"
-                              />
-                            ) : (
-                              '-'
-                            )}
-                          </TableCell>
-                          <TableCell className="text-label">
-                            {record.credits_delta === null ? '-' : record.credits_delta}
-                          </TableCell>
-                          <TableCell className="checkin-col-error-class text-label">
-                            {record.classified_error ?? '-'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-              {recordHasMore && (
-                <div className="mt-3 text-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={loadingMoreRecords}
-                    onClick={() => void loadMoreRecords()}
-                  >
-                    {loadingMoreRecords && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                    {t('loadMore')}
-                  </Button>
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="credits" className="mt-3">
-              <div className="mb-3">
-                {renderAccountFilter('credit-filter', creditFilter, setCreditFilter)}
-              </div>
-              <p className="mb-3 text-body text-muted-foreground">
-                {t('totalCreditsDelta', { delta: creditsTotal })}
-              </p>
-              {credits.length === 0 ? (
-                <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
-                  {t('emptyCredits')}
-                </div>
-              ) : (
-                <div className="rounded-xl border">
-                  <Table className="table-fixed">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[180px]">{t('colTime')}</TableHead>
-                        <TableHead>{t('colAction')}</TableHead>
-                        <TableHead className="w-[120px]">{t('colCreditsDelta')}</TableHead>
-                        <TableHead className="checkin-col-current-credits w-[120px]">
-                          {t('colCurrentCredits')}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {credits.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="text-label">
-                            {formatTime(item.created_at)}
-                          </TableCell>
-                          <TableCell className="text-label">{item.action}</TableCell>
-                          <TableCell className="text-label">
-                            <span
-                              className={
-                                item.credits_delta >= 0 ? 'text-green-600' : 'text-destructive'
-                              }
-                            >
-                              {item.credits_delta >= 0
-                                ? `+${item.credits_delta}`
-                                : item.credits_delta}
-                            </span>
-                          </TableCell>
-                          <TableCell className="checkin-col-current-credits text-label">
-                            {item.credits ?? '-'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-              {creditHasMore && (
-                <div className="mt-3 text-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={loadingMoreCredits}
-                    onClick={() => void loadMoreCredits()}
-                  >
-                    {loadingMoreCredits && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                    {t('loadMore')}
-                  </Button>
-                </div>
-              )}
-            </TabsContent>
-
-            {/* 积分看板(Phase1d,对齐参考项目:排行 + 趋势 + 今日新增) */}
-            <TabsContent value="board" className="mt-3">
-              {!board.hasData ? (
-                <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
-                  {t('boardEmpty')}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div className="rounded-xl border p-3">
-                      <p className="mb-2 text-body font-medium">{t('boardRankingTitle')}</p>
-                      <EChart
-                        height={260}
-                        option={{
-                          tooltip: { trigger: 'axis' },
-                          grid: { left: 8, right: 24, top: 8, bottom: 8, containLabel: true },
-                          xAxis: { type: 'value' },
-                          yAxis: {
-                            type: 'category',
-                            data: board.ranked.map((r) => r.name),
-                            inverse: true,
-                          },
-                          series: [
-                            {
-                              type: 'bar',
-                              data: board.ranked.map((r) => r.credits),
-                              itemStyle: { borderRadius: rnRadius.md },
-                            },
-                          ],
-                        }}
-                      />
-                    </div>
-                    <div className="rounded-xl border p-3">
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <p className="text-body font-medium">
-                          {hasDailySeries
-                            ? t('boardTrendTitle')
-                            : t('boardTodayGain', { delta: board.todayGain })}
-                        </p>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={refreshingCredits || allChecking}
-                          onClick={() => void refreshCreditsSnapshots()}
-                          aria-label={t('refreshCredits')}
-                        >
-                          {refreshingCredits ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <RefreshCw className="h-4 w-4" />
-                          )}
-                          {t('refreshCredits')}
-                        </Button>
-                      </div>
-                      <EChart
-                        height={260}
-                        option={
-                          hasDailySeries
-                            ? {
-                                // 三线:总数/获得/消耗(消耗=|今日总-获得-昨日总|,对齐参考项目)
-                                tooltip: { trigger: 'axis' },
-                                legend: { top: 0 },
-                                grid: {
-                                  left: 8,
-                                  right: 16,
-                                  top: 28,
-                                  bottom: 8,
-                                  containLabel: true,
-                                },
-                                xAxis: { type: 'category', data: creditsDaily!.days },
-                                yAxis: { type: 'value' },
-                                series: [
-                                  {
-                                    name: t('boardLineTotal'),
-                                    type: 'line',
-                                    data: creditsDaily!.series.total,
-                                    smooth: true,
-                                    connectNulls: false,
-                                  },
-                                  {
-                                    name: t('boardLineGained'),
-                                    type: 'line',
-                                    data: creditsDaily!.series.gained,
-                                    smooth: true,
-                                    areaStyle: { opacity: 0.15 },
-                                  },
-                                  {
-                                    name: t('boardLineConsumed'),
-                                    type: 'line',
-                                    data: creditsDaily!.series.consumed,
-                                    smooth: true,
-                                    connectNulls: false,
-                                  },
-                                ],
-                              }
-                            : {
-                                // 无快照数据时降级:本地签到记录累计趋势
-                                tooltip: { trigger: 'axis' },
-                                grid: { left: 8, right: 16, top: 8, bottom: 8, containLabel: true },
-                                xAxis: { type: 'category', data: board.trend.map((p) => p.day) },
-                                yAxis: { type: 'value' },
-                                series: [
-                                  {
-                                    type: 'line',
-                                    data: board.trend.map((p) => p.cumulative),
-                                    smooth: true,
-                                    areaStyle: { opacity: 0.15 },
-                                  },
-                                ],
-                              }
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
+          <CheckinTabs
+            accounts={accounts}
+            records={records}
+            credits={credits}
+            creditsTotal={creditsTotal}
+            recordFilter={recordFilter}
+            creditFilter={creditFilter}
+            onRecordFilterChange={setRecordFilter}
+            onCreditFilterChange={setCreditFilter}
+            recordHasMore={recordHasMore}
+            creditHasMore={creditHasMore}
+            loadingMoreRecords={loadingMoreRecords}
+            loadingMoreCredits={loadingMoreCredits}
+            onLoadMoreRecords={() => void loadMoreRecords()}
+            onLoadMoreCredits={() => void loadMoreCredits()}
+            board={board}
+            hasDailySeries={hasDailySeries}
+            creditsDaily={creditsDaily}
+            refreshingCredits={refreshingCredits}
+            allChecking={allChecking}
+            onRefreshCreditsSnapshots={() => void refreshCreditsSnapshots()}
+          />
         </>
       )}
 
