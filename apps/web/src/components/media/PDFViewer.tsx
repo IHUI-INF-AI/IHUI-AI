@@ -405,20 +405,22 @@ export function PDFViewer({
           </Tooltip>
           {documentId ? (
             <Tooltip content="AI 预审本页">
-              <Button variant="brand-ai"
-                type="button"
-                onClick={() => void runAiReview()}
-                disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
-                aria-label="AI 预审本页"
-                className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium transition-colors disabled:opacity-60"
-              >
-                {aiReviewBusy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                AI 预审
-              </Button>
+              <span className="inline-flex">
+                <Button variant="brand-ai"
+                  type="button"
+                  onClick={() => void runAiReview()}
+                  disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
+                  aria-label="AI 预审本页"
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium transition-colors disabled:opacity-60"
+                >
+                  {aiReviewBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  AI 预审
+                </Button>
+              </span>
             </Tooltip>
           ) : null}
           {documentId && numPages > 1 ? (

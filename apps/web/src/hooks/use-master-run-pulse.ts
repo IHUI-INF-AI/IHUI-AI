@@ -19,6 +19,10 @@ import { fetchApi } from '@ihui/api-client'
 
 const POLL_MS = 30_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
+// 失败退避（2026-12-12 实测补）：首屏 load 若正好撞在登录态恢复之前（401），
+// 原实现要干等 30 秒才再试一次，用户看到的就是「未同步」一直挂着 ——
+// 而点一下刷新按钮立刻就好。失败后 3s / 8s / 20s 各补一次，成功即清零。
+const RETRY_MS = [3_000, 8_000, 20_000]
 const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
 export interface MasterPulseRun {
@@ -44,6 +48,8 @@ const EMPTY: MasterRunPulse = { active: null, failed: null, items: [], unavailab
 let snapshot: MasterRunPulse = EMPTY
 const listeners = new Set<(value: MasterRunPulse) => void>()
 let timer: number | undefined
+let retryTimer: number | undefined
+let failures = 0
 let subscribers = 0
 let inFlight = false
 
@@ -58,7 +64,13 @@ async function load(): Promise<void> {
         status?: string
         createdAt?: string
       }>
-    }>('/api/agent-registry/runs?limit=100&excludeHidden=1', { credentials: 'include' })
+    }>('/api/agent-registry/runs?limit=100&excludeHidden=1', {
+      credentials: 'include',
+      // 首屏这三张卡不值得等 30 秒默认超时：挂住的那一次会把 inFlight 占死，
+      // 轮询全被 `if (inFlight) return` 跳过，用户看到的就是「未同步」一直不散。
+      // 6 秒还读不到就判失败，交给下面的 3s/8s/20s 退避重试。
+      timeoutMs: 6_000,
+    })
     if (!body.success || !Array.isArray(body.data?.items)) {
       throw new Error('runs unavailable')
     }
@@ -80,8 +92,12 @@ async function load(): Promise<void> {
       items: items.slice(0, 20),
       unavailable: false,
     }
+    failures = 0
+    clearRetry()
   } catch {
     snapshot = EMPTY
+    failures += 1
+    scheduleRetry()
   } finally {
     inFlight = false
     listeners.forEach((listener) => listener(snapshot))
@@ -96,9 +112,32 @@ function start(): void {
 }
 
 function stop(): void {
+  clearRetry()
   if (timer === undefined) return
   window.clearInterval(timer)
   timer = undefined
+}
+
+function clearRetry(): void {
+  if (retryTimer === undefined) return
+  window.clearTimeout(retryTimer)
+  retryTimer = undefined
+}
+
+/**
+ * 失败后补一次短退避重试。
+ *
+ * 只在有订阅者、页面可见时排期；同一时刻只排一枚（`retryTimer` 守卫），
+ * 成功一次就清零。轮询本体仍是 30 秒，这条只是把「首屏撞上 401」那一下救回来。
+ */
+function scheduleRetry(): void {
+  if (retryTimer !== undefined || subscribers === 0) return
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+  const delay = RETRY_MS[Math.min(failures - 1, RETRY_MS.length - 1)]
+  retryTimer = window.setTimeout(() => {
+    retryTimer = undefined
+    void load()
+  }, delay)
 }
 
 /**

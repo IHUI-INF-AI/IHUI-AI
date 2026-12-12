@@ -104,7 +104,7 @@
 ### Button 高度档位守门(强制)
 - `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。
 ### Web 按钮单一源(强制)
-- `apps/web` 的按钮一律走 `@ihui/ui-react` 的 `<Button>` / `buttonVariants`;裸 `<button>` 既未接基座、className 又命中「内边距 / 圆角 / 底色或描边 / 高度」≥3 类,即判"自搓一套按钮外观"(存量按逐文件锚点差值棘轮,只拦本次新增)。图标按钮写 `<Button size="icon" variant="ghost">`,不得自己 `h-8 w-8 rounded-md hover:bg-*`。行内豁免 `button-exempt: <原因>`。守门 `check-web-button-single-source.mjs`(判据见脚本头注;`--list` 逐条明细,`--self-test` 固定正反样本)。
+- `apps/web` 的按钮一律走 `@ihui/ui-react` 的 `<Button>` / `buttonVariants`;裸 `<button>` 既未接基座、className 又命中「内边距 / 圆角 / 底色或描边 / 高度」≥3 类,即判"自搓一套按钮外观"(存量按逐文件锚点差值棘轮,只拦本次新增)。图标按钮写 `<Button size="icon" variant="ghost">`,不得自己 `h-8 w-8 rounded-md hover:bg-*`。行内豁免 `button-exempt: <原因>`。**无外观可点层(纯文字/图标热区)唯一出口 = `TapTarget`**(只注焦点环+禁用语义,不透尺寸/颜色/圆角);域描边薄壳按域自建(如 master 域 `MasterButton`),禁域内再造通用 Button。守门 `check-web-button-single-source.mjs`(判据见脚本头注;`--list` 逐条明细,`--self-test` 固定正反样本)。
 ### 中文字体 + 图标垂直对齐(强制)
 - web `globals.css` 已有 vcenter 补偿(0.3px,text-xs 0.7px);button/a 内 icon + 文字必须包 `<span>`(`<Button>` 已内置 `wrapRawTextChildren`;手写原生元素须自包);**严禁** `-mt-px` 反向 hack;flex/inline-flex span 豁免补偿。守门 `apps/web/e2e/icon-text-alignment.spec.ts`(|delta| ≤ 0.15px)。
 - **数字计数徽章模板(强制)**:`inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-*/… px-1 text-[10px] font-semibold leading-none tabular-nums`,禁止裸 span 手搓。
