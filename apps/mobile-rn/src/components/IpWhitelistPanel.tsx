@@ -113,6 +113,7 @@ export function IpWhitelistPanel() {
         </Tappable>
       ) : ips.length === 0 ? (
         <EmptyState
+          colorScheme={resolvedTheme}
           title={t('securityCenter.ipEmpty')}
           bare
           bareSize="label"

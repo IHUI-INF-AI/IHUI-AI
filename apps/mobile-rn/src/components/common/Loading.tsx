@@ -18,7 +18,7 @@
  *
  * 新屏一律从这里出,不要再裸写 ActivityIndicator(守门 check-rn-ui-single-source.mjs)。
  */
-import { tokens } from '../../theme/active-tokens'
+import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { StyleSheet, Text, View } from 'react-native'
 import {
   LOADING_INLINE_PADDING_X_PX,
@@ -57,7 +57,7 @@ export default function Loading({
   if (variant === 'skeleton') {
     return (
       <View style={styles.skeletonRoot}>
-        <ScreenSkeleton variant={skeleton} count={skeletonCount} />
+        <ScreenSkeleton colorScheme={currentRnTheme()} variant={skeleton} count={skeletonCount} />
       </View>
     )
   }

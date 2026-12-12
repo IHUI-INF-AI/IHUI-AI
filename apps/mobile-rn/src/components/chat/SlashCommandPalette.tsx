@@ -25,7 +25,7 @@ import {
   Target,
   X,
 } from 'lucide-react-native'
-import { tokens } from '../../theme/active-tokens'
+import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import type { SlashCommand } from '../../lib/slash-commands'
@@ -184,6 +184,7 @@ export function SlashCommandPalette({
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {commands.length === 0 ? (
               <EmptyState
+                colorScheme={currentRnTheme()}
                 title={t('slashCmd.paletteEmpty')}
                 bare
                 bareSize="body"

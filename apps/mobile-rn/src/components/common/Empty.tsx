@@ -20,7 +20,7 @@
  * 新代码请直接用 `import { EmptyState } from '@ihui/rn-app'`,不要再经本件;
  * 本件仅为历史调用点保命,不再接受新能力(要加能力就加在共享层)。
  */
-import { tokens } from '../../theme/active-tokens'
+import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { StyleSheet, type ImageStyle } from 'react-native'
 import { PackageOpen, type LucideIcon } from 'lucide-react-native'
 import { EmptyState } from '@ihui/rn-app'
@@ -82,6 +82,7 @@ export default function Empty({
     }
     return (
       <EmptyState
+        colorScheme={currentRnTheme()}
         title={text}
         icon={bareIcon}
         bare
@@ -108,6 +109,7 @@ export default function Empty({
 
   return (
     <EmptyState
+      colorScheme={currentRnTheme()}
       icon={iconNode}
       glyph={glyph}
       title={text}

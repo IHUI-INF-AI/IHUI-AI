@@ -13,6 +13,7 @@ import {
   type ReferralCenterData,
 } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { currentRnTheme } from '../theme/active-tokens'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -53,6 +54,7 @@ export function ReferralCenterScreen() {
 
   return (
     <SharedReferralCenterScreen
+      colorScheme={currentRnTheme()}
       data={data}
       loading={loading}
       error={error}

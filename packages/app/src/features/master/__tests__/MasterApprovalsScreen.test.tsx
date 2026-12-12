@@ -2,6 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+/** 测试显式固定的主题档案(非生产写死):本套用例只对照该档案下的渲染。 */
+const TEST_THEME_LIGHT = 'light' as const
+const TEST_THEME_DARK = 'dark' as const
+
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -52,7 +56,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={TEST_THEME_LIGHT}
         items={[approval]}
         onApprove={vi.fn()}
         onReject={vi.fn()}
@@ -70,7 +74,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={TEST_THEME_LIGHT}
         items={[approval]}
         onApprove={onApprove}
         onReject={vi.fn()}
@@ -97,7 +101,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="dark"
+        colorScheme={TEST_THEME_DARK}
         items={[approval]}
         onApprove={vi.fn()}
         onReject={onReject}
@@ -117,7 +121,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={TEST_THEME_LIGHT}
         items={[approval]}
         onApprove={onApprove}
         onReject={vi.fn()}
@@ -137,7 +141,7 @@ describe('MasterApprovalsScreen', () => {
     render(
       <MasterApprovalsScreen
         t={t}
-        colorScheme="light"
+        colorScheme={TEST_THEME_LIGHT}
         items={[]}
         onApprove={vi.fn()}
         onReject={vi.fn()}
