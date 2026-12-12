@@ -17,10 +17,16 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import {
+  INST_STATUS_KEYS,
+  instBadgeBg,
+  instBadgeFg,
+  type WfInstanceStatus,
+} from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
-import type { WfInstanceStatus, WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
+import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -67,31 +73,7 @@ const TRIGGER_KEYS: Record<WfTriggerType, string> = {
 
 const TRIGGER_OPTIONS: WfTriggerType[] = ['manual', 'schedule', 'event', 'webhook']
 
-const INST_STATUS_KEYS: Record<WfInstanceStatus, string> = {
-  pending: 'workflowsPage.statusPending',
-  running: 'workflowsPage.statusRunning',
-  completed: 'workflowsPage.statusCompleted',
-  failed: 'workflowsPage.statusFailed',
-  cancelled: 'workflowsPage.statusCancelled',
-}
-
 type Tk = ReturnType<typeof getTokens>
-
-function instBadgeBg(tk: Tk, status: WfInstanceStatus): string {
-  if (status === 'pending') return tk.surface.muted
-  if (status === 'running') return tk.warning.amberLight
-  if (status === 'completed') return tk.success.light
-  if (status === 'failed') return tk.danger.light
-  return tk.warning.orangeLight
-}
-
-function instBadgeFg(tk: Tk, status: WfInstanceStatus): string {
-  if (status === 'pending') return tk.text.secondary
-  if (status === 'running') return tk.warning.amberText
-  if (status === 'completed') return tk.success.deepText
-  if (status === 'failed') return tk.danger.DEFAULT
-  return tk.warning.amberText
-}
 
 const formatDateTime = (iso?: string) => formatDateTimeYmdHmRaw(iso)
 

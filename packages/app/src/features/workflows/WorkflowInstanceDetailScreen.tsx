@@ -8,13 +8,19 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import {
+  INST_STATUS_KEYS,
+  instBadgeBg,
+  instBadgeFg,
+  type WfInstanceStatus,
+} from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 实例/任务状态(与后端 instance status 同域)。 */
-export type WfInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+export type { WfInstanceStatus } from './instance-status'
 
 /** 日志级别。 */
 export type WfLogLevel = 'debug' | 'info' | 'warn' | 'error'
@@ -64,14 +70,6 @@ export interface WorkflowInstanceDetailScreenProps {
   onRefresh: () => void
 }
 
-const INST_STATUS_KEYS: Record<WfInstanceStatus, string> = {
-  pending: 'workflowsPage.statusPending',
-  running: 'workflowsPage.statusRunning',
-  completed: 'workflowsPage.statusCompleted',
-  failed: 'workflowsPage.statusFailed',
-  cancelled: 'workflowsPage.statusCancelled',
-}
-
 const LOG_LEVELS: Array<'all' | WfLogLevel> = ['all', 'debug', 'info', 'warn', 'error']
 
 function formatDateTime(iso?: string): string {
@@ -89,22 +87,6 @@ type Tk = ReturnType<typeof getTokens>
 
 // 实例状态徽章配色与 web 端 STATUS_BADGE 同源语义(pending=muted / running=amber /
 // completed=emerald / failed=red / cancelled=orange),全部走既有 token。
-function instBadgeBg(tk: Tk, status: WfInstanceStatus): string {
-  if (status === 'pending') return tk.surface.muted
-  if (status === 'running') return tk.warning.amberLight
-  if (status === 'completed') return tk.success.light
-  if (status === 'failed') return tk.danger.light
-  return tk.warning.orangeLight
-}
-
-function instBadgeFg(tk: Tk, status: WfInstanceStatus): string {
-  if (status === 'pending') return tk.text.secondary
-  if (status === 'running') return tk.warning.amberText
-  if (status === 'completed') return tk.success.deepText
-  if (status === 'failed') return tk.danger.DEFAULT
-  return tk.warning.amberText
-}
-
 function logLevelColor(tk: Tk, level: WfLogLevel): string {
   if (level === 'debug') return tk.text.secondary
   if (level === 'info') return tk.brandAccent.deep

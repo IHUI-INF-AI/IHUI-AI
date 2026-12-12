@@ -1529,6 +1529,10 @@ export function findRnDoubleHeaders(readFile, files) {
           undetermined.push(`${rel}:子屏 ${target} 取不到内容 ⇒ 未判定`)
           continue
         }
+        // 宿主显式关掉子屏自带页头(showHeader={false} / headerShown={false})⇒ 子屏那一套根本不渲染,
+        // 同屏只有宿主 NavBar 一条返回键,不是双份。2026-12-13 补:NotificationSettingsScreen 实测
+        // 早已传 showHeader={false},门却仍按"传了 onBack"判红 ⇒ 判据看不见可见性开关 = 假阳。
+        if (/\b(?:showHeader|headerShown)\s*=\s*\{\s*false\s*\}/.test(t.attrs)) continue
         const d = stripCommentsKeepStrings(dep)
         if (headerRenders(collectTags(d.code, d.strMask), privateHeaderNames(d.code)).length >= 1) {
           // 宿主已经用 renderHeader 把页头接过来 ⇒ 子屏那一套只是三元兜底分支,不同屏
@@ -2605,6 +2609,18 @@ function selfTest() {
   t(
     'GA7-H2 阳性对照:wrapper 自绘 NavBar(onBack)+ 把 onBack 传给经 barrel 一跳解析后自绘 <BackChevron/> 的子屏 ⇒ 判红(phone-set2.png 那一型)',
     only(G7_FIX).n7 === 1 && only(G7_FIX).ga7.some((f) => f.file === WRAP && /G7ChildScreen/.test(f.msg)),
+  )
+  // 可见性开关成对(2026-12-13):宿主显式关掉子屏页头时同屏只有一条返回键 —— 判据看不见这个开关
+  // 就是假阳(NotificationSettingsScreen 实测早已传 showHeader={false} 却仍被判红)。
+  const WRAP_SHOW_HEADER = (v) =>
+    `import { NavBar } from '../../components/NavBar'\nimport { G7ChildScreen } from '@ihui/rn-app'\nexport default function W() {\n  return <View><NavBar title="通知设置" onBack={go} /><G7ChildScreen onBack={go} showHeader={${v}} /></View>\n}\n`
+  t(
+    'GA7-H2 可见性开关:宿主显式传 showHeader={false} ⇒ 子屏页头根本不渲染,同屏只一条返回键,不得判红(NotificationSettingsScreen 那一型;判红就是假阳)',
+    only({ ...G7_FIX, [WRAP]: WRAP_SHOW_HEADER('false') }).n7 === 0,
+  )
+  t(
+    'GA7-H2 可见性开关的反证:showHeader={true}(或未传)时子屏照旧自绘 ⇒ 判红必须保留,不得被"随手加个 prop"关掉(§12e)',
+    only({ ...G7_FIX, [WRAP]: WRAP_SHOW_HEADER('true') }).n7 === 1,
   )
   t(
     'GA7-H2 反向:子屏可读且**不画**页头返回键 ⇒ 正当放行(子屏作纯内容托管;判红就是假阳)',

@@ -111,12 +111,13 @@ export function AppDataManager({
     return (
       <div className="font-[weight:inherit] p-8 text-body text-slate-500">
         数据集合不存在。
+        {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
         <button
           type="button"
           onClick={onBack}
           className="ml-2 text-[var(--gen-primary,#0f766e)] underline"
         >
-          <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" /> {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
+          <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" />
           <span>返回</span>
         </button>
       </div>
