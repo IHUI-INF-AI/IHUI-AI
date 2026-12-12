@@ -80,7 +80,7 @@ export default function PublicUserProfilePage() {
       }),
     onSuccess: (res: CreateConversationResult) => {
       if (res.conversation?.id) {
-        router.push(`/messages?conversationId=${res.conversation.id}`)
+        router.push(`/messages/notice?conversationId=${res.conversation.id}`)
       }
     },
   })
