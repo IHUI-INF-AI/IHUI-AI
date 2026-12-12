@@ -61,8 +61,12 @@ const buttonVariants = cva(
           'bg-gradient-to-r from-vip-gold-start to-vip-gold-end text-white shadow-elevation-sm hover:shadow-elevation-lg hover:-translate-y-0.5 transition-all px-6 py-2.5 rounded-md font-semibold',
         'agreement-agree':
           'w-full bg-cta text-cta-foreground hover:bg-cta/90 h-12 rounded-md font-medium',
-        'switch-project':
-          'border border-stroke-field bg-background hover:bg-accent hover:text-accent-foreground rounded-md px-3 py-1.5 text-sm',
+        // 2026-12-12 删除 `switch-project` 档(0 消费的孤儿档):它的形态与 `outline`
+        // 档是同一件事的两种描述,且 `px-3 py-1.5` 永远被 size 档的 `px-4 py-2` 覆盖
+        // (cva 里 size 排在 variant 之后)⇒ 档位写进去的内边距是死代码,用了也出不来
+        // 设计值。需要"描边 + hover 变 accent"的按钮一律走 `variant="outline"`
+        // (其描边已于同笔从 legacy `border-input` 换成角色名 `border-stroke-field`,
+        // 两值逐字节相同,零观感变化)。
       },
       size: {
         // 共享档位(唯一源)先展开;下面只在基座之外追加
