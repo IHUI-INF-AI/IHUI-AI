@@ -5016,7 +5016,8 @@
       "analytics": "分析ダッシュボード",
       "docs": "ドキュメントとヘルプ",
       "workflows": "ワークフローと自動化",
-      "openPlatform": "オープンプラットフォーム"
+      "openPlatform": "オープンプラットフォーム",
+      "company": "OPC 会社"
     },
     "eduAi": {
       "policy": "政策解説",
@@ -5137,7 +5138,8 @@
     "hrLeave": "自分の休暇",
     "hrPayroll": "給与明細",
     "settingsAppearance": "外観とタイポグラフィ",
-    "appsStudio": "AI アプリスタジオ"
+    "appsStudio": "AI アプリスタジオ",
+    "company": "私の会社"
   },
   "knowledgePlanet": {
     "title": "ナレッジプラネット",

@@ -5016,7 +5016,8 @@
       "analytics": "数据看板",
       "docs": "文档与帮助",
       "workflows": "工作流与自动化",
-      "openPlatform": "开放平台"
+      "openPlatform": "开放平台",
+      "company": "OPC 公司"
     },
     "eduAi": {
       "policy": "政策解读",
@@ -5137,7 +5138,8 @@
     "hrLeave": "我的请假",
     "hrPayroll": "工资条",
     "settingsAppearance": "外观与排版",
-    "appsStudio": "AI 应用台"
+    "appsStudio": "AI 应用台",
+    "company": "我的公司"
   },
   "knowledgePlanet": {
     "title": "知识星球",

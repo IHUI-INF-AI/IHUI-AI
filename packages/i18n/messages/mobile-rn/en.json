@@ -5016,7 +5016,8 @@
       "analytics": "Analytics",
       "docs": "Docs & Help",
       "workflows": "Workflows & Automation",
-      "openPlatform": "Open Platform"
+      "openPlatform": "Open Platform",
+      "company": "OPC Company"
     },
     "eduAi": {
       "policy": "Policy",
@@ -5137,7 +5138,8 @@
     "hrLeave": "My leave",
     "hrPayroll": "Payslips",
     "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio"
+    "appsStudio": "AI app studio",
+    "company": "My Company"
   },
   "knowledgePlanet": {
     "title": "Knowledge Planet",

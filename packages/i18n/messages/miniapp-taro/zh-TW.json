@@ -3396,7 +3396,8 @@
       "analytics": "數據看板",
       "docs": "文件與幫助",
       "workflows": "工作流程與自動化",
-      "openPlatform": "開放平臺"
+      "openPlatform": "開放平臺",
+      "company": "OPC 公司"
     },
     "eduAi": {
       "policy": "政策解讀",
@@ -3517,7 +3518,8 @@
     "hrLeave": "我的請假",
     "hrPayroll": "薪資單",
     "settingsAppearance": "外觀與排版",
-    "appsStudio": "AI 應用臺"
+    "appsStudio": "AI 應用臺",
+    "company": "我的公司"
   },
   "accountPool": {
     "title": "個人號池",
