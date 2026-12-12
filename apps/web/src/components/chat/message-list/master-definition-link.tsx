@@ -1,0 +1,43 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import * as React from 'react'
+import { Button } from '@ihui/ui-react'
+import type { ChatMessage } from '@/stores/chat'
+import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
+
+/**
+ * 2026-12-12:总管查看完某个智能体后,在答复正文下方常驻「打开完整配置」。
+ * 不放在折叠的工具卡里(默认折起来就看不见),也不出站换页;
+ * 点一下只广播定义 id,由总管智能体库的只读抽屉就地接管。
+ */
+export function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['toolCalls'] }) {
+  const target = React.useMemo(() => {
+    for (const call of toolCalls ?? []) {
+      const hit = resolveRegistryInspectTarget(call.toolName, call.status, call.result)
+      if (hit) return hit
+    }
+    return null
+  }, [toolCalls])
+  if (!target) return null
+  return (
+    <div className="mt-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          if (window.location.pathname.startsWith('/master')) {
+            window.dispatchEvent(
+              new CustomEvent('master:open-definition', { detail: { id: target.id } }),
+            )
+            return
+          }
+          // 不在总管页时没有抽屉可接管,同页跳到智能体库,由 ?edit= 打开。
+          window.location.assign(`/master/agents?edit=${encodeURIComponent(target.id)}`)
+        }}
+      >
+        打开完整配置
+      </Button>
+    </div>
+  )
+}
