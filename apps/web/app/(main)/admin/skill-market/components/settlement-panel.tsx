@@ -9,41 +9,19 @@
 // GET /api/admin/skills-market/settlement、GET .../seller-accounts、
 // GET .../settlement/payout-manifest（只读参考，不发起转账）。
 import * as React from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
 import {
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileText,
-  Inbox,
-  List,
   Loader2,
-  RotateCcw,
-  Search,
-  Undo2,
-  Wallet,
-  Users,
 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+
 import { formatPrice } from '@ihui/shared/utils'
-import type {
-  AdminSkillRefundRequestItem,
-  AdminSkillRefundRequestListResponse,
-  AdminSkillRefundRequestReviewResponse,
-  SkillMarketPurchaseAdminItem,
-  SkillMarketPurchaseAdminListResponse,
-  SkillMarketSettlementResponse,
-  SkillPayoutManifestFlag,
-  SkillPayoutManifestResponse,
-  SkillPayoutManifestStatus,
-  SkillPurchaseRefundResponse,
-  SkillSellerAccountFlag,
-  SkillSellerAccountsResponse,
+import {
+  type SkillMarketSettlementResponse,
 } from '@ihui/shared/skills/market'
-import { apiOrThrow, fetchRaw } from '@/lib/api'
-import { ListPager } from '@/components/common'
+
+
 import {
   shortId,
 } from '../skill-market-shared'
