@@ -6,17 +6,15 @@
  * FloatBox toast 的材质与可读性回归。
  *
  * 历史口径:2026-11 版按 type 的语义色实底 + 恒白前景(对齐 web sonner richColors);
- * 其后一度收到 rgba(255,255,255,0.9) 近白磨砂。2026-12-09 李总定案「提示弹窗全部统一
- * 液态玻璃」:容器底色回到与顶栏/底栏同一枚 `glass.bg` 玻璃面(半透明介质 + 受光层),
- * 语义色只保留在图标与关闭键上,正文统一主文字色。
- *
- * 为什么不是纯白卡片:玻璃是半透明介质,底色只取 `tokens.glass.bg` 这一枚语义档,受光由
- * GlassBarLighting 负责;再叠一层近实底白(#ffffff / 0.9 白)会把介质感抹平,读成一张描边纸卡。
+ * 其后一度收到 rgba(255,255,255,0.9) 近白磨砂;2026-12-09 曾定案「提示弹窗全部统一
+ * 液态玻璃」(容器回到 glass.bg);**2026-12-12 按李总定案回退改造前实底形态**
+ * (e0f8eb9b9 intentional-revert,基线 8d75729c2^):容器底色 = 按 type 的 surface.bg
+ * 语义色实底,前景统一 surface.fg(toastForeground),glass.bg 只留给导航玻璃。
  *
  * 判法:
- *  ① 装车证明:message 节点 color == 主文字色,容器底色 == 顶栏/底栏同一枚 glass.bg;
- *  ② 判据:语义色对白玻璃底 ≥ 4.5:1(它现在只画图标,仍要保证在白底上看得清);
- *  ③ 不变量:四种语义色都足够暗(相对亮度 < 0.2),不会糊在白玻璃上;
+ *  ① 装车证明:message 节点 color == surface.fg,容器底色 == surface.bg;
+ *  ② 判据:正文前景对语义色实底 ≥ 4.5:1;
+ *  ③ 不变量:四种语义色都足够暗(相对亮度 < 0.2),白字不会糊在实底上;
  *  ④ 向后兼容:FLOAT_BOX_TOAST_SURFACE 仍指向 info 面。
  */
 import { describe, it, expect, vi } from 'vitest'
@@ -47,7 +45,6 @@ import {
   FloatBox,
   type FloatBoxType,
 } from '../src/components/FloatBox'
-import { tokens } from '../src/theme/active-tokens'
 
 const WCAG_BODY_MIN = 4.5
 
@@ -94,17 +91,18 @@ function canon(value: string): string {
 
 const TYPES: FloatBoxType[] = ['success', 'error', 'warning', 'info']
 
-describe('FloatBox 玻璃面 × 语义色图标(白底可读)', () => {
+describe('FloatBox 语义色实底 × 白色前景(可读)', () => {
   for (const type of TYPES) {
-    it(`① 装车:${type} 的正文字色与玻璃底真的挂上了`, () => {
+    it(`① 装车:${type} 的正文字色与语义色实底真的挂上了`, () => {
       const { getByText, container } = render(
         <FloatBox visible type={type} message="登录已过期,请重新登录" duration={3000} />,
       )
       const el = getByText('登录已过期,请重新登录')
-      expect(el.style.color).toBe(canon(tokens.text.primary))
-      // 容器底色必须是顶栏/底栏同一枚 glass.bg(半透明介质,不是自写近实底白)
+      // 2026-12-12 口径(e0f8eb9b9 intentional-revert:用户定案回退改造前实底形态):
+      // 前景统一 surface.fg(toastForeground),容器底色按 type 内联 surface.bg。
+      expect(el.style.color).toBe(canon(floatBoxSurface(type).fg))
       const root = container.firstElementChild as HTMLElement
-      expect(canon(root.style.backgroundColor)).toBe(canon(tokens.glass.bg))
+      expect(canon(root.style.backgroundColor)).toBe(canon(floatBoxSurface(type).bg))
       // 全树底色清点:0.9 近白磨砂与 #ffffff 单色实底都不得回潮(否则又读成白卡)
       const allBgs = Array.from(container.querySelectorAll<HTMLElement>('[style]'))
         .map((n) => n.style.backgroundColor)
@@ -113,18 +111,20 @@ describe('FloatBox 玻璃面 × 语义色图标(白底可读)', () => {
       for (const bg of allBgs) expect(bg).not.toBe('rgb(255, 255, 255)')
     })
 
-    it(`② 判据:${type} 语义色对白底 ≥ 4.5:1`, () => {
-      const ratio = contrast(hexToRgb(floatBoxSurface(type).bg), [255, 255, 255])
+    it(`② 判据:${type} 语义色 ✓ 白字 ≥ 4.5:1`, () => {
+      const surface = floatBoxSurface(type)
+      const ratio = contrast(hexToRgb(surface.bg), hexToRgb(surface.fg))
       expect(ratio, `type=${type} 对比 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(WCAG_BODY_MIN)
     })
   }
 
-  it('正文主文字色在白玻璃底上 ≥ 4.5:1(可读性守门)', () => {
-    const ratio = contrast(hexToRgb(tokens.text.primary), [255, 255, 255])
+  it('正文前景色在语义色实底上 ≥ 4.5:1(可读性守门)', () => {
+    const surface = floatBoxSurface('info')
+    const ratio = contrast(hexToRgb(surface.fg), hexToRgb(surface.bg))
     expect(ratio, `正文对比 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(WCAG_BODY_MIN)
   })
 
-  it('③ 不变量:四种语义色都足够暗(亮度 < 0.2),不会糊在白玻璃上', () => {
+  it('③ 不变量:四种语义色都足够暗(亮度 < 0.2),白字不会糊在实底上', () => {
     for (const type of TYPES) {
       expect(luminance(hexToRgb(floatBoxSurface(type).bg)), `type=${type}`).toBeLessThan(0.2)
     }

@@ -76,6 +76,9 @@ vi.mock('@ihui/ui-native', () => ({
   openExternal: async () => true,
   setOpenExternalFailureHandler: () => {},
   setOpenAppSettingsFailureHandler: () => {},
+  // 触感适配器:根导航挂载期注入,整包 mock 后缺它会整树抛
+  // No "setHapticsAdapter" export is defined on the "@ihui/ui-native" mock
+  setHapticsAdapter: () => {},
 
   // AppModal:端内 components/common/AppModal.tsx 是 ui-native 的纯 re-export,
   // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩
@@ -175,10 +178,13 @@ function css(hex: string): string {
   return out
 }
 
-/** 带位画在 App 根 View 上 = 渲染容器的第一个子元素;读**落到元素上**的实算底色 */
+/** 带位画在 App 根 View(app-root)上;读**落到元素上**的实算底色。
+ *  2026-12-12 启动屏重构(ea0c32951)在 app-root 外又包了一层无底色的外层
+ *  `<View style={APP_ROOT_STYLE}>`(只 flex:1,承载原生开屏覆盖层),故不能再靠
+ *  firstElementChild 取根,按 testID 锚点取(RN 测试替身把 testID 映射成 data-testid)。 */
 function rootBackgroundOf(container: HTMLElement): string {
-  const root = container.firstElementChild as HTMLElement | null
-  if (!root) throw new Error('App 根 View 未渲染(容器为空)')
+  const root = container.querySelector<HTMLElement>('[data-testid="app-root"]')
+  if (!root) throw new Error('App 根 View(app-root)未渲染(容器内找不到带位节点)')
   return root.style.backgroundColor
 }
 

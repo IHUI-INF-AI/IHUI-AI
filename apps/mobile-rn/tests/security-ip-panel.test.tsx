@@ -44,6 +44,23 @@ vi.mock('react-native', () => {
     ActivityIndicator: mk('i'),
     TextInput: mk('input'),
     StyleSheet: { create: <T extends object>(s: T) => s, flatten: (s: unknown) => s },
+    // 2026-12-12 rn-beautify 给 ScreenStates 加了进场淡入(Animated.Value/timing/loop/spring),
+    // 替身缺 Animated 时 EmptyState 模块求值即抛 VitestMocker.createError ⇒ 空态文案渲染不出来。
+    Animated: {
+      Value: class {
+        constructor(_v: number) {}
+        setValue(): void {}
+        interpolate(): unknown {
+          return this
+        }
+      },
+      View: mk('div'),
+      timing: () => ({ start: (cb?: () => void) => cb?.() }),
+      spring: () => ({ start: (cb?: () => void) => cb?.() }),
+      loop: () => ({ start: () => {}, stop: () => {} }),
+      sequence: () => ({ start: (cb?: () => void) => cb?.() }),
+    },
+    Easing: { out: (fn: unknown) => fn, in: (fn: unknown) => fn, quad: {}, cubic: {}, linear: {} },
   }
 })
 
