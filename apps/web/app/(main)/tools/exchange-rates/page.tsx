@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftRight, Check, ChevronRight, Coins, Info, Link2, RefreshCw, Search } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronRight, Coins, Download, Info, Link2, RefreshCw, Search } from 'lucide-react'
 import {
   Button,
   Card,
@@ -144,11 +144,11 @@ function formatAmount(value: number | null | undefined, decimals: number): strin
 }
 
 function statusLine(live: FxLive | undefined, quote: FxQuote | undefined): string {
-  if (quote?.stale && quote.staleReasons.length > 0) {
-    return quote.staleReasons.map((r) => REASON_TEXT[r] ?? r).join('；')
+  if (quote?.stale && quote.staleReasons?.length) {
+    return quote.staleReasons.map((r) => REASON_TEXT[r] ?? '数据状态异常').join('；')
   }
   if (live?.stale && live.staleReasons?.length) {
-    return live.staleReasons.map((r) => REASON_TEXT[r] ?? r).join('；')
+    return live.staleReasons.map((r) => REASON_TEXT[r] ?? '数据状态异常').join('；')
   }
   if (live?.refreshing) return '后台更新中，当前展示上次可用价'
   return STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? '参考汇率'
@@ -161,6 +161,11 @@ function sourceLabel(source: string | undefined): string {
   if (source.includes('coingecko')) return 'USDT 参考源'
   if (source.includes('db:')) return '平台兜底价'
   return '公开汇率源'
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const text = value === null || value === undefined ? '' : String(value)
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
 function formatDay(date: string): string {
@@ -229,13 +234,24 @@ function HistoryChart({ data }: { data: FxHistory }) {
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
-        className="h-44 w-full touch-pan-y text-primary"
+        className="h-44 w-full touch-pan-y text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         role="img"
-        aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势`}
+        tabIndex={0}
+        aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势；可用左右方向键查看每日参考值`}
         onPointerMove={selectPoint}
         onPointerDown={selectPoint}
         onPointerLeave={(event) => {
           if (event.pointerType !== 'touch') setActiveIndex(null)
+        }}
+        onBlur={() => setActiveIndex(null)}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault()
+          setActiveIndex((current) => {
+            const base = current ?? data.points.length - 1
+            const delta = event.key === 'ArrowRight' ? 1 : -1
+            return Math.max(0, Math.min(data.points.length - 1, base + delta))
+          })
         }}
       >
         <defs>
@@ -382,6 +398,14 @@ export default function ExchangeRatesToolPage() {
   const quote = convertQuery.data
   const live = liveQuery.data
   const fromMeta = metaMap.get(from)
+
+  React.useEffect(() => {
+    if (currencies.length === 0) return
+    const codes = new Set(currencies.map((item) => item.code))
+    if (!codes.has(from)) setFrom(DEFAULT_FROM)
+    if (!codes.has(to)) setTo(DEFAULT_TO)
+  }, [currencies, from, to])
+
   const historyEnabled = Boolean(
     fromMeta && toMeta && !fromMeta.stablecoin && !toMeta.stablecoin && from !== to,
   )
@@ -468,6 +492,50 @@ export default function ExchangeRatesToolPage() {
     }
   }
 
+  const exportRates = () => {
+    const usdPer = live?.usdPer
+    const cnyPerUsd = live?.cnyPer.USD
+    if (!usdPer || typeof cnyPerUsd !== 'number' || currencies.length === 0) return
+    const rows: Array<Array<string | number>> = [
+      ['代码', '中文名', '英文名', '符号', '小数位', '1 美元等于', '1 单位折人民币'],
+    ]
+    for (const item of currencies) {
+      const perUsd = usdPer[item.code]
+      const cny =
+        typeof perUsd === 'number' && Number.isFinite(perUsd) && perUsd > 0
+          ? cnyPerUsd / perUsd
+          : null
+      rows.push([
+        item.code,
+        item.nameZh,
+        item.nameEn,
+        item.symbol,
+        item.decimals,
+        typeof perUsd === 'number' && Number.isFinite(perUsd) ? perUsd.toFixed(6) : '',
+        cny === null ? '' : cny.toFixed(6),
+      ])
+    }
+    rows.push([])
+    rows.push(['生成时间', formatDateTime(live?.fetchedAt)])
+    rows.push(['说明', '参考汇率，非交易报价；不提供人民币与虚拟币兑换。'])
+    const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    const stamp = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date())
+    anchor.download = `参考汇率-${stamp}.csv`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const status = statusLine(live, quote)
 
   return (
@@ -491,6 +559,18 @@ export default function ExchangeRatesToolPage() {
           </p>
         </div>
         <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={exportRates}
+            disabled={!live?.usdPer || currencies.length === 0}
+            aria-label="导出参考汇率表"
+            title="导出 26 个参考币种的 CSV 表"
+          >
+            <Download className="h-4 w-4" />
+            导出
+          </Button>
           <Button
             type="button"
             variant="outline"
