@@ -148,6 +148,60 @@ test('周期型 + 尚未运行 + 注册未超两个间隔 ⇒ ok(尚未到首轮
   assert.equal(r.verdict, 'ok')
 })
 
+test('日历型 + 尚未运行 + 下一轮在将来 ⇒ ok(还没到点,不判 undetermined)', () => {
+  const r = classifyTask(
+    t({
+      lastResult: 267011,
+      lastRun: '1999-11-30T00:00:00+08:00',
+      trigger: 'CalendarTrigger',
+      triggerKinds: ['CalendarTrigger'],
+      intervalMin: null,
+      registeredAt: null,
+      expectedDailyAt: '03:00',
+      nextRun: '2026/11/26 3:00:00',
+    }),
+    { now: Date.parse('2026-11-25T19:00:00+08:00') },
+  )
+  assert.equal(r.verdict, 'ok')
+  assert.match(r.reason, /下一轮/)
+})
+
+test('日历型 + 尚未运行 + 已过点而下一轮仍停在过去 ⇒ breach(触发没生效)', () => {
+  const r = classifyTask(
+    t({
+      lastResult: 267011,
+      lastRun: '1999-11-30T00:00:00+08:00',
+      trigger: 'CalendarTrigger',
+      triggerKinds: ['CalendarTrigger'],
+      intervalMin: null,
+      registeredAt: null,
+      expectedDailyAt: '03:00',
+      nextRun: '2026/11/20 3:00:00',
+    }),
+    { now: NOW },
+  )
+  assert.equal(r.verdict, 'breach')
+  assert.match(r.reason, /已过点/)
+})
+
+test('日历型 + 取不到 Next Run Time ⇒ undetermined(原因点名,不冒充通过)', () => {
+  const r = classifyTask(
+    t({
+      lastResult: 267011,
+      lastRun: '1999-11-30T00:00:00+08:00',
+      trigger: 'CalendarTrigger',
+      triggerKinds: ['CalendarTrigger'],
+      intervalMin: null,
+      registeredAt: null,
+      expectedDailyAt: '03:00',
+      nextRun: '',
+    }),
+    { now: NOW },
+  )
+  assert.equal(r.verdict, 'undetermined')
+  assert.match(r.reason, /Next Run Time/)
+})
+
 test('有意停用 + 旧失败码 ⇒ ok(停用检查必须排在返回码之前)', () => {
   const r = classifyTask(
     t({ lastResult: 1, status: 'Disabled', disabledIntent: true }),

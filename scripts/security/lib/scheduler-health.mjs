@@ -237,6 +237,16 @@ function isNeverRunStamp(ms) {
 }
 
 /**
+ * 解析 schtasks CSV 的时间串(形如 `2026/12/13 3:00:00`,本地时区,不带时区标记)。
+ * 只认「年-月-日 时:分(:秒)」骨架;取不到返回 NaN,由调用方决定降级口径。
+ */
+export function parseTaskTime(s) {
+  const m = String(s || '').match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/)
+  if (!m) return NaN
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime()
+}
+
+/**
  * 判一条任务。
  * @param {{name:string,lastResult:number,lastRun?:any,status?:string,trigger?:string,
  *          intervalMin?:number|null,registeredAt?:any,bootAt?:any,disabledIntent?:boolean}} entry
@@ -373,6 +383,24 @@ export function classifyTask(entry, opts = {}) {
         return { name, verdict: 'breach', reason: '开机触发型,开机晚于注册却仍未运行(开机触发未生效)' }
       }
       return { name, verdict: 'undetermined', reason: '开机触发型,取不到开机时间或注册时间' }
+    }
+    /* 日历型(每日定点):roster 声明了 dailyAt 的任务不靠 Repetition,
+       也不能用「注册时间未知」推成 undetermined —— 判据是 Next Run Time:
+       还没到点 ⇒ ok;已过点而 Next Run Time 仍停在过去 ⇒ 触发没生效。 */
+    const dailyAt = String(entry.expectedDailyAt || '').trim()
+    if (dailyAt) {
+      const nextMs = parseTaskTime(entry.nextRun)
+      if (Number.isFinite(nextMs) && nextMs > now) {
+        return { name, verdict: 'ok', reason: `日历型每日 ${dailyAt} 触发,下一轮在 ${entry.nextRun}` }
+      }
+      if (Number.isFinite(nextMs)) {
+        return {
+          name,
+          verdict: 'breach',
+          reason: `日历型每日 ${dailyAt} 已过点仍未运行(Next Run Time 停在 ${entry.nextRun})`,
+        }
+      }
+      return { name, verdict: 'undetermined', reason: `日历型每日 ${dailyAt},但取不到 Next Run Time` }
     }
     /* 周期型:超过 2.5 个间隔还没跑过 ⇒ 该跑没跑 */
     if (intervalMin != null && registeredMs != null) {
