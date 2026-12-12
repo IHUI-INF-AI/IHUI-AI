@@ -1535,7 +1535,9 @@ fn build_tab_builder(
     let sentinel_token = new_sentinel_token();
     let browser_args_str = browser_args();
     let mut builder = WebviewBuilder::new(label, WebviewUrl::External(url))
-        .user_agent(CHROME_UA)
+        // 2026-12-12：不再覆写 UA。自定义 Chrome/131 与 WebView2 真实 UA-CH
+        // （Microsoft Edge 158 / Microsoft Edge WebView2）不一致，税局瑞数风控
+        // 会判环境异常；保留 WebView2 原生 UA 让两者一致。
         .additional_browser_args(&browser_args_str)
         .devtools(true);
     // 独立 profile:见 [`BROWSER_PROFILE_DIR`] 注释 —— 与主窗共用默认 folder 时,
@@ -1645,7 +1647,6 @@ fn spawn_degraded_window(
     .center()
     .decorations(true)
     .background_color(Color(0x24, 0x24, 0x24, 0xff))
-    .user_agent(CHROME_UA)
     .additional_browser_args(&browser_args_str);
     if let Some(dir) = browser_data_dir(app) {
         degraded_builder = degraded_builder.data_directory(dir);

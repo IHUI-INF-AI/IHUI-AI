@@ -46,6 +46,7 @@ mod desktop_agent_bridge;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
+mod default_browser;
 mod store_browser;
 // 2026-10-17 立:内嵌浏览器「完整浏览器」能力——书签管理/最近历史/从 Chrome/Edge 导入书签。
 // 数据落 app_data_dir(持久化,区别于内存标签会话);纯函数(Chrome 书签解析/去重/历史)
@@ -1267,6 +1268,16 @@ fn tray_menu_labels() -> [&'static str; 11] {
     }
 }
 
+fn default_browser_tray_label() -> &'static str {
+    match get_system_locale() {
+        AppLocale::ZhCn => "设为默认浏览器",
+        AppLocale::ZhTw => "設為預設瀏覽器",
+        AppLocale::Ko => "기본 브라우저로 설정",
+        AppLocale::Ja => "既定のブラウザに設定",
+        AppLocale::En => "Set as Default Browser",
+    }
+}
+
 /// 构建系统托盘(菜单项与分隔线由 `desktop-behavior.json` 的 `tray_menu_items` 决定;
 /// 默认 7 项 = 新建对话/显示/隐藏/切换主题/设置/检查更新/退出,与历史逐字同形)。
 /// 2026-07-29 扩充:emit 事件给前端处理业务逻辑(新建对话/主题/设置),检查更新调 updater。
@@ -1280,6 +1291,12 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
     // G4(2026-11-26):「本机执行器」是勾选态菜单项(勾 = 常驻执行器在跑)。
     // 句柄要交给 device_executor 保存,点击/15s 对齐都靠它改 checked。
     let mut executor_item: Option<tauri::menu::CheckMenuItem<tauri::Wry>> = None;
+    // 「设为默认浏览器」是不依赖远程前端的系统集成入口，固定放最上面。
+    let default_browser_item =
+        MenuItemBuilder::with_id("tray.default_browser", default_browser_tray_label())
+            .build(app)
+            .map_err(|e| e.to_string())?;
+    menu_builder = menu_builder.item(&default_browser_item).separator();
     for id in &prefs.tray_menu_items {
         let Some(item) = tray_menu_item(id) else {
             // normalize 已把未知 id 丢掉,走到这里说明登记表与判据漂了 —— 喊出来,
@@ -1328,6 +1345,16 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
         // ToggleWindow 关掉左键弹菜单,改由下面的 Click 处理器切窗口显隐。
         .show_menu_on_left_click(matches!(prefs.tray_single_click, TraySingleClick::Menu))
         .on_menu_event(|app, event| match event.id().as_ref() {
+            "tray.default_browser" => {
+                // 先补齐 HKCU 注册（幂等），再打开系统「默认应用」页；
+                // Windows 不允许静默改默认，用户点一次「设为默认」即可。
+                if let Err(e) = crate::default_browser::register() {
+                    log::warn!("[default-browser] 托盘注册失败: {e}");
+                }
+                if let Err(e) = crate::default_browser::open_default_apps_settings() {
+                    log::warn!("[default-browser] 打开默认应用设置失败: {e}");
+                }
+            }
             "tray.master" => {
                 // 2026-12-04:托盘入口直接唤起悬浮窗 —— 用户要的是「随手问一句」,
                 // 不该被拽进 1520×940 的主窗口。切换语义(可见即收起)由 toggle 负责。
@@ -7030,6 +7057,19 @@ pub fn run() {
             // 运行中收到的所有深链全被吞(日志只见 single_instance 唤起,无一条 deep-link 抵达)。
             // 现把 ihui:// 条目喂给与 on_open_url 同一个 dispatch_deep_links(闸门/去重/pending
             // 队列/唤起全复用);非深链参数维持只唤起。
+            // 默认浏览器拉起：`--ihui-url <url>` 或系统透传的 http/https。
+            // 走 1280 宽独立浏览器窗口，不占右侧窄停靠页。
+            if let Some(url) = crate::default_browser::url_from_args(&argv) {
+                let handle = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) =
+                        crate::embedded_browser::open_or_navigate(handle, url, None).await
+                    {
+                        log::warn!("[default-browser] 打开链接失败: {e}");
+                    }
+                });
+                return;
+            }
             let deep_links: Vec<String> = argv
                 .iter()
                 .filter(|a| a.starts_with("ihui://"))
@@ -7924,11 +7964,31 @@ pub fn run() {
                     handle.exit(if result.is_ok() { 0 } else { 1 });
                 });
             }
+            // 每次启动幂等注册默认浏览器候选；升级换 exe 路径后自动修正。
+            // 失败不阻断启动（只影响「设为默认」入口，不影响 App 本体）。
+            if let Err(e) = crate::default_browser::register() {
+                log::warn!("[default-browser] 注册默认浏览器失败: {e}");
+            }
+            // 冷启动由默认浏览器拉起：`--ihui-url <url>` 或系统透传的 http/https。
+            let launch_args: Vec<String> = std::env::args().collect();
+            if let Some(url) = crate::default_browser::url_from_args(&launch_args) {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) =
+                        crate::embedded_browser::open_or_navigate(handle, url, None).await
+                    {
+                        log::warn!("[default-browser] 冷启动打开链接失败: {e}");
+                    }
+                });
+            }
             let _ = app;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_app_info,
+            default_browser::default_browser_status,
+            default_browser::default_browser_register,
+            default_browser::default_browser_open_settings,
             native_bridge::get_native_bridge_manifest,
             git_channel_ipc::git_authorize_workspace,
             git_channel_ipc::git_workspace_status,

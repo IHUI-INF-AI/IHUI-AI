@@ -1359,7 +1359,6 @@ fn open_store_window(
         .resizable(true)
         .center()
         .decorations(true)
-        .user_agent(crate::embedded_browser::CHROME_UA)
         .additional_browser_args(&browser_args_str)
         .data_directory(data_dir)
         // 页面侧请求分析 + 心跳识别 + 保活重放(值只在页面内存,不落盘)
