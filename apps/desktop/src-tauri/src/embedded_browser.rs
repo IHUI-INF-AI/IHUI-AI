@@ -529,6 +529,9 @@ const BAR_JS: &str = r#"(function () {
           if (!(rect.height > 0 && rect.height <= 180)) continue;
           el.setAttribute('data-ihui-lift', '1');
           el.style.setProperty('top', (top + TOTAL) + 'px', 'important');
+          // 站点的 fixed 页头常是透明层，只有垫高还不够：后渲染的 banner 会盖住它。
+          // 抬到工具条之下的最高层，登录/导航才真正可点。
+          el.style.setProperty('z-index', '2147483000', 'important');
         }
       };
       var scheduleLift = function () {
