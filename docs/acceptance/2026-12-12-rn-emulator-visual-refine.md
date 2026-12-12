@@ -106,6 +106,31 @@
 - **小屏回归（360dp 宽）**：`wm size 720x1600` + `wm density 320`（720÷2=360dp，常见老机型宽度）下重进「我的」页——统计栏仍六列一行且六个标签全完整（每列约 58dp，「我的课程」四字 @12dp≈48dp 放得下），4×2 快捷入口与「全部功能」整行均正常，无裁切无溢出；实拍 `v10-mine-small720.png`。验后已 `wm size reset` / `wm density reset` 复原。
 - **类型**：`turbo typecheck --filter=@ihui/rn-app` 5/5 success。
 
+## 九、生产发版（1.31.9 / 26160187）与门 298 真相
+
+### 9.1 生产发版（已完成，公网自证）
+
+- **生产包**：`assembleRelease -PreactNativeArchitectures=arm64-v8a`，5m42s，**108.1MB / 113,381,091 字节**（此前只有模拟器 x86_64 包，不能给真机用）。
+- **签名闭环**：`apksigner verify --print-certs` 得 `62b0ff0e950125230683aacfb5d0b110d93d30a229ca5df1950a572255b82514`，与单源 `scripts/data/mobile-download-leg.json` 的 `siteApkCertSha256` **逐位一致**；`package=zh.ai.sq`、`versionCode=26160187`、`versionName=1.31.9`、`native-code=arm64-v8a`。
+- **传输对账**：scp 上传至生产 `D:\DevEnv\ihui-prod\.tmp`（171.9s，约 0.63MB/s），生产侧 `certutil -hashfile SHA256` 与本地 `87d844e99270a136…` 逐字一致。
+- **生产发布链**（`scripts/publish-mobile-apk.mjs`，非手工复制）：
+  - 版本副本 `ihui-ai-1.31.9-26160187.apk` 落盘并回读一致；
+  - `ihui-ai-latest.apk.redirect.json` 指针翻转；
+  - `update-files.json` 逐文件清单重写；
+  - **公网 HTTP 206 content-range 自证大小 113381091**；
+  - `app_versions` 登记：`latest` 从 1.31.7 降级、插入 **1.31.9 / 26160187**。
+- **公网终检**：固定地址 `https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk` 返回 302 → `ihui-ai-1.31.9-26160187.apk`（`x-release-version: 1.31.9`）；`/api/app-version/latest?platform=android` 返回 `version=1.31.9 / buildNumber=26160187 / status=latest`；版本副本 `Content-Length=113381091`。
+- **口径说明**：Gitee 国内腿本轮未发（本机无 `GITEE_TOKEN`，脚本按设计会 exit 2 而非静默跳过），对外唯一地址仍是单源 json 里那条站点腿，与既有一致。
+
+### 9.2 门 298「恒红」真相：门没坏，是调用姿势缺声明集
+
+- **结论**：`scripts/check-staged-downgrade.mjs` **不需要改代码**。`judge()` 在声明集存在时，把索引臂与工作树臂的射程都收在声明集（L221-237 工作树臂取 `declaredHint`；L308-313 索引臂按 `scope` 过滤）；声明集为空（裸 `git commit`）才判全索引 + 全工作树。
+- **实测对照**（同一时刻、同一仓）：
+  - 不设 `IHUI_DECLARED_FILES` → `❌ 检出 8 个路径…（工作树旧档 8）`，全部是并发会话的未提交旧档（`apps/web/next-env.d.ts`、`category-admin.tsx`、`worktree-card.tsx` 等），与本票无关 ⇒ 恒红；
+  - 设 `IHUI_DECLARED_FILES=<本票 1 文件>` → `✅ 旧 blob 回写守门通过（判 0 个改动文件…）`，`EXIT=0`。
+- **正确用法**：走 `node scripts/safe-commit.mjs -m "…" -- <路径>`（自动传声明集）；裸 `git commit` 必须显式带 `IHUI_DECLARED_FILES`，否则必然替别人顶红。
+- **遗留观察（不代他人修，§18 零触碰）**：那 8 条工作树旧档属并发会话的未提交状态，下一次 `git add` 会把旧 blob 固化，需各自 `git restore --source=HEAD -- <文件>` 后重做。
+
 ## 六、未覆盖 / 不适用项（如实列出）
 
 - **不适用：真机验收**。本轮按用户明确指令改用安卓模拟器（历史偏好为"优先真机"，本轮指令覆盖）。模拟器截图已注明来源，不冒充真机。
