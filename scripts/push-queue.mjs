@@ -20,7 +20,7 @@
 // 用法:node scripts/push-queue.mjs [--once] [--loop <秒>] [--gate-timeout <秒>] [--json]
 // 退出码:0 = 已同步/已落地;1 = 本轮失败(下轮重试);2 = 输入异常
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -86,18 +86,39 @@ function writeState(patch) {
   writeFileSync(STATE, JSON.stringify({ ...prev, ...patch, at: new Date().toISOString() }, null, 2) + '\n')
 }
 
-/** 残留锁:龄超 1.2s 且不是本进程持有 ⇒ 改名出 refs 面(git 失败时不会自己删锁,本机 unlink 也不落盘)。 */
+/** 残留锁:龄超 1.2s 且不是本进程持有 ⇒ 挪出 refs 面(git 失败时不会自己删锁,本机 unlink 也不落盘)。 */
 function clearStaleRefLocks() {
+  const stash = `${GD}/stale-locks`
+  const park = (from, tag) => {
+    try {
+      mkdirSync(stash, { recursive: true })
+      renameSync(from, `${stash}/${tag}-1797054604095`)
+      log(`挪走残留锁 ${tag} → stale-locks/`)
+      return true
+    } catch {
+      return false
+    }
+  }
   for (const lp of [`${GD}/refs/heads/main.lock`, `${GD}/packed-refs.lock`, `${GD}/HEAD.lock`]) {
     try {
       const st = statSync(lp)
-      if (Date.now() - st.mtimeMs > 1200) {
-        renameSync(lp, `${lp}.pushqueue-${Date.now()}`)
-        log(`挪走残留锁 ${lp.split('/').pop()}`)
-      }
+      if (Date.now() - st.mtimeMs > 1200) park(lp, lp.split('/').pop())
     } catch {
       /* 不存在 */
     }
+  }
+  // 2026-12-12 修根因:旧实现把锁原地改名成 `main.lock.pushqueue-<ts>`,文件仍留在 refs/heads/ ——
+  // git 枚举 ref 时把锁文件当成分支名读,直接 fatal: bad object refs/heads/main.lock.pushqueue-*,
+  // fetch 与 push 全废,而每跑一次又多堆一枚(实测积了 10 枚,推送连续失败一整个上午)。
+  // 落点改到 refs 面之外,并顺手把历史遗留全部回收。
+  try {
+    const headsDir = `${GD}/refs/heads`
+    for (const name of readdirSync(headsDir)) {
+      if (!name.includes('.lock')) continue
+      park(`${headsDir}/${name}`, name)
+    }
+  } catch {
+    /* refs 面读不到就算了 */
   }
 }
 
