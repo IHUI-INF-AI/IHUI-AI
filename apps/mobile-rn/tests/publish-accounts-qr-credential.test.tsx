@@ -35,10 +35,13 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@ihui/api-client', () => ({ fetchApi: api.fetchApi }))
 vi.mock('../src/lib/token', () => ({ ensureFreshToken: api.ensureFreshToken }))
-vi.mock('../src/components/BottomPops', () => ({
-  appAlert: api.appAlert,
-  showToast: api.showToast,
-}))
+// 只替掉两个出口 spy,其余导出按真模块展开 —— 本屏的扫码面板现在真渲染 <BottomPops>
+// (2026-12-12 收编:遮罩/圆角/抓手/标题栏/关闭钮交底座),漏展开就是
+// "No BottomPops export is defined on the mock",四例全红在夹具而非被测面。
+vi.mock('../src/components/BottomPops', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('../src/components/BottomPops')>()
+  return { ...mod, appAlert: api.appAlert, showToast: api.showToast }
+})
 vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ goBack: vi.fn() }) }))
 vi.mock('lucide-react-native', () => {
   const icon = () => createElement('i')

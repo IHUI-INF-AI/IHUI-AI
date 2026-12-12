@@ -412,6 +412,12 @@ const mkAnimSentence = (children: readonly { start?: (cb?: unknown) => void }[])
   }
   return sentence
 }
+/** Animated 组合节点(multiply/add/subtract/divide)的最小可用形态。 */
+const animNode = () => ({
+  __getValue: () => 0,
+  interpolate: () => animNode(),
+})
+
 export const Animated = {
   View: mk('div'),
   Text: mk('span'),
@@ -433,6 +439,14 @@ export const Animated = {
       if (typeof cb === 'function') (cb as () => void)()
     },
   }),
+  // Animated.multiply / add / subtract / divide 是 RN 真实出口(AnimatedNode 组合子),
+  // 替身此前一个都没有 ⇒ BottomPops 收编后的滑入插值在渲染期抛
+  // "Animated.multiply is not a function"(message-center-conversation-actions 实测)。
+  // 与 Image / parallel 同一条规矩:缺件补在替身层,不逐套件局部 vi.mock。
+  multiply: () => animNode(),
+  add: () => animNode(),
+  subtract: () => animNode(),
+  divide: () => animNode(),
   Value: class {
     // 不能写 private:导出的匿名类带私有成员会触发 TS4094(声明无法 emit)
     current: number
