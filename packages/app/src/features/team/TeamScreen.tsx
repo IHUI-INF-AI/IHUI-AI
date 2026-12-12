@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -34,7 +34,14 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { AppImage, Loading, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  AppImage,
+  Loading,
+  DIALOG_HEIGHT_RATIOS,
+  Sheet,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type {
@@ -288,60 +295,49 @@ export function TeamScreen({
 
       {/* 日期弹层(RN 风格底部面板;选项由宿主注入,不 import 平台 Picker) */}
       {sortBar && dateSheetOpen ? (
-        <AppModal visible variant="fade" onRequestClose={() => setDateSheetOpen(false)}>
-          <View
-            style={styles.modalRoot}
-            accessibilityViewIsModal
-            onAccessibilityEscape={() => setDateSheetOpen(false)}
-          >
+        <Sheet
+          open
+          onOpenChange={(next) => {
+            if (!next) setDateSheetOpen(false)
+          }}
+          title={dateSheetTitle ?? sortBar.dateLabel}
+          heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+          // 日期列表每行自带内边距,不加统一间距,否则行距翻倍
+          contentGap={false}
+        >
+          {(dateOptions ?? []).map((date) => (
             <Tappable
-              style={styles.modalScrim}
-              onPress={() => setDateSheetOpen(false)}
+              key={date}
+              onPress={() => {
+                setDateSheetOpen(false)
+                onSelectDate?.(date)
+              }}
               accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-            />
-            <View style={styles.modalPanel}>
-              <Text style={styles.modalTitle}>{dateSheetTitle ?? sortBar.dateLabel}</Text>
-              <ScrollView style={styles.modalList}>
-                {(dateOptions ?? []).map((date) => (
-                  <Tappable
-                    key={date}
-                    onPress={() => {
-                      setDateSheetOpen(false)
-                      onSelectDate?.(date)
-                    }}
-                    accessibilityRole="button"
-                    style={[
-                      styles.modalItem,
-                      sortBar.dateValue === date ? styles.modalItemActive : null,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.modalItemText,
-                        sortBar.dateValue === date ? styles.modalItemTextActive : null,
-                      ]}
-                    >
-                      {date}
-                    </Text>
-                  </Tappable>
-                ))}
-              </ScrollView>
-              {clearDateLabel ? (
-                <Tappable
-                  style={styles.modalCancel}
-                  onPress={() => {
-                    setDateSheetOpen(false)
-                    onSelectDate?.('')
-                  }}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.modalClearText}>{clearDateLabel}</Text>
-                </Tappable>
-              ) : null}
-            </View>
-          </View>
-        </AppModal>
+              style={[styles.modalItem, sortBar.dateValue === date ? styles.modalItemActive : null]}
+            >
+              <Text
+                style={[
+                  styles.modalItemText,
+                  sortBar.dateValue === date ? styles.modalItemTextActive : null,
+                ]}
+              >
+                {date}
+              </Text>
+            </Tappable>
+          ))}
+          {clearDateLabel ? (
+            <Tappable
+              style={styles.modalCancel}
+              onPress={() => {
+                setDateSheetOpen(false)
+                onSelectDate?.('')
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.modalClearText}>{clearDateLabel}</Text>
+            </Tappable>
+          ) : null}
+        </Sheet>
       ) : null}
 
       {error ? (
@@ -920,29 +916,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     treeLevelText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    modalRoot: { flex: 1, justifyContent: 'flex-end' },
-    modalScrim: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: tk.overlay.modal,
-    },
-    modalPanel: {
-      backgroundColor: tk.surface.card,
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.lg,
-      paddingBottom: rnSpacing.xl,
-    },
-    modalTitle: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    modalList: { marginTop: rnSpacing.sm, maxHeight: 320 },
     modalItem: {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.sm,

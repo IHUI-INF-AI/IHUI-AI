@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pencil, RotateCcw } from 'lucide-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { TapTarget } from '@ihui/ui-react'
+import { MasterButton } from '@/components/master/master-button'
 
 interface MasterIdentityHeaderProps {
   name: string
@@ -153,14 +154,12 @@ export function MasterIdentityHeader({
             className="w-full rounded-md border border-master-line bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
           />
           <div className="mt-2 flex items-center gap-2">
-            <button
-              type="button"
+            <MasterButton tone="inkSolid" size="compact"
               disabled={saving}
               onClick={() => void save()}
-              className="rounded-md bg-master-ink px-3 py-1.5 text-size-caption font-medium text-master-ink-foreground disabled:opacity-40"
             >
               {saving ? '保存中' : '保存'}
-            </button>
+            </MasterButton>
             <button
               type="button"
               disabled={saving}

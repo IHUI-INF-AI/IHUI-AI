@@ -23,6 +23,7 @@ import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
 import { TapTarget } from '@ihui/ui-react'
+import { MasterButton } from '@/components/master/master-button'
 
 export type { AgentCreateDraft }
 
@@ -219,15 +220,13 @@ export function MasterAgentCreateForm({
         >
           取消
         </TapTarget>
-        <button
-          type="button"
+        <MasterButton tone="inkSolid" size="compact"
           onClick={() => void submit()}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-1.5 text-size-caption text-master-canvas transition hover:opacity-90 disabled:opacity-50"
         >
           {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {busy ? '正在创建…' : '创建'}
-        </button>
+        </MasterButton>
       </div>
     </div>
   )

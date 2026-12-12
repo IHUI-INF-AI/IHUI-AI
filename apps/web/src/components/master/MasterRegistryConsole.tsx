@@ -27,6 +27,7 @@ import {
 } from './registry-console-chrome'
 import { RegistryDefinitionDrawer } from './registry-definition-drawer'
 import { RegistryDefinitionList } from './registry-definition-list'
+import { MasterButton } from '@/components/master/master-button'
 
 export type { ConsoleView }
 
@@ -110,13 +111,11 @@ export function MasterRegistryConsole({
                   总管对话只有一个入口：全局 AI
                   面板。工作区这里不再单独开第二个对话框，免得两边各聊一半。
                 </p>
-                <button
-                  type="button"
-                  onClick={() => useAiPanelStore.getState().openMaster()}
-                  className="inline-flex h-8 items-center rounded-md bg-master-ink px-3 text-label font-medium text-master-ink-foreground transition hover:opacity-90"
+                <MasterButton tone="inkSolid" size="label"
+                  onClick={() => useAiPanelStore.getState().openMaster()} className="h-8"
                 >
                   打开总管对话
-                </button>
+                </MasterButton>
               </div>
             )}
 

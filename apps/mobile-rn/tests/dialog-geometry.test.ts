@@ -672,5 +672,42 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
       expect(src).not.toContain('isDialog')
     }
   })
+
+  it('底座可关闭统一内容间距:字段自带外边距时不再叠成双倍行距', () => {
+    const SHEET = readShared('ui-native/src/sheet.tsx')
+    expect(SHEET).toContain('contentGap?: boolean')
+    expect(SHEET).toContain('contentGap = true')
+    expect(SHEET).toContain('contentGap && CONTENT_GAP_CLASS')
+    expect(SHEET).toContain("contentGap ? 'gap-md' : undefined")
+  })
+
+  it('团队页日期选择弹层同走贴底 Sheet:自绘遮罩与贴底面版两段退场', () => {
+    const src = readShared('app/src/features/team/TeamScreen.tsx')
+    expect(src).toContain('<Sheet')
+    expect(src).toContain('contentGap={false}')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.modalScrim')
+    expect(src).not.toContain('styles.modalPanel')
+    expect(src).not.toContain("justifyContent: 'flex-end'")
+  })
+
+  it('记忆页新建表单同走贴底 Sheet:头行/贴底卡/遮罩三件退场', () => {
+    const src = readShared('app/src/features/memory/MemoryScreen.tsx')
+    expect(src).toContain('<Sheet')
+    expect(src).toContain('contentGap={false}')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.sheetHeaderRow')
+    expect(src).not.toContain('styles.overlay')
+  })
+
+  it('模型收益提现弹层同走贴底 Sheet:头行/贴底卡/遮罩三件退场', () => {
+    const src = readShared('app/src/features/model-income/ModelIncomeScreen.tsx')
+    expect(src).toContain('<Sheet')
+    expect(src).toContain('contentGap={false}')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.modalMask')
+    expect(src).not.toContain('styles.modalHead')
+    expect(src).not.toContain('styles.modalBody')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

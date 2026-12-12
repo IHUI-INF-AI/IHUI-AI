@@ -14,6 +14,7 @@ import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import { masterRoleLabel } from './master-utils'
 import type { RegistryConsoleData } from './registry-console-data'
 import { statusText } from './registry-console-shared'
+import { MasterButton } from '@/components/master/master-button'
 
 export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -25,14 +26,12 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
             挑一个角色，把活交给它。删除前会先找你确认。
           </p>
         </div>
-        <button
-          type="button"
+        <MasterButton tone="inkSolid" size="label"
           onClick={ctx.toggleCreate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3.5 py-2 text-size-label font-medium text-master-ink-foreground transition hover:bg-master-ink-muted"
         >
           <Plus className="h-3.5 w-3.5" />
           {ctx.showCreate ? '收起新建' : '新建智能体'}
-        </button>
+        </MasterButton>
       </div>
 
       {ctx.showCreate && (

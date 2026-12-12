@@ -25,7 +25,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { Sheet, Tappable, Refreshable } from '@ihui/ui-native'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -452,73 +452,70 @@ export function MemoryScreen({
       )}
 
       {/* 新建记忆 Modal(安卓返回键/onCancel 与右上角"取消"同语义关闭,不得让返回键穿透整屏) */}
-      <AppModal visible={createVisible} variant="slide" onRequestClose={onCloseCreate}>
-        <View style={styles.overlay} accessibilityViewIsModal onAccessibilityEscape={onCloseCreate}>
-          <View style={styles.sheet}>
-            <View style={styles.sheetHeaderRow}>
-              <Text style={styles.sheetTitle}>{t('memory.createTitle')}</Text>
-              <Tappable
-                accessibilityRole="button"
-                onPress={onCloseCreate}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-              </Tappable>
-            </View>
-            <TextField
-              colorScheme={colorScheme}
-              style={styles.textInput}
-              value={newText}
-              onChangeText={onNewTextChange}
-              placeholder={t('memory.textPlaceholder')}
-              placeholderTextColor={tk.text.secondary}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-            />
-            <TextField
-              colorScheme={colorScheme}
-              style={styles.categoryInput}
-              value={newCategory}
-              onChangeText={onNewCategoryChange}
-              placeholder={t('memory.categoryPlaceholder')}
-              placeholderTextColor={tk.text.secondary}
-            />
-            <Text style={styles.fieldLabel}>{t('memory.typeLabel')}</Text>
-            <CategoryMenu
-              items={TYPES.map((type) => ({ id: type, label: t(TYPE_KEYS[type]) }))}
-              selectedId={newType}
-              onSelect={(id) => onNewTypeChange(id as MemoryEntryType)}
-              colorScheme={colorScheme}
-
-              style={styles.chipsRowTight}
-
-              testID="memory-new-type-bar"
-            />
-            <Text style={styles.fieldLabel}>{t('memory.scopeLabel')}</Text>
-            <CategoryMenu
-              items={SCOPES.map((scope) => ({ id: scope, label: t(SCOPE_KEYS[scope]) }))}
-              selectedId={newScope}
-              onSelect={(id) => onNewScopeChange(id as MemoryScope)}
-              colorScheme={colorScheme}
-
-              style={styles.chipsRowTight}
-
-              testID="memory-new-scope-bar"
-            />
-            <Tappable
-              accessibilityRole="button"
-              style={styles.saveBtn}
-              onPress={onCreateSubmit}
-              disabled={saving}
-            >
-              <Text style={styles.saveBtnText}>
-                {saving ? t('common.loading') : t('memory.save')}
-              </Text>
-            </Tappable>
-          </View>
-        </View>
-      </AppModal>
+      <Sheet
+        open={createVisible}
+        onOpenChange={(next) => {
+          if (!next) onCloseCreate()
+        }}
+        title={t('memory.createTitle')}
+        // 表单字段各自带下边距,不加统一间距
+        contentGap={false}
+        headerAction={
+          <Tappable
+            accessibilityRole="button"
+            onPress={onCloseCreate}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+          </Tappable>
+        }
+      >
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.textInput}
+          value={newText}
+          onChangeText={onNewTextChange}
+          placeholder={t('memory.textPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          numberOfLines={4}
+          textAlignVertical="top"
+        />
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.categoryInput}
+          value={newCategory}
+          onChangeText={onNewCategoryChange}
+          placeholder={t('memory.categoryPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.fieldLabel}>{t('memory.typeLabel')}</Text>
+        <CategoryMenu
+          items={TYPES.map((type) => ({ id: type, label: t(TYPE_KEYS[type]) }))}
+          selectedId={newType}
+          onSelect={(id) => onNewTypeChange(id as MemoryEntryType)}
+          colorScheme={colorScheme}
+          style={styles.chipsRowTight}
+          testID="memory-new-type-bar"
+        />
+        <Text style={styles.fieldLabel}>{t('memory.scopeLabel')}</Text>
+        <CategoryMenu
+          items={SCOPES.map((scope) => ({ id: scope, label: t(SCOPE_KEYS[scope]) }))}
+          selectedId={newScope}
+          onSelect={(id) => onNewScopeChange(id as MemoryScope)}
+          colorScheme={colorScheme}
+          style={styles.chipsRowTight}
+          testID="memory-new-scope-bar"
+        />
+        <Tappable
+          accessibilityRole="button"
+          style={styles.saveBtn}
+          onPress={onCreateSubmit}
+          disabled={saving}
+        >
+          <Text style={styles.saveBtnText}>{saving ? t('common.loading') : t('memory.save')}</Text>
+        </Tappable>
+      </Sheet>
     </GlassPage>
   )
 }
@@ -657,28 +654,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     /* 新建记忆弹层 */
-    overlay: {
-      flex: 1,
-      justifyContent: 'flex-end',
-      backgroundColor: tk.overlay.modal,
-    },
-    sheet: {
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      padding: rnSpacing.lg,
-    },
-    sheetHeaderRow: {
-      marginBottom: rnSpacing.md,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    sheetTitle: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
     cancelText: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,

@@ -96,19 +96,17 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {ctx.view !== 'deleted' && (
-            <button
-              type="button"
+            <MasterButton tone="inkSolid" size="label"
               onClick={() => {
                 ctx.setCreateError('')
                 ctx.setJustCreated(null)
                 ctx.setCreateOpen((open) => !open)
               }}
               aria-expanded={ctx.createOpen}
-              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-2 text-size-label font-medium text-master-surface transition hover:opacity-90"
             >
               <Plus className={`h-3.5 w-3.5 transition ${ctx.createOpen ? 'rotate-45' : ''}`} />
               {ctx.createOpen ? '收起新建' : '新建智能体'}
-            </button>
+            </MasterButton>
           )}
           <MasterButton
             size="label"
@@ -209,17 +207,15 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             <span className="min-w-0 flex-1">
               「{ctx.justCreated.displayName}」建好了，现在就能给它派第一件活。
             </span>
-            <button
-              type="button"
+            <MasterButton tone="inkSolid" size="compact"
               onClick={() => {
                 ctx.setChatTarget(ctx.justCreated)
                 ctx.setJustCreated(null)
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-1.5 text-size-label font-medium text-master-ink-foreground transition hover:opacity-90"
+              }} className="text-size-label"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               立即派活
-            </button>
+            </MasterButton>
             <TapTarget
               type="button"
               aria-label="关闭建好提示"

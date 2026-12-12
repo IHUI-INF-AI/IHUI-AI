@@ -1118,3 +1118,67 @@ hover 是 \`accent\`(不是 \`muted\`)、且**没有前景色**(继承父级)。
 
 **方法学**:这三组说明「同一目录 / 相似外观」不足以判定同族 ——
 必须逐处看**令牌值、定高与否、语义(动作 vs 选中)**三件事,否则会把三种东西硬塞进一个档。
+
+#### master 墨底主操作:11 处收进 inkSolid(2026-12-12,门 343 245→234)
+
+`master-button.tsx` 自己的注释早写着「未覆盖的 `bg-master-ink` 实底主操作」。这次收掉,
+而且发现的问题比"没搬进基座"更严重:**同一个"墨底主操作"被写出了三种前景令牌**。
+
+| 令牌 | 亮档 | 暗档 | 是否该用在墨底 |
+|---|---|---|---|
+| `--color-master-ink`(底) | `#2c2823` | `#f0eae0` | 是 |
+| **`--color-master-ink-foreground`** | **`#ffffff`** | **`#221f1a`** | **是(唯一正确答案)** |
+| `--color-master-surface` | `#ffffff` | `#22201c` | 否(卡片色) |
+| `--color-master-canvas` | `#fbfaf7` | `#1a1815` | 否(画布色) |
+
+11 处里 **5 处**把 `canvas`/`surface` 当前景。亮档它们与 `#ffffff` 只差 4~24 阶(看不出来),
+暗档因为 canvas/surface 也变深了、**碰巧还能读** —— 所以这个错一直没被肉眼抓到。
+但它暗档 `#1a1815`/`#22201c` 压在 `#f0eae0` 米白墨底上,对比度是"擦边过"而不是设计值。
+收正到 `ink-foreground` 后两主题都由令牌自动反转。
+
+顺带修掉三个同族不一致:
+
+- **悬停三种**:8 处 `hover:opacity-90` / 2 处无悬停 / 1 处 `hover:bg-master-ink-muted` ⇒ 统一 `opacity-90`。
+- **禁用态 40 vs 50**:2 处 `disabled:opacity-40` 收正到基座 `50`。
+- **`transition-colors` 根本不过渡 opacity**(真 bug):base 写 `transition-colors` 时,`gold` 档的
+  `hover:opacity-90` 是瞬跳不是渐变 —— opacity 不在颜色过渡组里。已改 base 为 `transition`。
+
+**新增两档,都有实测消费方(AGENTS §4 规矩)**:
+
+- `tone: 'inkSolid'` = `border-master-ink bg-master-ink font-medium text-master-ink-foreground hover:opacity-90`(11 处)
+- `size: 'compact'` = `px-3 py-1.5 text-size-caption`(6 处 `px-3 py-1.5` 实测密度;
+  与 caption 的 `px-2.5`、label 的 `px-3.5` 各差 2px —— 两边都不贴合,所以是第四档而不是硬套)
+
+**如实登记两处观感变化**:① `registry-definition-list` 悬停从"换底色 `ink-muted`"变"变淡";
+② `master-cockpit-header`/`MasterRegistryConsole` 的 `h-8` 两处 `px` 由 2.5/3 收正到 3.5(+2~4px 宽)。
+
+残余 `bg-master-ink` 已逐条核:导航选中态(`MasterConsoleNav`/`MasterTeamRunsPanel`/`master-cockpit-header`)、
+状态点 `bg-master-ink-faint`(`MasterOrgChart`/`MasterPulseRail`/`team-runs-*`)、
+遮罩 `bg-master-ink/45`(两个 clear-dialog)、`<span>` 徽章(`my-tasks-hierarchy`) —— **没有遗漏的按钮**。
+
+#### 存量指纹:168 族、单例 128 个(2026-12-12,门 343 加 `--json` 后现读)
+
+给门 343 加了 `--json`(全量逐条,不参与判定),把 245 处剩余存量按**形态指纹**聚类
+(高度/宽度/padding/字号/底色/描边/圆角/前景 八维):
+
+| 指标 | 读数 |
+|---|---|
+| 形态族数 | **168 个** |
+| 单例族(全仓只此一份) | **128 个**(128 处) |
+| 双例族 | 25 个(50 处) |
+| ≥3 处的族 | 15 个,覆盖 67 处(**27.3%**) |
+| 落不进 ≥3 族 | **178 处(72.7%)** |
+
+**这是"立档/批量迁路线走不通"的硬证据**:七成存量是"一处一个样"的独有写法,
+它们不是"抄错了的同一个东西",而是各自为解决某个具体上下文写的外观
+(表格行内、画布浮层、进度条附带、密集工具条……)。把它们捏成一个档,
+等于把 128 种上下文压成一种观感 —— 那才是真的"产生坏影响"。
+
+**所以"统一"的正确终点不是"248→0",是**:
+① 同类走同一基座(已有 Button / MasterButton / SelectableChip / IconButton / TapTarget 五个口子);
+② 域特有的视觉域显式登记豁免(remote 4 文件);
+③ 新增写法由门 343 按文件对 HEAD 棘轮拦住;
+④ 存量按域的"是否为乱"逐个确认,而不是按总量清零。
+
+`--json` 的用法:`node scripts/check-web-button-single-source.mjs --json` 输出一行 `__JSON__[...]`,
+盘点脚本解析后聚类(参考 `.ihui-agent/tmp/fingerprint-stock.mjs`)。
