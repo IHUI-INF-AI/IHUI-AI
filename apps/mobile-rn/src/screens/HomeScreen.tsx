@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
@@ -24,6 +24,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
+import { ListDialog } from '../components/common/ListDialog'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -690,7 +691,6 @@ const navShareStyles = StyleSheet.create({
 })
 
 export function HomeScreen() {
-  const dialogHeightStyle = useDialogHeightStyle()
   const materialHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
   /** 模型弹窗只需「数值上限」:内容短时自适应收高,内容长时封顶后内部滚动 */
   const dialogMaxHeightStyle = useDialogMaxHeightStyle()
@@ -2161,68 +2161,50 @@ export function HomeScreen() {
           </View>
         </View>
       </AppModal>
-      {/* 素材详情弹窗(点击列表项「详情」→ getMyCreationDetail;居中对话框,参照 ChatScreen listDialog 模式) */}
-      <AppModal
+      {/* 素材详情弹窗(点击列表项「详情」→ getMyCreationDetail)。
+          容器/遮罩/标题栏/关闭钮交 ListDialog 唯一底座(2026-12-12 收编);
+          宽度按本屏原值 84%,高度走底座 standard 档。 */}
+      <ListDialog
         visible={materialDetailItem !== null}
-        variant="fade"
-        onRequestClose={closeMaterialDetail}
+        onClose={closeMaterialDetail}
+        title={materialDetailItem?.title ?? t('home.matDetailFallback')}
+        closeLabel={t('home.closeBtn')}
+        widthPercent={84}
       >
-        <View style={shellStyles.detailDialogMask}>
-          <Tappable
-            style={StyleSheet.absoluteFill}
-            onPress={closeMaterialDetail}
-            accessibilityLabel={t('home.a11yCloseMatDetail')}
-          />
-          <View style={[shellStyles.detailDialogContent, dialogHeightStyle]}>
-            <View style={shellStyles.detailDialogHeader}>
-              <Text style={shellStyles.detailDialogTitle} numberOfLines={1}>
-                {materialDetailItem?.title ?? t('home.matDetailFallback')}
-              </Text>
+        <View style={shellStyles.detailDialogBody}>
+          {materialDetailLoading ? (
+            <Loading size={20} color={tokens.brand.DEFAULT} />
+          ) : materialDetailError ? (
+            <View style={shellStyles.detailDialogErrorWrap}>
+              <Text style={shellStyles.detailDialogErrorText}>{materialDetailError}</Text>
               <Tappable
-                onPress={closeMaterialDetail}
-                hitSlop={8}
+                onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
+                style={shellStyles.detailDialogRetryBtn}
                 accessibilityRole="button"
-                accessibilityLabel={t('home.closeBtn')}
               >
-                <Text style={shellStyles.detailDialogClose}>×</Text>
+                <Text style={shellStyles.detailDialogRetryText}>{t('home.retryText')}</Text>
               </Tappable>
             </View>
-            <View style={shellStyles.detailDialogBody}>
-              {materialDetailLoading ? (
-                <Loading size={20} color={tokens.brand.DEFAULT} />
-              ) : materialDetailError ? (
-                <View style={shellStyles.detailDialogErrorWrap}>
-                  <Text style={shellStyles.detailDialogErrorText}>{materialDetailError}</Text>
-                  <Tappable
-                    onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-                    style={shellStyles.detailDialogRetryBtn}
-                    accessibilityRole="button"
-                  >
-                    <Text style={shellStyles.detailDialogRetryText}>{t('home.retryText')}</Text>
-                  </Tappable>
-                </View>
-              ) : materialDetailData ? (
-                <ScrollView style={shellStyles.detailDialogScroll}>
-                  {MATERIAL_DETAIL_FIELDS.map((f) => {
-                    const value = formatDetailValue(
-                      materialDetailData[f.key],
-                      t('home.boolYes'),
-                      t('home.boolNo'),
-                    )
-                    if (!value) return null
-                    return (
-                      <View key={f.key} style={shellStyles.detailDialogFieldRow}>
-                        <Text style={shellStyles.detailDialogFieldLabel}>{t(f.label)}</Text>
-                        <Text style={shellStyles.detailDialogFieldValue}>{value}</Text>
-                      </View>
-                    )
-                  })}
-                </ScrollView>
-              ) : null}
-            </View>
-          </View>
+          ) : materialDetailData ? (
+            <ScrollView style={shellStyles.detailDialogScroll}>
+              {MATERIAL_DETAIL_FIELDS.map((f) => {
+                const value = formatDetailValue(
+                  materialDetailData[f.key],
+                  t('home.boolYes'),
+                  t('home.boolNo'),
+                )
+                if (!value) return null
+                return (
+                  <View key={f.key} style={shellStyles.detailDialogFieldRow}>
+                    <Text style={shellStyles.detailDialogFieldLabel}>{t(f.label)}</Text>
+                    <Text style={shellStyles.detailDialogFieldValue}>{value}</Text>
+                  </View>
+                )
+              })}
+            </ScrollView>
+          ) : null}
         </View>
-      </AppModal>
+      </ListDialog>
       {/* ModelConfigDialog 模型参数配置弹窗(对齐 Uniapp showModelaConfig → ModelConfigDialog)
        *  共享组件:内部自带 Modal;visible 控制显隐,modelType 映射自本屏 ModelType */}
       <ModelConfigDialog
@@ -2489,44 +2471,7 @@ const shellStyles = {
     fontWeight: FONT_WEIGHTS.light,
     paddingHorizontal: rpx(taroSpacing.xs),
   } as const,
-  // ── 素材详情弹窗(参照 ChatScreen listDialog 居中对话框风格) ──
-  detailDialogMask: {
-    flex: 1,
-    backgroundColor: tokens.overlay.modal,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as const,
-  detailDialogContent: {
-    width: '84%',
-    maxHeight: undefined,
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
-    overflow: 'hidden',
-  } as const,
-  detailDialogHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    // 固定 chrome 不被压缩:弹窗唯一弹性路径 = 内容区 ScrollView(默认 shrink)
-    // (sheet-flex 契约,详见 scripts/check-sheet-flex-contract.mjs)
-    flexShrink: 0,
-    paddingHorizontal: rpx(taroSpacing.lg),
-    paddingVertical: rpx(24),
-  } as const,
-  detailDialogTitle: {
-    flex: 1,
-    marginRight: rpx(taroSpacing.sm),
-    fontSize: rnType.strong.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  } as const,
-  detailDialogClose: {
-    fontSize: rnType.headline.size,
-    lineHeight: rnType.title.lineHeight,
-    color: tokens.text.medium,
-    fontWeight: FONT_WEIGHTS.light,
-    paddingHorizontal: rpx(taroSpacing.xs),
-  } as const,
+  // ── 素材详情弹窗:容器/标题栏/关闭钮已交 ListDialog,这里只留内容段 ──
   detailDialogBody: {
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(16),

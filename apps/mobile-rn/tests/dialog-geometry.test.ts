@@ -135,15 +135,13 @@ const PANELS = [
   },
   {
     rel: 'screens/HomeScreen.tsx',
-    keys: [
-      'shellStyles.modelModalSheet',
-      'shellStyles.materialSheet',
-      'shellStyles.detailDialogContent',
-    ],
+    keys: ['shellStyles.modelModalSheet', 'shellStyles.materialSheet'],
     // 模型弹窗改为「只取数值上限 + 实测内容高」的自适应面板:上限用 dialogMaxHeightStyle,
     // 仍是单一真相源产出的运行时像素值,故并入同一组可接受变量。
-    vars: ['dialogHeightStyle', 'materialHeightStyle', 'dialogMaxHeightStyle'],
-    min: 3,
+    // 2026-12-12:素材详情弹窗收编 ListDialog 后,它的 dialogHeightStyle 使用点与本屏
+    // 自持的 standard 档一并退场(样式段只剩内容 body)。
+    vars: ['materialHeightStyle', 'dialogMaxHeightStyle'],
+    min: 2,
     hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
   },
   {
@@ -401,6 +399,17 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toMatch(/>\s*×\s*</)
     expect(src).not.toContain('closeIcon')
     expect(src).not.toContain('maxWidth')
+  })
+
+  it('首页素材详情:居中对话框委托底座(宽度沿用本屏 84%),二维码弹窗保持固定宽', () => {
+    const src = readSrc('screens/HomeScreen.tsx')
+    expect(src).toContain('<ListDialog')
+    expect(src).toContain('widthPercent={84}')
+    expect(src).not.toContain('detailDialogMask')
+    expect(src).not.toContain('detailDialogHeader')
+    expect(src).not.toContain('detailDialogClose')
+    // 二维码弹窗是固定 320 宽的小卡,不属本族,遮罩样式仍在用
+    expect(src).toContain('shellStyles.modalMask')
   })
 })
 
