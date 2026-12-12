@@ -8993,6 +8993,10 @@
           "title": "대화 횟수 제한 도달",
           "action": "다시 시도하거나 요금제 업그레이드"
         },
+        "TOOL_OUTPUT_INVALID": {
+          "title": "도구 출력이 선언된 스키마와 일치하지 않습니다",
+          "action": "한 번 다시 시도하세요. 계속 실패하면 다른 도구로 바꾸거나 인자를 조정하세요"
+        },
         "DELEGATE_REQUIRED": {
           "title": "브라우저 세션 필요",
           "action": "웹 채팅에서 이 도구를 사용하세요. 로컬 직접 호출은 거부됩니다"
@@ -21414,11 +21418,10 @@
     "identityProportion": "신분 비율",
     "productIdentity": "제품 신분",
     "userAgentAudio": "사용자 에이전트·오디오",
+    "userAgentAssets": "사용자 에이전트 자산",
     "userAgentContext": "사용자 에이전트·컨텍스트",
     "userAgentImage": "사용자 에이전트·이미지",
-    "zhsActivity": "ZHS 활동",
-    "zhsAgent": "ZHS 에이전트",
-    "zhsUser": "ZHS 사용자",
+    "zhsManage": "ZHS 관리",
     "authAccounts": "인증 계정",
     "authDept": "인증 부서",
     "authFindInfo": "인증 정보 조회",
@@ -23368,6 +23371,9 @@
     "sec3": "3. 엔터프라이즈",
     "s3b1": "엔터프라이즈는 계약을 따릅니다. 계약에 환불 조항이 없으면 본 페이지 1·2항을 적용합니다.",
     "s3b2": "무료 기업 진단은 무료이며 어떤 환불 의무도 발생하지 않습니다.",
+    "sec4": "4. 프라이빗 배포 라이선스",
+    "s4b1": "라이선스 기간은 1년입니다. 배포 시작 전에는 전액 환불, 시작 후에는 완료된 진행률에 따라 비례 환불됩니다.",
+    "s4b2": "갱신하지 않으면 배포된 버전은 계속 사용할 수 있으나 이후 업데이트와 기술 지원은 종료됩니다.",
     "invoice": "인보이스",
     "invB1": "부가세 전자 일반 인보이스를 발행할 수 있습니다(금액은 실결제액).",
     "invB2": "필요 정보: 인보이스 명의, 납세자 번호, 수신 이메일.",
@@ -28254,6 +28260,20 @@
     "failed": "게시 실패"
   },
   "memory": {
+    "scope": {
+      "global": "전역",
+      "user": "사용자",
+      "session": "세션",
+      "project": "프로젝트"
+    },
+    "type": {
+      "convention": "규약",
+      "decision": "결정",
+      "fact": "사실",
+      "feedback": "피드백",
+      "preference": "선호",
+      "skill_ref": "스킬 참조"
+    },
     "autoMemory": "자동 기억",
     "autoMemoryDesc": "활성화하면 대화 후 AI가 핵심 내용을 자동으로 요약해 장기 기억으로 저장하며, 이후 맞춤형 답변에 활용됩니다.",
     "autoMemorySaveSuccess": "설정이 저장되었습니다",

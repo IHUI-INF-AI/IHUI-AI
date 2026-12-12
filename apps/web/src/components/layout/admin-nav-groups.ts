@@ -68,7 +68,6 @@ import {
   Link2,
   Percent,
   Box,
-  AudioLines,
   FileImage,
   Building2,
   Blocks,
@@ -181,9 +180,7 @@ export interface AdminNavItem {
     | 'aiGc'
     | 'advertise'
     | 'carousel'
-    | 'zhsAgent'
-    | 'zhsUser'
-    | 'zhsActivity'
+    | 'zhsManage'
     | 'agentTask'
     | 'agentRule'
     | 'developerLink'
@@ -192,6 +189,7 @@ export interface AdminNavItem {
     | 'userAgentAudio'
     | 'userAgentContext'
     | 'userAgentImage'
+    | 'userAgentAssets'
     | 'authAccounts'
     | 'authDept'
     | 'authFindInfo'
@@ -381,9 +379,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/monitor/wallboard', labelKey: 'monitorWallboard', icon: MonitorCog },
   { href: '/admin/monitor/funnel', labelKey: 'monitorFunnel', icon: Filter },
   { href: '/admin/monitor/alerts', labelKey: 'monitorAlerts', icon: AlertTriangle },
-  // 会员管理(组织成员已并入「用户中心」标签,不再单列重复入口)
-  { href: '/admin/member/roles', labelKey: 'memberRoles', icon: ShieldCheck },
-  { href: '/admin/member/permissions', labelKey: 'memberPermissions', icon: Lock },
+  // 会员管理(组织成员/角色/权限点均已并入「用户中心」「角色中心」「权限总览」,不再单列重复入口)
   { href: '/admin/member/blacklist', labelKey: 'memberBlacklist', icon: Ban },
   // 系统管理
   { href: '/admin/system/monitor', labelKey: 'systemMonitor', icon: Activity },
@@ -403,12 +399,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/developer-link', labelKey: 'developerLink', icon: Link2 },
   { href: '/admin/identity-proportion', labelKey: 'identityProportion', icon: Percent },
   { href: '/admin/product-identity', labelKey: 'productIdentity', icon: Box },
-  { href: '/admin/user-agent-audio', labelKey: 'userAgentAudio', icon: AudioLines },
-  { href: '/admin/user-agent-context', labelKey: 'userAgentContext', icon: FileText },
-  { href: '/admin/user-agent-image', labelKey: 'userAgentImage', icon: FileImage },
-  { href: '/admin/zhs-activity', labelKey: 'zhsActivity', icon: CalendarClock },
-  { href: '/admin/zhs-agent', labelKey: 'zhsAgent', icon: Bot },
-  { href: '/admin/zhs-user', labelKey: 'zhsUser', icon: Users },
+  { href: '/admin/user-agent-assets', labelKey: 'userAgentAssets', icon: Boxes },
+  { href: '/admin/zhs', labelKey: 'zhsManage', icon: Boxes },
   // Auth 模块扩展
   { href: '/admin/auth-accounts', labelKey: 'authAccounts', icon: Link2 },
   { href: '/admin/auth-dept', labelKey: 'authDept', icon: Network },

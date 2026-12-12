@@ -8963,6 +8963,10 @@
           "title": "You have reached the turn limit for this session",
           "action": "Try again later or upgrade your plan"
         },
+        "TOOL_OUTPUT_INVALID": {
+          "title": "Tool output does not match its declared schema",
+          "action": "Retry once; if it still fails, switch tools or adjust the arguments"
+        },
         "DELEGATE_REQUIRED": {
           "title": "Browser session required",
           "action": "Use this tool in the web chat; local direct calls are rejected"
@@ -21606,11 +21610,10 @@
     "identityProportion": "Identity share",
     "productIdentity": "Product identity",
     "userAgentAudio": "User agent · audio",
+    "userAgentAssets": "User agent assets",
     "userAgentContext": "User agent · context",
     "userAgentImage": "User agent · image",
-    "zhsActivity": "ZHS activities",
-    "zhsAgent": "ZHS agents",
-    "zhsUser": "ZHS users",
+    "zhsManage": "ZHS management",
     "authAccounts": "Auth accounts",
     "authDept": "Auth departments",
     "authFindInfo": "Auth info lookup",
@@ -23548,6 +23551,9 @@
     "sec3": "3. Enterprise",
     "s3b1": "Enterprise follows its contract; where the contract is silent on refunds, sections 1 and 2 above apply.",
     "s3b2": "Free enterprise diagnostics are free of charge and create no refund obligation.",
+    "sec4": "IV. Private Deployment License",
+    "s4b1": "The license term is one year. Full refund before deployment starts; once deployment has started, refunds are prorated by completed progress.",
+    "s4b2": "If the license is not renewed, you may keep using the deployed version; future updates and technical support stop together with the license.",
     "invoice": "Invoices",
     "invB1": "VAT electronic invoices are available for the amount actually paid.",
     "invB2": "Please provide: invoice title, taxpayer ID and receiving email.",
@@ -28434,6 +28440,20 @@
     "failed": "Publish failed"
   },
   "memory": {
+    "scope": {
+      "global": "Global",
+      "user": "User",
+      "session": "Session",
+      "project": "Project"
+    },
+    "type": {
+      "convention": "Convention",
+      "decision": "Decision",
+      "fact": "Fact",
+      "feedback": "Feedback",
+      "preference": "Preference",
+      "skill_ref": "Skill reference"
+    },
     "autoMemory": "Auto Memory",
     "autoMemoryDesc": "When enabled, the AI automatically distills key points from conversations into long-term memory for personalized replies.",
     "autoMemorySaveSuccess": "Settings saved",
