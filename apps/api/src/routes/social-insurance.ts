@@ -182,10 +182,21 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       schema: buildSchema({ tags: ['社保医保'], summary: '社保申报入口与客户端安装状态' }),
     },
     async (_request, reply) => {
+      const installed = existsSync(CLIENT_EXE)
+      const launchable = installed && CLIENT_LAUNCH_ENABLED
       reply.send(
         success({
           taxBureauUrl: TAX_BUREAU_URL,
-          client: { installed: existsSync(CLIENT_EXE), path: CLIENT_EXE },
+          client: {
+            installed,
+            path: CLIENT_EXE,
+            launchable,
+            reason: launchable
+              ? null
+              : installed
+                ? '本机反黑引擎与系统内核不兼容，已停用客户端启动，请改用电子税务局'
+                : '本机未安装客户端，请改用电子税务局',
+          },
           notes: [
             '电子税务局是主路径,申报、缴费、证明开具都在里面',
             '社保费管理客户端只做年度缴费工资申报和特殊业务兜底',

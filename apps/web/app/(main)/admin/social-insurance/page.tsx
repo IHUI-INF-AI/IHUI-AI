@@ -93,7 +93,7 @@ interface Summary {
 
 interface EntryInfo {
   taxBureauUrl: string
-  client: { installed: boolean; path: string }
+  client: { installed: boolean; path: string; launchable: boolean; reason: string | null }
   notes: string[]
 }
 
@@ -367,18 +367,21 @@ export default function SocialInsurancePage() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={launching || !entry?.client.installed}
+                disabled={launching || !entry?.client.launchable}
                 onClick={() => void launchClient()}
               >
                 <Monitor className="mr-1 h-3.5 w-3.5" />
-                {launching ? '启动中…' : '社保费管理客户端'}
+                {launching
+                  ? '启动中…'
+                  : entry?.client.launchable
+                    ? '社保费管理客户端'
+                    : '客户端不可用'}
               </Button>
             </div>
             <p className="mt-2 text-label text-muted-foreground">
               {entry
-                ? entry.client.installed
-                  ? '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
-                  : '本机未安装客户端；申报以电子税务局为准。'
+                ? (entry.client.reason ??
+                  '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。')
                 : '正在读取本机客户端状态…'}
             </p>
           </Card>
