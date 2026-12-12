@@ -173,7 +173,10 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
       '/admin/behavior-analytics',
       '/admin/edu',
     ]) {
-      expect(hrefs.filter((href) => href === primary), `${primary} 入口数`).toHaveLength(1)
+      expect(
+        hrefs.filter((href) => href === primary),
+        `${primary} 入口数`,
+      ).toHaveLength(1)
     }
     for (const sibling of [
       '/admin/model-pricing-console',

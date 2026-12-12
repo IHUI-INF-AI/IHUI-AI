@@ -329,16 +329,14 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
   )
 
   const labelOfItem = React.useCallback(
-    (item: AdminNavItem) =>
-      item.dynamicLabel ?? t(NAV_LABEL_KEY[item.labelKey] ?? 'nav.unknown'),
+    (item: AdminNavItem) => item.dynamicLabel ?? t(NAV_LABEL_KEY[item.labelKey] ?? 'nav.unknown'),
     [t],
   )
   const visibleMoreFlatItems = React.useMemo(() => {
     const q = flatQuery.trim().toLowerCase()
     if (!q) return moreFlatItems
     return moreFlatItems.filter(
-      (item) =>
-        labelOfItem(item).toLowerCase().includes(q) || item.href.toLowerCase().includes(q),
+      (item) => labelOfItem(item).toLowerCase().includes(q) || item.href.toLowerCase().includes(q),
     )
   }, [moreFlatItems, flatQuery, labelOfItem])
   // 搜索后同样保留分节，命中的结果按所属模块落位，不再退回一条长列表。
@@ -367,10 +365,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
         )}
       >
         <Icon className="h-4 w-4 shrink-0" />
-        <TruncatedText
-          value={labelOfItem(item)}
-          className="min-w-0 flex-1 whitespace-nowrap"
-        />
+        <TruncatedText value={labelOfItem(item)} className="min-w-0 flex-1 whitespace-nowrap" />
       </Link>
     )
   }
