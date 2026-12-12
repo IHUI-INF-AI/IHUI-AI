@@ -2,20 +2,21 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-
-import { useMemo } from 'react'
-import { View, Text, FlatList, StyleSheet } from 'react-native'
-import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseAnnexItem, CourseAnnexScreenProps } from '../../types'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
-
-import { Tappable, Refreshable } from '@ihui/ui-native'
 import { formatFileSize } from '@ihui/shared/utils/format'
+import { GlassPage } from '../../components/GlassPage'
+import { CourseFileListBody } from '../course-files/CourseFileListBody'
+
 /** 课程附件共享屏 — props 注入式跨端组件 */
 export type { CourseAnnexItem, CourseAnnexScreenProps }
 
+/**
+ * 课程附件共享屏 — 页头由 GlassPage 声明,正文委托 CourseFileListBody
+ * (与课程资源共用一套排布),本文件只声明"行内说明 / 动作文案 / 可否点击"。
+ *
+ * 下载动作:仅在 wrapper 注入 onOpen 且本行有 url 时才可点;否则保持纯文案
+ * (与 web `<a href={fileUrl}>` 同语义)。
+ */
 export function CourseAnnexScreen({
   t,
   items,
@@ -27,100 +28,28 @@ export function CourseAnnexScreen({
   onBack,
   colorScheme = 'light',
 }: CourseAnnexScreenProps) {
-  const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
-
   return (
     <GlassPage
-      style={styles.container}
       title={t('courseAnnex.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      {loading && items.length === 0 ? (
-        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      ) : (
-        <FlatList<CourseAnnexItem>
-          data={items}
-          keyExtractor={(i) => i.id}
-          contentContainerStyle={styles.listBody}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-          ListEmptyComponent={
-            <EmptyState title={t('courseAnnex.empty')} colorScheme={colorScheme} />
-          }
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <View style={styles.metaRow}>
-                <Text style={styles.cardMeta}>
-                  {t('courseAnnex.size')}: {formatFileSize(item.size)}
-                </Text>
-                {/* 下载动作:仅在 wrapper 注入 onOpen 且本行有 url 时才可点;否则保持纯文案(与 web <a href={fileUrl}> 同语义)。 */}
-                {onOpen && item.url ? (
-                  <Tappable
-                    accessibilityRole="button"
-                    onPress={() => onOpen(item.url)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <Text style={styles.cardAction}>{t('courseAnnex.download')}</Text>
-                  </Tappable>
-                ) : (
-                  <Text style={styles.cardAction}>{t('courseAnnex.download')}</Text>
-                )}
-              </View>
-            </View>
-          )}
-        />
-      )}
+      <CourseFileListBody
+        t={t}
+        items={items}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        onRefresh={onRefresh}
+        colorScheme={colorScheme}
+        emptyKey="courseAnnex.empty"
+        metaOf={(item) => `${t('courseAnnex.size')}: ${formatFileSize(item.size)}`}
+        actionKey="courseAnnex.download"
+        urlOf={(item) => item.url}
+        onOpen={onOpen ? (item) => onOpen(item.url) : undefined}
+      />
     </GlassPage>
   )
-}
-
-function createStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    error: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
-    listBody: { padding: rnSpacing['sm-loose'] },
-    separator: { height: 12 },
-    card: {
-      padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
-    },
-    cardTitle: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    metaRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: rnSpacing.sm,
-    },
-    cardMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
-    cardAction: {
-      fontSize: rnType.body.size,
-      color: tk.brand.DEFAULT,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
