@@ -20,6 +20,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
@@ -123,10 +124,6 @@ function statusLabel(t: TFunction, status: TeamKnowledgeStatus): string {
   return t('teamKnowledge.status.draft')
 }
 
-function errorMessage(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : fallback
-}
-
 export function TeamKnowledgeScreen({
   t,
   colorScheme,
@@ -186,7 +183,7 @@ export function TeamKnowledgeScreen({
     try {
       await onSearch()
     } catch (e) {
-      setActionError(errorMessage(e, t('common.loadFailed')))
+      setActionError(toFriendlyOr(e, t('common.loadFailed')))
     }
   }
 
@@ -196,7 +193,7 @@ export function TeamKnowledgeScreen({
     try {
       await onRefresh()
     } catch (e) {
-      setActionError(errorMessage(e, t('teamKnowledge.saveFailed')))
+      setActionError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
     } finally {
       setRefreshing(false)
     }
@@ -218,7 +215,7 @@ export function TeamKnowledgeScreen({
       setSpaceName('')
       setRestricted(false)
     } catch (e) {
-      setSpaceError(errorMessage(e, t('teamKnowledge.saveFailed')))
+      setSpaceError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
     } finally {
       setSavingSpace(false)
     }
@@ -238,7 +235,7 @@ export function TeamKnowledgeScreen({
       setItemTitle('')
       setItemText('')
     } catch (e) {
-      setItemError(errorMessage(e, t('teamKnowledge.saveFailed')))
+      setItemError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
     } finally {
       setSavingItem(false)
     }
@@ -257,7 +254,7 @@ export function TeamKnowledgeScreen({
     try {
       await onSetItemStatus(item, status)
     } catch (e) {
-      setActionError(errorMessage(e, t('teamKnowledge.saveFailed')))
+      setActionError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
     } finally {
       setBusyId('')
     }
