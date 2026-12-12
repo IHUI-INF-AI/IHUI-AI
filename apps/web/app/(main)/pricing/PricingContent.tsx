@@ -218,6 +218,66 @@ export function PricingContent(): React.JSX.Element {
             const displayPrice = isFree ? 0 : monthlyPrice
             const benefits = level.benefits ?? {}
             const whitelistCount = benefits.modelWhitelist?.length ?? 0
+            // 2026-12-12：权益行从 catalog（货架单源）补全 —— DB benefits 常年为空，
+            // 卡片此前只显示「模型白名单」一条，用户看不出档位差异。
+            const catalogProduct = MONETIZATION_PRODUCTS.find(
+              (p) =>
+                p.kind === 'subscription' &&
+                p.priceCents === level.price &&
+                p.durationDays === level.durationDays,
+            )
+            const lim = (catalogProduct?.limits ?? {}) as Record<
+              string,
+              string | number | boolean | undefined
+            >
+            const pointsTotal =
+              catalogProduct?.pointsIncluded ??
+              (typeof lim.monthlyPoints === 'number' ? lim.monthlyPoints : undefined) ??
+              (typeof lim.annualPoints === 'number' ? lim.annualPoints : undefined)
+            const catalogRows: Array<{ key: string; label: string; value: string }> = []
+            if (pointsTotal) {
+              catalogRows.push({
+                key: 'points',
+                label:
+                  level.durationDays >= 365 ? t('benefitPointsYear') : t('benefitPointsMonth'),
+                value: t('benefitPointsValue', { count: pointsTotal.toLocaleString() }),
+              })
+            }
+            if (typeof lim.concurrency === 'number') {
+              catalogRows.push({
+                key: 'concurrency',
+                label: t('benefitConcurrency'),
+                value: String(lim.concurrency),
+              })
+            }
+            if (typeof lim.customAgents === 'number') {
+              catalogRows.push({
+                key: 'agents',
+                label: t('benefitAgents'),
+                value: String(lim.customAgents),
+              })
+            }
+            if (typeof lim.dailyPoints === 'number') {
+              catalogRows.push({
+                key: 'daily',
+                label: t('benefitDailyPoints'),
+                value: t('benefitPointsValue', { count: lim.dailyPoints.toLocaleString() }),
+              })
+            }
+            // 年付对照同 tier 月付（catalog id 命名 _annual ↔ _monthly），算省多少
+            const monthlyTwin =
+              catalogProduct && level.durationDays >= 365
+                ? MONETIZATION_PRODUCTS.find(
+                    (p) =>
+                      p.kind === 'subscription' &&
+                      p.durationDays === 30 &&
+                      p.id === catalogProduct.id.replace(/_annual$/, '_monthly'),
+                  )
+                : undefined
+            const savePercent =
+              monthlyTwin && monthlyTwin.priceCents > 0 && level.price > 0
+                ? Math.round((1 - level.price / (monthlyTwin.priceCents * 12)) * 100)
+                : 0
 
             return (
               <Card
@@ -257,7 +317,20 @@ export function PricingContent(): React.JSX.Element {
                     )}
                   </div>
 
+                  {savePercent > 0 && (
+                    <span className="mt-1 inline-flex w-fit rounded bg-emerald-500/10 px-1.5 py-0.5 text-label font-medium text-emerald-600">
+                      {t('savePercent', { percent: savePercent })}
+                    </span>
+                  )}
+
                   <ul className="mt-5 flex-1 min-w-0 space-y-2 text-body">
+                    {catalogRows.map((row) => (
+                      <li key={row.key} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                        <span className="text-muted-foreground">{row.label}</span>
+                        <span className="font-medium">{row.value}</span>
+                      </li>
+                    ))}
                     {BENEFIT_ROWS.map(({ key, label, suffix }) => {
                       const val = benefits[key]
                       if (val === null || val === undefined) return null
