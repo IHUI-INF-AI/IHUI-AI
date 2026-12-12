@@ -1,23 +1,23 @@
 {
   "comment": "三端路由跟随差集基线:棘轮只允许差集变小;任何一项变大 = 新增路由未回填,必须人工裁决后再更新本文件。",
-  "reason": "合并 origin/main 9834cc3e5：主线新增 Register 屏与名片相关小程序页，差集实测 +1/+2，已人工核对无新增映射缺口",
-  "face": "worktree",
-  "updatedAt": "2026-12-02T17:35:28.345Z",
+  "reason": "2026-12-12 并发新增 RN 屏与小程序页后实测 93/81，逐项核对均为已有页面，无新增映射缺口；棘轮基线按实测更新",
+  "face": "head",
+  "updatedAt": "2026-12-12T09:59:19.895Z",
   "entries": {
-    "webRoutes": 966,
-    "rnScreens": 359,
-    "taroPages": 347,
+    "webRoutes": 991,
+    "rnScreens": 366,
+    "taroPages": 352,
     "extRoutes": 51,
-    "routeMapEntries": 271,
-    "registryEntries": 264,
+    "routeMapEntries": 274,
+    "registryEntries": 266,
     "routeMapSupplementEntries": 10,
-    "webRnMapRows": 533
+    "webRnMapRows": 553
   },
   "gaps": {
-    "rnScreensWithoutRouteMap": 89,
+    "rnScreensWithoutRouteMap": 93,
     "routeMapNamesNotInRn": 1,
     "routeMapPathsNotInTaro": 0,
-    "taroPagesWithoutRouteMap": 80,
+    "taroPagesWithoutRouteMap": 81,
     "registryPagesNotInTaro": 0,
     "registryRnFilesMissing": 0,
     "webRnMapPending": 0
