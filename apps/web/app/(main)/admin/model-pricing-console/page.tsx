@@ -27,7 +27,6 @@ import {
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
-import { formatPrice } from '@ihui/shared/utils'
 
 const BASE = '/api/admin/ai-pricing'
 
