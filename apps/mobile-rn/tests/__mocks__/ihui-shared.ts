@@ -35,6 +35,13 @@ export {
 
 export type ChatMessage = Record<string, unknown>
 
+// ─── @ihui/shared/utils/avatar-initial ────────────────────────────────────────
+// 纯函数判据(零平台依赖),按本文件既有纪律"只许转发、不得自述"直连真实源码。
+// 缺这一行时 AvatarMyApps/AgentRecentUsed 的 `avatarInitial(name)` 在 vitest 下
+// 拿到 undefined ⇒ "avatarInitial is not a function",套件红在生产代码看起来的样子,
+// 实际是替身缺项(my-agents 实测 3 例)。
+export { avatarInitial } from '../../../../packages/shared/src/utils/avatar-initial'
+
 // ─── @ihui/shared/stores ──────────────────────────────────────────────────────
 // Re-exported from a dynamic import when needed for ThemeContext/auth-store tests.
 

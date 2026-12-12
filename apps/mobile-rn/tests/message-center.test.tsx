@@ -39,7 +39,13 @@ vi.mock('@react-navigation/native', async () => {
   // apps/miniapp-taro/src/rn-compat/navigation.tsx 的 useFocusEffect(useEffect 跑 effect + 卸载调 cleanup)。
   const { useEffect } = await import('react')
   return {
-    createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
+    createNavigationContainerRef: () => ({
+      isReady: () => false,
+      getRootState: () => undefined,
+      navigate: vi.fn(),
+      dispatch: vi.fn(),
+      addListener: vi.fn(() => () => {}),
+    }),
     useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
@@ -197,6 +203,9 @@ vi.mock('react-native', async () => {
     PanResponder: { create: () => ({ panHandlers: {} }) },
     KeyboardAvoidingView: mk('div'),
     StyleSheet: { create: (s: Record<string, unknown>) => s },
+    // 共享弹层底座(Sheet/Dialog)按窗高算限高,走 useWindowDimensions;
+    // 本文件是全量 RN 替代,漏这一项渲染期即抛(与 __mocks__/react-native.ts 同值)。
+    useWindowDimensions: () => ({ width: 375, height: 812, scale: 1, fontScale: 1 }),
   }
 })
 

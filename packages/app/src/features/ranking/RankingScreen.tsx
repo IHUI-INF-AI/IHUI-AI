@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { GlassPage } from '../../components/GlassPage'
 
 import { AppImage, Refreshable } from '@ihui/ui-native'
+import { avatarInitial } from '@ihui/shared'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
 
@@ -23,12 +24,6 @@ const RANGE_KEYS: Record<RankingRange, string> = {
   weekly: 'ranking.weekly',
   monthly: 'ranking.monthly',
   allTime: 'ranking.total',
-}
-
-/** 取昵称首字符(用作头像占位文字) */
-function initials(name: string): string {
-  if (!name) return '?'
-  return name.slice(0, 1).toUpperCase()
 }
 
 /**
@@ -115,7 +110,7 @@ export function RankingScreen({
                 {item.avatar ? (
                   <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
                 ) : (
-                  <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
+                  <Text style={styles.avatarInitial}>{avatarInitial(item.nickname)}</Text>
                 )}
               </View>
               <Text style={styles.podiumName} numberOfLines={1}>
@@ -146,7 +141,7 @@ export function RankingScreen({
               {item.avatar ? (
                 <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
               ) : (
-                <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
+                <Text style={styles.avatarInitial}>{avatarInitial(item.nickname)}</Text>
               )}
             </View>
             <View style={styles.listInfo}>
