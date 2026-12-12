@@ -63,7 +63,6 @@ import {
 } from '@/components/chat/message-list/markdown-render-guard'
 // D87(2026-09-23 立):AI 回复文本批注双向锚点(圈选回复选区 → 持久锚点 + 失效态 + 再编辑/删除)
 import { ReplyAnnotationLayer } from '@/components/ai/reply-annotation'
-import { ToolCallCard, deriveDiffInfo } from '@/components/ai/tool-call-card'
 // D94 尾票(2026-09-25 接线):失败位产出可对外提交的脱敏交接单
 import { HandoffPackageCard } from '@/components/ai/handoff-package-card'
 // O60i(2026-09-25):失败卡两份实现合一 —— 本文件的内联卡已删,唯一出口是这张组件卡
@@ -82,7 +81,6 @@ import {
   VIEW_FAILURE_ERROR_CODE_KEY,
 } from '@ihui/shared/utils/view-failure-taxonomy'
 import { setMessageFlags } from '@ihui/api-client'
-import { ArtifactCanvas, type Artifact } from '@/components/chat/artifact-canvas'
 import { ThinkingSection } from '@/components/ai/progress-sections/thinking-section'
 import { ToolCallSummaryCard } from '@/components/ai/progress-sections/tool-call-summary-card'
 import { SubAgentActivityFeed } from '@/components/ai/sub-agent-activity-feed'
