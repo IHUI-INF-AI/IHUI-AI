@@ -20,7 +20,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
 export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
@@ -138,11 +138,7 @@ const PRIORITY_KEYS: Record<
 
 const PRIORITY_OPTIONS: SupportTicketPriority[] = ['low', 'medium', 'high', 'urgent']
 
-function formatDateTime(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (iso: string) => formatDateTimeYmdHmRaw(iso)
 
 /**
  * 客服中心共享屏(Wave1 support 域,对齐 web /support 页三件套语义):

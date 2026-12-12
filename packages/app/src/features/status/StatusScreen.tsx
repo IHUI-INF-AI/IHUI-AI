@@ -12,7 +12,7 @@ import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
 export type StatusSeverity = 'minor' | 'major' | 'critical'
 
@@ -101,11 +101,7 @@ function formatUptime(seconds: number): string {
   return parts.join(' ')
 }
 
-function formatDateTime(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (iso: string) => formatDateTimeYmdHmRaw(iso)
 
 function serviceLabelKey(
   status: StatusServiceStatus,
