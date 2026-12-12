@@ -726,23 +726,11 @@ function Get-ManualBlueGreenStopItems {
   # 2026-12-13:12-12 22:30–23:54 有人为上线 pricing 反复 Stop-Service 蓝绿实例,
   # 每次公网断 40–75 秒,监控只报“访问异常”且被族窗压住。这里直接读 nssm 1040
   # 的 STOP 控制:部署窗口 Active/Settle 内不判;窗口已收口时,只判收口之后的停止。
-  # 只报**正在服务的那一色**被停:停非活跃色不影响用户,不能算故障(2026-12-13 00:51
-  # 实测有人停 blue 做换色、green 仍在服务,若按服务名全报就是新误报)。
+  # 只报**同族两色都已停**的手工停止:蓝绿常态本就一色停着备用,只停非活跃色
+  # 不影响用户;只停活跃色时另一色仍在跑,路由器可切,也不该按断服报。两色都停
+  # 才是真正无上游,此时才点名(2026-12-13 00:51 实测换色期间另一色始终在跑)。
   if ($WindowState -and ($WindowState.Active -or $WindowState.Settle)) { return @() }
   $names = @('IHUI-WEB-BLUE', 'IHUI-WEB-GREEN', 'IHUI-API-BLUE', 'IHUI-API-GREEN')
-  $active = @{}
-  foreach ($family in @('web', 'api')) {
-    foreach ($base in @('D:\DevEnv\ihui-prod\deploy\run', (Join-Path $Root 'deploy\run'))) {
-      $sf = Join-Path $base "$family-bluegreen.json"
-      if (Test-Path -LiteralPath $sf) {
-        try {
-          $st = Get-Content -LiteralPath $sf -Raw | ConvertFrom-Json
-          if ($st.active -eq 'blue' -or $st.active -eq 'green') { $active[$family] = [string]$st.active }
-        } catch { Log "蓝绿状态读不出($family):$($_.Exception.Message)" }
-        break
-      }
-    }
-  }
   $out = @()
   try {
     $since = (Get-Date).AddMinutes(-$WindowMinutes)
@@ -755,9 +743,8 @@ function Get-ManualBlueGreenStopItems {
         $stops = @($stops | Where-Object { $_.TimeCreated -gt $closed.AddMinutes(1) })
       }
       if ($stops.Count -eq 0) { continue }
-      $color = if ($sn -match '-BLUE$') { 'blue' } else { 'green' }
-      $family = if ($sn -match '^IHUI-WEB-') { 'web' } else { 'api' }
-      if ($active.ContainsKey($family) -and $active[$family] -ne $color) { continue }
+      $sibling = if ($sn -match '-BLUE$') { $sn -replace '-BLUE$', '-GREEN' } else { $sn -replace '-GREEN$', '-BLUE' }
+      if ((Get-Service -Name $sibling -ErrorAction SilentlyContinue).Status -eq 'Running') { continue }
       $short = (($sn -replace '^IHUI-', '') -replace '-', ' ').toLower()
       $out += "蓝绿实例在非部署窗口被停止(${WindowMinutes} 分钟内): $short×$($stops.Count)"
     }
