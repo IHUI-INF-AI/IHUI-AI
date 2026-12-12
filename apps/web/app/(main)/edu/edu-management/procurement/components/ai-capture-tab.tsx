@@ -11,7 +11,7 @@ import { Camera, ScanLine, RotateCcw, Loader2, Receipt } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
-import { Card, CardContent, CardHeader, CardTitle, Button, Input, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, TapTarget } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import type { ProcurementItem, ProcurementRow } from '../types'
 import { PROC_KEY, STATUS_META } from '../constants'

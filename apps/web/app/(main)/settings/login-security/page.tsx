@@ -20,24 +20,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Tooltip } from '@/components/feedback'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Switch,
-  Button,
-  Input,
-  Label,
-  Badge,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  hasAnyRememberedPassword,
-  purgeRememberedPasswordVault,
-} from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, hasAnyRememberedPassword, Input, Label, purgeRememberedPasswordVault, Switch, TapTarget } from '@ihui/ui-react'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import {
