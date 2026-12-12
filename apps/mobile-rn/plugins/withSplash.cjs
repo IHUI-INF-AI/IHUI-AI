@@ -79,7 +79,7 @@ const V31_STYLES = `<?xml version="1.0" encoding="utf-8"?>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_icon</item>
     <item name="android:windowLightStatusBar">@bool/splash_status_bar_light</item>
   </style>
 </resources>
@@ -125,7 +125,7 @@ const V31_NIGHT_STYLES = `<?xml version="1.0" encoding="utf-8"?>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_icon</item>
     <item name="android:windowLightStatusBar">false</item>
   </style>
 </resources>
@@ -154,6 +154,17 @@ const withSplashDrawables = (config) =>
         const nightToDir = path.join(resDir, `drawable-night-${density}`)
         await fs.promises.mkdir(nightToDir, { recursive: true })
         await fs.promises.copyFile(nightFrom, path.join(nightToDir, 'splashscreen_logo.png'))
+
+        // Android 12+ 专用透明图标:带底色画布会被系统裁成一块圆盘(实测亮档灰圆),
+        // v31 样式只引用这一张;legacy layer-list 仍用上面的带底色画布。
+        const iconFrom = path.join(srcDir, `drawable-${density}`, 'splashscreen_icon.png')
+        await fs.promises.copyFile(iconFrom, path.join(toDir, 'splashscreen_icon.png'))
+        const nightIconFrom = path.join(
+          srcDir,
+          `drawable-night-${density}`,
+          'splashscreen_icon.png',
+        )
+        await fs.promises.copyFile(nightIconFrom, path.join(nightToDir, 'splashscreen_icon.png'))
       }
 
       const drawableDir = path.join(resDir, 'drawable')

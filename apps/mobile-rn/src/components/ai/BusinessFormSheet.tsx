@@ -17,20 +17,12 @@
 //  - 拒绝:直达终态且不带 values(拒绝零副作用),理由仅 reject 可带;
 //  - 上行失败/无会话锚点:显式 failed 态可重试,不得把"没发出去"读成"已处理"。
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../common/AppModal'
+import BottomPops from '../BottomPops'
 import { CalendarDays, Check, Mail, X } from 'lucide-react-native'
 import { postFormResponse } from '@ihui/api-client'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import {
   BUSINESS_FORM_FIELDS,
@@ -245,7 +237,6 @@ function FormPanel({
   onApprove,
   onReject,
 }: FormPanelProps) {
-  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)
   const { t } = useI18n()
   const s = useMemo(() => createStyles(), [])
   const kind: BusinessFormKind = entry.frame.kind
@@ -284,90 +275,89 @@ function FormPanel({
         {statusText ? <Text style={s.chipStatus}>{statusText}</Text> : null}
       </Tappable>
 
-      <AppModal visible={open} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
-        <Tappable style={s.backdrop} onPress={onClose}>
-          {/* 卡片是遮罩 Pressable 的子节点:RN responder 由内向外询问,纯 View 不抢占
-              ⇒ 点卡片标题栏/空白区会冒泡到遮罩,把正在填写的表单误关。同仓其它弹层
-              (ChatTemplatesScreen / LoginScreen / VoicePanel)都为此加了吞点击护栏。 */}
-          <View style={[s.sheet, dialogHeightStyle]} onStartShouldSetResponder={() => true}>
-            <View style={s.chrome}>
-              <Text style={s.title}>{t(`${NS}.aria.${kind}`)}</Text>
-              {statusText ? <Text style={s.chipStatus}>{statusText}</Text> : null}
-            </View>
-
-            <ScrollView
-              style={s.body}
-              contentContainerStyle={s.bodyInner}
-              keyboardShouldPersistTaps="handled"
-            >
-              {fields.map((f) => {
-                const err = entry.errors[f.key]
-                return (
-                  <View key={f.key} style={s.field}>
-                    <Text style={s.label}>
-                      {t(`${NS}.${formFieldLabelKey(kind, f.key)}`)}
-                      {f.required ? <Text style={s.required}> *</Text> : null}
-                    </Text>
-                    <TextField
-                      colorScheme={colorScheme}
-                      value={entry.values[f.key] ?? ''}
-                      onChangeText={(v: string) => onValue(f.key, v)}
-                      multiline={f.type === 'multiline'}
-                      style={s.input}
-                    />
-                    {err ? (
-                      <Text style={s.error}>{t(`${NS}.${formFieldErrorKey(err)}`)}</Text>
-                    ) : null}
-                    {f.type === 'attendees' && attendees.length > 0 ? (
-                      <View style={s.attendeeWrap}>
-                        {shownAttendees.map((a, i) => (
-                          <Text key={`${a}-${i}`} style={s.attendee}>
-                            {a}
+      <BottomPops
+        visible={open}
+        onClose={onClose}
+        title={t(`${NS}.aria.${kind}`)}
+        scroll={false}
+        heightRatio={DIALOG_HEIGHT_RATIOS.businessForm}
+        headerAction={statusText ? <Text style={s.chipStatus}>{statusText}</Text> : null}
+      >
+        {/* 标题、遮罩、300ms 滑入、键盘避让、高度封顶统一由底座提供;
+            本件只留「可滚动表单 + 常驻决策按钮行」两段(按钮行不随内容滚)。
+            卡片是底座内的兄弟节点,不再是遮罩的子节点 ⇒ 点空白不再冒泡误关,
+            原先那句 onStartShouldSetResponder 吞点击护栏随之失去存在理由。 */}
+        <View style={s.sheet}>
+          <ScrollView
+            style={s.body}
+            contentContainerStyle={s.bodyInner}
+            keyboardShouldPersistTaps="handled"
+          >
+            {fields.map((f) => {
+              const err = entry.errors[f.key]
+              return (
+                <View key={f.key} style={s.field}>
+                  <Text style={s.label}>
+                    {t(`${NS}.${formFieldLabelKey(kind, f.key)}`)}
+                    {f.required ? <Text style={s.required}> *</Text> : null}
+                  </Text>
+                  <TextField
+                    colorScheme={colorScheme}
+                    value={entry.values[f.key] ?? ''}
+                    onChangeText={(v: string) => onValue(f.key, v)}
+                    multiline={f.type === 'multiline'}
+                    style={s.input}
+                  />
+                  {err ? <Text style={s.error}>{t(`${NS}.${formFieldErrorKey(err)}`)}</Text> : null}
+                  {f.type === 'attendees' && attendees.length > 0 ? (
+                    <View style={s.attendeeWrap}>
+                      {shownAttendees.map((a, i) => (
+                        <Text key={`${a}-${i}`} style={s.attendee}>
+                          {a}
+                        </Text>
+                      ))}
+                      {fold.foldNeeded ? (
+                        <Tappable onPress={onFold} hitSlop={4}>
+                          <Text style={s.fold}>
+                            {entry.foldOpen
+                              ? t(`${NS}.${fold.collapseKey}`)
+                              : t(`${NS}.${fold.expandKey}`, { count: fold.overflowCount })}
                           </Text>
-                        ))}
-                        {fold.foldNeeded ? (
-                          <Tappable onPress={onFold} hitSlop={4}>
-                            <Text style={s.fold}>
-                              {entry.foldOpen
-                                ? t(`${NS}.${fold.collapseKey}`)
-                                : t(`${NS}.${fold.expandKey}`, { count: fold.overflowCount })}
-                            </Text>
-                          </Tappable>
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </View>
-                )
-              })}
-              {!decided ? (
-                <TextField
-                  colorScheme={colorScheme}
-                  value={entry.rejectReason}
-                  onChangeText={(v: string) => onRejectReason(v.slice(0, REJECT_REASON_MAX))}
-                  multiline
-                  style={s.input}
-                />
-              ) : null}
-              {sendFailed ? <Text style={s.failed}>{t(`${NS}.status.failed`)}</Text> : null}
-            </ScrollView>
+                        </Tappable>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
+              )
+            })}
+            {!decided ? (
+              <TextField
+                colorScheme={colorScheme}
+                value={entry.rejectReason}
+                onChangeText={(v: string) => onRejectReason(v.slice(0, REJECT_REASON_MAX))}
+                multiline
+                style={s.input}
+              />
+            ) : null}
+            {sendFailed ? <Text style={s.failed}>{t(`${NS}.status.failed`)}</Text> : null}
+          </ScrollView>
 
-            <View style={s.chrome}>
-              <Tappable style={[s.action, s.reject]} onPress={onReject} disabled={busy || decided}>
-                <X size={16} color={tokens.text.primary} />
-                <Text style={s.actionText}>{t(`${NS}.action.reject`)}</Text>
-              </Tappable>
-              <Tappable
-                style={[s.action, s.approve, (busy || decided) && s.actionDisabled]}
-                onPress={onApprove}
-                disabled={busy || decided}
-              >
-                {!busy ? <Check size={16} color={tokens.brand.ctaForeground} /> : null}
-                <Text style={[s.actionText, s.approveText]}>{t(`${NS}.action.${intent}`)}</Text>
-              </Tappable>
-            </View>
+          <View style={s.chrome}>
+            <Tappable style={[s.action, s.reject]} onPress={onReject} disabled={busy || decided}>
+              <X size={16} color={tokens.text.primary} />
+              <Text style={s.actionText}>{t(`${NS}.action.reject`)}</Text>
+            </Tappable>
+            <Tappable
+              style={[s.action, s.approve, (busy || decided) && s.actionDisabled]}
+              onPress={onApprove}
+              disabled={busy || decided}
+            >
+              {!busy ? <Check size={16} color={tokens.brand.ctaForeground} /> : null}
+              <Text style={[s.actionText, s.approveText]}>{t(`${NS}.action.${intent}`)}</Text>
+            </Tappable>
           </View>
-        </Tappable>
-      </AppModal>
+        </View>
+      </BottomPops>
     </View>
   )
 }
@@ -388,24 +378,16 @@ function createStyles() {
     },
     chipText: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
     chipStatus: { fontSize: rnType.caption.size, color: tokens.text.secondary },
-    backdrop: { flex: 1, backgroundColor: rnCssLight.black45, justifyContent: 'flex-end' },
-    // 门 217:sheet 是 bounded 容器 ⇒ 内部唯一弹性块是 body(ScrollView),固定 chrome 显式 flexShrink:0。
+    // 底座 scroll=false 分支给的是裸 View(不加内距),内容内距由本件补齐;
+    // sheet 撑满底座封顶高度,内部唯一弹性块是 body(ScrollView),固定 chrome 显式 flexShrink:0。
     sheet: {
-      maxHeight: undefined,
+      flex: 1,
       flexDirection: 'column',
       gap: rnSpacing.sm,
-      padding: rnSpacing.md,
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tokens.surface.card,
+      paddingHorizontal: rnSpacing.md,
+      paddingBottom: rnSpacing.md,
     },
     chrome: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
-    title: {
-      flexShrink: 1,
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
     body: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
     bodyInner: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     field: { gap: rnSpacing.xs },
