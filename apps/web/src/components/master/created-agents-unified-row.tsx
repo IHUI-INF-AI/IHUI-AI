@@ -22,6 +22,7 @@ import {
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { dateText } from './created-agents-card-meta'
+import { unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem } from './master-types'
@@ -29,6 +30,9 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }) {
   const reg = ctx.defById.get(item.id)
+  // 内置定义常把「名字:技术栈」整段塞在 name 里，displayName 为空；
+  // 拆开只影响这一行的标题/描述，不改接口数据（详见 created-agents-unified-label.ts）。
+  const label = unifiedRowLabel(item)
   // 体检判据早就立好了（master-agent-health.ts），按 stats 画角标与描边。
   const health = reg
     ? judgeAgentHealth({
@@ -49,7 +53,7 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="truncate text-size-label font-semibold text-master-ink">
-                                  {item.displayName}
+                                  {label.title}
                                 </span>
                                 {health && (
                                   <TooltipProvider>
@@ -68,7 +72,7 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                                 </span>
                               </div>
                               <p className="mt-1 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
-                                {item.description || item.name}
+                                {label.description || item.name}
                               </p>
                             </div>
                             <span className="shrink-0 text-size-caption text-master-ink-faint">
