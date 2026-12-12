@@ -32,7 +32,7 @@ describe('后台分类管理页共用同一整页组件', () => {
       'AdminCategoryDialog',
       'AdminCategoryForm',
     ]) {
-      expect(source).toContain(`export function ${symbol}`)
+      expect(source).toMatch(new RegExp(`export (function|interface) ${symbol}\\b`))
     }
   })
 
