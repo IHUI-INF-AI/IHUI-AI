@@ -389,7 +389,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               }`}
             >
               <View
-                className={`mt-0.5 h-4 w-4 rounded-full bg-white ${
+                className={`mt-0.5 h-4 w-4 rounded-full bg-white dark:bg-neutral-100 ${
                   autoCommit ? 'self-end' : 'self-start'
                 }`}
               />

@@ -321,7 +321,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     } as TextStyle,
   })
 }

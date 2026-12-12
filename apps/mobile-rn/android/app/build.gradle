@@ -20,6 +20,10 @@ react {
     cliFile = new File(["node", "--print", "require.resolve('@expo/cli', { paths: [require.resolve('expo/package.json')] })"].execute(null, rootDir).text.trim())
     bundleCommand = "export:embed"
 
+    // [临时本机构建] Windows 下 compose-source-maps 读到 0 字节 packager.map 会崩(Unexpected end of JSON input)。
+    // 去掉 -output-source-map 即跳过合成(仅影响 release 崩溃堆栈符号化,不影响 APK 运行)。构建后恢复本行。
+    hermesFlags = ["-O"]
+
     /* Folders */
      //   The root of your project, i.e. where "package.json" lives. Default is '../..'
     // root = file("../../")

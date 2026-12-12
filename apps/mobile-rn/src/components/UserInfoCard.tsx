@@ -669,7 +669,7 @@ const newStyles = StyleSheet.create({
   // 此前写着 11(低于 spec 的可读下限 12),属"该端没改成引用",不是另有属性
   copyBtnText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    color: tokens.text.primary,
+    color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.medium,
   },
   // 等级弹窗

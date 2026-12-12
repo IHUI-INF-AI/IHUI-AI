@@ -37,7 +37,7 @@ export function RealnameAuditFilter({
             className={cn(
               'rounded-md px-3 py-1.5 text-label transition-colors',
               status === tab.value
-                ? 'bg-primary text-primary-foreground'
+                ? 'bg-cta text-cta-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >

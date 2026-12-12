@@ -217,6 +217,7 @@ from .multi_action_guard import (
     build_write_intent_nudge,
     is_multi_action_goal,
     is_write_intent_goal,
+    required_action_count,
     tool_names_of,
 )
 from .task_contract import (
@@ -3375,6 +3376,10 @@ class AgentLoopV2:
         # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
         # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
         self._write_intent_nudges: int = 0
+        # 写进度守卫(2026-12-12):写任务在循环中连续只读探索、迟迟不落写操作时，
+        # 在**回合中途**催一次；与收尾守卫的区别是后者只在模型准备回答时触发，
+        # 而模型可能一直探查到 max_iterations 也从不收尾（BFCL 文件题实测）。
+        self._write_progress_nudges: int = 0
         # 证据空档守卫(2026-12-04):任务型目标在零成功工具动作下收尾时补步一次。
         # 写意图守卫要求"已成功执行过至少一个动作",管不到"一次工具都没调就
         # 宣布没有文件可访问"这种收尾(评测实态:search-deep-import 2 轮 0 工具)。
@@ -3928,6 +3933,7 @@ class AgentLoopV2:
         self._verify_events: list[tuple[int, str, str, str, str]] = []
         self._verify_event_seq = 0
         self._write_intent_nudges = 0
+        self._write_progress_nudges = 0
         self._evidence_gap_nudges = 0
         self._continuation_nudges = 0
         self._plan_ledger = PlanLedger()
@@ -4446,6 +4452,65 @@ class AgentLoopV2:
             return None
         return build_write_intent_nudge(goal, self._executed_tool_signatures)
 
+    def _maybe_write_progress_nudge(
+        self,
+        iteration: int,
+        tools_schema: list[dict[str, Any]] | None,
+        messages: list[dict[str, Any]],
+    ) -> bool:
+        """写任务循环中途连续只读、零写操作时催一次(2026-12-12 立)。
+
+        与收尾写意图守卫的分界：后者只在模型输出最终回答时触发；实测 BFCL 文件题
+        会在第一回合连做 5–7 次 pwd/ls/find，直到 max_iterations 都没有“收尾”
+        这个动作，收尾守卫永远等不到。本层在循环顶部按“已成功动作 ≥2 且零写动作”
+        检测一次，注入一条明确要求执行写操作的用户消息，并锁下一轮 tool_choice。
+
+        只对命令式写目标生效；只催一次；``AGENT_WRITE_PROGRESS_GUARD=off`` 可关。
+        """
+        if self._write_progress_nudges >= 1:
+            return False
+        if iteration < 1 or iteration >= self.max_iterations:
+            return False
+        if os.environ.get("AGENT_WRITE_PROGRESS_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return False
+        goal = self._run_goal.strip()
+        if not goal or not is_write_intent_goal(goal):
+            return False
+        from ..core.tool_name_sets import FILE_WRITE_TOOLS
+
+        if not (tool_names_of(tools_schema) & FILE_WRITE_TOOLS):
+            return False
+        executed_names = {name for name, _fingerprint in self._executed_tool_signatures}
+        if executed_names & FILE_WRITE_TOOLS:
+            return False
+        if len(executed_names) < 2:
+            return False
+        self._write_progress_nudges += 1
+        self._force_tool_choice_retry = True
+        messages.append(
+            {
+                "role": "user",
+                "content": (
+                    "你已经探查过工作区，但还没有执行任何写操作。不要继续 pwd/ls/find/read "
+                    "这类只读探索；现在直接调用可用的写工具完成用户要求的改动（移动、"
+                    "复制、建目录、创建或写入文件、删除等）。如果确实缺文件、缺权限或"
+                    "工具不可用，请明确说明卡在哪一步、缺什么，不要用更多只读调用代替。"
+                ),
+            }
+        )
+        logger.info(
+            "写任务中途零写操作(已探查工具=%s),注入写进度提示(iteration=%d)",
+            ",".join(sorted(executed_names)),
+            iteration,
+        )
+        return True
+
     def _maybe_verification_nudge(self, iteration: int) -> str | None:
         """收尾前对账:写工具回执 fail/suspect 且后来没有 pass,补一轮修复。
 
@@ -4566,6 +4631,16 @@ class AgentLoopV2:
         goal = self._run_goal.strip()
         if not goal:
             return None
+        # 多动作目标已经满足最低动作数时，续步守卫必须让路：否则同一目标会先被
+        # 多动作守卫补一步、再被“再查/然后”句式补两轮，把 4 轮轨迹拖成 6 轮。
+        # 只让路给“动作数已达标”，不改变本守卫对单动作续步意图的原有判断。
+        if is_multi_action_goal(goal):
+            done = sorted(
+                set(self._executed_tool_signatures)
+                | set(self._attempted_tool_signatures)
+            )
+            if len(done) >= required_action_count(goal):
+                return None
         # 历史动作:跨回合时本次 run 的 _executed_tool_signatures 尚未累积,
         # 必须从 messages 里认(role=tool / assistant.tool_calls / tool_result 块)。
         if not messages_have_prior_tool_activity(messages):
@@ -7459,6 +7534,11 @@ class AgentLoopV2:
             if self._tool_surface_version != _tools_schema_version:
                 tools_schema = self._build_tools_schema()
                 _tools_schema_version = self._tool_surface_version
+
+            # 写进度守卫(2026-12-12):写任务连续只读探索、零写操作时，在本轮 LLM
+            # 调用前补一条用户消息并锁 required，避免模型探查到 max_iterations 也
+            # 从不收尾（收尾写意图守卫没有机会触发）。
+            self._maybe_write_progress_nudge(i, tools_schema, messages)
 
             # P0-7(2026-11-27 立):**回合前上下文自检**。三种"静默残缺"都不报错 ——
             # 工具结果被有界环丢了中段(带"中间丢弃 N 字符"标记)、工具返回空串、

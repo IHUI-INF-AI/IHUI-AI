@@ -336,7 +336,7 @@ function createStyles(tk: AppThemeTokens) {
     enterMiniText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     detailHead: {
       flexDirection: 'row',
@@ -444,7 +444,7 @@ function createStyles(tk: AppThemeTokens) {
     enterBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
   })
 }

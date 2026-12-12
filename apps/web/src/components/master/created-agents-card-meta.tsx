@@ -26,6 +26,9 @@ export interface AgentDefinitionView {
   tools: string[]
   isBuiltin: boolean
   updatedAt: string
+  /** 软删时间与自动清理时间（2026-12-12）：回收站要能按条说清还剩几天可恢复。 */
+  deletedAt?: string | null
+  purgeAfter?: string | null
   /** 2026-12-04:列表页要回答"这个智能体到底干过活没有"。 */
   stats?: {
     runs7d: number
@@ -55,6 +58,19 @@ export function dateText(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+}
+
+/**
+ * 回收站每条还剩几天可恢复（2026-12-12）：只写「30 天内可恢复」是一句制度，
+ * 条目多了看不出谁先到期；按 purgeAfter 现算，最后一天给「今天到期」。
+ */
+export function retentionText(purgeAfter?: string | null): string {
+  if (!purgeAfter) return ''
+  const end = new Date(purgeAfter)
+  if (Number.isNaN(end.getTime())) return ''
+  const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000)
+  if (days <= 0) return '今天到期'
+  return `剩 ${days} 天可恢复`
 }
 
 export function EmptyState({ title, body, ctx }: { title: string; body: string; ctx?: AiAssistContext }) {

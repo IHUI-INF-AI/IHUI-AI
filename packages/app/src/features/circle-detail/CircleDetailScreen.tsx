@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionBtnPrimary: { backgroundColor: tk.brand.cta },
     actionBtnPrimaryText: {
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

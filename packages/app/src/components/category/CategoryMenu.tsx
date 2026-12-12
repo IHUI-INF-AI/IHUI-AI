@@ -434,7 +434,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipActivePressed: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected, opacity: 0.6 },
     chipPressed: { backgroundColor: tk.surface.muted },
-    chipText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    chipText: { fontSize: rnType.bodySm.size, color: tk.brand.ctaForeground },
     chipTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     chipImage: { width: 14, height: 14 },
     chipCount: {

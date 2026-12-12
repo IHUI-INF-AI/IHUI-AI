@@ -24,7 +24,6 @@ import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { dateText } from './created-agents-card-meta'
 import { MasterButton } from './master-button'
 import { judgeAgentHealth } from './master-agent-health'
-import { actionLabel } from './created-agents-unified-meta'
 import type { UnifiedAgentItem } from './master-types'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
@@ -200,7 +199,18 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
                                   </MasterButton>
                                 </span>
                               ) : (
-                                <span>可做：{item.actions.map(actionLabel).join(' / ')}</span>
+                                /* 明细没取到时不罗列「可做」——那会承诺点不了的按钮。
+                                   给一个真能重试的入口，取到后本行自动换成操作按钮。 */
+                                <span className="inline-flex flex-wrap items-center gap-1.5">
+                                  详情没取到，先
+                                  <button
+                                    type="button"
+                                    onClick={() => void ctx.loadUnified(false)}
+                                    className="underline underline-offset-2 transition hover:text-master-ink"
+                                  >
+                                    重试
+                                  </button>
+                                </span>
                               )}
                             </div>
                           )}

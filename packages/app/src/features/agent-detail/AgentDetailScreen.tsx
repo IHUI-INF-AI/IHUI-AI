@@ -284,7 +284,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     ctaText: {
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

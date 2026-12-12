@@ -130,6 +130,7 @@ overrides:
   terser@<5.0.0: ^5.50.0
   webpack-dev-middleware@<7.4.6: ^7.4.6
   form-data: 2.5.4
+  vm2: 3.11.7
 
 importers:
 

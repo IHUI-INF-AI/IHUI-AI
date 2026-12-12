@@ -5,7 +5,7 @@
 /** 「我的智能体」的取数层：状态、加载、新建与轮询；动作层只拿它返回的对象干活。 */
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { masterAgentSlug } from './master-utils'
 import { masterApi as api } from './master-api'
@@ -43,6 +43,15 @@ export function useCreatedAgentsSource() {
   const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
   const [unifiedLoading, setUnifiedLoading] = useState(false)
   const [unifiedError, setUnifiedError] = useState('')
+  /**
+   * 「全部（三套）」里注册表条目的完整定义（2026-12-12）：
+   * /unified 只给摘要，卡片要的 version/isBuiltin/systemPrompt 缺一不可。
+   * 不把别人的定义塞进 definitions —— 那会污染「在用的」清单和批量选择；
+   * 单独缓一份，按 updatedAt 判断新鲜度，只补缺失或变过的。
+   */
+  const [unifiedDetails, setUnifiedDetails] = useState<Record<string, AgentDefinitionView>>({})
+  const unifiedDetailsRef = useRef<Record<string, AgentDefinitionView>>({})
+  const unifiedDetailTriedAt = useRef<Record<string, number>>({})
   /** 子智能体角色只存在服务进程里，删掉不能恢复；确认弹层要把这句话写在明面上。 */
   const [roleDeleteTarget, setRoleDeleteTarget] = useState<UnifiedAgentItem | null>(null)
   const [roleDeleteBusy, setRoleDeleteBusy] = useState(false)
@@ -95,18 +104,56 @@ export function useCreatedAgentsSource() {
     [view],
   )
 
+  /**
+   * 补齐「全部（三套）」里注册表条目的明细：一次最多并发 6 个，按 updatedAt 只补变过的；
+   * 失败不抛给页面（摘要仍可读），60 秒内不重复打同一个失败项。
+   */
+  const hydrateUnifiedDetails = useCallback(async (items: UnifiedAgentItem[]) => {
+    const now = Date.now()
+    const stale = items.filter((item) => {
+      if (item.source !== 'registry') return false
+      const cached = unifiedDetailsRef.current[item.id]
+      if (cached && cached.updatedAt === item.updatedAt) return false
+      return now - (unifiedDetailTriedAt.current[item.id] ?? 0) >= 60_000
+    })
+    if (stale.length === 0) return
+    const next = { ...unifiedDetailsRef.current }
+    let changed = false
+    for (let start = 0; start < stale.length; start += 6) {
+      await Promise.allSettled(
+        stale.slice(start, start + 6).map(async (item) => {
+          unifiedDetailTriedAt.current[item.id] = Date.now()
+          try {
+            const detail = await api<AgentDefinitionView>(
+              `/api/agent-registry/definitions/${item.id}`,
+            )
+            next[item.id] = detail
+            changed = true
+          } catch {
+            // 读不到就保留原缓存；行内给重试入口，下个轮询再补。
+          }
+        }),
+      )
+    }
+    if (changed) {
+      unifiedDetailsRef.current = next
+      setUnifiedDetails(next)
+    }
+  }, [])
+
   const loadUnified = useCallback(async (silent = false) => {
     if (!silent) setUnifiedLoading(true)
     try {
       const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
       setUnified(payload)
       setUnifiedError('')
+      void hydrateUnifiedDetails(payload.items)
     } catch (err) {
       setUnifiedError(err instanceof Error ? err.message : '加载失败')
     } finally {
       if (!silent) setUnifiedLoading(false)
     }
-  }, [])
+  }, [hydrateUnifiedDetails])
 
   /**
    * 新建提交（2026-12-06）：字段与编辑抽屉同一套，机器名由 masterAgentSlug 统一生成。
@@ -241,6 +288,7 @@ export function useCreatedAgentsSource() {
     setWorkspaceDeleteTarget,
     setWorkspaceEditingId,
     unified,
+    unifiedDetails,
     unifiedError,
     unifiedLoading,
     updatedAt,

@@ -147,6 +147,20 @@ const FACE_TXT = {
 // ─── 映射表(每条含取值依据,rn 路径 = [常量名, ...嵌套键]) ───
 const MAPPINGS = [
   {
+    label: 'glow.goldSoft ↔ --color-glow-gold-soft',
+    rn: { light: ['rnLightTokens', 'glow', 'goldSoft'], dark: ['rnDarkTokens', 'glow', 'goldSoft'] },
+    css: { light: '--color-glow-gold-soft', dark: '--color-glow-gold-soft' },
+    basis:
+      '2026-12-12 由 plan-rn-token-pairing 量得(R1):RN 亮档 rgba(212, 175, 106, 0.1) / 暗档 (同亮) 与源 --color-glow-gold-soft 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-glow-gold-soft)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
+  },
+  {
+    label: 'glow.goldStrong ↔ --color-glow-gold-strong',
+    rn: { light: ['rnLightTokens', 'glow', 'goldStrong'], dark: ['rnDarkTokens', 'glow', 'goldStrong'] },
+    css: { light: '--color-glow-gold-strong', dark: '--color-glow-gold-strong' },
+    basis:
+      '2026-12-12 由 plan-rn-token-pairing 量得(R1):RN 亮档 rgba(212, 175, 106, 0.26) / 暗档 (同亮) 与源 --color-glow-gold-strong 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-glow-gold-strong)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
+  },
+  {
     label: 'glass.bg ↔ --color-glass-bg',
     rn: { light: ['rnLightTokens', 'glass', 'bg'], dark: ['rnDarkTokens', 'glass', 'bg'] },
     css: { light: '--color-glass-bg', dark: '--color-glass-bg' },

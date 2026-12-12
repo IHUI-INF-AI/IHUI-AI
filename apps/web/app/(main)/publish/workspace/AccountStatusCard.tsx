@@ -95,7 +95,7 @@ export function AccountStatusCard({
           </Button>
           <Button
             type="button"
-            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-label text-primary-foreground hover:opacity-90"
+            className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-label text-cta-foreground hover:opacity-90"
             onClick={onLogin}
             disabled={loginPhase === 'loading' || loginPhase === 'waiting'}
           >

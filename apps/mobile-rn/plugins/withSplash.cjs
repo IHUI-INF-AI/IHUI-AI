@@ -28,8 +28,9 @@
  *      windowSplashScreenAnimatedIcon,**完全忽略** legacy 的 android:windowBackground。
  *      不写这段,现代机型冷启动看到的是系统默认底色 + 圆形裁切的 Launcher 图标,
  *      而不是品牌开屏图(实测:prebuild 产物里只有 values/,没有 values-v31/)。
- *      注意:系统会把该图标裁进**直径 192dp 的圆**,源图已按此收紧 —— logo 最大半径
- *      91.8dp,见 scripts/regen-app-icons.py 的 SAFE_RADIUS_DP 反推逻辑。
+ *      注意:系统会把该图标裁进**直径 192dp 的圆**,且要求图标透明底;带底色的
+ *      splashscreen_logo 会被裁成一块灰圆(2026-12-12 模拟器实测),所以 v31 单独用
+ *      regen-app-icons.py 产出的 splashscreen_icon.png(透明 288dp 画布 + 160dp logo)。
  *      另:本目录 values-night/ 若已有 styles.xml,night 限定符会盖掉 values-v31 的样式,
  *      必须同步补一份 values-night-v31;本插件刻意**不写** values-night/styles.xml,
  *      只写 values-night/colors.xml,所以 v31 样式在两种模式下都生效,颜色按 night 资源解析。
@@ -79,7 +80,7 @@ const V31_STYLES = `<?xml version="1.0" encoding="utf-8"?>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_icon</item>
     <item name="android:windowLightStatusBar">@bool/splash_status_bar_light</item>
   </style>
 </resources>
@@ -125,7 +126,7 @@ const V31_NIGHT_STYLES = `<?xml version="1.0" encoding="utf-8"?>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_icon</item>
     <item name="android:windowLightStatusBar">false</item>
   </style>
 </resources>
@@ -148,6 +149,12 @@ const withSplashDrawables = (config) =>
         const toDir = path.join(resDir, `drawable-${density}`)
         await fs.promises.mkdir(toDir, { recursive: true })
         await fs.promises.copyFile(from, path.join(toDir, 'splashscreen_logo.png'))
+        // Android 12+ 的 windowSplashScreenAnimatedIcon 必须是透明底:带底色的整张
+        // 画布会被系统裁成一个灰色圆盘(2026-12-12 模拟器实测)。
+        await fs.promises.copyFile(
+          path.join(srcDir, `drawable-${density}`, 'splashscreen_icon.png'),
+          path.join(toDir, 'splashscreen_icon.png'),
+        )
 
         // 暗档:系统深色模式按 night 限定符自动取 drawable-night-*,不用运行时判断
         const nightFrom = path.join(srcDir, `drawable-night-${density}`, 'splashscreen_logo.png')
@@ -182,11 +189,7 @@ const withSplashDrawables = (config) =>
       )
       const v31NightDir = path.join(resDir, 'values-night-v31')
       await fs.promises.mkdir(v31NightDir, { recursive: true })
-      await fs.promises.writeFile(
-        path.join(v31NightDir, 'styles.xml'),
-        V31_NIGHT_STYLES,
-        'utf8',
-      )
+      await fs.promises.writeFile(path.join(v31NightDir, 'styles.xml'), V31_NIGHT_STYLES, 'utf8')
       return cfg
     },
   ])

@@ -27,7 +27,7 @@ import { paletteFor } from '../theme/launch-palette'
  *
  * 关键取舍:
  *   - 飘带 112dp(用户明确说之前 160dp 太大),卡 248×320dp,卡片本身成为主视觉;
- *   - 字标放进卡片,wwhite on black,自然落在屏幕 52% 左右,不再"文字太偏下";
+ *   - 字标放进卡片,white on black,自然落在屏幕 52% 左右,不再"文字太偏下";
  *   - 亮档整页仍是纸白,只有卡片是近黑 —— 满足"亮色 logo 后面要带黑色背景",
  *     又不把整屏压成暗色;
  *   - 背景只留一条 135° 的淡紫→纸白→冰蓝线性渐变,不做水印、轨道、角标、五段刻度。
@@ -41,7 +41,6 @@ const CARD_ASPECT = 1.29
 /** 卡片相对屏幕几何中心上移 34dp:整组落在视觉中心,字标不吊在下方 */
 const STAGE_LIFT = 34
 const CARD_RADIUS = rnRadius['2xl']
-const TRACK_WIDTH = 68
 const BAR_WIDTH = 18
 
 /**
@@ -80,6 +79,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const cardHeight = Math.round(cardWidth * CARD_ASPECT)
   const logoSize = Math.round(cardWidth * 0.45)
   const haloSize = Math.round(cardWidth * 1.45)
+  const trackWidth = Math.max(120, viewportWidth - 64)
   const cardPadTop = Math.round(cardHeight * 0.15)
 
   const uid = useId().replace(/:/g, '')
@@ -174,7 +174,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const haloScale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] })
   const sweepX = sweep.interpolate({
     inputRange: [0, 1],
-    outputRange: [-BAR_WIDTH, TRACK_WIDTH],
+    outputRange: [-BAR_WIDTH, trackWidth],
   })
 
   return (
@@ -308,14 +308,12 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
             ]}
           >
             <Text style={[styles.metaText, { color: palette.caption }]}>EST.{'\n'}2026</Text>
-            <Text style={[styles.metaText, { color: palette.caption }]}>
-              CHANG{'\n'}CHUN
-            </Text>
+            <Text style={[styles.metaText, { color: palette.caption }]}>CHANG{'\n'}CHUN</Text>
           </View>
         </View>
 
         {/* 进度线跟卡片左缘对齐,是版式的基线,不是居中的装饰 */}
-        <View style={[styles.track, { width: TRACK_WIDTH, backgroundColor: palette.track }]}>
+        <View style={[styles.track, { backgroundColor: palette.track }]}>
           <Animated.View
             style={[
               styles.bar,
@@ -406,6 +404,7 @@ const styles = StyleSheet.create({
   },
   track: {
     marginTop: 24,
+    alignSelf: 'stretch',
     height: 2,
     // 取档位表最小档 rnRadius.xs(2px)。2px 高的条上半径 1 与 2 渲染结果相同(RN 会把
     // 超出边长的半径钳到一半),所以换成档位值不改变观感;写裸数字 1 则会被门 77 判成

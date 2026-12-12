@@ -201,6 +201,9 @@ export function AutoInstallGuide(): React.JSX.Element | null {
         </View>
         <Tappable
           onPress={handleDismiss}
+          // 2026-12-12 模拟器实拍:图标只有 16dp、热区 32dp,bottom:18% 浮位下极易点空。
+          // 触控区外扩到 56dp(32 + 12×2),不改变视觉尺寸。
+          hitSlop={12}
           style={styles.closeBtn}
           accessibilityRole="button"
           accessibilityLabel="关闭自动更新提示"
