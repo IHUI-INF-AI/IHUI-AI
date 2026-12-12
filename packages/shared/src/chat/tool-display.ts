@@ -419,9 +419,13 @@ const TOOL_SUBJECT_KINDS: Readonly<Record<string, Exclude<ToolSubjectKind, 'none
 
 const SUBJECT_MAX = 160
 
+/** 上游（Python）把 None 序列化成字符串时会在界面上印出 "None"，这类占位值一律当没写 */
+const SUBJECT_PLACEHOLDERS = new Set(['none', 'null', 'undefined', 'nil', 'nan'])
+
 function normalizeSubject(raw: string): string {
   // 路径统一分隔符,长文本折叠空白;两端留白去掉
   const collapsed = raw.replace(/\s+/g, ' ').trim()
+  if (SUBJECT_PLACEHOLDERS.has(collapsed.toLowerCase())) return ''
   const slashed = collapsed.replace(/\\/g, '/')
   return slashed.length > SUBJECT_MAX ? `${slashed.slice(0, SUBJECT_MAX - 1)}…` : slashed
 }
