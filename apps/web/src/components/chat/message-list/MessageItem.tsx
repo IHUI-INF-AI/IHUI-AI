@@ -49,6 +49,8 @@ import { UserMessageBody } from './user-message-body'
 import { MessageStyleMenu } from './message-style-menu'
 import { MessageVersionMenu, type MessageVersionEntry } from './message-version-menu'
 import { SelectionActions } from './message-item-selection-actions'
+import { MessageMetadata } from './message-item-metadata'
+import { MessageToolCalls } from './message-item-tool-calls'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
@@ -72,8 +74,6 @@ import {
   hasRichAnchors,
   hasSummarizedMetadata,
   humanizeToolText,
-  isChatMetadataKindSummary,
-  METADATA_PROCESS_KIND_KEYS,
   summarizeToolActivity,
 } from '@ihui/shared/chat'
 import {
@@ -145,7 +145,6 @@ import {
   MessageUsageBadge,
   MessageUsageMetrics,
   LiveUsageChip,
-  UsageBreakdown,
   ACTION_BTN_CLASS,
 } from './message-item-parts'
 // D21(2026-09-19 立):中间步骤折叠策略 — 自适应(字数/工具数/耗时)+ 用户可配置
@@ -1654,131 +1653,24 @@ const MessageItem = React.memo(function MessageItem({
                       {foldSummaryLine}
                     </p>
                   )}
-                  {visibleToolCalls.map((tc) => {
-                    // edit_file/write_file:为 Accept/Reject 回调构造 diffInfo
-                    // 优先用 store 中的 tc.diffInfo,否则从 args 推导(与 ToolCallCard 内部逻辑一致)
-                    const effectiveDiffInfo =
-                      tc.diffInfo ??
-                      deriveDiffInfo(tc.toolName, tc.args, tTool('toolUnknownFile')) ??
-                      undefined
-                    const hasDiff = !!effectiveDiffInfo
-
-                    // image_generation/summarize_artifacts:从 tc 显式字段或 result 推导 imageUrl/summaryData
-                    // 优先用 tc.image_url / tc.summary_data(SSE 推送已填充时),
-                    // 否则从 tc.result 兜底推导(适配旧后端不显式推 image_url 字段的场景)
-                    const tcResult =
-                      tc.result && typeof tc.result === 'object'
-                        ? (tc.result as Record<string, unknown>)
-                        : null
-                    const effectiveImageUrl: string | undefined =
-                      tc.image_url ||
-                      (typeof tcResult?.image_url === 'string' ? tcResult.image_url : undefined) ||
-                      (typeof tcResult?.imageUrl === 'string' ? tcResult.imageUrl : undefined)
-                    // music_generation/video_generation:从 result 兜底推导播放地址
-                    // (完成后 result 顶层含 audio_url/video_url;未完成时无 URL 走通用 result 展示)
-                    const effectiveAudioUrl: string | undefined =
-                      (typeof tcResult?.audio_url === 'string' ? tcResult.audio_url : undefined) ||
-                      (typeof tcResult?.audioUrl === 'string' ? tcResult.audioUrl : undefined)
-                    const effectiveVideoUrl: string | undefined =
-                      (typeof tcResult?.video_url === 'string' ? tcResult.video_url : undefined) ||
-                      (typeof tcResult?.videoUrl === 'string' ? tcResult.videoUrl : undefined)
-                    // 2026-09-09 长任务 task_id:后端 SSE tool-result 顶层扁平化已填充 tc.task_id,
-                    // 无 URL 时透传给 ToolCallCard 渲染"任务进行中"状态
-                    const effectiveTaskId: string | undefined =
-                      tc.task_id ||
-                      (typeof tcResult?.task_id === 'string' ? tcResult.task_id : undefined)
-                    const effectiveSummaryData =
-                      tc.summary_data ??
-                      (tcResult &&
-                      (tcResult.plans ||
-                        tcResult.sources ||
-                        tcResult.artifacts ||
-                        tcResult.tool_calls_summary)
-                        ? ({
-                            plans: Array.isArray(tcResult.plans) ? tcResult.plans : undefined,
-                            sources: Array.isArray(tcResult.sources) ? tcResult.sources : undefined,
-                            artifacts: Array.isArray(tcResult.artifacts)
-                              ? tcResult.artifacts
-                              : undefined,
-                            tool_calls_summary:
-                              tcResult.tool_calls_summary &&
-                              typeof tcResult.tool_calls_summary === 'object'
-                                ? tcResult.tool_calls_summary
-                                : undefined,
-                          } as unknown as React.ComponentProps<typeof ToolCallCard>['summaryData'])
-                        : undefined)
-
-                    // 内联 content 型 artifact(html/css/js 等)→ Artifact 画布渲染对象
-                    const effectiveArtifacts: Artifact[] | undefined =
-                      tcResult && Array.isArray(tcResult.artifacts)
-                        ? (tcResult.artifacts as Array<Record<string, unknown>>).map((a) => ({
-                            type: typeof a.type === 'string' ? a.type : undefined,
-                            content: typeof a.content === 'string' ? a.content : undefined,
-                            path: typeof a.path === 'string' ? a.path : undefined,
-                            name: typeof a.name === 'string' ? a.name : undefined,
-                            created_at: typeof a.created_at === 'string' ? a.created_at : undefined,
-                          }))
-                        : undefined
-
-                    return (
-                      <React.Fragment key={tc.id}>
-                        <ToolCallCard
-                          toolName={tc.toolName}
-                          args={tc.args}
-                          partialDiff={tc.partialDiff}
-                          partialArgs={tc.partialArgs}
-                          argsStreaming={tc.argsStreaming}
-                          result={tc.result}
-                          status={tc.status}
-                          duration={tc.duration ?? tc.durationMs}
-                          error={tc.error}
-                          iteration={tc.iteration}
-                          toolCallId={tc.id}
-                          diffInfo={tc.diffInfo}
-                          applyStatus={tc.applyStatus}
-                          applyError={tc.applyError}
-                          repeated={tc.repeated}
-                          retryCount={tc.retryCount}
-                          imageUrl={effectiveImageUrl}
-                          gallery={imageGallery.length > 1 ? imageGallery : undefined}
-                          galleryIndex={galleryIndices[tc.id] ?? galleryIndexByCallId.get(tc.id)}
-                          onGalleryIndexChange={(index) =>
-                            setGalleryIndices((prev) => ({ ...prev, [tc.id]: index }))
-                          }
-                          audioUrl={effectiveAudioUrl}
-                          videoUrl={effectiveVideoUrl}
-                          taskId={effectiveTaskId}
-                          imagePreview={tc.image_preview}
-                          summaryData={effectiveSummaryData}
-                          serverSource={tc.serverSource}
-                          serverId={tc.serverId}
-                          serverName={tc.serverName}
-                          onApply={
-                            hasDiff && onApplyDiff
-                              ? () => onApplyDiff(m.id, tc.id, effectiveDiffInfo!)
-                              : undefined
-                          }
-                          onReject={
-                            hasDiff && onRejectDiff ? () => onRejectDiff(m.id, tc.id) : undefined
-                          }
-                          onApplyPartial={
-                            hasDiff && onApplyPartialDiff
-                              ? (newContent) =>
-                                  onApplyPartialDiff(m.id, tc.id, effectiveDiffInfo!, newContent)
-                              : undefined
-                          }
-                        />
-                        {/* 内联 content 型 artifact:HTML 走沙箱 iframe 预览,代码型走代码视图 */}
-                        {effectiveArtifacts?.map((art, i) => (
-                          <ArtifactCanvas
-                            key={`${tc.id}-${i}`}
-                            artifact={art}
-                            turnMessageId={m.id}
-                          />
-                        ))}
-                      </React.Fragment>
-                    )
-                  })}
+                    {/*
+                      O76b-3:工具调用列表已抽为独立组件,行为/布局逐字保持;
+                      块内派生值(effectiveDiffInfo/effectiveArtifacts 等)随迁到该组件回调内。
+                    */}
+                    {visibleToolCalls.length > 0 && (
+                      <MessageToolCalls
+                        visibleToolCalls={visibleToolCalls}
+                        messageId={m.id}
+                        imageGallery={imageGallery}
+                        galleryIndexByCallId={galleryIndexByCallId}
+                        galleryIndices={galleryIndices}
+                        setGalleryIndices={setGalleryIndices}
+                        onApplyDiff={onApplyDiff}
+                        onRejectDiff={onRejectDiff}
+                        onApplyPartialDiff={onApplyPartialDiff}
+                        tTool={tTool}
+                      />
+                    )}
                   {/* 2026-10-29 立:工具卡窗口化的展开出口 —— 默认只挂首段,
                       其余条目在点击后全量挂载(状态在本消息内,切换会话即复原)。
                       只在确有折叠项时出现;toolCalls 为空时不渲染。 */}
@@ -2115,52 +2007,14 @@ const MessageItem = React.memo(function MessageItem({
             D35(2026-10-31):列表读面的九类过程信息只有摘要信封 ⇒ 展开时懒取全文;
             懒取失败只降级为一行占位(不抛、不白屏),下次展开可重试。 */}
       {!isUser && hasMetadata && metadataExpanded && (
-        <div
-          className="mt-1.5 rounded-md border border-border bg-muted/30 p-2 text-label"
-          data-testid={`message-metadata-panel-${m.id}`}
-        >
-          <UsageBreakdown usage={m.meta?.usage} model={m.model} />
-          {summarizedMetadata && (
-            <div className="mt-1" data-testid={`message-metadata-lazy-${m.id}`}>
-              {lazyMetadata.status === 'failed' ? (
-                <p
-                  className="text-muted-foreground"
-                  data-testid={`message-metadata-lazy-failed-${m.id}`}
-                >
-                  {t('message.metadataUnavailable')}
-                </p>
-              ) : lazyMetadata.status === 'ready' ? (
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5">
-                  {METADATA_PROCESS_KIND_KEYS.map((key) => {
-                    const value = lazyMetadata.metadata?.[key]
-                    const summary = isChatMetadataKindSummary(value) ? value : null
-                    const count = Array.isArray(value) ? value.length : summary?.count
-                    const present = value !== undefined && value !== null
-                    return (
-                      <div
-                        key={key}
-                        className="flex items-center justify-between gap-2"
-                        data-testid={`message-metadata-kind-${key}-${m.id}`}
-                      >
-                        <dt className="font-mono text-muted-foreground">{key}</dt>
-                        <dd className="tabular-nums">
-                          {present ? (count !== undefined ? String(count) : '·') : '—'}
-                        </dd>
-                      </div>
-                    )
-                  })}
-                </dl>
-              ) : (
-                <p
-                  className="text-muted-foreground"
-                  data-testid={`message-metadata-lazy-loading-${m.id}`}
-                >
-                  {t('message.metadataLoading')}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+        <MessageMetadata
+          messageId={m.id}
+          usage={m.meta?.usage}
+          model={m.model}
+          summarizedMetadata={summarizedMetadata}
+          lazyMetadata={lazyMetadata}
+          t={t}
+        />
       )}
 
       {/* D125(2026-10-23 立):逐消息评论面板(评论开关触发)— 挂操作区之下,
