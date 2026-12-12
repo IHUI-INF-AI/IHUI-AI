@@ -1,7 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 import { LayoutDashboard } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 
@@ -24,7 +22,7 @@ describe('groupMoreNavItems', () => {
       item('/admin/system/operation-logs'),
     ])
     expect(sections.map((s) => s.groupKey)).toEqual(['courseExam', 'finance', 'aiAgent', 'ops'])
-    expect(sections.map((s) => s.items[0].href)).toEqual([
+    expect(sections.map((s) => s.items[0]?.href)).toEqual([
       '/admin/edu/student/levels',
       '/admin/finance/invoices',
       '/admin/relay/account-pool',
@@ -35,8 +33,8 @@ describe('groupMoreNavItems', () => {
   it('未知路径进运营管理兜底，不会被丢掉', () => {
     const sections = groupMoreNavItems([item('/admin/unknown-future-page')])
     expect(sections).toHaveLength(1)
-    expect(sections[0]!.groupKey).toBe('operation')
-    expect(sections[0]!.items[0]!.href).toBe('/admin/unknown-future-page')
+    expect(sections[0]?.groupKey).toBe('operation')
+    expect(sections[0]?.items[0]?.href).toBe('/admin/unknown-future-page')
   })
 
   it('每条入口只出现一次，不因多个前缀规则重复', () => {
@@ -57,7 +55,7 @@ describe('groupMoreNavItems', () => {
   it('ai-cost 只落 AI 分节，不因分析规则重复出现', () => {
     const sections = groupMoreNavItems([item('/admin/ai-cost')])
     expect(sections).toHaveLength(1)
-    expect(sections[0]!.groupKey).toBe('aiAgent')
+    expect(sections[0]?.groupKey).toBe('aiAgent')
   })
 
   it('分节顺序固定：课程考试 → 财务 → AI → 运维 → 开发 → 其他', () => {
@@ -77,4 +75,3 @@ describe('groupMoreNavItems', () => {
     ])
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -87,6 +87,7 @@ const REASON_TEXT: Record<string, string> = {
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.replace(/-/g, '/')
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
   return new Intl.DateTimeFormat('zh-CN', {
@@ -121,6 +122,15 @@ function statusLine(live: FxLive | undefined, quote: FxQuote | undefined): strin
   }
   if (live?.refreshing) return '后台更新中，当前展示上次可用价'
   return STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? '参考汇率'
+}
+
+function sourceLabel(source: string | undefined): string {
+  if (!source) return '公开汇率源'
+  if (source.includes('frankfurter')) return '公开汇率源 B'
+  if (source.includes('er-api')) return '公开汇率源 A'
+  if (source.includes('coingecko')) return 'USDT 参考源'
+  if (source.includes('db:')) return '平台兜底价'
+  return '公开汇率源'
 }
 
 export default function ExchangeRatesToolPage() {
@@ -159,7 +169,7 @@ export default function ExchangeRatesToolPage() {
     staleTime: 30_000,
   })
 
-  const currencies = currenciesQuery.data?.list ?? []
+  const currencies = React.useMemo(() => currenciesQuery.data?.list ?? [], [currenciesQuery.data?.list])
   const metaMap = React.useMemo(
     () => new Map(currencies.map((item) => [item.code, item])),
     [currencies],
@@ -274,7 +284,7 @@ export default function ExchangeRatesToolPage() {
               </label>
             </div>
 
-            <div className="rounded-lg bg-muted/40 p-4">
+            <div className="rounded-lg bg-muted/40 p-4" aria-live="polite">
               <div className="text-label text-muted-foreground">
                 {amountValid ? `${amountNumber} ${from} ≈` : '请输入有效金额'}
               </div>
@@ -305,7 +315,7 @@ export default function ExchangeRatesToolPage() {
                 {status}
               </span>
               <span>生效时间：{formatDateTime(quote?.effectiveAt ?? live?.effectiveAt)}</span>
-              <span>来源：{quote?.source ?? '公开汇率源'}</span>
+              <span>来源：{sourceLabel(quote?.source)}</span>
             </div>
           </CardContent>
         </Card>

@@ -17,8 +17,8 @@ export function unifiedRowLabel(input: {
   const name = (input.name ?? '').trim()
   const shown = (input.displayName ?? '').trim() || name
   const colon = shown.match(/^([^:：]{2,24})[:：]\s*(.*)$/)
-  const title = (colon ? colon[1] : shown).trim() || '未命名智能体'
-  const tail = colon ? (colon[2] ?? '').trim() : ''
+  const title = (colon?.[1] ?? shown).trim() || '未命名智能体'
+  const tail = colon ? (colon?.[2] ?? '').trim() : ''
   let description = (input.description ?? '').trim()
   if (!description || description === shown || description === name) {
     description = tail || name

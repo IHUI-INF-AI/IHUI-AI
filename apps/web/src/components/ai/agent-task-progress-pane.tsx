@@ -112,6 +112,8 @@ import {
   resolveJumpTargetIdBySource,
 } from './progress-sections/failure-jump'
 import { SubAgentTaskTree } from './progress-sections/sub-agent-task-tree'
+import { AgentTaskSubagentBatch } from './agent-task-subagent-batch'
+import { AgentTaskHelpPanel } from './agent-task-help-panel'
 import { NextStepsCard } from './progress-sections/next-steps-card'
 // D27(2026-09-20 立):交付审查视图 — 实时交付卡复用核心面板(agents 域组件,无循环依赖)
 import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
@@ -197,44 +199,6 @@ const PREVIEW_TOOL_LIMIT = 4
 /** 完成态庆祝横幅显示时长 */
 const CELEBRATION_DURATION_MS = 3000
 
-/** 快捷键分组(模块级 const 避免每次 render 重新创建) */
-interface ShortcutItem {
-  /** 键组合(如 "↑/↓" / "?" / "Esc") */
-  keys: string
-  /** i18n key — 描述,在 render 内调 t() 翻译 */
-  i18nKey: string
-}
-
-interface ShortcutGroup {
-  /** i18n key */
-  i18nKey: string
-  items: ShortcutItem[]
-}
-
-const SHORTCUT_GROUPS: ReadonlyArray<ShortcutGroup> = [
-  {
-    i18nKey: 'shortcutsGroupNav',
-    items: [
-      { keys: '↑/↓', i18nKey: 'shortcutSectionNav' },
-      { keys: 'Home/End', i18nKey: 'shortcutSectionFirstLast' },
-    ],
-  },
-  {
-    i18nKey: 'shortcutsGroupPane',
-    items: [
-      // 2026-09-22:`?` 的键位唯一归属全局快捷键面板(use-permission-mode-cycle),
-      // 本面板帮助只由 header 钮开,故此处不再文档化 `?`(原文案"按 ? 打开/关闭"已失真)。
-      { keys: 'Esc', i18nKey: 'shortcutCloseHelp' },
-    ],
-  },
-  {
-    i18nKey: 'shortcutsGroupTrigger',
-    items: [
-      { keys: 'Ctrl+Shift+J', i18nKey: 'shortcutTogglePane' },
-      { keys: '↑', i18nKey: 'shortcutOpenPane' },
-    ],
-  },
-]
 
 // ─── 拖拽底边 clamp(2026-09-22 立) ───────────────────────────────────────────
 /**
@@ -1844,58 +1808,8 @@ export function AgentTaskProgressPane() {
         )}
 
         {/* v13: 键盘快捷键帮助面板(VSCode 风格,按 ? 弹出,Esc 关闭) */}
-        {showHelp && (
-          <div
-            id="pane-help-panel"
-            role="dialog"
-            aria-label={t('helpPanelTitle')}
-            className="shrink-0 bg-muted/40 px-3 py-2"
-            data-testid="pane-help-panel"
-          >
-            <div className="mb-1.5 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-size-caption font-medium text-foreground">
-                <Keyboard className="h-3 w-3 text-muted-foreground" aria-hidden />
-                {t('helpPanelTitle')}
-              </div>
-              <TapTarget
-                type="button"
-                onClick={() => setShowHelp(false)}
-                aria-label={t('helpClose')}
-                className="inline-flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                data-testid="pane-help-close"
-              >
-                <X className="h-2.5 w-2.5" />
-              </TapTarget>
-            </div>
-            <div
-              className="space-y-2"
-              role="list"
-              aria-label={t('helpPanelTitle')}
-              data-testid="pane-help-groups"
-            >
-              {SHORTCUT_GROUPS.map((group) => (
-                <div key={group.i18nKey} role="listitem" className="space-y-0.5">
-                  <div className="text-size-badge font-medium uppercase tracking-wider text-muted-foreground/60">
-                    {t(group.i18nKey)}
-                  </div>
-                  <ul className="space-y-0.5">
-                    {group.items.map((item) => (
-                      <li
-                        key={item.i18nKey}
-                        className="flex items-center justify-between gap-2 text-size-badge text-muted-foreground/80"
-                      >
-                        <span>{t(item.i18nKey)}</span>
-                        <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-size-badge font-medium text-foreground/80 shadow-elevation-sm">
-                          {item.keys}
-                        </kbd>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* v13: 键盘快捷键帮助面板(VSCode 风格,按 ? 弹出,Esc 关闭) —— 2026-12-12 O76a-2 搬到 agent-task-help-panel.tsx */}
+        {showHelp && <AgentTaskHelpPanel t={t} onClose={() => setShowHelp(false)} />}
 
         {/* Phase 19: 移动端 ResourceBudget 块模式(无法在 header 内联时降级到内容顶部) */}
         {planSteps.length > 0 && (
@@ -2265,202 +2179,19 @@ export function AgentTaskProgressPane() {
                 {/* 2026-09-19 v2:传入 planSteps 供工具卡显示"所属步骤" chip */}
                 <ToolCallsSection tools={tools} planSteps={planSteps} />
                 {/* Phase 19: BatchHeader 包装 subagents(默认折叠,展开后展示 SubAgentTaskTree) */}
-                {subagents.length > 0 && (
-                  <>
-                    <BatchHeader
-                      batchIndex={1}
-                      title={t('subagentBatch')}
-                      agentCount={subagentBatchStats.agentCount}
-                      completedCount={subagentBatchStats.completedCount}
-                      failedCount={subagentBatchStats.failedCount}
-                      runningCount={subagentBatchStats.runningCount}
-                      status={subagentBatchStats.status}
-                      collapsed={batchCollapsed}
-                      onCollapsedChange={onBatchCollapsedChange}
-                      defaultCollapsed={true}
-                      className="mx-1.5 mt-1.5"
-                      data-testid="subagent-batch-header"
-                    />
-                    {/* 深化G:瓶颈提示 —— 运行中最久的子代理一眼可见,不重排列表只是加一行提示 */}
-                    {subagentBatchStats.bottleneck && subagentBatchStats.status === 'running' && (
-                      <div
-                        className="mx-1.5 mt-0.5 flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge text-amber-600/90"
-                        data-testid="subagent-batch-bottleneck"
-                      >
-                        <span className="inline-flex shrink-0 items-center gap-1">
-                          <Timer className="h-3 w-3" aria-hidden />
-                          瓶颈:
-                        </span>
-                        <span className="shrink-0 font-mono">
-                          {subagentBatchStats.bottleneck.handle}
-                        </span>
-                        <span className="shrink-0 text-muted-foreground/60">
-                          已跑
-                          {formatDuration(
-                            bottleneckLiveMs ?? subagentBatchStats.bottleneck.elapsedMs,
-                          )}
-                        </span>
-                      </div>
-                    )}
-                    {/* 深化I:跨子代理聚合对比 —— 有 token 或有已完成 durationMs 时显示一行摘要 */}
-                    {(subagentBatchStats.totalTokens > 0 ||
-                      subagentBatchStats.avgDurationMs !== null) && (
-                      <div
-                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md bg-muted/40 px-2 py-0.5 text-size-badge text-muted-foreground/70"
-                        data-testid="subagent-batch-aggregate"
-                      >
-                        {subagentBatchStats.totalTokens > 0 && (
-                          <span className="shrink-0 tabular-nums">
-                            总 token:
-                            <span className="font-medium">
-                              {formatTokenCount(subagentBatchStats.totalTokens)}
-                            </span>
-                          </span>
-                        )}
-                        {subagentBatchStats.avgDurationMs !== null && (
-                          <span className="shrink-0 tabular-nums">
-                            平均耗时:
-                            <span className="font-medium">
-                              {formatDuration(subagentBatchStats.avgDurationMs)}
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {/* 深化J:失败模式分布 —— 不展开详情就能看到"失败集中在哪类",指导是等还是改。
-                        仅在有已知桶失败时显示;每桶计数只报≥1 的。
-                        深化V:hover 显示处置建议(advice)。
-                        深化W:可点击 —— 折叠态点徽章展开批次并滚动到首个该类失败子代理;
-                        已展开态点徽章仅滚动定位(避免重复点击无反馈)。 */}
-                    {Object.keys(subagentBatchStats.failureKindDist).length > 0 && (
-                      <div
-                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
-                        data-testid="subagent-batch-failure-dist"
-                      >
-                        <span className="shrink-0">失败模式:</span>
-                        {Object.entries(subagentBatchStats.failureKindDist)
-                          .filter(([kind]) => KNOWN_FAILURE_KINDS.has(kind))
-                          .map(([kind, count]) => {
-                            const meta = FAILURE_KIND_META[kind]
-                            if (!meta) return null
-                            const ariaLabel = `${meta.label} 失败 ${count} 个,激活定位首个`
-                            return (
-                              <button
-                                key={kind}
-                                type="button"
-                                className={cn(
-                                  'shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
-                                  meta.tone,
-                                )}
-                                data-testid={`subagent-batch-failure-dist-${kind}`}
-                                title={`${meta.label}×${count} —— ${meta.advice}（点击或回车定位）`}
-                                aria-label={ariaLabel}
-                                onClick={() => jumpToFailedSubagentByKind(kind)}
-                              >
-                                {meta.label} ×{count}
-                              </button>
-                            )
-                          })}
-                      </div>
-                    )}
-                    {/* 深化K:失败来源分布 —— 与"失败模式"正交,回答"失败发生在哪一环"(上游/本地/网络/工具)。
-                        仅在有已知来源失败时显示;每桶计数只报≥1 的。
-                        深化V:hover 显示环节定义,用户不用猜"上游模型"具体指啥。
-                        深化X:四桶分 tone(amber/muted/sky/violet)提升信息密度。
-                        深化Y:可点击 —— 与深化W 对称,点徽章展开批次并滚动到首个该来源失败子代理。 */}
-                    {Object.keys(subagentBatchStats.failureSourceDist).length > 0 && (
-                      <div
-                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
-                        data-testid="subagent-batch-failure-source-dist"
-                      >
-                        <span className="shrink-0">失败来源:</span>
-                        {Object.entries(subagentBatchStats.failureSourceDist)
-                          .filter(([source]) => KNOWN_FAILURE_SOURCES.has(source))
-                          .map(([source, count]) => (
-                            <button
-                              key={source}
-                              type="button"
-                              className={cn(
-                                'shrink-0 cursor-pointer rounded-md border border-stroke-subtle px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
-                                FAILURE_SOURCE_META[source]?.tone,
-                              )}
-                              data-testid={`subagent-batch-failure-source-dist-${source}`}
-                              title={`${FAILURE_SOURCE_LABEL[source]}×${count} —— 失败发生在「${FAILURE_SOURCE_LABEL[source]}」环节（点击或回车定位）`}
-                              aria-label={`${FAILURE_SOURCE_LABEL[source]} 失败 ${count} 个,激活定位首个`}
-                              onClick={() => jumpToFailedSubagentBySource(source)}
-                            >
-                              {FAILURE_SOURCE_LABEL[source]} ×{count}
-                            </button>
-                          ))}
-                      </div>
-                    )}
-                    {/* 深化Q+R:失败子代理折叠态归因行 —— 不展开批次即知"谁挂了+为什么"。
-                        折叠/展开都可见(在 {!batchCollapsed} 外);每条 @handle + 归因标签 + 截断原因;
-                        超过 FAILED_SUMMARY_MAX 条折叠成"还有 X 个失败"。
-                        深化R:批次折叠态点失败行自动展开批次(免去找折叠按钮的摩擦);已展开态行不可点。 */}
-                    {failedSummaries.length > 0 && (
-                      <div
-                        className="mx-1.5 mt-0.5 space-y-0.5 text-size-badge text-destructive/80"
-                        data-testid="subagent-batch-failed-summary"
-                      >
-                        {failedSummaries.slice(0, FAILED_SUMMARY_MAX).map((f) => {
-                          const row = (
-                            <>
-                              <span className="shrink-0 font-mono">{f.handle}</span>
-                              {f.kindLabel && (
-                                <span className="shrink-0 rounded-md bg-muted/60 px-1 py-0.5 font-medium">
-                                  {f.kindLabel}
-                                </span>
-                              )}
-                              {f.reason && <span className="break-all">{f.reason}</span>}
-                            </>
-                          )
-                          // 折叠态:整行可点,点击展开批次看该子代理详情
-                          if (batchCollapsed) {
-                            return (
-                              <TapTarget
-                                key={f.id}
-                                type="button"
-                                onClick={() => onBatchCollapsedChange(false)}
-                                className="flex w-full flex-wrap items-center gap-x-1.5 rounded-md px-0.5 py-0.5 text-left transition-colors hover:bg-destructive/10"
-                                aria-label={`查看失败子代理 ${f.handle} 详情`}
-                                data-testid={`subagent-batch-failed-${f.id}`}
-                              >
-                                {row}
-                              </TapTarget>
-                            )
-                          }
-                          // 已展开态:纯展示(详情就在下方,无需点)
-                          return (
-                            <div
-                              key={f.id}
-                              className="flex flex-wrap items-center gap-x-1.5"
-                              data-testid={`subagent-batch-failed-${f.id}`}
-                            >
-                              {row}
-                            </div>
-                          )
-                        })}
-                        {failedSummaries.length > FAILED_SUMMARY_MAX && (
-                          <div className="pl-1 text-muted-foreground/60">
-                            还有 {failedSummaries.length - FAILED_SUMMARY_MAX} 个失败(展开查看全部)
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {!batchCollapsed && (
-                      <div className="mx-1.5 mt-1 space-y-1" data-testid="subagent-batch-body">
-                        {sortedSubagents.map((sa: Subagent) => (
-                          <SubAgentTaskTree
-                            key={sa.id}
-                            subagent={sa}
-                            data-testid={`subagent-task-tree-${sa.id}`}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
+          {subagents.length > 0 && (
+            <AgentTaskSubagentBatch
+              t={t}
+              stats={subagentBatchStats}
+              batchCollapsed={batchCollapsed}
+              onBatchCollapsedChange={onBatchCollapsedChange}
+              bottleneckLiveMs={bottleneckLiveMs}
+              failedSummaries={failedSummaries}
+              sortedSubagents={sortedSubagents}
+              onJumpFailedByKind={jumpToFailedSubagentByKind}
+              onJumpFailedBySource={jumpToFailedSubagentBySource}
+            />
+          )}
                 <ChangesSection changes={changes} />
                 <TerminalSection terminals={terminals} />
                 <OverviewSection
