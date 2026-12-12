@@ -22,7 +22,7 @@ export function toneColor(tk: AppThemeTokens, tone: MasterStatusTone): string {
     case 'danger':
       return tk.danger.deepText
     case 'muted':
-      return tk.text.tertiary
+      return tk.text.secondary
     case 'neutral':
     default:
       return tk.text.secondary

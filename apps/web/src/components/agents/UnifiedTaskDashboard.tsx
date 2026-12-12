@@ -522,7 +522,7 @@ export function UnifiedTaskDashboard() {
                     className="h-7 flex-1 text-label"
                     data-testid="unified-rename-input"
                   />
-                  <Button
+                  <Button aria-label="加载中"
                     variant="outline"
                     size="icon-2xs"
 
@@ -536,7 +536,7 @@ export function UnifiedTaskDashboard() {
                       <Check className="h-3.5 w-3.5" />
                     )}
                   </Button>
-                  <Button variant="ghost" size="icon-2xs" onClick={() => setEditingKey(null)}>
+                  <Button aria-label="关闭" variant="ghost" size="icon-2xs" onClick={() => setEditingKey(null)}>
                     <X className="h-3.5 w-3.5" />
                   </Button>
                 </div>

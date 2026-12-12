@@ -70,9 +70,9 @@ export function MasterMessageRow({
             accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
           >
             {speaking ? (
-              <Square size={12} color={tk.text.tertiary} />
+              <Square size={12} color={tk.text.secondary} />
             ) : (
-              <Volume2 size={12} color={tk.text.tertiary} />
+              <Volume2 size={12} color={tk.text.secondary} />
             )}
           </Tappable>
         ) : null}

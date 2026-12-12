@@ -62,7 +62,7 @@ export function ApiAppTable({ apps, isLoading, locale, togglePending, onToggle, 
                 <TableCell>
                   <div className="flex items-center gap-1">
                     <span className="font-mono text-label">{a.appId}</span>
-                    <Button
+                    <Button aria-label="复制"
                       size="icon"
                       variant="ghost"
                       className="h-6 w-6"

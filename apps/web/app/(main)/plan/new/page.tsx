@@ -36,7 +36,7 @@ export default function NewPlanPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon">
+        <Button aria-label="复制链接" asChild variant="ghost" size="icon">
           <Link href="/plan" aria-label="返回计划列表">
             <ArrowLeft className="h-4 w-4" />
           </Link>

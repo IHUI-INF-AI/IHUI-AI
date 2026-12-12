@@ -52,10 +52,10 @@ export function AddressesList({
                 )}
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" onClick={() => onEdit(a)}>
+                <Button aria-label="编辑" variant="ghost" size="icon" onClick={() => onEdit(a)}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Button
+                <Button aria-label="删除"
                   variant="ghost"
                   size="icon-xs"
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"

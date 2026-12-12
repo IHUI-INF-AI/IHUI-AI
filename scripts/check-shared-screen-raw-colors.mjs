@@ -35,7 +35,8 @@ const COLOR_PROPS = [
   'borderBottomColor',
   'borderLeftColor',
   'borderRightColor',
-  'shadowColor',
+  // shadowColor 不在射程(2026-12-13):RN 阴影色是平台材质常量(只有黑有意义),不参与主题令牌;
+  // 头注早已把 rgba(...) 阴影排除在外,把 '#000000' 阴影判成"裸语义色"是同一语义一半判一半不判。
   'fill',
   'stroke',
 ]

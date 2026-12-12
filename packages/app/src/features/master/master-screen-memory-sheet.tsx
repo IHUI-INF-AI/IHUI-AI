@@ -80,7 +80,7 @@ export function MasterMemorySheet({
               accessibilityRole="button"
               accessibilityLabel="刷新记忆"
             >
-              <RefreshCw size={16} color={loading ? tk.text.tertiary : tk.text.secondary} />
+              <RefreshCw size={16} color={loading ? tk.text.secondary : tk.text.secondary} />
             </Tappable>
           ) : null}
           <Tappable
@@ -95,7 +95,7 @@ export function MasterMemorySheet({
 
         {allTotal > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-            <Search size={14} color={tk.text.tertiary} />
+            <Search size={14} color={tk.text.secondary} />
             <View style={{ flex: 1 }}>
               <Input value={keyword} onChangeText={setKeyword} placeholder="搜记忆内容" />
             </View>
@@ -105,7 +105,7 @@ export function MasterMemorySheet({
                 accessibilityRole="button"
                 accessibilityLabel="清空搜索"
               >
-                <X size={14} color={tk.text.tertiary} />
+                <X size={14} color={tk.text.secondary} />
               </Tappable>
             ) : null}
           </View>

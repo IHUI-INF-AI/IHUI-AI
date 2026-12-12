@@ -183,7 +183,7 @@ export function MasterPersonaSheet({
             onBlur={() => setFocused(false)}
             maxLength={12}
             placeholder="例如：李总"
-            placeholderTextColor={tk.text.tertiary}
+            placeholderTextColor={tk.text.secondary}
             style={{
               height: 36,
               marginTop: 6,
@@ -202,7 +202,7 @@ export function MasterPersonaSheet({
           </Text>
 
           {error ? (
-            <Text style={[styles.sheetHint, { color: tk.danger.DEFAULT, marginTop: 8 }]}>
+            <Text style={[styles.sheetHint, { color: tk.danger.deepText, marginTop: 8 }]}>
               {error}
             </Text>
           ) : null}

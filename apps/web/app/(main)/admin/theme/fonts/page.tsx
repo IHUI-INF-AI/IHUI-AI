@@ -154,7 +154,7 @@ export default function FontsPage() {
               </div>
               {f.isSystem && <span className="text-label text-muted-foreground">系统</span>}
               <Switch checked={f.isActive} onCheckedChange={() => toggleActive(f)} />
-              <Button variant="ghost" size="icon" onClick={() => remove(f.id)}>
+              <Button aria-label="删除" variant="ghost" size="icon" onClick={() => remove(f.id)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </CardContent>

@@ -79,7 +79,7 @@ export function MasterApprovalItemCard({
             value={typedName}
             onChangeText={setTypedName}
             placeholder={item.definitionName}
-            placeholderTextColor={tk.text.tertiary}
+            placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
             autoCorrect={false}
             style={[styles.input, nameFocused ? styles.inputFocused : null] as never}
