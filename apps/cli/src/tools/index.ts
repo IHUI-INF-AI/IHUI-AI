@@ -82,7 +82,7 @@ import { normalizeToolName, resolveToolName, suggestToolNames } from './tool-nam
 import { auditToolRegistrationDecision, normalizeToolRegistration, permissionDecisionForRegistration, type ToolRegistration } from './tool-registration.js';
 import { BROWSER_TOOLS } from './browser.js';
 import { BROWSER_PAGE_TOOLS } from './browser-page.js';
-import {
+import { AI_TASK_TEMPLATE_TOOLS } from './ai-task-template-tools.js';import {
   InMemoryRegistry,
   CompoundResolver,
   wrapTool,
@@ -1018,6 +1018,17 @@ export function registerBrowserTools(): void {
   // 句柄族动词与选择器族同属 browser 工具面，在这里并入一次，
   // 免得每个调用点（repl / acp / headless）各自记得加一遍 —— 漏一处就是造好没装车。
   registerTools(BROWSER_PAGE_TOOLS);
+}
+
+/**
+ * 注册 AI 任务模板工具族（模板建库 + 触发执行两枚）。
+ *
+ * 立因（2026-12-12）：这两枚自 2026-11 就已定义并 export，却没有族级注册点，
+ * 属于「造好没装车」——`check-tool-family-registered` 的未注册读数一直带着它。
+ * 与浏览器族同档：幂等注册，重复调用只覆盖同名工具。
+ */
+export function registerAiTaskTemplateTools(): void {
+  registerTools(AI_TASK_TEMPLATE_TOOLS);
 }
 
 export function getTool(name: string): Tool | undefined {
