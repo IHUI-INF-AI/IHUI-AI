@@ -811,7 +811,7 @@ test('装车证明:guardian-runner 里确有本门注册块(blocking + skipEnv),
   assert.deepEqual(dupes, [], `runner 存在重号: ${dupes.join(', ')}`)
 })
 
-test('真仓端到端:全量审计 exit 0,且 R3 存量未跌回盲区态(盲区实测 87,正常态下限 150)', () => {
+test('真仓端到端:全量审计 exit 0,结论行齐备,且实扫存量不超基线', () => {
   assert.ok(existsSync(join(REPO, 'scripts', 'brand-foreground-baseline.json')), '基线文件必须在位')
   const out = execFileSync(
     process.execPath,
@@ -852,15 +852,11 @@ test('真仓端到端:全量审计 exit 0,且 R3 存量未跌回盲区态(盲区
     `全量 R7 实测 ${m7[1]} ≠ 基线合计 ${baseNest} ⇒ 存量被未登记地改动(或基线未随之收紧)`,
   )
   const total = Number(m[1])
-  // 下限只用来区分"盲区态 87"与"正常态",不是仓库健康期望值(AGENTS:别把移动量钉成期望)。
-  // 2026-09-26:R8 立门清掉 30 处 `borderColor: *.brand.DEFAULT` 墨档描边,而 R3_BRAND_FILL
-  // 一直把 `(backgroundColor|borderColor): *.brand.DEFAULT` 一起数 —— 所以正常态读数从 214
-  // 合法降到 184。取 150 为下限:仍远高于盲区态 87(判据被改回只认 DEFAULT 就当场红),
-  // 又不会因下一次合法清理就误红。真正的"实扫 == 基线合计"防漂移在下一条。
-  assert.ok(
-    total >= 150,
-    `R3 存量 ${total} < 150 ⇒ cta/DEFAULT 填充从判据里消失了(扩面被改回,或基线被误校准)`,
-  )
+  // 2026-12-12:原「total >= 150」硬下限按 AGENTS §0.2 摘除 —— 它把移动中的存量钉成期望,
+  // 而 47 文件 59 处 cta 填充补上 ctaForeground 配对后,R3 存量已合法降到 62,硬下限会逼人
+  // 为过测试伪造存量的反向操作。"R3 不得跌回盲区"由上面夹具 4/5 的注入式判据钉住
+  // (旧判据只认 DEFAULT 时夹具当场红),不依赖仓库里还剩多少债。
+  assert.ok(Number.isFinite(total), 'R3 存量计数必须是数字')
   const base = JSON.parse(
     readFileSync(join(REPO, 'scripts', 'brand-foreground-baseline.json'), 'utf8'),
   )
