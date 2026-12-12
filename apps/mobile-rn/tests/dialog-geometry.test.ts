@@ -77,13 +77,8 @@ const PANELS = [
     min: 1,
     hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
   },
-  {
-    rel: 'components/chat/VoiceNote.tsx',
-    keys: ['styles.panel'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle()',
-  },
+  // 2026-12-12:VoiceNote 收编 BottomPops 后不再自持 useDialogHeightStyle()(standard 档),
+  // 从本清单移出,委托形态由下方独立用例断言。
   {
     rel: 'screens/AgentCategoriesScreen.tsx',
     keys: ['styles.sheet'],
@@ -254,6 +249,13 @@ describe('第四轮:承载件 / 旁路高度 / 视频比例收口', () => {
     expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}')
     expect(src).not.toContain('useDialogMaxHeightStyle')
     expect(src).not.toContain('0.88')
+  })
+
+  it('语音笔记按 standard 档委托底座限高(件内不再自持 hook,也不得写裸比例)', () => {
+    const src = readSrc('components/chat/VoiceNote.tsx')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.standard}')
+    expect(src).not.toContain('useDialogHeightStyle')
+    expect(src).not.toContain('maxHeight: undefined')
   })
 
   it('视频封面与播放器共用同一个 16:9 函数', () => {
