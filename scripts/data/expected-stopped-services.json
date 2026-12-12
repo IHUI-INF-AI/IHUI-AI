@@ -26,6 +26,30 @@
       "reason": "2026-12-13 登记:PostgreSQL 服务壳(nssm 包装 pg_ctl runservice -D D:\\DevEnv\\data\\pgdata)当前 State=Stopped/StartMode=Auto,而同一数据目录的 PG 主进程以独立进程运行(PID 8060,postmaster.pid 端口 8810),即『库活着、服务壳停着』。此时拉起服务壳没有意义且有害:pg_ctl 会对着已被占用的数据目录再起一份,轻则失败并把服务落进 Paused(那是真故障档,本表任何条目都免不到),重则撞端口/锁文件。故把『服务壳停着』这一条判为设计内;但只免 stopped 档 —— 若 PG 主进程也消失(进程面无 postgres、8810 不监听),那是『库真挂了』,由健康门照旧报红,不在本条射程。StartMode=Auto 保留:若重启后独立进程没被拉起,服务壳仍是唯一的启动路径。",
       "since": "2026-12-13",
       "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-EDGE-8804",
+      "reason": "2026-12-13 登记:deploy/win/edge-8804-proxy.mjs 是 EdgeOne 时代的边缘回源代理(8804)。EdgeOne 因欠费被平台暂停、并按零成本铁律永久退役(ops/edge/eo-retired.json),公网入口已收敛到 Cloudflare 隧道,8804 这条腿没有任何上游会再拨过来。停着是设计内;若日后重建 EO 或新增边缘入口,先移除本条再谈。",
+      "since": "2026-12-13",
+      "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-ISOBUILD2",
+      "reason": "2026-12-13 登记:build-all-and-deploy.ps1 是人工触发的整树构建/部署助手(与部署环的增量构建不是一回事),只在需要全量重建时手工拉起。平时停着是设计内;它不是常驻服务,也没有监听端口。",
+      "since": "2026-12-13",
+      "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-PG-BACKUP",
+      "reason": "2026-12-13 登记:『启动即备份』——由备份节拍决定何时拉起,常驻停着。与 scripts/data/service-auto-restart.json 里 PG-BACKUP 的『不自动重启』同一条口径:拉起时机就是备份时机,不能被健康门随手触发。",
+      "since": "2026-12-13",
+      "reviewBy": "2027-01-01"
+    },
+    {
+      "name": "IHUI-PG-TEST",
+      "reason": "2026-12-13 登记:测试用 PG 实例(nssm 未托管、无 Application 声明),仅在联调时手工起停。停着是设计内。",
+      "since": "2026-12-13",
+      "reviewBy": "2027-01-01"
     }
   ],
   "blueGreen": {
