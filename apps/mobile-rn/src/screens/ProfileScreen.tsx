@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   FlatList,
@@ -17,7 +16,7 @@ import {
   type ImageSourcePropType,
 } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
-import { appAlert } from '../components/BottomPops'
+import { BottomPops, appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
@@ -1302,41 +1301,38 @@ const LEVEL_INTRO_DATA: readonly {
  * 对齐 Uniapp user/index.vue 等级介绍弹层,由用户卡内账户动作行的「等级介绍」触发。
  */
 function LevelIntroModal({ visible, onClose }: LevelIntroModalProps): React.JSX.Element {
-  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
   const { t } = useI18n()
+  // 2026-12-12 收编 BottomPops:遮罩、顶部圆角、抓手条、滑入/下拉关闭、高度封顶与
+  // 键盘避让全部由底座提供;本件按 tall 档传具名比例,内容里自带滚动容器故 scroll=false。
   return (
-    <AppModal
+    <BottomPops
       visible={visible}
-      variant="slide"
-      statusBarTranslucent={false}
-      onRequestClose={onClose}
+      onClose={onClose}
+      title={t('profile.levelIntro')}
+      heightRatio={DIALOG_HEIGHT_RATIOS.tall}
+      scroll={false}
     >
-      <View style={styles.levelIntroOverlay}>
-        <View style={[styles.levelIntroCard, dialogHeightStyle]}>
-          <Text style={styles.levelIntroTitle}>{t('profile.levelIntro')}</Text>
-          <ScrollView style={styles.levelIntroScroll} showsVerticalScrollIndicator={false}>
-            {LEVEL_INTRO_DATA.map((item) => (
-              <View key={item.levelKey} style={styles.levelIntroItem}>
-                <View style={styles.levelIntroItemHeader}>
-                  <Text style={styles.levelIntroItemLevel}>{t(item.levelKey)}</Text>
-                  <Text style={styles.levelIntroItemDesc}>{t(item.descKey)}</Text>
-                </View>
-                <View style={styles.levelIntroBenefitList}>
-                  {item.benefitKeys.map((k) => (
-                    <Text key={k} style={styles.levelIntroBenefitItem}>
-                      · {t(k)}
-                    </Text>
-                  ))}
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-          <Tappable style={styles.levelIntroCloseBtn} onPress={onClose}>
-            <Text style={styles.levelIntroCloseBtnText}>{t('home.closeBtn')}</Text>
-          </Tappable>
-        </View>
-      </View>
-    </AppModal>
+      <ScrollView style={styles.levelIntroScroll} showsVerticalScrollIndicator={false}>
+        {LEVEL_INTRO_DATA.map((item) => (
+          <View key={item.levelKey} style={styles.levelIntroItem}>
+            <View style={styles.levelIntroItemHeader}>
+              <Text style={styles.levelIntroItemLevel}>{t(item.levelKey)}</Text>
+              <Text style={styles.levelIntroItemDesc}>{t(item.descKey)}</Text>
+            </View>
+            <View style={styles.levelIntroBenefitList}>
+              {item.benefitKeys.map((k) => (
+                <Text key={k} style={styles.levelIntroBenefitItem}>
+                  · {t(k)}
+                </Text>
+              ))}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+      <Tappable style={styles.levelIntroCloseBtn} onPress={onClose}>
+        <Text style={styles.levelIntroCloseBtnText}>{t('home.closeBtn')}</Text>
+      </Tappable>
+    </BottomPops>
   )
 }
 
@@ -3047,32 +3043,9 @@ const styles = StyleSheet.create({
     color: tokens.danger.deepText,
     marginBottom: rpx(16),
   },
-  // ── 等级介绍 Modal(对齐 Uniapp level-intro popup) ──
-  levelIntroOverlay: {
-    flex: 1,
-    backgroundColor: rnCssLight.black50,
-    justifyContent: 'flex-end',
-  },
-  levelIntroCard: {
-    backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadiusFor.panel,
-    borderTopRightRadius: rnRadiusFor.panel,
-    padding: rpx(40),
-    paddingBottom: rpx(64),
-    maxHeight: undefined,
-  },
-  levelIntroTitle: {
-    fontSize: rnType.subtitle.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-    textAlign: 'center',
-    marginBottom: rpx(32),
-    // 固定 chrome 不被压缩:唯一弹性块 = levelIntroScroll(sheet-flex 契约,
-    // 详见 scripts/check-sheet-flex-contract.mjs)
-    flexShrink: 0,
-  },
+  // ── 等级介绍 Modal:容器/遮罩/标题栏已交 BottomPops,这里只留内容段 ──
   levelIntroScroll: {
-    // 唯一弹性块:bounded 弹窗(maxHeight 80%)内 ScrollView flex:1 内部滚动
+    // 唯一弹性块:bounded 弹窗(tall 档)内 ScrollView flex:1 内部滚动
     flex: 1,
     marginBottom: rpx(32),
   },

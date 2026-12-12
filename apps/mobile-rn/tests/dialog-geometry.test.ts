@@ -144,13 +144,8 @@ const PANELS = [
     min: 2,
     hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
   },
-  {
-    rel: 'screens/ProfileScreen.tsx',
-    keys: ['styles.levelIntroCard'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
-  },
+  // 2026-12-12:等级介绍弹层收编 BottomPops(tall 档)后不再自持 hook,
+  // 从本清单移出;该屏其余五处弹层形态各异(表单/确认/预览/视频),委托形态见下方独立用例。
   {
     rel: 'screens/PublishAccountsScreen.tsx',
     keys: ['styles.sheet'],
@@ -410,6 +405,17 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toContain('detailDialogClose')
     // 二维码弹窗是固定 320 宽的小卡,不属本族,遮罩样式仍在用
     expect(src).toContain('shellStyles.modalMask')
+  })
+
+  it('个人中心等级介绍:贴底弹层委托底座(tall 档),遮罩不再取字面色', () => {
+    const src = readSrc('screens/ProfileScreen.tsx')
+    expect(src).toContain('<BottomPops')
+    expect(src).toContain("title={t('profile.levelIntro')}")
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.tall}')
+    expect(src).toContain('scroll={false}')
+    expect(src).not.toContain('levelIntroOverlay')
+    expect(src).not.toContain('levelIntroCard')
+    expect(src).not.toContain('levelIntroTitle')
   })
 })
 
