@@ -13,6 +13,7 @@
 //! `embedded_browser::open_or_navigate`，开的是 1280 宽的独立浏览器窗口，
 //! 不是右侧窄停靠页 —— 税局这类 1280 定宽站点才能按原生 100% 渲染。
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 use tauri::Manager;
 
@@ -188,6 +189,35 @@ pub fn url_from_args(args: &[String]) -> Option<String> {
     None
 }
 
+/// 是否已有一个**健康的**主窗在运行。
+///
+/// 只看 `Tauri Window` / `智汇AI` 这一枚窗口，并用 `IsHungAppWindow` 排掉假死：
+/// 健康 ⇒ 第二实例可以立刻投递 URL/唤醒并退出，不再走 2s 预检 + Tauri 初始化；
+/// 假死/缺失 ⇒ 返回 false，交给 `startup_guard` 按原逻辑清理或继续启动。
+#[cfg(windows)]
+pub fn healthy_main_window_present() -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use winapi::um::winuser::{FindWindowW, IsHungAppWindow};
+
+    let class: Vec<u16> = std::ffi::OsStr::new("Tauri Window")
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let title: Vec<u16> = std::ffi::OsStr::new("智汇AI")
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        let hwnd = FindWindowW(class.as_ptr(), title.as_ptr());
+        !hwnd.is_null() && IsHungAppWindow(hwnd) == 0
+    }
+}
+
+#[cfg(not(windows))]
+pub fn healthy_main_window_present() -> bool {
+    false
+}
+
 #[tauri::command]
 pub fn default_browser_status() -> serde_json::Value {
     serde_json::json!({
@@ -238,7 +268,7 @@ fn enqueue(kind: &str, payload: &str) -> std::io::Result<()> {
         .as_millis();
     let name = format!("{stamp:013}-{}-{kind}", std::process::id());
     let tmp = dir.join(format!("{name}.tmp"));
-    let dst = dir.join(format!("{name}.{kind}"));
+    let dst = dir.join(format!("{name}.ihui-{kind}"));
     let mut file = std::fs::File::create(&tmp)?;
     file.write_all(payload.as_bytes())?;
     let _ = file.sync_all();
@@ -263,22 +293,32 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
         return;
     };
     let _ = std::fs::create_dir_all(&dir);
-    // 只清理 2 分钟前的残留，保留「本进程启动瞬间第二实例刚投进来」的那一批。
+    // 清理残留：旧版 `.url/.wake` 不再被新 watcher 识别，直接删除；
+    // 其他文件只删 2 分钟前的，保留「本进程启动瞬间第二实例刚投进来」的那一批。
     if let Ok(entries) = std::fs::read_dir(&dir) {
         let now = SystemTime::now();
         for path in entries.flatten().map(|e| e.path()) {
-            if let Ok(meta) = path.metadata() {
-                if let Ok(modified) = meta.modified() {
-                    if now.duration_since(modified).unwrap_or_default() > Duration::from_secs(120) {
-                        let _ = std::fs::remove_file(path);
-                    }
-                }
+            let legacy = matches!(
+                path.extension().and_then(|x| x.to_str()),
+                Some("url") | Some("wake")
+            );
+            let expired = path
+                .metadata()
+                .and_then(|m| m.modified())
+                .map(|t| now.duration_since(t).unwrap_or_default() > Duration::from_secs(120))
+                .unwrap_or(false);
+            if legacy || expired {
+                let _ = std::fs::remove_file(path);
             }
         }
     }
 
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_millis(400));
+    std::thread::spawn(move || {
+        // 已消费过的文件：即使 remove_file 被安全软件/句柄短暂占用而失败，
+        // 也不会在下一轮被重复打开（否则会一次点击连开十几个标签）。
+        let mut seen: HashSet<PathBuf> = HashSet::new();
+        loop {
+            std::thread::sleep(Duration::from_millis(400));
         let Ok(entries) = std::fs::read_dir(&dir) else {
             continue;
         };
@@ -288,19 +328,30 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
             .filter(|p| {
                 matches!(
                     p.extension().and_then(|x| x.to_str()),
-                    Some("url") | Some("wake")
+                    Some("ihui-url") | Some("ihui-wake")
                 )
             })
             .collect();
         files.sort();
         for path in files {
-            let kind = path
+            if seen.contains(&path) {
+                // 上一轮打开过、但删除被短暂占用：这里只重试删除，绝不重复开标签。
+                let _ = std::fs::remove_file(&path);
+                continue;
+            }
+            let ext = path
                 .extension()
                 .and_then(|x| x.to_str())
-                .unwrap_or_default()
-                .to_string();
+                .unwrap_or_default();
+            let kind = ext.strip_prefix("ihui-").unwrap_or(ext).to_string();
             let payload = std::fs::read_to_string(&path).unwrap_or_default();
-            let _ = std::fs::remove_file(&path);
+            seen.insert(path.clone());
+            if let Err(e) = std::fs::remove_file(&path) {
+                log::warn!(
+                    "[default-browser] 删除收件箱文件失败 {}: {e}",
+                    path.display()
+                );
+            }
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 if kind == "url" {
@@ -319,6 +370,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
                     let _ = window.set_focus();
                 }
             });
+        }
         }
     });
 }
