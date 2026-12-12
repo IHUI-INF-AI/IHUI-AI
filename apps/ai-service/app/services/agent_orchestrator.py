@@ -3117,6 +3117,10 @@ class AgentOrchestrator:
                 mode_policy,
             )
 
+            # 2026-12-13 真实派活：子智能体绑了不可用模型（gpt-4o-mini 在本区 403），
+            # 上游全部失败却返回 status=succeeded + output=""，总管只能报「跑了但没正文」。
+            # 这里记住最后一次上游错误；最终没有正文时按失败收口，绝不假成功。
+            last_model_error = ""
             for it in range(iterations, agent.max_iterations):
                 iterations = it + 1
                 self._current_iteration = it
@@ -3168,6 +3172,10 @@ class AgentOrchestrator:
                 # (如 "step-router-v1" 而非 "stepfun/step-router-v1"),
                 # 覆盖后后续轮次 _resolve 无法识别 provider → MODEL_NOT_CONFIGURED → output 为空
                 stub = stub or bool(result.get("stub", False))
+                if result.get("error"):
+                    last_model_error = str(
+                        result.get("errorMessage") or result.get("error") or ""
+                    ).strip()
                 content = str(result.get("content", "") or "")
                 tc_raw = result.get("tool_calls") or []
                 if not tc_raw:
@@ -3211,8 +3219,13 @@ class AgentOrchestrator:
                     if not content and result.get("error"):
                         try:
                             retry = await llm_gateway.complete(messages, model=used_model)
+                            if retry.get("error"):
+                                last_model_error = str(
+                                    retry.get("errorMessage") or retry.get("error") or ""
+                                ).strip()
                             output = str(retry.get("content", "") or "")
                         except Exception as retry_e:
+                            last_model_error = str(retry_e)
                             logger.warning("_run_agent 重试总结失败: %s", retry_e)
                     _emit({"phase": "output_ready", "output_preview": output[:200]})
                     break
@@ -3324,6 +3337,10 @@ class AgentOrchestrator:
                 if it == agent.max_iterations - 1:
                     # 最后一轮:让 LLM 总结
                     summary = await llm_gateway.complete(messages, model=used_model)
+                    if summary.get("error"):
+                        last_model_error = str(
+                            summary.get("errorMessage") or summary.get("error") or ""
+                        ).strip()
                     output = str(summary.get("content", "") or "")
                     stub = stub or bool(summary.get("stub", False))
                     if self._pause_requested:
@@ -3358,6 +3375,20 @@ class AgentOrchestrator:
             else:
                 output = content
                 _emit({"phase": "output_ready", "output_preview": output[:200]})
+
+            if not output.strip():
+                reason = last_model_error or "上游模型没有返回任何内容"
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output="",
+                    status="failed",
+                    duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    iterations=iterations,
+                    tool_calls=tool_calls,
+                    error=f"子智能体没有产出结果：{reason}",
+                    error_code="AGENT_EMPTY_OUTPUT",
+                )
 
             if _memory_enabled(agent.memory_policy):
                 try:

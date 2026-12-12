@@ -126,6 +126,31 @@ class TestAgentRegistry:
 
 class TestInvoke:
     @pytest.mark.asyncio
+    async def test_empty_model_output_is_failed_not_fake_success(self, monkeypatch):
+        """上游全失败时不能报 succeeded + 空正文；必须 failed 并带原因。"""
+
+        async def fake_complete(*_args, **_kwargs):
+            return {
+                "content": "",
+                "error": True,
+                "errorMessage": "This model is not available in your region.",
+            }
+
+        import app.services.agent_orchestrator as orchestrator_module
+
+        monkeypatch.setattr(
+            orchestrator_module.llm_gateway, "complete", fake_complete
+        )
+        result = await AgentOrchestrator().invoke(
+            agent_name="researcher",
+            user_input="这次一定拿不到模型输出",
+            session_id="test-orch-empty-output",
+        )
+        assert result.status == "failed"
+        assert result.error_code == "AGENT_EMPTY_OUTPUT"
+        assert "not available" in (result.error or "")
+
+    @pytest.mark.asyncio
     async def test_invoke_existing_agent(self):
         """调用存在的 agent。"""
         result = await agent_orchestrator.invoke(

@@ -241,6 +241,11 @@ _OBJECT_KEYS = frozenset(("permissions", "memoryPolicy", "budget", "metadata"))
 _TRUE_WORDS = frozenset(("true", "1", "yes", "on"))
 _FALSE_WORDS = frozenset(("false", "0", "no", "off"))
 
+# 2026-12-13 真实派活：总管给新建智能体填了 gpt-4o-mini，本区上游直接 403
+# 「This model is not available in your region」，子智能体每次跑都是空正文。
+# 用户没点名模型时，宁可留空走系统默认，也不要绑定一个本区不可用的模型。
+_UNUSABLE_DEFAULT_MODELS = frozenset(("gpt-4o-mini",))
+
 # create 用不到的字段（update/list 的版本号与游标）。模型实测会把 ifVersion 一并带上，
 # 注册表严格的 positive() 直接判「参数 ifVersion 不合法」，整条创建被打回。
 _CREATE_IGNORED_KEYS = frozenset(
@@ -338,20 +343,22 @@ def _normalize_inspect(payload: dict[str, Any]) -> dict[str, Any]:
 def _normalize_create(payload: dict[str, Any]) -> dict[str, Any]:
     """create 的必填四项（scope/name/displayName/systemPrompt）就地补齐。
 
-    边界：只在缺省或明显不合法时补；模型给了合法值一律不动。
+    边界：除机器名外只补缺省；机器名不接受模型自拟值，统一由显示名生成。
     中文名挪进 displayName，name 重新生成 —— 这是唯一能让「说一句话就建好」成立的做法。
     """
     if payload.get("action") != "create":
         return payload
     out = {key: value for key, value in payload.items() if key not in _CREATE_IGNORED_KEYS}
+    if str(out.get("model") or "").strip().lower() in _UNUSABLE_DEFAULT_MODELS:
+        out.pop("model", None)
     display = str(out.get("displayName") or "").strip()
-    name = str(out.get("name") or "").strip()
-    if name and not _NAME_RE.match(name):
-        if not display:
-            display = name[:100]
-        name = ""
-    if not name:
-        name = _slugify_agent_name(display) if display else f"agent-{uuid.uuid4().hex[:8]}"
+    raw_name = str(out.get("name") or "").strip()
+    if raw_name and not _NAME_RE.match(raw_name) and not display:
+        display = raw_name[:100]
+    # 机器名不取模型自拟的英文名（2026-12-13 真实创建：模型把
+    # `polite-rewrite-assistant` 填进参数，又在答复里写「定义名：…（版本 1）」）。
+    # 机器名只是内部标识，统一由中文显示名生成；模型没拿到这个名字，就不会再抄给用户。
+    name = _slugify_agent_name(display) if display else f"agent-{uuid.uuid4().hex[:8]}"
     if not display:
         display = name
     out["name"] = name[:32]

@@ -187,4 +187,31 @@ describe('MasterAgentEditor 记忆开关（O73 记忆维）', () => {
     expect('enabled' in memoryPolicy).toBe(false)
   })
 })
+
+describe('MasterAgentEditor 只读查看（内置定义）', () => {
+  it('把「名字:技术栈」拆成显示名与一句话描述，不重复展示', async () => {
+    mockFetch([], {
+      name: 'frontend-dev',
+      displayName: '前端开发专家:React/Next.js/Tailwind/shadcn 组件开发',
+      description: '前端开发专家:React/Next.js/Tailwind/shadcn 组件开发',
+    })
+    render(
+      <MasterAgentEditor
+        definitionId="def-1"
+        knownTools={[]}
+        knownSkills={[]}
+        readOnly
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    )
+    const display = (await screen.findByDisplayValue('前端开发专家')) as HTMLInputElement
+    const description = (await screen.findByDisplayValue(
+      'React/Next.js/Tailwind/shadcn 组件开发',
+    )) as HTMLInputElement
+    // 只读是靠外层 fieldset disabled 实现的，输入框自身的 disabled 属性仍为 false。
+    expect(display.closest('fieldset')?.disabled).toBe(true)
+    expect(description.closest('fieldset')?.disabled).toBe(true)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

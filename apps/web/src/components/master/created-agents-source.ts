@@ -15,6 +15,7 @@ import type { AgentCreateDraft } from './MasterAgentCreateForm'
 import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
 import type { AgentDefinitionView } from './created-agents-card-meta'
 import { useAgentCatalog } from './created-agents-catalog'
+import { useSmartPoll } from './master-poll'
 
 export function useCreatedAgentsSource() {
   const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
@@ -250,26 +251,39 @@ export function useCreatedAgentsSource() {
     [creating, load, loadUnified],
   )
 
+  // 对话里刚把某个智能体停用/启用/删除/改完，列表要当场跟着变；
+  // 不能等下一拍轮询——用户会以为操作没生效，又去点一次按钮。
   useEffect(() => {
-    // 页面在后台时不再空转轮询，回到前台由下一拍自然补齐；避免挂着标签页也反复打接口。
-    const visible = () => document.visibilityState === 'visible'
-    if (view === 'all') {
-      void loadUnified(false)
+    const onRegistryChanged = () => {
       void load(true)
-      const timer = window.setInterval(() => {
-        if (!visible()) return
-        void loadUnified(true)
-        void load(true)
-      }, 15000)
-      return () => window.clearInterval(timer)
+      void loadUnified(true)
     }
-    void load(false)
-    const timer = window.setInterval(() => {
-      if (!visible()) return
-      void load(true)
-    }, 5000)
-    return () => window.clearInterval(timer)
-  }, [load, loadUnified, view])
+    window.addEventListener('master:registry-changed', onRegistryChanged)
+    return () => window.removeEventListener('master:registry-changed', onRegistryChanged)
+  }, [load, loadUnified])
+
+  /**
+   * 自动刷新（2026-12-13 收口）：原来用 setInterval + visibility 判断，
+   * 真实页面出现过「停用/启用成功了，左侧卡片仍停在旧状态」——定时器一旦
+   * 被后台节流或 effect 重挂就再也不补拍。改用全站同一个 useSmartPoll：
+   * 用 setTimeout 链、页面切回前台立刻补一拍，慢请求也不会叠。
+   */
+  const firstPollRef = useRef(true)
+  const lastPollViewRef = useRef(view)
+  useSmartPoll(
+    async () => {
+      const viewChanged = lastPollViewRef.current !== view
+      lastPollViewRef.current = view
+      const silent = !firstPollRef.current && !viewChanged
+      firstPollRef.current = false
+      if (view === 'all') {
+        await Promise.all([loadUnified(silent), load(silent)])
+      } else {
+        await load(silent)
+      }
+    },
+    { active: false, idleMs: view === 'all' ? 15_000 : 5_000, resetKey: view },
+  )
 
   return {
     bulkBusy,

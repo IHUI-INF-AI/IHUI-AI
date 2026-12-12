@@ -63,7 +63,44 @@ vi.mock('next-intl', () => {
 /** 活动行的稳定标识:工具码名只存在于 data-testid,界面文案一律本地化 */
 const rowOf = (toolName: string) => screen.getByTestId(`tool-call-row-${toolName}`)
 
-import { ToolCallCard } from '../tool-call-card'
+import { ToolCallCard, resolveRegistryMutation } from '../tool-call-card'
+
+describe('resolveRegistryMutation', () => {
+  it('识别成功的启停写操作并带出去重 requestId', () => {
+    expect(
+      resolveRegistryMutation('agent_registry', 'success', {
+        action: 'enable',
+        ok: true,
+        meta: { requestId: 'req_1' },
+        data: { statusLabel: '能用' },
+      }),
+    ).toEqual({ action: 'enable', requestId: 'req_1' })
+  })
+
+  it('只读 inspect、失败回执、无 requestId 都不触发列表重拉', () => {
+    expect(
+      resolveRegistryMutation('agent_registry', 'success', {
+        action: 'inspect',
+        ok: true,
+        meta: { requestId: 'req_2' },
+      }),
+    ).toBeNull()
+    expect(
+      resolveRegistryMutation('agent_registry', 'success', {
+        action: 'disable',
+        ok: false,
+        meta: { requestId: 'req_3' },
+      }),
+    ).toBeNull()
+    expect(
+      resolveRegistryMutation('agent_registry', 'success', {
+        action: 'disable',
+        ok: true,
+        meta: {},
+      }),
+    ).toBeNull()
+  })
+})
 
 /**
  * ToolCallCard `repeated` 徽章渲染守门测试 (§17 UI 改动交付前自验降级方案)

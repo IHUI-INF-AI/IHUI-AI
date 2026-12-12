@@ -484,6 +484,25 @@ def test_finalize_flags_iteration_limit_and_offers_continue() -> None:
     assert "继续" in out["final_response"]
 
 
+def test_finalize_strips_internal_agent_refs_from_reply() -> None:
+    """真实创建时模型会把入参里的英文机器名抄进答复；出口必须删掉整行。"""
+    data = {
+        "iterations": 2,
+        "final_response": (
+            "建好了，「礼貌改写助手」已在注册表里。\n\n"
+            "- 定义名：`polite-rewrite-assistant`（版本 1）\n"
+            "- **定义名**：polite-rewrite-assistant-2（版本 1）\n"
+            "- 模型：系统默认，温度 0.3\n"
+        ),
+    }
+    out = module._finalize_master_data(data, "阿总", 8)
+    text = out["final_response"]
+    assert "定义名" not in text
+    assert "polite-rewrite-assistant" not in text
+    assert "版本" not in text
+    assert "模型：系统默认" in text
+
+
 def test_finalize_keeps_normal_reply_untouched() -> None:
     data = {"iterations": 2, "final_response": "办好了。"}
     out = module._finalize_master_data(data, "阿总", 8)

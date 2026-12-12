@@ -245,7 +245,16 @@ const registryOpsSchema = z
     status: z.enum(['active', 'disabled', 'deleted']).optional(),
     mine: z.boolean().optional(),
     runStatus: z
-      .enum(['queued', 'running', 'paused', 'succeeded', 'failed', 'canceled', 'timeout', 'blocked'])
+      .enum([
+        'queued',
+        'running',
+        'paused',
+        'succeeded',
+        'failed',
+        'canceled',
+        'timeout',
+        'blocked',
+      ])
       .optional(),
     afterSeq: z.number().int().min(0).optional(),
     /** run_summary 统计窗口天数；不传按 7 天，最多 90 天。 */
@@ -353,7 +362,10 @@ export function normalizeCreateBody(body: Record<string, unknown>): Record<strin
   if (out.isDispatchable === undefined || out.isDispatchable === null) out.isDispatchable = true
   // 值类型兜底：模型会把 role 写成中文、tools 写成单个字符串、metadata 写成数组。
   // 认不出的值直接丢掉，让字段回到「未设置」由服务层默认值接管 —— 不阻断创建。
-  if (out.role !== undefined && (typeof out.role !== 'string' || !AGENT_ROLE_VALUES.has(out.role))) {
+  if (
+    out.role !== undefined &&
+    (typeof out.role !== 'string' || !AGENT_ROLE_VALUES.has(out.role))
+  ) {
     delete out.role
   }
   for (const key of ['tools', 'skills'] as const) {
@@ -361,7 +373,10 @@ export function normalizeCreateBody(body: Record<string, unknown>): Record<strin
   }
   for (const key of ['permissions', 'memoryPolicy', 'budget', 'metadata'] as const) {
     const value = out[key]
-    if (value !== undefined && (typeof value !== 'object' || value === null || Array.isArray(value))) {
+    if (
+      value !== undefined &&
+      (typeof value !== 'object' || value === null || Array.isArray(value))
+    ) {
       delete out[key]
     }
   }
@@ -395,18 +410,62 @@ function requireField<T>(value: T | undefined | null, name: string): T {
 /**
  * 2026-12-12：总管列表不再把 UUID 回给模型（模型会把它抄进答复），
  * 用户说「打开前端开发专家的配置」时改为按中文名解析成 id。
+ *
+ * 2026-12-13：真实对话里模型仍会自己拼英文别名（frontend-developer），
+ * 而机器名是 frontend-dev，精确比较全落空。这里补一层归一化：
+ * 去掉空白与连接符、developer→dev，只在归一化后唯一命中时采用；
+ * 多义（例如只写 dev 命中前后端两个）仍然报错，不替用户猜。
  */
+function normalizeAgentRef(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_\-—–·.、，,/\\]+/g, '')
+    .replace(/developer/g, 'dev')
+}
+
+function scoreAgentRef(
+  item: { name: string; displayName: string },
+  target: string,
+  targetNormalized: string,
+): number {
+  const full = item.displayName.trim()
+  const short = (full.split(/[:：]/)[0] ?? '').trim()
+  const names = [item.name, full, short]
+  if (names.some((name) => name.trim().toLowerCase() === target)) return 100
+  if (names.some((name) => normalizeAgentRef(name) === targetNormalized)) return 90
+  return 0
+}
+
 async function resolveDefinitionByHumanName(
   actor: AgentRegistryActor,
   ref: string,
 ): Promise<Awaited<ReturnType<typeof getAgentDefinition>>> {
   const target = ref.trim().toLowerCase()
-  const { list } = await listAgentDefinitions(actor, { search: ref.trim(), limit: 50 })
-  const matched = list.find((item) => {
-    const full = item.displayName.trim().toLowerCase()
-    const short = (full.split(/[:：]/)[0] ?? '').trim()
-    return item.name.toLowerCase() === target || full === target || short === target
-  })
+  const targetNormalized = normalizeAgentRef(ref)
+  if (!targetNormalized) throw new AppError('智能体名字不能为空', 400, 'AGENT_ACTION_INVALID')
+
+  const pick = (list: Array<{ id: string; name: string; displayName: string }>) => {
+    const scored = list
+      .map((item) => ({ item, score: scoreAgentRef(item, target, targetNormalized) }))
+      .filter((entry) => entry.score > 0)
+    if (scored.length === 0) return null
+    const topScore = Math.max(...scored.map((entry) => entry.score))
+    const top = scored.filter((entry) => entry.score === topScore)
+    if (top.length > 1) {
+      const names = top.map((entry) => `「${entry.item.displayName}」`).join('、')
+      throw new AppError(`找到多个匹配的智能体：${names}，请说得更具体`, 409, 'AGENT_AMBIGUOUS')
+    }
+    return top[0]?.item ?? null
+  }
+
+  const searched = await listAgentDefinitions(actor, { search: ref.trim(), limit: 50 })
+  let matched = pick(searched.list)
+  if (!matched) {
+    // 搜索没命中英文别名时再列一遍；注册表量级很小，多这一次只发生在失败路径。
+    const all = await listAgentDefinitions(actor, { limit: 100 })
+    matched = pick(all.list)
+  }
   if (!matched) throw new AppError(`没有找到「${ref}」这个智能体`, 404, 'AGENT_NOT_FOUND')
   return getAgentDefinition(actor, matched.id)
 }
@@ -520,7 +579,8 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
           } catch (error) {
             // 2026-12-12 实测：模型会带一个过期/编造的 UUID，同时又给了正确中文名。
             // UUID 查不到就回落到中文名解析，不让一个假 id 把整次查看打死。
-            if (!isAppError(error) || error.errorCode !== 'AGENT_NOT_FOUND' || !humanName) throw error
+            if (!isAppError(error) || error.errorCode !== 'AGENT_NOT_FOUND' || !humanName)
+              throw error
             definition = await resolveDefinitionByHumanName(actor, humanName)
           }
         } else {
@@ -696,9 +756,7 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
       !(typeof result === 'object' && result !== null && 'requiresApproval' in result)
     if (mutating) {
       const record =
-        result !== null && typeof result === 'object'
-          ? (result as Record<string, unknown>)
-          : {}
+        result !== null && typeof result === 'object' ? (result as Record<string, unknown>) : {}
       await publishAgentRegistryChanged(request.server, {
         version: snapshotVersionFromUpdatedAt(record.updatedAt),
         ids: typeof record.id === 'string' ? [record.id] : [],

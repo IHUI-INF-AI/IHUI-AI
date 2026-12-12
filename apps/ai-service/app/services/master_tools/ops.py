@@ -413,7 +413,7 @@ _RUN_STATUS_LABELS: dict[str, str] = {
 }
 
 
-def _dispatch_view(result: dict[str, Any]) -> dict[str, Any]:
+def _dispatch_view(result: dict[str, Any], display_name: str = "") -> dict[str, Any]:
     """把 dispatch 原始回执收成人能读的样子（2026-12-12 真实派活暴露）。
 
     真实对话里模型拿到 `runId / traceId / status=succeeded` 后原样抄进答复，
@@ -426,8 +426,13 @@ def _dispatch_view(result: dict[str, Any]) -> dict[str, Any]:
     status = str(result.get("runStatus") or result.get("status") or "").strip().lower()
     status_label = _RUN_STATUS_LABELS.get(status, status or "未知")
     output = str(result.get("output") or "").strip()
+    display_name = str(display_name or "").strip()
+    raw_agent = str(result.get("agent") or result.get("definitionName") or "").strip()
+    # 2026-12-13 真实派活：回执里是定义名 meeting-minutes-assistant，用户读不懂；
+    # 派活入参里本来就有中文名（模型从 list/inspect 抄来的），优先用它。
+    agent_label = display_name if display_name and display_name != raw_agent else raw_agent
     view: dict[str, Any] = {
-        "agent": result.get("agent") or result.get("definitionName") or "",
+        "agent": agent_label,
         "statusLabel": status_label,
         "output": output,
         "durationMs": result.get("durationMs"),
@@ -435,8 +440,8 @@ def _dispatch_view(result: dict[str, Any]) -> dict[str, Any]:
     }
     if not output and status in ("succeeded", "completed"):
         view["outputNote"] = (
-            "这次运行跑完了，但没有返回正文结果。可以让它重做一次，"
-            "或把任务说得更具体；不要重复查运行账本。"
+            "这次运行结束了，但没有返回正文结果，不能当成办成了。"
+            "如实告诉用户没有拿到结果，问他要不要重试；不要自动重派，也不要重复查运行账本。"
         )
     error = str(result.get("error") or "").strip()
     if error:
@@ -671,7 +676,12 @@ class AgentOpsTool:
             and str(arguments.get("action") or "") == "dispatch"
             and isinstance(result, dict)
         ):
-            result = _dispatch_view(result)
+            result = _dispatch_view(
+                result,
+                display_name=str(
+                    arguments.get("displayName") or arguments.get("name") or ""
+                ),
+            )
         return envelope(data=result)
 
     async def _run_history(

@@ -17,6 +17,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -290,6 +291,28 @@ def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+_INTERNAL_REF_LINE_RE = re.compile(
+    r"^\s*(?:[-*+]\s*)?(?:\*\*)?(?:定义名|内部标识|定义\s*ID|ID|标识)(?:\*\*)?\s*[:：].*$",
+    re.MULTILINE,
+)
+_VERSION_MARK_RE = re.compile(r"\s*[（(]版本\s*\d+[）)]")
+
+
+def _sanitize_master_reply(text: str) -> str:
+    """删掉模型爱复述的内部标识行（2026-12-13 真实创建反复泄漏）。
+
+    提示词已写「不要写定义名/版本」，模型仍会把工具入参里的英文机器名抄成
+    「定义名：polite-rewrite-assistant（版本 1）」；用户看不懂、还会误以为
+    这是可调用的名字。出口做最后一道删行，历史与流式最终帧共用同一份结果。
+    """
+    if not text:
+        return text
+    cleaned = _INTERNAL_REF_LINE_RE.sub("", text)
+    cleaned = _VERSION_MARK_RE.sub("", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
 def _finalize_master_data(
     data: dict[str, Any], display_name: str, max_iterations: int | None = None
 ) -> dict[str, Any]:
@@ -304,6 +327,8 @@ def _finalize_master_data(
     """
     data = _enforce_browser_fallback_notice(data)
     data = _humanize_llm_failure(data)
+    if data.get("final_response"):
+        data["final_response"] = _sanitize_master_reply(str(data["final_response"]))
     response_text = str(data.get("final_response", "") or "")
     check = scan_output(response_text) if response_text else None
     if check is not None:
@@ -704,7 +729,11 @@ async def master_chat_history(
         messages.append(
             {
                 "role": role,
-                "content": str(row.get("content") or ""),
+                "content": (
+                    _sanitize_master_reply(str(row.get("content") or ""))
+                    if role == "assistant"
+                    else str(row.get("content") or "")
+                ),
                 "created_at": _history_timestamp(row.get("timestamp")),
                 "tool_calls": tool_calls,
             }

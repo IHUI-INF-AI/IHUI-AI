@@ -1584,7 +1584,7 @@ export function resolveRegistryInspectTarget(
   toolName: string,
   status: 'running' | 'success' | 'error' | 'cancelled',
   result: unknown,
-): { id: string; label: string } | null {
+): { id: string } | null {
   if (toolName !== 'agent_registry' || status !== 'success') return null
   let payload = result
   if (typeof payload === 'string') {
@@ -1607,12 +1607,52 @@ export function resolveRegistryInspectTarget(
     data.meta && typeof data.meta === 'object' ? (data.meta as Record<string, unknown>) : undefined
   const id =
     typeof definition.id === 'string' ? definition.id : typeof meta?.id === 'string' ? meta.id : ''
-  const label =
-    (typeof definition.displayName === 'string' && definition.displayName.trim()) ||
-    (typeof definition.name === 'string' && definition.name.trim()) ||
-    '这个智能体'
   if (!id || (envelope.action !== 'inspect' && !('definition' in data))) return null
-  return { id, label }
+  return { id }
+}
+
+const REGISTRY_MUTATION_ACTIONS = new Set([
+  'create',
+  'update',
+  'clone',
+  'disable',
+  'enable',
+  'restore',
+  'rollback',
+])
+const REGISTRY_MUTATION_SEEN_KEY = 'master:registry-mutation-seen'
+
+/**
+ * 对话里的注册表写操作成功后，通知同页的智能体库立刻重拉。
+ * 2026-12-13：真实页面出现「总管已启用成功、左侧卡片仍显示已停用」，
+ * 因为列表靠 5 秒轮询，标签页节流时根本不补拍。事件只带动作与 requestId，
+ * requestId 落 sessionStorage 去重，历史消息重放不会反复触发。
+ */
+export function resolveRegistryMutation(
+  toolName: string,
+  status: 'running' | 'success' | 'error' | 'cancelled',
+  result: unknown,
+): { action: string; requestId: string } | null {
+  if (toolName !== 'agent_registry' || status !== 'success') return null
+  let payload = result
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload)
+    } catch {
+      return null
+    }
+  }
+  if (!payload || typeof payload !== 'object') return null
+  const envelope = payload as Record<string, unknown>
+  if (envelope.ok === false) return null
+  const action = typeof envelope.action === 'string' ? envelope.action : ''
+  if (!REGISTRY_MUTATION_ACTIONS.has(action)) return null
+  const meta =
+    envelope.meta && typeof envelope.meta === 'object'
+      ? (envelope.meta as Record<string, unknown>)
+      : undefined
+  const requestId = typeof meta?.requestId === 'string' ? meta.requestId : ''
+  return requestId ? { action, requestId } : null
 }
 
 export const ToolCallCard = React.memo(function ToolCallCard({
@@ -1673,6 +1713,23 @@ export const ToolCallCard = React.memo(function ToolCallCard({
     () => describeToolCall({ toolName, args, result, status }),
     [toolName, args, result, status],
   )
+  const registryMutation = React.useMemo(
+    () => resolveRegistryMutation(toolName, status, result),
+    [toolName, status, result],
+  )
+  React.useEffect(() => {
+    if (!registryMutation) return
+    try {
+      const raw = window.sessionStorage.getItem(REGISTRY_MUTATION_SEEN_KEY)
+      const seen: unknown = raw ? JSON.parse(raw) : []
+      if (Array.isArray(seen) && seen.includes(registryMutation.requestId)) return
+      const next = [...(Array.isArray(seen) ? seen : []), registryMutation.requestId].slice(-60)
+      window.sessionStorage.setItem(REGISTRY_MUTATION_SEEN_KEY, JSON.stringify(next))
+    } catch {
+      // 隐私模式禁用 sessionStorage 时仍然通知；最多多刷一次列表，不影响正确性。
+    }
+    window.dispatchEvent(new CustomEvent('master:registry-changed', { detail: registryMutation }))
+  }, [registryMutation])
   // 双时态活动措辞(D98/D102):running "正在读取文件" / success "已读取文件"。
   // 此前本行只有图标承载状态(状态文字仅进 aria-label),对屏幕外的用户等于没有状态;
   // error / cancelled 仍只出功能名 —— 对失败或被撤回的调用声称"已完成 X"是假陈述。

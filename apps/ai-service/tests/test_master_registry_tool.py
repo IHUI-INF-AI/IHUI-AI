@@ -249,8 +249,59 @@ async def test_disable_resolves_human_name_to_id_before_action() -> None:
     assert calls[0] == {"action": "inspect", "displayName": "daka-assistant"}
     assert calls[1]["action"] == "disable"
     assert calls[1]["id"] == "be609cc3-abb2-4e22-941f-0e3b5a89024c"
+    assert calls[1]["ifVersion"] == 3
     assert "name" not in calls[1]
     assert "displayName" not in calls[1]
+
+
+@pytest.mark.asyncio
+async def test_enable_retries_by_name_when_model_sends_bogus_id() -> None:
+    """模型会同时给中文名和一个自己编的 UUID；按 id 查不到时要用名字重解析一次。"""
+    calls: list[dict[str, Any]] = []
+    real_id = "be609cc3-abb2-4e22-941f-0e3b5a89024c"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "id": real_id,
+                            "displayName": "会议纪要助手",
+                            "version": 2,
+                        }
+                    },
+                },
+            )
+        if body.get("id") == "c22acb85-2771-406e-9ac5-5c7da8c6a831":
+            return httpx.Response(
+                404,
+                json={
+                    "code": 404,
+                    "message": "智能体定义不存在",
+                    "errorCode": "AGENT_NOT_FOUND",
+                },
+            )
+        return httpx.Response(200, json={"code": 0, "data": {"result": {"status": "active"}}})
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "enable",
+            "id": "c22acb85-2771-406e-9ac5-5c7da8c6a831",
+            "displayName": "会议纪要助手",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert calls[0]["action"] == "enable"
+    assert calls[0]["id"] == "c22acb85-2771-406e-9ac5-5c7da8c6a831"
+    assert calls[1] == {"action": "inspect", "displayName": "会议纪要助手"}
+    assert calls[2] == {"action": "enable", "id": real_id, "ifVersion": 2}
 
 
 @pytest.mark.asyncio
@@ -473,6 +524,7 @@ async def test_create_fills_required_fields_for_chinese_display_name() -> None:
             "action": "create",
             "name": "打卡小助手",
             "description": "每天提醒我打卡",
+            "model": "gpt-4o-mini",
             # 模型实测会顺带塞这两个 create 用不到的字段；注册表严格校验会
             # 直接判「参数 ifVersion / teamId 不合法」，整条创建被打回。
             "ifVersion": 3,
@@ -484,6 +536,7 @@ async def test_create_fills_required_fields_for_chinese_display_name() -> None:
     assert envelope["ok"] is True
     assert "ifVersion" not in captured
     assert "teamId" not in captured
+    assert "model" not in captured
     assert captured["displayName"] == "打卡小助手"
     assert re.match(r"^[a-z0-9][a-z0-9_-]{0,31}$", captured["name"])
     assert captured["scope"] == "personal"
@@ -498,7 +551,7 @@ async def test_create_fills_required_fields_for_chinese_display_name() -> None:
 
 @pytest.mark.asyncio
 async def test_create_keeps_explicit_valid_fields() -> None:
-    """模型给了合法值一律不动 —— 补全只兜缺省，不改用户的明确选择。"""
+    """除机器名外的合法字段一律不动；机器名由显示名生成，防止模型抄进答复。"""
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -521,7 +574,8 @@ async def test_create_keeps_explicit_valid_fields() -> None:
         user_id="user-1",
     )
 
-    assert captured["name"] == "checkin-helper"
+    assert captured["name"] != "checkin-helper"
+    assert re.match(r"^[a-z0-9][a-z0-9_-]{0,31}$", captured["name"])
     assert captured["displayName"] == "打卡小助手"
     assert captured["scope"] == "team"
     assert captured["teamId"] == "123e4567-e89b-12d3-a456-426614174000"

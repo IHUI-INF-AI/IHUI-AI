@@ -1570,19 +1570,21 @@ def test_dispatch_view_hides_internal_ids_and_translates_status() -> None:
         {
             "runId": "9cc064ca-607d-41a8-bee9-25cd4b340d10",
             "traceId": "tr_x",
-            "agent": "打卡小助手",
+            "agent": "meeting-minutes-assistant",
             "status": "succeeded",
             "runStatus": "succeeded",
             "output": "",
             "durationMs": 6200,
             "iterations": 1,
-        }
+        },
+        display_name="会议纪要助手",
     )
 
-    assert view["agent"] == "打卡小助手"
+    assert view["agent"] == "会议纪要助手"
     assert view["statusLabel"] == "已完成"
     assert view["output"] == ""
     assert "没有返回正文结果" in view["outputNote"]
+    assert "不能当成办成了" in view["outputNote"]
     assert "runId" not in view
     assert "traceId" not in view
 
