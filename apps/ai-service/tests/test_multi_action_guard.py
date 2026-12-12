@@ -343,6 +343,37 @@ def test_nudge_counts_same_tool_different_entities_as_two_actions() -> None:
     )
 
 
+def test_write_actions_cannot_be_replaced_by_exploration() -> None:
+    """BFCL case38: find/find/cd/rm 做完后仍缺 rmdir,不能放行收尾。"""
+    goal = (
+        "Could you help me delete the file 'findings_report' located at "
+        "'/researcher/SuperResearch', and then remove the directory "
+        "'SuperResearch'?"
+    )
+    write_tools = {"rm", "rmdir"}
+    explored_and_rm = [
+        ("find", "findings_report"),
+        ("find", "SuperResearch"),
+        ("cd", "SuperResearch"),
+        ("rm", "findings_report"),
+    ]
+    nudge = build_completion_nudge(goal, explored_and_rm, write_tools=write_tools)
+    assert nudge is not None
+    assert "rmdir" in nudge and "探查动作" in nudge
+    completed = [*explored_and_rm, ("cd", ".."), ("rmdir", "SuperResearch")]
+    assert build_completion_nudge(goal, completed, write_tools=write_tools) is None
+
+
+def test_write_goal_requires_each_write_clause() -> None:
+    """移动+复制两个写分句只做一个仍要补;只探查更不算完成。"""
+    goal = "Move a.txt into the archive, then copy b.txt into the archive."
+    write_tools = {"mv", "cp"}
+    only_one = [("ls", "."), ("mv", "a.txt")]
+    assert build_completion_nudge(goal, only_one, write_tools=write_tools) is not None
+    both = [*only_one, ("cp", "b.txt")]
+    assert build_completion_nudge(goal, both, write_tools=write_tools) is None
+
+
 # =============================================================================
 # 接线:只做第一步就收尾,补步后完成第二步
 # =============================================================================
