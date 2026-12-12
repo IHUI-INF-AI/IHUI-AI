@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/compare/ihui-vs-cursor' },
   openGraph: {
     title: 'IHUI AI vs Cursor — 全栈 AI OS vs AI 优先 IDE',
-    description: '六端同源 AI 操作系统 vs 桌面 IDE only;开源可商用 vs 闭源 SaaS。',
+    description: '六端同源 AI 操作系统 vs AI 代码编辑器;开源可商用 vs 闭源 SaaS。',
     url: 'https://www.aizhs.top/compare/ihui-vs-cursor',
     type: 'article',
   },

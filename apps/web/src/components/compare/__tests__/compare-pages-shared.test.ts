@@ -10,6 +10,9 @@ const compareRoot = join(process.cwd(), 'app/(main)/compare')
 const pages = readdirSync(compareRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name.startsWith('ihui-vs-'))
   .map((entry) => `app/(main)/compare/${entry.name}/page.tsx`)
+const slugs = readdirSync(compareRoot, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && entry.name.startsWith('ihui-vs-'))
+  .map((entry) => entry.name.replace(/^ihui-vs-/, ''))
 
 describe('对比页共用落地骨架', () => {
   it('覆盖全部竞品对比路由', () => {
@@ -31,6 +34,16 @@ describe('对比页共用落地骨架', () => {
     expect(existsSync(join(compareRoot, 'CompareContent.tsx'))).toBe(true)
     expect(existsSync(join(compareRoot, 'ihui-vs-dify/CompareContent.tsx'))).toBe(false)
     expect(existsSync(join(compareRoot, 'ihui-vs-dify/compare-content'))).toBe(false)
+  })
+
+  it('索引页覆盖全部 34 个对比入口，且不再写旧口径', () => {
+    const index = readFileSync(join(compareRoot, 'page.tsx'), 'utf8')
+    expect(slugs).toHaveLength(34)
+    for (const slug of slugs) expect(index).toContain(`'${slug}'`)
+    expect(index).toContain('34 个主流 AI 平台')
+    expect(index).toContain('12 个核心维度')
+    expect(index).not.toContain('Dify、FastGPT。')
+    expect(index).not.toContain('11 个核心维度')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

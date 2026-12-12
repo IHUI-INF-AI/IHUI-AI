@@ -20,7 +20,7 @@ const compareJsonLd = {
       url: 'https://www.aizhs.top/compare',
       name: 'IHUI AI 产品对比 — 主流 AI 平台深度对比',
       description:
-        'IHUI AI 与主流 AI 平台的深度对比:Dify、FastGPT。从客户端、Agent、RAG、模型、MCP、私有化、定价等 11 个维度逐一分析。',
+        'IHUI AI 与 34 个主流 AI 平台的深度对比:Dify、FastGPT、Cursor、Claude Code 等。从客户端、Agent、RAG、模型、MCP、私有化、定价等 12 个核心维度逐一分析。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
@@ -327,7 +327,7 @@ export default function CompareIndexPage() {
             IHUI AI vs 主流 AI 平台
           </h1>
           <p className="mx-auto max-w-2xl text-base text-muted-foreground min-[768px]:text-lg">
-            从 11 个核心维度深度对比,帮你选择最适合的 AI 平台。
+            从 12 个核心维度，逐一对比 34 个主流 AI 平台，帮你选择最适合的方案。
           </p>
         </section>
 

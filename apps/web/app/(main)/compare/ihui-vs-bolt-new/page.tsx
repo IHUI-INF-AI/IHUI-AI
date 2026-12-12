@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/compare/ihui-vs-bolt-new' },
   openGraph: {
     title: 'IHUI AI vs Bolt.new — 全栈 AI OS vs 浏览器应用生成',
-    description: '六端同源 AI 操作系统 vs Web only;开源可商用 vs 闭源 SaaS。',
+    description: '六端同源 AI 操作系统 vs 浏览器内应用生成;开源可商用 vs 闭源 SaaS。',
     url: 'https://www.aizhs.top/compare/ihui-vs-bolt-new',
     type: 'article',
   },

@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/compare/ihui-vs-lovable' },
   openGraph: {
     title: 'IHUI AI vs Lovable — 全栈 AI OS vs 全栈应用生成',
-    description: '六端同源 AI 操作系统 vs Web only;开源可商用 vs 闭源 SaaS。',
+    description: '六端同源 AI 操作系统 vs 对话式全栈建站;开源可商用 vs 闭源 SaaS。',
     url: 'https://www.aizhs.top/compare/ihui-vs-lovable',
     type: 'article',
   },

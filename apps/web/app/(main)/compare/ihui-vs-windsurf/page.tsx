@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/compare/ihui-vs-windsurf' },
   openGraph: {
     title: 'IHUI AI vs Windsurf — 全栈 AI OS vs Codeium AI IDE',
-    description: '六端同源 AI 操作系统 vs 桌面 IDE only;开源可商用 vs 闭源 SaaS。',
+    description: '六端同源 AI 操作系统 vs AI IDE 工作流;开源可商用 vs 闭源 SaaS。',
     url: 'https://www.aizhs.top/compare/ihui-vs-windsurf',
     type: 'article',
   },

@@ -89,7 +89,7 @@ export default function CertificateDownloadPage() {
             backgroundColor: '#ffffff',
             useCORS: true,
           })
-          imageHtml = `<img src="${canvas.toDataURL('image/png')}" style="width:100%;" />`
+          imageHtml = `<img src="${canvas.toDataURL('image/png')}" alt="电子证书" style="width:100%;" />`
         } catch {
           // html2canvas 未安装或渲染失败，使用 HTML 直接打印
           imageHtml = ''

@@ -7,16 +7,7 @@ import type { Model } from '../../types'
 export const FALLBACK_MODELS_PART_1: Model[] = [
   // 2026-10-26 stepfun 永久退役 ⇒ 原「默认主力」stepfun/step-router-v1 已摘除
   // (与 ai-service app/data/default_models.json 同批摘除,两侧口径一致)。
-  // === OpenAI(7 个) ===
-  {
-    id: 'openrouter/auto',
-    name: 'model.openrouter-auto.name',
-    provider: 'meta',
-    description: 'model.openrouter-auto.description',
-    contextLength: 128000,
-    inputPrice: 0,
-    features: ['Free', 'Auto-Route', 'Multi-Provider'],
-  },
+  // === OpenAI 主力模型 ===
   {
     id: 'gpt-4o',
     name: 'GPT-4o',
