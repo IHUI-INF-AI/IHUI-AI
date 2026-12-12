@@ -5,11 +5,15 @@
 'use client'
 
 import { useEffect } from 'react'
-import { AlertCircle, RefreshCw } from 'lucide-react'
+import Link from 'next/link'
+import { AlertCircle, Home, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
-import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useNavigationStore } from '@/stores/navigation'
+
+// 2026-12-12 错误边界自包含铁律:error.tsx 只许依赖 react / next / ui-react / lucide / zustand store,
+// 禁止引入任何会经 @ihui/api-client 的组件(AiAssistButton 曾经在这里 → api-client dist 模块工厂报错时
+// 连错误页都渲染不出来,整站白屏)。AI 接手入口下沉到各路由的页面级 error。
 
 export default function Error({
   error,
@@ -39,8 +43,12 @@ export default function Error({
           <RefreshCw className="h-4 w-4" />
           {t('retry')}
         </Button>
-        {/* 页面崩溃不再只有"重试"一条死路:把 AI 接手放这里,错误原文截断后带给它(§0b 空态/错误态默认能交给 AI) */}
-        <AiAssistButton ctx={{ channel: 'generic', errorText: error.message.slice(0, 200) }} />
+        <Button variant="outline" asChild>
+          <Link href="/">
+            <Home className="h-4 w-4" />
+            返回首页
+          </Link>
+        </Button>
       </div>
     </div>
   )

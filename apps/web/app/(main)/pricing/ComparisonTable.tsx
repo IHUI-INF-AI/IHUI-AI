@@ -6,40 +6,27 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, X, Minus } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { Check } from 'lucide-react'
 
-type CellStatus = 'yes' | 'no' | 'partial'
-
-interface ComparisonRow {
-  labelKey: string
-  cells: CellStatus[]
-}
-
-const COMPETITORS = ['IHUI AI', 'ChatGPT Plus', 'Claude Pro', 'Dify', 'LangSmith']
-
-const ROWS: ComparisonRow[] = [
-  { labelKey: 'comparison.price', cells: ['yes', 'no', 'no', 'yes', 'no'] },
-  { labelKey: 'comparison.llmCount', cells: ['yes', 'no', 'no', 'partial', 'partial'] },
-  { labelKey: 'comparison.multiTenant', cells: ['yes', 'no', 'no', 'yes', 'no'] },
-  { labelKey: 'comparison.rag', cells: ['yes', 'partial', 'no', 'yes', 'yes'] },
-  { labelKey: 'comparison.agentMarket', cells: ['yes', 'no', 'no', 'yes', 'no'] },
-  { labelKey: 'comparison.eightEnds', cells: ['yes', 'no', 'no', 'no', 'no'] },
-  { labelKey: 'comparison.openSource', cells: ['yes', 'no', 'no', 'yes', 'no'] },
-  { labelKey: 'comparison.selfHost', cells: ['yes', 'no', 'no', 'yes', 'yes'] },
-  { labelKey: 'comparison.apache2', cells: ['yes', 'no', 'no', 'yes', 'no'] },
-  { labelKey: 'comparison.privateDeploy', cells: ['yes', 'no', 'no', 'yes', 'partial'] },
-]
-
-function StatusCell({ status }: { status: CellStatus }): React.JSX.Element {
-  if (status === 'yes') {
-    return <Check className="mx-auto h-4 w-4 text-emerald-500" />
-  }
-  if (status === 'no') {
-    return <X className="mx-auto h-4 w-4 text-muted-foreground/50" />
-  }
-  return <Minus className="mx-auto h-4 w-4 text-amber-500" />
-}
+/**
+ * 2026-12-12 改造：原「与主流方案对比」表把 ChatGPT Plus / Claude Pro / Dify / LangSmith
+ * 逐格标成 ✗，其中至少 6 处与事实不符（ChatGPT 有免费版与 GPT Store、Claude Projects 有文档检索、
+ * LangSmith 有免费档与 org/workspace、Dify 的 Apache 2.0 带附加条款……）。既违反《反不正当竞争法》
+ * 第十一条的商业诋毁口径，也会被懂行的用户当场打脸。改成只陈述 IHUI 自己的平台能力清单：
+ * 不列竞品、不打对错，事实可核，宣传合规。
+ */
+const CAPABILITY_KEYS = [
+  'price',
+  'llmCount',
+  'multiTenant',
+  'rag',
+  'agentMarket',
+  'eightEnds',
+  'openSource',
+  'selfHost',
+  'apache2',
+  'privateDeploy',
+] as const
 
 export function ComparisonTable(): React.JSX.Element {
   const t = useTranslations('pricingPage')
@@ -54,46 +41,17 @@ export function ComparisonTable(): React.JSX.Element {
           {t('comparison.subtitle')}
         </p>
       </div>
-      <div className="mt-8 overflow-x-auto">
-        <table className="w-full border-collapse text-body">
-          <thead>
-            <tr>
-              <th className="border border-border bg-muted/40 p-3 text-left font-medium text-muted-foreground">
-                {t('comparison.feature')}
-              </th>
-              {COMPETITORS.map((name, idx) => (
-                <th
-                  key={name}
-                  className={cn(
-                    'border border-border p-3 text-center font-medium',
-                    idx === 0 ? 'bg-primary/5 text-primary' : 'bg-muted/40 text-foreground',
-                  )}
-                >
-                  {name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ROWS.map((row) => (
-              <tr key={row.labelKey}>
-                <td className="border border-border p-3 text-left text-muted-foreground">
-                  {t(row.labelKey)}
-                </td>
-                {row.cells.map((status, idx) => (
-                  <td
-                    key={idx}
-                    className={cn('border border-border p-3', idx === 0 && 'bg-primary/5')}
-                  >
-                    <StatusCell status={status} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="mt-8 grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-5">
+        {CAPABILITY_KEYS.map((key) => (
+          <li
+            key={key}
+            className="flex items-center gap-2 rounded-md border border-stroke-default bg-card p-2 text-body"
+          >
+            <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+            <span className="font-medium">{t(`comparison.${key}`)}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

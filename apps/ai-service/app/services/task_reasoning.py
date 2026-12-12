@@ -76,7 +76,16 @@ def _clip_arguments(value: Any, limit: int = 2000) -> dict[str, Any]:
             return decoded if isinstance(decoded, dict) else {"value": decoded}
         except (TypeError, ValueError):
             return {}
-    return {"_truncated": encoded[:limit], "_reason": "arguments 超过 2000 字符"}
+    return {"_truncated": encoded[:limit], "_reason": f"内容超过 {limit} 字符"}
+
+
+def _clip_result(value: Any, limit: int = 1200) -> dict[str, Any]:
+    """把步骤成功回执裁成可落 checkpoint 的小对象；非对象包成 value。"""
+    if value is None:
+        return {}
+    if not isinstance(value, (dict, list)):
+        value = {"value": value}
+    return _clip_arguments(value, limit)
 
 
 
@@ -217,6 +226,7 @@ class PlanStepState:
     tool: str
     args_key: str = ""
     arguments: dict[str, Any] = field(default_factory=dict)
+    result: dict[str, Any] = field(default_factory=dict)
     depends_on: tuple[str, ...] = ()
     status: str = _PENDING
     attempts: int = 0
@@ -229,6 +239,7 @@ class PlanStepState:
             "tool": self.tool,
             "args_key": self.args_key,
             "arguments": self.arguments,
+            "result": self.result,
             "depends_on": list(self.depends_on),
             "status": self.status,
             "attempts": self.attempts,
@@ -337,6 +348,7 @@ class PlanLedger:
         step_id: str = "",
         args: Any = None,
         error: str = "",
+        result: Any = None,
     ) -> PlanStepState | None:
         """标记一步终态；找不到对应步骤返回 None（独立动作不硬塞进计划）。"""
         step = self._find(step_id=step_id, tool=tool, args=args)
@@ -344,6 +356,8 @@ class PlanLedger:
             return None
         step.attempts += 1
         step.status = _SUCCEEDED if ok else _FAILED
+        if ok and result is not None:
+            step.result = _clip_result(result)
         if error:
             step.error = error[:500]
         return step
@@ -362,11 +376,19 @@ class PlanLedger:
                 step = self.steps[index]
                 step.attempts += 1
                 step.status = _SUCCEEDED if ok else _FAILED
+                if ok and item.get("result") is not None:
+                    step.result = _clip_result(item.get("result"))
                 if error:
                     step.error = error[:500]
                 continue
             if step_id:
-                self.mark(ok=ok, step_id=step_id, tool=tool, error=error)
+                self.mark(
+                    ok=ok,
+                    step_id=step_id,
+                    tool=tool,
+                    error=error,
+                    result=item.get("result"),
+                )
 
     def resolve_external(self, *, tool: str, args: Any, ok: bool, error: str = "") -> bool:
         """独立工具调用成功后，把计划里同名未成功步骤视为已补上。
@@ -454,6 +476,7 @@ class PlanLedger:
                     "tool": step.tool,
                     "args_key": step.args_key,
                     "arguments": step.arguments,
+                    "result": step.result,
                     "depends_on": list(step.depends_on),
                     "status": step.status,
                     "attempts": step.attempts,
@@ -495,6 +518,7 @@ class PlanLedger:
                     tool=tool,
                     args_key=str(item.get("args_key") or ""),
                     arguments=_clip_arguments(item.get("arguments") or {}),
+                    result=_clip_result(item.get("result") or {}),
                     depends_on=deps,
                     status=status,
                     attempts=_safe_non_negative_int(item.get("attempts")),
@@ -582,6 +606,7 @@ def build_plan_nudge(
     *,
     max_items: int = 5,
     retry_limit: int = 2,
+    completed: Iterable[PlanStepState] | None = None,
 ) -> str:
     """把未收口项写成一条可执行的补步提示（不替模型编业务答案）。"""
     if not issues:
@@ -607,6 +632,22 @@ def build_plan_nudge(
         )
     if len(issues) > max_items:
         lines.append(f"- 其余 {len(issues) - max_items} 步同类")
+    succeeded = [
+        step for step in (completed or []) if step.status == _SUCCEEDED
+    ][:3]
+    if succeeded:
+        lines.append("已完成、不要重做的步骤：")
+        for step in succeeded:
+            try:
+                result_text = json.dumps(step.result, ensure_ascii=False, default=str)
+            except Exception:  # noqa: BLE001
+                result_text = ""
+            result_note = (
+                f"；结果 {result_text[:180]}"
+                if result_text and result_text != "{}"
+                else ""
+            )
+            lines.append(f"- {step.step_id} · {step.tool}{result_note}")
     lines.append(
         "下一轮只做一件最必要的事：修参数重试失败步骤、换等价工具、或先补依赖步骤；"
         "若确实无法完成，明确说明缺什么，不要把未执行写成已完成。"

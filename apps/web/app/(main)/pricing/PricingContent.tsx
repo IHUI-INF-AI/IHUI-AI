@@ -126,7 +126,13 @@ export function PricingContent(): React.JSX.Element {
 
   // 推荐档:非免费档中的第一档(通常是创作者档)。档位号走 inferVipTier ——
   // 线上 level_value 历史数据全为 1,不能直接用。
-  const popularIdx = levels.findIndex((l) => inferVipTier(l) === 1)
+  // 推荐档 = 年付档（长期性价比最高）。2026-12-12 改：原先取 tier=1 第一档 = 创作者月付 ¥69，
+  // 把"年付 ¥699 比月付省 15.6%"的价值埋在后面；无年付档时回退第一个付费档。
+  const popularIdx = React.useMemo(() => {
+    const annual = levels.findIndex((l) => l.durationDays >= 365 && l.price > 0)
+    if (annual >= 0) return annual
+    return levels.findIndex((l) => l.price > 0)
+  }, [levels])
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-4">
@@ -216,7 +222,13 @@ export function PricingContent(): React.JSX.Element {
                       {isFree ? t('free') : formatCNY(displayPrice)}
                     </span>
                     {!isFree && (
-                      <span className="text-body text-muted-foreground">{t('perMonth')}</span>
+                      <span className="text-body text-muted-foreground">
+                        {level.durationDays >= 365
+                          ? t('perYear')
+                          : level.durationDays === 30
+                            ? t('perMonth')
+                            : ` / ${level.durationDays} ${t('perDay').trim()}`}
+                      </span>
                     )}
                   </div>
 
