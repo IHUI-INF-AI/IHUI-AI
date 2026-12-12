@@ -48,7 +48,7 @@ const BACKLOG = join(ROOT, '.ihui-agent', 'state', 'work-backlog.json')
  * (`NO_CONTIGUOUS_LEASE_WINDOW`),按发号规则该型出路是开新字母族,不是降段长。P 族首行 P1
  * 由机主侧手写开族;此后供给票在 P 段内连号。P 满再开下一族(同样先手写首行)。
  */
-const ID_FAMILY = 'P'
+const ID_FAMILY = 'Q'
 const SUPPLY_SCRIPTS = ['mainline-sync.mjs', 'guardian-pacemaker.mjs', 'ticket-classes.mjs']
 const SECTION_ANCHOR = '## 号段租约登记区(取号器专用,千段租约制)'
 
