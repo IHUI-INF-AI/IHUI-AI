@@ -225,9 +225,13 @@ export function quarantineBrokenTipRef({ refPath, archiveDir, label, stamp }) {
  * 改名失败不阻断刷新(留给下一轮),返回实际归档枚数,供报告与自测断言。
  */
 function sweepStaleLocks(gitdir) {
-  const stamp = Date.now()
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  // 归档区必须留在 `refs/` **之外**:把 `refs/heads/x.lock` 就地改名成 `x.lock.stale-*`
+  // 会让 git 把它当**真 ref** 读,下一次 fetch 直接 `fatal: bad object refs/heads/x.lock.stale-...`
+  // (2026-12-12 实测踩过这一脚,一次就造出 166 枚假 ref)。放 gitdir 顶层隐藏目录,git 不解析。
+  const vault = join(gitdir, '.stale-locks', stamp)
   let n = 0
-  const walk = (dir, depth) => {
+  const walk = (dir, rel, depth) => {
     if (depth > 6) return
     let items = []
     try {
@@ -237,20 +241,23 @@ function sweepStaleLocks(gitdir) {
     }
     for (const it of items) {
       const p = join(dir, it.name)
+      const r = rel ? `${rel}/${it.name}` : it.name
       if (it.isDirectory()) {
-        walk(p, depth + 1)
+        walk(p, r, depth + 1)
         continue
       }
       if (!it.name.endsWith('.lock')) continue
       try {
-        renameSync(p, `${p}.stale-${stamp}`)
+        const dest = join(vault, r)
+        mkdirSync(dirname(dest), { recursive: true })
+        renameSync(p, dest)
         n += 1
       } catch {
         /* 改不动就留在原地:不阻断刷新,下一轮再试 */
       }
     }
   }
-  walk(gitdir, 0)
+  walk(gitdir, '', 0)
   return n
 }
 
