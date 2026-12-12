@@ -55,6 +55,8 @@ describe('LaunchScreen(品牌启动屏)', () => {
     // 状态栏图标明暗必须跟已解析主题走:auto 在浅色档首帧会先给白图标,纸白屏上闪白字
     expect(app).toContain("<StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />")
     expect(app).not.toContain('<StatusBar style="auto" />')
+    // 组件 effect 晚于首帧,模块求值阶段必须先落一次原生 barStyle
+    expect(app).toContain("StatusBar.setStyle?.(currentRnTheme() === 'dark' ? 'light' : 'dark')")
     // 覆盖层必须挂在 SafeAreaView 之外(盖住状态栏带),且用 fullBleed 关掉 inset 补偿
     const safeAreaClose = app.indexOf('</SafeAreaView>')
     const fullBleed = app.indexOf('<LaunchScreen fullBleed />')
