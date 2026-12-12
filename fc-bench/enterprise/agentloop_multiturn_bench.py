@@ -836,11 +836,10 @@ class OpenAICompatLLM:
             if response.status_code == 200:
                 break
             last_error = f"openai_compat_http_{response.status_code}: {response.text[:200]}"
-            if (
-                response.status_code == 400
-                and "tool_choice" in body
-                and "tool_choice" in response.text.lower()
-            ):
+            if response.status_code == 400 and "tool_choice" in body:
+                # 部分 OpenAI 兼容网关不认 required，且 400 正文只有
+                # “Invalid request”不点名字段；剥掉 tool_choice 再试一次，
+                # 避免兼容性差异把整题打成 0。
                 body.pop("tool_choice", None)
                 continue
             if (
