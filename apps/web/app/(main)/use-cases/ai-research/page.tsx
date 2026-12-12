@@ -3,20 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import {
-  Sparkles,
-  ArrowRight,
-  BookOpen,
-  AlertTriangle,
-  Wrench,
-  MessageSquare,
-  GraduationCap,
-  Palette,
-  Globe,
-} from 'lucide-react'
-import { BackButton } from '@/components/common'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { BookOpen, MessageSquare, GraduationCap, Palette, Globe } from 'lucide-react'
+import { RichUseCasePage } from '../RichUseCasePage'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -188,153 +176,28 @@ const metrics = [
 
 export default function AiResearchPage() {
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        <BackButton />
-        {/* Hero */}
-        <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
-            <BookOpen className="h-3.5 w-3.5 text-primary" />
-            学术研究
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI 学术研究助手:让文献调研效率提升 8 倍
-          </h1>
-          <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-            基于 IHUI AI 全栈 AI 操作系统搭建,8
-            端分发(Web/桌面/小程序/浏览器插件/RN/CLI/API/AI-Service),Apache 2.0
-            开源,支持私有化部署。
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
-            {metrics.map((m) => (
-              <div key={m.label} className="text-center">
-                <div className="text-display font-bold text-primary min-[768px]:text-3xl">
-                  {m.value}
-                </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
-                  {m.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 痛点 */}
-        <section className="mt-16 rounded-lg border bg-card p-3">
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="h-6 w-6 text-destructive" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-              研究者的真实痛点
-            </h2>
-          </div>
-          <ul className="mt-6 space-y-3">
-            {problems.map((p, i) => (
-              <li
-                key={i}
-                className="flex items-start gap-3 text-body leading-relaxed text-muted-foreground min-[768px]:text-base"
-              >
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 能力 */}
-        <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            6 大核心能力
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-body font-semibold text-primary">
-                  {i + 1}
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{c.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 案例 */}
-        <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            客户落地案例
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
-            {cases.map((cs, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-base font-semibold">{cs.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 工具链 */}
-        <section className="mt-16">
-          <div className="flex items-center justify-center gap-3">
-            <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-              技术栈与工具链
-            </h2>
-          </div>
-          <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
-            基于 IHUI AI 全栈 AI 操作系统,8 端同源,核心组件全部开源。
-          </p>
-          <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
-            {toolchain.map((t, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-body font-semibold">{t.name}</h3>
-                <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 联系/CTA */}
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
-            开始搭建你的 AI 学术研究助手
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            注册即得 1000 积分,从学术研究场景模板一键 fork,30 分钟体验。
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/sso/register"
-              className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
-            >
-              免费注册
-            </Link>
-            <Link
-              href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-body font-medium hover:bg-accent"
-            >
-              查看其他用例 <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <MessageSquare className="h-3.5 w-3.5" /> 咨询入口 8801
-            </span>
-            <span className="flex items-center gap-1.5">
-              <GraduationCap className="h-3.5 w-3.5" /> 教学版 8802
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Palette className="h-3.5 w-3.5" /> 实验室部署 8803
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5" /> 镜像加速 8809
-            </span>
-          </div>
-        </section>
-      </main>
-    </>
+    <RichUseCasePage
+      jsonLd={jsonLd}
+      icon={BookOpen}
+      heroBadge="学术研究"
+      title="AI 学术研究助手:让文献调研效率提升 8 倍"
+      subtitle="基于 IHUI AI 全栈 AI 操作系统搭建,8 端分发(Web/桌面/小程序/浏览器插件/RN/CLI/API/AI-Service),Apache 2.0 开源,支持私有化部署。"
+      metrics={metrics}
+      problemTitle="研究者的真实痛点"
+      problems={problems}
+      capabilities={capabilities}
+      cases={cases}
+      toolchainDescription="基于 IHUI AI 全栈 AI 操作系统,8 端同源,核心组件全部开源。"
+      toolchain={toolchain}
+      ctaTitle="开始搭建你的 AI 学术研究助手"
+      ctaDescription="注册即得 1000 积分,从学术研究场景模板一键 fork,30 分钟体验。"
+      contacts={[
+        { icon: MessageSquare, label: "咨询入口 8801" },
+        { icon: GraduationCap, label: "教学版 8802" },
+        { icon: Palette, label: "实验室部署 8803" },
+        { icon: Globe, label: "镜像加速 8809" },
+      ]}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
