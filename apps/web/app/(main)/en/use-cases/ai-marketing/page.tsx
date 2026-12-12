@@ -3,19 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import {
-  Sparkles,
-  ArrowRight,
-  Megaphone,
-  AlertTriangle,
-  Wrench,
-  MessageSquare,
-  GraduationCap,
-  Palette,
-  Globe,
-} from 'lucide-react'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { Megaphone, MessageSquare, GraduationCap, Palette, Globe } from 'lucide-react'
+import { RichUseCasePage } from '../../../use-cases/RichUseCasePage'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -214,154 +203,34 @@ const metrics = [
 
 export default function AiMarketingPage() {
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        {/* Hero */}
-        <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
-            <Megaphone className="h-3.5 w-3.5 text-primary" />
-            Marketing Content
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI Marketing Content Generation: 10x output across all platforms
-          </h1>
-          <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-            Built on the IHUI AI full-stack AI operating system, 8-endpoint distribution, Apache 2.0
-            open source, on-premise support, with unified brand voice guarantee.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
-            {metrics.map((m) => (
-              <div key={m.label} className="text-center">
-                <div className="text-display font-bold text-primary min-[768px]:text-3xl">
-                  {m.value}
-                </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
-                  {m.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Problems */}
-        <section className="mt-16 rounded-lg border bg-card p-3">
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="h-6 w-6 text-destructive" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-              Capacity bottlenecks in marketing teams
-            </h2>
-          </div>
-          <ul className="mt-6 space-y-3">
-            {problems.map((p, i) => (
-              <li
-                key={i}
-                className="flex items-start gap-3 text-body leading-relaxed text-muted-foreground min-[768px]:text-base"
-              >
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Capabilities */}
-        <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            Six core capabilities
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-body font-semibold text-primary">
-                  {i + 1}
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{c.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Cases */}
-        <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            Customer success stories
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
-            {cases.map((cs, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-base font-semibold">{cs.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Toolchain */}
-        <section className="mt-16">
-          <div className="flex items-center justify-center gap-3">
-            <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-              Tech stack and toolchain
-            </h2>
-          </div>
-          <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
-            Built on the IHUI AI full-stack AI operating system with one codebase across 8
-            endpoints; all core components are open source and integrate seamlessly with 5 major
-            social platforms.
-          </p>
-          <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
-            {toolchain.map((t, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-body font-semibold">{t.name}</h3>
-                <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Contact/CTA */}
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
-            Start building your AI marketing content assistant
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            Sign up and get 1000 credits, fork the marketing scenario template, and try
-            multi-platform output in 30 minutes.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/sso/register"
-              className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
-            >
-              Free signup
-            </Link>
-            <Link
-              href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-body font-medium hover:bg-accent"
-            >
-              View other use cases <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <MessageSquare className="h-3.5 w-3.5" /> Sales consult 8804
-            </span>
-            <span className="flex items-center gap-1.5">
-              <GraduationCap className="h-3.5 w-3.5" /> Marketing academy 8805
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Palette className="h-3.5 w-3.5" /> Brand custom 8806
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5" /> Platform mirror 8809
-            </span>
-          </div>
-        </section>
-      </main>
-    </>
+    <RichUseCasePage
+      jsonLd={jsonLd}
+      backButton={false}
+      icon={Megaphone}
+      heroBadge="Marketing Content"
+      title="AI Marketing Content Generation: 10x output across all platforms"
+      subtitle="Built on the IHUI AI full-stack AI operating system, 8-endpoint distribution, Apache 2.0 open source, on-premise support, with unified brand voice guarantee."
+      metrics={metrics}
+      problemTitle="Capacity bottlenecks in marketing teams"
+      problems={problems}
+      capabilitiesTitle="Six core capabilities"
+      capabilities={capabilities}
+      casesTitle="Customer success stories"
+      cases={cases}
+      toolchainTitle="Tech stack and toolchain"
+      toolchainDescription="Built on the IHUI AI full-stack AI operating system with one codebase across 8 endpoints; all core components are open source and integrate seamlessly with 5 major social platforms."
+      toolchain={toolchain}
+      ctaTitle="Start building your AI marketing content assistant"
+      ctaDescription="Sign up and get 1000 credits, fork the marketing scenario template, and try multi-platform output in 30 minutes."
+      ctaPrimaryLabel="Free signup"
+      ctaSecondaryLabel="View other use cases"
+      contacts={[
+        { icon: MessageSquare, label: "Sales consult 8804" },
+        { icon: GraduationCap, label: "Marketing academy 8805" },
+        { icon: Palette, label: "Brand custom 8806" },
+        { icon: Globe, label: "Platform mirror 8809" },
+      ]}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

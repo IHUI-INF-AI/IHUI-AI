@@ -1,6 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -36,6 +35,8 @@ export interface RichUseCaseContact {
 
 export interface RichUseCasePageProps {
   jsonLd: unknown
+  /** 是否显示返回按钮，本地化页面默认不显示 */
+  backButton?: boolean
   icon: LucideIcon
   heroBadge: string
   title: string
@@ -43,12 +44,17 @@ export interface RichUseCasePageProps {
   metrics: readonly RichUseCaseMetric[]
   problemTitle: string
   problems: readonly string[]
+  capabilitiesTitle?: string
   capabilities: readonly RichUseCaseCapability[]
+  casesTitle?: string
   cases: readonly RichUseCaseCase[]
+  toolchainTitle?: string
   toolchainDescription: string
   toolchain: readonly RichUseCaseTool[]
   ctaTitle: string
   ctaDescription: string
+  ctaPrimaryLabel?: string
+  ctaSecondaryLabel?: string
   contacts: readonly RichUseCaseContact[]
 }
 
@@ -58,6 +64,7 @@ export interface RichUseCasePageProps {
  */
 export function RichUseCasePage({
   jsonLd,
+  backButton = true,
   icon: Icon,
   heroBadge,
   title,
@@ -65,19 +72,24 @@ export function RichUseCasePage({
   metrics,
   problemTitle,
   problems,
+  capabilitiesTitle,
   capabilities,
+  casesTitle = '客户落地案例',
   cases,
+  toolchainTitle = '技术栈与工具链',
   toolchainDescription,
   toolchain,
   ctaTitle,
   ctaDescription,
+  ctaPrimaryLabel = '免费注册',
+  ctaSecondaryLabel = '查看其他用例',
   contacts,
 }: RichUseCasePageProps) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        <BackButton />
+        {backButton && <BackButton />}
         <section className="space-y-5 text-center">
           <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Icon className="h-3.5 w-3.5 text-primary" />
@@ -123,7 +135,7 @@ export function RichUseCasePage({
 
         <section className="mt-16">
           <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            {capabilities.length} 大核心能力
+            {capabilitiesTitle ?? `${capabilities.length} 大核心能力`}
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
@@ -140,7 +152,7 @@ export function RichUseCasePage({
 
         <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
           <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            客户落地案例
+            {casesTitle}
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
             {cases.map((cs, i) => (
@@ -156,7 +168,7 @@ export function RichUseCasePage({
           <div className="flex items-center justify-center gap-3">
             <Wrench className="h-6 w-6 text-primary" />
             <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-              技术栈与工具链
+              {toolchainTitle}
             </h2>
           </div>
           <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
@@ -185,13 +197,13 @@ export function RichUseCasePage({
               href="/sso/register"
               className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
             >
-              免费注册
+              {ctaPrimaryLabel}
             </Link>
             <Link
               href="/use-cases"
               className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-body font-medium hover:bg-accent"
             >
-              查看其他用例 <ArrowRight className="ml-2 h-4 w-4" />
+              {ctaSecondaryLabel} <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </div>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-muted-foreground">
@@ -209,4 +221,3 @@ export function RichUseCasePage({
     </>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

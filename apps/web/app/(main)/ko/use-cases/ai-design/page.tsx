@@ -3,19 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import {
-  Sparkles,
-  ArrowRight,
-  PaintBucket,
-  AlertTriangle,
-  Wrench,
-  MessageSquare,
-  GraduationCap,
-  Palette,
-  Globe,
-} from 'lucide-react'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { PaintBucket, MessageSquare, GraduationCap, Palette, Globe } from 'lucide-react'
+import { RichUseCasePage } from '../../../use-cases/RichUseCasePage'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -195,153 +184,34 @@ const metrics = [
 
 export default function AiDesignPage() {
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        {/* Hero */}
-        <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
-            <PaintBucket className="h-3.5 w-3.5 text-primary" />
-            디자인 협업
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI 디자인 협업:콘셉트 + 스케치를 코드로 + 리뷰
-          </h1>
-          <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-            IHUI AI 풀스택 AI OS 기반, 8엔드포인트 배포, Apache 2.0 오픈소스, 온프레미스 지원,
-            디자인 시스템과 브랜드 자산 통합.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
-            {metrics.map((m) => (
-              <div key={m.label} className="text-center">
-                <div className="text-display font-bold text-primary min-[768px]:text-3xl">
-                  {m.value}
-                </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
-                  {m.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 문제점 */}
-        <section className="mt-16 rounded-lg border bg-card p-3">
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="h-6 w-6 text-destructive" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-              디자인 팀의 실제 페인 포인트
-            </h2>
-          </div>
-          <ul className="mt-6 space-y-3">
-            {problems.map((p, i) => (
-              <li
-                key={i}
-                className="flex items-start gap-3 text-body leading-relaxed text-muted-foreground min-[768px]:text-base"
-              >
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 능력 */}
-        <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            6대 핵심 능력
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-body font-semibold text-primary">
-                  {i + 1}
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{c.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 사례 */}
-        <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            고객 도입 사례
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
-            {cases.map((cs, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-base font-semibold">{cs.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 툴체인 */}
-        <section className="mt-16">
-          <div className="flex items-center justify-center gap-3">
-            <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-              기술 스택과 툴체인
-            </h2>
-          </div>
-          <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
-            IHUI AI 풀스택 AI OS 기반, 8엔드포인트 소스 통합, Figma/Sketch/即时设计/兰호/Notion과
-            깊이 통합.
-          </p>
-          <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
-            {toolchain.map((t, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-body font-semibold">{t.name}</h3>
-                <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 문의 / CTA */}
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
-            AI 디자인 협업 어시스턴트 구축을 시작하세요
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            가입 시 1000 크레딧 증정, 디자인 시나리오 템플릿에서 원클릭 fork, 30분 만에 콘셉트
-            생성을 체험.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/sso/register"
-              className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
-            >
-              무료 가입
-            </Link>
-            <Link
-              href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-body font-medium hover:bg-accent"
-            >
-              다른 사용 사례 보기 <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <MessageSquare className="h-3.5 w-3.5" /> 디자인 상담 8801
-            </span>
-            <span className="flex items-center gap-1.5">
-              <GraduationCap className="h-3.5 w-3.5" /> 시스템 트레이닝 8805
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Palette className="h-3.5 w-3.5" /> 온프레미스 8806
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5" /> 도구 확장 8809
-            </span>
-          </div>
-        </section>
-      </main>
-    </>
+    <RichUseCasePage
+      jsonLd={jsonLd}
+      backButton={false}
+      icon={PaintBucket}
+      heroBadge="디자인 협업"
+      title="AI 디자인 협업:콘셉트 + 스케치를 코드로 + 리뷰"
+      subtitle="IHUI AI 풀스택 AI OS 기반, 8엔드포인트 배포, Apache 2.0 오픈소스, 온프레미스 지원, 디자인 시스템과 브랜드 자산 통합."
+      metrics={metrics}
+      problemTitle="디자인 팀의 실제 페인 포인트"
+      problems={problems}
+      capabilitiesTitle="6대 핵심 능력"
+      capabilities={capabilities}
+      casesTitle="고객 도입 사례"
+      cases={cases}
+      toolchainTitle="기술 스택과 툴체인"
+      toolchainDescription="IHUI AI 풀스택 AI OS 기반, 8엔드포인트 소스 통합, Figma/Sketch/即时设计/兰호/Notion과 깊이 통합."
+      toolchain={toolchain}
+      ctaTitle="AI 디자인 협업 어시스턴트 구축을 시작하세요"
+      ctaDescription="가입 시 1000 크레딧 증정, 디자인 시나리오 템플릿에서 원클릭 fork, 30분 만에 콘셉트 생성을 체험."
+      ctaPrimaryLabel="무료 가입"
+      ctaSecondaryLabel="다른 사용 사례 보기"
+      contacts={[
+        { icon: MessageSquare, label: "디자인 상담 8801" },
+        { icon: GraduationCap, label: "시스템 트레이닝 8805" },
+        { icon: Palette, label: "온프레미스 8806" },
+        { icon: Globe, label: "도구 확장 8809" },
+      ]}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
