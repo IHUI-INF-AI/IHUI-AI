@@ -15,23 +15,18 @@ $freezeState = 'D:\DevEnv\ihui-jobs\.hot-freeze.json'
 $t0 = Get-Date
 
 $lockPath = 'D:\DevEnv\ihui-jobs\.build.lock'
-$lockHandle = $null
-for ($i = 0; $i -lt 2; $i++) {
-  try { $lockHandle = [IO.File]::Open($lockPath, 'CreateNew', 'Write', 'None'); break }
-  catch {
-    $info = @(Get-Content $lockPath -ErrorAction SilentlyContinue)
-    $stale = $false
-    if ($info.Count -ge 1 -and $info[0]) {
-      $p0 = $info[0].Trim()
-      if (-not (Get-Process -Id $p0 -ErrorAction SilentlyContinue)) { $stale = $true }
-      elseif ($info.Count -ge 2 -and $info[1]) { try { if (((Get-Date) - [datetime]$info[1].Trim()).TotalMinutes -gt 45) { $stale = $true } } catch { } }
-    } else { $stale = $true }
-    if ($stale) { Remove-Item $lockPath -Force -ErrorAction SilentlyContinue; continue }
-    Write-Output ('BUILD_LOCKED ' + ($info -join ' | '))
-    exit 28
-  }
-}
-if (-not $lockHandle) { Write-Output 'BUILD_LOCKED no-handle'; exit 28 }
+# 2026-12-13 改：构建锁从"文件独占句柄"换成"命名互斥体"。
+# 立因（实测）：原实现靠 CreateNew 建锁、靠 Remove-Item 清锁；本机火绒(sysdiag)拦删除，
+# 残留的 .build.lock 两个宽限轮都删不掉 ⇒ 每轮都走 'BUILD_LOCKED no-handle' exit 28，
+# 部署环看着在跑、生产永不前进。命名互斥体是内核对象：进程活着就占着，进程消失即被系统
+# 回收（AbandonedMutex），不存在"残留锁删不掉"这一形态，也不碰文件系统。
+$buildMutex = New-Object System.Threading.Mutex($false, 'Global\IHUI-AUTO-BUILD-LOCK')
+$lockHandle = $true   # 兼容 finally 的老判据：非空即"本进程持锁中"
+$mutexGot = $false
+try { $mutexGot = $buildMutex.WaitOne(3000) }
+catch [System.Threading.AbandonedMutexException] { $mutexGot = $true }
+if (-not $mutexGot) { Write-Output 'BUILD_LOCKED mutex-held'; exit 28 }
+# 状态文件只为"人看得见谁在构建"：写失败不算错（覆盖写是放行面；新建被拦也不影响互斥语义）
 try { [IO.File]::WriteAllText($lockPath, ($PID.ToString() + "`n" + (Get-Date -Format o)), [Text.UTF8Encoding]::new($false)) } catch { }
 try {
   Set-Location 'D:\IHUI-AI'
@@ -126,7 +121,7 @@ try {
       & $pwshExe -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\freeze-hot-files.ps1' -Thaw | Out-Null
     }
   } catch { }
-  if ($lockHandle) { $lockHandle.Close() }
-  Remove-Item $lockPath -Force -ErrorAction SilentlyContinue
+  if ($lockHandle) { try { $buildMutex.ReleaseMutex() } catch { } ; try { $buildMutex.Dispose() } catch { } }
+  # 不再 Remove-Item 锁文件：火绒拦删除，删不掉只会留个"谁在构建"的痕迹；互斥体已释放即代表锁已放。
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
