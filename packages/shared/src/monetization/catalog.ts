@@ -261,6 +261,32 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     limits: { seats: 5, privateKnowledgeBases: 1, quarterlyReviews: 4, dailyPoints: 500 },
   },
   {
+    // 2026-12-12 立（李总拍板）：私有化部署授权。卖点不是"更多点数"，是"整套系统归你"——
+    // 数据不出自己的服务器、源码可改、不被平台限流或改价。走询价（contact），不做自助下单：
+    // 部署本来就要人工对接环境，直接收钱再谈会埋退款纠纷。锚点 = Dify Cloud 专业版 $590/年。
+    id: 'private_deploy',
+    purchaseMode: 'contact',
+    name: '私有化部署授权',
+    kind: 'service',
+    status: 'active',
+    priceCents: 398000,
+    billingPeriod: 'year',
+    durationDays: 365,
+    billingMonths: 12,
+    deliveryCostCents: 198000,
+    target: '数据敏感、要自己掌控整套系统的内容团队与工作室',
+    promise: '整套系统部署到您自己的服务器，数据不出门，含部署协助与全年更新',
+    deliverables: [
+      '整套系统源码与部署包（Web/API/手机端/桌面端）',
+      '一台服务器远程部署协助',
+      '全年版本更新',
+      '1 次上线陪跑',
+      '工作日邮件/微信支持',
+    ],
+    limits: { seats: 20, deployments: 1 },
+    badge: '数据不出门',
+  },
+  {
     id: 'founder_3y',
     purchaseMode: 'self_serve',
     name: '创始会员 · 3 年',

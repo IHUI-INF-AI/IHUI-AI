@@ -8,7 +8,7 @@
 
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Building2, Loader2, MailCheck } from 'lucide-react'
+import { Building2, Loader2, MailCheck, Server } from 'lucide-react'
 import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { BackButton } from '@/components/common'
@@ -19,25 +19,28 @@ interface LeadReceipt {
   id: string
 }
 
-type LeadIntent = 'diagnosis' | 'quote' | 'delivery'
+type LeadIntent = 'diagnosis' | 'quote' | 'delivery' | 'private'
 
 /** 线索来源按意图区分，台账里一眼看出是诊断线索还是直接要报价。 */
 const LEAD_SOURCE: Record<LeadIntent, string> = {
   diagnosis: 'web_enterprise_diagnosis',
   quote: 'web_enterprise_quote',
   delivery: 'web_enterprise_delivery',
+  private: 'web_enterprise_private_deploy',
 }
 
 const INTENT_LABEL: Record<LeadIntent, string> = {
   diagnosis: '先约免费诊断',
   quote: '直接要席位报价',
   delivery: '私有知识库 + 交付',
+  private: '私有化部署（数据不出门）',
 }
 
 const INTENT_SUBMIT: Record<LeadIntent, string> = {
   diagnosis: '预约免费企业诊断',
   quote: '提交需求，等报价',
   delivery: '提交交付需求',
+  private: '咨询私有化部署授权',
 }
 
 /**
@@ -77,7 +80,9 @@ export default function VipEnterprisePage() {
   const seatsNum = Number(seats.trim())
   const enterpriseProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'enterprise_annual')
   const proAnnualProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'pro_annual')
+  const privateProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'private_deploy')
   const enterpriseYearYuan = (enterpriseProduct?.priceCents ?? 1980000) / 100
+  const privateYearYuan = (privateProduct?.priceCents ?? 398000) / 100
   const enterprisePoints = Number(enterpriseProduct?.pointsIncluded ?? 360000)
   const proMonthlyYuan = (proAnnualProduct?.priceCents ?? 169900) / 100 / 12
   const seatsValid = Number.isInteger(seatsNum) && seatsNum >= 1 && seatsNum <= 10000
@@ -86,19 +91,27 @@ export default function VipEnterprisePage() {
   const enterpriseWins = seatsValid && proAnnualTotal > enterpriseYearYuan
 
   if (mutation.isSuccess) {
+    const successTitle =
+      intent === 'diagnosis'
+        ? '诊断预约已收到'
+        : intent === 'private'
+          ? '私有化部署咨询已收到'
+          : '已收到您的企业版需求'
+    const successDesc =
+      intent === 'diagnosis'
+        ? '我们会在一个工作日内联系您约 30 分钟线上诊断，不收费、不签合同。'
+        : intent === 'private'
+          ? '我们会在一个工作日内联系您，确认服务器环境与部署方式；确认清单后再付款，不先付。'
+          : '我们会在一个工作日内联系您，按您的团队规模给出席位方案与报价。'
     return (
       <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
         <BackButton />
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
             <MailCheck className="h-10 w-10 text-success" />
-            <div className="text-lg font-semibold">
-              {intent === 'diagnosis' ? '诊断预约已收到' : '已收到您的企业版需求'}
-            </div>
+            <div className="text-lg font-semibold">{successTitle}</div>
             <div className="font-[weight:inherit] max-w-md text-body text-text-secondary">
-              {intent === 'diagnosis'
-                ? '我们会在一个工作日内联系您约 30 分钟线上诊断，不收费、不签合同。'
-                : '我们会在一个工作日内联系您，按您的团队规模给出席位方案与报价。'}
+              {successDesc}
               如需补充信息，可直接回复受理编号 {mutation.data?.id.slice(0, 8)}。
             </div>
             <Button variant="outline" onClick={() => mutation.reset()}>
@@ -155,6 +168,29 @@ export default function VipEnterprisePage() {
             <li>· 数据保障：账号数据每日备份，合同期内可随时导出</li>
             <li>· 验收标准：签约后 10 个工作日内完成知识库上线与首批 3 个场景跑通</li>
           </ul>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="space-y-2 py-5">
+          <div className="flex items-center gap-2">
+            <Server className="h-5 w-5 text-brand" />
+            <span className="text-lg font-semibold">
+              私有化部署授权 · ¥{privateYearYuan.toLocaleString('zh-CN')} / 年
+            </span>
+          </div>
+          <div className="font-[weight:inherit] text-body text-text-secondary">
+            整套系统装到您自己的服务器，数据不出门；源码可改，不被平台限流或改价。
+            适合客户素材不能上传第三方、或要长期自主运营的团队。
+          </div>
+          <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
+            {(privateProduct?.deliverables ?? []).map((d) => (
+              <li key={d}>· {d}</li>
+            ))}
+          </ul>
+          <div className="font-[weight:inherit] text-label text-text-medium">
+            部署需要对接服务器环境，走询价人工确认，不先付款；下面意图选「私有化部署」即可。
+          </div>
         </CardContent>
       </Card>
 

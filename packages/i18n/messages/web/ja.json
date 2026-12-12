@@ -25803,7 +25803,7 @@
     "quotaVipMultiple": "（{multiple} 倍）",
     "quotaMonthlyBonus": "、さらに毎月 {points} ポイント",
     "referEarn": "紹介で報酬",
-    "enterpriseQuote": "企業版お見積もり（チーム / シート）",
+    "enterpriseQuote": "企業版 / プライベートデプロイお見積もり（チーム / シート / データを外部に出さない）",
     "badgeRecurringMonthly": "毎月継続",
     "trialDaysHint": "{days} 日間トライアル",
     "cardMonthlyEquivalent": "月あたり {price}",

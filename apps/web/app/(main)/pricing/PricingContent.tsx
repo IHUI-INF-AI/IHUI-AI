@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, Crown, Loader2, Sparkles } from 'lucide-react'
+import { Check, Crown, Loader2, Server, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { isRetiredCatalogOffer, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { BackButton } from '@/components/common'
@@ -318,6 +318,20 @@ export function PricingContent(): React.JSX.Element {
           <Link href="/sso/register">
             <Sparkles className="mr-1 h-4 w-4" />
             {t('trialCta')}
+          </Link>
+        </Button>
+      </section>
+
+      {/* 2026-12-12：私有化部署授权入口（李总拍板上架）。卖点不是更多点数，是整套系统归客户、
+          数据不出门；走 /vip/enterprise 询价人工对接，不做自助下单。 */}
+      <section className="mt-6 rounded-lg border border-stroke-default p-4 text-center">
+        <p className="text-body text-muted-foreground">
+          数据不能出门、要整套系统自己掌控？可以部署到您自己的服务器。
+        </p>
+        <Button asChild variant="outline" className="mt-3">
+          <Link href="/vip/enterprise">
+            <Server className="mr-1 h-4 w-4" />
+            了解私有化部署授权
           </Link>
         </Button>
       </section>

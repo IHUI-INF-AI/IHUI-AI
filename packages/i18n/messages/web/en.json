@@ -25983,7 +25983,7 @@
     "quotaVipMultiple": " ({multiple}x)",
     "quotaMonthlyBonus": ", plus {points} pts/month",
     "referEarn": "Refer & Earn",
-    "enterpriseQuote": "Enterprise quote",
+    "enterpriseQuote": "Enterprise / on-premise deployment quote",
     "badgeRecurringMonthly": "Recurring monthly",
     "trialDaysHint": "{days}-day trial",
     "cardMonthlyEquivalent": "{price}/month",
