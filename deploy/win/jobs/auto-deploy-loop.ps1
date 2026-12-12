@@ -72,10 +72,30 @@ function Invoke-Deploy([string]$commit) {
     $depLog = Join-Path $Jobs 'deploy-main.log'
     Remove-Item $depLog -ErrorAction SilentlyContinue
     $p = Start-Process -FilePath $Pwsh -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $Jobs 'deploy-main.ps1') -PassThru -WindowStyle Hidden
-    $p.WaitForExit(1200000) | Out-Null
-    if (-not $p.HasExited) { & taskkill.exe /PID $p.Id /T /F | Out-Null; W 'deploy timeout'; return $false }
+    # 2026-12-13:换位完成的判据是日志出现 DEPLOY DONE，而不是收尾进程退出。
+    # 实测 deploy-main 在 DONE 之后清理旧 .next-green.old 时会被旧产物句柄拖住，
+    # 进程迟迟不退出，旧实现最终 taskkill 后按 rc=1 误判「换位失败」，线上其实已切好。
+    # 现在一旦看到 DONE，给收尾 5 秒宽限即结束它，并按成功落 marker。
+    $deadline = (Get-Date).AddMinutes(20)
+    $done = $false
+    while (-not $p.HasExited -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 5
+        $probe = Get-Content $depLog -Raw -ErrorAction SilentlyContinue
+        if ($probe -match 'DEPLOY DONE') { $done = $true; break }
+    }
+    if (-not $p.HasExited) {
+        if ($done) {
+            Start-Sleep -Seconds 5
+            & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+        } else {
+            & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+            W 'deploy timeout'
+            return $false
+        }
+    }
+    $p.WaitForExit(5000) | Out-Null
     $txt = (Get-Content $depLog -Raw -ErrorAction SilentlyContinue)
-    if ($p.ExitCode -eq 0 -and $txt -match 'DEPLOY DONE') {
+    if (($done -or $p.ExitCode -eq 0) -and $txt -match 'DEPLOY DONE') {
         [IO.File]::WriteAllText($Marker, $commit, [Text.UTF8Encoding]::new($false))
         # 2026-12-09:把线上构建标记 IHUI_BUILD_SHA 一并补写回生产槽位。缺这一段时所有以"线上构建 sha"
         # 为输入的判据(IHUI 凭据/部署停摆巡检、web 构建新鲜度)都读空 ⇒ 既误报"线上无构建标记",
