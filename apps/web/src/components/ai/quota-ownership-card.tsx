@@ -126,7 +126,7 @@ export function QuotaOwnershipCard({
       {onAction ? (
         <div className="flex flex-wrap items-center gap-1" data-quota-actions={view.kind}>
           {view.actionKeys.map((action) => (
-            <Button variant="muted" size="badge-xs"
+            <Button variant="secondary" size="xs"
   key={action}
   type="button"
   onClick={() => onAction(action)}

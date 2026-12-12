@@ -144,7 +144,7 @@ export function PrChecksCard({
       {onAction ? (
         <div className="flex flex-wrap items-center gap-1">
           {visibleActions.map((action) => (
-            <Button variant="muted" size="badge-xs"
+            <Button variant="secondary" size="xs"
   key={action}
   type="button"
   onClick={() => onAction(action)}

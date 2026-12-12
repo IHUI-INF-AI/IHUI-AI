@@ -91,7 +91,7 @@ export function TurnStatusBadge({
       ) : null}
 
       {action && onAction ? (
-        <Button variant="muted" size="badge-xs"
+        <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction(action)}
   data-action={action}
