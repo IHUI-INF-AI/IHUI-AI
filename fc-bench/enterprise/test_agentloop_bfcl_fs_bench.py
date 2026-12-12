@@ -149,6 +149,13 @@ def test_rmdir_removes_empty_directory_only() -> None:
     blocked = apply_call(state, "rmdir", {"dir_name": "."})
     assert blocked["ok"] is False
     assert "/workspace/document" in state.dirs
+    # 模型站在待删目录里直接 rmdir 同名目录：按“先离开再删”归一。
+    apply_call(state, "cd", {"folder": ".."})
+    apply_call(state, "cd", {"folder": "archive"})
+    removed = apply_call(state, "rmdir", {"dir_name": "archive"})
+    assert removed["ok"] is True
+    assert "/workspace/archive" not in state.dirs
+    assert state.cwd == "/workspace"
 
 
 def test_readonly_turn_blocks_cd_but_write_turn_allows_it() -> None:

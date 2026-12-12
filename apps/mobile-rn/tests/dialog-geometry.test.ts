@@ -642,6 +642,15 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('styles.sheet')
   })
 
+  it('错题本 AI 讲解弹层同走贴底 Sheet:裸 70% 高度与自绘遮罩退场', () => {
+    const src = readShared('app/src/features/wrong-questions/WrongQuestionsScreen.tsx')
+    expect(src).toContain('<Sheet')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.standard}')
+    expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
+    expect(src).not.toContain('styles.mask')
+    expect(src).not.toContain("justifyContent: 'flex-end'")
+  })
+
   it('LLM 设置族五件双态弹层共用同一个双态承载件,卡片宽度各自保留', () => {
     const SHELL = readShared('app/src/features/llm-settings/form-surface-shell.tsx')
     expect(SHELL).toContain("export type LlmFormLayout = 'sheet' | 'dialog'")

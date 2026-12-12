@@ -814,7 +814,7 @@ class OpenAICompatLLM:
         # AgentLoop 的 required 重试对“首轮零工具直接答”完全无效，BFCL 多个
         # 回合因此空转到超时。OpenAI 兼容面支持 required；个别网关不认时在
         # 400 分支剥掉再重试一次，不让兼容性差异把整题打废。
-        if tool_choice in {"required", "auto", "none"}:
+        if isinstance(tool_choice, dict) or tool_choice in {"required", "auto", "none"}:
             body["tool_choice"] = tool_choice
         headers = {
             "Authorization": f"Bearer {self.api_key}",
