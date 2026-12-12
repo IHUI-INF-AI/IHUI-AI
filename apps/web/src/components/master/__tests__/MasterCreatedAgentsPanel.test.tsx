@@ -605,6 +605,33 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.queryByText(/三套体系这次没汇到一起/)).toBeNull()
   })
 
+  it('组织视图复用清单的标题拆分，长技术栈不再顶在标题位', async () => {
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        ...baseUnifiedItems,
+        {
+          ...baseUnifiedItems[0]!,
+          id: 'd-long-name',
+          name: '前端开发专家:React/Next.js/Tailwind',
+          displayName: '',
+          description: '',
+        },
+      ],
+      counts: { registry: 2, workspace: 1, subagentRole: 1, total: 4 },
+    }
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 4 个/)
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+
+    expect(await screen.findByText('前端开发专家')).toBeTruthy()
+    expect(screen.queryByText('前端开发专家:React/Next.js/Tailwind')).toBeNull()
+    expect(screen.getByText('React/Next.js/Tailwind')).toBeTruthy()
+  })
+
   it('全部（三套）视图也能直接新建，不用先切回“在用的”', async () => {
     render(<MasterCreatedAgentsPanel />)
 
