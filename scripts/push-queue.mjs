@@ -99,7 +99,14 @@ function clearStaleRefLocks() {
       return false
     }
   }
-  for (const lp of [`${GD}/refs/heads/main.lock`, `${GD}/packed-refs.lock`, `${GD}/HEAD.lock`]) {
+  for (const lp of [
+    `${GD}/refs/heads/main.lock`,
+    `${GD}/packed-refs.lock`,
+    `${GD}/HEAD.lock`,
+    // 2026-12-12 补:多腿并发 fetch 时这里被打爆,报 `unable to update local ref`,
+    // 表现是"fetch 失败 ⇒ 本机永远追不上远端 ⇒ 并合不了 ⇒ 本地提交被后续腿跳基丢弃"。
+    `${GD}/refs/remotes/origin/main.lock`,
+  ]) {
     try {
       const st = statSync(lp)
       if (Date.now() - st.mtimeMs > 1200) park(lp, lp.split('/').pop())
@@ -123,9 +130,24 @@ function clearStaleRefLocks() {
 }
 
 function fetchOrigin() {
-  const r = tryGit(['fetch', '--no-tags', 'origin', 'main'], { timeout: 90_000 })
-  if (!r.ok) log('fetch 失败(按出网不可达处理):', r.out.split('\n').slice(-2).join(' | ').slice(0, 200))
-  return r.ok
+  // 2026-12-12 修:多条腿并发 fetch 时 refs/remotes/origin/main.lock 会被反复打爆,
+  // 报 `unable to update local ref`。旧实现一见失败就判「出网不可达」直接放弃,
+  // 结果本机永远追不上远端 ⇒ 并合不了 ⇒ 本地提交被后续腿跳基丢弃(实测丢过两枚)。
+  // 现在遇到引用锁先挪锁再重试,只有网络真不通才放弃。
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const r = tryGit(['fetch', '--no-tags', 'origin', 'main'], { timeout: 90_000 })
+    if (r.ok) return true
+    const refLock = /unable to update local ref|cannot lock ref|\.lock'?: File exists/i.test(r.out)
+    if (refLock && attempt < 4) {
+      log(`fetch 撞引用锁(第 ${attempt} 次),挪锁后重试`)
+      clearStaleRefLocks()
+      sleep(600)
+      continue
+    }
+    log('fetch 失败(按出网不可达处理):', r.out.split('\n').slice(-2).join(' | ').slice(0, 200))
+    return false
+  }
+  return false
 }
 
 /** 返回 true 表示本地已含远端(无事可做);false 表示已并合成功、可继续推。 */
