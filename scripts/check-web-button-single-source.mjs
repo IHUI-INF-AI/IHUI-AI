@@ -319,6 +319,29 @@ function owningVarName(lines, lineIndex) {
   return ''
 }
 
+/** 本仓已知内部走 `cn(variants({…, className}))` 的组件 —— 判据单一源,两处共用 */
+const KNOWN_CN_COMPONENT_RE = /^(Button|TapTarget|IconButton)$/
+
+/**
+ * 常量是否被**已知 cn 组件**以 `className={CONST}` 接收(2026-12-12 补)。
+ * `wrapperArgsHave` 只看 `cn(CONST)`,看不到 `<Button className={CONST}>` —— 而后者一样过 twMerge,
+ * 裸 `outline` 一样被 `outline-solid` 吞掉。实测漏检:`markdown-table-toolbar.tsx` 的
+ * `ICON_BUTTON_BASE`、`MermaidDiagram.tsx` 的 `zoomToolBtnClass` 两处本地副本都在 suspect 池里
+ * 躺了很久,账面一直显示"裸 outline 存量 0"。只认「标签名在白名单内 ∧ className 直接就是该常量」,
+ * 不做传递推断,避免误红(AGENTS §10)。
+ */
+function cnComponentReceives(text, name) {
+  const re = /<(Button|TapTarget|IconButton)\b/g
+  let m
+  while ((m = re.exec(text))) {
+    const seg = text.slice(m.index, m.index + 400)
+    const end = seg.indexOf('>')
+    const open = end >= 0 ? seg.slice(0, end) : seg
+    if (new RegExp(`className\\s*=\\s*\\{\\s*${name}\\s*\\}`).test(open)) return true
+  }
+  return false
+}
+
 function scanBareOutline(rel, text, sink, suspectSink) {
   const rawLines = text.split('\n')
   const masked = maskComments(text)
@@ -350,6 +373,11 @@ function scanBareOutline(rel, text, sink, suspectSink) {
       const varName = owningVarName(lines, i)
       if (varName && wrapperArgsHave(masked, varName)) {
         sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: `${lines[i].trim().slice(0, 100)} [变量 ${varName} 经 cn() 使用]` })
+        continue
+      }
+      // 同一变量的第二种合流方式:被已知 cn 组件以 `className={CONST}` 接收(不经显式 cn 调用)
+      if (varName && cnComponentReceives(masked, varName)) {
+        sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: `${lines[i].trim().slice(0, 100)} [变量 ${varName} 传给已知 cn 组件的 className]` })
         continue
       }
       // 静态读不准:不判红也不装作无事,单列成清单靠诉人工复核
@@ -548,6 +576,30 @@ function selfTest() {
       text: [
         "const inputCls = 'flex rounded-md focus-visible:outline focus-visible:outline-2'",
         'const A = () => <textarea className={inputCls} />',
+      ].join('\n'),
+      want: 0,
+    },
+    {
+      name: '变量字面量传给 Button 的 className ⇒ 判红(基座必走 cn)',
+      text: [
+        "const inputCls = 'flex rounded-md focus-visible:outline focus-visible:outline-2'",
+        'const A = () => <Button className={inputCls} />',
+      ].join('\n'),
+      want: 1,
+    },
+    {
+      name: '变量字面量传给 TapTarget 的 className ⇒ 判红',
+      text: [
+        "const inputCls = 'flex rounded-md focus-visible:outline focus-visible:outline-2'",
+        'const A = () => <TapTarget className={inputCls} />',
+      ].join('\n'),
+      want: 1,
+    },
+    {
+      name: '变量字面量传给原生 button ⇒ 仍放行(不经 cn,焦点环实际有效)',
+      text: [
+        "const inputCls = 'flex rounded-md focus-visible:outline focus-visible:outline-2'",
+        'const A = () => <button className={inputCls} />',
       ].join('\n'),
       want: 0,
     },
