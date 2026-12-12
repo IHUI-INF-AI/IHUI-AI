@@ -14,7 +14,7 @@
 - [x] G-71 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-05/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)
 - [ ] O76b 总管面 MessageItem 重构拆分（2337 行；同上口径，父件目标 ≤1200 行；只动这一件；登记 2026-12-12，等：下一班认领）
 - [ ] O76c 总管面 message-input 重构拆分（2007 行；同上口径，父件目标 ≤1000 行；只动这一件；登记 2026-12-12，等：下一班认领）
-- [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
+- [x] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;根因=2026-12-13 实测 spike 日志,蓝槽 14:10–14:40 的慢请求全是 `/api/ai/chat/stream` SSE(单条 18–23s),`reply.elapsedTime` 把整条流寿命计入 1–5s 桶,插值放大成 P95 3.9s,真实非流式慢请求最大仅 1.4s;最小修法=`metrics.ts` 按 `text/event-stream` 排除流式响应,请求量/状态码/路由仍统计,新增 SSE 排除测试;文档 PERFORMANCE/MONITORING 的旧 1000ms/5m 口径同步为 3000ms/10m;验证=新增 2 用例通过、API tsc --noEmit 通过、ESLint 通过)
 - [ ] D38 [auto-triage] 邮件投递通道故障排查(24h 内连续失败 ≥2 封,查 SMTP 出口/进程/配额)(登记@2026-12-11/auto-triage;来源:mail-failure 哨兵;证据:failed=3 why=SMTP 发送失败,回落 Resend:  / Resend 请求失败: fetch failed)
 
 - [ ] O76 总管巨组件拆分（web 1386/1417/1174/803 行、移动 1006/820 行超 250 行约束；登记 2026-12-09，等：下一班认领）
