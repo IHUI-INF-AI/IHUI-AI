@@ -349,7 +349,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         )}
       >
         <Tooltip content={navOpen ? '收起面板列表' : '展开面板列表'}>
-          <button
+          <TapTarget
             type="button"
             onClick={toggleNav}
             className={cn(
@@ -368,7 +368,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             ) : (
               <ChevronsRight className="h-3.5 w-3.5" />
             )}
-          </button>
+          </TapTarget>
         </Tooltip>
         {navOpen &&
           (!config ? (

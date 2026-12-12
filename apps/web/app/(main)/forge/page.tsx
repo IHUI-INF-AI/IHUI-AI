@@ -17,7 +17,7 @@ import {
   Workflow,
   XCircle,
 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback/Alert'
 import { BackButton } from '@/components/common/BackButton'
 import { fetchAiServiceJson } from '@/lib/api'
@@ -481,7 +481,7 @@ export default function ForgePage() {
                 </p>
               ) : (
                 runs.map((run) => (
-                  <button
+                  <TapTarget
                     key={run.run_id}
                     type="button"
                     onClick={() => void selectRun(run.run_id)}
@@ -510,7 +510,7 @@ export default function ForgePage() {
                       </span>
                       {run.current_stage ? <span>{stageLabel(run.current_stage)}</span> : null}
                     </div>
-                  </button>
+                  </TapTarget>
                 ))
               )}
             </CardContent>

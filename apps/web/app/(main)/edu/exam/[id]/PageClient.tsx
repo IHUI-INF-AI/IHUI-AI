@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Clock, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -187,7 +187,7 @@ export default function EduExamTakePage() {
             {q.options.map((opt: { key: string; value: string }) => {
               const selected = (answers[q.id] ?? []).includes(opt.key)
               return (
-                <button
+                <TapTarget
                   key={opt.key}
                   type="button"
                   onClick={() => toggle(q.id, opt.key, q.type === 'single')}
@@ -207,7 +207,7 @@ export default function EduExamTakePage() {
                     {opt.key}
                   </span>
                   <span>{opt.value}</span>
-                </button>
+                </TapTarget>
               )
             })}
           </div>

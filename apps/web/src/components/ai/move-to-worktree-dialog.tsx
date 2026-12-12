@@ -17,14 +17,7 @@
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
 import {
   MOVE_TO_WORKTREE_TARGETS,
   branchListView,
@@ -251,7 +244,7 @@ export function MoveToWorktreeDialog({
               data-slot="existing-list"
             >
               {(existingWorktreeBranches ?? []).map((b) => (
-                <button
+                <TapTarget
                   key={b}
                   type="button"
                   role="radio"
@@ -261,7 +254,7 @@ export function MoveToWorktreeDialog({
                   className="block w-full rounded-md border border-input px-3 py-1.5 text-left font-mono text-label transition-colors aria-checked:border-brand-accent-deep aria-checked:bg-primary/10"
                 >
                   {b}
-                </button>
+                </TapTarget>
               ))}
             </div>
           )}

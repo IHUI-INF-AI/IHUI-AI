@@ -14,7 +14,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import {
   CheckCircle2,
   ChevronLeft,
@@ -422,7 +422,7 @@ export default function AgentPlanProgressPage() {
           <ul className="space-y-2">
             {recent.map((p) => (
               <li key={p.plan_id}>
-                <button
+                <TapTarget
                   onClick={() => openRecent(p)}
                   className="w-full rounded-md border border-input p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
@@ -446,7 +446,7 @@ export default function AgentPlanProgressPage() {
                     )}
                     <span>{p.at}</span>
                   </div>
-                </button>
+                </TapTarget>
               </li>
             ))}
           </ul>

@@ -69,7 +69,7 @@ export function MoveToGroupDialog({
           <DialogTitle>{t('moveDialog.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-2" data-testid="move-to-group-dialog">
-          <button
+          <TapTarget
             type="button"
             onClick={() => setSelected(null)}
             data-testid="move-target-none"
@@ -82,7 +82,7 @@ export function MoveToGroupDialog({
           >
             <FolderOpen className="h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 truncate">{t('moveDialog.none')}</span>
-          </button>
+          </TapTarget>
           {folders.map((folder) => {
             const pinned = pinnedFolders.includes(folder)
             return (

@@ -7,15 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  Button,
-  Input,
-} from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Button, Input, TapTarget } from '@ihui/ui-react'
 import type { PendingQuestion } from '@/stores/chat'
 import { cn } from '@/lib/utils'
 
@@ -120,7 +112,7 @@ export function QuestionDialog({ question, onSubmit, onSkip }: QuestionDialogPro
             {options.map((opt) => {
               const selected = selectedIds.has(opt.id)
               return (
-                <button
+                <TapTarget
                   key={opt.id}
                   type="button"
                   onClick={() => toggleOption(opt.id)}
@@ -133,7 +125,7 @@ export function QuestionDialog({ question, onSubmit, onSkip }: QuestionDialogPro
                 >
                   <span className="flex-1 break-words">{opt.label}</span>
                   {selected && <Check className="ml-2 h-4 w-4 shrink-0 text-primary" aria-hidden />}
-                </button>
+                </TapTarget>
               )
             })}
           </div>

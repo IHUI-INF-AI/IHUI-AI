@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { useChatStore } from '@/stores/chat'
 import { cn } from '@/lib/utils'
@@ -320,7 +321,7 @@ function ArchiveViewerDialog({
         <ul className="max-h-[55vh] space-y-1 overflow-y-auto pr-1">
           {archives.map((a) => (
             <li key={a.id}>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => openDetail(a.id)}
                 className="w-full rounded-md border border-border px-3 py-2 text-left text-label transition-colors hover:bg-muted/50"
@@ -329,7 +330,7 @@ function ArchiveViewerDialog({
                 <span className="ml-2 text-muted-foreground">
                   {new Date(a.createdAt).toLocaleString()}
                 </span>
-              </button>
+              </TapTarget>
             </li>
           ))}
         </ul>

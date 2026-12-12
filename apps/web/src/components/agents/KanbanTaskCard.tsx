@@ -5,6 +5,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import { TapTarget } from '@ihui/ui-react'
 import { Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback/Tooltip'
@@ -110,7 +111,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
   const unrecognized = isUnrecognizedKanbanTask(task)
 
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={() => onSelect(task)}
       className="w-full rounded-md border border-border bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
@@ -166,7 +167,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
           </div>
         </div>
       </div>
-    </button>
+    </TapTarget>
   )
 }
 

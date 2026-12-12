@@ -126,7 +126,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                 const selected = isRailRowSelected(item.id, selectedId)
                 return (
                   <li key={item.id} className="relative group">
-                    <button
+                    <TapTarget
                       type="button"
                       aria-current={selected ? 'true' : undefined}
                       draggable
@@ -161,7 +161,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                       {/* 菜单已外提为行 button 的兄弟(HTML 不允许 button 嵌 button);
                           占位保留原 ⋯ 的 24×24 流内空间,行可见布局不变 */}
                       <span className="h-6 w-6 shrink-0" aria-hidden />
-                    </button>
+                    </TapTarget>
                     {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 菜单锚点容器只做事件隔离(stopPropagation),不承载交互;真实交互由内部 RailRowMenu 的原生 button 提供(键盘可达,Tab 序在行 button 之后) */}
                     <span
                       // 常挂载 + 透明度淡入:Radix popper 的锚点不能处于 display:none,

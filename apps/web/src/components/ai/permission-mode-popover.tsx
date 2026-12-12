@@ -643,7 +643,7 @@ export function PermissionModePopover({
           </div>
 
           {/* 底部"完全访问"快捷链接(对齐统一规范) */}
-          <button
+          <TapTarget
             type="button"
             onClick={() => handleSelect('bypass-permissions')}
             disabled={updateMode.isPending}
@@ -660,7 +660,7 @@ export function PermissionModePopover({
               {t('quickFullAccess')}
             </span>
             {currentMode === 'bypass-permissions' && <Check className="h-3 w-3 text-amber-500" />}
-          </button>
+          </TapTarget>
 
           {/* 79 号票:请求级权限双轴(与上方单轴卡片互斥;选择结果随请求透传
               sandboxMode / approvalPolicy,未显式选择时按单轴映射派生) */}

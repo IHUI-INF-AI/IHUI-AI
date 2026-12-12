@@ -130,7 +130,7 @@ export default function I18nMissingPage() {
             return (
               <Card key={ns}>
                 <CardContent className="p-0">
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => toggle(ns)}
                     className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-muted/30"
@@ -144,7 +144,7 @@ export default function I18nMissingPage() {
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                       {keys.length}
                     </span>
-                  </button>
+                  </TapTarget>
                   {isOpen && (
                     <div className="space-y-2">
                       {keys.map((k) => (

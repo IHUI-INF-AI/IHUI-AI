@@ -10,7 +10,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { Mail, MessageSquare, Bell, Volume2, Loader2, Check, Play } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, Switch, TapTarget } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 import { Container } from '@/components/layout'
 import { Tooltip } from '@/components/feedback'
@@ -394,7 +394,7 @@ export default function NotificationsPage() {
                     const checked = ringtoneId === ring.id
                     // 角色档:铃声选项是 control,圆角取 md(半径角色门 150)。
                     return (
-                      <button
+                      <TapTarget
                         key={ring.id}
                         type="button"
                         role="radio"
@@ -428,7 +428,7 @@ export default function NotificationsPage() {
                           </span>
                         </Tooltip>
                         {checked && <Check className="h-4 w-4 shrink-0 text-primary" />}
-                      </button>
+                      </TapTarget>
                     )
                   })}
                 </div>

@@ -138,7 +138,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
             <ul className="space-y-1.5">
               {dispatches.map((dispatch) => (
                 <li key={dispatch.id}>
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => setSelected(dispatch)}
                     className="w-full rounded-lg border border-master-soft-4 bg-master-canvas px-3 py-2.5 text-left transition hover:border-master-line-2 hover:bg-master-surface"
@@ -161,7 +161,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                       <span>· {timeText(dispatch.createdAt)} 派出</span>
                       <span>· 编号 {dispatch.id.slice(0, 8)}</span>
                     </div>
-                  </button>
+                  </TapTarget>
                 </li>
               ))}
             </ul>

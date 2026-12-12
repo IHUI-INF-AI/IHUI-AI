@@ -1811,7 +1811,7 @@ export function AgentTaskProgressPane() {
 
         {/* v15: 失败状态条 — 当有 failed subagent/tool/terminal 时显示,点击滚动到首个失败项 */}
         {failureCount > 0 && (
-          <button
+          <TapTarget
             type="button"
             onClick={scrollToFirstFailure}
             className="flex shrink-0 w-full items-center gap-1.5 bg-destructive/10 px-2 py-1 text-left text-size-caption text-destructive transition-colors hover:bg-destructive/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
@@ -1821,7 +1821,7 @@ export function AgentTaskProgressPane() {
             <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
             <span className="flex-1 truncate">{t('failureBanner', { n: failureCount })}</span>
             <ChevronRight className="h-2.5 w-2.5 shrink-0 text-destructive/80" aria-hidden />
-          </button>
+          </TapTarget>
         )}
 
         {/* P1(2026-09-19):agent 瞬态状态横幅 — pause/cancel/resume 过渡提示 */}

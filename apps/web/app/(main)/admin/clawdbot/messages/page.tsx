@@ -9,7 +9,7 @@ import { useLocale } from 'next-intl'
 import { Loader2, MessageSquare } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { CloseButton, SearchInput } from '@ihui/ui-react'
+import { CloseButton, SearchInput, TapTarget } from '@ihui/ui-react'
 
 import { BackButton } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -122,7 +122,7 @@ export default function ClawdbotMessagesPage() {
             </div>
           ) : (
             messages.map((m) => (
-              <button
+              <TapTarget
                 key={m.id}
                 type="button"
                 onClick={() => setSelected(m)}
@@ -145,7 +145,7 @@ export default function ClawdbotMessagesPage() {
                     {m.intent ? ` · ${m.intent}` : ''}
                   </p>
                 </div>
-              </button>
+              </TapTarget>
             ))
           )}
         </div>

@@ -10,7 +10,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import {
   Activity,
   Bookmark,
@@ -253,7 +253,7 @@ export default function AgentTimelinePage() {
                 const isError = ev.status === 'error' || ev.status === 'blocked'
                 return (
                   <li key={`${ev.kind}-${ev.ref_id}-${ev.at}`}>
-                    <button
+                    <TapTarget
                       onClick={() => setExpanded((p) => (p === ev.ref_id ? null : ev.ref_id))}
                       className={cn(
                         'w-full rounded-md border p-3 text-left transition',
@@ -291,7 +291,7 @@ export default function AgentTimelinePage() {
                           {ev.subtitle}
                         </p>
                       )}
-                    </button>
+                    </TapTarget>
                     {isOpen && (
                       <div className="mt-1 space-y-2 rounded-lg bg-muted/20 p-3">
                         {ev.kind === 'step' ? (

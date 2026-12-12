@@ -11,7 +11,7 @@ import { Loader2, Ticket } from 'lucide-react'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { api, STATUS_LABEL, STATUS_BADGE } from './helpers'
 import type { Ticket as TicketType } from './types'
@@ -63,7 +63,7 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
       ) : (
         <div className="space-y-2">
           {list.map((t) => (
-            <button
+            <TapTarget
               key={t.id}
               onClick={() => openDetail(t)}
               className="flex w-full items-center gap-3 rounded-md border border-input bg-card p-3 text-left transition-colors hover:bg-accent/50"
@@ -85,7 +85,7 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
               >
                 {STATUS_LABEL[t.status]}
               </span>
-            </button>
+            </TapTarget>
           ))}
         </div>
       )}

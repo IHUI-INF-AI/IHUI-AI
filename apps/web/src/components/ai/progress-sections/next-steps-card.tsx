@@ -190,7 +190,7 @@ function NextStepsCardBase({
       </div>
       <div className="flex flex-col gap-1">
         {suggestions.map((s) => (
-          <button
+          <TapTarget
             key={s.key}
             type="button"
             onClick={() => handleSuggestionClick(s.label)}
@@ -200,7 +200,7 @@ function NextStepsCardBase({
             <s.icon className="h-3 w-3 shrink-0 text-primary" aria-hidden />
             <span className="flex-1 truncate">{s.label}</span>
             <ChevronRight className="h-2.5 w-2.5 shrink-0 text-muted-foreground/60" aria-hidden />
-          </button>
+          </TapTarget>
         ))}
       </div>
     </section>

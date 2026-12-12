@@ -5,6 +5,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 import type { SymbolResult } from '@ihui/shared/context/index'
 
 interface SymbolSearchResultProps {
@@ -33,7 +34,7 @@ const KIND_LABEL: Record<SymbolResult['kind'], string> = {
 
 export function SymbolSearchResult({ symbol, selected, onSelect }: SymbolSearchResultProps) {
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={() => onSelect?.(symbol)}
       className={cn(
@@ -58,7 +59,7 @@ export function SymbolSearchResult({ symbol, selected, onSelect }: SymbolSearchR
           <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{symbol.detail}</p>
         )}
       </div>
-    </button>
+    </TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

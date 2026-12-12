@@ -76,26 +76,26 @@ function FoldBar({ fold, testId }: { fold: FoldInfo; testId: string }): React.JS
             <span className={TEXT_CLS}>{unifiedRowText(row)}</span>
           </div>
         ))}
-        <button
+        <TapTarget
           type="button"
           onClick={() => setOpen(false)}
           className="w-full bg-muted/40 px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
           data-testid={`${testId}-collapse`}
         >
           <span>{t('diffViewer.collapseContext')}</span>
-        </button>
+        </TapTarget>
       </div>
     )
   }
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={() => setOpen(true)}
       className="w-full bg-muted/40 px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
       data-testid={testId}
     >
       <span>{t('diffViewer.foldedLines', { count: fold.skipped })}</span>
-    </button>
+    </TapTarget>
   )
 }
 

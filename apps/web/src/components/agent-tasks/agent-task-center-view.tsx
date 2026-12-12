@@ -37,7 +37,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Badge, Button } from '@ihui/ui-react'
+import { Badge, Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { LocalFolderPicker } from '@/components/workspace/local-folder-picker'
 import { cn } from '@/lib/utils'
@@ -200,7 +200,7 @@ export function TaskRow({
     : workspaceLabel(task.workspacePath)
 
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={onSelect}
       data-testid={`agent-task-row-${task.taskId}`}
@@ -244,7 +244,7 @@ export function TaskRow({
         </div>
         <ChevronDown className="-rotate-90 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
       </div>
-    </button>
+    </TapTarget>
   )
 }
 
