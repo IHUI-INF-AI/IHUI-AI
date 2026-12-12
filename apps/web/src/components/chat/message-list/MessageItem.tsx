@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Volume2,
   Square,
-  CheckCheck,
   Ban,
   Pin,
   PinOff,
@@ -45,7 +44,6 @@ import { type MessageVersionEntry } from './message-version-menu'
 import { SelectionActions } from './message-item-selection-actions'
 import { MessageMetadata } from './message-item-metadata'
 import { MessageStepSections } from './message-item-step-sections'
-import { MessageToolCalls } from './message-item-tool-calls'
 import { MessageActionsBar } from './message-item-actions'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
@@ -78,10 +76,6 @@ import {
 } from '@ihui/shared/utils/view-failure-taxonomy'
 import { setMessageFlags } from '@ihui/api-client'
 import { ThinkingSection } from '@/components/ai/progress-sections/thinking-section'
-import { ToolCallSummaryCard } from '@/components/ai/progress-sections/tool-call-summary-card'
-import { SubAgentActivityFeed } from '@/components/ai/sub-agent-activity-feed'
-import { TerminalSection } from '@/components/ai/progress-sections/terminal-section'
-import { PlanStepsCard } from '@/components/ai/progress-sections/plan-steps-card'
 import { CitationBar } from '@/components/ai/progress-sections/citation-bar'
 import { ContextAssemblyBar } from '@/components/ai/injection-bar'
 import { RetryNotice } from '@/components/ai/progress-sections/retry-notice'
