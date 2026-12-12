@@ -515,6 +515,15 @@ export default function VipPage() {
           {t('referEarn')}
         </Link>
       </div>
+      {/* 2026-12-12：/vip/credits 一直存在但没人链到它，这里补入口，算力包才算真能买到 */}
+      <div className="text-center">
+        <Link
+          href="/vip/credits"
+          className="text-body text-primary transition-opacity hover:opacity-80"
+        >
+          {t('buyCredits')}
+        </Link>
+      </div>
       <div className="text-center">
         <Link
           href="/vip/enterprise"
