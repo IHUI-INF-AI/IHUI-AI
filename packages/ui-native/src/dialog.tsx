@@ -3,10 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ComponentProps, ReactNode } from 'react'
-import { Pressable, Text, View } from './rn'
+import { Pressable, ScrollView, Text, View } from './rn'
 import { AppModal } from './app-modal'
 import { cn } from '@ihui/design-tokens'
 import { DIALOG_MAX_WIDTH_TIER } from '@ihui/shared/ui/dialog-spec'
+import type { DialogHeightRatio } from './dialog-geometry'
+import { useDialogMaxHeightStyle } from './use-dialog-height'
 
 const MAX_WIDTH_CLASS: Record<typeof DIALOG_MAX_WIDTH_TIER, string> = { lg: 'max-w-lg' }
 
@@ -15,23 +17,78 @@ export interface DialogProps {
   onClose?: () => void
   children?: ReactNode
   className?: string
+  /** 标题:给了才渲染标题栏(与 Sheet 同一套标题栏语义) */
+  title?: string
+  /** 标题最多几行;长标题(如集市卡片名)传 2,默认单行 */
+  titleLines?: number
+  /** 标题栏右侧动作。本包不依赖图标库,关闭钮由调用方注入 */
+  headerAction?: ReactNode
+  /** 内容最大宽度(px),覆盖设计档;调用方沿用旧值时传,避免视觉跳变 */
+  maxWidth?: number
+  /** 高度档:只封顶不钉高;不传则不限高(保持既有行为) */
+  heightRatio?: DialogHeightRatio
+  /** 内容内边距(px),覆盖设计档 p-6 */
+  padding?: number
+  /** 内容是否包滚动容器(默认 false,保持既有调用方布局不变) */
+  scroll?: boolean
+  /** 底部决策区:常驻不随内容滚 */
+  footer?: ReactNode
 }
 
-export function Dialog({ visible, onClose, children, className }: DialogProps) {
+export function Dialog({
+  visible,
+  onClose,
+  children,
+  className,
+  title,
+  titleLines = 1,
+  headerAction,
+  maxWidth,
+  heightRatio,
+  padding,
+  scroll = false,
+  footer,
+}: DialogProps) {
+  const maxHeightStyle = useDialogMaxHeightStyle(heightRatio)
   return (
     <AppModal visible={visible} variant="fade" onRequestClose={() => onClose?.()}>
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable className="flex-1 items-center justify-center bg-black/50" onPress={onClose}>
         <View
           onStartShouldSetResponder={() => true}
+          style={[{ maxWidth, padding }, maxHeightStyle]}
           className={cn(
             'm-4 w-full ' +
               MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER] +
-              ' rounded-lg border border-border bg-card p-6',
+              ' rounded-lg border border-border bg-card',
+            // 显式传内边距时不吃设计档,免 className 与 style 抢同一属性
+            padding == null && 'p-6',
             className,
           )}
         >
-          {children}
+          {title ? (
+            <View className="mb-4 flex-row items-center justify-between gap-4">
+              <Text
+                className="flex-1 text-base font-semibold text-foreground"
+                numberOfLines={titleLines}
+              >
+                {title}
+              </Text>
+              {headerAction}
+            </View>
+          ) : null}
+          {scroll ? (
+            <ScrollView
+              className="shrink"
+              contentContainerClassName="gap-md"
+              showsVerticalScrollIndicator={false}
+            >
+              {children}
+            </ScrollView>
+          ) : (
+            children
+          )}
+          {footer ? <View className="mt-4">{footer}</View> : null}
         </View>
       </Pressable>
     </AppModal>

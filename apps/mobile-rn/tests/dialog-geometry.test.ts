@@ -567,7 +567,7 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
   })
 
   it('内容滚动容器可收缩,否则父级 maxHeight 封不住超长内容', () => {
-    expect(SHEET).toContain("className=\"shrink\"")
+    expect(SHEET).toContain('className="shrink"')
     expect(SHEET).toContain('ScrollView')
   })
 
@@ -586,6 +586,33 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).toContain('headerAction={')
     expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
     expect(src).not.toContain('borderTopLeftRadius')
+  })
+
+  it('服务商表单的下拉选择器同走该底座:手写 70% 贴底卡与自拼标题行退场', () => {
+    const src = readShared('app/src/features/llm-settings/provider-form-sheet.tsx')
+    expect(src).toContain('<Sheet')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.standard}')
+    expect(src).toContain('headerAction={')
+    expect(src).not.toContain("maxHeight: '70%'")
+    expect(src).not.toContain('borderTopLeftRadius: rnRadius.xl')
+  })
+
+  it('居中 Dialog 底座补上宽度/高度档/内边距/标题栏/底部区,调用方可原样沿用旧值', () => {
+    const DIALOG = readShared('ui-native/src/dialog.tsx')
+    expect(DIALOG).toContain('maxWidth?: number')
+    expect(DIALOG).toContain('heightRatio?: DialogHeightRatio')
+    expect(DIALOG).toContain('padding?: number')
+    expect(DIALOG).toContain('title?: string')
+    expect(DIALOG).toContain('footer?: ReactNode')
+    expect(DIALOG).toContain('titleLines = 1')
+  })
+
+  it('集市卡片详情已委托居中 Dialog:自绘遮罩与裸百分比高度退场', () => {
+    const src = readShared('app/src/features/plaza/PlazaDetailModal.tsx')
+    expect(src).toContain('<Dialog')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.businessForm}')
+    expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
+    expect(src).not.toContain('styles.card')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

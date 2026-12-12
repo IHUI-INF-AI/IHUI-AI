@@ -17,8 +17,8 @@
  * 的五种语言里都已就位,共享层不另立词表。
  */
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
-import { AppModal, Switch, Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { AppModal, DIALOG_HEIGHT_RATIOS, Sheet, Switch, Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -128,73 +128,45 @@ function PickerSheet({
   closeLabel: string
 }) {
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
-      <Pressable
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-        accessibilityRole="button"
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: tone.overlay.modal }}
-        onPress={onClose}
-      >
-        <Pressable
+    <Sheet
+      open={visible}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={title}
+      // 原先是手写 maxHeight 70%,与 standard 档同一数值;改走统一档位后不再各写一份
+      heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+      headerAction={
+        <Tappable
           accessibilityRole="button"
-          style={{
-            backgroundColor: tone.surface.card,
-            borderTopLeftRadius: rnRadius.xl,
-            borderTopRightRadius: rnRadius.xl,
-            maxHeight: '70%',
-          }}
-          onPress={(e) => e.stopPropagation()}
+          accessibilityLabel={closeLabel}
+          onPress={onClose}
+          hitSlop={8}
         >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingHorizontal: rnSpacing.md,
-              paddingVertical: rnSpacing.sm,
-            }}
-          >
-            <Text style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold }}>
-              {title}
-            </Text>
-            <Tappable
-              accessibilityRole="button"
-              accessibilityLabel={closeLabel}
-              onPress={onClose}
-              style={{ padding: rnSpacing.xs }}
-              hitSlop={8}
-            >
-              <X size={18} color={tone.text.secondary} />
-            </Tappable>
-          </View>
-          <ScrollView>
-            {options.map((o) => (
-              <Tappable
-                accessibilityRole="button"
-                key={o.value}
-                onPress={() => {
-                  onSelect(o.value)
-                  onClose()
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingHorizontal: rnSpacing.md,
-                  minHeight: rnControlHeight.touch,
-                }}
-              >
-                <Text style={{ fontSize: rnType.body.size, color: tone.text.primary }}>
-                  {o.label}
-                </Text>
-                {o.value === selected ? <Check size={16} color={tone.brand.cta} /> : null}
-              </Tappable>
-            ))}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </AppModal>
+          <X size={18} color={tone.text.secondary} />
+        </Tappable>
+      }
+    >
+      {options.map((o) => (
+        <Tappable
+          accessibilityRole="button"
+          key={o.value}
+          onPress={() => {
+            onSelect(o.value)
+            onClose()
+          }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: rnControlHeight.touch,
+          }}
+        >
+          <Text style={{ fontSize: rnType.body.size, color: tone.text.primary }}>{o.label}</Text>
+          {o.value === selected ? <Check size={16} color={tone.brand.cta} /> : null}
+        </Tappable>
+      ))}
+    </Sheet>
   )
 }
 

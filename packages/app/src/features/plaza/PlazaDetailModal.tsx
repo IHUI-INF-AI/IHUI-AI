@@ -2,12 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { StyleSheet, Text, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { PlazaItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, DIALOG_HEIGHT_RATIOS, Dialog, Tappable } from '@ihui/ui-native'
 
 export interface PlazaDetailModalProps {
   t: TFunction
@@ -51,80 +51,45 @@ export function PlazaDetailModal({
         : tr('plaza.index.tabAll', '全部')
   const author = item.creator || tr('plaza.index.anonymous', '匿名')
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
-      <Tappable
-        style={styles.mask}
-        onPress={onClose}
-        accessibilityLabel={tr('plaza.index.closeDetail', '关闭详情')}
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-      >
-        <Pressable
+    <Dialog
+      visible={visible}
+      onClose={onClose}
+      title={item.title}
+      titleLines={2}
+      // 沿用旧值:卡宽 420 / 高度 78% 档 / 内边距 24 / 圆角 xl,只把容器换成共享底座
+      maxWidth={420}
+      heightRatio={DIALOG_HEIGHT_RATIOS.businessForm}
+      padding={rnSpacing['2xl']}
+      className="rounded-xl border-0"
+      scroll
+      footer={
+        <Tappable
+          style={styles.btn}
+          onPress={() => onOpenDetail(item)}
           accessibilityRole="button"
-          style={styles.card}
-          onPress={(e) => e.stopPropagation()}
+          accessibilityLabel={tr('plaza.index.viewDetail', '查看详情')}
         >
-          <Text style={styles.title} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-            {cover ? (
-              <AppImage source={{ uri: cover }} style={styles.cover} resizeMode="cover" />
-            ) : null}
-            {desc ? <Text style={styles.desc}>{desc}</Text> : null}
-            <Text style={styles.meta}>
-              {tr('plaza.index.detailTrack', '赛道')}:{track}
-            </Text>
-            <Text style={styles.meta}>
-              {tr('plaza.index.detailStatus', '状态')}:{status}
-            </Text>
-            <Text style={styles.meta}>
-              {tr('plaza.index.detailAuthor', '发布人')}:{author}
-            </Text>
-          </ScrollView>
-          <Tappable
-            style={styles.btn}
-            onPress={() => onOpenDetail(item)}
-            accessibilityRole="button"
-            accessibilityLabel={tr('plaza.index.viewDetail', '查看详情')}
-          >
-            <Text style={styles.btnText}>{tr('plaza.index.viewDetail', '查看详情')}</Text>
-          </Tappable>
-        </Pressable>
-      </Tappable>
-    </AppModal>
+          <Text style={styles.btnText}>{tr('plaza.index.viewDetail', '查看详情')}</Text>
+        </Tappable>
+      }
+    >
+      {cover ? <AppImage source={{ uri: cover }} style={styles.cover} resizeMode="cover" /> : null}
+      {desc ? <Text style={styles.desc}>{desc}</Text> : null}
+      <Text style={styles.meta}>
+        {tr('plaza.index.detailTrack', '赛道')}:{track}
+      </Text>
+      <Text style={styles.meta}>
+        {tr('plaza.index.detailStatus', '状态')}:{status}
+      </Text>
+      <Text style={styles.meta}>
+        {tr('plaza.index.detailAuthor', '发布人')}:{author}
+      </Text>
+    </Dialog>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    mask: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: rnSpacing['2xl'],
-      backgroundColor: rnCssLight.black45,
-    } as ViewStyle,
-    card: {
-      width: '100%',
-      maxWidth: 420,
-      maxHeight: '78%',
-      padding: rnSpacing['2xl'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      gap: rnSpacing.md,
-    } as ViewStyle,
-    title: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    } as TextStyle,
-    body: {
-      flexGrow: 0,
-    } as ViewStyle,
-    bodyContent: {
-      gap: rnSpacing.sm,
-    } as ViewStyle,
     cover: {
       width: '100%',
       height: 160,
