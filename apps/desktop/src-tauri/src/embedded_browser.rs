@@ -508,6 +508,42 @@ const BAR_JS: &str = r#"(function () {
       document.body.appendChild(bar);
       document.documentElement.style.setProperty('padding-top', TOTAL + 'px');
       document.documentElement.style.setProperty('box-sizing', 'border-box');
+      // 真实浏览器的 chrome 在视口之外；本工具条是 fixed 覆盖层，
+      // 站点自己的 fixed 页头（top:0）会被压在工具条下面（税局「登录」就在这层）。
+      // 把视口顶部预留同步到这些页头：只垫高度 ≤180 的页头/工具条，全屏遮罩不动。
+      var liftTimer = null;
+      var liftFixedHeaders = function () {
+        if (AGENT_ONLY || !document.body) return;
+        var nodes = document.body.getElementsByTagName('*');
+        for (var i = 0; i < nodes.length; i++) {
+          var el = nodes[i];
+          if (el.id === '__ihui_browser_bar') continue;
+          if (el.closest && el.closest('#__ihui_browser_bar')) continue;
+          if (el.hasAttribute('data-ihui-lift')) continue;
+          var cs;
+          try { cs = getComputedStyle(el); } catch (e) { continue; }
+          if (cs.position !== 'fixed') continue;
+          var top = parseFloat(cs.top);
+          if (!(top >= 0 && top < TOTAL)) continue;
+          var rect = el.getBoundingClientRect();
+          if (!(rect.height > 0 && rect.height <= 180)) continue;
+          el.setAttribute('data-ihui-lift', '1');
+          el.style.setProperty('top', (top + TOTAL) + 'px', 'important');
+        }
+      };
+      var scheduleLift = function () {
+        clearTimeout(liftTimer);
+        liftTimer = setTimeout(liftFixedHeaders, 250);
+      };
+      setTimeout(liftFixedHeaders, 0);
+      setTimeout(liftFixedHeaders, 800);
+      setTimeout(liftFixedHeaders, 2500);
+      window.addEventListener('load', scheduleLift);
+      if (window.MutationObserver) {
+        var liftObserver = new MutationObserver(scheduleLift);
+        liftObserver.observe(document.body, { childList: true, subtree: true });
+        setTimeout(function () { liftObserver.disconnect(); }, 8000);
+      }
     }
     if (AGENT_ONLY && !document.getElementById('__ihui_agent_badge')) {
       document.body.appendChild(agentBadge);
@@ -1539,7 +1575,10 @@ fn build_tab_builder(
         // （Microsoft Edge 158 / Microsoft Edge WebView2）不一致，税局瑞数风控
         // 会判环境异常；保留 WebView2 原生 UA 让两者一致。
         .additional_browser_args(&browser_args_str)
-        .devtools(true);
+        .devtools(true)
+        // 税局 SSO 登录走 window.open 弹窗；默认拒绝会让「登录」点了没反应。
+        // 与店铺 OAuth 同档：弹窗交给 WebView2 原生实现，登录后回跳本窗。
+        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Allow);
     // 独立 profile:见 [`BROWSER_PROFILE_DIR`] 注释 —— 与主窗共用默认 folder 时,
     // options 不一致会被 WebView2 以 `0x8007139F` 拒建,而错误又被 runtime 吞掉。
     if let Some(dir) = browser_data_dir(app) {
@@ -1647,7 +1686,9 @@ fn spawn_degraded_window(
     .center()
     .decorations(true)
     .background_color(Color(0x24, 0x24, 0x24, 0xff))
-    .additional_browser_args(&browser_args_str);
+    .additional_browser_args(&browser_args_str)
+    // 税局 SSO 弹窗：允许 WebView2 原生新窗，否则登录按钮无响应。
+    .on_new_window(|_, _| tauri::webview::NewWindowResponse::Allow);
     if let Some(dir) = browser_data_dir(app) {
         degraded_builder = degraded_builder.data_directory(dir);
     }
