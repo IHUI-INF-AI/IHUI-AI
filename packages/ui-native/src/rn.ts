@@ -119,6 +119,8 @@ const Share = (optionalExport('Share') ?? {
   dismissedAction: 'dismissedAction',
 }) as typeof RN.Share
 const _View = (optionalExport('View') ?? FallbackView) as typeof RN.View
+/** R20 档:滚动容器。web/小程序替身下退化成普通容器(内容不可滚但结构完整) */
+const _ScrollView = (optionalExport('ScrollView') ?? FallbackView) as typeof RN.ScrollView
 
 type WithClass<T> = T & { className?: string }
 
@@ -133,6 +135,12 @@ export const Text = _Text as unknown as React.ForwardRefExoticComponent<
     React.RefAttributes<React.ComponentRef<typeof _Text>>
 >
 export type Text = React.ComponentRef<typeof _Text>
+
+export const ScrollView = _ScrollView as unknown as React.ForwardRefExoticComponent<
+  WithClass<React.ComponentProps<typeof _ScrollView>> &
+    React.RefAttributes<React.ComponentRef<typeof _ScrollView>>
+>
+export type ScrollView = React.ComponentRef<typeof _ScrollView>
 
 /** Pressable 的 ref 实际就是底层 View 实例（RN 与 miniapp 两套类型都如此），
  *  若取 `ComponentRef<typeof _Pressable>` 会解析成 `View & null` 的交叉，ref 传参即报 TS2322。 */

@@ -9,7 +9,7 @@
  * 平台只注入两个动作:onCopy(剪贴板) / onOpenSession(深链导航),其余三端同源。
  * 小程序经 rn-compat 直渲本组件(Modal 已在 Taro 侧有 Portal 实现)。
  */
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NoticeDetailSheetProps } from '@ihui/types'
@@ -18,7 +18,7 @@ import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
 /** 详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoticeDetailSheetProps }
 
@@ -47,124 +47,91 @@ export function NoticeDetailSheet({
   }
 
   return (
-    <AppModal
-      visible={visible && detail !== null}
-      variant="fade"
-      onRequestClose={onClose}
-    >
-      <View style={styles.root} accessibilityViewIsModal onAccessibilityEscape={onClose}>
+    // 2026-12-12 收编 ui-native Sheet 底座:遮罩/滑入/抓手/下拉关闭/高度封顶/标题栏
+    // 交底座。原先自绘 maxHeight '82%'(裸百分比在 Fabric 下不产生可测量边界)+ 手写
+    // 顶部圆角;正文自带 ScrollView,故 scroll={false} 免叠两层滚动。
+    <Sheet
+      open={visible && detail !== null}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={t('messageDetail.title')}
+      heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
+      scroll={false}
+      headerAction={
         <Tappable
           accessibilityRole="button"
-          style={styles.backdrop}feedback={false}
           onPress={onClose}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel={t('common.close')}
-        />
-        {detail && (
-          <View style={styles.sheet}>
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>{t('messageDetail.title')}</Text>
+        >
+          <Text style={styles.closeText}>{t('common.close')}</Text>
+        </Tappable>
+      }
+    >
+      {detail && (
+        <>
+          <View style={styles.metaRow}>
+            <View style={styles.typeChip}>
+              <Text style={styles.typeText}>{t(noticeTypeLabelKey(detail.type))}</Text>
+            </View>
+            {detail.createdAt.length > 0 && (
+              <Text style={styles.metaText}>
+                {formatDateByTemplate(detail.createdAt, 'YYYY-MM-DD HH:mm')}
+              </Text>
+            )}
+          </View>
+
+          <Text style={styles.subject}>{detail.title || t('messageDetail.title')}</Text>
+
+          {/* 全文区:保留换行;超长内容内部滚动,不把抽屉撑出屏幕 */}
+          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+            <Text style={styles.content} selectable>
+              {detail.content || t('messageDetail.notFound')}
+            </Text>
+          </ScrollView>
+
+          <View style={styles.footer}>
+            {onDelete && (
               <Tappable
                 accessibilityRole="button"
-                onPress={onClose}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityLabel={t('common.close')}
+                style={styles.dangerBtn}
+                onPress={() => onDelete(detail)}
               >
-                <Text style={styles.closeText}>{t('common.close')}</Text>
+                <Text style={styles.dangerBtnText}>{t('common.delete')}</Text>
               </Tappable>
-            </View>
-
-            <View style={styles.metaRow}>
-              <View style={styles.typeChip}>
-                <Text style={styles.typeText}>{t(noticeTypeLabelKey(detail.type))}</Text>
-              </View>
-              {detail.createdAt.length > 0 && (
-                <Text style={styles.metaText}>
-                  {formatDateByTemplate(detail.createdAt, 'YYYY-MM-DD HH:mm')}
+            )}
+            {onCopy && (
+              <Tappable
+                accessibilityRole="button"
+                style={styles.secondaryBtn}
+                onPress={handleCopy}
+                disabled={detail.content.length === 0}
+              >
+                <Text style={styles.secondaryBtnText}>
+                  {copied ? t('messageDetail.copied') : t('messageDetail.copy')}
                 </Text>
-              )}
-            </View>
-
-            <Text style={styles.subject}>{detail.title || t('messageDetail.title')}</Text>
-
-            {/* 全文区:保留换行;超长内容内部滚动,不把抽屉撑出屏幕 */}
-            <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-              <Text style={styles.content} selectable>
-                {detail.content || t('messageDetail.notFound')}
-              </Text>
-            </ScrollView>
-
-            <View style={styles.footer}>
-              {onDelete && (
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.dangerBtn}
-                  onPress={() => onDelete(detail)}
-                >
-                  <Text style={styles.dangerBtnText}>{t('common.delete')}</Text>
-                </Tappable>
-              )}
-              {onCopy && (
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.secondaryBtn}
-                  onPress={handleCopy}
-                  disabled={detail.content.length === 0}
-                >
-                  <Text style={styles.secondaryBtnText}>
-                    {copied ? t('messageDetail.copied') : t('messageDetail.copy')}
-                  </Text>
-                </Tappable>
-              )}
-              {detail.sessionId && onOpenSession && (
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.primaryBtn}
-                  onPress={() => onOpenSession(detail.sessionId as string)}
-                >
-                  <Text style={styles.primaryBtnText}>{t('messageDetail.viewSession')}</Text>
-                </Tappable>
-              )}
-            </View>
+              </Tappable>
+            )}
+            {detail.sessionId && onOpenSession && (
+              <Tappable
+                accessibilityRole="button"
+                style={styles.primaryBtn}
+                onPress={() => onOpenSession(detail.sessionId as string)}
+              >
+                <Text style={styles.primaryBtnText}>{t('messageDetail.viewSession')}</Text>
+              </Tappable>
+            )}
           </View>
-        )}
-      </View>
-    </AppModal>
+        </>
+      )}
+    </Sheet>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    root: { flex: 1, justifyContent: 'flex-end' },
-    // 遮罩独立成层:点空白关闭,但内容区(TouchableOpacity 之上的 sheet)不吃点击
-    backdrop: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: rnCssLight.black45,
-    },
-    sheet: {
-      maxHeight: '82%',
-      backgroundColor: tk.surface.card,
-      borderTopLeftRadius: rnRadiusFor.card,
-      borderTopRightRadius: rnRadiusFor.card,
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.xl,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
+    // ── 容器/遮罩/标题栏已交 ui-native Sheet,这里只留内容段样式 ──
     closeText: { fontSize: rnType.body.size, color: tk.text.secondary },
     metaRow: {
       flexDirection: 'row',
