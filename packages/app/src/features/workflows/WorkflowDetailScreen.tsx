@@ -20,7 +20,8 @@ import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
+import type { WorkflowListRow } from './WorkflowListScreen'
+import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -58,15 +59,6 @@ export interface WorkflowDetailScreenProps {
   onCancelInstance: (id: string) => Promise<string | null>
   onRetryInstance: (id: string) => Promise<string | null>
 }
-
-const TRIGGER_KEYS: Record<WfTriggerType, string> = {
-  manual: 'workflowsPage.triggerManual',
-  schedule: 'workflowsPage.triggerSchedule',
-  event: 'workflowsPage.triggerEvent',
-  webhook: 'workflowsPage.triggerWebhook',
-}
-
-const TRIGGER_OPTIONS: WfTriggerType[] = ['manual', 'schedule', 'event', 'webhook']
 
 const formatDateTime = (iso?: string) => formatDateTimeYmdHmRaw(iso)
 

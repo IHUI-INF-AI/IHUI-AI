@@ -7,6 +7,8 @@
 import { DIALOG_HEIGHT_RATIOS, adaptiveDialogContentHeight } from '../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
+import { DEFAULT_MODEL_CONFIG } from '../lib/model-config'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QrCodeImage from '../../assets/images/common/qewm.png'
 import ShareZhuanmiImage from '../../assets/images/common/share-zhuanmi.png'
@@ -341,15 +343,6 @@ function foldLegacyGroups(groups: ModelListGroup[]): ModelListGroup[] {
     .filter((g) => g.models.length > 0)
 }
 
-/** 模型参数默认配置(对齐 Uniapp ModelConfigDialog 初始值) */
-const DEFAULT_MODEL_CONFIG: ModelConfig = {
-  temperature: 0.7,
-  maxTokens: 2048,
-  topP: 0.9,
-  systemPrompt: '',
-  streamEnabled: true,
-}
-
 /** 本屏 ModelType → ModelConfigDialog 期望的 ModelConfigType(对齐 ui-native ModelConfigType) */
 const toConfigModelType = (t: ModelType): ConfigModelType => {
   switch (t) {
@@ -436,19 +429,6 @@ const mapMyCreationItem = (
 }
 
 /** 素材详情通用字段展示定义(agent/workflow/plugin 三类型字段并集,仅展示存在且有值的字段) */
-const MATERIAL_DETAIL_FIELDS: ReadonlyArray<{ key: string; label: string }> = [
-  { key: 'name', label: 'home.dtName' },
-  { key: 'displayName', label: 'home.dtDisplayName' },
-  { key: 'description', label: 'home.dtDesc' },
-  { key: 'status', label: 'home.dtStatus' },
-  { key: 'author', label: 'home.dtAuthor' },
-  { key: 'version', label: 'home.dtVersion' },
-  { key: 'category', label: 'home.dtCategory' },
-  { key: 'createdBy', label: 'home.dtCreatedBy' },
-  { key: 'createdAt', label: 'home.dtCreatedAt' },
-  { key: 'updatedAt', label: 'home.dtUpdatedAt' },
-]
-
 /** 详情字段值 → 展示文本(boolean/对象转字符串;null/undefined/空串返回 '' 隐藏) */
 const formatDetailValue = (v: unknown, yesLabel: string, noLabel: string): string => {
   if (v === null || v === undefined || v === '') return ''

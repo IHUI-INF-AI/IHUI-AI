@@ -242,6 +242,7 @@ import MaterialList, { type MaterialCategory, type MaterialItem } from '../compo
 import { Drawer, type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
 import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
+import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
 import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
@@ -529,19 +530,6 @@ const mapMyCreationItem = (
 
 /** 素材详情通用字段展示定义(agent/workflow/plugin 三类型字段并集,仅展示存在且有值的字段;
  *  label 存 home.detailLabel* i18n 键,消费处 t 解析) */
-const MATERIAL_DETAIL_FIELDS: ReadonlyArray<{ key: string; label: string }> = [
-  { key: 'name', label: 'home.dtName' },
-  { key: 'displayName', label: 'home.dtDisplayName' },
-  { key: 'description', label: 'home.dtDesc' },
-  { key: 'status', label: 'home.dtStatus' },
-  { key: 'author', label: 'home.dtAuthor' },
-  { key: 'version', label: 'home.dtVersion' },
-  { key: 'category', label: 'home.dtCategory' },
-  { key: 'createdBy', label: 'home.dtCreatedBy' },
-  { key: 'createdAt', label: 'home.dtCreatedAt' },
-  { key: 'updatedAt', label: 'home.dtUpdatedAt' },
-]
-
 /** 详情字段值 → 展示文本(boolean/对象转字符串;null/undefined/空串返回 '' 隐藏;
  *  布尔文案由调用方以 i18n 传入) */
 const formatDetailValue = (v: unknown, yesLabel: string, noLabel: string): string => {
