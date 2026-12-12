@@ -145,6 +145,8 @@ const ALLOWED_DOT_DIRS = new Set([
   '.env',
   '.env.example',
   '.env.local',
+  // ai-service 运行时上传目录(apps/ai-service/.gitignore 第 11 行已显式忽略)
+  '.uploads',
 ])
 
 function header(label) {
@@ -270,6 +272,10 @@ export function parseCheckIgnoreLine(line) {
   if (!line || !line.trim()) return { ignored: false, rule: '' }
   const head = line.split('\t')[0]
   const pattern = head.split(':').pop() ?? ''
+  // 空模式不是忽略规则:实测目录探查(带尾斜杠)会打印源文件里的空行
+  // (`.gitignore:1294:\t<dir>/`,2026-12-12 exam/__tests__ 假阳性),
+  // 按字面会判成"不以 ! 开头 ⇒ 被忽略"。空模式一律视为未命中。
+  if (!pattern.trim()) return { ignored: false, rule: head.trim() }
   return { ignored: !pattern.startsWith('!'), rule: head.trim() }
 }
 

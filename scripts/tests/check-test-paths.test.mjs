@@ -333,6 +333,8 @@ test('parseCheckIgnoreLine:否定规则 / 普通规则 / 空输出 / 含盘符�
   )
   assert.equal(parseCheckIgnoreLine('.gitignore:154:__*\tapps/web/__tests__/').ignored, true)
   assert.equal(parseCheckIgnoreLine('').ignored, false)
+  // 空模式(目录探查命中源文件空行)不是忽略规则:exam/__tests__ 假阳性回归
+  assert.equal(parseCheckIgnoreLine('.gitignore:1294:\tapps/web/app/(main)/user/exam/__tests__/').ignored, false)
   // Windows 全局忽略文件来源形如 C:\Users\...\.gitignore_global:3:foo —— 取最后一个冒号段
   assert.equal(
     parseCheckIgnoreLine('C:\\Users\\me\\.gitignore_global:3:__tests__\tapps/x/__tests__/').ignored,
