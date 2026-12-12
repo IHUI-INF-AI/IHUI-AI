@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest'
 const appRoot = process.cwd()
 const sourceFiles = [
   'page.tsx',
+  'use-checkin-capture.ts',
   'components/account-table.tsx',
   'components/account-dialogs.tsx',
   'components/add-account-dialog.tsx',
