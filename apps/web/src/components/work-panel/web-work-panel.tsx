@@ -820,7 +820,9 @@ export function WebWorkPanel() {
     if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
     if (panelLayout === 'float')
       return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg'
-    return 'absolute left-0 right-2 top-0 bottom-2 z-[1000] rounded-xl bg-shell-panel'
+    // 2026-12-12 立：停靠页四周统一留 8px 呼吸位（与窗口/AI 面板同一条 0.5rem 间距）。
+    // 外层用浅灰承托色，白色页面与白色 App 背景之间才有可见边界；页面仍铺满内层卡片。
+    return 'absolute inset-0 z-[1000] rounded-xl bg-neutral-200/60 p-2'
   }, [panelLayout])
 
   // 2026-08-01 架构改动:删除 maxAvailableWidth / effectiveWidth / handleResize / 空间不足自动关闭逻辑

@@ -13,6 +13,7 @@ import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { useMounted } from '@/hooks/use-mounted'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
+import { useWorkPanelStore } from '@/stores/work-panel'
 
 /**
  * 第 1 页:打字机欢迎语 + 2 CTA
@@ -35,6 +36,18 @@ function TypewriterHero() {
   const tw = useTranslations('marketing.welcome')
   const tb = useTranslations('common')
   const mounted = useMounted()
+  // 2026-12-12 根治静置高 CPU：右侧内置浏览器面板会整块盖住首页，但下面的打字机
+  // 仍在每 40–120ms setState，页面被遮住也持续重渲染（实测单核 31%）。面板打开或
+  // 窗口不可见时停表并静态显示首句，关闭/回到前台再恢复。
+  const workPanelOpen = useWorkPanelStore((s) => s.open)
+  const [docHidden, setDocHidden] = React.useState(false)
+
+  React.useEffect(() => {
+    const onVisibility = () => setDocHidden(document.visibilityState === 'hidden')
+    onVisibility()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
 
   // 打字机短语列表(SSR 期间用空数组,挂载后才取真实文案,避免 hydration mismatch)
   const phrases = React.useMemo(() => {
@@ -88,7 +101,8 @@ function TypewriterHero() {
     if (!mounted || phrases.length === 0) return
     const mql = window.matchMedia('(prefers-reduced-motion: reduce)')
     reduceMotionRef.current = mql.matches
-    if (mql.matches) {
+    // 被工作区面板遮住 / 窗口最小化时不再驱动 React 状态机。
+    if (mql.matches || workPanelOpen || docHidden) {
       setText(phrases[0] ?? '')
       return
     }
@@ -99,11 +113,11 @@ function TypewriterHero() {
         timerRef.current = null
       }
     }
-  }, [mounted, phrases, tick])
+  }, [mounted, phrases, tick, workPanelOpen, docHidden])
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center text-center">
-      <h1 className="font-edix text-display font-bold tracking-tight text-primary min-[768px]:text-3xl min-[1024px]:text-5xl min-[1280px]:text-6xl">
+      <h1 className="max-w-full break-words font-edix text-2xl font-bold tracking-tight text-primary min-[480px]:text-3xl min-[768px]:text-4xl min-[1024px]:text-5xl min-[1280px]:text-6xl">
         WELCOME IHUI INF . AI
       </h1>
       {/* 平台口号(2026-12-01 立):紧贴 WELCOME 主标做字标,先立品牌再做副标信息,
@@ -114,7 +128,7 @@ function TypewriterHero() {
       </p>
       <p className="mt-4 min-h-[1.75rem] text-base text-foreground/80 min-[768px]:mt-6 min-[768px]:text-lg">
         <span>{text}</span>
-        {!reduceMotionRef.current && (
+        {!reduceMotionRef.current && !workPanelOpen && !docHidden && (
           <span
             className="ml-0.5 inline-block w-[2px] animate-pulse bg-foreground align-middle"
             aria-hidden
