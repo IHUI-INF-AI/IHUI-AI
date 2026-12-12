@@ -1870,7 +1870,28 @@
       "rejectTitle": "駁回原因",
       "subtitle": "審核需求廣場內容",
       "title": "需求廣場",
-      "total": "共 {total} 條"
+      "total": "共 {total} 條",
+      "colTitle": "標題",
+      "colType": "類型",
+      "colSubmitter": "提交人",
+      "colPrice": "報價",
+      "searchPlaceholder": "搜尋需求…",
+      "detail": "詳情",
+      "detailTitle": "需求詳情",
+      "backToList": "返回列表",
+      "statusChanged": "狀態已更新",
+      "deleteSuccess": "需求已刪除",
+      "deleteConfirm": "確認刪除這筆需求？此操作無法復原。",
+      "description": "需求描述",
+      "noDescription": "暫無描述",
+      "basicInfo": "基本資訊",
+      "contact": "聯絡方式",
+      "reviewedAt": "審核時間",
+      "reviewedBy": "審核人",
+      "review": "審核操作",
+      "reasonPlaceholder": "填寫理由…",
+      "offline": "已下架",
+      "online": "已上架"
     },
     "developer": {
       "col智能体Id": "智能體 ID",
@@ -6728,7 +6749,20 @@
     "wechatHubEmpty": "尚無微信帳號，請點下方按鈕至微信智聯新增。",
     "wechatHubLoadFailed": "讀取微信智聯失敗",
     "wechatHubNote": "完整設定與操作請在微信智聯管理臺完成。",
-    "wechatHubConfigure": "開啟微信智聯"
+    "wechatHubConfigure": "開啟微信智聯",
+    "wechatClawbotTitle": "企業微信 Clawbot",
+    "wechatClawbotBadge": "新",
+    "wechatClawbotHint": "把 Clawbot 接入企業微信，在企業微信裡直接對話",
+    "wechatClawbotLoading": "載入中…",
+    "wechatClawbotEmpty": "還沒有 Clawbot 渠道",
+    "wechatClawbotConnected": "已連線",
+    "wechatClawbotDisconnected": "未連線",
+    "wechatClawbotDisconnect": "中斷連線",
+    "wechatClawbotConnect": "連線",
+    "wechatClawbotNote": "連線後可以在企業微信裡直接使用",
+    "wechatClawbotConfigure": "去設定",
+    "wechatClawbotLoadFailed": "載入 Clawbot 渠道失敗",
+    "wechatClawbotActionFailed": "操作失敗，請稍後再試"
   },
   "adminAiSkills": {
     "avgDuration": "平均耗時",
@@ -17230,7 +17264,100 @@
     "revisionLabel": "版本標註",
     "revisionPlaceholder": "請輸入版本反饋"
   },
-  "floatingChat": {},
+  "floatingChat": {
+    "openclaw": {
+      "subtitle": "記憶、技能、自動化、整合、模型與瀏覽器的統一工作台",
+      "tabMemory": "記憶",
+      "tabSkills": "技能",
+      "tabAutomation": "自動化",
+      "tabIntegrations": "整合",
+      "tabModels": "模型",
+      "tabCanvas": "畫布",
+      "tabBrowser": "瀏覽器",
+      "addMemory": "新增記憶",
+      "cleared": "已清空",
+      "searchMemory": "搜尋記憶",
+      "searchPlaceholder": "搜尋記憶內容…",
+      "currentContext": "目前上下文",
+      "noContext": "暫無上下文",
+      "memoriesCount": "共 {n} 筆記憶",
+      "noMemory": "還沒有記憶",
+      "typeFact": "事實",
+      "typePreference": "偏好",
+      "typeEvent": "事件",
+      "clearMemory": "清空記憶",
+      "addMemoryPlaceholder": "記憶內容",
+      "installed": "已安裝",
+      "install": "安裝",
+      "uninstalled": "已解除安裝",
+      "uninstall": "解除安裝",
+      "installedSkills": "已安裝技能",
+      "noInstalledSkills": "還沒有安裝任何技能",
+      "availableSkills": "可用技能",
+      "searchSkills": "搜尋技能…",
+      "noMatchSkills": "沒有符合的技能",
+      "noSkills": "暫無可用技能",
+      "modelsHint": "可用模型",
+      "noModels": "暫無可用模型",
+      "voiceHint": "語音對話",
+      "voiceDesc": "和 OpenClaw 用語音對話",
+      "startVoice": "開始語音",
+      "canvasDesc": "在畫布上編排智能體流程",
+      "openCanvas": "開啟畫布",
+      "connected": "已連線",
+      "connect": "連線",
+      "disconnected": "未連線",
+      "disconnect": "中斷",
+      "confirmDeleteChannel": "刪除渠道",
+      "integrationsHint": "渠道列表",
+      "noChannels": "暫無渠道",
+      "addChannel": "新增渠道",
+      "channelType": "渠道類型",
+      "channelName": "渠道名稱",
+      "browserNavigateSuccess": "頁面已開啟",
+      "browserNavigateError": "開啟頁面失敗",
+      "browserScreenshotSuccess": "截圖成功",
+      "browserScreenshotError": "截圖失敗",
+      "browserUrlRequired": "請先輸入網址",
+      "browserDownloadSuccess": "截圖已下載",
+      "browserQuickActions": "快捷操作",
+      "browserUrlPlaceholder": "網頁位址",
+      "browserOpen": "開啟網頁",
+      "browserScreenshot": "截圖",
+      "browserView": "頁面預覽",
+      "browserCurrentPage": "目前頁面",
+      "browserDownloadScreenshot": "下載截圖",
+      "browserBackendTools": "後端瀏覽器工具",
+      "browserPanelIntro": "透過後端瀏覽器工具操作網頁",
+      "noBrowserTools": "暫無可用瀏覽器工具",
+      "browserPanelEmptyHint": "試著說「開啟 example.com」",
+      "cronJobs": "排程任務",
+      "fillCronFields": "請把排程任務資訊填完整",
+      "confirmDeleteCron": "刪除排程任務",
+      "addCronJob": "新增排程任務",
+      "cronName": "任務名稱",
+      "cronSchedule": "執行排程",
+      "cronTask": "任務內容",
+      "noCronJobs": "暫無排程任務",
+      "enabled": "已啟用",
+      "webhooks": "Webhook",
+      "fillWebhookFields": "請把 Webhook 資訊填完整",
+      "confirmDeleteWebhook": "刪除 Webhook",
+      "addWebhook": "新增 Webhook",
+      "webhookName": "Webhook 名稱",
+      "webhookEndpoint": "回呼位址",
+      "webhookEvents": "訂閱事件",
+      "noWebhooks": "暫無 Webhook",
+      "hooks": "鉤子",
+      "fillHookFields": "請把鉤子資訊填完整",
+      "confirmDeleteHook": "刪除鉤子",
+      "addHook": "新增鉤子",
+      "hookType": "鉤子類型",
+      "hookName": "鉤子名稱",
+      "hookHandler": "處理邏輯",
+      "noHooks": "暫無鉤子"
+    }
+  },
   "follows": {
     "loading": "加載中...",
     "subtitle": "管理您關注的人",
@@ -17803,7 +17930,16 @@
       "indexUndetermined": "索引原因不明: {reason}",
       "indexDelta": "共 {total} 項，修改 +{added} -{removed} ~{changed}",
       "indexFirst": "首次索引：共 {total} 項",
-      "indexSkipped": "已跳過：{symlink} 個符號連結，{nonUtf8} 個非 UTF-8"
+      "indexSkipped": "已跳過：{symlink} 個符號連結，{nonUtf8} 個非 UTF-8",
+      "fulltextBuild": "建立全文索引",
+      "fulltextSearchPlaceholder": "搜尋全文…",
+      "fulltextSearch": "全文搜尋",
+      "fulltextBuildDone": "索引完成：共 {total} 筆，新增 {added}，更新 {updated}，移除 {removed}",
+      "fulltextUndetermined": "無法判定：{reason}",
+      "fulltextBuildFailed": "索引建立失敗：{reason}",
+      "fulltextClear": "清除全文搜尋",
+      "fulltextNoHits": "沒有命中，已索引 {total} 筆",
+      "fulltextHitCount": "命中 {count} 筆，共 {total} 筆"
     },
     "layout": {
       "agentView": "智能體視圖",
@@ -18863,6 +18999,10 @@
         "step4": "添加你要用的模型",
         "step5": "調用時系統自動優先使用你的 Key",
         "gotIt": "知道了"
+      },
+      "groupSidebar": {
+        "all": "全部",
+        "ungrouped": "未分組"
       }
     }
   },
@@ -18973,7 +19113,7 @@
       "row8Feature": "智能體廣場",
       "row8Us": "5+ 職能",
       "subtitle": "智匯 AI vs Claude Code vs Cursor vs ChatGPT · 8 端 + 100+ LLM + 三棧合一 + 智能體廣場",
-      "title": "競品對比 · 多維對標",
+      "title": "平臺能力一覽",
       "titleEn": "競品對比"
     },
     "connect": "聯系我們",
@@ -20326,7 +20466,48 @@
     "navChannels": "通路",
     "navAvailable": "可用通路",
     "navTrajectory": "呼叫軌跡",
-    "navApiDocs": "API 文件"
+    "navApiDocs": "API 文件",
+    "openclaw": {
+      "title": "OpenClaw",
+      "subtitle": "一鍵部署到自有伺服器的模型閘道",
+      "hero": {
+        "title": "OpenClaw 閘道",
+        "desc": "把 OpenClaw 部署到自己的伺服器，統一接入多家模型，依需求擴容，流量與費用都在自己手裡。",
+        "deploy": "一鍵部署",
+        "docs": "查看文件"
+      },
+      "featuresTitle": "核心能力",
+      "stepsTitle": "四步接入",
+      "cli": {
+        "title": "命令列"
+      },
+      "features": {
+        "oneClick": "一鍵部署",
+        "multiModel": "多模型統一接入",
+        "loadBalance": "自動負載平衡",
+        "cache": "回應快取",
+        "monitor": "用量監控",
+        "scale": "彈性擴容"
+      },
+      "steps": {
+        "0": {
+          "title": "安裝 CLI",
+          "desc": "一行指令裝好 OpenClaw 命令列工具。"
+        },
+        "1": {
+          "title": "登入",
+          "desc": "用平台權杖登入，自動取得可用模型。"
+        },
+        "2": {
+          "title": "部署模型",
+          "desc": "選擇模型與區域，一條指令完成部署。"
+        },
+        "3": {
+          "title": "接入業務",
+          "desc": "把閘道位址填進業務，即可開始呼叫。"
+        }
+      }
+    }
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 上月",
@@ -22499,7 +22680,7 @@
       "rag": "RAG 知識庫",
       "selfHost": "自託管",
       "subtitle": "一個平臺覆蓋全棧 AI 能力,無需拼湊多個工具",
-      "title": "與主流方案對比"
+      "title": "平臺能力一覽"
     },
     "earlyBird": {
       "cta": "立即加入",
@@ -22535,7 +22716,7 @@
       "dataTitle": "數據所有權歸您",
       "openSourceDesc": "核心代碼 Apache 2.0 協議開源,商用友好,永久可用",
       "openSourceTitle": "Apache 2.0 永久開源",
-      "refundDesc": "訂閱後 7 天內不滿意,全額退款,無理由無門檻",
+      "refundDesc": "訂閱後 7 天內不滿意，聯繫客服申請全額退款，原路退回。",
       "refundTitle": "7 天無理由退款",
       "title": "我們的承諾"
     },
@@ -24604,7 +24785,8 @@
       "marimba": "木琴",
       "chime": "和絃鈴",
       "knock": "輕敲"
-    }
+    },
+    "allSettings": "全部設定"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -26297,7 +26479,8 @@
       "triggerType": "觸發類型",
       "updateSuccess": "更新成功",
       "viewInstance": "查看詳情",
-      "title": "工作流程詳情"
+      "title": "工作流程詳情",
+      "editSteps": "編輯步驟"
     },
     "editor": {
       "cancel": "取消",
@@ -27986,6 +28169,7 @@
     "recommended": "推薦",
     "free": "免費",
     "perMonth": "/ 月",
+    "perYear": "/ 年",
     "benefitDailyToken": "每日 Token",
     "benefitMonthlyToken": "每月 Token",
     "benefitDailyCost": "每日消費上限",
@@ -28000,8 +28184,8 @@
     "freeStart": "免費開始",
     "subscribeNow": "立即訂閱",
     "apiNote": "所有方案均含完整 API 接入權限，企業版支援客製 SLA 與私有部署。",
-    "trialTitle": "還不確定？免費試用 30 天",
-    "trialDesc": "無需信用卡，全功能體驗。30 天內不滿意可申請全額退款。",
+    "trialTitle": "先用免費檔跑起來",
+    "trialDesc": "註冊即送每日 60 算力點，不綁卡、不限時；需要更高額度再升級。",
     "trialCta": "立即免費試用",
     "loadError": "載入 VIP 定價失敗",
     "tier0": "免費版",
@@ -33612,7 +33796,9 @@
     "categoryEfficiency": "效率工具",
     "fetchFailed": "工具列表載入失敗,請稍後重試",
     "refresh": "重新整理",
-    "openFailed": "無法開啟此連結"
+    "openFailed": "無法開啟此連結",
+    "pdfDesc": "PDF 合併、拆分、轉換與浮水印",
+    "sttDesc": "語音轉文字與字幕產生"
   },
   "skillsMarket": {
     "title": "自進化技能市場",
@@ -33818,5 +34004,15 @@
     "shownCount": "已顯示 {n} / {total} 則",
     "loadingMore": "載入中...",
     "loadMore": "載入更多"
+  },
+  "apiKeys": {
+    "subtitle": "登入後即可管理你的 API 金鑰",
+    "secretTitle": "金鑰已建立",
+    "createTitle": "建立金鑰失敗",
+    "delete": "金鑰已刪除",
+    "deleteTitle": "刪除金鑰失敗",
+    "rotateSecretTitle": "金鑰已輪換",
+    "rotateTitle": "輪換金鑰失敗",
+    "copySecret": "複製金鑰"
   }
 }

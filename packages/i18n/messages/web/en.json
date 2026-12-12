@@ -1569,7 +1569,28 @@
       "rejectTitle": "Reject reason",
       "subtitle": "Review demand square content",
       "title": "Demand Square",
-      "total": "Total {total}"
+      "total": "Total {total}",
+      "colTitle": "Title",
+      "colType": "Type",
+      "colSubmitter": "Submitted by",
+      "colPrice": "Price",
+      "searchPlaceholder": "Search demands…",
+      "detail": "Details",
+      "detailTitle": "Demand details",
+      "backToList": "Back to list",
+      "statusChanged": "Status updated",
+      "deleteSuccess": "Demand deleted",
+      "deleteConfirm": "Delete this demand? This cannot be undone.",
+      "description": "Description",
+      "noDescription": "No description",
+      "basicInfo": "Basic info",
+      "contact": "Contact",
+      "reviewedAt": "Reviewed at",
+      "reviewedBy": "Reviewed by",
+      "review": "Review",
+      "reasonPlaceholder": "Enter a reason…",
+      "offline": "Offline",
+      "online": "Online"
     },
     "developer": {
       "col智能体Id": "Agent ID",
@@ -6728,7 +6749,20 @@
     "wechatHubEmpty": "No WeChat account yet. Use the button below to add one in WeChat Hub.",
     "wechatHubLoadFailed": "Failed to load WeChat Hub",
     "wechatHubNote": "Complete configuration and operations are in the WeChat Hub console.",
-    "wechatHubConfigure": "Open WeChat Hub"
+    "wechatHubConfigure": "Open WeChat Hub",
+    "wechatClawbotTitle": "WeCom Clawbot",
+    "wechatClawbotBadge": "New",
+    "wechatClawbotHint": "Connect Clawbot to WeCom and chat right inside WeCom",
+    "wechatClawbotLoading": "Loading…",
+    "wechatClawbotEmpty": "No Clawbot channels yet",
+    "wechatClawbotConnected": "Connected",
+    "wechatClawbotDisconnected": "Disconnected",
+    "wechatClawbotDisconnect": "Disconnect",
+    "wechatClawbotConnect": "Connect",
+    "wechatClawbotNote": "Once connected you can use it directly in WeCom",
+    "wechatClawbotConfigure": "Configure",
+    "wechatClawbotLoadFailed": "Failed to load Clawbot channels",
+    "wechatClawbotActionFailed": "Action failed, please try again later"
   },
   "adminAiSkills": {
     "avgDuration": "Avg Duration",
@@ -17230,7 +17264,100 @@
     "revisionLabel": "Revision Label",
     "revisionPlaceholder": "Enter revision feedback"
   },
-  "floatingChat": {},
+  "floatingChat": {
+    "openclaw": {
+      "subtitle": "One workspace for memory, skills, automation, integrations, models and browser",
+      "tabMemory": "Memory",
+      "tabSkills": "Skills",
+      "tabAutomation": "Automation",
+      "tabIntegrations": "Integrations",
+      "tabModels": "Models",
+      "tabCanvas": "Canvas",
+      "tabBrowser": "Browser",
+      "addMemory": "Add memory",
+      "cleared": "Cleared",
+      "searchMemory": "Search memory",
+      "searchPlaceholder": "Search memories…",
+      "currentContext": "Current context",
+      "noContext": "No context yet",
+      "memoriesCount": "{n} memories",
+      "noMemory": "No memories yet",
+      "typeFact": "Fact",
+      "typePreference": "Preference",
+      "typeEvent": "Event",
+      "clearMemory": "Clear memory",
+      "addMemoryPlaceholder": "Memory content",
+      "installed": "Installed",
+      "install": "Install",
+      "uninstalled": "Uninstalled",
+      "uninstall": "Uninstall",
+      "installedSkills": "Installed skills",
+      "noInstalledSkills": "No skills installed yet",
+      "availableSkills": "Available skills",
+      "searchSkills": "Search skills…",
+      "noMatchSkills": "No matching skills",
+      "noSkills": "No skills available",
+      "modelsHint": "Available models",
+      "noModels": "No models available",
+      "voiceHint": "Voice chat",
+      "voiceDesc": "Talk to OpenClaw with your voice",
+      "startVoice": "Start voice",
+      "canvasDesc": "Lay out agent flows on a canvas",
+      "openCanvas": "Open canvas",
+      "connected": "Connected",
+      "connect": "Connect",
+      "disconnected": "Disconnected",
+      "disconnect": "Disconnect",
+      "confirmDeleteChannel": "Delete channel",
+      "integrationsHint": "Channels",
+      "noChannels": "No channels yet",
+      "addChannel": "Add channel",
+      "channelType": "Channel type",
+      "channelName": "Channel name",
+      "browserNavigateSuccess": "Page opened",
+      "browserNavigateError": "Failed to open page",
+      "browserScreenshotSuccess": "Screenshot taken",
+      "browserScreenshotError": "Screenshot failed",
+      "browserUrlRequired": "Enter a URL first",
+      "browserDownloadSuccess": "Screenshot downloaded",
+      "browserQuickActions": "Quick actions",
+      "browserUrlPlaceholder": "Web page URL",
+      "browserOpen": "Open page",
+      "browserScreenshot": "Take screenshot",
+      "browserView": "Page preview",
+      "browserCurrentPage": "Current page",
+      "browserDownloadScreenshot": "Download screenshot",
+      "browserBackendTools": "Backend browser tools",
+      "browserPanelIntro": "Drive web pages through backend browser tools",
+      "noBrowserTools": "No browser tools available",
+      "browserPanelEmptyHint": "Try saying “open example.com”",
+      "cronJobs": "Cron jobs",
+      "fillCronFields": "Fill in all cron job fields",
+      "confirmDeleteCron": "Delete cron job",
+      "addCronJob": "Add cron job",
+      "cronName": "Job name",
+      "cronSchedule": "Schedule",
+      "cronTask": "Task",
+      "noCronJobs": "No cron jobs yet",
+      "enabled": "Enabled",
+      "webhooks": "Webhooks",
+      "fillWebhookFields": "Fill in all webhook fields",
+      "confirmDeleteWebhook": "Delete webhook",
+      "addWebhook": "Add webhook",
+      "webhookName": "Webhook name",
+      "webhookEndpoint": "Endpoint URL",
+      "webhookEvents": "Events",
+      "noWebhooks": "No webhooks yet",
+      "hooks": "Hooks",
+      "fillHookFields": "Fill in all hook fields",
+      "confirmDeleteHook": "Delete hook",
+      "addHook": "Add hook",
+      "hookType": "Hook type",
+      "hookName": "Hook name",
+      "hookHandler": "Handler",
+      "noHooks": "No hooks yet"
+    }
+  },
   "follows": {
     "loading": "Loading...",
     "subtitle": "Manage people you follow",
@@ -17803,7 +17930,16 @@
       "indexUndetermined": "Index undetermined: {reason}",
       "indexDelta": "{total} entries, {added} added, {removed} removed, {changed} changed",
       "indexFirst": "First index: {total} entries",
-      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8"
+      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8",
+      "fulltextBuild": "Build full-text index",
+      "fulltextSearchPlaceholder": "Search full text…",
+      "fulltextSearch": "Full-text search",
+      "fulltextBuildDone": "Index built: {total} entries, {added} added, {updated} updated, {removed} removed",
+      "fulltextUndetermined": "Undetermined: {reason}",
+      "fulltextBuildFailed": "Index build failed: {reason}",
+      "fulltextClear": "Clear full-text search",
+      "fulltextNoHits": "No hits, {total} entries indexed",
+      "fulltextHitCount": "{count} hits out of {total} entries"
     },
     "layout": {
       "agentView": "Agent View",
@@ -18863,6 +18999,10 @@
         "down": "Down",
         "healthy": "Healthy",
         "unknown": "Unknown"
+      },
+      "groupSidebar": {
+        "all": "All",
+        "ungrouped": "Ungrouped"
       }
     }
   },
@@ -18973,7 +19113,7 @@
       "row8Feature": "Agent Marketplace",
       "row8Us": "5+ roles",
       "subtitle": "Zhihui AI vs Claude Code vs Cursor vs ChatGPT · 8 platforms + 100+ LLMs + triple stack + Agent Square",
-      "title": "Competitive Comparison · Multi-Dimensional",
+      "title": "Platform Capabilities",
       "titleEn": "COMPETITIVE COMPARISON"
     },
     "connect": "Contact Us",
@@ -20326,7 +20466,48 @@
     "navChannels": "Channels",
     "navAvailable": "Available Channels",
     "navTrajectory": "Call Trajectory",
-    "navApiDocs": "API Docs"
+    "navApiDocs": "API Docs",
+    "openclaw": {
+      "title": "OpenClaw",
+      "subtitle": "A model gateway you deploy to your own server in one click",
+      "hero": {
+        "title": "OpenClaw gateway",
+        "desc": "Deploy OpenClaw on your own server, connect multiple model providers behind one endpoint, scale on demand, and keep traffic and cost under your control.",
+        "deploy": "Deploy now",
+        "docs": "Read the docs"
+      },
+      "featuresTitle": "What you get",
+      "stepsTitle": "Get started in four steps",
+      "cli": {
+        "title": "Command line"
+      },
+      "features": {
+        "oneClick": "One-click deploy",
+        "multiModel": "Many models, one endpoint",
+        "loadBalance": "Automatic load balancing",
+        "cache": "Response caching",
+        "monitor": "Usage monitoring",
+        "scale": "Elastic scaling"
+      },
+      "steps": {
+        "0": {
+          "title": "Install the CLI",
+          "desc": "One command installs the OpenClaw CLI."
+        },
+        "1": {
+          "title": "Sign in",
+          "desc": "Sign in with your platform token to pull available models."
+        },
+        "2": {
+          "title": "Deploy a model",
+          "desc": "Pick a model and region, deploy with a single command."
+        },
+        "3": {
+          "title": "Connect your app",
+          "desc": "Point your app at the gateway URL and start calling."
+        }
+      }
+    }
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs last month",
@@ -22348,7 +22529,7 @@
       "rag": "RAG Knowledge",
       "selfHost": "Self-hosted",
       "subtitle": "One platform covering full-stack AI capabilities, no need to stitch multiple tools",
-      "title": "Compared with Mainstream Solutions"
+      "title": "Platform Capabilities"
     },
     "earlyBird": {
       "cta": "Join Now",
@@ -22384,7 +22565,7 @@
       "dataTitle": "You Own Your Data",
       "openSourceDesc": "Core code open-sourced under Apache 2.0, business-friendly, forever available",
       "openSourceTitle": "Apache 2.0 Forever Open",
-      "refundDesc": "Not satisfied within 7 days of subscription? Full refund, no reasons asked",
+      "refundDesc": "Not satisfied within 7 days? Contact support for a full refund back to your original payment method.",
       "refundTitle": "7-Day No-Reason Refund",
       "title": "Our Promise"
     },
@@ -24453,7 +24634,8 @@
       "marimba": "Marimba",
       "chime": "Chime",
       "knock": "Knock"
-    }
+    },
+    "allSettings": "All settings"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -26146,7 +26328,8 @@
       "triggerType": "Trigger Type",
       "updateSuccess": "Updated successfully",
       "viewInstance": "View",
-      "title": "Workflow Detail"
+      "title": "Workflow Detail",
+      "editSteps": "Edit steps"
     },
     "editor": {
       "cancel": "Cancel",
@@ -27835,6 +28018,7 @@
     "recommended": "Recommended",
     "free": "Free",
     "perMonth": "/ mo",
+    "perYear": "/ yr",
     "benefitDailyToken": "Daily tokens",
     "benefitMonthlyToken": "Monthly tokens",
     "benefitDailyCost": "Daily spend cap",
@@ -27849,8 +28033,8 @@
     "freeStart": "Start free",
     "subscribeNow": "Subscribe now",
     "apiNote": "Every plan includes full API access; Enterprise supports custom SLAs and private deployment.",
-    "trialTitle": "Not sure yet? Try free for 30 days",
-    "trialDesc": "No credit card needed, full features. Full refund within 30 days if not satisfied.",
+    "trialTitle": "Start on the free plan",
+    "trialDesc": "60 credits every day, no card required, no time limit. Upgrade when you need more.",
     "trialCta": "Start free trial",
     "loadError": "Failed to load VIP pricing",
     "tier0": "Free",
@@ -33612,7 +33796,9 @@
     "categoryEfficiency": "Efficiency Tools",
     "fetchFailed": "Failed to load the tools list. Please try again later",
     "refresh": "Refresh",
-    "openFailed": "Unable to open this link"
+    "openFailed": "Unable to open this link",
+    "pdfDesc": "Merge, split, convert and watermark PDF files",
+    "sttDesc": "Speech-to-text and subtitle generation"
   },
   "skillsMarket": {
     "title": "Skill Market",
@@ -33818,5 +34004,15 @@
     "shownCount": "Showing {n} / {total}",
     "loadingMore": "Loading...",
     "loadMore": "Load more"
+  },
+  "apiKeys": {
+    "subtitle": "Sign in to manage your API keys",
+    "secretTitle": "API key created",
+    "createTitle": "Failed to create API key",
+    "delete": "API key deleted",
+    "deleteTitle": "Failed to delete API key",
+    "rotateSecretTitle": "API key rotated",
+    "rotateTitle": "Failed to rotate API key",
+    "copySecret": "Copy key"
   }
 }

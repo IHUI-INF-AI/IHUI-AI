@@ -1599,7 +1599,28 @@
       "rejectTitle": "거부됨Reason",
       "subtitle": "포괄적인의개발문서및API참조",
       "title": "요구광장",
-      "total": "총 {total}건"
+      "total": "총 {total}건",
+      "colTitle": "제목",
+      "colType": "유형",
+      "colSubmitter": "제출자",
+      "colPrice": "가격",
+      "searchPlaceholder": "수요 검색…",
+      "detail": "상세",
+      "detailTitle": "수요 상세",
+      "backToList": "목록으로 돌아가기",
+      "statusChanged": "상태가 업데이트되었습니다",
+      "deleteSuccess": "수요가 삭제되었습니다",
+      "deleteConfirm": "이 수요를 삭제할까요? 되돌릴 수 없습니다.",
+      "description": "수요 설명",
+      "noDescription": "설명 없음",
+      "basicInfo": "기본 정보",
+      "contact": "연락처",
+      "reviewedAt": "심사 시각",
+      "reviewedBy": "심사자",
+      "review": "심사",
+      "reasonPlaceholder": "이유를 입력하세요…",
+      "offline": "오프라인",
+      "online": "온라인"
     },
     "developer": {
       "col智能体Id": "코즈 ＩＤ",
@@ -6758,7 +6779,20 @@
     "wechatHubEmpty": "WeChat 계정이 없습니다. 아래 버튼으로 WeChat Hub에서 추가하세요.",
     "wechatHubLoadFailed": "WeChat Hub 불러오기 실패",
     "wechatHubNote": "전체 설정과 작업은 WeChat Hub 콘솔에서 진행하세요.",
-    "wechatHubConfigure": "WeChat Hub 열기"
+    "wechatHubConfigure": "WeChat Hub 열기",
+    "wechatClawbotTitle": "WeCom Clawbot",
+    "wechatClawbotBadge": "신규",
+    "wechatClawbotHint": "Clawbot을 WeCom에 연결하면 WeCom에서 바로 대화할 수 있습니다",
+    "wechatClawbotLoading": "불러오는 중…",
+    "wechatClawbotEmpty": "Clawbot 채널이 없습니다",
+    "wechatClawbotConnected": "연결됨",
+    "wechatClawbotDisconnected": "연결 안 됨",
+    "wechatClawbotDisconnect": "연결 해제",
+    "wechatClawbotConnect": "연결",
+    "wechatClawbotNote": "연결하면 WeCom에서 바로 사용할 수 있습니다",
+    "wechatClawbotConfigure": "설정으로",
+    "wechatClawbotLoadFailed": "Clawbot 채널을 불러오지 못했습니다",
+    "wechatClawbotActionFailed": "작업에 실패했습니다. 잠시 후 다시 시도하세요"
   },
   "adminAiSkills": {
     "avgDuration": "평균 시간",
@@ -9556,92 +9590,92 @@
           "action": "커넥터 쓰기 권한 확인"
         },
         "AGENT_DISPATCH_FAILED": {
-          "title": "Could not dispatch this subtask",
-          "action": "Adjust and try again"
+          "title": "이 하위 작업을 배정하지 못했습니다",
+          "action": "내용을 조정하고 다시 시도하세요"
         },
         "AGENT_RUN_CANCELED": {
-          "title": "This run was cancelled",
-          "action": "Start it again if needed"
+          "title": "이 실행이 취소되었습니다",
+          "action": "필요하면 다시 시작하세요"
         },
         "AIHOT_ARG_INVALID": {
-          "title": "Trending search filters are invalid",
-          "action": "Change the keyword or board"
+          "title": "트렌드 검색 조건이 올바르지 않습니다",
+          "action": "키워드나 보드를 변경하세요"
         },
         "AIHOT_NETWORK_ERROR": {
-          "title": "Trending service is unreachable",
-          "action": "Try again shortly"
+          "title": "트렌드 서비스에 연결할 수 없습니다",
+          "action": "잠시 후 다시 시도하세요"
         },
         "CLOUD_EXECUTOR_DISABLED": {
-          "title": "Cloud executor is turned off",
-          "action": "Enable it in settings first"
+          "title": "클라우드 실행기가 꺼져 있습니다",
+          "action": "먼저 설정에서 켜세요"
         },
         "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "Cloud executor is not authorized",
-          "action": "Sign in again or ask an admin"
+          "title": "클라우드 실행기가 인증되지 않았습니다",
+          "action": "다시 로그인하거나 관리자에게 문의하세요"
         },
         "CONFIRM_REQUIRED": {
-          "title": "This step needs your confirmation",
-          "action": "Confirm now"
+          "title": "이 단계는 확인이 필요합니다",
+          "action": "지금 확인하세요"
         },
         "COPY_TABLE_FAILED": {
-          "title": "Table content was not copied",
-          "action": "Retry or export instead"
+          "title": "표 내용을 복사하지 못했습니다",
+          "action": "다시 시도하거나 내보내세요"
         },
         "EMPTY_CLIPBOARD": {
-          "title": "Clipboard is empty",
-          "action": "Copy some text first"
+          "title": "클립보드가 비어 있습니다",
+          "action": "먼저 텍스트를 복사하세요"
         },
         "EXTRACT_DOM_FAILED": {
-          "title": "Could not read the page content",
-          "action": "Refresh the page and retry"
+          "title": "페이지 내용을 읽지 못했습니다",
+          "action": "페이지를 새로고침하고 다시 시도하세요"
         },
         "HANDOFF_REQUIRED": {
-          "title": "This step needs you to take over",
-          "action": "Follow the on-page prompt"
+          "title": "이 단계는 직접 인계가 필요합니다",
+          "action": "화면 안내를 따라 주세요"
         },
         "HUB_ACTION_FAILED": {
-          "title": "Browser action did not succeed",
-          "action": "Retry or rephrase the request"
+          "title": "브라우저 작업이 실패했습니다",
+          "action": "다시 시도하거나 요청을 바꿔 말해보세요"
         },
         "HUB_SESSION_FAILED": {
-          "title": "Browser session could not start",
-          "action": "Retry or reopen the page"
+          "title": "브라우저 세션을 시작하지 못했습니다",
+          "action": "다시 시도하거나 페이지를 다시 여세요"
         },
         "LAST_TAB": {
-          "title": "This is the last tab",
-          "action": "Open a new tab before closing"
+          "title": "마지막 탭입니다",
+          "action": "닫기 전에 새 탭을 여세요"
         },
         "MASTER_NOTIFY_EMPTY": {
-          "title": "Nothing to notify about",
-          "action": "Add the content to push first"
+          "title": "알릴 내용이 없습니다",
+          "action": "먼저 보낼 내용을 추가하세요"
         },
         "NO_TABLE_CANVAS": {
-          "title": "No readable table on this page",
-          "action": "Open a page with a table first"
+          "title": "이 페이지에 읽을 수 있는 표가 없습니다",
+          "action": "먼저 표가 있는 페이지를 여세요"
         },
         "SCROLL_FAILED": {
-          "title": "Page scroll did not take effect",
-          "action": "Retry or jump straight to it"
+          "title": "페이지 스크롤이 적용되지 않았습니다",
+          "action": "다시 시도하거나 해당 위치로 바로 이동하세요"
         },
         "SELECT_OPTION_FAILED": {
-          "title": "Dropdown option was not selected",
-          "action": "Retry or pick it manually"
+          "title": "드롭다운 항목을 선택하지 못했습니다",
+          "action": "다시 시도하거나 직접 선택하세요"
         },
         "SELECTOR_NOT_FOUND": {
-          "title": "Target element not found on the page",
-          "action": "Make sure the page is loaded"
+          "title": "대상 요소를 페이지에서 찾지 못했습니다",
+          "action": "페이지가 로드되었는지 확인하세요"
         },
         "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "Tab index is out of range",
-          "action": "Use a tab count that exists"
+          "title": "탭 번호가 범위를 벗어났습니다",
+          "action": "존재하는 탭 번호를 사용하세요"
         },
         "TOOL_NOT_READ_ONLY": {
-          "title": "This tool is unavailable in read-only mode",
-          "action": "Switch to a writable mode"
+          "title": "이 도구는 읽기 전용 모드에서 사용할 수 없습니다",
+          "action": "쓰기 가능한 모드로 전환하세요"
         },
         "WAIT_TIMEOUT": {
-          "title": "Timed out waiting for the page to change",
-          "action": "Retry or relax the wait condition"
+          "title": "페이지 변경을 기다리다 시간이 초과되었습니다",
+          "action": "다시 시도하거나 대기 조건을 완화하세요"
         },
         "TASK_FORBIDDEN": {
           "title": "해당 작업을 조작할 권한이 없습니다",
@@ -17260,7 +17294,100 @@
     "revisionLabel": "수정 표시",
     "revisionPlaceholder": "수정 피드백 입력"
   },
-  "floatingChat": {},
+  "floatingChat": {
+    "openclaw": {
+      "subtitle": "기억, 스킬, 자동화, 연동, 모델, 브라우저를 한곳에서 관리하는 워크스페이스",
+      "tabMemory": "기억",
+      "tabSkills": "스킬",
+      "tabAutomation": "자동화",
+      "tabIntegrations": "연동",
+      "tabModels": "모델",
+      "tabCanvas": "캔버스",
+      "tabBrowser": "브라우저",
+      "addMemory": "기억 추가",
+      "cleared": "지웠습니다",
+      "searchMemory": "기억 검색",
+      "searchPlaceholder": "기억 내용 검색…",
+      "currentContext": "현재 컨텍스트",
+      "noContext": "컨텍스트가 없습니다",
+      "memoriesCount": "기억 {n}개",
+      "noMemory": "기억이 없습니다",
+      "typeFact": "사실",
+      "typePreference": "선호",
+      "typeEvent": "이벤트",
+      "clearMemory": "기억 비우기",
+      "addMemoryPlaceholder": "기억 내용",
+      "installed": "설치됨",
+      "install": "설치",
+      "uninstalled": "삭제됨",
+      "uninstall": "삭제",
+      "installedSkills": "설치된 스킬",
+      "noInstalledSkills": "설치된 스킬이 없습니다",
+      "availableSkills": "사용 가능한 스킬",
+      "searchSkills": "스킬 검색…",
+      "noMatchSkills": "일치하는 스킬이 없습니다",
+      "noSkills": "사용 가능한 스킬이 없습니다",
+      "modelsHint": "사용 가능한 모델",
+      "noModels": "사용 가능한 모델이 없습니다",
+      "voiceHint": "음성 대화",
+      "voiceDesc": "OpenClaw와 음성으로 대화합니다",
+      "startVoice": "음성 시작",
+      "canvasDesc": "캔버스에서 에이전트 흐름을 구성합니다",
+      "openCanvas": "캔버스 열기",
+      "connected": "연결됨",
+      "connect": "연결",
+      "disconnected": "연결 안 됨",
+      "disconnect": "연결 해제",
+      "confirmDeleteChannel": "채널 삭제",
+      "integrationsHint": "채널 목록",
+      "noChannels": "채널이 없습니다",
+      "addChannel": "채널 추가",
+      "channelType": "채널 유형",
+      "channelName": "채널 이름",
+      "browserNavigateSuccess": "페이지를 열었습니다",
+      "browserNavigateError": "페이지를 열지 못했습니다",
+      "browserScreenshotSuccess": "스크린샷을 저장했습니다",
+      "browserScreenshotError": "스크린샷에 실패했습니다",
+      "browserUrlRequired": "먼저 URL을 입력하세요",
+      "browserDownloadSuccess": "스크린샷을 다운로드했습니다",
+      "browserQuickActions": "빠른 작업",
+      "browserUrlPlaceholder": "웹페이지 주소",
+      "browserOpen": "페이지 열기",
+      "browserScreenshot": "스크린샷",
+      "browserView": "페이지 미리보기",
+      "browserCurrentPage": "현재 페이지",
+      "browserDownloadScreenshot": "스크린샷 다운로드",
+      "browserBackendTools": "백엔드 브라우저 도구",
+      "browserPanelIntro": "백엔드 브라우저 도구로 웹페이지를 조작합니다",
+      "noBrowserTools": "사용 가능한 브라우저 도구가 없습니다",
+      "browserPanelEmptyHint": "「example.com 열어줘」라고 말해보세요",
+      "cronJobs": "예약 작업",
+      "fillCronFields": "예약 작업 정보를 모두 입력하세요",
+      "confirmDeleteCron": "예약 작업 삭제",
+      "addCronJob": "예약 작업 추가",
+      "cronName": "작업 이름",
+      "cronSchedule": "실행 일정",
+      "cronTask": "작업 내용",
+      "noCronJobs": "예약 작업이 없습니다",
+      "enabled": "사용 중",
+      "webhooks": "Webhook",
+      "fillWebhookFields": "Webhook 정보를 모두 입력하세요",
+      "confirmDeleteWebhook": "Webhook 삭제",
+      "addWebhook": "Webhook 추가",
+      "webhookName": "Webhook 이름",
+      "webhookEndpoint": "콜백 주소",
+      "webhookEvents": "구독 이벤트",
+      "noWebhooks": "Webhook이 없습니다",
+      "hooks": "훅",
+      "fillHookFields": "훅 정보를 모두 입력하세요",
+      "confirmDeleteHook": "훅 삭제",
+      "addHook": "훅 추가",
+      "hookType": "훅 유형",
+      "hookName": "훅 이름",
+      "hookHandler": "핸들러",
+      "noHooks": "훅이 없습니다"
+    }
+  },
   "follows": {
     "loading": "로딩 중...",
     "subtitle": "포괄적인의개발문서및API참조",
@@ -18067,7 +18194,16 @@
       "noWorkspace": "호스트 작업 공간이 연결되지 않았습니다",
       "refresh": "새로고침",
       "title": "호스트 Git",
-      "undetermined": "판정 불가:{reason}"
+      "undetermined": "판정 불가:{reason}",
+      "fulltextBuild": "전체 텍스트 색인 생성",
+      "fulltextSearchPlaceholder": "전체 텍스트 검색…",
+      "fulltextSearch": "전체 텍스트 검색",
+      "fulltextBuildDone": "색인 완료: {total}개, 추가 {added}, 갱신 {updated}, 제거 {removed}",
+      "fulltextUndetermined": "판정할 수 없음: {reason}",
+      "fulltextBuildFailed": "색인 생성 실패: {reason}",
+      "fulltextClear": "전체 텍스트 검색 지우기",
+      "fulltextNoHits": "일치 항목 없음, {total}개 색인됨",
+      "fulltextHitCount": "{count}건 일치, 전체 {total}개"
     }
   },
   "imageGenPage": {
@@ -18893,6 +19029,10 @@
         "down": "사용 불가",
         "healthy": "정상",
         "unknown": "미확인"
+      },
+      "groupSidebar": {
+        "all": "전체",
+        "ungrouped": "미분류"
       }
     }
   },
@@ -19003,7 +19143,7 @@
       "row8Feature": "에이전트 마켓",
       "row8Us": "5+ 직무",
       "subtitle": "지후이 AI vs Claude Code vs Cursor vs ChatGPT · 8플랫폼 전체 커버 + 100+ LLM + 트리플 스택결합 + 에이전트 광장",
-      "title": "경쟁사 대비 · 다차원 비교",
+      "title": "플랫폼 기능 목록",
       "titleEn": "COMPETITIVE COMPARISON"
     },
     "connect": "문의하기",
@@ -20356,7 +20496,48 @@
     "navChannels": "채널",
     "navAvailable": "사용 가능 채널",
     "navTrajectory": "호출 추적",
-    "navApiDocs": "API 문서"
+    "navApiDocs": "API 문서",
+    "openclaw": {
+      "title": "OpenClaw",
+      "subtitle": "내 서버에 원클릭으로 배포하는 모델 게이트웨이",
+      "hero": {
+        "title": "OpenClaw 게이트웨이",
+        "desc": "OpenClaw를 내 서버에 배포하고 여러 모델을 하나의 엔드포인트로 연결하세요. 필요할 때 확장하고 트래픽과 비용을 직접 관리할 수 있습니다.",
+        "deploy": "지금 배포",
+        "docs": "문서 보기"
+      },
+      "featuresTitle": "핵심 기능",
+      "stepsTitle": "4단계로 시작하기",
+      "cli": {
+        "title": "명령줄"
+      },
+      "features": {
+        "oneClick": "원클릭 배포",
+        "multiModel": "여러 모델을 하나로",
+        "loadBalance": "자동 로드 밸런싱",
+        "cache": "응답 캐시",
+        "monitor": "사용량 모니터링",
+        "scale": "탄력적 확장"
+      },
+      "steps": {
+        "0": {
+          "title": "CLI 설치",
+          "desc": "명령 한 줄로 OpenClaw CLI를 설치합니다."
+        },
+        "1": {
+          "title": "로그인",
+          "desc": "플랫폼 토큰으로 로그인하면 사용 가능한 모델을 자동으로 가져옵니다."
+        },
+        "2": {
+          "title": "모델 배포",
+          "desc": "모델과 리전을 선택하고 명령 하나로 배포합니다."
+        },
+        "3": {
+          "title": "앱 연결",
+          "desc": "앱에 게이트웨이 주소를 넣으면 바로 호출할 수 있습니다."
+        }
+      }
+    }
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 지난달",
@@ -22168,7 +22349,7 @@
       "rag": "RAG 지식 베이스",
       "selfHost": "셀프 호스팅",
       "subtitle": "하나의 플랫폼으로 풀스택 AI 기능을 커버, 여러 도구를 조합할 필요 없음",
-      "title": "주요 솔루션과 비교"
+      "title": "플랫폼 기능 목록"
     },
     "earlyBird": {
       "cta": "지금 참여",
@@ -22204,7 +22385,7 @@
       "dataTitle": "데이터 소유권은 회원님께 있습니다",
       "openSourceDesc": "핵심 코드는 Apache 2.0 라이선스로 오픈소스 제공되어 상업적으로도 사용 가능하며 영구적으로 이용할 수 있습니다",
       "openSourceTitle": "Apache 2.0 영구 오픈소스",
-      "refundDesc": "구독 후 7일 이내에 만족하지 못하시면 전액 환불해 드리며, 이유나 조건은 필요 없습니다",
+      "refundDesc": "구독 후 7일 이내 불만족 시 고객센터로 연락 주시면 전액 환불해 드립니다(원결제 수단으로 환불).",
       "refundTitle": "7일 무조건 환불",
       "title": "우리의 약속"
     },
@@ -24273,7 +24454,8 @@
       "marimba": "마림바",
       "chime": "차임",
       "knock": "노크"
-    }
+    },
+    "allSettings": "전체 설정"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 생성",
@@ -25966,7 +26148,8 @@
       "triggerType": "트리거 유형",
       "updateSuccess": "업데이트 성공",
       "viewInstance": "보기",
-      "title": "워크플로 상세"
+      "title": "워크플로 상세",
+      "editSteps": "단계 편집"
     },
     "editor": {
       "cancel": "취소",
@@ -27655,6 +27838,7 @@
     "recommended": "추천",
     "free": "무료",
     "perMonth": "/ 월",
+    "perYear": "/ 년",
     "benefitDailyToken": "일일 토큰",
     "benefitMonthlyToken": "월간 토큰",
     "benefitDailyCost": "일일 지출 한도",
@@ -27669,8 +27853,8 @@
     "freeStart": "무료로 시작",
     "subscribeNow": "지금 구독",
     "apiNote": "모든 플랜에 전체 API 접근 권한이 포함되며, 엔터프라이즈는 맞춤 SLA와 프라이빗 배포를 지원합니다.",
-    "trialTitle": "아직 고민되나요? 30일 무료 체험",
-    "trialDesc": "신용카드 없이 모든 기능을 체험하세요. 30일 이내 불만족 시 전액 환불.",
+    "trialTitle": "먼저 무료 플랜으로 시작",
+    "trialDesc": "가입 즉시 매일 60 크레딧 지급. 카드 등록 불필요, 기간 제한 없음. 필요 시 업그레이드.",
     "trialCta": "무료 체험 시작",
     "loadError": "VIP 요금을 불러오지 못했습니다",
     "tier0": "무료",
@@ -33612,7 +33796,9 @@
     "categoryEfficiency": "효율 도구",
     "fetchFailed": "도구 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
     "refresh": "새로고침",
-    "openFailed": "이 링크를 열 수 없습니다"
+    "openFailed": "이 링크를 열 수 없습니다",
+    "pdfDesc": "PDF 병합, 분할, 변환 및 워터마크",
+    "sttDesc": "음성 텍스트 변환 및 자막 생성"
   },
   "skillsMarket": {
     "title": "스킬 마켓",
@@ -33818,5 +34004,15 @@
     "shownCount": "{n} / {total} 표시",
     "loadingMore": "불러오는 중...",
     "loadMore": "더 보기"
+  },
+  "apiKeys": {
+    "subtitle": "로그인하면 API 키를 관리할 수 있습니다",
+    "secretTitle": "API 키가 생성되었습니다",
+    "createTitle": "API 키 생성에 실패했습니다",
+    "delete": "API 키가 삭제되었습니다",
+    "deleteTitle": "API 키 삭제에 실패했습니다",
+    "rotateSecretTitle": "API 키가 교체되었습니다",
+    "rotateTitle": "API 키 교체에 실패했습니다",
+    "copySecret": "키 복사"
   }
 }
