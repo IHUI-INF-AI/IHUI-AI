@@ -71,6 +71,8 @@ import {
   withAlpha,
 } from '@ihui/design-tokens'
 import type { EChartsOption } from 'echarts'
+import { AXIS, fg, seriesGlow } from './chart-theme'
+import { WALLBOARD_CSS } from './wallboard-css'
 
 // ===================== 类型(与 apps/api/src/routes/admin-ops-wallboard.ts 对齐) =====================
 
