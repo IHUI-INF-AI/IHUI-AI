@@ -9,7 +9,6 @@ import * as React from 'react'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/user'
 import { getAuthCookie, getSessionHintCookie } from '@/lib/cookie-utils'
-import { getDesktopRefreshToken } from '@/lib/desktop-token-vault'
 import { isDesktopAuthVaultEnabled } from '@/lib/api-base-url'
 import { fetchApi, getLastRefreshFailure } from '@/lib/api'
 import { refreshAccessTokenOnce } from '@ihui/api-client'
@@ -87,7 +86,11 @@ async function hasUsableRefreshCredential(): Promise<boolean> {
   // 这一型(桌面 persist 解密失败的真实形态)就再也读不到提示信号。带着它发一次无 body 的
   // /auth/refresh,由浏览器/webview 自动附带第一方 cookie,是能自己接回来的。
   if (getSessionHintCookie()) return true
-  if (isDesktopAuthVaultEnabled()) return (await getDesktopRefreshToken()) !== null
+  // 2026-12-13 根治"刷新后变游客":桌面端一律允许发一次 refresh。
+  // 此前这里要求 vault 里**解得出** token 才尝试;一旦 auth.json 因密钥/写盘时序不可读,
+  // 即使浏览器里还有有效的 httpOnly refresh cookie,冷启动也会被判成匿名、连请求都不发。
+  // 桌面端多发一次空 body 请求最多换来一个 400(无凭据时),但能把 cookie 会话救回来。
+  if (isDesktopAuthVaultEnabled()) return true
   if (hasSessionEstablished()) return true
   return false
 }

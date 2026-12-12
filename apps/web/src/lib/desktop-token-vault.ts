@@ -35,6 +35,25 @@ const STORE_FILE = 'auth.json'
 const REFRESH_TOKEN_KEY = 'refresh_token'
 
 /**
+ * 写入串行队列(2026-12-13 根治"刷新后掉登录")。
+ *
+ * 病灶:setToken() 是同步 API,内部 `void setDesktopRefreshToken(...)` 发出写盘后立刻返回;
+ * refresh 锁随即释放,另一个窗口/页签拿到锁时读到的仍是**旧 refresh token**,服务端按重放
+ * 拒绝并吊销整个 family —— 用户侧就是"刚才还登录着,刷新一次变游客"。
+ *
+ * 修法:所有写盘进同一条 Promise 链,后一次写必须等前一次落盘;api.ts 的刷新链路再显式
+ * `await setDesktopRefreshToken(newToken)`,保证锁释放前新凭据已经在盘上。
+ */
+let vaultWriteChain: Promise<void> = Promise.resolve()
+
+function enqueueVaultWrite(run: () => Promise<void>): Promise<void> {
+  const next = vaultWriteChain.then(run, run)
+  // 队列本身吞掉失败,避免一次 I/O 异常把后续所有写入永久打断;调用方仍拿到真实结果。
+  vaultWriteChain = next.catch(() => undefined)
+  return next
+}
+
+/**
  * 读取持久化 refreshToken;非 Tauri 或读失败返回 null(不抛错,不阻塞登录)。
  * 密文解不开同样返回 null —— 调用方据此退回 cookie 链路,而不是崩在鉴权层后面。
  */
@@ -42,6 +61,9 @@ export async function getDesktopRefreshToken(): Promise<string | null> {
   // dev 壳(窗口由本机 Next dev server 承载)不碰这颗跨壳共享键:REST 已同源,
   // httpOnly cookie 才是它的凭据;读同一份 auth.json 会把本机库凭据送到线上接口。
   if (!isDesktopAuthVaultEnabled()) return null
+  // 2026-12-13:读之前先等所有在途写盘落定。否则一次刚轮转的新 token 可能还在队列里,
+  // 这里读到上一代,下一次刷新又变成重放。
+  await vaultWriteChain.catch(() => undefined)
   const stored = await readVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY)
   if (stored.status !== 'ok' || stored.value === null) return null
   const opened = await openVaultText('refresh-token', stored.value)
@@ -53,31 +75,44 @@ export async function getDesktopRefreshToken(): Promise<string | null> {
   // seal 或写回失败一律保持原值可用 —— 绝不为"加密上了"而把登录态弄丢。
   if (opened.kind === 'plain' || opened.layers !== 1) {
     const sealed = await sealVaultText('refresh-token', opened.text)
-    if (sealed !== null) await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, sealed)
+    if (sealed !== null) {
+      // 2026-12-13:CAS 回写。读到旧密文后可能已有别的窗口轮转并写入新 token,
+      // 直接写回会把新凭据覆盖成旧的;只有盘上仍是本次读到的那份才封。
+      await enqueueVaultWrite(async () => {
+        const current = await readVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY)
+        if (current.status === 'ok' && current.value === stored.value) {
+          await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, sealed)
+        }
+      })
+    }
   }
   return opened.text
 }
 
 /** 写入(null = 删除)refreshToken;非 Tauri 为空操作;值以信封形态落盘 */
-export async function setDesktopRefreshToken(token: string | null): Promise<void> {
+export function setDesktopRefreshToken(token: string | null): Promise<void> {
   // 与读侧同判据:dev 壳写/清这颗键都会波及生产壳的登录态(刷新被否时 api.ts 会清库)。
-  if (!isDesktopAuthVaultEnabled()) return
-  if (token === null) {
-    await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, null)
-    return
-  }
-  // seal 返回 null = 本会话拿不到可用密钥 ⇒ 写明文(等价改造前),下次轮转再补加密
-  const sealed = await sealVaultText('refresh-token', token)
-  const value = sealed ?? token
-  const ok = await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, value)
-  // 2026-10-26:写失败此前被丢弃。桌面端"下次启动能不能自动登录"全押在这颗键上,
-  // 静默失败的用户可见表现就是"我明明登录过,重启却要重登"。先重试一次(本机瞬时 I/O 锁
-  // 与 EPERM 是已知常态),仍失败必须喊出来 —— 不伪造成功,也不改既有返回类型。
-  if (!ok) {
-    const retried = await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, value)
-    if (!retried) {
-      console.error('[desktop-vault] 保存 refreshToken 失败:本次会话仍可用,但下次启动需要重新登录')
+  if (!isDesktopAuthVaultEnabled()) return Promise.resolve()
+  return enqueueVaultWrite(async () => {
+    if (token === null) {
+      await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, null)
+      return
     }
-  }
+    // seal 返回 null = 本会话拿不到可用密钥 ⇒ 写明文(等价改造前),下次轮转再补加密
+    const sealed = await sealVaultText('refresh-token', token)
+    const value = sealed ?? token
+    const ok = await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, value)
+    // 2026-10-26:写失败此前被丢弃。桌面端"下次启动能不能自动登录"全押在这颗键上,
+    // 静默失败的用户可见表现就是"我明明登录过,重启却要重登"。先重试一次(本机瞬时 I/O 锁
+    // 与 EPERM 是已知常态),仍失败必须喊出来 —— 不伪造成功,也不改既有返回类型。
+    if (!ok) {
+      const retried = await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, value)
+      if (!retried) {
+        console.error(
+          '[desktop-vault] 保存 refreshToken 失败:本次会话仍可用,但下次启动需要重新登录',
+        )
+      }
+    }
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

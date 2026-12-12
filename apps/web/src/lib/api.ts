@@ -102,12 +102,12 @@ setTokenProvider({
       // 不拦这一道:登出后任何一次 401 都可能借服务端那份仍有效的 httpOnly cookie 把用户登回去。
       // 判据住在 @ihui/shared/auth/auto-login-policy;清除点在登录写入凭据时(stores/auth.ts setToken)。
       if (!canSilentlyReLogin({ sessionLoggedOut: isSessionLoggedOut })) return null
-      const storedRefresh = await getDesktopRefreshToken() // 浏览器返回 null → cookie 模式不变
+      let storedRefresh = await getDesktopRefreshToken() // 浏览器返回 null → cookie 模式不变
       // 2026-10-09:失败分型在此落账。fetchApi 网络错误/超时返回无 status 的
       // { success:false }(见 api-client client.ts fetchOnce→normalizeErrorToResult),
       // 5xx 带 status —— 二者都是瞬时不可用,只有 401/403 才是凭据被明确拒绝。
       // 分型供 bootstrap(use-auth-bootstrap)决定要不要 expireSession() 结束本地会话。
-      const res = await fetchApiShared<{
+      let res = await fetchApiShared<{
         accessToken: string
         refreshToken?: string | null
       }>('/auth/refresh', {
@@ -117,10 +117,33 @@ setTokenProvider({
         // 不再吃 fetchApi 默认 30s:PG 退化时整条 401 续期链路会陪等满 30s。
         timeoutMs: AUTH_REFRESH_TIMEOUT_MS,
       })
+      // 2026-12-13 根治"刷新后变游客":
+      // 桌面 vault 是**多窗口共享**的一颗键,别的窗口可能已经轮转并把新 token 写回;
+      // 本窗口拿到的 storedRefresh 可能是上一代,body 模式会 401。此时同源 httpOnly
+      // cookie 往往已被浏览器更新为最新一代,必须再用**无 body** 的 cookie 模式补一次,
+      // 不能因为 body 被拒就把整条会话判死、更不能再清掉别人刚写回的 vault。
+      if (!res.success && storedRefresh && (res.status === 401 || res.status === 403)) {
+        const cookieRes = await fetchApiShared<{
+          accessToken: string
+          refreshToken?: string | null
+        }>('/auth/refresh', {
+          method: 'POST',
+          body: '{}',
+          timeoutMs: AUTH_REFRESH_TIMEOUT_MS,
+        })
+        if (cookieRes.success && cookieRes.data?.accessToken) {
+          res = cookieRes
+          storedRefresh = null
+        }
+      }
       if (res.success && res.data?.accessToken) {
-        // 更新内存 token;新 refreshToken 由 setToken 写回 vault(桌面)或仅内存(浏览器 cookie 轮转)
+        // 更新内存 token;新 refreshToken 由 setToken 入队写回 vault(桌面)或仅内存(浏览器 cookie 轮转)
         refreshFailureState.kind = null
         useAuthStore.getState().setToken(res.data.accessToken, res.data.refreshToken ?? null)
+        // 2026-12-13 根治:必须**等新 refreshToken 真正落盘**再释放 refresh 锁。
+        // setToken 内部的写盘是 fire-and-forget;若在这里直接 return,另一个窗口拿到锁时
+        // 读到的还是旧 token → 服务端判重放 → 吊销 family → 用户刷新后变游客。
+        if (res.data.refreshToken) await setDesktopRefreshToken(res.data.refreshToken)
         return res.data.accessToken
       }
       // 刷新失败:先按唯一判据出口落账(bootstrap 的 getLastRefreshFailure 依赖"先记录"这个顺序)。
