@@ -196,6 +196,9 @@ export function ModelsPricingContent(): React.JSX.Element {
     const kw = keyword.trim().toLowerCase()
     const items = (data ?? []).filter((p) => (kw ? p.modelId.toLowerCase().includes(kw) : true))
     const map = new Map<string, AiPricing[]>()
+    // 2026-12-13：后端同一 modelId 可能挂多条记录（id 不同、价格相同，如 BSC-LT/alia-40b-instruct-2606），
+    // 前端按「厂商 + modelId」去重，避免价目表出现重复行。
+    const seen = new Set<string>()
     for (const item of items) {
       // 优先用后端回传的 vendorLabel（覆盖 agnes-/workbuddy/@cf/01-ai 等前缀），
       // 后端没给时才回退到本地 detectVendor。
@@ -206,6 +209,9 @@ export function ModelsPricingContent(): React.JSX.Element {
         backendLabel && backendLabel !== '其他' && backendLabel.toLowerCase() !== 'other'
           ? backendLabel
           : detectVendor(item.modelId)
+      const dedupeKey = `${vendor}\u0000${item.modelId}`
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
       if (!map.has(vendor)) map.set(vendor, [])
       map.get(vendor)!.push(item)
     }
