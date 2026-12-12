@@ -4,6 +4,7 @@
 import { Activity, Loader2, Settings2 } from 'lucide-react'
 
 import { masterStatusStyle, stripInternalIds } from './master-utils'
+import { MasterButton } from './master-button'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import {
   buildRunFollowupText,
@@ -134,46 +135,48 @@ export function AgentRunRow({
               </Tooltip>
             </TooltipProvider>
             <span className="ml-auto inline-flex shrink-0 items-center gap-1">
-              <button
+              <MasterButton
+                size="badge"
                 type="button"
                 onClick={() => onInspect(run)}
-                className="inline-flex items-center rounded-md border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 详情
-              </button>
-              <button
+              </MasterButton>
+              <MasterButton
+                size="badge"
                 type="button"
                 onClick={() => onControl(run.id)}
-                className="inline-flex items-center gap-0.5 rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+                className="gap-0.5"
               >
                 <Settings2 className="h-3 w-3" />
                 控制
-              </button>
+              </MasterButton>
             </span>
           </div>
           {run.status === 'failed' && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1">
-              <button
+              <MasterButton
+                size="badge"
                 type="button"
                 onClick={() => followup('retry')}
-                className="rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 重试
-              </button>
-              <button
+              </MasterButton>
+              <MasterButton
+                tone="gold"
+                size="badge"
                 type="button"
                 onClick={() => followup('reassign')}
-                className="rounded border border-master-gold-soft bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold transition hover:opacity-90"
               >
                 换人重跑
-              </button>
-              <button
+              </MasterButton>
+              <MasterButton
+                size="badge"
                 type="button"
                 onClick={() => followup('takeover')}
-                className="rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 我接手
-              </button>
+              </MasterButton>
             </div>
           )}
         </div>
