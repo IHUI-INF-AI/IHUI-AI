@@ -1350,6 +1350,10 @@ export function listCandidates(root, face) {
   const args = ['grep', '-I', '-z', '-l']
   if (face === 'staged') args.push('--cached')
   args.push('-E', prefilterPattern())
+  // head 面必须把枚举也钉在 HEAD 树上：缺这一枚时 git grep 仍按工作树枚举，
+  // 于是“磁盘上还在、HEAD 已删”的文件会被列进 head 面候选，readCandidates 取不到 HEAD blob
+  // 就整面落未判定（实测 CompareModelsDialog 已随 deadcode 清理出 HEAD，门 137 恒 exit 2）。
+  if (face === 'head') args.push('HEAD')
   let out
   try {
     out = gitRaw([...args, '--', ...SCAN_DIRS], root, { timeout: GIT_TIMEOUT })
@@ -1360,6 +1364,7 @@ export function listCandidates(root, face) {
   return String(out)
     .split('\0')
     .filter(Boolean)
+    .map((p) => (face === 'head' && p.startsWith('HEAD:') ? p.slice(5) : p))
     .filter((p) => FILE_RE.test(p) && !SKIP_RE.test(p))
 }
 
