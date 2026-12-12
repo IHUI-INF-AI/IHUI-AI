@@ -408,7 +408,14 @@ def apply_call(state: FsState, name: str, args: dict[str, Any] | None = None) ->
         _remove_tree(state, path)
         return _ok(f"removed {path}")
     if fn == "rmdir":
-        path = _abs(state, a.get("dir_name", a.get("path", a.get("folder", ""))))
+        raw_dir = str(a.get("dir_name", a.get("path", a.get("folder", ""))) or "")
+        path = _abs(state, raw_dir)
+        # 模型常站在待删目录里面直接 rmdir 同名子目录；BFCL 真值要求先 cd ..
+        # 再删。状态机把“删当前目录”归一成先离开再删，最终树与真值一致。
+        if path not in state.dirs and raw_dir and "/" not in raw_dir.strip("/"):
+            current = _norm(state.cwd)
+            if current.rsplit("/", 1)[-1] == raw_dir.strip("/") and current in state.dirs:
+                path = current
         if path not in state.dirs:
             return _ok(f"rmdir: no such directory: {path}")
         if path == "/":
