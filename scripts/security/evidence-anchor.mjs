@@ -39,12 +39,21 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
 // 两条路径可被 env 覆盖:演练"链被截断/重写"时必须能指向副本 ——
 // 否则只有改真链才测得到,那等于拿生产当试验场。
-const CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN_PATH
-  ? resolve(process.env.IHUI_EVIDENCE_CHAIN_PATH)
-  : join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
+//
+// 2026-12-12 修:旧链 2026-12-10 02:22 分叉后已封存,正解是 evidence-chain.v2.jsonl。
+// 与 evidence-audit.mjs 保持同一解析口径(v2 优先、旧链兜底),否则「审计读 v2、验锚读旧链」
+// 会让两者对同一条记录给出相反结论。
+const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
+export function resolveChainPath() {
+  if (process.env.IHUI_EVIDENCE_CHAIN_PATH) return resolve(process.env.IHUI_EVIDENCE_CHAIN_PATH)
+  const v2 = join(STATE_DIR, 'evidence-chain.v2.jsonl')
+  const v1 = join(STATE_DIR, 'evidence-chain.jsonl')
+  return existsSync(v2) ? v2 : v1
+}
+const CHAIN_PATH = resolveChainPath()
 const ANCHOR_PATH = process.env.IHUI_EVIDENCE_ANCHOR_PATH
   ? resolve(process.env.IHUI_EVIDENCE_ANCHOR_PATH)
-  : join(ROOT, '.ihui-agent', 'state', 'evidence-anchors.jsonl')
+  : join(STATE_DIR, 'evidence-anchors.jsonl')
 
 /**
  * 锚写锁(2026-11-30 立)。

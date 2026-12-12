@@ -30,9 +30,20 @@ import { ANCHOR_STATE, readAnchors, verifyAnchors } from './evidence-anchor.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
-const CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN_PATH
-  ? resolve(process.env.IHUI_EVIDENCE_CHAIN_PATH)
-  : join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
+
+// 2026-12-12 修：旧链 evidence-chain.jsonl 于 2026-12-10 02:22 因两个写者同刻读到同一链尾
+// 分叉成两支，哈希链一旦分叉不可修复、只能封存；正解是 evidence-chain.v2.jsonl（封存后另起，
+// seq 连续、零重复零缺号）。此前这里硬编码旧链，v2 恢复后审计仍天天判 breach、每 10 分钟发一封
+// ——那不是告警，是拿一条已作废的链当标准答案。改为「v2 存在即用 v2，否则回退旧链」，
+// 显式环境变量仍最优先（测试与人工取证要用）。
+const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
+export function resolveChainPath() {
+  if (process.env.IHUI_EVIDENCE_CHAIN_PATH) return resolve(process.env.IHUI_EVIDENCE_CHAIN_PATH)
+  const v2 = join(STATE_DIR, 'evidence-chain.v2.jsonl')
+  const v1 = join(STATE_DIR, 'evidence-chain.jsonl')
+  return existsSync(v2) ? v2 : v1
+}
+const CHAIN_PATH = resolveChainPath()
 
 export const AUDIT_STATE = Object.freeze({ OK: 'ok', BREACH: 'breach', STALE: 'stale', UNDETERMINED: 'undetermined' })
 export const AUDIT_DEFAULT_INTERVAL_MIN = 360
