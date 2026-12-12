@@ -3,6 +3,9 @@
 
 import { formatNumber } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
+import { RELAY_WEB_LOGIN, RELAY_WEB_LOGIN_PROVIDERS, type RelayWebLoginProvider } from '@/lib/relay-web-login'
+import { STORE_CATEGORY_LABEL, STORE_PLATFORMS, isStoreLoggedOutUrl, storePlatformOf, type StorePlatform } from '@ihui/shared/constants/store-platforms'
+import type { StoreCookieSummary } from '@/lib/tauri-bridge'
 
 export function relayWebLoginCap(providerCode: string) {
   if (!(RELAY_WEB_LOGIN_PROVIDERS as readonly string[]).includes(providerCode)) return null
