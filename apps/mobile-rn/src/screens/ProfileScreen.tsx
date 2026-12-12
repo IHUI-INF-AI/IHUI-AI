@@ -1173,7 +1173,7 @@ function EditProfileModal({
                 <AppImage source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
               ) : (
                 // 无头像时 initials 兜底(与 UserInfoCard 同型;
-                // 原 PersonalInformationCard 那份已零消费,列入待删死件清单)
+                // 原 PersonalInformationCard 那份已零消费,2026-12-12 随文件删除)
                 // 原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
                 <View style={styles.editProfileAvatarFallback}>
                   <Text style={styles.editProfileAvatarFallbackText}>

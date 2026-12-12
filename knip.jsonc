@@ -198,11 +198,9 @@
     },
     "apps/mobile-rn": {
       "project": ["src/**/*.{ts,tsx}"],
-      // 2026-10-20:功能切片半成品(先落组件、屏幕未接)的静态不可达豁免(2026-12-07 清理:AutomationCard/MetricCard 按"若屏幕确认不做,组件应删除"口径已删,条目同笔摘除):
-      // automation/AutomationCard.tsx(automations 屏幕卡片)与
-      // dashboard/MetricCard.tsx(看板分区指标卡)均为只读展示组件,
-      // 消费屏幕(automations / dashboard)尚在途,knip import 图不可达 ⇒ 误报未引用文件。
-      // 到期复核:对应屏幕接入后删本白名单;若屏幕确认不做,组件应删除而非续挂。
+      // 2026-10-20:功能切片半成品(先落组件、屏幕未接)的静态不可达豁免。
+      // 2026-12-12 实证:此前 2026-12-07 的「AutomationCard/MetricCard 已删」说法不成立
+      // (两件仍在树里、白名单条目却已摘除 ⇒ knip files 维持续误报);本批已真正删除。
       "ignore": [
         // 2026-11-04:Metro 平台后缀(.web.ts/.web.tsx)变体。配对的无后缀文件被真实 import
         // (ModelList.tsx→./brand-icon、App.tsx→./src/lib/wechat 与 ./src/lib/web-shell),
@@ -241,18 +239,16 @@
         "src/platform/**",
         "src/lib/web-stubs/**",
         // 2026-11-20(同批归因,8 件):"先落组件、消费屏幕未接"族 + 1 件历史残留。
-        // 2026-12-07 清理:CommissionFloatingIcon/EarningsStatisticsCard/FloatingActionButton/
-        //   PersonalInformationCard/agent-runtime-panel-labels/NewsCategoryPagedScreen 六件已随文件删除摘除;
+        // 2026-12-12 实证清理:此前 2026-12-07 声称已随文件删除的六件实际仍在树里
+        //   (FloatingActionButton 属回潮、其余从未删)。本批已真正 git rm:
+        //   FloatingActionButton / CommissionFloatingIcon / PersonalInformationCard /
+        //   UserMembershipBenefits / NewsCategoryPagedScreen,
+        //   + 上段 AutomationCard / MetricCard(两件);
         //   余 use-biometrics/use-push 两件保留(后者被 App.tsx 与 platform/push.ts 引用)。
-        // 取证同上(逐文件 0 命中)。逐件 ——
-        //   · 组件 4 件:CommissionFloatingIcon / EarningsStatisticsCard / PersonalInformationCard、
-        //     agent-runtime-panel-labels(标签字典)
-        //   · hooks 2 件:use-biometrics / use-push(链尾:platform/{biometrics,push} 只被它们引用,
-        //     而它们自身零入口 ⇒ 整链没有外部入口)
-        //   · 屏幕 1 件:NewsCategoryPagedScreen(未挂进导航)
-        //   · 残留 1 件:FloatingActionButton —— 2026-11-04 曾按真死代码删过,现又回到树里,
-        //     属回潮件;本条只免 files 维,不改变"该删"的判断(下次清理优先处理它)。
-        // 到期复核 2027-01-31:接入导航/屏幕后删本条;FloatingActionButton 到期即删文件。
+        // 取证:逐文件在本仓 apps/packages 内检索 import,全部 0 命中。
+        // 反例留档:InkBackdrop 同批被误判(当时扫描面只覆盖 src/,漏了根级 App.tsx:73/:721
+        //   的真实使用),已当场恢复;教训是「零引用」必须以 apps/mobile-rn 整包(含 App.tsx)为检索面。
+        // 到期复核 2027-01-31:接入导航/屏幕后删本条。
         "src/hooks/use-biometrics.ts",
         "src/hooks/use-push.ts",
       ],
