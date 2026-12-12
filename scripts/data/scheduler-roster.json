@@ -139,6 +139,18 @@
     "IHUI-WB-Egress-Health": {
       "disabledIntent": true,
       "note": "2026-12-13:本机安全策略长期禁用计划任务,周期腿一律走 nssm 服务(docs/DEPLOYMENT_RUNBOOK.md:325);此处显式登记\"有意停用\",避免调度哨兵把它读成\"忘跑\"。"
+    },
+    "IHUI WorkBuddy Growth Sweep": {
+      "interactiveByDesign": true,
+      "note": "2026-12-13 登记:WorkBuddy 增长扫描:VBS 启动器,要读用户桌面会话与本地配置目录;改 SYSTEM/S4U 会读不到用户数据,按设计交互。"
+    },
+    "IHUI-Qoder-Session-Sync": {
+      "interactiveByDesign": true,
+      "note": "2026-12-13 登记:Qoder 会话同步:同上,必须用户交互令牌才能摸到应用会话;按设计交互。"
+    },
+    "IHUI-WorkBuddy-Session-Sync": {
+      "interactiveByDesign": true,
+      "note": "2026-12-13 登记:WorkBuddy 会话同步:同上;按设计交互。"
     }
   },
   "expectedCadence": {
