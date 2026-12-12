@@ -14,6 +14,7 @@
 // 屏体形态对齐 ApiKeysScreen:自包含 RN 组件 + tokens 样式表,不依赖共享层插槽。
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { formatMmSs } from '@ihui/shared/utils/format'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -54,6 +55,7 @@ import {
 } from '@ihui/design-tokens'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff } from '@ihui/types'
 import { TextField } from '@ihui/rn-app'
+import { DEVICE_TASK_STATUS_KEY } from '@ihui/rn-app/features/devices/device-task-status'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -62,26 +64,6 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-
-/** ISO → 本地可读时间;无效值回 '—'(与 ApiKeysScreen 的 fmt 同口径) */
-const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
-
-/** 剩余秒 → mm:ss(配对码倒计时展示) */
-function mmss(sec: number): string {
-  const m = Math.floor(sec / 60)
-  const s = sec % 60
-  return `${m}:${String(s).padStart(2, '0')}`
-}
-
-/** 任务状态 → i18n 键(键组织对齐 devices.status.*,与 notificationList.type.* 同型) */
-const TASK_STATUS_KEY: Record<DeviceTaskRow['status'], string> = {
-  queued: 'devices.statusQueued',
-  claimed: 'devices.statusClaimed',
-  running: 'devices.statusRunning',
-  completed: 'devices.statusCompleted',
-  failed: 'devices.statusFailed',
-  expired: 'devices.statusExpired',
-}
 
 export default function DevicesScreen() {
   const { t, locale } = useI18n()
@@ -386,7 +368,7 @@ export default function DevicesScreen() {
               <Text style={styles.meta}>
                 {pairExpired
                   ? t('devices.pairExpired')
-                  : t('devices.pairExpiresIn', { time: mmss(pairRemaining) })}
+                  : t('devices.pairExpiresIn', { time: formatMmSs(pairRemaining) })}
               </Text>
             </View>
           ) : null}
@@ -445,7 +427,8 @@ export default function DevicesScreen() {
                     </View>
                   </View>
                   <Text style={styles.meta}>
-                    {device.os || '—'} · {t('devices.lastSeen')}: {fmt(device.lastSeenAt, locale)}
+                    {device.os || '—'} · {t('devices.lastSeen')}:{' '}
+                    {formatLocalDateTime(device.lastSeenAt, locale)}
                   </Text>
                   <View style={styles.actions}>
                     <Tappable
@@ -517,7 +500,7 @@ export default function DevicesScreen() {
                             <Text style={styles.meta}>
                               {delegating === conv.id
                                 ? t('devices.delegateBusy')
-                                : fmt(conv.lastMessageAt ?? conv.updatedAt, locale)}
+                                : formatLocalDateTime(conv.lastMessageAt ?? conv.updatedAt, locale)}
                             </Text>
                           </Tappable>
                         ))
@@ -544,14 +527,15 @@ export default function DevicesScreen() {
                               </Text>
                               <View style={styles.badge}>
                                 <Text style={styles.badgeText}>
-                                  {t(TASK_STATUS_KEY[task.status])}
+                                  {t(DEVICE_TASK_STATUS_KEY[task.status])}
                                 </Text>
                               </View>
                             </View>
                             <Text style={styles.meta}>
-                              {t('settings.devices.taskColCreated')}: {fmt(task.createdAt, locale)}
+                              {t('settings.devices.taskColCreated')}:{' '}
+                              {formatLocalDateTime(task.createdAt, locale)}
                               {task.finishedAt
-                                ? ` · ${t('settings.devices.taskColFinished')}: ${fmt(task.finishedAt, locale)}`
+                                ? ` · ${t('settings.devices.taskColFinished')}: ${formatLocalDateTime(task.finishedAt, locale)}`
                                 : ''}
                             </Text>
                             {task.progress ? (

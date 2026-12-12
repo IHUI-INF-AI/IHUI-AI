@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { formatMmSs } from '@ihui/shared/utils/format'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import {
   Check,
@@ -53,6 +54,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
+import { DEVICE_TASK_STATUS_KEY } from './device-task-status'
 import { createStyles } from './devices-styles'
 
 import { Input, Loading, Tappable } from '@ihui/ui-native'
@@ -76,25 +78,6 @@ export interface DevicesScreenProps {
 }
 
 /** 任务状态 → i18n 键(与 RN 旧屏 / Web devices 页同序) */
-const TASK_STATUS_KEY: Record<DeviceTaskRow['status'], string> = {
-  queued: 'devices.statusQueued',
-  claimed: 'devices.statusClaimed',
-  running: 'devices.statusRunning',
-  completed: 'devices.statusCompleted',
-  failed: 'devices.statusFailed',
-  expired: 'devices.statusExpired',
-}
-
-/** ISO → 本地可读时间;无效值回 '—' */
-const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
-
-/** 剩余秒 → mm:ss(配对码倒计时展示) */
-function mmss(sec: number): string {
-  const m = Math.floor(sec / 60)
-  const s = sec % 60
-  return `${m}:${String(s).padStart(2, '0')}`
-}
-
 export function DevicesScreen({
   t,
   locale = 'zh-CN',
@@ -396,7 +379,7 @@ export function DevicesScreen({
               <Text style={styles.meta}>
                 {pairExpired
                   ? t('devices.pairExpired')
-                  : t('devices.pairExpiresIn', { time: mmss(pairRemaining) })}
+                  : t('devices.pairExpiresIn', { time: formatMmSs(pairRemaining) })}
               </Text>
             </View>
           ) : null}
@@ -460,7 +443,8 @@ export function DevicesScreen({
                     </View>
                   </View>
                   <Text style={styles.meta}>
-                    {device.os || '—'} · {t('devices.lastSeen')}: {fmt(device.lastSeenAt, locale)}
+                    {device.os || '—'} · {t('devices.lastSeen')}:{' '}
+                    {formatLocalDateTime(device.lastSeenAt, locale)}
                   </Text>
                   {/* 这台不在线:说了"派过去会排队、它上线就跑",而不是让人等一个没动静的任务 */}
                   {!online ? <Text style={styles.hint}>{t('devices.offlineHint')}</Text> : null}
@@ -550,7 +534,7 @@ export function DevicesScreen({
                             <Text style={styles.meta}>
                               {delegating === conv.id
                                 ? t('devices.delegateBusy')
-                                : fmt(conv.lastMessageAt ?? conv.updatedAt, locale)}
+                                : formatLocalDateTime(conv.lastMessageAt ?? conv.updatedAt, locale)}
                             </Text>
                           </Tappable>
                         ))
@@ -577,14 +561,15 @@ export function DevicesScreen({
                               </Text>
                               <View style={styles.badge}>
                                 <Text style={styles.badgeText}>
-                                  {t(TASK_STATUS_KEY[task.status])}
+                                  {t(DEVICE_TASK_STATUS_KEY[task.status])}
                                 </Text>
                               </View>
                             </View>
                             <Text style={styles.meta}>
-                              {t('settings.devices.taskColCreated')}: {fmt(task.createdAt, locale)}
+                              {t('settings.devices.taskColCreated')}:{' '}
+                              {formatLocalDateTime(task.createdAt, locale)}
                               {task.finishedAt
-                                ? ` · ${t('settings.devices.taskColFinished')}: ${fmt(task.finishedAt, locale)}`
+                                ? ` · ${t('settings.devices.taskColFinished')}: ${formatLocalDateTime(task.finishedAt, locale)}`
                                 : ''}
                             </Text>
                             {task.progress ? (

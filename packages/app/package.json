@@ -57,6 +57,11 @@
       "import": "./src/features/master/use-master-pulse.ts",
       "default": "./src/features/master/use-master-pulse.ts"
     },
+    "./features/devices/device-task-status": {
+      "types": "./src/features/devices/device-task-status.ts",
+      "import": "./src/features/devices/device-task-status.ts",
+      "default": "./src/features/devices/device-task-status.ts"
+    },
     "./features/master/master-origin": {
       "types": "./src/features/master/master-origin.ts",
       "import": "./src/features/master/master-origin.ts",
