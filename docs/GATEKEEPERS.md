@@ -1319,3 +1319,59 @@ popover 里的按钮本来就该跟浮层同底色。而且它的实现是 `cn(i
 
 所以 chip 该治的量已经治完,剩下的是「语义不同」而不是「没统一」。
 `chipVariants` 的外部导出零消费(仅组件内部用)—— 属可清理的冗余出口,留待与其它 API 清理同批。
+
+#### Button 缺默认 `type="button"`:表单里忘写 type 就是 submit(2026-12-13)
+
+审 `button.tsx` 时发现的**不是外观问题、是真隐患**:`Button` 的实现是
+`({ className, variant, size, asChild, children, ...props }) => <Comp {...props}>`,
+**没有给 `type` 设默认值**。而 HTML 规范里 `<button>` 缺省 `type="submit"` ——
+意味着任何放在 `<form>` 里、又忘了写 `type` 的 `<Button>`,点一下就会提交表单。
+
+对照:同门的 `TapTarget` 从一开始就写了 `type = 'button'`(见其 37 行),`Button` 反而漏了。
+
+**为什么可以直接补默认值而不破坏现有提交按钮**:现读 `type="submit"` 被**显式**写了 509 处
+(`<Button` 244 + 含原生 button 共 265),`<form>` 出现在 252 个文件里 ——
+本项目的惯例就是「要提交就显式声明」。显式传入的 `type` 会覆盖默认值,所以补默认
+**只修隐患、不动任何显式 submit**。
+
+落地:`9662b0d68a13`。写法照抄 `TapTarget` 的成熟做法 —— `{...(asChild ? {} : { type })}`,
+`asChild` 时不传(把 `type` 传给 `<a>` 既无意义也不是合法属性)。
+
+#### ghost 56 处:整批不迁,逐桶理由(2026-12-13)
+
+上一轮量出「按钮形态 TapTarget 里 ghost 外观 56 处」,本轮把 56 处按尺寸分桶,
+结论是**没有一批能精确落到现有档位**,因此整批不迁。这不是偷懒,是逐桶算过的:
+
+| 桶 | 处数 | 原文尺寸 | 最近档位 | 差异 |
+|---|---|---|---|---|
+| `other` | 30 | 各式 `px-*`/`py-*` 混写 | 无 | 无共同形态 |
+| `px2-py1-label` | 11 | `px-2 py-1 text-label`(24px 高) | 无(最小文本档 `xs` 是 h-7=28px) | 撑高差 4px |
+| `badge-micro` | 9 | `px-1.5 py-0.5 text-size-badge`(10px 字) | `badge-xs`(`text-size-caption` 11px) | padding 全同、**字号差 1px** |
+| `h8-sm` | 3 | `h-8 px-2 text-label` | `sm`(`h-8 px-3`) | 高度同、**宽度差 4px** |
+| `h7` | 3 | `h-7` 变体 | `xs`(`h-7 px-3`) | 宽度差 |
+
+进一步把「接近档位」的 12 处(badge-micro 9 + h8-sm 3)逐处 dry-run 了 className 剥离,
+看剥掉基座已定义的类之后还剩什么 —— **只有 2 处是纯 ghost 语义**
+(`inline-diff-viewer:774`、`markdown-stream:294`,剩 `gap-1` 而已)。
+其余 10 处保留项里带真实语义:
+- `text-primary` / `hover:bg-primary/5`(4 处,主色强调,ghost 是 neutral 档,迁了会变灰);
+- `hover:bg-destructive/10 hover:text-destructive`(3 处,破坏性悬停);
+- `text-body`(14px)与 `sm` 档的 `text-xs`(12px)差 2px 字号(1 处);
+- `hover:bg-accent/40`(1 处自定义浓度)。
+
+**如果为了消化这 10 处给 `Button` 加 `ghostPrimary`/`ghostDanger` 之类的变体,
+那才是真的「乱七八糟」** —— 同一条 ghost 语义会长出 6 个变体名。
+交给门 343 拦新增就够了:存量 130 处只报数、新增即红。
+
+#### chipVariants 导出清理 + TapTarget 契约补判据(2026-12-13)
+
+两笔零风险的减法,合在 `32d4fb6015e9`:
+
+- **`chipVariants` 公共导出删除**:全仓现读只有 `selectable-chip.tsx` 内部三处使用
+  (定义 / VariantProps / 渲染),`index.ts` 的再导出与组件文件里的 `export { chipVariants }`
+  外部零消费(台账 1225 行早有登记)。按 AGENTS.md §3「零冗余」清掉两条导出,**组件本身不动**。
+- **`TapTarget` 契约补「什么叫写成了按钮」**:原注释只说"不要当万能按钮用",没有可执行判据 ——
+  这正是 130 处按钮形态 TapTarget 的成因。补进契约与门 343 `TAPTARGET_AS_BUTTON` 同一口径:
+  行内布局 **且** `px-*` **且** `rounded-*` **且** (实底 或 描边) = 自己画的按钮;
+  整块卡片/整行/上传区(有 `p-3` 以上、`text-left`、`w-full`)与固定尺寸图标方块(`h-N w-N`)不算。
+  写的人和判的人读同一句话,不会再各写一套。
