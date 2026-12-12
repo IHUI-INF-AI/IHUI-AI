@@ -70,6 +70,16 @@ export interface MonitorInfo {
   top: number
 }
 
+/** 手机端鼠标操作方式：触控直点 / 触控板推指针 / 虚拟鼠标。 */
+export type TouchMode = 'direct' | 'trackpad' | 'vpointer'
+
+/** 两处入口（PC 底栏、手机悬浮面板）共用同一套文案，避免同一功能两种叫法。 */
+export const TOUCH_MODE_OPTIONS: ReadonlyArray<{ value: TouchMode; label: string }> = [
+  { value: 'direct', label: '触控' },
+  { value: 'trackpad', label: '触控板' },
+  { value: 'vpointer', label: '虚拟鼠标' },
+]
+
 export const DEVICE_ID_KEY = 'ihui.remote.deviceId'
 export const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
 

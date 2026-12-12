@@ -6,6 +6,7 @@ import {
   DEVICE_ID_KEY,
   GAME_KEY_MAP,
   QUALITY_PRESETS,
+  TOUCH_MODE_OPTIONS,
   base64ToBytes,
   bytesToBase64,
   deviceIdentity,
@@ -110,5 +111,11 @@ describe('画质档位与游戏键位', () => {
       KeyS: 'ArrowDown',
       KeyD: 'ArrowRight',
     })
+  })
+
+  it('手机两处入口共用同一套鼠标操作文案，不再出现「屏幕触控/鼠标指针」旧叫法', () => {
+    expect(TOUCH_MODE_OPTIONS.map((o) => o.value)).toEqual(['direct', 'trackpad', 'vpointer'])
+    expect(TOUCH_MODE_OPTIONS.map((o) => o.label)).toEqual(['触控', '触控板', '虚拟鼠标'])
+    expect(new Set(TOUCH_MODE_OPTIONS.map((o) => o.label)).size).toBe(3)
   })
 })
