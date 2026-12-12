@@ -4,13 +4,10 @@
 
 import * as React from 'react'
 import {
-  Copy,
   Share2,
   Pencil,
   Trash2,
   MessageCircle,
-  Eye,
-  EyeOff,
   Download,
   Code,
   Megaphone,
@@ -1904,10 +1901,10 @@ const MessageItem = React.memo(function MessageItem({
               copied={copied}
               copyLabel={copyLabel}
               moreItems={moreItems}
-              onToggleVisibility={handleToggleVisibility}
-              onCopy={handleCopy}
-              onRegenerate={handleRegenerate}
-              onEdit={handleEdit}
+              onToggleVisibility={() => { void handleToggleVisibility() }}
+              onCopy={() => { void handleCopy() }}
+              onRegenerate={() => { void handleRegenerate() }}
+              onEdit={() => { void handleEdit() }}
             />
           )}
           </div>
