@@ -131,7 +131,7 @@ import Drawer, {
 } from '../components/Drawer'
 import { NavBar } from '../components/NavBar'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
-import { ColorfulLoader } from '../components/ColorfulLoader'
+import Loading from '../components/common/Loading'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { MainStackParamList } from '../navigation/tab-utils'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
@@ -657,7 +657,7 @@ export function ProfileScreen() {
               </View>
             ) : (
               <View style={styles.loaderWrap}>
-                <ColorfulLoader size={48} />
+                <Loading />
               </View>
             )
           ) : (
@@ -694,62 +694,66 @@ export function ProfileScreen() {
                 quickActions={
                   <FadeSlideIn offsetY={10} duration={280}>
                     <View style={styles.quickStack}>
-                    {/* 远程控制电脑：用户卡正下方第一块内容。此前入口埋在 「设置→设备管理」 三层深处，
+                      {/* 远程控制电脑：用户卡正下方第一块内容。此前入口埋在 「设置→设备管理」 三层深处，
                         普通用户找不到；UU 远程这类产品都是一级可见，这里对齐。 */}
-                    <PressScale
-                      style={styles.remoteCard}
-                      haptic="light"
-                      onPress={() =>
-                        user ? rootNav?.navigate('Remote') : rootNav?.navigate('Login')
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel="远程控制电脑"
-                    >
-                      <View style={styles.remoteIcon}>
-                        <MonitorSmartphone
-                          size={20}
-                          color={tokens.text.primary}
-                          strokeWidth={1.8}
-                        />
-                      </View>
-                      <View style={styles.remoteBody}>
-                        <Text style={styles.remoteTitle}>远程控制电脑</Text>
-                        <Text style={styles.remoteDesc} numberOfLines={1}>
-                          手机接管同账号在线电脑，远程办公、取文件
-                        </Text>
-                      </View>
-                      <ChevronRight size={16} color={tokens.text.secondary} />
-                    </PressScale>
-                    <View style={styles.quickGrid}>
-                      {quickActions.map((action) => (
-                        <PressScale
-                          key={action.key}
-                          style={[styles.quickItem, largeText && styles.quickItemLarge]}
-                          haptic="light"
-                          onPress={action.onPress}
-                          accessibilityRole="button"
-                          accessibilityLabel={action.label}
-                        >
-                          <View style={styles.quickIcon}>
-                            <action.icon size={18} color={tokens.text.primary} strokeWidth={1.8} />
-                          </View>
-                          <Text style={styles.quickLabel} numberOfLines={2}>
-                            {action.label}
-                          </Text>
-                        </PressScale>
-                      ))}
                       <PressScale
-                        style={styles.quickAllRow}
+                        style={styles.remoteCard}
                         haptic="light"
-                        onPress={() => rootNav?.navigate('ProfileAllFunctions')}
+                        onPress={() =>
+                          user ? rootNav?.navigate('Remote') : rootNav?.navigate('Login')
+                        }
                         accessibilityRole="button"
-                        accessibilityLabel={t('profile.allFunctions')}
+                        accessibilityLabel="远程控制电脑"
                       >
-                        <LayoutGrid size={17} color={tokens.text.secondary} />
-                        <Text style={styles.quickAllText}>{t('profile.allFunctions')}</Text>
-                        <ChevronRight size={14} color={tokens.text.secondary} />
+                        <View style={styles.remoteIcon}>
+                          <MonitorSmartphone
+                            size={20}
+                            color={tokens.text.primary}
+                            strokeWidth={1.8}
+                          />
+                        </View>
+                        <View style={styles.remoteBody}>
+                          <Text style={styles.remoteTitle}>远程控制电脑</Text>
+                          <Text style={styles.remoteDesc} numberOfLines={1}>
+                            手机接管同账号在线电脑，远程办公、取文件
+                          </Text>
+                        </View>
+                        <ChevronRight size={16} color={tokens.text.secondary} />
                       </PressScale>
-                    </View>
+                      <View style={styles.quickGrid}>
+                        {quickActions.map((action) => (
+                          <PressScale
+                            key={action.key}
+                            containerStyle={[styles.quickItem, largeText && styles.quickItemLarge]}
+                            haptic="light"
+                            onPress={action.onPress}
+                            accessibilityRole="button"
+                            accessibilityLabel={action.label}
+                          >
+                            <View style={styles.quickIcon}>
+                              <action.icon
+                                size={18}
+                                color={tokens.text.primary}
+                                strokeWidth={1.8}
+                              />
+                            </View>
+                            <Text style={styles.quickLabel} numberOfLines={2}>
+                              {action.label}
+                            </Text>
+                          </PressScale>
+                        ))}
+                        <PressScale
+                          containerStyle={styles.quickAllRow}
+                          haptic="light"
+                          onPress={() => rootNav?.navigate('ProfileAllFunctions')}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('profile.allFunctions')}
+                        >
+                          <LayoutGrid size={17} color={tokens.text.secondary} />
+                          <Text style={styles.quickAllText}>{t('profile.allFunctions')}</Text>
+                          <ChevronRight size={14} color={tokens.text.secondary} />
+                        </PressScale>
+                      </View>
                     </View>
                   </FadeSlideIn>
                 }
@@ -1172,7 +1176,8 @@ function EditProfileModal({
               {user.avatar ? (
                 <AppImage source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
               ) : (
-                // 无头像时 initials 兜底(与 UserInfoCard/PersonalInformationCard 同型;
+                // 无头像时 initials 兜底(与 UserInfoCard 同型;
+                // 原 PersonalInformationCard 那份已零消费,2026-12-12 随文件删除)
                 // 原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
                 <View style={styles.editProfileAvatarFallback}>
                   <Text style={styles.editProfileAvatarFallbackText}>
@@ -1604,7 +1609,7 @@ function ProfileContentSection(): React.JSX.Element {
       <View style={styles.contentDisplayArea}>
         {loading ? (
           <View style={styles.tabLoaderWrap}>
-            <ColorfulLoader size={36} />
+            <Loading />
           </View>
         ) : error ? (
           <View style={styles.tabErrorWrap}>
@@ -2365,6 +2370,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   quickGrid: {
+    // 2026-12-12 模拟器复验:flexWrap 容器自身必须是确定宽度,否则百分比 flexBasis 无基准(8 入口仍挤一行)
+    width: '100%',
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: rpx(taroSpacing.xs),
@@ -2375,7 +2382,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   quickItem: {
-    width: '25%',
+    // 2026-12-12 模拟器实拍修正:百分比 width 在 flexWrap 容器里会被内容宽度挤压,
+    // 8 个入口原样挤成一行、每个文字只剩一个字宽。改用 flexBasis 固定四等分并禁止伸缩。
+    flexBasis: '25%',
+    flexGrow: 0,
+    flexShrink: 0,
     alignItems: 'center',
     gap: rpx(4),
     paddingVertical: rpx(12),
@@ -2392,12 +2403,17 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   quickLabel: {
-    maxWidth: '96%',
+    // 撑满格子并居中:Text 在窄容器里默认按内容宽度收缩,曾把「我的订单」裁成「我」
+    width: '100%',
+    textAlign: 'center',
     fontSize: rnType.bodySm.size,
     color: tokens.text.primary,
   },
   quickAllRow: {
-    width: '100%',
+    // 整行入口同样不能用百分比 width(会被 flexWrap 挤成半宽),用 flexBasis 占满一行
+    flexBasis: '100%',
+    flexGrow: 0,
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

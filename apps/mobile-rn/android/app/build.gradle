@@ -20,6 +20,14 @@ react {
     cliFile = new File(["node", "--print", "require.resolve('@expo/cli', { paths: [require.resolve('expo/package.json')] })"].execute(null, rootDir).text.trim())
     bundleCommand = "export:embed"
 
+    // [本机构建] Windows 下 compose-source-maps 读到的 packager.map 为 0 字节会崩
+    // (SyntaxError: Unexpected end of JSON input, RN 0.86.2 实测)。去掉 -output-source-map
+    // 即跳过 hermes 的 sourcemap 合成，仅影响 release 崩溃堆栈符号化，不影响 APK 运行。
+    // CI 跑在 Linux，保持完整 sourcemap 链不变。
+    if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+        hermesFlags = ["-O"]
+    }
+
     /* Folders */
      //   The root of your project, i.e. where "package.json" lives. Default is '../..'
     // root = file("../../")

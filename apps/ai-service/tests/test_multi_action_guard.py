@@ -8,11 +8,17 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition, _IMPERATIVE_ACTION_RE
+from types import SimpleNamespace
+
 from app.services.multi_action_guard import (
     build_completion_nudge,
+    build_write_intent_nudge,
     is_multi_action_goal,
+    is_write_intent_goal,
+    normalize_content_fidelity,
     required_action_count,
+    trim_post_write_readonly,
 )
 
 
@@ -91,6 +97,111 @@ def test_multi_action_goal_detected(goal: str) -> None:
 )
 def test_single_or_non_action_goal_not_detected(goal: str) -> None:
     assert is_multi_action_goal(goal) is False
+
+
+def test_english_file_write_intent_recognized() -> None:
+    """BFCL 英文文件动作必须被写意图守卫识别，否则只探查不落盘也会收尾。"""
+    assert is_write_intent_goal("Move log.txt to the archive folder") is True
+    assert is_write_intent_goal("Create a backup_tests folder and copy files") is True
+    assert is_write_intent_goal(
+        "After identifying them, ensure the files are safely copied into backup_tests"
+    ) is True
+    assert is_write_intent_goal(
+        "Capture 'quantum computing' and jot it down in summary.txt"
+    ) is True
+    assert is_write_intent_goal("What files are in the workspace?") is False
+    nudge = build_write_intent_nudge(
+        "Move log.txt to the archive folder", ["cd", "ls"]
+    )
+    assert nudge is not None and "没有任何文件被修改" in nudge
+
+
+def test_trim_post_write_readonly_keeps_explicit_verify() -> None:
+    """写后尾部只读默认丢弃；用户明确“然后查看/验证”时保留。"""
+    calls = [
+        SimpleNamespace(name="mkdir"),
+        SimpleNamespace(name="cp"),
+        SimpleNamespace(name="cd"),
+        SimpleNamespace(name="ls"),
+    ]
+    trimmed = trim_post_write_readonly(
+        calls, "Create backup and copy files", {"mkdir", "cp"}
+    )
+    assert [call.name for call in trimmed] == ["mkdir", "cp"]
+    kept = trim_post_write_readonly(
+        calls, "Create backup, copy files, then list the folder", {"mkdir", "cp"}
+    )
+    assert [call.name for call in kept] == ["mkdir", "cp", "cd", "ls"]
+    # “After identifying them”是上一回合的承接语，不是“写完后查看”，不能因此保留尾调用。
+    trimmed2 = trim_post_write_readonly(
+        calls,
+        "After identifying them, copy the images and text files into backup_tests",
+        {"mkdir", "cp"},
+    )
+    assert [call.name for call in trimmed2] == ["mkdir", "cp"]
+    # 写已经发生在上一轮迭代：后续再 cd/ls 也要丢掉，避免跨迭代带偏 cwd。
+    later = trim_post_write_readonly(
+        calls[2:],
+        "Create backup and copy files",
+        {"mkdir", "cp"},
+        already_wrote=True,
+    )
+    assert later == []
+
+
+def test_normalize_content_fidelity_restores_single_line() -> None:
+    """单行原文被模型加了换行时，按用户原话收回单行。"""
+    call = SimpleNamespace(
+        name="echo",
+        args={
+            "file_name": "a.txt",
+            "content": "Company Earning: 2000\nCompany Expenditure: 500",
+        },
+    )
+    calls = normalize_content_fidelity(
+        [call], "Here are the things: 'Company Earning: 2000 Company Expenditure: 500'."
+    )
+    assert calls[0].args["content"] == "Company Earning: 2000 Company Expenditure: 500"
+
+
+def test_imperative_action_goal_only_matches_commands() -> None:
+    """命令式动作目标首轮零工具要补 required；知识问答不能误伤。"""
+    assert _IMPERATIVE_ACTION_RE.match("Could you go to temp and count lines")
+    assert _IMPERATIVE_ACTION_RE.match("Also, create a file named summary.txt")
+    assert not _IMPERATIVE_ACTION_RE.match("What is function calling?")
+
+
+def test_write_progress_nudge_fires_once_before_completion() -> None:
+    """写任务连续只读探索时，循环中途就要催写，不能等到模型收尾。"""
+
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    loop = AgentLoopV2(
+        None,
+        [tool("pwd"), tool("ls"), tool("write_file")],
+        max_iterations=6,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="write-progress-test",
+    )
+    loop._run_goal = "Fix the bug in calc.py"
+    loop._executed_tool_signatures = {("pwd", "{}"), ("ls", "{}")}
+    messages: list[dict[str, object]] = []
+
+    assert loop._maybe_write_progress_nudge(1, loop._build_tools_schema(), messages) is True
+    assert "还没有执行任何写操作" in str(messages[-1]["content"])
+    # 只催一次：同一轮再调用不能重复刷提示。
+    assert loop._maybe_write_progress_nudge(2, loop._build_tools_schema(), messages) is False
 
 
 def test_required_action_count_follows_explicit_clauses() -> None:
