@@ -17266,7 +17266,7 @@
   },
   "floatingChat": {
     "openclaw": {
-      "subtitle": "記憶、技能、自動化、整合、模型與瀏覽器的統一工作台",
+      "subtitle": "記憶、技能、自動化、整合、模型與瀏覽器的統一工作臺",
       "tabMemory": "記憶",
       "tabSkills": "技能",
       "tabAutomation": "自動化",
@@ -20496,7 +20496,7 @@
         },
         "1": {
           "title": "登入",
-          "desc": "用平台權杖登入，自動取得可用模型。"
+          "desc": "用平臺權杖登入，自動取得可用模型。"
         },
         "2": {
           "title": "部署模型",
@@ -21358,6 +21358,7 @@
     "aiGeneration": "AI 生成",
     "aiGroupLabel": "AI 智能體",
     "aiWorld": "AI 世界",
+    "aiWorldFavorites": "收藏",
     "announcements": "公告",
     "ask": "問答",
     "asks": "問答",
@@ -28185,7 +28186,7 @@
     "subscribeNow": "立即訂閱",
     "apiNote": "所有方案均含完整 API 接入權限，企業版支援客製 SLA 與私有部署。",
     "trialTitle": "先用免費檔跑起來",
-    "trialDesc": "註冊即送每日 60 算力點，不綁卡、不限時；需要更高額度再升級。",
+    "trialDesc": "註冊即送每日 100 算力點，不綁卡、不限時；需要更高額度再升級。",
     "trialCta": "立即免費試用",
     "loadError": "載入 VIP 定價失敗",
     "tier0": "免費版",

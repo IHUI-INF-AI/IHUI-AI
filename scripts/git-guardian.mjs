@@ -742,6 +742,122 @@ function writeBareFalse(gitdir = GITDIR) {
   }
 }
 
+/**
+ * 远端配置归一的**纯判据**(2026-12-12 立,事故驱动)。
+ *
+ * 立因:整份 gitdir 从备份 cpSync 恢复时,备份仓库自己的 config 一起回来。实测形态是
+ * `core.bare=true` + `remote.origin.url=C:/IHUI-AI/.git`(指向 gitdir 自己)+ `mirror=true`
+ * + `fetch=+refs/*:refs/*`。`healWorktreeBare` 只把 core.bare 改回 false,于是仓库
+ * 「能读不能推」:HEAD/log 全正常、push/fetch 全错乱 —— 账面一片绿而双远端同源已废。
+ *
+ * 三条边界:
+ *  ① origin **缺失时不补**:无远端的本地仓库是合法形态,乱塞 URL 等于篡改别人的仓库;
+ *  ② 只认"自指"与"镜档"两型故障,正常 https/ssh 地址一律不动(哪怕不是本仓标准地址);
+ *  ③ 纯函数,不碰网络、不读盘 —— 现场读数由调用方喂,镜像测试直接喂故障现场那份 config。
+ */
+const ORIGIN_FETCH_CANONICAL = '+refs/heads/*:refs/remotes/origin/*'
+
+export function remoteConfigPlan({
+  originUrl = null,
+  originFetch = null,
+  originMirror = null,
+  gitdir = '',
+} = {}) {
+  const norm = (p) =>
+    String(p || '')
+      .replace(/\\/g, '/')
+      .replace(/\/+$/, '')
+      .toLowerCase()
+  const has = Boolean(originUrl && String(originUrl).trim())
+  const selfRef = has && norm(originUrl) === norm(gitdir)
+  const mirror =
+    String(originMirror || '')
+      .trim()
+      .toLowerCase() === 'true'
+  const wholeRefs = String(originFetch || '').includes('+refs/*:refs/*')
+  const actions = []
+  if (has && (selfRef || mirror)) actions.push('origin-url')
+  if (has && (mirror || wholeRefs)) actions.push('origin-fetch')
+  if (has && mirror) actions.push('origin-unmirror')
+  return { healthy: actions.length === 0, has, selfRef, mirror, wholeRefs, actions }
+}
+
+function readGitConfigValue(gitdir, key) {
+  const bin = resolveGitBin()
+  if (!bin) return null
+  try {
+    return execFileSync(bin, [...GIT_SAFE_ARGS, '--git-dir', gitdir, 'config', '--get', key], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 60000,
+      windowsHide: true,
+    }).trim()
+  } catch {
+    return null
+  }
+}
+
+function writeGitConfigValue(gitdir, key, value) {
+  const bin = resolveGitBin()
+  if (!bin) return false
+  try {
+    execFileSync(
+      bin,
+      [...GIT_SAFE_ARGS, '--git-dir', gitdir, 'config', '--local', '--replace-all', key, value],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000, windowsHide: true },
+    )
+    return readGitConfigValue(gitdir, key) === value
+  } catch {
+    return false
+  }
+}
+
+function unsetGitConfigValue(gitdir, key) {
+  const bin = resolveGitBin()
+  if (!bin) return false
+  try {
+    execFileSync(
+      bin,
+      [...GIT_SAFE_ARGS, '--git-dir', gitdir, 'config', '--local', '--unset', key],
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 60000,
+        windowsHide: true,
+      },
+    )
+  } catch {
+    /* 键本来就不存在 —— 目标状态已达成,不算失败 */
+  }
+  return readGitConfigValue(gitdir, key) === null
+}
+
+/** 执行器:读现场 → 纯判据 → 逐项写回。幂等,健康时零写盘。 */
+export function healRemoteConfig({ gitdir = GITDIR } = {}) {
+  const plan = remoteConfigPlan({
+    originUrl: readGitConfigValue(gitdir, 'remote.origin.url'),
+    originFetch: readGitConfigValue(gitdir, 'remote.origin.fetch'),
+    originMirror: readGitConfigValue(gitdir, 'remote.origin.mirror'),
+    gitdir,
+  })
+  if (plan.healthy) return true
+  let ok = true
+  if (plan.actions.includes('origin-url')) {
+    ok = writeGitConfigValue(gitdir, 'remote.origin.url', GITHUB_SSH_URL) && ok
+  }
+  if (plan.actions.includes('origin-fetch')) {
+    ok = writeGitConfigValue(gitdir, 'remote.origin.fetch', ORIGIN_FETCH_CANONICAL) && ok
+  }
+  if (plan.actions.includes('origin-unmirror')) {
+    ok = unsetGitConfigValue(gitdir, 'remote.origin.mirror') && ok
+  }
+  log(
+    `修复: origin 远端配置归一(${plan.actions.join(' / ')})` +
+      ` 自指=${plan.selfRef} 镜档=${plan.mirror} 结果=${ok ? '成功' : '失败'}`,
+  )
+  return ok
+}
+
 // 〈原 7 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l447(门 103 C1 收口)〉首意: 把"活仓库 + 本地恢复源"两侧的 `core.bare` 一起归一为 false。
 function healWorktreeBare({
   gitdir = GITDIR,
@@ -751,7 +867,11 @@ function healWorktreeBare({
 } = {}) {
   const liveWas = readBareFlag(gitdir)
   const backupWas = existsSync(join(backup, 'config')) ? readBareFlag(backup) : null
-  if (liveWas !== 'true' && backupWas !== 'true') return probeUsable()
+  if (liveWas !== 'true' && backupWas !== 'true') {
+    // 裸档没翻车不等于 config 干净:整份恢复可能只带回了"origin 指向自己"这另一半(同一事故的另一种落点)
+    const usableEarly = probeUsable()
+    return usableEarly && healRemoteConfig({ gitdir })
+  }
   // 修复**之前**先取全文指纹(healthy 路径不付这个代价);取证与这里的取样同一时刻两侧。
   const cfgBeforeLive = configFingerprint(gitdir)
   const cfgBeforeBackup = existsSync(join(backup, 'config')) ? configFingerprint(backup) : null
@@ -767,6 +887,8 @@ function healWorktreeBare({
   const liveOk = writeBareFalse(gitdir)
   const backupOk = backupWas === 'true' ? writeBareFalse(backup) : true
   const usable = probeUsable()
+  // 同一次恢复的另一半:bare 归一了,origin 可能还指着 gitdir 自己 + mirror(2026-12-12 实拍形态)
+  const remoteOk = healRemoteConfig({ gitdir })
   // G-111 机主拍板出路②:归一那一刻顺手把**前后 config 全文哈希**落进守护日志。
   // 完整 64 位而不是短前缀 —— 这条行的用途是将来与 `flip-*.json`(修复前那份取证)以及
   // 任何可疑进程的写入痕迹做**逐字比对**,截断就没法比(§1 那条"短 sha 会腐烂"说的是文档指针,
@@ -774,15 +896,16 @@ function healWorktreeBare({
   const fpText = (b, a) =>
     `${b.sha256 || '未判定'}→${a.sha256 || '未判定'}(${b.bytes ?? '?'}B→${a.bytes ?? '?'}B)`
   log(
-    `${usable && liveOk && backupOk ? '修复' : '修复失败'}: core.bare 归一为 false ` +
+    `${usable && liveOk && backupOk && remoteOk ? '修复' : '修复失败'}: core.bare 归一为 false ` +
       `(活仓库 ${liveWas}→${readBareFlag(gitdir)},恢复源 ${backupWas}→${existsSync(join(backup, 'config')) ? readBareFlag(backup) : '无 config'})` +
       ` | 工作树可用=${usable}` +
+      ` | 远端配置=${remoteOk ? '干净' : '未归一'}` +
       ` | config 全文哈希 live ${fpText(cfgBeforeLive, configFingerprint(gitdir))}` +
       (cfgBeforeBackup
         ? ` | backup ${fpText(cfgBeforeBackup, configFingerprint(backup))}`
         : ' | backup 无 config(不参与)'),
   )
-  return usable && liveOk && backupOk
+  return usable && liveOk && backupOk && remoteOk
 }
 
 // 〈原 20 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l493(门 103 C1 收口)〉首意: core.bare 翻车的现场取证件(2026-09-29 立)
@@ -11272,6 +11395,8 @@ function remediate(before) {
     const ok = !!(healFromBackup() || healFromRemote())
     // 恢复源是整份 gitdir 副本 ⇒ cpSync 会把它自己的 core.bare 一起带回来,恢复后必须再归一一次
     if (ok && !worktreeUsable()) return healWorktreeBare()
+    // 同一份恢复带来的另一半:origin 可能自指 + mirror(2026-12-12 实拍)
+    if (ok) healRemoteConfig()
     return ok
   }
   if (plan === 'rewrite-pointer') healPointer()
@@ -11281,11 +11406,13 @@ function remediate(before) {
     if (!archiveGitdir(Date.now())) return false
     const ok = !!(healFromBackup() || healFromRemote())
     if (ok && !worktreeUsable()) return healWorktreeBare()
+    if (ok) healRemoteConfig()
     return ok
   }
   // git 可用 ≠ 工作树可用:core.bare=true 时 rev-parse 成功而每条工作树命令都失败;
   // 放在恢复阶梯之后跑,任何一次 cpSync 恢复带回来的裸档都在这里被归一(活仓库 + 恢复源两侧)
   if (!worktreeUsable()) healWorktreeBare()
+  else healRemoteConfig()
   // git 可用 ≠ 健康:宿主会单独清理 depth>=2 的嵌套 ref 目录(见上文事故注释)
   if (!refsOk()) healRefs()
   return true
@@ -17790,6 +17917,10 @@ export const __test__ = {
   pointerFormVerdict,
   inspectGitdirPointer,
   gitdirRepairPlan,
+  // 远端配置归一(2026-12-12):整份 gitdir 恢复会把备份仓库的 origin 一起带回来。
+  // 纯判据与执行器都导出,镜像测试直接喂故障现场那份 config 读数(§22c 不复算判据)。
+  remoteConfigPlan,
+  healRemoteConfig,
   pointerContentOk,
   writeGitdirPointer,
   judgeRefsHealth,
