@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getFxSnapshot, __resetFxCacheForTest, __setFxDepsForTest } from '../fx-rate-service.js'
+import { getFxSnapshot, getFxQuote, __resetFxCacheForTest, __setFxDepsForTest } from '../fx-rate-service.js'
 
 /**
  * 实时汇率服务单测(2026-11-14 立)。
@@ -124,6 +124,30 @@ describe('fx-rate-service', () => {
     const first = fetchJson.mock.calls.length
     await getFxSnapshot()
     expect(fetchJson.mock.calls.length).toBe(first)
+  })
+
+  it('参考报价按 CNY 枢轴算交叉汇率,同币种恒为 1', async () => {
+    __setFxDepsForTest({
+      fetchJson: fetchByUrl({ 'open.er-api.com': ER_OK, 'coingecko.com': CG_OK }),
+      findRate: async () => null,
+      envUsdCny: () => 7.2,
+      now: () => Date.parse('2026-12-12T00:00:00Z'),
+    })
+    const usdCny = await getFxQuote('USD', 'CNY')
+    expect(usdCny?.rate).toBe(6.67)
+    expect(usdCny?.inverse).toBeCloseTo(1 / 6.67, 6)
+    expect(usdCny?.kind).toBe('reference')
+    expect(usdCny?.stale).toBe(false)
+
+    const usdUsdt = await getFxQuote('USD', 'USDT')
+    expect(usdUsdt?.rate).toBeCloseTo(6.67 / 6.66, 6)
+
+    const same = await getFxQuote('CNY', 'CNY')
+    expect(same?.rate).toBe(1)
+    expect(same?.source).toBe('identity')
+
+    const unsupported = await getFxQuote('EUR', 'CNY')
+    expect(unsupported).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

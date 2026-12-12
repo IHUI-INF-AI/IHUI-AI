@@ -164,6 +164,74 @@ async function buildSnapshot(): Promise<FxSnapshot> {
   return snap
 }
 
+/** 展示换算支持的币种。只做参考报价,不构成交易报价。 */
+export const SUPPORTED_FX_CURRENCIES = ['CNY', 'USD', 'USDT'] as const
+export type FxCurrency = (typeof SUPPORTED_FX_CURRENCIES)[number]
+
+export interface FxQuote {
+  base: FxCurrency
+  quote: FxCurrency
+  /** 1 base = rate quote */
+  rate: number
+  /** 1 quote = inverse base */
+  inverse: number
+  source: string
+  asOf: string
+  stale: boolean
+  kind: 'reference'
+}
+
+function cnyPerUnit(currency: FxCurrency, snap: FxSnapshot): number {
+  if (currency === 'CNY') return 1
+  return snap.cnyPer[currency]
+}
+
+function isFxCurrency(value: string): value is FxCurrency {
+  return (SUPPORTED_FX_CURRENCIES as readonly string[]).includes(value)
+}
+
+/**
+ * 取一个参考汇率报价(2026-12-12 补)。
+ *
+ * 旧 `/exchange-rates/rate` 与 `/convert` 只查静态 `zhs_exchange_rate` 表,表里没有
+ * USD/CNY 行时线上直接 404,而 `/live` 明明是通的。这里让三者共用同一份实时快照,
+ * 静态表只在币种超出 CNY/USD/USDT 时兜底。
+ *
+ * 口径:`kind` 恒为 `reference`,只服务展示与换算,不得用于扣费、下单或结算。
+ */
+export async function getFxQuote(base: string, quote: string): Promise<FxQuote | null> {
+  const from = base.trim().toUpperCase()
+  const to = quote.trim().toUpperCase()
+  if (!isFxCurrency(from) || !isFxCurrency(to)) return null
+  const snap = await getFxSnapshot()
+  if (from === to) {
+    return {
+      base: from,
+      quote: to,
+      rate: 1,
+      inverse: 1,
+      source: 'identity',
+      asOf: snap.fetchedAt,
+      stale: snap.stale,
+      kind: 'reference',
+    }
+  }
+  const rate = round6(cnyPerUnit(from, snap) / cnyPerUnit(to, snap))
+  return {
+    base: from,
+    quote: to,
+    rate,
+    inverse: round6(1 / rate),
+    source:
+      from === 'USDT' || to === 'USDT'
+        ? `${snap.sources.usdCny} + ${snap.sources.usdtCny}`
+        : snap.sources.usdCny,
+    asOf: snap.fetchedAt,
+    stale: snap.stale,
+    kind: 'reference',
+  }
+}
+
 /** 取当前汇率快照(带 TTL 缓存与 single-flight);永不抛错 */
 export async function getFxSnapshot(): Promise<FxSnapshot> {
   const now = deps.now()

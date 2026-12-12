@@ -17,7 +17,7 @@ import {
   deleteExchangeRate,
 } from '../db/exchange-rate-queries.js'
 // 实时汇率快照(2026-11-14 立):展示层换算唯一出口,与静态库表 CRUD 并存
-import { getFxSnapshot } from '../services/fx-rate-service.js'
+import { getFxQuote, getFxSnapshot } from '../services/fx-rate-service.js'
 
 const idParamSchema = z.object({ id: z.coerce.number().int().positive() })
 
@@ -59,14 +59,41 @@ export const exchangeRatePublicRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // GET /exchange-rates/rate?from=USD&to=CNY — 查询两个货币之间的汇率
+  // 2026-12-12:优先走实时快照(CNY/USD/USDT),静态表只给其他币种兜底。
   server.get('/exchange-rates/rate', async (request, reply) => {
     const parsed = rateQuerySchema.safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
+    const quote = await getFxQuote(parsed.data.from, parsed.data.to)
+    if (quote) {
+      return reply.send(
+        success({
+          fromCurrency: quote.base,
+          toCurrency: quote.quote,
+          rate: quote.rate,
+          inverse: quote.inverse,
+          source: quote.source,
+          asOf: quote.asOf,
+          stale: quote.stale,
+          kind: quote.kind,
+          disclaimer: '参考汇率，非交易报价',
+        }),
+      )
+    }
     const item = await findRate(parsed.data.from, parsed.data.to)
     if (!item) return reply.status(404).send(error(404, '未找到该货币对的汇率'))
-    return reply.send(success(item))
+    return reply.send(
+      success({
+        ...item,
+        inverse: item.rate > 0 ? Math.round((1 / item.rate) * 1e6) / 1e6 : null,
+        source: 'db:zhs_exchange_rate',
+        asOf: null,
+        stale: true,
+        kind: 'reference',
+        disclaimer: '参考汇率，非交易报价',
+      }),
+    )
   })
 
   // GET /exchange-rates/convert?from=USD&to=CNY&amount=100 — 汇率换算
@@ -75,11 +102,29 @@ export const exchangeRatePublicRoutes: FastifyPluginAsync = async (server) => {
       .object({
         from: z.string().min(1).max(20),
         to: z.string().min(1).max(20),
-        amount: z.coerce.number().positive(),
+        amount: z.coerce.number().positive().max(1e12),
       })
       .safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const quote = await getFxQuote(parsed.data.from, parsed.data.to)
+    if (quote) {
+      return reply.send(
+        success({
+          from: quote.base,
+          to: quote.quote,
+          rate: quote.rate,
+          inverse: quote.inverse,
+          amount: parsed.data.amount,
+          converted: Math.round(parsed.data.amount * quote.rate * 1e6) / 1e6,
+          source: quote.source,
+          asOf: quote.asOf,
+          stale: quote.stale,
+          kind: quote.kind,
+          disclaimer: '参考汇率，非交易报价',
+        }),
+      )
     }
     const item = await findRate(parsed.data.from, parsed.data.to)
     if (!item) return reply.status(404).send(error(404, '未找到该货币对的汇率'))
@@ -89,8 +134,14 @@ export const exchangeRatePublicRoutes: FastifyPluginAsync = async (server) => {
         from: parsed.data.from,
         to: parsed.data.to,
         rate: item.rate,
+        inverse: item.rate > 0 ? Math.round((1 / item.rate) * 1e6) / 1e6 : null,
         amount: parsed.data.amount,
-        converted: Math.round(converted * 100) / 100,
+        converted: Math.round(converted * 1e6) / 1e6,
+        source: 'db:zhs_exchange_rate',
+        asOf: null,
+        stale: true,
+        kind: 'reference',
+        disclaimer: '参考汇率，非交易报价',
       }),
     )
   })

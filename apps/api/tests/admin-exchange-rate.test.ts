@@ -30,6 +30,29 @@ vi.mock('@ihui/auth', () => ({
 // mock 返回 status=1(active),避免 401 '用户不存在'
 vi.mock('../src/db/usercenter-queries.js', () => ({ getUserStatus: vi.fn().mockResolvedValue(1) }))
 
+// 2026-12-12:rate/convert 改为实时快照优先,测试固定快照,避免单测打外网。
+vi.mock('../src/services/fx-rate-service.js', () => ({
+  getFxSnapshot: vi.fn().mockResolvedValue({
+    base: 'CNY',
+    cnyPer: { USD: 6.67, USDT: 6.66 },
+    perCny: { USD: 0.149925, USDT: 0.15015 },
+    sources: { usdCny: 'test', usdtCny: 'test' },
+    fetchedAt: '2026-12-12T00:00:00.000Z',
+    stale: false,
+    ttlSeconds: 300,
+  }),
+  getFxQuote: vi.fn().mockImplementation(async (base: string, quote: string) => ({
+    base,
+    quote,
+    rate: 6.67,
+    inverse: 0.149925,
+    source: 'test',
+    asOf: '2026-12-12T00:00:00.000Z',
+    stale: false,
+    kind: 'reference',
+  })),
+}))
+
 vi.mock('../src/db/index.js', () => {
   function createChain(result: unknown[] = [{ id: 'mock-id' }]) {
     const chain: {
@@ -107,6 +130,9 @@ describe('exchange-rate routes', () => {
       })
       expect(res.statusCode).toBe(200)
       expect(res.json().code).toBe(0)
+      expect(res.json().data.rate).toBe(6.67)
+      expect(res.json().data.kind).toBe('reference')
+      expect(res.json().data.disclaimer).toBe('参考汇率，非交易报价')
     })
 
     it('GET /api/exchange-rates/convert 返回 200', async () => {
@@ -116,6 +142,8 @@ describe('exchange-rate routes', () => {
       })
       expect(res.statusCode).toBe(200)
       expect(res.json().code).toBe(0)
+      expect(res.json().data.converted).toBe(667)
+      expect(res.json().data.source).toBe('test')
     })
   })
 
