@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { tokens } from '../../theme/active-tokens'
@@ -47,6 +47,11 @@ export interface ListDialogProps {
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    // H5/Taro 的 Modal 宿主会把内容层 shrink-wrap,与 BottomPops 同一处坑
+    width: '100%',
+  },
   mask: {
     flex: 1,
     backgroundColor: tokens.overlay.modal,
@@ -107,31 +112,35 @@ export function ListDialog({
       statusBarTranslucent={false}
       onRequestClose={onClose}
     >
-      <Tappable style={styles.mask} onPress={onClose}>
-        <Tappable
-          style={[styles.card, { width: `${widthPercent}%` }, heightStyle]}
-          onPress={(e) => e.stopPropagation()}
-        >
-          <View style={styles.header}>
-            <Text style={styles.title} numberOfLines={1}>
-              {title}
-            </Text>
-            <View style={styles.headerRight}>
-              {headerAction}
-              <Tappable
-                hitSlop={8}
-                onPress={onClose}
-                style={styles.close}
-                accessibilityRole="button"
-                accessibilityLabel={closeLabel}
-              >
-                <X size={20} color={tokens.text.primary} />
-              </Tappable>
+      {/* 键盘避让住在这一层:Modal 是独立原生窗,挂在 Modal 外的避让对它不生效。
+          本底座承载过搜索框(SlashCommandPalette)、URL 输入与笔记输入,不给避让会被键盘整个盖住。 */}
+      <KeyboardAware style={styles.root}>
+        <Tappable style={styles.mask} onPress={onClose}>
+          <Tappable
+            style={[styles.card, { width: `${widthPercent}%` }, heightStyle]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.header}>
+              <Text style={styles.title} numberOfLines={1}>
+                {title}
+              </Text>
+              <View style={styles.headerRight}>
+                {headerAction}
+                <Tappable
+                  hitSlop={8}
+                  onPress={onClose}
+                  style={styles.close}
+                  accessibilityRole="button"
+                  accessibilityLabel={closeLabel}
+                >
+                  <X size={20} color={tokens.text.primary} />
+                </Tappable>
+              </View>
             </View>
-          </View>
-          <View style={styles.body}>{children}</View>
+            <View style={styles.body}>{children}</View>
+          </Tappable>
         </Tappable>
-      </Tappable>
+      </KeyboardAware>
     </AppModal>
   )
 }

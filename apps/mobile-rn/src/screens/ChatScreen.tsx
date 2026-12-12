@@ -1,5 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
@@ -49,6 +49,7 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
+import { ListDialog } from '../components/common/ListDialog'
 import type { FlatList } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as MediaLibrary from '@/platform/media-library'
@@ -4239,62 +4240,48 @@ export function ChatScreen() {
         </AppModal>
       ) : null}
 
-      {/* 素材详情弹窗(点击列表项「详情」→ getMyCreationDetail;居中对话框,复用 listDialog 样式) */}
-      <AppModal
+      {/* 素材详情弹窗(点击列表项「详情」→ getMyCreationDetail;居中列表对话框,走唯一底座 ListDialog) */}
+      <ListDialog
         visible={materialDetailItem !== null}
-        variant="fade"
-        onRequestClose={closeMaterialDetail}
+        onClose={closeMaterialDetail}
+        title={materialDetailItem?.title ?? t('mat.detailLabel')}
+        closeLabel={t('common.close')}
       >
-        <Tappable style={styles.modalMask} onPress={closeMaterialDetail}>
-          <Pressable
-            style={[styles.listDialogContent, dialogHeightStyle]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={styles.listDialogHeader}>
-              <Text style={styles.listDialogTitle} numberOfLines={1}>
-                {materialDetailItem?.title ?? t('mat.detailLabel')}
-              </Text>
-              <Tappable hitSlop={8} onPress={closeMaterialDetail} style={styles.listDialogClose}>
-                <X size={18} color={tokens.text.secondary} />
+        <View style={styles.detailDialogBody}>
+          {materialDetailLoading ? (
+            <Loading size={20} color={tokens.brand.DEFAULT} />
+          ) : materialDetailError ? (
+            <View style={styles.detailDialogErrorWrap}>
+              <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
+              <Tappable
+                onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
+                style={styles.detailDialogRetryBtn}
+              >
+                <Text style={styles.detailDialogRetryText}>
+                  {tStatic('chat.voiceNote.action.retry')}
+                </Text>
               </Tappable>
             </View>
-            <View style={styles.detailDialogBody}>
-              {materialDetailLoading ? (
-                <Loading size={20} color={tokens.brand.DEFAULT} />
-              ) : materialDetailError ? (
-                <View style={styles.detailDialogErrorWrap}>
-                  <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
-                  <Tappable
-                    onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-                    style={styles.detailDialogRetryBtn}
-                  >
-                    <Text style={styles.detailDialogRetryText}>
-                      {tStatic('chat.voiceNote.action.retry')}
-                    </Text>
-                  </Tappable>
-                </View>
-              ) : materialDetailData ? (
-                <ScrollView style={styles.detailDialogScroll}>
-                  {MATERIAL_DETAIL_FIELDS.map((f) => {
-                    const value = formatDetailValue(
-                      materialDetailData[f.key],
-                      t('home.boolYes'),
-                      t('home.boolNo'),
-                    )
-                    if (!value) return null
-                    return (
-                      <View key={f.key} style={styles.detailDialogFieldRow}>
-                        <Text style={styles.detailDialogFieldLabel}>{t(f.label)}</Text>
-                        <Text style={styles.detailDialogFieldValue}>{value}</Text>
-                      </View>
-                    )
-                  })}
-                </ScrollView>
-              ) : null}
-            </View>
-          </Pressable>
-        </Tappable>
-      </AppModal>
+          ) : materialDetailData ? (
+            <ScrollView style={styles.detailDialogScroll}>
+              {MATERIAL_DETAIL_FIELDS.map((f) => {
+                const value = formatDetailValue(
+                  materialDetailData[f.key],
+                  t('home.boolYes'),
+                  t('home.boolNo'),
+                )
+                if (!value) return null
+                return (
+                  <View key={f.key} style={styles.detailDialogFieldRow}>
+                    <Text style={styles.detailDialogFieldLabel}>{t(f.label)}</Text>
+                    <Text style={styles.detailDialogFieldValue}>{value}</Text>
+                  </View>
+                )
+              })}
+            </ScrollView>
+          ) : null}
+        </View>
+      </ListDialog>
 
       {/* 二维码弹窗(对齐 Uniapp qr-code-modal) */}
       <AppModal visible={qrCodeVisible} variant="fade" onRequestClose={hideQrCode}>
@@ -4375,102 +4362,67 @@ export function ChatScreen() {
       />
 
       {/* P1.4 网页链接输入 Modal */}
-      <AppModal
+      <ListDialog
         visible={urlInputVisible}
-        variant="fade"
-        onRequestClose={() => setUrlInputVisible(false)}
+        onClose={() => setUrlInputVisible(false)}
+        title={tStatic('chat.menuWebLink')}
+        closeLabel={t('common.close')}
       >
-        <KeyboardAware style={styles.modalMask}>
-          {/* 外层由 Pressable 换成避让层后,点遮罩关闭的手势下移到这枚满屏 Pressable
-              (与 BottomPops / VerifyCodeModal 同一形态),否则"点空白处关掉"会静默失效。 */}
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setUrlInputVisible(false)} />
-          <Pressable
-            style={[styles.listDialogContent, dialogHeightStyle]}
-            onPress={(e) => e.stopPropagation()}
+        <View style={styles.urlInputBody}>
+          {/* input-exempt: 聊天屏输入行(外层容器含清除钮,描边归属随输入行族一并收编) */}
+          <TextInput
+            style={styles.urlInputField}
+            value={urlInputValue}
+            onChangeText={setUrlInputValue}
+            placeholder={t('chat.webLinkPlaceholder')}
+            placeholderTextColor={tokens.text.secondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            autoFocus
+          />
+          <Tappable
+            onPress={() => {
+              void handleUrlConfirm()
+            }}
+            style={styles.urlInputConfirmBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.sendLink')}
           >
-            <View style={styles.listDialogHeader}>
-              <Text style={styles.listDialogTitle}>{tStatic('chat.menuWebLink')}</Text>
-              <Tappable
-                hitSlop={8}
-                onPress={() => setUrlInputVisible(false)}
-                style={styles.listDialogClose}
-              >
-                <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-              </Tappable>
-            </View>
-            <View style={styles.urlInputBody}>
-              {/* input-exempt: 聊天屏输入行(外层容器含清除钮,描边归属随输入行族一并收编) */}
-              <TextInput
-                style={styles.urlInputField}
-                value={urlInputValue}
-                onChangeText={setUrlInputValue}
-                placeholder={t('chat.webLinkPlaceholder')}
-                placeholderTextColor={tokens.text.secondary}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                autoFocus
-              />
-              <Tappable
-                onPress={() => {
-                  void handleUrlConfirm()
-                }}
-                style={styles.urlInputConfirmBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t('chat.sendLink')}
-              >
-                <Text style={styles.urlInputConfirmText}>{tStatic('chat.send')}</Text>
-              </Tappable>
-            </View>
-          </Pressable>
-        </KeyboardAware>
-      </AppModal>
+            <Text style={styles.urlInputConfirmText}>{tStatic('chat.send')}</Text>
+          </Tappable>
+        </View>
+      </ListDialog>
 
       {/* P1.5 文件上传 Modal(expo-document-picker 已装,DocumentPicker + uploadFileMultipart 真实上传) */}
-      <AppModal
+      <ListDialog
         visible={fileUploadVisible}
-        variant="fade"
-        onRequestClose={() => setFileUploadVisible(false)}
+        onClose={() => setFileUploadVisible(false)}
+        title={tStatic('chat.menuFileUpload')}
+        closeLabel={t('common.close')}
       >
-        <Tappable style={styles.modalMask} onPress={() => setFileUploadVisible(false)}>
-          <Pressable
-            style={[styles.listDialogContent, dialogHeightStyle]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={styles.listDialogHeader}>
-              <Text style={styles.listDialogTitle}>{tStatic('chat.menuFileUpload')}</Text>
-              <Tappable
-                hitSlop={8}
-                onPress={() => setFileUploadVisible(false)}
-                style={styles.listDialogClose}
-              >
-                <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-              </Tappable>
-            </View>
-            <View style={styles.fileUploadBody}>
-              <Text style={styles.fileUploadDesc}>{tStatic('uiText.supportedFileTypes')}</Text>
-              <View style={styles.fileUploadTypeList}>
-                {FILE_TYPE_BADGES.map((t) => (
-                  <View key={t} style={styles.fileUploadTypeBadge}>
-                    <Text style={styles.fileUploadTypeText}>{t}</Text>
-                  </View>
-                ))}
+        <View style={styles.fileUploadBody}>
+          <Text style={styles.fileUploadDesc}>{tStatic('uiText.supportedFileTypes')}</Text>
+          <View style={styles.fileUploadTypeList}>
+            {FILE_TYPE_BADGES.map((t) => (
+              <View key={t} style={styles.fileUploadTypeBadge}>
+                <Text style={styles.fileUploadTypeText}>{t}</Text>
               </View>
-              <Text style={styles.fileUploadHint}>{tStatic('uiText.fileUploadHint')}</Text>
-              <Tappable
-                onPress={() => void handleFileUpload()}
-                style={styles.fileUploadConfirmBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t('chat.selectFile')}
-              >
-                <Text style={styles.fileUploadConfirmText}>
-                  {fileUploading ? t('chat.uploadingShort') : t('chat.selectFile')}
-                </Text>
-              </Tappable>
-            </View>
-          </Pressable>
-        </Tappable>
-      </AppModal>
+            ))}
+          </View>
+          <Text style={styles.fileUploadHint}>{tStatic('uiText.fileUploadHint')}</Text>
+          <Tappable
+            onPress={() => void handleFileUpload()}
+            style={styles.fileUploadConfirmBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.selectFile')}
+          >
+            <Text style={styles.fileUploadConfirmText}>
+              {fileUploading ? t('chat.uploadingShort') : t('chat.selectFile')}
+            </Text>
+          </Tappable>
+        </View>
+      </ListDialog>
 
       {/* ModelConfigDialog 模型配置弹窗(对齐 Uniapp ai_index.vue 行 104 ModelConfigDialog) */}
       <ModelConfigDialog
@@ -4485,79 +4437,63 @@ export function ChatScreen() {
       />
 
       {/* ModelList 模型列表弹窗(对齐 Uniapp ai_index.vue 行 32 ModelList) */}
-      <AppModal
+      <ListDialog
         visible={modelListVisible}
-        variant="fade"
-        onRequestClose={() => setModelListVisible(false)}
+        onClose={() => setModelListVisible(false)}
+        title={t('chat.selectModel')}
+        closeLabel={t('common.close')}
       >
-        <Tappable style={styles.modalMask} onPress={() => setModelListVisible(false)}>
-          <Pressable
-            style={[styles.listDialogContent, dialogHeightStyle]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={styles.listDialogHeader}>
-              <Text style={styles.listDialogTitle}>{t('chat.selectModel')}</Text>
-              <Tappable
-                hitSlop={8}
-                onPress={() => setModelListVisible(false)}
-                style={styles.listDialogClose}
-              >
-                <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-              </Tappable>
-            </View>
-            {isAdmin ? (
-              <View style={styles.modelScopeSwitch}>
-                {(
-                  [
-                    ['personal', t('chat.modelScopePersonal')],
-                    ['ops', t('chat.modelScopePlatformOps')],
-                  ] as const
-                ).map(([value, label]) => {
-                  const active = effectivePoolScope === value
-                  const disabled = value === 'personal' && !hasPersonalModels
-                  return (
-                    <Tappable
-                      key={value}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: active, disabled }}
-                      disabled={disabled}
-                      onPress={() => handleModelScopeChange(value)}
-                      style={[
-                        styles.modelScopeOption,
-                        active && styles.modelScopeOptionActive,
-                        disabled && styles.modelScopeOptionDisabled,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.modelScopeOptionText,
-                          active && styles.modelScopeOptionTextActive,
-                        ]}
-                      >
-                        {label}
-                      </Text>
-                    </Tappable>
-                  )
-                })}
-              </View>
-            ) : null}
-            <ModelPickerList
-              items={modelPickerItems}
-              selectedIds={[model]}
-              onSelectChange={(ids) => {
-                const next = ids[0]
-                if (next) {
-                  const picked = models.find((m) => m.id === next)
-                  setModel(next)
-                  setModelChannel(picked?.channel ?? 'platform')
-                  setModelPoolScope(picked?.pool_scope ?? effectivePoolScope)
-                  setModelListVisible(false)
-                }
-              }}
-            />
-          </Pressable>
-        </Tappable>
-      </AppModal>
+        {isAdmin ? (
+          <View style={styles.modelScopeSwitch}>
+            {(
+              [
+                ['personal', t('chat.modelScopePersonal')],
+                ['ops', t('chat.modelScopePlatformOps')],
+              ] as const
+            ).map(([value, label]) => {
+              const active = effectivePoolScope === value
+              const disabled = value === 'personal' && !hasPersonalModels
+              return (
+                <Tappable
+                  key={value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active, disabled }}
+                  disabled={disabled}
+                  onPress={() => handleModelScopeChange(value)}
+                  style={[
+                    styles.modelScopeOption,
+                    active && styles.modelScopeOptionActive,
+                    disabled && styles.modelScopeOptionDisabled,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.modelScopeOptionText,
+                      active && styles.modelScopeOptionTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Tappable>
+              )
+            })}
+          </View>
+        ) : null}
+        <ModelPickerList
+          items={modelPickerItems}
+          selectedIds={[model]}
+          onSelectChange={(ids) => {
+            const next = ids[0]
+            if (next) {
+              const picked = models.find((m) => m.id === next)
+              setModel(next)
+              setModelChannel(picked?.channel ?? 'platform')
+              setModelPoolScope(picked?.pool_scope ?? effectivePoolScope)
+              setModelListVisible(false)
+            }
+          }}
+        />
+      </ListDialog>
 
       {/* AgentList 弹窗(对齐 Uniapp ai_index.vue 行 34 AgentList) —— 抽至 AgentSelector(D114) */}
       <AgentSelector
@@ -5196,7 +5132,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // ── 素材库弹窗(Modal 内部对话框样式,参考 listDialogContent) ──
+  // ── 素材库弹窗(滑动弹层,容器走 BottomPops 形态;头部由 MaterialList 自画) ──
   materialPopup: {
     // 高度由 dialogHeightStyle 统一注入(禁止在此写百分比上限,见 dialog-geometry.ts)
     width: '88%',
@@ -5355,32 +5291,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   // ── 列表弹窗(ModelList / AgentList 共用容器) ──
-  listDialogContent: {
-    // 高度由 dialogHeightStyle 统一注入(禁止在此写百分比上限,见 dialog-geometry.ts)
-    width: '88%',
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
-    overflow: 'hidden',
-  },
-  listDialogHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.lg),
-    paddingVertical: rpx(24),
-    backgroundColor: tokens.surface.card,
-  },
-  listDialogTitle: {
-    fontSize: rnType.strong.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  listDialogClose: {
-    width: rnGeometry.tapBox,
-    height: rnGeometry.tapBox,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // 2026-12-12:居中列表对话框已收编到 common/ListDialog(本屏四处消费点全部委托),
+  // 原先此处的 content/header/title/close 四段样式逐字与底座同值,删掉免再生第二份。
   // 模型来源切换键:我的号池 / 平台+运营池(与 Web 选择器同一档位口径)
   modelScopeSwitch: {
     flexDirection: 'row',
@@ -5409,7 +5321,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  // ── 素材详情弹窗内容区(复用 listDialogContent/Header,以下为正文/字段/错误态) ──
+  // ── 素材详情弹窗内容区(容器/标题/关闭钮由 ListDialog 提供,以下为正文/字段/错误态) ──
   detailDialogBody: {
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(16),

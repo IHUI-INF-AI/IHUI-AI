@@ -43,9 +43,12 @@ const HOOK_RE =
  */
 const CONSUMERS = [
   {
+    // 2026-12-12:四处居中列表对话框(素材详情/网页链接/文件上传/模型列表)已委托 ListDialog,
+    // 本屏只剩「素材库」这一处自持高度:它是 MaterialList 自带完整头部的滑动弹层
+    // (88% 宽但 lg 圆角 + surface.bg),与底座契约不同档,故保留原样。
     rel: 'screens/ChatScreen.tsx',
-    keys: ['styles.listDialogContent', 'styles.materialPopup'],
-    min: 5,
+    keys: ['styles.materialPopup'],
+    min: 1,
   },
 ] as const
 
@@ -368,9 +371,25 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
       expect(src, rel).not.toContain('listDialogClose')
     }
   })
+  it('聊天主屏四处使用点全部委托底座(素材库这一处滑动弹层不在此族,保留原样)', () => {
+    const src = readSrc('screens/ChatScreen.tsx')
+    expect(countOf(src, '<ListDialog')).toBe(4)
+    expect(src).not.toContain('listDialogContent')
+    expect(src).not.toContain('listDialogHeader')
+    expect(src).not.toContain('listDialogTitle')
+    expect(src).not.toContain('listDialogClose')
+    // 素材库仍是自持高度的滑动弹层,必须继续接统一真相源
+    expect(src).toContain('styles.materialPopup, dialogHeightStyle')
+  })
+
+  it('底座自带键盘避让(本族承载搜索框/URL/笔记输入,Modal 外挂避让不生效)', () => {
+    const src = readSrc(LIST_DIALOG_SHELL)
+    expect(src).toContain('KeyboardAware')
+    expect(src).toContain('styles.root')
+  })
 })
 
-describe('贴底弹层委托 BottomPops(2026-12-12 第二批)', () => {
+describe('贴底弹层委托 BottomPops(2026-12-12 第二/三批)', () => {
   it('两件只留内容段:零 hook、零自绘遮罩/标题/顶部圆角,按 businessForm 具名档封顶', () => {
     for (const rel of BOTTOM_POPS_DELEGATES) {
       const src = readSrc(rel)
