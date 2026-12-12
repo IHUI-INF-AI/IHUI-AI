@@ -210,6 +210,11 @@ from ..services.persona_registry import build_persona_chat_hint as _persona_chat
 from ..services.persona_registry import merge_persona_tools as _merge_persona_tools
 from ..services.project_memory import build_system_prompt
 from ..services.request_metadata import record_raw_metadata
+from ..services.task_contract import (
+    build_contract_nudge,
+    derive_requirements,
+    missing_requirements,
+)
 from ..services.tool_context_boundary import scan_and_frame_tool_result
 from ..services.user_quota import user_trial_quota
 
@@ -5529,6 +5534,11 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                     # 直到 LLM 不再决策 tool_calls 或达到 max_iterations → 归一化 → astream 生成最终回复
                     # 2026-07-24 修复:从 settings.max_agent_iterations 读取(原硬编码 3,无法覆盖多步操作)
                     max_iterations = settings.max_agent_iterations
+                    # 普通聊天执行面交付契约守卫（2026-12-12）：工具循环内已成功跑过
+                    # 工具、但目标要求的“发送/日程/审批/交付物/写业务对象”还没落地时，
+                    # 在下一轮前补一条 system 提示，最多一次。放在工具循环内是因为
+                    # 最终回答是逐 token 流式输出的，等流完再拦已经无法撤回。
+                    _contract_nudge_sent = False
                     # 重复调用检测集合(2026-07-24 立,修复 stepfun/step-router-v1 在 tool loop 中重复调用
                     # search_codebase(query="config") 8 次耗尽 max_iterations 的问题):
                     # - executed_tool_keys:本轮 tool loop 内已执行过的 (tool_name, args_hash) 集合,命中则跳过执行
@@ -7938,6 +7948,32 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 _pending_callbacks.add(task)
                                 task.add_done_callback(_pending_callbacks.discard)
                             return
+
+                        # 交付契约缺口：只在“确实有工具成功跑过”且目标明确要求外部动作时
+                        # 补一轮，避免纯问答被逼着调用发消息/建日程。补完仍不完整就如实收尾。
+                        if not _contract_nudge_sent:
+                            _success_names = [
+                                str(item.get("toolName") or "")
+                                for item in tool_calls_history
+                                if item.get("toolName") and not item.get("isError")
+                            ]
+                            if _success_names:
+                                _contract_reqs = derive_requirements(
+                                    _last_user_text(messages), agent_tools
+                                )
+                                _contract_missing = missing_requirements(
+                                    _contract_reqs, _success_names
+                                )
+                                _contract_text = build_contract_nudge(
+                                    _contract_missing, _success_names
+                                )
+                                if _contract_text:
+                                    if _tool_iter + 1 >= _iter_budget:
+                                        _iter_budget += 1
+                                    messages.append(
+                                        {"role": "system", "content": _contract_text}
+                                    )
+                                    _contract_nudge_sent = True
 
                         # 有成功的 tool:继续下一轮循环(下一轮 complete 会带 tools,让 LLM 决定是否需要更多操作)
                         # 注意:不在这里归一化 messages,因为下一轮 complete() 需要原生 tool 角色

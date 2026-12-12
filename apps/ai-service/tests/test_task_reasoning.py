@@ -128,7 +128,7 @@ def test_ledger_roundtrip_preserves_failure_state() -> None:
     ledger.mark_result_items(
         [
             {"id": "list", "tool": "list_files", "ok": False, "error": "权限不足"},
-            {"id": "read", "tool": "read_file", "ok": True},
+            {"id": "read", "tool": "read_file", "ok": True, "result": {"content": "ok"}},
         ]
     )
     restored = PlanLedger.from_dict(ledger.to_dict())
@@ -140,7 +140,12 @@ def test_ledger_roundtrip_preserves_failure_state() -> None:
     assert restored.steps[0].error == "权限不足"
     assert restored.steps[0].arguments == {"path": "."}
     assert restored.steps[1].status == "succeeded"
+    assert restored.steps[1].result == {"content": "ok"}
     assert restored.steps[2].depends_on == ("read",)
+    text = build_plan_nudge(restored.audit(), completed=restored.steps)
+    assert "已完成、不要重做" in text
+    assert "read · read_file" in text
+    assert "内容" in text or "content" in text
     assert [issue.step_id for issue in restored.audit()] == ["list", "sum"]
 
 

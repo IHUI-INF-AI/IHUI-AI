@@ -4177,7 +4177,7 @@ class AgentLoopV2:
             ",".join(f"{issue.step_id}:{issue.kind}" for issue in issues[:6]),
             iteration,
         )
-        return build_plan_nudge(issues)
+        return build_plan_nudge(issues, completed=self._plan_ledger.steps)
 
     def _maybe_answer_evidence_nudge(
         self,
