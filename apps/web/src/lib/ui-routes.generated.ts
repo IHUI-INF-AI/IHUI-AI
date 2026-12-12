@@ -11,7 +11,11 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
+<<<<<<< HEAD
+// sourceCommit: 6e01831a6e92d3b388629e1c8993a662ebc7146b
+=======
 // sourceCommit: 67aa446c87ebd0d79d914b5df65155ca799a8881
+>>>>>>> origin/main
 // inputsSha256: 9fe11bed23e7ad6de2246eef4301c05d60566145e1c232f15ddd692110748ac8
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
@@ -1014,7 +1018,11 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx ba482c2dae2829e646dface28df10122300c4bce2afe5580abe736461e763ec5
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
+<<<<<<< HEAD
+// generatedAt: 2026-12-12T10:08:23.558Z
+=======
 // generatedAt: 2026-12-12T10:10:14.131Z
+>>>>>>> origin/main
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
