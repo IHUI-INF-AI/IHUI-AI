@@ -18,18 +18,12 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { AppModal, Switch, Tappable } from '@ihui/ui-native'
+import { Switch, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
+import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
 /** 结构化默认参数 —— 与 Web 侧 ModelDefaultParamsStructured 一致 */
 export interface LlmModelParamsValues {
@@ -71,7 +65,7 @@ export interface LlmModelFormSheetProps {
   onCopyJson?: (json: string) => void
   /** 本地校验失败提示;不传则静默 */
   onInvalid?: (reason: 'modelId' | 'json') => void
-  layout?: 'sheet' | 'dialog'
+  layout?: LlmFormLayout
   /** 编辑态下 modelId 不可改(后端也不允许),默认 true */
   lockModelId?: boolean
 }
@@ -154,7 +148,6 @@ export function LlmModelFormSheet({
 }: LlmModelFormSheetProps) {
   const tone = getTokens(colorScheme)
   const isEdit = Boolean(seed?.id)
-  const isDialog = layout === 'dialog'
 
   const initial = useMemo<LlmModelFormValues>(() => {
     if (seed) {
@@ -576,40 +569,15 @@ export function LlmModelFormSheet({
   )
 
   return (
-    <AppModal visible={visible} variant="none" onRequestClose={onClose}>
-      <View
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-        style={
-          isDialog
-            ? {
-                flex: 1,
-                backgroundColor: rnCssLight.black45,
-                justifyContent: 'center',
-                alignItems: 'center',
-                padding: rnSpacing.lg,
-              }
-            : { flex: 1, backgroundColor: tone.surface.bg }
-        }
-      >
-        <View
-          style={
-            isDialog
-              ? {
-                  width: '100%',
-                  maxWidth: 620,
-                  maxHeight: '90%',
-                  backgroundColor: tone.surface.bg,
-                  borderRadius: rnRadius.lg,
-                  overflow: 'hidden',
-                }
-              : { flex: 1 }
-          }
-        >
-          {body}
-        </View>
-      </View>
-    </AppModal>
+    <FormSurfaceShell
+      visible={visible}
+      onClose={onClose}
+      layout={layout}
+      tone={tone}
+      maxWidth={620}
+    >
+      {body}
+    </FormSurfaceShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

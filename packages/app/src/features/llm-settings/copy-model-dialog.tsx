@@ -13,17 +13,11 @@
  */
 import { useEffect, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { AppModal, Switch, Tappable } from '@ihui/ui-native'
+import { Switch, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
+import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
 export interface LlmCopySourceModel {
   modelId: string
@@ -67,7 +61,7 @@ export interface LlmCopyModelDialogProps {
   targets: LlmCopyTargetProvider[]
   onCopy: (targetId: number | string, fields: LlmCopyFields) => Promise<void>
   onClose: () => void
-  layout?: 'sheet' | 'dialog'
+  layout?: LlmFormLayout
 }
 
 const FIELD_KEYS: Array<{ key: keyof LlmCopyFields; labelKey: string }> = [
@@ -91,7 +85,6 @@ export function LlmCopyModelDialog({
   layout = 'sheet',
 }: LlmCopyModelDialogProps) {
   const tone = getTokens(colorScheme)
-  const isDialog = layout === 'dialog'
   const [targetId, setTargetId] = useState<number | string | null>(null)
   const [fields, setFields] = useState<LlmCopyFields>(DEFAULT_COPY_FIELDS)
   const [busy, setBusy] = useState(false)
@@ -262,40 +255,15 @@ export function LlmCopyModelDialog({
   )
 
   return (
-    <AppModal visible={visible} variant="none" onRequestClose={onClose}>
-      <View
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-        style={
-          isDialog
-            ? {
-                flex: 1,
-                backgroundColor: rnCssLight.black45,
-                justifyContent: 'center',
-                alignItems: 'center',
-                padding: rnSpacing.lg,
-              }
-            : { flex: 1, backgroundColor: tone.surface.bg }
-        }
-      >
-        <View
-          style={
-            isDialog
-              ? {
-                  width: '100%',
-                  maxWidth: 520,
-                  maxHeight: '90%',
-                  backgroundColor: tone.surface.bg,
-                  borderRadius: rnRadius.lg,
-                  overflow: 'hidden',
-                }
-              : { flex: 1 }
-          }
-        >
-          {body}
-        </View>
-      </View>
-    </AppModal>
+    <FormSurfaceShell
+      visible={visible}
+      onClose={onClose}
+      layout={layout}
+      tone={tone}
+      maxWidth={520}
+    >
+      {body}
+    </FormSurfaceShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

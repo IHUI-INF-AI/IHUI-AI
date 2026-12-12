@@ -18,18 +18,12 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
+import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
 /** 导出/导入的 provider 载体 —— 与 Web 侧 UserLlmProvider 的必需子集对齐 */
 export interface LlmBulkProvider {
@@ -97,7 +91,7 @@ export interface LlmBulkDialogProps {
   onImport: (bundle: LlmBulkBundle) => Promise<LlmBulkImportReport>
   onComplete?: (report: LlmBulkImportReport) => void
   onClose: () => void
-  layout?: 'sheet' | 'dialog'
+  layout?: LlmFormLayout
 }
 
 export function buildBundle(providers: LlmBulkProvider[]): LlmBulkBundle {
@@ -163,7 +157,6 @@ export function LlmBulkDialog({
   layout = 'sheet',
 }: LlmBulkDialogProps) {
   const tone = getTokens(colorScheme)
-  const isDialog = layout === 'dialog'
 
   const [tab, setTab] = useState<'export' | 'import'>('export')
   const [format, setFormat] = useState<'json' | 'env'>('json')
@@ -483,44 +476,15 @@ export function LlmBulkDialog({
   )
 
   return (
-    <AppModal
+    <FormSurfaceShell
       visible={visible}
-      variant="none"
-      onRequestClose={onClose}
+      onClose={onClose}
+      layout={layout}
+      tone={tone}
+      maxWidth={680}
     >
-      <View
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-        style={
-          isDialog
-            ? {
-                flex: 1,
-                backgroundColor: rnCssLight.black45,
-                justifyContent: 'center',
-                alignItems: 'center',
-                padding: rnSpacing.lg,
-              }
-            : { flex: 1, backgroundColor: tone.surface.bg }
-        }
-      >
-        <View
-          style={
-            isDialog
-              ? {
-                  width: '100%',
-                  maxWidth: 680,
-                  maxHeight: '90%',
-                  backgroundColor: tone.surface.bg,
-                  borderRadius: rnRadius.lg,
-                  overflow: 'hidden',
-                }
-              : { flex: 1 }
-          }
-        >
-          {body}
-        </View>
-      </View>
-    </AppModal>
+      {body}
+    </FormSurfaceShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

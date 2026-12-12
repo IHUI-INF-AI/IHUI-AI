@@ -641,5 +641,27 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
     expect(src).not.toContain('styles.sheet')
   })
+
+  it('LLM 设置族五件双态弹层共用同一个双态承载件,卡片宽度各自保留', () => {
+    const SHELL = readShared('app/src/features/llm-settings/form-surface-shell.tsx')
+    expect(SHELL).toContain("export type LlmFormLayout = 'sheet' | 'dialog'")
+    expect(SHELL).toContain('maxHeight:')
+    expect(SHELL).toContain("'90%'")
+
+    const cases: [string, number][] = [
+      ['bulk-dialog', 680],
+      ['compare-dialog', 900],
+      ['copy-model-dialog', 520],
+      ['model-form-sheet', 620],
+      ['provider-form-sheet', 560],
+    ]
+    for (const [name, width] of cases) {
+      const src = readShared(`app/src/features/llm-settings/${name}.tsx`)
+      expect(src).toContain('<FormSurfaceShell')
+      expect(src).toContain(`maxWidth={${width}}`)
+      expect(src).not.toContain('<AppModal')
+      expect(src).not.toContain('isDialog')
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
