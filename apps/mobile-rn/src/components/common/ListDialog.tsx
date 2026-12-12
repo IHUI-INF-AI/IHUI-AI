@@ -8,7 +8,7 @@ import { X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../../lib/use-dialog-height'
+import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
 import { AppModal } from './AppModal'
@@ -41,6 +41,16 @@ export interface ListDialogProps {
   headerAction?: ReactNode
   /** 高度档,取 DIALOG_HEIGHT_RATIOS 具名档(默认 standard .7,与收编前无参调用同值) */
   heightRatio?: DialogHeightRatio
+  /**
+   * 卡片高度模式(2026-12-12 增,收编「确认卡」族时加的档):
+   * - 'fixed'(默认):固定为该档高度。内容是滚动列表,必须有确定的测量边界。
+   * - 'auto':只封顶不钉高。内容是短表单/确认文案(验证码、2FA、协议二次确认),
+   *   钉死高度会让短内容留出大片空白。
+   * 两档共用同一份 DIALOG_HEIGHT_RATIOS,不新增第七份比例。
+   */
+  heightMode?: 'fixed' | 'auto'
+  /** 底部固定动作行(如「取消 / 同意」「确认」);不传则内容独占卡片 */
+  footer?: ReactNode
   /** 卡片宽度占屏比例(默认 88%,与收编前逐字同值) */
   widthPercent?: number
   children: ReactNode
@@ -91,6 +101,11 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
+  footer: {
+    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingBottom: rpx(16),
+    backgroundColor: tokens.surface.card,
+  },
 })
 
 export function ListDialog({
@@ -100,10 +115,16 @@ export function ListDialog({
   closeLabel,
   headerAction,
   heightRatio,
+  heightMode = 'fixed',
+  footer,
   widthPercent = 88,
   children,
 }: ListDialogProps) {
-  const heightStyle = useDialogHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.standard)
+  const ratio = heightRatio ?? DIALOG_HEIGHT_RATIOS.standard
+  // 两个 hook 都是无条件的(不能在 visible 早退之后调);未使用的那一路结果丢弃。
+  const fixedStyle = useDialogHeightStyle(ratio)
+  const autoStyle = useDialogMaxHeightStyle(ratio)
+  const heightStyle = heightMode === 'auto' ? autoStyle : fixedStyle
   if (!visible) return null
   return (
     <AppModal
@@ -138,6 +159,7 @@ export function ListDialog({
               </View>
             </View>
             <View style={styles.body}>{children}</View>
+            {footer ? <View style={styles.footer}>{footer}</View> : null}
           </Tappable>
         </Tappable>
       </KeyboardAware>

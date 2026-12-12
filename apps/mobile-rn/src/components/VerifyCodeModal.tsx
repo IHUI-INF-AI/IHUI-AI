@@ -10,18 +10,13 @@ import {
   VERIFY_CODE_BOX_WIDTH_PX,
   VERIFY_CODE_BUTTON_FONT_PX,
   VERIFY_CODE_BUTTON_HEIGHT_PX,
-  VERIFY_CODE_CARD_MARGIN_X_PX,
-  VERIFY_CODE_CARD_MAX_WIDTH_PX,
   VERIFY_CODE_CARD_PADDING_PX,
-  VERIFY_CODE_CLOSE_BOX_PX,
-  VERIFY_CODE_CLOSE_ICON_FONT_PX,
   VERIFY_CODE_COUNTDOWN_FONT_PX,
   VERIFY_CODE_COUNTDOWN_SECONDS,
   VERIFY_CODE_DESC_FONT_PX,
   VERIFY_CODE_HIDDEN_INPUT_PX,
   VERIFY_CODE_LENGTH,
   VERIFY_CODE_PHONE_FONT_PX,
-  VERIFY_CODE_TITLE_FONT_PX,
 } from '@ihui/shared/ui/verify-code-modal-spec'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 
@@ -47,8 +42,8 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
-import { AppModal } from './common/AppModal'
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { ListDialog } from './common/ListDialog'
+import { Tappable } from '@ihui/ui-native'
 
 export interface VerifyCodeModalProps {
   visible: boolean
@@ -124,141 +119,87 @@ export function VerifyCodeModal({
   }, [remaining, onResend, countdown, resetCountdown, start])
 
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
-      {/* root 换成键盘避让层:本屏的输入是一枚隐藏接收器(1×1、opacity 0),真正给用户看的
-          是上方 6 个码格 —— 没有避让层时键盘弹起正好盖住那 6 格,用户看不见自己打到第几位。
-          Modal 是独立原生窗,避让必须住在它内部才生效,所以改这一层而不是在外侧包。
-          Android 交 adjustResize,与端内其余 KAV 同一写法。 */}
-      <KeyboardAware
-        style={styles.root}
-      >
-        <Tappable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.center}>
-          <View style={styles.card}>
-            <Tappable
-              style={styles.closeBtn}
-              onPress={onClose}
-              hitSlop={8}
-              accessibilityLabel={t('verify.closeA11y')}
-            >
-              <Text style={styles.closeIcon}>×</Text>
-            </Tappable>
+    <ListDialog
+      visible={visible}
+      onClose={onClose}
+      title={t('verify.getCode')}
+      closeLabel={t('verify.closeA11y')}
+      heightMode="auto"
+      footer={
+        <Tappable
+          onPress={handleConfirm}
+          disabled={!isComplete}
+          accessibilityRole="button"
+          style={[styles.confirm, !isComplete && styles.confirmDisabled]}
+        >
+          <Text style={styles.confirmText}>{t('verify.confirm')}</Text>
+        </Tappable>
+      }
+    >
+      {/* 内容是短表单(码格 + 重发),用 auto 档只封顶不钉高 —— 钉死 70% 会在
+          三行内容下留出大片空白。键盘避让由底座统一提供(Modal 独立原生窗,
+          避让必须住在它内部;这一条此前是本件手写 KeyboardAware 的原因)。 */}
+      <View style={styles.body}>
+        <Text style={styles.description}>{t('verify.desc')}</Text>
+        <Text style={styles.phone}>{phone}</Text>
 
-            <Text style={styles.title}>{t('verify.getCode')}</Text>
-            <Text style={styles.description}>{t('verify.desc')}</Text>
-            <Text style={styles.phone}>{phone}</Text>
-
-            <View style={styles.boxRowContainer}>
-              {code.map((digit, idx) => {
-                const isFilled = digit !== ''
-                const isFocused = idx === focusIndex
-                return (
-                  <View
-                    key={idx}
-                    style={[
-                      styles.box,
-                      isFocused && styles.boxFocused,
-                      isFilled && styles.boxFilled,
-                    ]}
-                  >
-                    <Text style={styles.boxText}>{digit}</Text>
-                  </View>
-                )
-              })}
-              {/* G-978007:此 TextInput 是隐藏的键盘接收器(1×1、opacity 0,见头注),
-                  永不产生可见描边,聚焦视觉由上方 6 个格子的 isFocused 档承担
-                  (boxFocused 已对齐墨档);故不改套共享 TextField —— 套了也没有
-                  任何像素可见,反而给注册表添一个假输入框。 */}
-              {/* input-exempt: 隐藏键盘接收器(1×1、opacity 0,聚焦视觉由上方格子承担),见文件头注 */}
-              <TextInput
-                ref={hiddenInputRef}
-                value={fullCode}
-                onChangeText={handleChangeText}
-                keyboardType="number-pad"
-                maxLength={length}
-                caretHidden
-                contextMenuHidden
-                style={styles.hiddenInput}
-                accessibilityLabel={t('verify.inputA11y')}
-              />
-            </View>
-
-            <Tappable onPress={handleResend} disabled={remaining > 0}>
-              <Text
-                style={[
-                  styles.countdown,
-                  remaining > 0 ? styles.countdownActive : styles.countdownResend,
-                ]}
+        <View style={styles.boxRowContainer}>
+          {code.map((digit, idx) => {
+            const isFilled = digit !== ''
+            const isFocused = idx === focusIndex
+            return (
+              <View
+                key={idx}
+                style={[styles.box, isFocused && styles.boxFocused, isFilled && styles.boxFilled]}
               >
-                {remaining > 0 ? t('auth.resendCode', { seconds: remaining }) : t('verify.resend')}
-              </Text>
-            </Tappable>
-
-            <Tappable
-              onPress={handleConfirm}
-              disabled={!isComplete}
-              accessibilityRole="button"
-              style={[styles.confirm, !isComplete && styles.confirmDisabled]}
-            >
-              <Text style={styles.confirmText}>{t('verify.confirm')}</Text>
-            </Tappable>
-          </View>
+                <Text style={styles.boxText}>{digit}</Text>
+              </View>
+            )
+          })}
+          {/* G-978007:此 TextInput 是隐藏的键盘接收器(1×1、opacity 0,见头注),
+              永不产生可见描边,聚焦视觉由上方 6 个格子的 isFocused 档承担
+              (boxFocused 已对齐墨档);故不改套共享 TextField —— 套了也没有
+              任何像素可见,反而给注册表添一个假输入框。 */}
+          {/* input-exempt: 隐藏键盘接收器(1×1、opacity 0,聚焦视觉由上方格子承担),见文件头注 */}
+          <TextInput
+            ref={hiddenInputRef}
+            value={fullCode}
+            onChangeText={handleChangeText}
+            keyboardType="number-pad"
+            maxLength={length}
+            caretHidden
+            contextMenuHidden
+            style={styles.hiddenInput}
+            accessibilityLabel={t('verify.inputA11y')}
+          />
         </View>
-      </KeyboardAware>
-    </AppModal>
+
+        <Tappable onPress={handleResend} disabled={remaining > 0}>
+          <Text
+            style={[
+              styles.countdown,
+              remaining > 0 ? styles.countdownActive : styles.countdownResend,
+            ]}
+          >
+            {remaining > 0 ? t('auth.resendCode', { seconds: remaining }) : t('verify.resend')}
+          </Text>
+        </Tappable>
+      </View>
+    </ListDialog>
   )
 }
 
 export default VerifyCodeModal
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: tokens.overlay.modal,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: VERIFY_CODE_CARD_MARGIN_X_PX,
-  },
-  card: {
-    width: '100%',
-    maxWidth: VERIFY_CODE_CARD_MAX_WIDTH_PX,
-    backgroundColor: tokens.surface.card,
-    // 角色档 panel(弹窗体)→ xl(12),与小程序端 VerifyCodeModal 的 ui-panel rounded-xl 同档
-    borderRadius: rnRadiusFor.panel,
+  body: {
     padding: VERIFY_CODE_CARD_PADDING_PX,
-  },
-  closeBtn: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: VERIFY_CODE_CLOSE_BOX_PX,
-    height: VERIFY_CODE_CLOSE_BOX_PX,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  closeIcon: {
-    fontSize: VERIFY_CODE_CLOSE_ICON_FONT_PX,
-    lineHeight: VERIFY_CODE_CLOSE_ICON_FONT_PX + 4,
-    color: tokens.text.secondary,
-    textAlign: 'center',
-    fontWeight: FONT_WEIGHTS.medium,
-  },
-  title: {
-    fontSize: VERIFY_CODE_TITLE_FONT_PX,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-    textAlign: 'center',
-    marginTop: rnSpacing.sm,
+    paddingTop: 0,
   },
   description: {
     fontSize: VERIFY_CODE_DESC_FONT_PX,
     color: tokens.text.secondary,
     textAlign: 'center',
-    marginTop: rnSpacing.sm,
   },
   phone: {
     fontSize: VERIFY_CODE_PHONE_FONT_PX,

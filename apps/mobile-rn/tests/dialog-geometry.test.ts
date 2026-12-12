@@ -64,6 +64,9 @@ const LIST_DIALOG_DELEGATES = [
   'components/chat/NotesPanel.tsx',
   'components/chat/SlashCommandPalette.tsx',
   'components/chat/VoicePanel.tsx',
+  // 2026-12-12:验证码弹窗并入本族 —— 它是「居中卡 + 标题 + 底部确认按钮」的
+  // 短表单形态,收编后靠 heightMode="auto" 只封顶不钉高。
+  'components/VerifyCodeModal.tsx',
 ] as const
 
 /**
@@ -347,7 +350,11 @@ describe('百分比高度判据接线完整性(§22c 判据只许一份)', () =>
 describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终态)', () => {
   it('底座是这一族唯一自持高度接线的件,默认 standard 档与收编前同值', () => {
     const src = readSrc(LIST_DIALOG_SHELL)
-    expect(src).toContain('useDialogHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.standard)')
+    expect(src).toContain('const ratio = heightRatio ?? DIALOG_HEIGHT_RATIOS.standard')
+    // 2026-12-12 增档:短表单用 auto(只封顶),列表用默认 fixed(钉高);两档同源。
+    expect(src).toContain("heightMode = 'fixed'")
+    expect(src).toContain('useDialogHeightStyle(ratio)')
+    expect(src).toContain('useDialogMaxHeightStyle(ratio)')
     expect(src).toContain("justifyContent: 'center'")
     expect(src).toContain('widthPercent = 88')
     expect(src).toContain('rnRadius.xl')
@@ -356,7 +363,7 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toContain("'0.7'")
   })
 
-  it('四件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
+  it('五件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
     for (const rel of LIST_DIALOG_DELEGATES) {
       const src = readSrc(rel)
       expect(HOOK_RE.test(src), rel).toBe(false)
@@ -384,6 +391,16 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     const src = readSrc(LIST_DIALOG_SHELL)
     expect(src).toContain('KeyboardAware')
     expect(src).toContain('styles.root')
+  })
+
+  it('验证码弹窗:短表单走 auto 档只封顶,确认按钮落 footer 不随内容滚', () => {
+    const src = readSrc('components/VerifyCodeModal.tsx')
+    expect(src).toContain('heightMode="auto"')
+    expect(src).toContain('footer={')
+    expect(src).toContain("title={t('verify.getCode')}")
+    expect(src).not.toMatch(/>\s*×\s*</)
+    expect(src).not.toContain('closeIcon')
+    expect(src).not.toContain('maxWidth')
   })
 })
 
