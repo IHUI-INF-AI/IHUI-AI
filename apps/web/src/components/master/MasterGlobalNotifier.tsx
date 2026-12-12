@@ -19,6 +19,7 @@ import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { toast } from '@/components/common/Toaster'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
+import { fetchApi } from '@ihui/api-client'
 import { useSmartPoll } from './master-poll'
 import {
   advanceReportWatermark,
@@ -60,15 +61,11 @@ export function MasterGlobalNotifier() {
   const load = React.useCallback(async () => {
     if (inMasterArea) return
     try {
-      const response = await fetch('/api/agent-registry/runs?limit=20&excludeHidden=1', {
-        credentials: 'include',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      })
-      const body = (await response.json().catch(() => ({}))) as {
-        code?: number
-        data?: { items?: MasterRunView[] }
-      }
-      if (!response.ok || body.code !== 0 || !Array.isArray(body.data?.items)) return
+      const body = await fetchApi<{ items?: MasterRunView[] }>(
+        '/api/agent-registry/runs?limit=20&excludeHidden=1',
+        { credentials: 'include' },
+      )
+      if (!body.success || !Array.isArray(body.data?.items)) return
       setRuns(body.data.items)
     } catch {
       /* 断网保持上一轮 */

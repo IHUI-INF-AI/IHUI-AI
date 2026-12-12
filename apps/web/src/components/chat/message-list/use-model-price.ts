@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { getModelPriceCny, type ModelPriceCny } from '@ihui/api-client'
+import { fetchApi, getModelPriceCny, type ModelPriceCny } from '@ihui/api-client'
 
 // W12(2026-09-13 立):消息级 token/成本明细的模型价目查询 hook。
 // 模块级 Promise 缓存:消息列表可能有几十条消息同时查询同一模型,
@@ -32,10 +32,12 @@ function fetchCatalogPriceCached(model: string): Promise<ModelPriceCny | null> {
   if (!p) {
     p = (async () => {
       try {
-        const res = await fetch('/api/chat/models', { headers: { accept: 'application/json' } })
-        if (!res.ok) return null
-        const json = (await res.json()) as { data?: { models?: Array<Record<string, unknown>> } }
-        const models = json.data?.models ?? []
+        const res = await fetchApi<{ models?: Array<Record<string, unknown>> }>(
+          '/api/chat/models',
+          { headers: { accept: 'application/json' } },
+        )
+        if (!res.success) return null
+        const models = res.data?.models ?? []
         const hit = models.find((item) => {
           const candidates = [item.id, item.name, item.bare_model]
             .filter((v): v is string => typeof v === 'string')

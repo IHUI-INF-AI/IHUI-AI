@@ -11,23 +11,19 @@
  * 失败时抛出的错误必须带后端原文（errorCode / message），因为上层要用它做提示 ——
  * 这一句是用户真正看到的失败原因，不能拿流式那句内部术语顶替。
  */
+import { fetchApi } from '@ihui/api-client'
 import type { MasterReply } from './master-chat-panel-types'
 
 export async function postMasterFallback(requestBody: string, signal: AbortSignal) {
-  const response = await fetch('/api/master/chat', {
+  const payload = await fetchApi<MasterReply>('/api/master/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: requestBody,
     signal,
   })
-  const payload = (await response.json().catch(() => ({}))) as {
-    code?: number
-    message?: string
-    errorCode?: string
-    data?: MasterReply
-  }
-  if (!response.ok || payload.code !== 0 || !payload.data) {
-    throw new Error(payload.errorCode || payload.message || `HTTP ${response.status}`)
+  if (!payload.success || !payload.data) {
+    const reason = payload.success ? undefined : payload.errorCode || payload.error
+    throw new Error(reason || '总管回复失败')
   }
   return payload.data
 }

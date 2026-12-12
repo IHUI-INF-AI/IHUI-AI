@@ -20,6 +20,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { masterStatusLabel, masterStatusStyle, stripInternalIds } from './master-utils'
 import type { MasterRunView } from './master-types'
 import { TapTarget } from '@ihui/ui-react'
+import { apiOrThrow } from '@ihui/api-client'
 
 const OVERLAY_ID = 'master-agent-runs-drawer'
 const RECENT_RUN_LIMIT = 5
@@ -73,23 +74,12 @@ export function MasterAgentRunsDrawer({
     setError('')
     void (async () => {
       try {
-        const response = await fetch(
+        const body = await apiOrThrow<{ items?: MasterRunView[] }>(
           `/api/agent-registry/definitions/${encodeURIComponent(agent.id)}/runs?limit=${RECENT_RUN_LIMIT}`,
-          {
-            credentials: 'include',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-          },
+          { credentials: 'include' },
         )
-        const body = (await response.json().catch(() => ({}))) as {
-          code?: number
-          message?: string
-          data?: { items?: MasterRunView[] }
-        }
         if (!alive) return
-        if (!response.ok || body.code !== 0) {
-          throw new Error(body.message || `HTTP ${response.status}`)
-        }
-        setRuns(body.data?.items ?? [])
+        setRuns(body.items ?? [])
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : '运行记录读取失败')
       } finally {

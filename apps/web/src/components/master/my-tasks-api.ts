@@ -5,6 +5,7 @@
 'use client'
 
 import { toMasterRunSteps } from '@ihui/shared'
+import { fetchApi } from '@ihui/api-client'
 import type { MasterRunLogItem as RunLogItem, MasterRunStep as RunStep } from './master-types'
 import type { ApiBody, HierarchyView } from './my-tasks-types'
 
@@ -68,24 +69,19 @@ export function writeStoredSet(key: string, value: Set<string>) {
 
 /** 总管对话记忆存在 ai-service 的会话存储里；清空它才是真的清掉对话上下文。 */
 export async function clearMasterSession(sessionId: string): Promise<void> {
-  const response = await fetch(`/api/v1/ai/agents/sessions/${encodeURIComponent(sessionId)}`, {
-    method: 'DELETE',
-    credentials: 'include',
-    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-    signal: AbortSignal.timeout(8000),
-  })
-  if (!response.ok) {
-    throw new Error(`清空对话记录失败（HTTP ${response.status}）`)
+  const payload = await fetchApi<{ cleared?: boolean }>(
+    `/api/v1/ai/agents/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    },
+  )
+  if (!payload.success) {
+    throw new Error(payload.error || '清空对话记录失败')
   }
-  const body = (await response.json().catch(() => null)) as {
-    code?: number
-    cleared?: boolean
-    message?: string
-  } | null
-  if (body?.code && body.code !== 0) {
-    throw new Error(body.message || '清空对话记录失败')
-  }
-  if (body?.cleared === false) {
+  if (payload.data?.cleared === false) {
     throw new Error('对话记录没有被清空，请稍后重试')
   }
 }

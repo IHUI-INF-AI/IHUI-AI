@@ -31,21 +31,14 @@ export async function lookupChatChannel(
   options: ChatChannelLookupOptions = {},
 ): Promise<ChatChannel | undefined> {
   try {
-    let models: Array<{ id?: string; channel?: string }> | undefined;
-    if (options.apiUrl) {
-      const base = options.apiUrl.replace(/\/+$/, '');
-      const res = await fetch(`${base}/api/chat/models`, {
-        method: 'GET',
-        headers: options.apiKey ? { Authorization: `Bearer ${options.apiKey}` } : {},
-        signal: AbortSignal.timeout(options.timeoutMs ?? 30_000),
-      });
-      if (!res.ok) return undefined;
-      const body = (await res.json()) as { models?: Array<{ id?: string; channel?: string }> };
-      models = body.models;
-    } else {
-      const catalog = await fetchChatModels();
-      models = catalog?.models;
-    }
+    // 2026-12-12 门 73：两条腿都走 @ihui/api-client 的 fetchChatModels。
+    // `--api-url` / `--api-key` 作为**单次请求级**覆盖传入，不动进程级 setBaseUrl/tokenProvider。
+    const catalog = await fetchChatModels({
+      ...(options.apiUrl ? { baseUrl: options.apiUrl.replace(/\/+$/, '') } : {}),
+      ...(options.apiKey ? { apiKey: options.apiKey } : {}),
+      ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+    })
+    const models: Array<{ id?: string; channel?: string }> | undefined = catalog?.models
     const hit = models?.find((model) => model.id === modelId);
     if (hit?.channel === 'pool' || hit?.channel === 'platform') {
       return hit.channel;

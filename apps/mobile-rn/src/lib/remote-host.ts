@@ -10,7 +10,8 @@
 
 import { NativeModules, Platform } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
-import { API_BASE_URL, WS_BASE_URL } from './config'
+import { WS_BASE_URL } from './config'
+import { fetchApi } from '@ihui/api-client'
 
 type NativeStatus = { running: boolean; text: string; accessibilityReady: boolean }
 
@@ -54,15 +55,12 @@ function deviceLabel(): string {
 /** 换一张 5 分钟有效的一次性连接票；失败返回 null（调用方提示而不是抛异常）。 */
 async function wsTicket(token: string): Promise<string | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/ws/ticket`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-    })
-    const body = (await res.json()) as { data?: { wsToken?: string } }
-    return body?.data?.wsToken ?? null
+    // 2026-12-12 门 73：改走 @ihui/api-client。基址由 initApi() 的 setBaseUrl(API_BASE_URL)
+    // 注册，Bearer 由 createInMemoryTokenStore 注册的 tokenProvider 注入（与本函数入参同源）。
+    // 入参保留：调用方语义是「拿这张票建 WS」，token 本身即凭据快照，不参与 URL 拼接。
+    void token
+    const body = await fetchApi<{ wsToken?: string }>('/ws/ticket', { method: 'POST' })
+    return body.success ? (body.data?.wsToken ?? null) : null
   } catch {
     return null
   }

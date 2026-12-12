@@ -216,6 +216,7 @@ from ..services.task_contract import (
     missing_requirements,
 )
 from ..services.tool_context_boundary import scan_and_frame_tool_result
+from ..services.tool_result_verifier import unresolved_verdicts, verify_tool_result
 from ..services.user_quota import user_trial_quota
 
 router = APIRouter()
@@ -5539,6 +5540,10 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                     # 在下一轮前补一条 system 提示，最多一次。放在工具循环内是因为
                     # 最终回答是逐 token 流式输出的，等流完再拦已经无法撤回。
                     _contract_nudge_sent = False
+                    # 回执校验守卫（2026-12-12）：普通聊天此前只看 isError，业务回包
+                    # ok=false/changed=false/退出码非 0 时模型仍可能按“成功”收尾。
+                    # 工具循环内按确定性判据扫一遍，只补一次修复提示。
+                    _verify_nudge_sent = False
                     # 重复调用检测集合(2026-07-24 立,修复 stepfun/step-router-v1 在 tool loop 中重复调用
                     # search_codebase(query="config") 8 次耗尽 max_iterations 的问题):
                     # - executed_tool_keys:本轮 tool loop 内已执行过的 (tool_name, args_hash) 集合,命中则跳过执行
@@ -7949,9 +7954,64 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                 task.add_done_callback(_pending_callbacks.discard)
                             return
 
+                        # 回执证据守卫：把“工具说成功”与“事情真发生”分开。
+                        # 只对结构化回执判，缺字段不凭空判红；同一工具后来通过即消项。
+                        if not _verify_nudge_sent:
+                            _verify_events: list[tuple[int, str, str, str, str]] = []
+                            for _v_idx, _v_item in enumerate(tool_calls_history):
+                                _v_name = str(_v_item.get("toolName") or "")
+                                if not _v_name:
+                                    continue
+                                _v_result = _v_item.get("result")
+                                _v_error = (
+                                    str(_v_result.get("error") or "")
+                                    if isinstance(_v_result, dict)
+                                    and _v_item.get("isError")
+                                    else None
+                                )
+                                _v_verdict = verify_tool_result(
+                                    _v_name,
+                                    _v_item.get("args") if isinstance(_v_item.get("args"), dict) else {},
+                                    _v_result,
+                                    _v_error,
+                                )
+                                _verify_events.append(
+                                    (
+                                        _v_idx,
+                                        _v_name,
+                                        _v_verdict.verdict,
+                                        _v_verdict.reason,
+                                        _v_verdict.hint,
+                                    )
+                                )
+                            _unresolved = unresolved_verdicts(_verify_events)
+                            if _unresolved:
+                                _verify_lines = [
+                                    f"{tool}（{verdict}: {reason or '回执证据不足'}）"
+                                    for tool, verdict, reason, _hint in _unresolved[:3]
+                                ]
+                                _verify_hints = "；".join(
+                                    hint
+                                    for _tool, _verdict, _reason, hint in _unresolved[:3]
+                                    if hint
+                                )
+                                _verify_text = (
+                                    "[编排层校验] 下列工具回执不足以证明已经成功:"
+                                    + "；".join(_verify_lines)
+                                    + "。请先回读现场/修正参数后重试"
+                                    + (f"（{_verify_hints}）" if _verify_hints else "")
+                                    + ";如果确实无法完成,直接说明卡点,不要宣称已经完成。"
+                                )
+                                if _tool_iter + 1 >= _iter_budget:
+                                    _iter_budget += 1
+                                messages.append(
+                                    {"role": "system", "content": _verify_text}
+                                )
+                                _verify_nudge_sent = True
+
                         # 交付契约缺口：只在“确实有工具成功跑过”且目标明确要求外部动作时
                         # 补一轮，避免纯问答被逼着调用发消息/建日程。补完仍不完整就如实收尾。
-                        if not _contract_nudge_sent:
+                        if not _contract_nudge_sent and not _verify_nudge_sent:
                             _success_names = [
                                 str(item.get("toolName") or "")
                                 for item in tool_calls_history

@@ -33,6 +33,7 @@ import {
 } from './MasterDispatchPlanCard'
 import { MasterSessionTasks } from './MasterSessionTasks'
 import { MASTER_CHAT_PANE_ID, historyMessageToChat } from './master-chat-panel-model'
+import { fetchApi } from '@ihui/api-client'
 import type { MasterChatPanelProps, MasterHistoryReply } from './master-chat-panel-types'
 import { MasterChatWelcome } from './master-chat-welcome'
 import { MasterSessionBar } from './master-session-bar'
@@ -73,9 +74,11 @@ export function MasterChatPanel({
    */
   const loadHistory = useCallback(async (sid: string): Promise<ChatMessage[] | null> => {
     try {
-      const response = await fetch(`/api/master/chat/history?session_id=${encodeURIComponent(sid)}`)
-      const payload = (await response.json().catch(() => ({}))) as MasterHistoryReply
-      if (!response.ok || payload.code !== 0 || !payload.data) return null
+      const payload = await fetchApi<NonNullable<MasterHistoryReply['data']>>(
+        `/api/master/chat/history?session_id=${encodeURIComponent(sid)}`,
+        { credentials: 'include' },
+      )
+      if (!payload.success || !payload.data) return null
       return (payload.data.messages ?? [])
         .map((row, index) => historyMessageToChat(row, index))
         .filter((message): message is ChatMessage => message !== null)

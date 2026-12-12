@@ -26,7 +26,7 @@ import {
 import type { MasterChatPanelProps } from './master-chat-panel-types'
 import { createBubbleUpsert } from './master-chat-bubble'
 import { postMasterFallback } from './master-chat-fallback'
-import { readMasterStream } from './master-chat-stream-reader'
+import { runMasterChatStream } from './master-chat-stream-reader'
 
 export interface UseMasterChatSendOptions {
   masterName: string
@@ -128,51 +128,46 @@ export function useMasterChatSend({
 
         try {
           // 2026-12-03 流式打磨：优先走 SSE —— 文字边生成边出现，工具调用有阶段提示。
-          const response = await fetch('/api/master/chat/stream', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'text/event-stream',
-            },
+          await runMasterChatStream({
+            path: '/api/master/chat/stream',
             body: requestBody,
             signal: controller.signal,
-          })
-
-          await readMasterStream(response, {
-            onToken: (text) => {
-              if (phase === 'tool') phase = 'answer'
-              if (phase === 'answer') {
-                answer += text
-                upsertBubble(answer)
-              } else {
-                accumulated += text
-                upsertBubble(accumulated)
-              }
-            },
-            onStage: (stage, tools) => {
-              if (stage === 'tool_call') {
-                // 进入工具阶段：后续文字只可能是答案，过渡语到此为止。
-                // 文案走 masterStageText：用户看「交给子智能体去做」，不看 agent_ops。
-                phase = 'tool'
-                upsertBubble(masterStageText(tools))
-              } else if (stage === 'tool_result') {
-                // 工具名对用户是黑话，这里只说结果到没到，不列英文名
-                upsertBubble(answer || '工具跑完了，正在整理结果…')
-              } else if (stage === 'summarize') {
-                upsertBubble(answer || '正在整理结果…')
-              }
-            },
-            onFinal: (data) => {
-              finalArrived = true
-              if (data.session_id) {
-                setSessionId(data.session_id)
-                onSessionIdChange?.(data.session_id)
-              }
-              const toolCalls = toMasterToolCalls(data.tool_calls)
-              upsertBubble(data.final_response || `（${masterName}没有返回文本）`, {
-                model: data.model,
-                ...(toolCalls.length > 0 ? { toolCalls } : {}),
-              })
+            handlers: {
+              onToken: (text) => {
+                if (phase === 'tool') phase = 'answer'
+                if (phase === 'answer') {
+                  answer += text
+                  upsertBubble(answer)
+                } else {
+                  accumulated += text
+                  upsertBubble(accumulated)
+                }
+              },
+              onStage: (stage, tools) => {
+                if (stage === 'tool_call') {
+                  // 进入工具阶段：后续文字只可能是答案，过渡语到此为止。
+                  // 文案走 masterStageText：用户看「交给子智能体去做」，不看 agent_ops。
+                  phase = 'tool'
+                  upsertBubble(masterStageText(tools))
+                } else if (stage === 'tool_result') {
+                  // 工具名对用户是黑话，这里只说结果到没到，不列英文名
+                  upsertBubble(answer || '工具跑完了，正在整理结果…')
+                } else if (stage === 'summarize') {
+                  upsertBubble(answer || '正在整理结果…')
+                }
+              },
+              onFinal: (data) => {
+                finalArrived = true
+                if (data.session_id) {
+                  setSessionId(data.session_id)
+                  onSessionIdChange?.(data.session_id)
+                }
+                const toolCalls = toMasterToolCalls(data.tool_calls)
+                upsertBubble(data.final_response || `（${masterName}没有返回文本）`, {
+                  model: data.model,
+                  ...(toolCalls.length > 0 ? { toolCalls } : {}),
+                })
+              },
             },
           })
 

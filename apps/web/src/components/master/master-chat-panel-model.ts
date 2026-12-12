@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ChatAttachmentInput } from '@ihui/types'
+import { fetchApi } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
 import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-panel-types'
 
@@ -75,22 +76,14 @@ export async function readAttachmentContext(
       continue
     }
     try {
-      const response = await fetch(
+      const payload = await fetchApi<{ markdown?: string; fileName?: string }>(
         `/api/files/${encodeURIComponent(file.fileId)}/convert-markdown`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        },
+        { method: 'POST', credentials: 'include' },
       )
-      const payload = (await response.json().catch(() => ({}))) as {
-        code?: number
-        message?: string
-        data?: { markdown?: string; fileName?: string }
-      }
-      const markdown = payload.data?.markdown
-      if (!response.ok || payload.code !== 0 || typeof markdown !== 'string' || !markdown.trim()) {
-        failures.push(`${file.name}:${payload.message || `解析失败(HTTP ${response.status})`}`)
+      const markdown = payload.success ? payload.data?.markdown : undefined
+      if (!payload.success || typeof markdown !== 'string' || !markdown.trim()) {
+        const why = payload.success ? undefined : payload.error
+        failures.push(`${file.name}:${why || '解析失败'}`)
         continue
       }
       chunks.push(`【附件:${file.name}】\n${markdown.trim()}`)
