@@ -32,11 +32,14 @@ describe('LaunchScreen(品牌启动屏)', () => {
     expect(root).toBeTruthy()
     // #F5F5F5 —— 与 app.json splash.backgroundColor、withSplash.cjs SPLASH_COLOR 同值
     expect(root.style.backgroundColor).toBe('rgb(245, 245, 245)')
-    // 六版黑白分栏:字标左栏、飘带落右栏黑底,底部只留一行版权
+    // 八版黑脊:字标左栏、飘带落右栏黑底,主张断成两行,底部只留一行版权
     expect(getByText('智汇')).toBeTruthy()
     expect(getByText('AI')).toBeTruthy()
-    expect(getByText('一个入口，调度所有智能体')).toBeTruthy()
+    expect(getByText(/一个入口，\s*调度所有智能体/)).toBeTruthy()
     expect(getByText('© 2026 IHUI AI')).toBeTruthy()
+    // 飘带走 SVG 路径而非位图:首帧即有,不排在图片解码队列后面
+    expect(container.querySelector('svg')).toBeTruthy()
+    expect(container.querySelector('path')?.getAttribute('d')).toBeTruthy()
   })
 
   it('暗档:画布换成与原生开屏同值的墨黑', () => {
