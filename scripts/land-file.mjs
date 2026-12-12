@@ -37,7 +37,7 @@ if (!paths.length) {
 
 const CWD = process.cwd()
 const git = (args, input) =>
-  execFileSync('git', args, { cwd: CWD, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim()
+  execFileSync('git', args, { cwd: CWD, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true }).trim()
 const tryGit = (args, input) => {
   try {
     return { ok: true, out: git(args, input) }
@@ -86,7 +86,7 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
   const idx = join(gitDir, `land-file-${process.pid}-${Date.now()}.index`)
   const env = { ...process.env, GIT_INDEX_FILE: idx }
   const g2 = (args, input) =>
-    execFileSync('git', args, { cwd: CWD, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env }).trim()
+    execFileSync('git', args, { cwd: CWD, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env, windowsHide: true }).trim()
   try {
     rmSync(idx, { force: true })
     g2(['read-tree', 'HEAD'])
