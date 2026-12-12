@@ -448,21 +448,22 @@ export function AdminCategoryPage({
 
   return (
     <div className="space-y-4 px-4 py-4">
-      <BackButton />
+      {backHref && backLabel ? (
+        <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
+          <Link href={backHref}>
+            <ChevronLeft className="h-4 w-4" />
+            {backLabel}
+          </Link>
+        </Button>
+      ) : (
+        <BackButton />
+      )}
       <div>
         <h1 className="text-display font-bold tracking-tight">{t('categoriesTitle')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('categoriesSubtitle')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {backHref && backLabel && (
-          <Button asChild variant="ghost" size="sm">
-            <Link href={backHref}>
-              <ChevronLeft className="h-4 w-4" />
-              {backLabel}
-            </Link>
-          </Button>
-        )}
         <Button onClick={openCreate} size="sm" className="ml-auto">
           <Plus className="h-4 w-4" />
           {t('create')}
