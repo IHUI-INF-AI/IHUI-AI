@@ -67,7 +67,7 @@ export function MessageAnswerBody(props: MessageAnswerBodyProps) {
   const richAnchorsPresent = hasRichAnchors(content)
 
   const answerBodyRaw = (
-    <ReplyAnnotationLayer messageId={messageId} conversationId={conversationId}>
+    <ReplyAnnotationLayer messageId={messageId} conversationId={conversationId ?? null}>
       {/* G-825:消息级 markdown 边界。降级形态是 pre-wrap 纯文本 ⇒ 内容还在,只是不格式化。 */}
       <ErrorBoundary
         resetKeys={markdownResetKeys(markdownGuard)}

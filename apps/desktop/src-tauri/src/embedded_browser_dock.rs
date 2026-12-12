@@ -2033,7 +2033,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     let token_nav = token.clone();
     let browser_args_str = crate::embedded_browser::browser_args();
     let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(url.clone()))
-        .user_agent(crate::embedded_browser::CHROME_UA)
+        // 原生 UA，避免与 WebView2 的 UA-CH 不一致触发税局风控。
         .additional_browser_args(&browser_args_str)
         // 停靠形态也必须挂交收权胶囊/提示条/确认条(2026-12-05):旧实现只注入
         // pick_script,页面里没有 __ihuiAgentBadge/__ihuiAgentConfirm —— AI 交权

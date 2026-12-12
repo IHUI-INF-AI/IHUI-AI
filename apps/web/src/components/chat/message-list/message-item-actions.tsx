@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:
 
 import { useTranslations } from 'next-intl'
+import type * as React from 'react'
 import { Copy, Check, Eye, EyeOff, RefreshCw, Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -51,7 +52,8 @@ export interface MessageActionsBarProps {
   /** 「更多」下拉条目 */
   moreItems: MessageMoreMenuItem[]
   onToggleVisibility: () => void
-  onCopy: () => void
+  /** 复制回调：需要事件对象做 stopPropagation，不能写成无参签名（否则运行时 e 为 undefined） */
+  onCopy: (e: React.MouseEvent | React.KeyboardEvent) => void | Promise<void>
   onRegenerate: () => void
   onEdit: () => void
 }
