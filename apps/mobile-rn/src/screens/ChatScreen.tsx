@@ -57,6 +57,7 @@ import * as MediaLibrary from '@/platform/media-library'
 import { captureRef } from 'react-native-view-shot'
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
 import { prepareOutbound } from '../lib/on-device/facade'
 // 账号级 AI 回复风格(2026-12-05):与 Web 同一份编译器、同一份云端快照。
@@ -329,8 +330,6 @@ import { useHostPorts } from '../host/use-host-ports'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 // ── 类型定义(强类型,禁用 any) ──
-
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 /**
  * 模型类型(8 值)。值域单源 = `@ihui/types` 的 `ChatModelType`:这一副值在仓里原有三份逐字

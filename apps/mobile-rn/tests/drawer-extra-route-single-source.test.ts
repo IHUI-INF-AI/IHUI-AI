@@ -32,7 +32,8 @@ describe('Drawer 更多入口 — 屏幕不得再写 switch', () => {
     })
 
     it(`${name} 会话跳转走 drawerChatParams`, () => {
-      expect(text).toContain('drawerChatParams(id,')
+      // prettier 可能把调用拆成多行,只判函数名 + 首参是会话 id
+      expect(text).toMatch(/drawerChatParams\(\s*id,/)
     })
   }
 })

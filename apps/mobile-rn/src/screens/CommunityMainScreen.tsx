@@ -49,11 +49,10 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import type { RootNav } from '../navigation/root-nav'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { tokens } from '../theme/active-tokens'
-
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 /** 小程序/API 返回的 banner 行字段不统一(image / imageUrl / cover),按既有 web 归一化口径取第一个非空 */
 interface BannerRow {

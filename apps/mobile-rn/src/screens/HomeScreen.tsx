@@ -62,9 +62,11 @@ import {
   Mic,
   UserPlus,
   MessageCircle,
-  SlidersHorizontal, X as CloseIcon,
+  SlidersHorizontal,
+  X as CloseIcon,
 } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -163,7 +165,6 @@ import { KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-nat
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 /** 社群二维码图片(对齐 Uniapp ai_index /static/images/qewm.png 二维码弹窗) */
 
