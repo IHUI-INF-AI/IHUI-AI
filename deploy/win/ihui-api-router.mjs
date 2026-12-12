@@ -943,6 +943,9 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
     // 此时上游迟到响应再 writeHead 会抛 ERR_HTTP_HEADERS_SENT 把整个路由进程打崩，
     // 表现为 web 路由每分钟重启一次。头已发出就只把上游响应排空，不再写。
     if (settled || res.headersSent || res.writableEnded) {
+      // 2026-12-13:此分支同样算"已定稿"。客户端已断开时若只 return 不置位,
+      // 随后 upReq 的 error 仍会尝试补 502,在已关闭的 res 上再写一次头。
+      settled = true
       upRes.resume()
       return
     }
@@ -978,7 +981,12 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   })
 
   res.on('close', () => {
-    if (!res.writableEnded) upReq.destroy()
+    if (!res.writableEnded) {
+      // 客户端中途断开 = 这条请求不会再有下游可写;先定稿再断上游,
+      // 避免断开动作触发的 error 回调把 502 写到已关闭的连接上。
+      settled = true
+      upReq.destroy()
+    }
   })
   // 体流式判定(2026-11-25 补):只**旁听** data,不消费原流 —— 所以不存在"读完放不回去"。
   // 命中时上游可能已收到一部分体,但请求没有写完,上游不会把它当成一次有效调用;
@@ -1011,7 +1019,10 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
       } catch {
         /* 已结束就没什么可丢的 */
       }
-      if (res.headersSent) return
+      if (res.headersSent) {
+        settled = true
+        return
+      }
       settled = true
       denyWithNotice(req, res, 403, 'waf')
     })
