@@ -19,6 +19,23 @@ import {
 } from '@ihui/shared'
 import { BLOCKED, ENDED_OTHER, RUNNING } from './master-tasks-meta'
 
+/**
+ * 任务列表可按「状态组」预筛（2026-12-12 立）。
+ *
+ * 起因：总管右栏三张数字卡点进去只是全部任务，"点失败却看到全部"等于没解决。
+ * 这里把五组的判据收在一处，宿主（Web 驾驶舱/将来的手机屏）只传组名，
+ * 不再各自写 `status === 'failed'`。
+ */
+export type MasterTaskStatusGroup = 'running' | 'blocked' | 'failed' | 'succeeded' | 'endedOther'
+
+const GROUP_MATCH: Record<MasterTaskStatusGroup, (status: string) => boolean> = {
+  running: (status) => RUNNING.has(status),
+  blocked: (status) => status === BLOCKED,
+  failed: (status) => status === 'failed',
+  succeeded: (status) => status === 'succeeded',
+  endedOther: (status) => ENDED_OTHER.has(status),
+}
+
 export interface MasterTasksModel {
   sorted: MasterRunView[]
   visible: MasterRunView[]
@@ -45,11 +62,13 @@ export function useMasterTasksModel(options: {
   runs: MasterRunView[]
   hierarchy?: MasterHierarchyView | null
   query: string
+  /** 只看某一组；不传/null = 全部。判据见本文件 GROUP_MATCH。 */
+  statusGroup?: MasterTaskStatusGroup | null
   t: (key: string, values?: Record<string, unknown>) => string
   onLoadSteps?: (runId: string) => Promise<MasterRunStep[]>
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
 }): MasterTasksModel {
-  const { runs, hierarchy, query, t, onLoadSteps, onControlRun } = options
+  const { runs, hierarchy, query, statusGroup = null, t, onLoadSteps, onControlRun } = options
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [steps, setSteps] = useState<Record<string, MasterRunStep[]>>({})
   const [stepsLoading, setStepsLoading] = useState<string | null>(null)
@@ -93,16 +112,18 @@ export function useMasterTasksModel(options: {
   }, [hierarchy])
 
   const visible = useMemo(() => {
+    const groupMatch = statusGroup ? GROUP_MATCH[statusGroup] : null
     const haystackOf = (run: MasterRunView) =>
       [stripInternalIds(run.goal || ''), run.definitionName, readableAgentName(run.metadata?.leadAgent)]
         .join(' ')
         .toLowerCase()
     return sorted.filter((run) => {
       if (hierarchyIds.has(run.id)) return false
+      if (groupMatch && !groupMatch(run.status)) return false
       if (!trimmedQuery) return true
       return haystackOf(run).includes(trimmedQuery)
     })
-  }, [sorted, hierarchyIds, trimmedQuery])
+  }, [sorted, hierarchyIds, trimmedQuery, statusGroup])
 
   const groups = useMemo(
     () => [

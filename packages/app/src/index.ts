@@ -14,6 +14,8 @@ export {
 export { MasterScreen } from './features/master/MasterScreen'
 export { MasterTasksScreen } from './features/master/MasterTasksScreen'
 export type { MasterTasksScreenProps } from './features/master/MasterTasksScreen'
+// 任务列表的状态组预筛（2026-12-12）：右栏数字卡点进来只看那一组
+export type { MasterTaskStatusGroup } from './features/master/use-master-tasks-model'
 // 待你确认共享屏(2026-12-09):删除审批的逐字输名闸,RN 与小程序同一份
 export { MasterApprovalsScreen } from './features/master/MasterApprovalsScreen'
 export type {

@@ -72,8 +72,14 @@ function statusText(status: string): string {
 }
 
 export interface MasterPulseRailProps {
-  /** 打开完整工作区（任务 / 审批 / 产物都由同一个抽屉承载，最多一层）。 */
-  onOpen?: (view: 'tasks' | 'approvals' | 'artifacts') => void
+  /**
+   * 打开完整工作区（任务 / 审批 / 产物都由同一个抽屉承载，最多一层）。
+   * 第二参带「只看哪一组任务」：点「失败」进去就该只看到失败，而不是全部。
+   */
+  onOpen?: (
+    view: 'tasks' | 'approvals' | 'artifacts',
+    opts?: { statusGroup?: 'running' | 'failed' },
+  ) => void
   className?: string
 }
 
@@ -123,7 +129,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
       icon: Activity,
       tone: 'text-master-green',
       bg: 'bg-master-green-soft',
-      onClick: () => onOpen?.('tasks'),
+      onClick: () => onOpen?.('tasks', { statusGroup: 'running' }),
     },
     {
       key: 'pending',
@@ -141,7 +147,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
       icon: AlertTriangle,
       tone: 'text-master-red',
       bg: 'bg-master-red-soft',
-      onClick: () => onOpen?.('tasks'),
+      onClick: () => onOpen?.('tasks', { statusGroup: 'failed' }),
     },
   ] as const
 

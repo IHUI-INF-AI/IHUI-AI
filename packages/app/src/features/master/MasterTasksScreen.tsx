@@ -29,7 +29,7 @@ import {
 } from '@ihui/shared'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { useMasterTasksModel } from './use-master-tasks-model'
+import { useMasterTasksModel, type MasterTaskStatusGroup } from './use-master-tasks-model'
 import { createTaskStyles } from './master-tasks-styles'
 import { MasterTaskCard } from './master-tasks-card'
 import { MasterTaskHierarchy } from './master-tasks-hierarchy'
@@ -54,6 +54,10 @@ export interface MasterTasksScreenProps {
   onLoadSteps?: (runId: string) => Promise<MasterRunStep[]>
   /** 屏内搜索框；窄屏宿主可关。 */
   searchable?: boolean
+  /** 只看某一组（running/blocked/failed/succeeded/endedOther）；不传 = 全部。 */
+  statusGroup?: MasterTaskStatusGroup | null
+  /** 有任务但被「状态组」筛到 0 条时的说明；不传则这一行不出现。 */
+  filteredHint?: string
   /** 顶部状态统计（默认开，列表为空时不显示）。 */
   showStats?: boolean
   /** 按状态五组分区；关掉则平铺。 */
@@ -87,6 +91,8 @@ export function MasterTasksScreen({
   onSelectRun,
   onLoadSteps,
   searchable = false,
+  statusGroup = null,
+  filteredHint,
   showStats = true,
   grouped = false,
   hierarchy = null,
@@ -117,7 +123,15 @@ export function MasterTasksScreen({
     controlError,
     toggle,
     control,
-  } = useMasterTasksModel({ runs, hierarchy, query, t, onLoadSteps, onControlRun })
+  } = useMasterTasksModel({
+    runs,
+    hierarchy,
+    query,
+    statusGroup,
+    t,
+    onLoadSteps,
+    onControlRun,
+  })
 
   const renderCard = (run: MasterRunView) => (
     <MasterTaskCard
@@ -140,7 +154,11 @@ export function MasterTasksScreen({
     />
   )
 
-  const empty = sorted.length === 0
+  // 带状态组时即使一条任务都没有，也走「这一组没有」的说明，而不是「还没有任务」——
+  // 后者会让用户以为任务全丢了。
+  const empty = sorted.length === 0 && !statusGroup
+  /** 有任务、但被状态组筛到 0 条（含一条都没有的情况）：不能画成「还没有任务」，那是另一回事。 */
+  const groupEmpty = !empty && !trimmedQuery && visible.length === 0
 
   // 首屏取数：列表还是空的，先给骨架（别让"总管还没回来"读成"没有任务"）。
   if (loading && runs.length === 0) {
@@ -213,6 +231,10 @@ export function MasterTasksScreen({
 
           {trimmedQuery && visible.length === 0 ? (
             <Text style={styles.noMatch}>{t('masterTasks.noMatch')}</Text>
+          ) : null}
+
+          {groupEmpty && filteredHint ? (
+            <Text style={styles.noMatch}>{filteredHint}</Text>
           ) : null}
 
           {grouped

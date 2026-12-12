@@ -9,9 +9,12 @@
  */
 'use client'
 
+import * as React from 'react'
+
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsPanel'
 import { SharedMasterTasksView } from './SharedMasterTasksView'
+import type { MasterTaskStatusGroup } from '@ihui/rn-app'
 import { SharedAgentTeamsPage } from '@/components/shared-agent-teams-page'
 import { useRegistryConsole } from './registry-console-data'
 import { ApprovalConfirmDialog, type ConsoleView } from './registry-console-shared'
@@ -29,11 +32,14 @@ export type { ConsoleView }
 
 export function MasterRegistryConsole({
   initialView = 'registry',
+  initialTaskStatusGroup = null,
   embedded = false,
   keepPanelOpen = false,
   onCloseWorkspace,
 }: {
   initialView?: ConsoleView
+  /** 打开「我的任务」时先只看某一组（右栏「失败/在跑」卡进来时传）。 */
+  initialTaskStatusGroup?: MasterTaskStatusGroup | null
   /**
    * 2026-11-28 用户定档:总管不再单独做页。
    * embedded = true 时本组件只作为"右侧工作展示区"里的一块面板:
@@ -50,6 +56,13 @@ export function MasterRegistryConsole({
   onCloseWorkspace?: () => void
 } = {}) {
   const ctx = useRegistryConsole({ initialView, embedded })
+  // 从数字卡进来时带一个状态组；用户点「看全部」就清掉。抽屉重开时按新入参重置。
+  const [taskStatusGroup, setTaskStatusGroup] = React.useState<MasterTaskStatusGroup | null>(
+    initialTaskStatusGroup ?? null,
+  )
+  React.useEffect(() => {
+    setTaskStatusGroup(initialTaskStatusGroup ?? null)
+  }, [initialTaskStatusGroup])
 
   return (
     <div
@@ -102,7 +115,13 @@ export function MasterRegistryConsole({
               </div>
             )}
 
-            {ctx.view === 'tasks' && <SharedMasterTasksView masterName={ctx.masterName} />}
+            {ctx.view === 'tasks' && (
+              <SharedMasterTasksView
+                masterName={ctx.masterName}
+                statusGroup={taskStatusGroup}
+                onClearStatusGroup={() => setTaskStatusGroup(null)}
+              />
+            )}
 
             {ctx.view === 'registry' && embedded && <MasterCreatedAgentsPanel />}
 
