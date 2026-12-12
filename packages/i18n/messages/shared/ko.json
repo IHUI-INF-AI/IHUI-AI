@@ -732,6 +732,24 @@
     "continueToSite": "사이트로 이동"
   },
   "chat": {
+    "foldReadFiles": "파일 {n}개를 읽었습니다",
+    "foldWriteFiles": "파일 {n}개를 작성했습니다",
+    "foldModifyFiles": "파일 {n}개를 수정했습니다",
+    "foldDeleteFiles": "파일 {n}개를 삭제했습니다",
+    "foldSearchFiles": "파일을 {n}회 검색했습니다",
+    "foldCommands": "명령 {n}개를 실행했습니다",
+    "foldPreviews": "{n}회 미리 보았습니다",
+    "foldWebSearches": "웹 검색을 {n}회 했습니다",
+    "foldMcpCalls": "외부 서비스를 {n}회 호출했습니다",
+    "foldSkillCalls": "스킬 {n}개를 사용했습니다",
+    "foldTaskOps": "작업 작업 {n}건을 처리했습니다",
+    "foldThinking": "{n}회 생각했습니다",
+    "foldUserInteractions": "{n}회 확인했습니다",
+    "foldImages": "이미지 {n}장을 생성했습니다",
+    "foldVideos": "동영상 {n}개를 생성했습니다",
+    "foldEnvInits": "환경을 {n}회 초기화했습니다",
+    "foldEnds": "{n}회 마무리했습니다",
+    "foldOthers": "기타 작업 {n}회",
     "approvalExpiredNotice": "연결이 끊겨 {toolName} 도구의 승인이 만료되었습니다. 해당 작업은 실행되지 않았습니다. 계속하려면 다시 요청하세요.",
     "mcp": {
       "state": {
@@ -877,6 +895,8 @@
       "metadataLoading": "메타데이터 로딩 중..."
     },
     "activityExpandMore": "{n}개 더 보기",
+    "activityFoldCollapse": "반복 작업 접기",
+    "activityFoldShowAll": "모든 작업 펼치기",
     "processNarrationGroup": "프로세스 서술",
     "turnChanges": {
       "revertConfirmWithTurns": "{turns}턴에 걸쳐 {count}개 변경 사항 되돌리기",

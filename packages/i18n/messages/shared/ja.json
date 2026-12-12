@@ -732,6 +732,24 @@
     "continueToSite": "サイトへ進む"
   },
   "chat": {
+    "foldReadFiles": "{n} 個のファイルを読みました",
+    "foldWriteFiles": "{n} 個のファイルを書き込みました",
+    "foldModifyFiles": "{n} 個のファイルを変更しました",
+    "foldDeleteFiles": "{n} 個のファイルを削除しました",
+    "foldSearchFiles": "ファイルを {n} 回検索しました",
+    "foldCommands": "{n} 件のコマンドを実行しました",
+    "foldPreviews": "{n} 回プレビューしました",
+    "foldWebSearches": "ウェブ検索を {n} 回行いました",
+    "foldMcpCalls": "外部サービスを {n} 回呼び出しました",
+    "foldSkillCalls": "{n} 個のスキルを使用しました",
+    "foldTaskOps": "{n} 件のタスク操作を処理しました",
+    "foldThinking": "{n} 回考えました",
+    "foldUserInteractions": "{n} 回確認しました",
+    "foldImages": "{n} 枚の画像を生成しました",
+    "foldVideos": "{n} 本の動画を生成しました",
+    "foldEnvInits": "環境を {n} 回初期化しました",
+    "foldEnds": "{n} 回締めくくりました",
+    "foldOthers": "その他の操作 {n} 回",
     "approvalExpiredNotice": "接続が切断されたため {toolName} の承認は失効しました。この操作は実行されていません。必要なら再度リクエストしてください。",
     "mcp": {
       "state": {
@@ -877,6 +895,8 @@
       "metadataLoading": "メタデータ読み込み中..."
     },
     "activityExpandMore": "{n}件さらに表示",
+    "activityFoldCollapse": "繰り返し操作を折りたたむ",
+    "activityFoldShowAll": "すべての操作を表示",
     "processNarrationGroup": "プロセス解説",
     "turnChanges": {
       "revertConfirmWithTurns": "{count}件の変更を{turns}ターンにわたって元に戻す",

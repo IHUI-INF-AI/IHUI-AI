@@ -77,6 +77,37 @@ async def test_list_builds_payload_and_unwraps_result() -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_drops_full_schema_placeholders_so_empty_name_does_not_fail() -> None:
+    """模型按完整 schema 回填 id/name 占位值；list 不应把它们送给 ops。"""
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"action": "list", "result": {"items": [], "total": 0}}},
+        )
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "list",
+            "id": "00000000-0000-0000-0000-000000000000",
+            "name": "",
+            "description": "",
+            "agentPrompt": "",
+            "agentModel": "",
+            "status": "",
+            "limit": 20,
+            "page": 1,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert captured == {"action": "list", "limit": 20, "page": 1}
+
+
+@pytest.mark.asyncio
 async def test_create_requires_name_before_http() -> None:
     calls = 0
 

@@ -18,7 +18,7 @@ import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
-import { AppError } from '../errors/AppError.js'
+import { AppError, isAppError } from '../errors/AppError.js'
 import {
   cloneAgentDefinition,
   createAgentDefinition,
@@ -392,6 +392,25 @@ function requireField<T>(value: T | undefined | null, name: string): T {
   return value
 }
 
+/**
+ * 2026-12-12：总管列表不再把 UUID 回给模型（模型会把它抄进答复），
+ * 用户说「打开前端开发专家的配置」时改为按中文名解析成 id。
+ */
+async function resolveDefinitionByHumanName(
+  actor: AgentRegistryActor,
+  ref: string,
+): Promise<Awaited<ReturnType<typeof getAgentDefinition>>> {
+  const target = ref.trim().toLowerCase()
+  const { list } = await listAgentDefinitions(actor, { search: ref.trim(), limit: 50 })
+  const matched = list.find((item) => {
+    const full = item.displayName.trim().toLowerCase()
+    const short = (full.split(/[:：]/)[0] ?? '').trim()
+    return item.name.toLowerCase() === target || full === target || short === target
+  })
+  if (!matched) throw new AppError(`没有找到「${ref}」这个智能体`, 404, 'AGENT_NOT_FOUND')
+  return getAgentDefinition(actor, matched.id)
+}
+
 export async function agentRegistryInternalRoutes(server: FastifyInstance): Promise<void> {
   server.addHook('preHandler', async (request, reply) => {
     const ok = await checkInternalServiceToken(request, reply, { scope: 'agent-registry' })
@@ -493,10 +512,23 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
         })
         break
       case 'inspect': {
-        const definition = await getAgentDefinition(
-          actor,
-          requireField(body.id, 'id'),
-        )
+        const humanName = body.displayName ?? body.name
+        let definition: Awaited<ReturnType<typeof getAgentDefinition>>
+        if (body.id) {
+          try {
+            definition = await getAgentDefinition(actor, body.id)
+          } catch (error) {
+            // 2026-12-12 实测：模型会带一个过期/编造的 UUID，同时又给了正确中文名。
+            // UUID 查不到就回落到中文名解析，不让一个假 id 把整次查看打死。
+            if (!isAppError(error) || error.errorCode !== 'AGENT_NOT_FOUND' || !humanName) throw error
+            definition = await resolveDefinitionByHumanName(actor, humanName)
+          }
+        } else {
+          definition = await resolveDefinitionByHumanName(
+            actor,
+            requireField(humanName, 'displayName 或 name'),
+          )
+        }
         result = body.includeVersions
           ? {
               definition,

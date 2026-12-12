@@ -1573,6 +1573,50 @@ function DeleteSummaryBlock({ paths, recursive }: { paths: string[]; recursive: 
   )
 }
 
+/**
+ * 2026-12-12：总管看完某个智能体的配置后，消息下方给一个「打开完整配置」。
+ * 真实对话里用户说「打开前端开发专家的配置」，总管把字段念了一遍却没有可点的入口；
+ * 这里只认 inspect 成功回执里的 definition，点一下由智能体库的抽屉接管。
+ */
+export function resolveRegistryInspectTarget(
+  toolName: string,
+  status: 'running' | 'success' | 'error' | 'cancelled',
+  result: unknown,
+): { id: string; label: string } | null {
+  if (toolName !== 'agent_registry' || status !== 'success') return null
+  let payload = result
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload)
+    } catch {
+      return null
+    }
+  }
+  if (!payload || typeof payload !== 'object') return null
+  const envelope = payload as Record<string, unknown>
+  const rawData = envelope.data
+  if (!rawData || typeof rawData !== 'object') return null
+  const data = rawData as Record<string, unknown>
+  const definition =
+    data.definition && typeof data.definition === 'object'
+      ? (data.definition as Record<string, unknown>)
+      : data
+  const meta =
+    data.meta && typeof data.meta === 'object' ? (data.meta as Record<string, unknown>) : undefined
+  const id =
+    typeof definition.id === 'string'
+      ? definition.id
+      : typeof meta?.id === 'string'
+        ? meta.id
+        : ''
+  const label =
+    (typeof definition.displayName === 'string' && definition.displayName.trim()) ||
+    (typeof definition.name === 'string' && definition.name.trim()) ||
+    '这个智能体'
+  if (!id || (envelope.action !== 'inspect' && !('definition' in data))) return null
+  return { id, label }
+}
+
 export const ToolCallCard = React.memo(function ToolCallCard({
   toolName,
   args,

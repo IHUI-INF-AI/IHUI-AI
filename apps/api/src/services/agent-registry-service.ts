@@ -478,9 +478,11 @@ export async function listAgentDefinitions(
   const filters = []
   if (query.mine === true) {
     filters.push(eq(agentDefinitions.createdBy, actor.userId))
-    // “我的智能体”只展示还能管理/调度的行；已软删的在 30 天回收站里，不混进日常列表。
-    if (query.status === undefined) filters.push(sql`${agentDefinitions.status} <> 'deleted'`)
   }
+  // 日常列表默认不混回收站：已软删的定义只在显式 status=deleted 时看。
+  // 2026-12-12 真实对话复现：总管问「有哪些智能体」时模型不再传 mine，旧逻辑
+  // 会把 30 多条同名软删草稿一起倒出来，回答变成「1 个能用 + 30 条旧版本」。
+  if (query.status === undefined) filters.push(sql`${agentDefinitions.status} <> 'deleted'`)
   if (query.scope !== undefined) filters.push(eq(agentDefinitions.scope, query.scope))
   if (query.status !== undefined) filters.push(eq(agentDefinitions.status, query.status))
   if (query.role !== undefined) filters.push(eq(agentDefinitions.role, query.role))

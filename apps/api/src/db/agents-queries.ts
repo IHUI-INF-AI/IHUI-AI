@@ -30,6 +30,8 @@ export interface AgentListQuery {
   page?: number
   pageSize?: number
   status?: string
+  /** 总管对话的“我有哪些智能体”默认不把回收站里的已删除草稿算进来。 */
+  excludeDeleted?: boolean
   categoryId?: string
   userId?: string
   keyword?: string
@@ -42,6 +44,7 @@ export async function findAgentsList(
   const pageSize = query.pageSize ?? 20
   const conds = []
   if (query.status) conds.push(eq(agents.status, query.status))
+  if (query.excludeDeleted && query.status !== 'deleted') conds.push(ne(agents.status, 'deleted'))
   if (query.categoryId) conds.push(eq(agents.categoryId, query.categoryId))
   if (query.userId) conds.push(eq(agents.userId, query.userId))
   if (query.keyword) {
