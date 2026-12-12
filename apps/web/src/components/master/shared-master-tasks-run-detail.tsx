@@ -11,6 +11,7 @@ import { masterStatusLabel, stripInternalIds, type MasterRunStep, type MasterRun
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { loadRunSteps } from './shared-master-tasks-store'
+import { MasterButton } from './master-button'
 
 export function RunDetailDialog({
   run,
@@ -135,13 +136,14 @@ export function RunDetailDialog({
         </div>
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button
+          <MasterButton
+            size="caption"
             type="button"
             onClick={onClose}
-            className="h-7 rounded-md border border-master-line bg-master-surface px-3 text-size-caption text-master-ink-muted hover:bg-master-soft-2"
+            className="h-7 px-3 py-0"
           >
             先不处理
-          </button>
+          </MasterButton>
           <button
             type="button"
             onClick={() => onControl(run.id)}

@@ -8,6 +8,7 @@ import { masterStatusStyle, stripInternalIds } from './master-utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import type { MasterRunStep as RunStep, MasterRunView as AgentRunView } from './master-types'
+import { MasterButton } from './master-button'
 import {
   RUN_DETAIL_OVERLAY_ID,
   agentLabel,
@@ -89,13 +90,14 @@ export function RunDetailDialog({
               <span>· {modeLabel(run.mode)}</span>
             </div>
           </div>
-          <button
+          <MasterButton
+            size="caption"
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink-muted hover:bg-master-soft-2"
+            className="shrink-0 py-1"
           >
             关闭
-          </button>
+          </MasterButton>
         </div>
 
         <div className="mt-4 rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2.5">
@@ -168,13 +170,14 @@ export function RunDetailDialog({
         </div>
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button
+          <MasterButton
+            size="caption"
             type="button"
             onClick={onClose}
-            className="h-7 rounded-md border border-master-line bg-master-surface px-3 text-size-caption text-master-ink-muted hover:bg-master-soft-2"
+            className="h-7 px-3 py-0"
           >
             先不处理
-          </button>
+          </MasterButton>
           <button
             type="button"
             onClick={() => {
