@@ -51,7 +51,6 @@ import { HandoffPackageCard } from '@/components/ai/handoff-package-card'
 // O60i(2026-09-25):失败卡两份实现合一 —— 本文件的内联卡已删,唯一出口是这张组件卡
 import { MessageErrorCard } from '@/components/chat/message-list/MessageErrorCard'
 import { StreamGroup } from '@/components/chat/stream/stream-ui'
-} from '@ihui/shared/chat'
 import {
   resolveViewFailure,
   VIEW_FAILURE_NAMESPACE,
@@ -108,7 +107,6 @@ import {
 } from './message-item-parts'
 // D21(2026-09-19 立):中间步骤折叠策略 — 自适应(字数/工具数/耗时)+ 用户可配置
 // (auto/collapsed/expanded,localStorage + 事件广播,复用 voice-toolbar 模板)
-} from './fold-policy'
 // D180(2026-09-30 立,对齐竞品 chatSession.selectionAnnotations.*):会话划词批注 ——
 // 选段生成带序号批注清单(可选评论/悬停查看/单条/全部移除),状态 persist 于
 // stores/d180-selection-annotations(conversationId+messageId 归属,刷新可重放)。
