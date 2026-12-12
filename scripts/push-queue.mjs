@@ -210,6 +210,36 @@ function pushBoth(sha) {
   return { ok, where: 'verify', remote: o, gitee: g, head }
 }
 
+/** 读 gitee 当前 main 的 SHA;读不到返回 null。 */
+function giteeHead() {
+  const r = tryGit(['ls-remote', '--heads', 'gitee', 'main'], { timeout: 60_000 })
+  if (!r.ok) return null
+  const line = (r.out || '')
+    .split('\n')
+    .find((x) => x.trim().length > 0)
+  return line ? (line.split('\t')[0] || '').trim() || null : null
+}
+
+/**
+ * origin 已一致时补 gitee;返回 true = 双远端都到 head。
+ *
+ * 2026-12-12 修:旧实现只比 origin 就判「无事可做」,gitee 落后时**永远补不上**
+ * (实测 origin=9714faa96a 已落地,gitee 仍停在 88347ba499,队列却报「已同步」)。
+ */
+function ensureGitee(head) {
+  const g = giteeHead()
+  if (g === head) return true
+  log(`origin 已同步但 gitee 落后(${String(g).slice(0, 10)}),补推 gitee`)
+  const r2 = tryGit(['push', '--no-verify', 'gitee', `${head}:main`], { timeout: 180_000 })
+  if (!r2.ok) {
+    log('gitee 补推失败:', r2.out.split('\n').slice(-2).join(' | ').slice(0, 160))
+    return false
+  }
+  const g2 = giteeHead()
+  log(`gitee 补推后=${String(g2).slice(0, 10)}`)
+  return g2 === head
+}
+
 function once(gateTimeoutSec) {
   writeFileSync(HEARTBEAT, `${new Date().toISOString()} pid=${process.pid}\n`)
   if (!fetchOrigin()) {
@@ -219,6 +249,10 @@ function once(gateTimeoutSec) {
   let head = git(['rev-parse', 'HEAD'])
   let remote = git(['rev-parse', 'origin/main'])
   if (head === remote) {
+    if (!ensureGitee(head)) {
+      writeState({ stage: 'gitee-behind', head, remote })
+      return 1
+    }
     log(`已同步(${head.slice(0, 10)}),无事可做`)
     writeState({ stage: 'in-sync', head, remote })
     return 0
@@ -231,6 +265,10 @@ function once(gateTimeoutSec) {
   head = git(['rev-parse', 'HEAD'])
   remote = git(['rev-parse', 'origin/main'])
   if (head === remote) {
+    if (!ensureGitee(head)) {
+      writeState({ stage: 'gitee-behind-after-merge', head, remote })
+      return 1
+    }
     log('并合后已与远端一致(远端已被他人推进到同一内容),无事可做')
     writeState({ stage: 'in-sync', head, remote })
     return 0
