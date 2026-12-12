@@ -21,7 +21,6 @@ import pytest
 
 from app.services.agent_loop_v2 import (
     AgentLoopV2,
-    ToolCall,
     ToolDefinition,
     _matches_high_risk_name,
 )
@@ -146,7 +145,6 @@ async def test_loop_exposes_loaded_tool_on_next_iteration(
     monkeypatch.setenv("AGENT_FORCE_FIRST_TOOL_CHOICE", "")
     calls = {"llm": 0, "exec": 0}
     seen_tools: list[set[str]] = []
-    registry = {"edu_create_refund": _tool("edu_create_refund")}
 
     async def search_executor(args):  # noqa: ANN001, ANN202
         return {

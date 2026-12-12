@@ -15,10 +15,10 @@
 from __future__ import annotations
 
 from app.services.agent_loop_v2 import (
-    AgentLoopV2,
-    ToolCall,
     _READ_TURN_READ_RE,
     _READ_TURN_WRITE_RE,
+    AgentLoopV2,
+    ToolCall,
 )
 
 
