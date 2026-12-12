@@ -268,7 +268,7 @@ export default function AiDraftPage() {
               <SelectableChip
                 key={value}
                 size="sm"
-                className="px-2.5 py-1 text-caption"
+                className="px-2.5 py-1 text-caption font-medium"
                 selected={tone === value}
                 onClick={() => setTone(value)}
               >

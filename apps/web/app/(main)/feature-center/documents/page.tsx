@@ -29,7 +29,7 @@ import remarkGfm from 'remark-gfm'
 
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardContent, Input, Button, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, Input, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
@@ -604,19 +604,15 @@ export default function DocumentsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
-            <button
+            <SelectableChip
               key={c}
-              type="button"
+              variant="cta"
+              className="py-1"
+              selected={category === c}
               onClick={() => setCategory(c)}
-              className={
-                'rounded-md border px-3 py-1 text-sm transition-colors ' +
-                (category === c
-                  ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-                  : 'border-border hover:bg-muted')
-              }
             >
               {c === '全部' ? t('catAll') : (CATEGORY_LABELS[c] ?? c)}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>

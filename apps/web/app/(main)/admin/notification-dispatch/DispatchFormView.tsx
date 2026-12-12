@@ -81,6 +81,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
           {TARGET_MODES.map((m) => (
             <SelectableChip
               key={m}
+              className="font-medium"
               selected={form.targetMode === m}
               onClick={() => onChange({ ...form, targetMode: m })}
             >

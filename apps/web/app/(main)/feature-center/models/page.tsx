@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
-import { Card, CardContent, Input } from '@ihui/ui-react'
+import { Card, CardContent, Input, SelectableChip } from '@ihui/ui-react'
 import { formatNumber } from '@/lib/date-utils'
 
 import {
@@ -79,19 +79,15 @@ export default function ModelsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {PROVIDERS.map((p) => (
-            <button
+            <SelectableChip
               key={p}
-              type="button"
+              variant="cta"
+              className="py-1"
+              selected={provider === p}
               onClick={() => setProvider(p)}
-              className={
-                'rounded-md border px-3 py-1 text-body transition-colors ' +
-                (provider === p
-                  ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-                  : 'border-border hover:bg-muted')
-              }
             >
               {p === '全部' ? t('catAll') : p}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>

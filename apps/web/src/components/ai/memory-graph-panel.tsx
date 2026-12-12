@@ -221,7 +221,7 @@ export function MemoryGraphPanel() {
             <SelectableChip
               key={mode}
               size="sm"
-              className="px-2 py-0.5 text-label"
+              className="px-2 py-0.5 text-label font-medium"
               selected={layoutMode === mode}
               onClick={() => setLayoutMode(mode)}
             >
