@@ -9,6 +9,7 @@
 'use client'
 
 import { RotateCcw } from 'lucide-react'
+import { MasterButton } from './master-button'
 
 import type { AgentEditorModel } from './master-agent-editor-model'
 
@@ -46,14 +47,13 @@ export function AgentEditorVersions({ src }: { src: AgentEditorModel }) {
                           </p>
                         </div>
                         {!current && (
-                          <button
-                            type="button"
+                          <MasterButton
                             onClick={() => setRollbackTarget(item)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                            className="shrink-0"
                           >
                             <RotateCcw className="h-3 w-3" />
                             回到这版
-                          </button>
+                          </MasterButton>
                         )}
                       </li>
                     )

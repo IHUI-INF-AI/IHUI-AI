@@ -4,6 +4,7 @@
 /** 我的任务页头：标题、状态计数、搜索、派单实况与刷新入口。 */
 import { Network, RefreshCw, Search } from 'lucide-react'
 
+import { MasterButton } from './master-button'
 import type { MyTasksCtx } from './my-tasks-data'
 
 export function MyTasksBoardHeader({ ctx }: { ctx: MyTasksCtx }) {
@@ -64,27 +65,25 @@ export function MyTasksBoardHeader({ ctx }: { ctx: MyTasksCtx }) {
               className="h-8 w-[170px] rounded-md border border-master-line bg-master-surface pl-7 pr-2 text-size-caption text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
             />
           </label>
-          <button
-            type="button"
+          <MasterButton
             onClick={() => setDispatchOpen(true)}
             data-testid="master-open-dispatch-inspector"
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+            className="gap-1.5"
           >
             <Network className="h-3.5 w-3.5" />
             派单实况
-          </button>
-          <button
-            type="button"
+          </MasterButton>
+          <MasterButton
             onClick={() => {
               void load(false)
               setSummaryTick((tick) => tick + 1)
             }}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="gap-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             刷新
-          </button>
+          </MasterButton>
         </div>
       </div>
     </header>
