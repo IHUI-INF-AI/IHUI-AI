@@ -570,6 +570,26 @@
       "path": "apps/web/src/components/master/__tests__/MasterTeamsPanel.test.tsx",
       "reason": "旧 MasterTeamsPanel 的专属测试随机退役:面板已由共享屏 AgentTeamsScreen 取代,测试对象不存在;共享屏自身测试在位,故随合并传播删除属有意清理。",
       "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/src/components/admin/__tests__/auth-grant-pages-shared.test.ts",
+      "reason": "本侧提交 b94339010 以「零引用旧测试」为由摘除;该判断对测试文件不成立 —— vitest 通过 __tests__/*.test.ts 的 glob 自动发现并执行,不需要任何源文件 import。远端 0c05d54cc 「恢复六类标准用例页守护测试」带回的是逐页断言(只保留元数据、不含 BackButton/jsonLdHtml),属有效守护,复活可接受。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/src/components/feature-center/__tests__/feature-center-pages-shared.test.ts",
+      "reason": "本侧提交 b94339010 以「零引用旧测试」为由摘除;该判断对测试文件不成立 —— vitest 通过 __tests__/*.test.ts 的 glob 自动发现并执行,不需要任何源文件 import。远端 0c05d54cc 「恢复六类标准用例页守护测试」带回的是逐页断言(只保留元数据、不含 BackButton/jsonLdHtml),属有效守护,复活可接受。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/src/components/templates/__tests__/template-gallery-pages-shared.test.ts",
+      "reason": "本侧提交 b94339010 以「零引用旧测试」为由摘除;该判断对测试文件不成立 —— vitest 通过 __tests__/*.test.ts 的 glob 自动发现并执行,不需要任何源文件 import。远端 0c05d54cc 「恢复六类标准用例页守护测试」带回的是逐页断言(只保留元数据、不含 BackButton/jsonLdHtml),属有效守护,复活可接受。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/src/components/use-cases/__tests__/simple-use-case-pages-shared.test.ts",
+      "reason": "本侧提交 b94339010 以「零引用旧测试」为由摘除;该判断对测试文件不成立 —— vitest 通过 __tests__/*.test.ts 的 glob 自动发现并执行,不需要任何源文件 import。远端 0c05d54cc 「恢复六类标准用例页守护测试」带回的是逐页断言(只保留元数据、不含 BackButton/jsonLdHtml),属有效守护,复活可接受。",
+      "reviewBy": "2027-06-30"
     }
   ]
 }

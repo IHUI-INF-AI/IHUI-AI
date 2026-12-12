@@ -14,7 +14,6 @@ import {
   loadAndroidGlassModule,
   TAB_BAR_GLASS_BACKDROP_SOURCE,
 } from '../theme/native-glass'
-import { useTheme } from '../context/ThemeContext'
 import { tokens as tk } from '../theme/active-tokens'
 
 export { BlurView }
@@ -56,8 +55,12 @@ export function backdropSourceFor(ref: unknown): string {
  */
 export function BlurTargetView({ ref, ...props }: BlurTargetViewProps) {
   const reactId = useId()
-  const { resolvedTheme } = useTheme()
-  const backdropColor = resolvedTheme === 'dark' ? tk.surface.dark : tk.surface.light
+  // 取样底色必须与页底同档(2026-12-12 模拟器取证修正)。
+  // 原值取 surface.light(#FFFFFF,明暗同值):那是"对比白字/白卡面"档,不是页底色 ——
+  // 亮档会把整个页底从 #F5F5F5 抬到纯白,玻璃胶囊下因此露出一块比页底更亮的白板
+  // (用户实报"顶部标签栏下面还有一个容器");暗档更会恒白,玻璃取样失真(深页 + 白发玻璃)。
+  // surface.bg 随主题就地覆写(明 #F5F5F5 / 暗 #242424),是页底的单一真相源(门 342 R1)。
+  const backdropColor = tk.surface.bg
   const generatedName = `${TAB_BAR_GLASS_BACKDROP_SOURCE}-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   // ref 是对象时以 ref 为键(与 TabBar 共用同一枚名字);没有 ref 的极端用法才退回 useId。
   const sourceName = ref && typeof ref === 'object' ? backdropSourceFor(ref) : generatedName

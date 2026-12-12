@@ -1292,3 +1292,6 @@ $null
 # land-file 的 untracked 快照通道（2026-12-12 立，绝不入版本库）
 .ihui-agent/land-tmp/
 
+
+# BFCL 官方评测包（本地依赖，不入库）
+fc-bench/.deps/

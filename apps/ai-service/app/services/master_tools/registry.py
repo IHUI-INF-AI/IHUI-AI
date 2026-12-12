@@ -202,7 +202,7 @@ def _list_summary(item: dict[str, Any]) -> dict[str, Any]:
     # inspect（frontend-expert），然后 AGENT_NOT_FOUND。给它一个可直接复制的句柄，
     # 查看时原样填进 name，不用猜。
     out["inspectName"] = display_name
-    out["statusLabel"] = "不接派活" if is_master else _STATUS_LABELS.get(status, "能用" if not status else status)
+    out["statusLabel"] = "不接派活" if is_master else _STATUS_LABELS.get(status, status if status else "能用")
     if item.get("isBuiltin") or scope == "system":
         out["sourceLabel"] = "系统内置"
     elif scope == "team":
@@ -439,7 +439,7 @@ class AgentRegistryTool:
         return payload
 
     async def _fill_identity(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
-        """把「停用打卡小助手」这类只有名字的请求补成 id；delete 再补 ifVersion。"""
+        """把「停用打卡小助手」这类只有名字的请求补成 id 和当前版本。"""
         action = str(payload.get("action") or "")
         if action not in _NAME_LOOKUP_ACTIONS or payload.get("id"):
             return payload
@@ -460,7 +460,11 @@ class AgentRegistryTool:
         payload.pop("displayName", None)
         if action != "update":
             payload.pop("name", None)
-        if action in {"delete", "precheck_delete"} and not payload.get("ifVersion"):
+        # disable / enable / update / delete / precheck_delete 都带乐观锁；
+        # 模型只给名字时按刚 inspect 到的当前版本补，避免「缺少字段 ifVersion」。
+        if action in {"delete", "precheck_delete", "disable", "enable", "update"} and not payload.get(
+            "ifVersion"
+        ):
             version = definition.get("version")
             if version is not None:
                 payload["ifVersion"] = version
@@ -495,7 +499,30 @@ class AgentRegistryTool:
         try:
             payload = _normalize_create(_normalize_list(self._build_payload(arguments)))
             payload = await self._fill_identity(payload, user_id=user_id)
-            result = await self._post_ops(payload, user_id=user_id)
+            try:
+                result = await self._post_ops(payload, user_id=user_id)
+            except MasterToolError as error:
+                # 2026-12-13 真实对话：模型给「会议纪要助手」停用/启用时，会同时塞一个
+                # 自己编的 UUID；_fill_identity 看到 id 就跳过名字解析，API 报
+                # AGENT_NOT_FOUND。只在「有可读名字」时丢掉 id 重解析一次，且仅限
+                # 幂等的按 id 动作；create 等有副作用的动作绝不重放。
+                retryable = (
+                    error.code == "AGENT_NOT_FOUND"
+                    and payload.get("action") in _NAME_LOOKUP_ACTIONS
+                    and (payload.get("displayName") or payload.get("name"))
+                )
+                if not retryable:
+                    raise
+                retry_payload = {
+                    key: value
+                    for key, value in payload.items()
+                    if key not in {"id", "ifVersion"}
+                }
+                retry_payload = await self._fill_identity(retry_payload, user_id=user_id)
+                if not retry_payload.get("id"):
+                    raise
+                payload = retry_payload
+                result = await self._post_ops(payload, user_id=user_id)
         except MasterToolError as error:
             return envelope(error=error)
         except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:

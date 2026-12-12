@@ -399,7 +399,7 @@
           "mustMatch": "stepDecisionLabel"
         },
         {
-          "file": "apps/web/src/components/ai/agent-task-progress-pane.tsx",
+          "file": "apps/web/src/components/ai/agent-task-pane-widgets.tsx",
           "mustMatch": "stepDecisionLabel"
         },
         {
