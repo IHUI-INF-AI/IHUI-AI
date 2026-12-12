@@ -11,16 +11,17 @@
  *      (app.json splash.backgroundColor、plugins/withSplash.cjs 的 SPLASH_COLOR /
  *      SPLASH_COLOR_DARK、scripts/regen-app-icons.py 的 SPLASH_BG)。若取 tokens.surface.bg,
  *      水墨皮肤会把它重映射成宣纸色,原生图撤下接 JS 首帧就闪一条色差。
- *   ③ 极光层(violet / ice)、光晕(halo)与墨台(markPlate)是插画材质色,没有对应语义档 ——
- *      硬塞进 tokens 会让"语义档"里混入一次性插画色,下一个人不敢删。
+ *   ③ 极光层(violet / ice)、光晕(halo)、品牌卡(markPlate)是插画材质色,没有对应语义档。
  *
- * 三版只保留极简启动屏真正用到的色:
+ * 四版「品牌卡」只保留这些色:
  *   - canvas:亮 #F5F5F5 / 暗 #0A0A0C(与原生图逐值同色)
- *   - wordmark / tagline / caption:字标与页脚,亮档取墨、暗档取纸
- *   - track / bar:细进度线(轨道 + 滑块)
- *   - violet / ice:两团偏轴光(左上淡紫、右下冰蓝)
- *   - halo:墨台背后的呼吸光晕
- *   - markPlate / markPlateBorder:亮档 logo 后面的近黑台面与细描边
+ *   - wordmark / tagline / caption:页脚与元信息,亮档取墨、暗档取纸
+ *   - track / bar:细进度线
+ *   - violet / ice:一条 135° 线性渐变(左上淡紫、右下冰蓝)
+ *   - halo:品牌卡背后的呼吸光晕
+ *   - markPlate / markPlateBorder:品牌卡底色与细描边(亮档近黑、暗档比页底亮一阶)
+ *   - cardText / cardMuted:卡片内的白字与次级白字
+ *   - rule:右侧竖排元信息的细竖线
  */
 
 /** 亮档画布:与原生开屏图/窗口底色逐值相同(app.json splash.backgroundColor、
@@ -33,19 +34,22 @@ export type LaunchPalette = {
   canvas: string
   wordmark: string
   tagline: string
+  caption: string
+  rule: string
   track: string
   bar: string
-  caption: string
   violet: string
   violetOpacity: number
   ice: string
   iceOpacity: number
   halo: string
   haloOpacity: number
-  /** 亮档飘带后的墨色台面:用户定稿"亮色 logo 后面必须带黑色背景" */
+  /** 品牌卡底色:亮档近黑,暗档比页底亮一阶 */
   markPlate: string
-  markPlateOpacity: number
   markPlateBorder: string
+  /** 卡片内的主字与次级字:两档都取纸白 */
+  cardText: string
+  cardMuted: string
 }
 
 export function paletteFor(dark: boolean): LaunchPalette {
@@ -54,36 +58,40 @@ export function paletteFor(dark: boolean): LaunchPalette {
       canvas: DARK_CANVAS,
       wordmark: '#F7F4FF',
       tagline: 'rgba(247,244,255,0.44)',
+      caption: 'rgba(247,244,255,0.30)',
+      rule: 'rgba(247,244,255,0.12)',
       track: 'rgba(247,244,255,0.12)',
       bar: '#C9B8F2',
-      caption: 'rgba(247,244,255,0.30)',
       violet: '#8F7BE0',
-      violetOpacity: 0.28,
+      violetOpacity: 0.22,
       ice: '#5EA6C8',
-      iceOpacity: 0.18,
+      iceOpacity: 0.12,
       halo: '#C9B8F2',
       haloOpacity: 0.3,
-      markPlate: '#08080B',
-      markPlateOpacity: 0,
-      markPlateBorder: 'transparent',
+      markPlate: '#121216',
+      markPlateBorder: 'rgba(255,255,255,0.10)',
+      cardText: '#F7F4FF',
+      cardMuted: 'rgba(247,244,255,0.40)',
     }
   }
   return {
     canvas: LIGHT_CANVAS,
     wordmark: '#0B0B0F',
     tagline: 'rgba(11,11,15,0.46)',
+    caption: 'rgba(11,11,15,0.34)',
+    rule: 'rgba(11,11,15,0.12)',
     track: 'rgba(11,11,15,0.10)',
     bar: '#5B4BC4',
-    caption: 'rgba(11,11,15,0.34)',
     violet: '#B9A4F0',
-    violetOpacity: 0.34,
+    violetOpacity: 0.16,
     ice: '#8FD3EA',
-    iceOpacity: 0.24,
+    iceOpacity: 0.1,
     halo: '#6C5CE7',
     haloOpacity: 0.2,
     markPlate: '#08080B',
-    markPlateOpacity: 1,
-    markPlateBorder: 'rgba(255,255,255,0.16)',
+    markPlateBorder: 'rgba(255,255,255,0.14)',
+    cardText: '#F7F4FF',
+    cardMuted: 'rgba(247,244,255,0.44)',
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
