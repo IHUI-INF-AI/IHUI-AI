@@ -14,6 +14,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { toEntry, toNumber, type RawMarketEntry } from '../lib/skill-market-mapper'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -25,19 +26,6 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * 只带部分列,历史条目更是没有 `enabled` 这类后加字段。归一后一律落到 `SkillMarketEntryView`,
  * 缺失即 0 / 空数组 / 空串 —— 不让一个缺字段的条目把整屏渲染成 `NaN` 或 `undefined`。
  */
-interface RawMarketEntry {
-  name?: unknown
-  description?: unknown
-  tags?: unknown
-  author?: unknown
-  version?: unknown
-  license?: unknown
-  installCount?: unknown
-  rating?: unknown
-  ratingCount?: unknown
-  updatedAt?: unknown
-}
-
 interface MarketListPayload {
   items?: RawMarketEntry[] | null
   total?: unknown
@@ -47,34 +35,6 @@ interface MarketListPayload {
 
 /** 与 web 同页大小(PageClient.tsx:92 的 `pageSize: 20`) */
 const PAGE_SIZE = 20
-
-function toNumber(value: unknown): number {
-  const n = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(n) ? n : 0
-}
-
-function toText(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
-
-function toTextArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
-}
-
-function toEntry(raw: RawMarketEntry): SkillMarketEntryView {
-  return {
-    name: toText(raw.name),
-    description: toText(raw.description),
-    tags: toTextArray(raw.tags),
-    author: toText(raw.author),
-    version: toText(raw.version),
-    license: toText(raw.license),
-    installCount: toNumber(raw.installCount),
-    rating: toNumber(raw.rating),
-    ratingCount: toNumber(raw.ratingCount),
-    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
-  }
-}
 
 /**
  * 技能市场列表 —— RN 宿主壳,对齐 web `/skills-market`。

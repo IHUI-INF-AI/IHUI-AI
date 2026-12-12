@@ -14,54 +14,14 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { toEntry, type RawMarketEntry } from '../lib/skill-market-mapper'
 
 type Route = RouteProp<RootStackParamList, 'SkillMarketDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 裸条目形状见宿主列表屏的同名注释(Redis JSON 累积写入 ⇒ 全字段按 unknown 读) */
-interface RawMarketEntry {
-  name?: unknown
-  description?: unknown
-  tags?: unknown
-  author?: unknown
-  version?: unknown
-  license?: unknown
-  installCount?: unknown
-  rating?: unknown
-  ratingCount?: unknown
-  updatedAt?: unknown
-}
-
 interface MarketListPayload {
   items?: RawMarketEntry[] | null
-}
-
-function toNumber(value: unknown): number {
-  const n = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(n) ? n : 0
-}
-
-function toText(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
-
-function toTextArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
-}
-
-function toEntry(raw: RawMarketEntry): SkillMarketEntryView {
-  return {
-    name: toText(raw.name),
-    description: toText(raw.description),
-    tags: toTextArray(raw.tags),
-    author: toText(raw.author),
-    version: toText(raw.version),
-    license: toText(raw.license),
-    installCount: toNumber(raw.installCount),
-    rating: toNumber(raw.rating),
-    ratingCount: toNumber(raw.ratingCount),
-    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
-  }
 }
 
 /**
