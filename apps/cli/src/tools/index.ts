@@ -2551,8 +2551,11 @@ export interface RateLimitOptions {
   maxCalls?: number;
 }
 
-const DEFAULT_RATE_LIMIT_WINDOW_MS = 10_000;
-const DEFAULT_RATE_LIMIT_MAX_CALLS = 5;
+// 2026-12-12:原 5 次/10s 对「读→写→跑 tsc」的节奏太紧。实测模型在第 21–25 轮连续撞
+// 「10 秒内已调用 5 次」空转,tsc 都跑不起来。改为 env 可覆盖、默认 20。
+const DEFAULT_RATE_LIMIT_WINDOW_MS =
+  Number(process.env.IHUI_TOOL_RATE_LIMIT_WINDOW_MS ?? 10_000) || 10_000;
+const DEFAULT_RATE_LIMIT_MAX_CALLS = Number(process.env.IHUI_TOOL_RATE_LIMIT_MAX ?? 20) || 20;
 const toolCallTimestamps = new Map<string, number[]>();
 let globalRateLimitOpts: RateLimitOptions = {};
 
