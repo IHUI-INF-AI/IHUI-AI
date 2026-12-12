@@ -14,9 +14,8 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Star } from 'lucide-react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   LecturerDetailCourse,
   LecturerDetailInfo,
@@ -92,46 +91,39 @@ export function LecturerDetailScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <Header
-          title={t('teacher.list.title')}
-          onBack={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
+      <GlassPage
+        style={styles.container}
+        title={t('teacher.list.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && !info) {
     return (
-      <View style={styles.container}>
-        <Header
-          title={t('teacher.list.title')}
-          onBack={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
+      <GlassPage
+        style={styles.container}
+        title={t('teacher.list.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <Header
-          title={info?.nickname ?? t('teacher.list.title')}
-          onBack={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
-      }
+      title={info?.nickname ?? t('teacher.list.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* 头部:头像 + 姓名/金牌徽章/头衔 + 关注按钮 */}
@@ -351,30 +343,6 @@ export function LecturerDetailScreen({
   )
 }
 
-// ── 私有:顶部导航行(返回箭头 + 标题,替代 RN 端 NavBar) ──
-
-function Header({
-  title,
-  onBack,
-  label,
-  colorScheme,
-  styles,
-}: {
-  title: string
-  onBack: () => void
-  label: string
-  colorScheme: AppThemeMode
-  styles: ReturnType<typeof createStyles>
-}) {
-  return (
-    <GlassPage.Header>
-      <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text numberOfLines={1}>{title}</Text>
-      <View style={styles.headerSidePlaceholder} />
-    </GlassPage.Header>
-  )
-}
-
 // ── 工具(金额走 @ihui/shared/utils formatPrice 唯一出口;此处仅人数格式化,对齐 miniapp formatStudents) ──
 
 /** 人数格式化(缩写口径唯一实现 = 共享 formatCompactCount)。 */
@@ -404,16 +372,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.DEFAULT,
-      textAlign: 'center',
-    },
-    headerSidePlaceholder: {
-      width: 32,
     },
     /* 头部 */
     header: {
