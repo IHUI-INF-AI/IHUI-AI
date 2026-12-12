@@ -30,6 +30,12 @@ const buttonVariants = cva(
   `inline-flex ${SHARED_BUTTON_BASE_CLASS} gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
+      // DEAD_TIER_PRUNE 2026-12-13:删掉 7 个 0 消费的 variant(hero-cta / login / card-action /
+      // mobile-login / btn-luxe / agreement-agree / muted)与 1 个 0 消费的 size(badge-xs)。
+      // 判据:variant={"X"} 精确形态全仓 0 处 + buttonVariants() 直接调用 0 处。
+      // 这些档是历史平台的遗留(单页登录/协议同意/奢华金档),web 端从未或已不再消费;
+      // 留着的代价是每个新人都要在 18 个档里找一个不存在的用途。
+      // 需要「弱底徽章」时用 secondary 或 variant="ghost" + size="xs",不要再立新档。
       variant: {
         // 共享档位(唯一源)先展开;下面只在基座之外追加 web 平台修饰
         ...SHARED_BUTTON_VARIANT_CLASSES,
@@ -44,8 +50,6 @@ const buttonVariants = cva(
         // 2026-12-12 立档:弱底色档。收编 9 处逐字相同的微徽章底色
         // (`bg-muted/50 text-muted-foreground hover:bg-muted`)。与 secondary 的差别是
         // 不带阴影、底色更轻 —— 专用于徽章/标签这类低强调容器,作主按钮会用不出力。
-        muted:
-          'bg-muted/50 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
         // 语义档三件套(2026-12-12 立,收编此前 36 处裸语义色实底按钮):
         // 令牌已存在(--color-success / --color-warning / --color-brand-ai),此处只做档位归位,
         // 底色与前景逐字取自对应令牌,故迁移零观感变化。详见 docs/GATEKEEPERS.md 第 343 项。
@@ -54,18 +58,7 @@ const buttonVariants = cva(
         'brand-ai': 'bg-brand-ai text-brand-ai-foreground shadow-elevation-sm hover:bg-brand-ai/90',
 
         primary: 'bg-cta text-cta-foreground shadow-elevation-sm hover:bg-cta/90',
-        'hero-cta':
-          'bg-gradient-to-r from-cta to-cta/70 text-cta-foreground shadow-elevation-md hover:shadow-elevation-lg hover:-translate-y-0.5 transition-all px-8 py-3 text-base font-semibold rounded-md',
-        login: 'w-full bg-cta text-cta-foreground hover:bg-cta/90 h-11 rounded-md font-medium',
         send: 'bg-cta text-cta-foreground hover:bg-cta/90 rounded-md px-4 py-2',
-        'card-action':
-          'text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md px-2 py-1',
-        'mobile-login':
-          'w-full bg-cta text-cta-foreground hover:bg-cta/90 h-12 rounded-md text-base font-semibold',
-        'btn-luxe':
-          'bg-gradient-to-r from-vip-gold-start to-vip-gold-end text-white shadow-elevation-sm hover:shadow-elevation-lg hover:-translate-y-0.5 transition-all px-6 py-2.5 rounded-md font-semibold',
-        'agreement-agree':
-          'w-full bg-cta text-cta-foreground hover:bg-cta/90 h-12 rounded-md font-medium',
         // 2026-12-12 删除 `switch-project` 档(0 消费的孤儿档):它的形态与 `outline`
         // 档是同一件事的两种描述,且 `px-3 py-1.5` 永远被 size 档的 `px-4 py-2` 覆盖
         // (cva 里 size 排在 variant 之后)⇒ 档位写进去的内边距是死代码,用了也出不来
@@ -98,11 +91,6 @@ const buttonVariants = cva(
         // 覆盖(运行时掐断本地流,视觉上要与同排 default 高按钮齐平,32 太小 40 太大),
         // 按 §4 立档收编,禁止继续用 className 覆盖。
         'icon-lg': 'h-9 w-9',
-        // 2026-12-12 立档:微徽章档(20px 文本型)。此前有 9 处逐字相同的
-        // `rounded-md px-1.5 py-0.5 text-size-caption` 微徽章无处可去——
-        // xs 是 h-7(28px)定高且字号写 text-xs,徽章要的是「高度由内容撑 + 字号走
-        // text-size-caption 令牌」,既有各档都表达不了,故立档而非继续逐处打补丁。
-        'badge-xs': 'h-auto px-1.5 py-0.5 rounded-md text-size-caption',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
