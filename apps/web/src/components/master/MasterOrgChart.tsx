@@ -26,6 +26,21 @@ const SOURCE_HINTS: Record<UnifiedAgentItem['source'], string> = {
   'subagent-role': '自定义子智能体角色（只存在服务进程里）',
 }
 
+/** 三套体系的状态词不同（注册表 active/disabled/draft，工作台 published…），
+ *  组织视图统一翻成人话；认不出的也不把英文键名直接甩给用户。 */
+const ORG_STATUS_TEXT: Record<string, string> = {
+  disabled: '未启用',
+  draft: '草稿',
+  published: '已上架',
+  deleted: '已删除',
+  archived: '已归档',
+}
+
+function orgStatusText(status: string): string {
+  if (status === 'active') return ''
+  return ORG_STATUS_TEXT[status] ?? '状态未知'
+}
+
 /** 一条下属：名字 + 角色 + 战绩。没跑过就不画数字，别把「没跑过」写成「0% 失败」。 */
 function OrgRow({ item }: { item: UnifiedAgentItem }) {
   const stats = item.stats
@@ -60,9 +75,9 @@ function OrgRow({ item }: { item: UnifiedAgentItem }) {
               {masterRoleLabel(item.role)}
             </span>
           )}
-          {item.status !== 'active' && (
+          {orgStatusText(item.status) && (
             <span className="text-size-badge text-master-ink-faint">
-              {item.status === 'disabled' || item.status === 'draft' ? '未启用' : item.status}
+              {orgStatusText(item.status)}
             </span>
           )}
         </div>

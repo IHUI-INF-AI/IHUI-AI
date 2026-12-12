@@ -557,6 +557,18 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.queryByText(/三套体系这次没汇到一起/)).toBeNull()
   })
 
+  it('组织视图把工作台的 published 翻成“已上架”，不把英文状态码露给用户', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 3 个/)
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+
+    expect(await screen.findByText('已上架')).toBeTruthy()
+    expect(screen.queryByText('published')).toBeNull()
+  })
+
   it('有来源读不到且读到的是空时，不谎称“三套体系一个都没有”', async () => {
     unifiedPayload = {
       ...unifiedPayload,
