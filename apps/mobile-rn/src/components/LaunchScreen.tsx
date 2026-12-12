@@ -33,8 +33,8 @@ const HALO_SIZE = 360
 /**
  * 入场动画"已播"标记(模块级):
  * 字体门 → 认证门 → 导航器就绪三段共用一个启动屏,每次都重新播入场会让飘带连弹三次。
- * 这里只控制入场那 0.8s,呼吸光晕与扫光条仍持续运行;JS 重载(真实冷启动)时模块重算,
- * 下一轮启动照常完整播放。
+ * 这里只控制入场那一段(飘带落定 + 字标/页脚上浮),呼吸光晕与扫光条仍持续运行;
+ * JS 重载(真实冷启动)时模块重算,下一轮启动照常完整播放。
  */
 let introPlayed = false
 
@@ -115,9 +115,15 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   // 飘带**不做淡入**:冷启动时原生开屏图刚撤下,立刻把同尺寸同位置的飘带接上,
   // 淡入会读成"logo 闪了一下再回来"。只给 1.02→1 的落定,像被轻轻放稳。
   const markScale = useRef(new Animated.Value(animateIntro ? 1.02 : 1)).current
-  const copyOpacity = useRef(new Animated.Value(animateIntro ? 0 : 1)).current
-  const copyShift = useRef(new Animated.Value(animateIntro ? 10 : 0)).current
-  const footerOpacity = useRef(new Animated.Value(animateIntro ? 0 : 1)).current
+  /**
+   * 字标/副题不再从 0 淡入(2026-12-12 模拟器终验补):原生开屏可能比 JS 启动更晚撤,
+   * 入场动画在原生图背后就播完了;若从 0 起,原生图一撤只剩飘带、字标还在半透明路上
+   * (录屏 v_028-v_030 三帧实测)。这里给 0.35 的可见起点 + 360ms 落定,任何时刻被
+   * 原生图交班都不会出现"只有飘带没有字标"的空档。
+   */
+  const copyOpacity = useRef(new Animated.Value(animateIntro ? 0.35 : 1)).current
+  const copyShift = useRef(new Animated.Value(animateIntro ? 6 : 0)).current
+  const footerOpacity = useRef(new Animated.Value(animateIntro ? 0.5 : 1)).current
   const breath = useRef(new Animated.Value(0)).current
   const sweep = useRef(new Animated.Value(0)).current
 
@@ -171,22 +177,22 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
         }),
         Animated.timing(copyOpacity, {
           toValue: 1,
-          duration: 640,
-          delay: 120,
+          duration: 360,
+          delay: 0,
           easing: Easing.out(Easing.ease),
           useNativeDriver,
         }),
         Animated.timing(copyShift, {
           toValue: 0,
-          duration: 640,
-          delay: 120,
+          duration: 360,
+          delay: 0,
           easing: Easing.out(Easing.ease),
           useNativeDriver,
         }),
         Animated.timing(footerOpacity, {
           toValue: 1,
-          duration: 520,
-          delay: 380,
+          duration: 280,
+          delay: 80,
           easing: Easing.out(Easing.ease),
           useNativeDriver,
         }),

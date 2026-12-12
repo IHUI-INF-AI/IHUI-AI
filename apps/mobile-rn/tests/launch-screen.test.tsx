@@ -49,9 +49,10 @@ describe('LaunchScreen(品牌启动屏)', () => {
     const app = readFileSync(join(ROOT, 'App.tsx'), 'utf8')
     const rootNavigator = readFileSync(join(ROOT, 'src/navigation/RootNavigator.tsx'), 'utf8')
 
-    // 字体门 + 认证/导航覆盖层(按"整行就是该标签"计数,注释里提到的名字不算)
+    // 字体门 + 导航器共用启动屏;App.tsx 只保留最外层那一个 fullBleed 实例
+    // (2026-12-12 单实例收口:AppInner 的第二份覆盖层已删除,避免两份换树空窗)
     expect(app).not.toMatch(/BootScreen|ActivityIndicator/)
-    expect(app.match(/^\s*<LaunchScreen(?:\s+fullBleed)?\s*\/>$/gm)?.length ?? 0).toBe(2)
+    expect(app.match(/^\s*<LaunchScreen(?:\s+fullBleed)?\s*\/>$/gm)?.length ?? 0).toBe(1)
     // 状态栏图标明暗必须跟已解析主题走:auto 在浅色档首帧会先给白图标,纸白屏上闪白字
     expect(app).toContain("<StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />")
     expect(app).not.toContain('<StatusBar style="auto" />')
@@ -62,9 +63,25 @@ describe('LaunchScreen(品牌启动屏)', () => {
     const fullBleed = app.indexOf('<LaunchScreen fullBleed />')
     expect(safeAreaClose).toBeGreaterThan(0)
     expect(fullBleed).toBeGreaterThan(safeAreaClose)
+    // 首启隐私判定未出结果前不得撤启动屏,否则导航已就绪但弹窗还没挂 ⇒ 闪空白纸面
+    expect(app).toContain('!ready || !navReady || !privacyResolved')
+    expect(app).toContain('setPrivacyResolved(true)')
+    // RN Modal 是独立原生窗口,会盖住品牌屏;必须在品牌屏开始淡出的同一刻再挂隐私弹窗
+    expect(app).toContain('privacyVisible && privacyGateOpen')
+    // 地板从字体就绪起算,慢冷启动不会把品牌屏时间耗在原生开屏背后
+    expect(app).toContain('if (!fontReady || !launchHold) return')
     // 导航器自就绪门;历史「转圈 + 加载中」不得回潮
     expect(rootNavigator).not.toContain("t('about.loading')")
     expect(rootNavigator).toContain('return <LaunchScreen />')
+    // 原生开屏的状态栏图标明暗必须由主题 bool 决定:亮档纸白配白图标 = 看不见
+    // (2026-12-12 模拟器冷启 v_005 帧实测),不能只靠 JS 首帧的 setStyle 兜底
+    const splashPlugin = readFileSync(join(ROOT, 'plugins/withSplash.cjs'), 'utf8')
+    expect(splashPlugin).toContain('android:windowLightStatusBar')
+    expect(splashPlugin).toContain('splash_status_bar_light')
+    // Android 15 edge-to-edge 下主题属性不可靠,MainActivity 拿到 window 后必须再落一次
+    const statusBarPlugin = readFileSync(join(ROOT, 'plugins/withSplashStatusBar.cjs'), 'utf8')
+    expect(statusBarPlugin).toContain('WindowCompat.getInsetsController')
+    expect(statusBarPlugin).toContain('isAppearanceLightStatusBars')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

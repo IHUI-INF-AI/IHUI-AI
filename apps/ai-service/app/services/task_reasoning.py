@@ -349,12 +349,18 @@ class PlanLedger:
         args: Any = None,
         error: str = "",
         result: Any = None,
+        count_attempts: bool = True,
     ) -> PlanStepState | None:
-        """标记一步终态；找不到对应步骤返回 None（独立动作不硬塞进计划）。"""
+        """标记一步终态；找不到对应步骤返回 None（独立动作不硬塞进计划）。
+
+        ``count_attempts=False`` 用于“执行器已经逐步记过一次、收尾只刷新结果”的
+        场景，避免同一回合把 attempts 加两次、把“已重试 2 次”的提示提前打满。
+        """
         step = self._find(step_id=step_id, tool=tool, args=args)
         if step is None:
             return None
-        step.attempts += 1
+        if count_attempts:
+            step.attempts += 1
         step.status = _SUCCEEDED if ok else _FAILED
         if ok and result is not None:
             step.result = _clip_result(result)
@@ -362,7 +368,9 @@ class PlanLedger:
             step.error = error[:500]
         return step
 
-    def mark_result_items(self, items: Iterable[Any]) -> None:
+    def mark_result_items(
+        self, items: Iterable[Any], *, count_attempts: bool = True
+    ) -> None:
         """按 ``run_tool_plan`` 内层 results 标记；id 优先，缺失时按顺序对位。"""
         item_list = list(items)
         for index, item in enumerate(item_list):
@@ -374,7 +382,8 @@ class PlanLedger:
             error = str(item.get("error") or item.get("errorCode") or "")
             if not step_id and index < len(self.steps):
                 step = self.steps[index]
-                step.attempts += 1
+                if count_attempts:
+                    step.attempts += 1
                 step.status = _SUCCEEDED if ok else _FAILED
                 if ok and item.get("result") is not None:
                     step.result = _clip_result(item.get("result"))
@@ -388,6 +397,7 @@ class PlanLedger:
                     tool=tool,
                     error=error,
                     result=item.get("result"),
+                    count_attempts=count_attempts,
                 )
 
     def resolve_external(self, *, tool: str, args: Any, ok: bool, error: str = "") -> bool:

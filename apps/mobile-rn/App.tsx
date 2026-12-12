@@ -518,40 +518,33 @@ function renderGlassScreenBackdrop({
   return <GlassScreenBackdrop sourceId={sourceId}>{children}</GlassScreenBackdrop>
 }
 
-function AppInner() {
+function AppInner({
+  privacyResolved,
+  onAppReady,
+}: {
+  privacyResolved: boolean
+  onAppReady: () => void
+}) {
   // G-1113920:横幅按**档位**说话(offline / slow / unconfirmed / none),不再接一个布尔。
   // 旧写法 `isOnline={isOnline}` 把"探测目标不可达""慢网""真断网"三种结论渲染成同一句红色
   // 「网络已断开」,而真机同屏的 ping 与 dumpsys 证明设备有网。档位判据在共享层那一份。
   const { banner, reason } = useNetwork()
-  /**
-   * 启动覆盖层的两道门(认证 + 导航首帧)在 AppInner 收口:
-   * 覆盖层必须挂在 SafeAreaView **之外**才能盖住状态栏带 —— 留在里面时那条带由根 View
-   * 的 surface.bg 绘制,暗档会在品牌屏顶部露出一条 #242424。LaunchScreen 用 fullBleed
-   * 关掉自己的 inset 中心补偿,飘带仍落在整屏正中,与原生开屏图同位置。
-   */
   const { ready } = useAuth()
   const [navReady, setNavReady] = useState(false)
   /**
-   * 启动覆盖层淡出(2026-12-12 美化细化):此前 ready && navReady 一到就整块卸载,
-   * 品牌屏被首页瞬间替换会"硬闪"一下。改成先 280ms 淡出再卸载。淡出期间
-   * pointerEvents 关掉 —— 底下首页立刻可点,动效不挡操作。
+   * 启动屏收口(2026-12-12 模拟器终验重构):
+   * 认证、导航首帧、隐私判定三道门都在这里合成一个「App 已就绪」信号,交给最外层
+   * App 的单一启动覆盖层。此前覆盖层挂在 AppInner、而字体门又在 App 里先返回
+   * 另一份 LaunchScreen —— 两份组件在 800ms 交界处换树,第二份的渐变还没画出来,
+   * 就露出根 View 的纸白底(录屏 v_032-v_034 三帧空白)。现在启动屏从原生开屏
+   * 撤下到隐私弹窗出现始终是**同一个实例**,中间没有换树,也没有第二份可闪。
    */
-  const [launchVisible, setLaunchVisible] = useState(true)
-  const launchOpacity = useRef(new Animated.Value(1)).current
-  const launchReady = ready && navReady
+  const appReadyReported = useRef(false)
   useEffect(() => {
-    if (!launchReady || !launchVisible) return
-    const anim = Animated.timing(launchOpacity, {
-      toValue: 0,
-      duration: 280,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    })
-    anim.start(({ finished }) => {
-      if (finished) setLaunchVisible(false)
-    })
-    return () => anim.stop()
-  }, [launchReady, launchVisible, launchOpacity])
+    if (appReadyReported.current || !ready || !navReady || !privacyResolved) return
+    appReadyReported.current = true
+    onAppReady()
+  }, [ready, navReady, privacyResolved, onAppReady])
   return (
     /**
      * 顶部安全区在**这一处单点**注入:RN 0.86 + Expo 强制 edge-to-edge,而全端 180 个共享屏
@@ -579,17 +572,6 @@ function AppInner() {
         {/* NavBar 不存在时（登录页）的兜底重启小钮；已登录时由 NavBar 自己挂，不重复 */}
         <UpdateReadyMiniGlobal />
       </SafeAreaView>
-      {/* 启动屏覆盖层:认证未就绪、或导航首帧未交出时,始终显示品牌屏。
-          挂在 SafeAreaView 之外,absolute 相对 AppContent 根 View 铺满整屏(含状态栏带),
-          换树的一瞬间不会露出 surface.bg 的灰底,也不会在顶部留一条异色带。 */}
-      {launchVisible ? (
-        <Animated.View
-          style={[LAUNCH_OVERLAY_STYLE, { opacity: launchOpacity }]}
-          pointerEvents="none"
-        >
-          <LaunchScreen fullBleed />
-        </Animated.View>
-      ) : null}
       {/* 网络档位浮层(2026-12-06):从页面流内的"一行"改成顶部覆盖层 —— absolute + 滑下淡入,
           不占高度、不再把下面的导航容器整体下推。刻意挂在 SafeAreaView **之外**,与 HostToastLayer
           的 FloatBox 同一坐标系(同为 top 80),两者从同一个位置滑下;留在 SafeAreaView 内会多算
@@ -611,7 +593,7 @@ async function applyOAuthResult(result: OAuthRedirectResult): Promise<void> {
   await rnAuthStore.getState().setAuth({ token: accessToken, refreshToken, user })
 }
 
-function AppContent() {
+function AppContent({ onAppReady, privacyGateOpen }: { onAppReady: () => void; privacyGateOpen: boolean }) {
   const { resolvedTheme, skin } = useTheme()
 
   // 初始化微信 SDK + OAuth deep link 监听(ihui://oauth/callback?platform=xxx&code=xxx&state=xxx)
@@ -648,6 +630,12 @@ function AppContent() {
   // AsyncStorage 未记录已同意 → 强制展示(小米平台要求:不可绕过,同意后才能继续使用);
   // 同意后持久化记录(对齐历史 onPrivacyAccepted setStorageSync('privacyPolicyShown', true))。
   const [privacyVisible, setPrivacyVisible] = useState(false)
+  /**
+   * 隐私判定是否已出结果(2026-12-12):启动覆盖层要等这道门,见 AppInner 注释。
+   * 无论读到 true/false 还是存储异常,都必须翻 true —— 读失败按未同意弹窗,绝不能让
+   * 启动屏因为一次读盘异常永远下不去。
+   */
+  const [privacyResolved, setPrivacyResolved] = useState(false)
   useEffect(() => {
     void (async () => {
       try {
@@ -656,6 +644,8 @@ function AppContent() {
       } catch {
         // 存储读取异常时按未同意处理,保证合规弹窗必达
         setPrivacyVisible(true)
+      } finally {
+        setPrivacyResolved(true)
       }
     })()
   }, [])
@@ -722,6 +712,7 @@ function AppContent() {
     // 故取浅色 surface.bg 与页面底色一致;沉浸屏(VideoPlayer)例外见上方 O57 注释;
     // 暗色主题全量落地时再随主题切换。
     <View
+      testID="app-root"
       className={resolvedTheme === 'dark' ? 'dark' : ''}
       style={{ flex: 1, backgroundColor: rootBackground }}
     >
@@ -732,7 +723,7 @@ function AppContent() {
         <I18nProvider>
           <AuthProvider>
             <NetworkProvider>
-              <AppInner />
+              <AppInner privacyResolved={privacyResolved} onAppReady={onAppReady} />
             </NetworkProvider>
           </AuthProvider>
           {/* 全局确认弹层宿主:承载 appAlert(替代原生 Alert.alert)。RN Modal 恒渲染在最顶层,
@@ -756,8 +747,12 @@ function AppContent() {
           )}
           <HostToastLayer />
           {/* 首启隐私政策弹窗(RN Modal 恒在最顶层):未同意不可继续使用(对齐历史 App.vue privacy-modal);
-              同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。 */}
-          <PrivacyPolicyModal visible={privacyVisible} onAgree={handlePrivacyAgree} />
+              同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。
+              启动屏未到淡出时机时先不挂(2026-12-12 模拟器终验):RN Modal 是独立原生窗口,
+              会盖在品牌屏上面;若等覆盖层卸载再挂,淡出 280ms 会先露出下面的登录页再弹窗
+              (录屏 v_036 双曝光帧)。privacyGateOpen 在品牌屏开始淡出的同一刻翻 true,
+              弹窗先盖上来,底下只透出正在淡出的品牌屏。 */}
+          <PrivacyPolicyModal visible={privacyVisible && privacyGateOpen} onAgree={handlePrivacyAgree} />
         </I18nProvider>
         {/* 状态栏图标明暗必须跟 App 已解析的主题走,不能用 auto:
             auto 依赖 RN useColorScheme 的异步回填,浅色档首帧会先按深色给白图标,
@@ -790,15 +785,17 @@ const LAUNCH_OVERLAY_STYLE = {
 } as const
 
 /**
- * 启动屏最短展示时长(ms,2026-12-11 真机实测补)。
+ * 启动屏最短展示时长(ms,2026-12-11 真机实测补,2026-12-12 模拟器终验改为从字体就绪起算)。
  *
  * 为什么需要:release 包里字体是内嵌资产,加载常在首帧前后就完成,认证门也在
  * ~100ms 内 ready —— 三道门全过得太快,LaunchScreen 只画出一帧背景就被导航树顶掉,
- * 真机上等于看不见(录屏 10fps 只捕到一帧无 logo 的极光底)。品牌开屏要有存在感,
- * 也得让入场动画(0.8s)播得完:这里设一个 800ms 的地板,到点才允许进 App。
- * Web 预览不受影响(那段本来就走不到本分支)。
+ * 真机上等于看不见(录屏 10fps 只捕到一帧无 logo 的极光底)。品牌开屏要有存在感。
+ *
+ * 为什么是 1000ms(2026-12-12 模拟器录屏终验):地板从字体就绪起算,品牌屏在原生图
+ * 交班后能完整露出 1s,入场动画(飘带落定 + 字标 360ms + 页脚 280ms)全部播完,
+ * 又不至于让人觉得卡在启动页。真机字体就绪约 0.3s,品牌屏净展示约 1s。
  */
-const MIN_LAUNCH_HOLD_MS = 800
+const MIN_LAUNCH_HOLD_MS = 1000
 
 /**
  * 字体门(2026-10-28 定,2026-12-11 启动屏重构):
@@ -814,13 +811,9 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     'AlimamaFangYuanTiVF-Thin': fontAsset,
   })
-  // 启动屏地板:原生端首帧起至少展示 MIN_LAUNCH_HOLD_MS,避免"一闪而过等于没有"
+  // 启动屏地板:从**字体就绪**起至少展示 MIN_LAUNCH_HOLD_MS(2026-12-12 模拟器终验) ——
+  // 从挂载起算时,字体加载慢的冷启动会把地板时间耗在原生开屏背后,品牌屏只剩零点几秒。
   const [launchHold, setLaunchHold] = useState(Platform.OS !== 'web')
-  useEffect(() => {
-    if (!launchHold) return
-    const timer = setTimeout(() => setLaunchHold(false), MIN_LAUNCH_HOLD_MS)
-    return () => clearTimeout(timer)
-  }, [launchHold])
   const [fontGateExpired, setFontGateExpired] = useState(false)
   useEffect(() => {
     if (Platform.OS === 'web' || fontsLoaded || fontError) return
@@ -831,19 +824,73 @@ export default function App() {
     // 失败必须喊出来(§0.3 不静默降级):release 包里这行是唯一的现场线索
     if (fontError) console.warn('[boot] 字体加载失败,以系统字体继续启动:', fontError)
   }, [fontError])
-  // 原生:未加载完返回 null,避免字体闪烁。Web 预览必须跳过这道门:
-  // react-native-web 下 require(ttf) 返回的是资产 id 而非可加载 URL,expo-font 的 web
-  // loader 永远不 resolve ⇒ fontsLoaded 恒 false ⇒ 整棵树 return null(:8806 白屏根因)。
-  if (launchHold || (Platform.OS !== 'web' && !fontsLoaded && !fontError && !fontGateExpired)) {
-    return (
-      <ThemeProvider>
-        <LaunchScreen />
-      </ThemeProvider>
-    )
-  }
+  /**
+   * 字体门(2026-10-28 定,2026-12-11 启动屏重构,2026-12-12 单实例收口):
+   * 字体没就绪时**不能只渲染空 View** —— 原生启动图撤下后 RN 根视图是空的,只剩
+   * AppTheme 的 DayNight 窗口底(深色机型一块暗灰),真机读作"灰屏卡死"。
+   *
+   * 现在启动屏不再随字体门换树:它作为最外层唯一实例一直盖在 AppContent 之上,
+   * 等字体、认证、导航首帧、隐私判定全部就绪后再淡出。这样原生开屏 → 品牌屏 →
+   * 隐私弹窗/主界面之间没有第二份 LaunchScreen 的绘制空窗(模拟器旧实现录到
+   * 3 帧纸白空白,根因就是两份组件在 800ms 交界处换树)。
+   *
+   * Web 预览仍跳过整道门:react-native-web 下 require(ttf) 返回资产 id 而非 URL,
+   * expo-font 永远不 resolve,不能因此把 Web 卡在启动屏(:8806 白屏根因)。
+   */
+  const fontReady = fontsLoaded || fontError || fontGateExpired || Platform.OS === 'web'
+  /**
+   * 地板计时从字体门通过那一刻起算:原生开屏撤下前 JS 已经在跑,但用户真正看到
+   * 品牌屏是在字体就绪之后。若从挂载起算,慢冷启动会把 1s 地板全耗在原生图背后。
+   */
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      setLaunchHold(false)
+      return
+    }
+    if (!fontReady || !launchHold) return
+    const timer = setTimeout(() => setLaunchHold(false), MIN_LAUNCH_HOLD_MS)
+    return () => clearTimeout(timer)
+  }, [fontReady, launchHold])
+  const [appReady, setAppReady] = useState(false)
+  const [launchVisible, setLaunchVisible] = useState(Platform.OS !== 'web')
+  const launchOpacity = useRef(new Animated.Value(1)).current
+  const launchGatePassed = !launchHold && fontReady && appReady
+  useEffect(() => {
+    if (!launchGatePassed || !launchVisible) return
+    const anim = Animated.timing(launchOpacity, {
+      toValue: 0,
+      duration: 280,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    })
+    anim.start(({ finished }) => {
+      if (finished) setLaunchVisible(false)
+    })
+    return () => anim.stop()
+  }, [launchGatePassed, launchVisible, launchOpacity])
+
   return (
     <ThemeProvider>
-      <AppContent />
+      {/* 单实例启动屏:AppContent 在它下面提前挂载(字体门通过后),认证/导航/隐私
+          读取都在品牌屏背后完成;四道门齐了才淡出,不存在两份启动屏交界的空窗。 */}
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
+          {fontReady ? (
+            <AppContent
+              onAppReady={() => setAppReady(true)}
+              privacyGateOpen={launchGatePassed || !launchVisible}
+            />
+          ) : null}
+        </View>
+        {launchVisible ? (
+          <Animated.View
+            style={[LAUNCH_OVERLAY_STYLE, { opacity: launchOpacity }]}
+            pointerEvents="none"
+          >
+            <LaunchScreen fullBleed />
+          </Animated.View>
+        ) : null}
+      </View>
     </ThemeProvider>
   )
 }

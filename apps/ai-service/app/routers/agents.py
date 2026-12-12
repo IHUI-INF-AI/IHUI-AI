@@ -1302,6 +1302,39 @@ def _build_run_tool_plan_tool(
                 "error": "；".join(graph_errors[:5]),
             }
 
+        async def _notify_plan(phase: str, payload: Any) -> None:
+            """把计划进度推给循环层；失败只降级，不影响工具执行。"""
+            ref = getattr(_run, "_plan_progress_ref", None)
+            if not callable(ref):
+                return
+            try:
+                await ref(phase, payload)
+            except Exception as exc:  # noqa: BLE001 - 进度上报不是业务结果
+                logger.debug("计划进度上报失败(降级): %s", exc)
+
+        # begin 在依赖图校验之后、任何步骤执行之前：循环层登记整份计划并落 checkpoint，
+        # 之后每步终态由 wrapper 上报，进程中途崩溃也能保住已完成步骤。
+        await _notify_plan("begin", prepared)
+
+        _resumed_results: dict[str, dict[str, Any]] = {}
+        if getattr(_run, "_plan_resume_replay", False):
+            for _step in getattr(_ledger, "steps", []) or []:
+                if (
+                    getattr(_step, "status", "") == "succeeded"
+                    and getattr(_step, "step_id", "") in _plan_ids
+                    and isinstance(getattr(_step, "result", None), dict)
+                    and _step.result
+                ):
+                    _resumed_results[_step.step_id] = {
+                        "id": _step.step_id,
+                        "tool": getattr(_step, "tool", ""),
+                        "ok": True,
+                        "result": _step.result,
+                        "duplicate_skipped": True,
+                        "resumed_previously_executed": True,
+                        "idempotency_note": "断点续跑：该步上次已成功，未重复执行",
+                    }
+
         # 计划内层写幂等：缓存与 in-flight 在 _build 闭包（跨多次 executor 调用），
         # 只在循环实例存活期内生效。
 
@@ -1388,7 +1421,7 @@ def _build_run_tool_plan_tool(
                     "duration_ms": round((loop.time() - started) * 1000, 2),
                 }
 
-        async def _run_one(item: dict[str, Any]) -> dict[str, Any]:
+        async def _run_one_inner(item: dict[str, Any]) -> dict[str, Any]:
             remaining = deadline - loop.time()
             if remaining <= 0:
                 return {
@@ -1398,6 +1431,9 @@ def _build_run_tool_plan_tool(
                     "errorCode": "TOOL_PLAN_TIMEOUT",
                     "error": "计划总预算耗尽，未执行",
                 }
+            resumed = _resumed_results.get(item["id"])
+            if resumed is not None:
+                return resumed
             resolved_args = item["arguments"]
             if item.get("has_templates"):
                 resolved_args, ref_errors = resolve_step_arguments(
@@ -1460,6 +1496,11 @@ def _build_run_tool_plan_tool(
                     _write_inflight.pop(key, None)
                 if not future.done():
                     future.set_result(None)
+
+        async def _run_one(item: dict[str, Any]) -> dict[str, Any]:
+            result = await _run_one_inner(item)
+            await _notify_plan("step", result)
+            return result
 
         if has_dependencies:
             # 依赖图执行：同一波次内互不依赖，可并行；依赖失败/被跳过时，
