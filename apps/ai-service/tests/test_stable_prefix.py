@@ -46,7 +46,6 @@ def test_fingerprint_handles_empty_and_none() -> None:
 
 def test_tool_schema_is_sorted_by_name() -> None:
     """构造点必须按名排序:动态装载只 append,不排序前缀就会随装载顺序抖动."""
-    from types import SimpleNamespace
 
     from app.services.agent_loop_v2 import AgentLoopV2
 

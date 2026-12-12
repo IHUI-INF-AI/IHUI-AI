@@ -34,17 +34,33 @@ const SRC_DIR = join(process.cwd(), 'src')
 const HOOK_RE =
   /dialogContentHeightStyle|useDialogHeightStyle|useDialogMaxHeightStyle|dialogMaxHeightStyle/
 
-/** 既有 5 个消费者(第二轮的 0.7 弹层族,形态保持不变) */
+/**
+ * 既有 5 个消费者(第二轮的 0.7 弹层族,形态保持不变)。
+ * 2026-12-12 居中列表对话框收编:除 ChatScreen 外的四件(AgentSelector /
+ * SlashCommandPalette / NotesPanel / VoicePanel)已把整套容器委托给
+ * `components/common/ListDialog.tsx`,件内不再自持限高 hook ⇒ 从本清单移出,
+ * 改由下方 DELEGATED 用例钉「委托而非各抄一份」的终态。
+ */
 const CONSUMERS = [
   {
     rel: 'screens/ChatScreen.tsx',
     keys: ['styles.listDialogContent', 'styles.materialPopup'],
     min: 5,
   },
-  { rel: 'components/chat/AgentSelector.tsx', keys: ['styles.listDialogContent'], min: 1 },
-  { rel: 'components/chat/NotesPanel.tsx', keys: ['styles.listDialogContent'], min: 1 },
-  { rel: 'components/chat/SlashCommandPalette.tsx', keys: ['styles.listDialogContent'], min: 1 },
-  { rel: 'components/chat/VoicePanel.tsx', keys: ['styles.listDialogContent'], min: 1 },
+] as const
+
+/**
+ * 居中列表对话框唯一底座(第五轮,2026-12-12)。它现在是这一族里唯一自持
+ * `useDialogHeightStyle` 的件;默认档 standard(.7)与收编前四件的无参调用同值。
+ */
+const LIST_DIALOG_SHELL = 'components/common/ListDialog.tsx'
+
+/** 委托件:容器、遮罩、标题、关闭钮全部交给 ListDialog,件内不得再出现 hook 或副本样式 */
+const DELEGATED = [
+  'components/chat/AgentSelector.tsx',
+  'components/chat/NotesPanel.tsx',
+  'components/chat/SlashCommandPalette.tsx',
+  'components/chat/VoicePanel.tsx',
 ] as const
 
 /**
@@ -230,6 +246,7 @@ const ALL_CONSUMERS = [
   ...CONSUMERS.map((c) => c.rel),
   ...PANELS.map((p) => p.rel),
   ...CARRIERS.map((c) => c.rel),
+  LIST_DIALOG_SHELL,
 ].sort()
 describe('第四轮:承载件 / 旁路高度 / 视频比例收口', () => {
   for (const c of CARRIERS) {
@@ -332,6 +349,33 @@ describe('百分比高度判据接线完整性(§22c 判据只许一份)', () =>
   it('本测试不再自带第二份百分比正则', () => {
     const self = readFileSync(SELF, 'utf8')
     expect(self).not.toContain('match' + 'All(')
+  })
+})
+
+describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终态)', () => {
+  it('底座是这一族唯一自持高度接线的件,默认 standard 档与收编前同值', () => {
+    const src = readSrc(LIST_DIALOG_SHELL)
+    expect(src).toContain('useDialogHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.standard)')
+    expect(src).toContain("justifyContent: 'center'")
+    expect(src).toContain('widthPercent = 88')
+    expect(src).toContain('rnRadius.xl')
+    expect(src).toContain('accessibilityLabel={closeLabel}')
+    expect(src).not.toContain("'70%'")
+    expect(src).not.toContain("'0.7'")
+  })
+
+  it('四件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
+    for (const rel of DELEGATED) {
+      const src = readSrc(rel)
+      expect(HOOK_RE.test(src), rel).toBe(false)
+      expect(src, rel).toContain('common/ListDialog')
+      expect(src, rel).toContain('closeLabel=')
+      expect(src, rel).not.toContain('modalMask')
+      expect(src, rel).not.toContain('listDialogContent')
+      expect(src, rel).not.toContain('listDialogHeader')
+      expect(src, rel).not.toContain('listDialogTitle')
+      expect(src, rel).not.toContain('listDialogClose')
+    }
   })
 })
 

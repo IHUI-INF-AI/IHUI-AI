@@ -25,7 +25,7 @@ EXPECTED = {
 def test_offline_report_covers_five_dimensions() -> None:
     report = asyncio.run(run_offline())
     names = {dim.name for dim in report.dimensions}
-    assert EXPECTED <= names, f"缺维度: {EXPECTED - names}"
+    assert names >= EXPECTED, f"缺维度: {EXPECTED - names}"
     for dim in report.dimensions:
         assert 0.0 <= dim.score <= 1.0, f"{dim.name} 越界: {dim.score}"
     assert 0.0 <= report.overall <= 1.0

@@ -91,8 +91,16 @@ function loadProgram() {
   const cfgFile = ts.readConfigFile(RN_TSCONFIG, ts.sys.readFile)
   if (cfgFile.error) throw new Error(`读不到 ${RN_TSCONFIG}:${ts.flattenDiagnosticMessageText(cfgFile.error.messageText, ' ')}`)
   const parsed = ts.parseJsonConfigFileContent(cfgFile.config, ts.sys, dirname(RN_TSCONFIG))
+  // 2026-12-12 补(门 283 收口):mobile-rn 的 rootNames 只含 apps/mobile-rn/**,无壳的共享屏
+  // 因不被任何 RN 文件 import ⇒ 不进 program ⇒ getSourceFile() 返回 undefined ⇒ 判「不在编译面」,
+  // 与造壳互为前置(死循环)。这里把 packages/app/src/features 下的 *Screen.tsx 一并作为根文件
+  // 喂进同一个 program —— 判据面只扩「共享屏入口」,不改 apps/mobile-rn/tsconfig.json 的构建面。
+  const featuresDir = join(ROOT, 'packages', 'app', 'src', 'features')
+  const screenRoots = ts.sys.readDirectory
+    ? ts.sys.readDirectory(featuresDir, ['.tsx'], ['**/node_modules/**'], ['**/*Screen.tsx'])
+    : []
   programCache = ts.createProgram({
-    rootNames: parsed.fileNames,
+    rootNames: [...parsed.fileNames, ...screenRoots],
     options: { ...parsed.options, noEmit: true, skipLibCheck: true },
   })
   return programCache
