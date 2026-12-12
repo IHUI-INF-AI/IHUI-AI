@@ -22,7 +22,7 @@ const RULES: MoreSectionRule[] = [
   {
     groupKey: 'aiAgent',
     pattern:
-      /^\/admin\/(agents?|ai|ai-cost|models?|model-pricing-console|relay|skills?|knowledge|prompts?|gen-ui)(\/|$)/,
+      /^\/admin\/(agents?|ai|ai-cost|models?|model-pricing-console|relay|skills?|knowledge|prompts?|gen-ui|user-agent-assets)(\/|$)/,
   },
   {
     groupKey: 'ops',

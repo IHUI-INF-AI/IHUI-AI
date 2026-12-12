@@ -68,7 +68,6 @@ import {
   Link2,
   Percent,
   Box,
-  AudioLines,
   FileImage,
   Building2,
   Blocks,
@@ -192,6 +191,7 @@ export interface AdminNavItem {
     | 'userAgentAudio'
     | 'userAgentContext'
     | 'userAgentImage'
+    | 'userAgentAssets'
     | 'authAccounts'
     | 'authDept'
     | 'authFindInfo'
@@ -401,9 +401,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/developer-link', labelKey: 'developerLink', icon: Link2 },
   { href: '/admin/identity-proportion', labelKey: 'identityProportion', icon: Percent },
   { href: '/admin/product-identity', labelKey: 'productIdentity', icon: Box },
-  { href: '/admin/user-agent-audio', labelKey: 'userAgentAudio', icon: AudioLines },
-  { href: '/admin/user-agent-context', labelKey: 'userAgentContext', icon: FileText },
-  { href: '/admin/user-agent-image', labelKey: 'userAgentImage', icon: FileImage },
+  { href: '/admin/user-agent-assets', labelKey: 'userAgentAssets', icon: Boxes },
   { href: '/admin/zhs-activity', labelKey: 'zhsActivity', icon: CalendarClock },
   { href: '/admin/zhs-agent', labelKey: 'zhsAgent', icon: Bot },
   { href: '/admin/zhs-user', labelKey: 'zhsUser', icon: Users },
