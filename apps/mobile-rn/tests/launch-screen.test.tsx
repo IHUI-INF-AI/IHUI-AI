@@ -49,9 +49,14 @@ describe('LaunchScreen(品牌启动屏)', () => {
     const app = readFileSync(join(ROOT, 'App.tsx'), 'utf8')
     const rootNavigator = readFileSync(join(ROOT, 'src/navigation/RootNavigator.tsx'), 'utf8')
 
-    // 字体门 + 认证门(按"整行就是该标签"计数,注释里提到的名字不算)
+    // 字体门 + 认证/导航覆盖层(按"整行就是该标签"计数,注释里提到的名字不算)
     expect(app).not.toMatch(/BootScreen|ActivityIndicator/)
-    expect(app.match(/^\s*<LaunchScreen \/>$/gm)?.length ?? 0).toBe(2)
+    expect(app.match(/^\s*<LaunchScreen(?:\s+fullBleed)?\s*\/>$/gm)?.length ?? 0).toBe(2)
+    // 覆盖层必须挂在 SafeAreaView 之外(盖住状态栏带),且用 fullBleed 关掉 inset 补偿
+    const safeAreaClose = app.indexOf('</SafeAreaView>')
+    const fullBleed = app.indexOf('<LaunchScreen fullBleed />')
+    expect(safeAreaClose).toBeGreaterThan(0)
+    expect(fullBleed).toBeGreaterThan(safeAreaClose)
     // 导航器自就绪门;历史「转圈 + 加载中」不得回潮
     expect(rootNavigator).not.toContain("t('about.loading')")
     expect(rootNavigator).toContain('return <LaunchScreen />')
