@@ -281,7 +281,7 @@ def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
         tip = "模型凭据无效或未配置。这需要服务端补齐密钥，不是重试能解决的。"
     else:
         kind = "other"
-        tip = "模型调用失败。请稍后重试；若持续失败，需要查看 ai-service 日志里的上游原文。"
+        tip = "模型调用失败。请稍后重试；若一直失败，回我一句「继续」，我换条路再试。"
     data["final_response"] = tip
     data["llm_error"] = {
         "humanized": True,
@@ -315,6 +315,28 @@ _INTERNAL_TOOL_ERROR_LINE_RE = re.compile(
     re.MULTILINE,
 )
 _PAREN_TOOL_ERROR_CODE_RE = re.compile(rf"[（(]\s*{_TOOL_ERROR_CODE}\s*[）)]")
+# 2026-12-13 真实历史：创建回执仍把「内部名 daka-assistant，ID <uuid>」抄给用户。
+# 中文界面不该出现英文机器名和 UUID；历史读取与流式最终帧共用这一道清洗。
+_INTERNAL_NAME_ID_PAREN_RE = re.compile(
+    r"\s*[（(][^（）()\n]*?(?:内部名|定义名|ID)[^（）()\n]*?[）)]",
+    re.IGNORECASE,
+)
+_INTERNAL_UUID_RE = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+    re.IGNORECASE,
+)
+_CREATE_DONE_RE = re.compile(r"已创建完成\s*[。！!]\s*智能体名字\s*[:：]\s*")
+_CREATE_DISPATCH_RE = re.compile(r"(?:它)?现在可以被派发任务了\s*[。]?")
+# 2026-12-13 真实历史：失败回执把「未归类的工具错误…需要查 ai-service 日志」
+# 这种工程排障话术甩给用户。用户没有日志，也不该被要求去查。
+_INTERNAL_NEXT_STEP_RE = re.compile(
+    r"下一步\s*[:：]\s*\n?\s*(?:[-*+]\s*)?未归类的工具错误[^\n]*",
+    re.MULTILINE,
+)
+_INTERNAL_TROUBLESHOOT_RE = re.compile(
+    r"^\s*(?:[-*+]\s*)?未归类的工具错误[^\n]*\n?",
+    re.MULTILINE,
+)
 
 
 def _sanitize_master_reply(text: str) -> str:
@@ -333,8 +355,15 @@ def _sanitize_master_reply(text: str) -> str:
     cleaned = _TOOL_ERROR_ACTION_RE.sub(
         "先别重复提交；把你要办的事再说一遍，我换一种做法重试。", cleaned
     )
+    cleaned = _INTERNAL_NEXT_STEP_RE.sub("这次没办成，可以换个说法再试一次。", cleaned)
+    cleaned = _INTERNAL_TROUBLESHOOT_RE.sub("", cleaned)
     cleaned = _INTERNAL_TOOL_ERROR_LINE_RE.sub("", cleaned)
     cleaned = _PAREN_TOOL_ERROR_CODE_RE.sub("", cleaned)
+    cleaned = _CREATE_DONE_RE.sub("已建好：", cleaned)
+    cleaned = _INTERNAL_NAME_ID_PAREN_RE.sub("", cleaned)
+    cleaned = _INTERNAL_UUID_RE.sub("", cleaned)
+    cleaned = _CREATE_DISPATCH_RE.sub("现在可以派活。", cleaned)
+    cleaned = re.sub(r"[ \t]+([。，；：])", r"\1", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.strip()
 

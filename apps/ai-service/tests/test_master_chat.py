@@ -531,6 +531,42 @@ def test_finalize_strips_version_phrases_and_unavailable_model() -> None:
     assert "模型：系统默认" in text
 
 
+def test_finalize_hides_internal_name_and_uuid_from_create_reply() -> None:
+    """真实历史：创建回执把内部机器名和 UUID 抄给用户，中文界面必须收口。"""
+    data = {
+        "iterations": 2,
+        "final_response": (
+            "已创建完成。智能体名字：打卡小助手（内部名 daka-assistant，ID "
+            "be609cc3-abb2-4e22-941f-0e3b5a89024c）。它现在可以被派发任务了。"
+        ),
+    }
+    out = module._finalize_master_data(data, "阿总", 8)
+    text = out["final_response"]
+    assert "内部名" not in text
+    assert "daka-assistant" not in text
+    assert "be609cc3-abb2-4e22-941f-0e3b5a89024c" not in text
+    assert "已建好：打卡小助手" in text
+    assert "现在可以派活" in text
+
+
+def test_finalize_hides_internal_troubleshooting_from_history() -> None:
+    """真实历史：失败回执让用户去查 ai-service 日志，用户没有日志也不该被要求查。"""
+    data = {
+        "iterations": 2,
+        "final_response": (
+            "这次操作没有跑通。\n\n"
+            "下一步:\n\n"
+            "- 未归类的工具错误:操作失败,请稍后重试;需要查 ai-service 日志里的上游原文。"
+        ),
+    }
+    out = module._finalize_master_data(data, "阿总", 8)
+    text = out["final_response"]
+    assert "未归类" not in text
+    assert "ai-service" not in text
+    assert "需要查" not in text
+    assert "换个说法再试一次" in text
+
+
 def test_finalize_hides_internal_tool_error_codes() -> None:
     """真实历史：失败答复把工具名、错误码、字段名原样甩给用户。"""
     data = {
