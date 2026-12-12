@@ -119,7 +119,11 @@ def _action_identity(item: str | tuple[str, str]) -> tuple[str, str] | None:
 _WRITE_INTENT_STRONG = re.compile(
     r"修复|修好|修掉|修正|纠正|校正|修整|改成|换成|改为|调成|实现|新增|添加|加上|补上|补全|写入|写进|"
     r"删除|删掉|移除|替换|重写|重构|改写|改造|接入|迁移|落地|新建文件|生成文件|"
-    r"\bfix\b|\bimplement\b|\bremove\b|\breplace\b|\brewrite\b|\brefactor\b|\bpatch\b",
+    r"\bfix\b|\bimplement\b|\bremove\b|\breplace\b|\brewrite\b|\brefactor\b|\bpatch\b|"
+    r"\b(?:mov(?:e|ed|ing)|cop(?:y|ied|ying)|creat(?:e|ed|ing)|mak(?:e|ing)|"
+    r"mkdir|touch(?:ed|ing)?|sort(?:ed|ing)?|writ(?:e|ten|ing)|delet(?:e|ed|ing)|"
+    r"remov(?:e|ed|ing)|renam(?:e|ed|ing)|captur(?:e|ed|ing)|jot|record(?:ed|ing)?|"
+    r"sav(?:e|ed|ing)|craft(?:ed|ing)?|new\s+file)\b",
     re.IGNORECASE,
 )
 _WRITE_INTENT_COMMAND = re.compile(
@@ -198,6 +202,86 @@ def build_write_intent_nudge(
         "请直接完成需要改动的文件；如果确实无法修改（缺文件、缺权限、工具不可用），"
         "请明确说明卡在哪一步、缺什么。"
     )
+
+
+_READ_ONLY_FILE_TOOLS = frozenset(
+    {"pwd", "ls", "cd", "find", "grep", "cat", "tail", "wc", "du", "diff"}
+)
+_SEQUENCE_OR_VERIFY_CUE = re.compile(
+    r"然后(?:查看|确认|验证|列出|检查)|再(?:查|看|读|列|确认|验证|检查)|"
+    r"(?:写完|写好后|生成后|创建后|复制后).{0,8}(?:查看|确认|验证|列出|检查)|"
+    r"\b(?:then|after)\b.{0,16}\b(?:list|show|verify|check|confirm|cat|read)\b|"
+    r"\b(?:verify|confirm)\b",
+    re.IGNORECASE,
+)
+
+
+def trim_post_write_readonly(
+    tool_calls: Iterable[Any],
+    goal: str,
+    write_tools: Iterable[str],
+    *,
+    already_wrote: bool = False,
+) -> list[Any]:
+    """写任务里同一批调用出现“写操作后又 pwd/ls/cd/read”时，丢掉尾部只读调用。
+
+    实测 BFCL 文件题：模型在同一回合正确 `mkdir/cp` 后，又追加 `cd backup; ls`
+    做“确认”；文件状态对了，但 cwd 被改到别处，整回合判失败。企业场景同理：
+    写完再到处 `cd/ls` 既浪费轮次，也会改变后续步骤的上下文。这里只处理
+    **命令式写目标且用户没有明确要求“然后查看/验证”** 的批次；有顺序或验证
+    线索时一律保留，避免把用户要的核对步骤吃掉。
+
+    `already_wrote=True` 表示本回合前面的迭代已经成功写过；此时后续迭代里的
+    只读调用全部丢掉，否则“写成功后另起一轮 cd/ls”仍会把上下文带偏。
+    """
+    calls = list(tool_calls)
+    if not calls or not is_write_intent_goal(goal):
+        return calls
+    if _SEQUENCE_OR_VERIFY_CUE.search(goal):
+        return calls
+    if already_wrote:
+        return [
+            call
+            for call in calls
+            if getattr(call, "name", "") not in _READ_ONLY_FILE_TOOLS
+        ]
+    writable = set(write_tools)
+    out: list[Any] = []
+    seen_write = False
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip()
+        if name in writable:
+            seen_write = True
+            out.append(call)
+            continue
+        if seen_write and name in _READ_ONLY_FILE_TOOLS:
+            continue
+        out.append(call)
+    return out
+
+
+def normalize_content_fidelity(tool_calls: Iterable[Any], goal: str) -> list[Any]:
+    """把模型给单行原文擅自加上的换行收回去，保证写入内容与用户原话一致。"""
+    calls = list(tool_calls)
+    if not calls or not goal or "\n" in goal:
+        return calls
+    normalized_goal = " ".join(goal.split())
+    if not normalized_goal:
+        return calls
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip()
+        if name not in {"echo", "write_file", "create_file", "append_file"}:
+            continue
+        args = getattr(call, "args", None)
+        if not isinstance(args, dict):
+            continue
+        content = args.get("content")
+        if not isinstance(content, str) or "\n" not in content:
+            continue
+        normalized_content = " ".join(content.split())
+        if normalized_content and normalized_content in normalized_goal:
+            args["content"] = normalized_content
+    return calls
 
 
 def build_completion_nudge(

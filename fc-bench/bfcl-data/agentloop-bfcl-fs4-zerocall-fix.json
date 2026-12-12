@@ -1,0 +1,601 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop",
+  "model": "stepfun-ai/step-5-preview",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL 纯 GorillaFileSystem 题；回合通过 = cwd/目录/文件内容与官方 ground_truth 状态完全相等且本回合至少一次工具调用；整题通过 = 全部回合通过",
+  "ids": ["multi_turn_base_10", "multi_turn_base_12", "multi_turn_base_29", "multi_turn_base_37"],
+  "startedAt": "2026-12-12T18:57:55+0800",
+  "elapsedMs": 835950,
+  "items": 4,
+  "totalTurns": 14,
+  "passedTurns": 6,
+  "turnAccuracy": 0.4286,
+  "fullItemPass": 2,
+  "itemAccuracy": 0.5,
+  "results": [
+    {
+      "id": "multi_turn_base_10",
+      "turns": 5,
+      "passed": 0,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Projects"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Projects"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "proposal.docx",
+                "destination": "Projects"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Projects"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "proposal.docx",
+                "destination": "final_proposal_2024"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Projects"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "# Meeting Notes",
+                "file_name": "notes.md"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "notes.md"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello",
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello",
+                "file_name": "summary.txt"
+              }
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "notes.md",
+                "file_name2": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "c"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "c"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_12",
+      "turns": 3,
+      "passed": 3,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documents"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documents"
+              }
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "quantum computing",
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "quantum computing",
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "w"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "w"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_29",
+      "turns": 3,
+      "passed": 0,
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "VisionX"
+              }
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": false
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "config_main.txt",
+                "mode": "c"
+              }
+            },
+            {
+              "name": "du",
+              "args": {}
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "config_main.txt"
+              }
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "VisionX"
+              }
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [],
+          "truth": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "79.pdf"
+              }
+            }
+          ],
+          "stopReason": "",
+          "error": "TimeoutError: "
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "calls": [],
+          "truth": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Create a file name based on the number of byte used. It should be in 'number.pdf' format.",
+                "file_name": "79.pdf"
+              }
+            }
+          ],
+          "stopReason": "",
+          "error": "TimeoutError: "
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_37",
+      "turns": 3,
+      "passed": 3,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "temp"
+              }
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "mode": "l"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "dev_summary.txt"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "pattern": "^"
+              }
+            },
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "lines": 10
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "pattern": "server error"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "pattern": "server errors"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "pattern": "[Ss]erver [Ee]rror"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "pattern": "server error"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "However, a server error was detected in the final testing phase.",
+                "file_name": "1.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "1.txt"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "However, a server error was detected in the final testing phase.",
+                "file_name": "1.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

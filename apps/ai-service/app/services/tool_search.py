@@ -486,7 +486,12 @@ def split_subqueries(query: str) -> list[str]:
 _MULTI_ACTION_RE = re.compile(
     r"查|算|生成|导出|导入|发送|发给|通知|记录|更新|创建|新建|写|读|打开|提取|"
     r"分析|汇总|整理|批|驳回|发起|提交|上传|下载|预约|安排|调用|执行|跑|删|改|"
-    r"记到|记入|申报|报销|催|审|核|导入"
+    r"记到|记入|申报|报销|催|审|核|导入|"
+    # 英文文件/办公动作：BFCL 与企业英文任务同一张表，避免零工具收尾守卫
+    # 对英文题完全不触发（2026-12-12 实测 case6 第 5 回合零调用直接收尾）。
+    r"\b(?:find|move|copy|create|make|mkdir|touch|sort|write|delete|remove|"
+    r"rename|list|read|open|search|grep|check|verify|send|update|add)\b",
+    re.IGNORECASE,
 )
 
 

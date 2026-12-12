@@ -3,19 +3,21 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * BFCL multi_turn_base 真跑基准（第六十三轮）
+ * BFCL multi_turn_base 真跑基准（第六十三轮，2026-12-12 校准）
  *
- * 干什么：把 Berkerley Function Calling Leaderboard 的多轮题交给真模型跑，按官方
- * possible_answer 的 ground_truth 判分（每轮 tool_calls 集合是否与标准答案一致）。
+ * 干什么：把 Berkeley Function Calling Leaderboard 的多轮题交给真模型跑，按官方
+ * possible_answer 的 ground_truth 执行状态机，逐轮比较 cwd/目录/文件内容。
  *
- * 不干什么：不做 BFCL 官方的「状态执行校验」（那要跑 Python 的 func_source_code，
- * 逐轮执行工具并比对最终状态）。所以这里得到的是**轮级工具选择准确率**，比官方
- * 分数偏宽松，读数里已标注。
+ * 判据：`stateOk` 是主判据（回合结束后的真实文件树与期望树完全相等）；
+ * `callsOk` 只是调用集合精确匹配的诊断项，不参与通过判定。这与 BFCL 官方
+ * “状态执行校验”同向，但不含官方全部适配器细节。
  *
  * 数据自取：首次运行会自动从 gorilla 仓库拉题面、函数文档与标准答案到 BFCL_DATA_DIR。
  *
  * 用法：
  *   BFCL_LIMIT=40 BFCL_CONC=2 node fc-bench/bfcl-multi-turn-bench.mjs
+ *   BFCL_CLASSES=GorillaFileSystem 只跑纯文件系统题（与 AgentLoop 适配器同题）
+ *   BFCL_IDS=multi_turn_base_1,multi_turn_base_3 只跑指定题号
  *   BFCL_MODEL=xxx 可换模型（默认 ernie free 档，走 OPENROUTER_API_KEY）
  */
 import fs from 'node:fs';
@@ -263,30 +265,7 @@ const safeParse = (s) => { try { return JSON.parse(s || '{}') } catch { return {
 // 这是把“调用集合字符串相等”升级成“状态执行校验”的最小实现。
 import { applyCall, cloneState, createState, statesEqual } from './lib/gorilla-fs.mjs'
 
-// ground_truth 是 Python 调用串：既有 cd(folder='workspace')，也有 sort('a.pdf') 这种位置参数。
-const POSITIONAL = {
-  cd: ['folder'], mkdir: ['dir_name'], touch: ['file_name'], mv: ['source', 'destination'],
-  cp: ['source', 'destination'], rm: ['file_name'], cat: ['file_name'], echo: ['content', 'file_name'],
-  grep: ['file_name', 'pattern'], sort: ['file_name'], tail: ['file_name', 'lines'],
-  diff: ['file_name1', 'file_name2'], find: ['name'], pwd: [], ls: ['a'],
-}
-function parseGtCall(call) {
-  const m = String(call).match(/^([A-Za-z0-9_]+)\((.*)\)$/s)
-  if (!m) return null
-  const [, name, raw] = m
-  const body = raw.trim()
-  if (!body) return { name, args: {} }
-  if (body.includes('=')) {
-    return { name, args: safeParse(`{${body.replace(/'/g, '"')}}`) }
-  }
-  const values = [...body.matchAll(/'([^']*)'|"([^"]*)"|([^,]+)/g)]
-    .map((x) => (x[1] ?? x[2] ?? x[3] ?? '').trim())
-    .filter((x) => x !== '')
-  const keys = POSITIONAL[name] ?? []
-  const args = {}
-  values.forEach((v, i) => { if (keys[i]) args[keys[i]] = v })
-  return { name, args }
-}
+import { parseGtCall } from './lib/gt-parse.mjs'
 
 await ensureData();
 
@@ -385,3 +364,4 @@ fs.writeFileSync(file, JSON.stringify(out, null, 2));
 console.log(`\nitems=${results.length}/${picked.length} turnsPass=${passedTurns}/${totalTurns} (${out.turnAccuracy}) fullPass=${fullPass} rateLimited=${out.rateLimitedItems} in ${elapsedMs}ms`);
 console.log('->', file);
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
