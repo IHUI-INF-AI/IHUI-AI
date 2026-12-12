@@ -26,7 +26,7 @@ import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {
@@ -291,27 +291,36 @@ export function GenericListScreen<T>({
             ) : null
           }
           ListFooterComponent={footer ? <View>{footer}</View> : null}
-          renderItem={({ item }) => (
-            <View style={cols > 1 ? styles.gridCell : null}>
-              {tableMode ? (
-                renderTableRow(item)
-              ) : (
-                <Tappable
-                  accessibilityRole="button"
-                  accessibilityLabel={readItemLabel(item)}
-                  feedback={Boolean(onRowClick)}
-                  onPress={onRowClick ? () => onRowClick(item) : undefined}
-                  style={styles.card}
-                >
-                  {renderItem ? (
-                    renderItem(item)
-                  ) : (
-                    <Text style={styles.cardTitle}>{String(item)}</Text>
-                  )}
-                  {actions?.length ? renderActions(item) : null}
-                </Tappable>
-              )}
-            </View>
+          renderItem={({ item, index }) => (
+            // 入场动效(2026-12-12):只给首屏可见的前 7 项做 stagger,
+            // 长列表滚到后面的行直接到位 —— 全列表都播会让滚动明显掉帧,且用户看不到的部分等于浪费。
+            <FadeSlideIn
+              delay={Math.min(index, 6) * 45}
+              offsetY={8}
+              duration={220}
+              enabled={index < 7}
+            >
+              <View style={cols > 1 ? styles.gridCell : null}>
+                {tableMode ? (
+                  renderTableRow(item)
+                ) : (
+                  <Tappable
+                    accessibilityRole="button"
+                    accessibilityLabel={readItemLabel(item)}
+                    feedback={Boolean(onRowClick)}
+                    onPress={onRowClick ? () => onRowClick(item) : undefined}
+                    style={styles.card}
+                  >
+                    {renderItem ? (
+                      renderItem(item)
+                    ) : (
+                      <Text style={styles.cardTitle}>{String(item)}</Text>
+                    )}
+                    {actions?.length ? renderActions(item) : null}
+                  </Tappable>
+                )}
+              </View>
+            </FadeSlideIn>
           )}
         />
       )}
