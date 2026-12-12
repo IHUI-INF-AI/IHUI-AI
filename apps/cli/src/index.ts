@@ -1091,6 +1091,13 @@ async function runAgentAndExit(
       taskRun = null;
     }
   }
+  // 无头单发（--prompt-file / --task）的语义是"跑完这一发就结束"。
+  // 只设 process.exitCode 不会真的退：事件循环里还挂着 MCP stdio 子进程、stdin 监听、
+  // 后台任务轮询定时器等句柄。实测 2026-12-12：上游返回 400 / fetch failed 时首轮即 error，
+  // 结果行早已写完，进程却一直挂到调度器的 45 分钟上限，账面记成 "session-timeout" ——
+  // 那不是"会话超时"，是"早就跑完但没撒手"，白色等待把每轮失败都放大成 45 分钟。
+  // 此处强制退出；结果行(complete/NDJSON)在此之前已写完，退出码沿用 process.exitCode。
+  process.exit(process.exitCode ?? 0);
 }
 
 program.hook('preAction', async () => {
