@@ -2783,6 +2783,9 @@ async function runToolLoopInner(
       );
       return all;
     }
+    if (process.env.IHUI_DEBUG_TOOLS === '1') {
+      console.error(`[dbg-tools] registry=${all.length} advertised=${kept.length} mode=${mode}`)
+    }
     return kept;
   };
 
