@@ -10,6 +10,7 @@
 
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 
 import { EmptyState } from './created-agents-card-meta'
 import { MasterOrgChart } from './MasterOrgChart'
@@ -26,6 +27,20 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unified = ctx.unified
   const unifiedLoading = ctx.unifiedLoading
   const unifiedError = ctx.unifiedError
+  // 全部清单跨三套来源，条目会越攒越多；本地搜索只筛当前清单，不改任何接口口径。
+  const [keyword, setKeyword] = useState('')
+  // 工作台动辄上百条，一次全量铺开会把页面拉到两万像素；每组先给 24 条，按需再加。
+  const [extraPages, setExtraPages] = useState<Record<string, number>>({})
+  const keywordLc = keyword.trim().toLowerCase()
+  const shownItems = keywordLc
+    ? (unified?.items ?? []).filter((item) =>
+        [item.displayName, item.name, item.description, item.sourceLabel]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(keywordLc),
+      )
+    : (unified?.items ?? [])
   return (
     <div className="pt-5">
       {unifiedLoading && !unified ? (
@@ -80,6 +95,26 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               ))}
             </div>
           </div>
+          {ctx.layout === 'list' && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setKeyword('')
+                }}
+                placeholder="搜名字、描述或来源"
+                aria-label="搜索全部智能体"
+                className="h-8 w-full max-w-[260px] rounded-md border border-master-line bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-master-line-2 focus:outline-none"
+              />
+              {keywordLc && (
+                <span className="text-size-caption text-master-ink-faint">
+                  筛出 {shownItems.length}/{unified.items.length} 个
+                </span>
+              )}
+            </div>
+          )}
           {unified.degraded.length > 0 && (
             <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
               {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}{' '}
@@ -94,10 +129,19 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             />
           ) : ctx.layout === 'org' ? (
             <MasterOrgChart items={unified.items} />
+          ) : shownItems.length === 0 ? (
+            <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
+              没有匹配「{keyword.trim()}」的智能体。换个词，或清空搜索看全部。
+            </p>
           ) : (
             UNIFIED_SOURCE_ORDER.map((source) => {
-              const group = unified.items.filter((item) => item.source === source)
+              const group = shownItems.filter((item) => item.source === source)
               if (group.length === 0) return null
+              const pageSize = 24
+              const shownCount = keywordLc
+                ? group.length
+                : Math.min(group.length, pageSize + (extraPages[source] ?? 0) * pageSize)
+              const visibleGroup = group.slice(0, shownCount)
               return (
                 <section key={source} className="mb-6">
                   <div className="mb-2 flex flex-wrap items-baseline gap-2">
@@ -123,10 +167,24 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   {/* 用容器宽度而不是视口宽度分栏：这一栏可被中缝拖宽拖窄，
                       视口够宽但面板只有 280px 时 md: 仍会挤成两列，名字全被截断。 */}
                   <ul className="grid gap-2.5 @md:grid-cols-2">
-                    {group.map((item) => (
+                    {visibleGroup.map((item) => (
                       <UnifiedAgentRow key={`${item.source}:${item.id}`} item={item} ctx={ctx} />
                     ))}
                   </ul>
+                  {shownCount < group.length && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExtraPages((prev) => ({ ...prev, [source]: (prev[source] ?? 0) + 1 }))
+                      }
+                      className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                    >
+                      再显示 {Math.min(pageSize, group.length - shownCount)} 个
+                      <span className="text-master-ink-faint">
+                        已显示 {shownCount}/{group.length}
+                      </span>
+                    </button>
+                  )}
                 </section>
               )
             })

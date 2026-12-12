@@ -128,12 +128,18 @@ let unifiedPayload = {
 // 基线条目单独留一份：某个用例往 unifiedPayload.items 里追加系统样例后，
 // beforeEach 若只展开上一轮的 payload，会把追加项带进后续用例（复制按钮变多匹配）。
 const baseUnifiedItems = unifiedPayload.items
+const baseUnifiedCounts = unifiedPayload.counts
 
 beforeEach(() => {
   calls = []
   definitionItems = [activeDefinition, disabledDefinition]
   unifiedFail = false
-  unifiedPayload = { ...unifiedPayload, items: [...baseUnifiedItems], degraded: [] }
+  unifiedPayload = {
+    ...unifiedPayload,
+    items: [...baseUnifiedItems],
+    counts: { ...baseUnifiedCounts },
+    degraded: [],
+  }
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -364,6 +370,48 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getAllByRole('link', { name: /去工作台/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: /去子智能体/ }).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /删除角色/ })).toBeTruthy()
+  })
+
+  it('全部清单能按名字/描述筛条目，清空后恢复全量', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    const search = await screen.findByLabelText('搜索全部智能体')
+    fireEvent.change(search, { target: { value: '审稿' } })
+    expect(screen.getByText('审稿人')).toBeTruthy()
+    expect(screen.queryByText('内容策划助手')).toBeNull()
+    expect(screen.getByText('筛出 1/3 个')).toBeTruthy()
+
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.getByText('内容策划助手')).toBeTruthy()
+    expect(screen.getByText('审稿人')).toBeTruthy()
+  })
+
+  it('工作台条目先显示 24 条，点「再显示」继续展开', async () => {
+    const base = baseUnifiedItems[1]!
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        baseUnifiedItems[0]!,
+        ...Array.from({ length: 30 }, (_, i) => ({
+          ...base,
+          id: `ws-page-${i}`,
+          name: `批量${i}`,
+          displayName: `批量${i}`,
+          description: `批量条目 ${i}`,
+        })),
+      ],
+      counts: { registry: 1, workspace: 30, subagentRole: 0, total: 31 },
+    }
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    expect(await screen.findByText('批量23')).toBeTruthy()
+    expect(screen.queryByText('批量24')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /再显示 6 个/ }))
+    expect(await screen.findByText('批量24')).toBeTruthy()
   })
 
   it('全部视图里系统内置定义补全详情后能直接对话/编辑，删除仍禁用', async () => {

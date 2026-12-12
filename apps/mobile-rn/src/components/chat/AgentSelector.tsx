@@ -6,49 +6,14 @@
 
 import { t as tStatic } from '../../i18n'
 import { StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../common/AppModal'
-import { Sparkles, X } from 'lucide-react-native'
+import { ListDialog } from '../common/ListDialog'
+import { Sparkles } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import AgentList, { type AgentListItem } from '../../components/AgentList'
-import { Tappable } from '@ihui/ui-native'
-import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 
 const styles = StyleSheet.create({
-  // ── 列表弹窗(ModelList / AgentList 共用容器) ──
-  modalMask: {
-    flex: 1,
-    backgroundColor: tokens.overlay.modal,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listDialogContent: {
-    width: '88%',
-    // 高度由 dialogHeightStyle 统一注入(禁止写百分比上限,见 lib/dialog-geometry.ts)
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
-    overflow: 'hidden',
-  },
-  listDialogHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.lg),
-    paddingVertical: rpx(20),
-    backgroundColor: tokens.surface.card,
-  },
-  listDialogTitle: {
-    fontSize: rnType.strong.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  listDialogClose: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // ── 当前人格摘要区(D114:列表上方呈现选中 Agent 的人格/角色) ──
   personaWrap: {
     marginHorizontal: rpx(taroSpacing.lg),
@@ -130,8 +95,6 @@ export function AgentSelector({
   selectedAgentId,
   subtitleField,
 }: AgentSelectorProps) {
-  const dialogHeightStyle = useDialogHeightStyle()
-  const listDialogStyle = [styles.listDialogContent, dialogHeightStyle]
   if (!visible) return null
   // 人格摘要只对「能定位到的选中项」渲染;未选中 / 未命中 / 无文案 ⇒ 整区不渲染(不留空盒子)。
   const personaItem = selectedAgentId
@@ -142,57 +105,46 @@ export function AgentSelector({
     (v): v is string => v !== undefined && v !== '',
   )
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
-      <Tappable style={styles.modalMask} onPress={onClose}>
-        <Tappable style={listDialogStyle} onPress={(e) => e.stopPropagation()}>
-          <View style={styles.listDialogHeader}>
-            <Text style={styles.listDialogTitle}>{tStatic('uiText.selectAgent')}</Text>
-            <Tappable
-              hitSlop={8}
-              onPress={onClose}
-              style={styles.listDialogClose}
-              accessibilityRole="button"
-              accessibilityLabel={tStatic('common.close')}
-            >
-              <X size={20} color={tokens.text.primary} />
-            </Tappable>
+    <ListDialog
+      visible={visible}
+      onClose={onClose}
+      title={tStatic('uiText.selectAgent')}
+      closeLabel={tStatic('common.close')}
+    >
+      {/* 当前人格:name + description(缺省回落 prologue);category/source 以胶囊补注 */}
+      {personaItem && personaText ? (
+        <View style={styles.personaWrap}>
+          <View style={styles.personaLabelRow}>
+            <Sparkles size={12} color={tokens.brandAccent.deep} />
+            <Text style={styles.personaLabel}>{tStatic('uiText.currentPersona')}</Text>
           </View>
-          {/* 当前人格:name + description(缺省回落 prologue);category/source 以胶囊补注 */}
-          {personaItem && personaText ? (
-            <View style={styles.personaWrap}>
-              <View style={styles.personaLabelRow}>
-                <Sparkles size={12} color={tokens.brandAccent.deep} />
-                <Text style={styles.personaLabel}>{tStatic('uiText.currentPersona')}</Text>
-              </View>
-              <Text style={styles.personaName} numberOfLines={1}>
-                {personaItem.name}
-              </Text>
-              <Text style={styles.personaDesc} numberOfLines={3}>
-                {personaText}
-              </Text>
-              {personaMeta.length > 0 ? (
-                <View style={styles.personaMetaRow}>
-                  {personaMeta.map((meta) => (
-                    <View key={meta} style={styles.personaMetaChip}>
-                      <Text style={styles.personaMetaText}>{meta}</Text>
-                    </View>
-                  ))}
+          <Text style={styles.personaName} numberOfLines={1}>
+            {personaItem.name}
+          </Text>
+          <Text style={styles.personaDesc} numberOfLines={3}>
+            {personaText}
+          </Text>
+          {personaMeta.length > 0 ? (
+            <View style={styles.personaMetaRow}>
+              {personaMeta.map((meta) => (
+                <View key={meta} style={styles.personaMetaChip}>
+                  <Text style={styles.personaMetaText}>{meta}</Text>
                 </View>
-              ) : null}
+              ))}
             </View>
           ) : null}
-          {/* AgentList 是弹窗唯一弹性块(flex:1 内部滚动);固定 header 不被压缩
-              (同 HomeScreen 模型弹窗 flexShrink 根治模式,2026-10-15) */}
-          <AgentList
-            style={{ flex: 1 }}
-            items={items}
-            onItemClick={onSelect}
-            selectedId={selectedAgentId}
-            subtitleField={subtitleField}
-          />
-        </Tappable>
-      </Tappable>
-    </AppModal>
+        </View>
+      ) : null}
+      {/* AgentList 是弹窗唯一弹性块(flex:1 内部滚动);固定 header 不被压缩
+          (同 HomeScreen 模型弹窗 flexShrink 根治模式,2026-10-15) */}
+      <AgentList
+        style={{ flex: 1 }}
+        items={items}
+        onItemClick={onSelect}
+        selectedId={selectedAgentId}
+        subtitleField={subtitleField}
+      />
+    </ListDialog>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
