@@ -441,6 +441,35 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText('批量24')).toBeTruthy()
   })
 
+  it('组织视图每个角色组先显示 12 个，126 条不会一次全铺开', async () => {
+    const base = baseUnifiedItems[1]!
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        baseUnifiedItems[0]!,
+        ...Array.from({ length: 30 }, (_, i) => ({
+          ...base,
+          id: `ws-org-${i}`,
+          name: `组织${i}`,
+          displayName: `组织${i}`,
+          description: `组织条目 ${i}`,
+        })),
+      ],
+      counts: { registry: 1, workspace: 30, subagentRole: 0, total: 31 },
+    }
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 31 个/)
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+
+    expect(await screen.findByText('组织11')).toBeTruthy()
+    expect(screen.queryByText('组织12')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /再显示 18 个/ }))
+    expect(await screen.findByText('组织12')).toBeTruthy()
+  })
+
   it('内置定义在“在用的”卡片上也不给编辑死入口', async () => {
     definitionItems = [
       {

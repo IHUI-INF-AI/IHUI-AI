@@ -14,11 +14,14 @@
  */
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Bot, Network } from 'lucide-react'
 
 import type { UnifiedAgentItem } from './master-types'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
+
+/** 每个角色组先露 12 个；126 条工作台全铺开会把组织视图也拉成两万像素。 */
+const ORG_PAGE_SIZE = 12
 
 const SOURCE_HINTS: Record<UnifiedAgentItem['source'], string> = {
   registry: '能派单、有版本与运行账本',
@@ -104,6 +107,14 @@ export function MasterOrgChart({
     }
     return bySource
   }, [items])
+  const [expandedRoles, setExpandedRoles] = useState<Set<string>>(new Set())
+  const toggleRole = (key: string) =>
+    setExpandedRoles((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
 
   const total = items.length
   const activeCount = items.filter((item) => item.status === 'active').length
@@ -149,18 +160,34 @@ export function MasterOrgChart({
             </div>
 
             <div className="mt-2 space-y-2 border-l border-master-line pl-3.5">
-              {Array.from(roles.entries()).map(([role, list]) => (
-                <div key={role}>
-                  <p className="text-size-caption font-medium text-master-ink-muted">
-                    {masterRoleLabel(role)} · {list.length} 个
-                  </p>
-                  <ul>
-                    {list.map((item) => (
-                      <OrgRow key={`${item.source}:${item.id}`} item={item} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              {Array.from(roles.entries()).map(([role, list]) => {
+                const key = `${source}:${role}`
+                const expanded = expandedRoles.has(key)
+                const shown = expanded ? list : list.slice(0, ORG_PAGE_SIZE)
+                return (
+                  <div key={key}>
+                    <p className="text-size-caption font-medium text-master-ink-muted">
+                      {masterRoleLabel(role)} · {list.length} 个
+                    </p>
+                    <ul>
+                      {shown.map((item) => (
+                        <OrgRow key={`${item.source}:${item.id}`} item={item} />
+                      ))}
+                    </ul>
+                    {list.length > ORG_PAGE_SIZE && (
+                      <button
+                        type="button"
+                        onClick={() => toggleRole(key)}
+                        className="mt-1 text-size-badge text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+                      >
+                        {expanded
+                          ? '收起'
+                          : `再显示 ${list.length - ORG_PAGE_SIZE} 个（已显示 ${ORG_PAGE_SIZE}/${list.length}）`}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           </section>
         )
