@@ -143,7 +143,7 @@ export function SideTaskLifecycleCard({
 
           {onAction ? (
             <div className="flex flex-wrap items-center gap-1">
-              <Button variant="muted" size="badge-xs"
+              <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction('close')}
   data-action="close"
@@ -151,7 +151,7 @@ export function SideTaskLifecycleCard({
                 {t('action.close')}
               </Button>
               {view.state === 'expired' ? (
-                <Button variant="muted" size="badge-xs"
+                <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction('cleanup')}
   data-action="cleanup"
@@ -183,7 +183,7 @@ export function SideTaskLifecycleCard({
                 })}
               </p>
               <div className="flex items-center gap-1">
-                <Button variant="muted" size="badge-xs"
+                <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction?.('confirmClose')}
   data-action="confirmClose"

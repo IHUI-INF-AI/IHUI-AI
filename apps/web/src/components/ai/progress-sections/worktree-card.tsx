@@ -141,7 +141,7 @@ export function WorktreeCard({
       {onAction ? (
         <div className="flex flex-wrap items-center gap-1">
           {view.showRestore ? (
-            <Button variant="muted" size="badge-xs"
+            <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction(restoreAction)}
   data-action={restoreAction}
@@ -150,7 +150,7 @@ export function WorktreeCard({
             </Button>
           ) : null}
           {view.showReclaim ? (
-            <Button variant="muted" size="badge-xs"
+            <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction('reclaimDisk')}
   data-action="reclaimDisk"

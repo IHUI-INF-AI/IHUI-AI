@@ -279,7 +279,7 @@ function HookFailureRow({
 
       {knownAction && onAction ? (
         <div className="flex items-center gap-1">
-          <Button variant="muted" size="badge-xs"
+          <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction(knownAction, record)}
   data-testid="hook-failure-action"

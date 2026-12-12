@@ -94,7 +94,7 @@ export function SnapshotSourceCard({
         </p>
       ) : null}
       {onToggle && view.actionKey ? (
-        <Button variant="muted" size="badge-xs"
+        <Button variant="secondary" size="xs"
   type="button"
   onClick={onToggle}
   data-action={view.actionKey} className="self-start"

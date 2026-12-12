@@ -110,7 +110,7 @@ export function HandoffPackageCard({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
         {onCopy ? (
-          <Button variant="muted" size="badge-xs"
+          <Button variant="secondary" size="xs"
   type="button"
   onClick={onCopyClick}
   aria-label={t('copy')}

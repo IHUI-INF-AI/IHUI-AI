@@ -115,7 +115,7 @@ export function ConnectorAuthCard({
       {onAction && needsDecision ? (
         <div className="flex flex-wrap items-center gap-1">
           {state === 'disconnected' ? (
-            <Button variant="muted" size="badge-xs"
+            <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction?.('connect')}
   data-action="connect" className="text-foreground"
@@ -124,7 +124,7 @@ export function ConnectorAuthCard({
             </Button>
           ) : null}
           {state === 'reconnect' ? (
-            <Button variant="muted" size="badge-xs"
+            <Button variant="secondary" size="xs"
   type="button"
   onClick={() => onAction?.('reconnect')}
   data-action="reconnect" className="text-foreground"
