@@ -43,11 +43,10 @@ import {
   eduParentChildMeals,
   eduParentChildSchedule,
   eduParentChildStudyPlans,
-  eduParentChildren,
 } from '@ihui/api-client'
 import { CHART_BLUE } from '@ihui/design-tokens'
-import { AuthGatePrompt } from '@/components/common'
-import { FeaturePageShell } from '@/components/layout'
+
+
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCny } from '@/lib/display-currency'
 import { Card, CardContent, CardHeader, CardTitle, Button, Tabs, TabsList, TabsTrigger, TabsContent, TapTarget } from '@ihui/ui-react'
@@ -58,13 +57,13 @@ import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
 import {
-  ChildInfo,
-  BindingRecord,
-  CourseItem,
-  MealItem,
-  StudyPlanItem,
-  AttendanceRecord,
-  GradeItem,
+  type ChildInfo,
+  type BindingRecord,
+  type CourseItem,
+  type MealItem,
+  type StudyPlanItem,
+  type AttendanceRecord,
+  type GradeItem,
   RELATIONSHIP_OPTIONS,
   RELATIONSHIP_LABEL_KEYS,
   BINDING_STATUS_KEYS,
