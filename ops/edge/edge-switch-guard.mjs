@@ -88,6 +88,15 @@ import { resolveCredentials, teoCall } from '../../scripts/repair-eo-origin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
+// 2026-12-13：EdgeOne 因腾讯云欠费被平台暂停，按"零成本"铁律不补缴 ⇒ 永久退役。
+// 验收契约落在同目录 eo-retired.json（人可读、可撤销）。存在即代表：
+//   · 不再把 EO 当作可提升的目标（公网只走 Cloudflare 隧道）；
+//   · 余额为负但未继续下降 ⇒ 已接受状态，不重复发信；
+//   · "余额比基线继续下降"（新扣费）与 CF 断流仍然告警 —— 那才是真事件。
+const EO_RETIRED_FILE = join(HERE, 'eo-retired.json')
+function eoRetired() {
+  try { return Boolean(JSON.parse(readFileSync(EO_RETIRED_FILE, 'utf8')).retired) } catch { return false }
+}
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const STATE_FILE = join(STATE_DIR, 'edge-switch-state.json')
 const BACKUP_FILE = join(STATE_DIR, 'edge-switch-backup.json')
@@ -500,6 +509,11 @@ export function decide({ mode, eo, cf, originOk, controlOk, state, now = Date.no
   if (force === 'cf') return { action: 'switch', target: 'cf', reason: 'manual-force-cf' }
   if (!originOk) return { action: 'none', reason: 'origin-unhealthy' }
   if (!controlOk) return { action: 'none', reason: 'control-unreachable' }
+  // EO 已退役且实测不可用（zone-paused）：CF 模式下不再尝试提升到 EO。
+  // 判据用 !eo.available（实测可用性），不用 eo.unavailable —— 后者只在部分分支被赋值，
+  // 用它会让本短路在某些轮次静默失效（2026-12-13 实跑复现）。
+  // 退役文件只是接受书，真正的开关是平台的可用性；单测里可用 EO 的提升用例仍按原判据走。
+  if (mode === 'cf' && !eo.available && eoRetired()) return { action: 'none', reason: 'eo-retired:cf-only' }
 
   const switchedRecentlyPromote = ageMinutes(state.lastSwitchAt, now) < CFG.cooldownPromoteMin
   const switchedRecentlyDemote = ageMinutes(state.lastSwitchAt, now) < CFG.cooldownDemoteMin
@@ -643,6 +657,9 @@ function maybeAlertBlocked(eo, state) {
 
 function maybeAlertBalance(balance, state) {
   if (balance === null || balance >= 0) return
+  // 2026-12-13：EO 退役后，负余额是"已接受"的长期状态（不补缴），不再每 24 小时重复发信。
+  // 新扣费由 zero-spend-guard 的 charged 档负责（余额比基线下降才发）。
+  if (eoRetired()) return
   const key = 'tencent-balance-negative'
   if (alertFresh(state, key, 24)) return
   sendAlert({
