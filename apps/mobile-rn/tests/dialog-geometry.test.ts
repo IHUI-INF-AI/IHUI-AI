@@ -423,6 +423,20 @@ describe('贴底弹层委托 BottomPops(2026-12-12 第二/三批)', () => {
       expect(src, rel).toContain('DIALOG_HEIGHT_RATIOS.extraTall')
     }
   })
+
+  it('通知中心:列表面板委托底座(两枚头部动作走 headerAction),横幅仍自持', () => {
+    const src = readSrc('components/NotificationPanel.tsx')
+    expect(src).toContain('<BottomPops')
+    expect(src).toContain("title={tStatic('notificationList.title')}")
+    expect(src).toContain('headerAction=')
+    expect(src).toContain('scroll={false}')
+    // 旧实现的三处硬伤:字符 × 当关闭钮、手写顶部圆角、裸写高度上下限
+    expect(src).not.toContain('borderTopLeftRadius')
+    expect(src).not.toContain('×')
+    expect(src).not.toContain('max-h-[70%]')
+    // PushBanner 是顶部横幅(另一种形态),它的 AppModal 保留
+    expect(src).toContain('PushBanner')
+  })
 })
 
 describe('全量弹层接线(防回归)', () => {

@@ -2,8 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { View, Text, FlatList, Pressable, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { View, Text, FlatList, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
+import { BottomPops } from './BottomPops'
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useEffect, useRef } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { useNotificationStore } from '../stores/notification'
@@ -29,93 +31,68 @@ export default function NotificationPanel() {
   const { notifications, visible, markAllRead, setVisible, clearAll } = useNotificationStore()
 
   return (
-    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={() => setVisible(false)}>
-      {/* pressable-exempt: 全屏半透明遮罩关闭层(bg-black/20),点空白关面板不应有按压缩放 */}
-      <Pressable
-        className="flex-1 bg-black/20 justify-end"
-        onPress={() => setVisible(false)}
-      >
-        <Pressable
-          className="bg-white dark:bg-neutral-900 max-h-[70%] min-h-[40%]"
-          style={{ borderTopLeftRadius: rnRadius.lg, borderTopRightRadius: rnRadius.lg }}
-          onPress={(e) => e.stopPropagation()}
-        >
-          <View className="flex-row items-center justify-between px-4 py-3">
-            <Text
-              className="font-semibold text-gray-900 dark:text-neutral-100"
-              style={{ fontSize: rnType.strong.size }}
-            >
-              {tStatic('notificationList.title')}
+    <BottomPops
+      visible={visible}
+      onClose={() => setVisible(false)}
+      title={tStatic('notificationList.title')}
+      heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+      scroll={false}
+      headerAction={
+        <View className="flex-row items-center gap-2">
+          <Tappable
+            className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
+            onPress={markAllRead}
+          >
+            <Text className="text-xs text-gray-700 dark:text-neutral-300">
+              {t('notification.markAllRead')}
             </Text>
-            <View className="flex-row items-center gap-2">
-              <Tappable
-                className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
-                onPress={markAllRead}
-              >
-                <Text className="text-xs text-gray-700 dark:text-neutral-300">
-                  {t('notification.markAllRead')}
-                </Text>
-              </Tappable>
-              <Tappable
-                className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
-                onPress={clearAll}
-              >
-                <Text className="text-xs text-gray-700 dark:text-neutral-300">
-                  {t('chat.clearOk')}
-                </Text>
-              </Tappable>
-              <Tappable
-                className="px-2 py-0.5"
-                onPress={() => setVisible(false)}
-              >
-                <Text
-                  className="text-gray-500 dark:text-neutral-400 leading-[22px]"
-                  style={{ fontSize: rnType.heading.size }}
-                >
-                  ×
-                </Text>
-              </Tappable>
-            </View>
-          </View>
-          <FlatList
-            data={notifications}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <View
-                className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-gray-100 dark:bg-neutral-800' : ''}`}
-              >
-                <Text
-                  className="font-medium text-gray-900 dark:text-neutral-100 mb-0.5"
-                  style={{ fontSize: rnType.bodySm.size }}
-                >
-                  {item.title}
-                </Text>
-                {item.content ? (
-                  <Text className="text-xs text-gray-500 dark:text-neutral-400 mb-1">
-                    {item.content}
-                  </Text>
-                ) : null}
-                <Text
-                  className="text-gray-400 dark:text-neutral-500"
-                  style={{ fontSize: rnType.caption.size }}
-                >
-                  {formatShortDateTime(item.createdAt)}
-                </Text>
-              </View>
-            )}
-            ListEmptyComponent={
-              <Text
-                className="py-10 text-center text-gray-400 dark:text-neutral-500"
-                style={{ fontSize: rnType.bodySm.size }}
-              >
-                {tStatic('notificationList.empty')}
+          </Tappable>
+          <Tappable
+            className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
+            onPress={clearAll}
+          >
+            <Text className="text-xs text-gray-700 dark:text-neutral-300">{t('chat.clearOk')}</Text>
+          </Tappable>
+        </View>
+      }
+    >
+      <FlatList
+        data={notifications}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View
+            className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-gray-100 dark:bg-neutral-800' : ''}`}
+          >
+            <Text
+              className="font-medium text-gray-900 dark:text-neutral-100 mb-0.5"
+              style={{ fontSize: rnType.bodySm.size }}
+            >
+              {item.title}
+            </Text>
+            {item.content ? (
+              <Text className="text-xs text-gray-500 dark:text-neutral-400 mb-1">
+                {item.content}
               </Text>
-            }
-            contentContainerStyle={{ padding: rnSpacing.sm }}
-          />
-        </Pressable>
-      </Pressable>
-    </AppModal>
+            ) : null}
+            <Text
+              className="text-gray-400 dark:text-neutral-500"
+              style={{ fontSize: rnType.caption.size }}
+            >
+              {formatShortDateTime(item.createdAt)}
+            </Text>
+          </View>
+        )}
+        ListEmptyComponent={
+          <Text
+            className="py-10 text-center text-gray-400 dark:text-neutral-500"
+            style={{ fontSize: rnType.bodySm.size }}
+          >
+            {tStatic('notificationList.empty')}
+          </Text>
+        }
+        contentContainerStyle={{ padding: rnSpacing.sm }}
+      />
+    </BottomPops>
   )
 }
 
@@ -185,7 +162,12 @@ export function PushBanner({
   if (!visible) return null
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={() => onClose?.()}>
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={() => onClose?.()}
+    >
       <View style={[styles.bannerWrap, { paddingTop: topOffset }]} pointerEvents="box-none">
         {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
             整份内联样式静默消失。卡片盒含底色/圆角/阴影(有绘制),整盒下移到子 View 数组形态;
