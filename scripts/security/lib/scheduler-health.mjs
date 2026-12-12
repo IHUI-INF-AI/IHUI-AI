@@ -133,6 +133,13 @@ export function judgeRepetition(entry) {
   }
 
   if (String(entry?.logonType ?? '').trim() === 'InteractiveToken') {
+    /* 2026-12-13 补「按设计交互」档:WorkBuddy/Qoder 会话同步这类腿要读用户桌面会话
+       (VBS 启动器 + 用户配置目录),改 SYSTEM/S4U 会直接坏功能 —— 它们不是"配置错了",
+       是"本来就需要人在"。登记 interactiveByDesign 之后不再每轮报风险,但仍参与
+       其余各维(返回码/过期/启动失败)判定:真失效一样咬得住。 */
+    if (entry?.interactiveByDesign === true) {
+      return { verdict: 'ok', reason: '按设计依赖交互会话(台账已登记),锁屏时本就不跑', keepReason: true }
+    }
     /* 这一档刻意判 **warn** 而不是 breach(2026-11-25 实测校准)。
        本机现有 5 条 InteractiveToken 任务(WorkBuddy / Qoder / RefMove / Guardian-Leg)
        此刻全部 `Last Result=0`、几分钟前刚跑过、`Next Run Time` 也有值 —— 因为当前
@@ -329,7 +336,7 @@ export function classifyTask(entry, opts = {}) {
      这两条都靠「距上次运行」量时间,而静默死亡的此刻距上次运行往往只有几分钟 ——
      仪表全绿、任务已死。判据必须在它刚开始死的这一轮就咬住。 */
   const rep = judgeRepetition(entry)
-  if (rep && rep.verdict !== 'ok') {
+  if (rep && (rep.verdict !== 'ok' || rep.keepReason === true)) {
     return { name, verdict: rep.verdict, reason: rep.reason }
   }
 
