@@ -735,5 +735,21 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('<AppModal')
     expect(src).not.toContain('styles.modalBackdrop')
   })
+
+  it('教师学习计划两处选择器同走贴底 Sheet:同型弹层只留一份写法', () => {
+    const src = readShared('app/src/features/edu-teacher-study-plan/EduTeacherStudyPlanScreen.tsx')
+    // 学期/班级两个选择器各一个 Sheet;第三处计划表单是键盘表单,保留自带避让
+    expect((src.match(/<Sheet/g) ?? []).length).toBe(2)
+    expect(src).not.toContain('styles.modalPanel')
+    expect(src).not.toContain('styles.modalList')
+  })
+
+  it('笔记编辑弹层同走居中 Dialog:400 定宽与自绘遮罩退场', () => {
+    const src = readShared('app/src/features/note/NoteScreen.tsx')
+    expect(src).toContain('<Dialog')
+    expect(src).toContain('maxWidth={400}')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.modalContent')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

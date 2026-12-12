@@ -36,6 +36,9 @@
  * 用法:`node scripts/check-web-button-single-source.mjs`(判 HEAD,棘轮);
  *   `--staged`(提交门,棘轮);`--worktree`(人工排查/迁移期,棘轮);`--full`(全量档);
  *   `--list`(逐条明细);`--json`(全量逐条 JSON,清账盘点用);`--self-test`(固定正反样本)。
+ *
+ * 三组判定:`WEB_BUTTON_SINGLE_SOURCE`(裸 button 自搓外观)/ `FOCUS_BARE_OUTLINE`(焦点环被 twMerge 吞)
+ * / `TAPTARGET_AS_BUTTON`(TapTarget 实为按钮形态,143 处存量棘轮)。三组都按文件对锚点棘轮。
  *   取不到被审面或锚点面 ⇒ exit 2(未判定,不记绿也不冒红)。
  */
 import { resolve } from 'node:path'
@@ -243,6 +246,58 @@ function scanTsx(rel, text, sink) {
     if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
       continue
     sink.push({ file: rel, line, kind: 'rawButton', value: cls.trim().slice(0, 120) })
+  }
+}
+
+/**
+ * TapTarget 冒充按钮(2026-12-12 新增第三组)。
+ *
+ * TapTarget 的契约是「不注入尺寸/颜色/圆角,className 原样透传 ⇒ 视觉零变化」,
+ * 它存在的理由是**容器型可点区**(整块卡片 / 整行 / 拍照上传区)—— 那些地方包不出按钮基座。
+ * 但实测 667 处里有 662 处自带外观(99.3%),其中 **143 处是按钮形态**(21.4%):
+ * 行内布局 + 横内边距 + 圆角 + 实底或描边,且不是卡片(p-3 以上 / text-left / w-full)
+ * 也不是固定尺寸图标方块。样本:
+ *   `inline-flex items-center rounded-md px-2 py-1 text-label ... border border-border
+ *    bg-background hover:bg-accent`  ⇒ 这就是 Button variant="outline"
+ *   `inline-flex items-center gap-1 rounded-md px-2 py-1 ... text-muted-foreground
+ *    hover:bg-accent hover:text-accent-foreground`  ⇒ 这就是 Button variant="ghost"
+ *
+ * 为什么不并进「裸 button」判据:TapTarget 不是 <button>,素材面与豁免口径都不同;
+ * 而且这一维的处置方向是「迁到 Button」而不是「套用基座外观」。单列一组才能分别定档位。
+ *
+ * 存量按文件对 HEAD 棘轮只报数(AGENTS §12e):143 处逐处迁是观感风险,不是收益;
+ * 这一组的作用是**拦住新增** —— 不补这一维,新代码会继续从这里造第二套按钮。
+ */
+const TAP_SHAPE = {
+  inline: /\b(?:inline-flex|items-center)\b/,
+  padX: /\bpx-\d/,
+  round: /\brounded(?:-|\b)/,
+  surface: /\bbg-[a-z]|\bborder(?:-[a-z]|\b)/,
+}
+// 卡片特征:大内边距 / 左对齐多行 / 整宽 —— 命中任一即不算按钮形态
+const TAP_CARD_LIKE = /\b(?:p-[3-9]|p-1\d|text-left|w-full)\b/
+
+function scanTaptarget(rel, text, sink) {
+  const rawLines = text.split('\n')
+  const masked = maskComments(text)
+  const re = /<TapTarget\b/g
+  let m
+  while ((m = re.exec(masked))) {
+    const t = tagEnd(masked, m.index)
+    if (!t) continue
+    const tag = masked.slice(m.index, t.end + 1)
+    const cls = classTextOf(tag)
+    if (!TAP_SHAPE.inline.test(cls)) continue
+    if (!TAP_SHAPE.padX.test(cls)) continue
+    if (!TAP_SHAPE.round.test(cls)) continue
+    if (!TAP_SHAPE.surface.test(cls)) continue
+    if (TAP_CARD_LIKE.test(cls)) continue
+    // 固定尺寸图标方块(h-8 w-8 且无 px)属图标按钮,不在此组
+    if (/\bh-\d+\s+w-\d+\b/.test(cls)) continue
+    const line = lineAt(masked, m.index)
+    if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
+      continue
+    sink.push({ file: rel, line, kind: 'tapTargetAsButton', value: cls.trim().slice(0, 120) })
   }
 }
 
@@ -685,6 +740,56 @@ function selfTest() {
       )
     }
   }
+  // TapTarget 冒充按钮的正反样本(2026-12-12 立第三组判定时同批补)。
+  // 判据要区分"按钮形态"与"容器形态":前者该迁 <Button>,后者正是 TapTarget 存在的理由。
+  // 固定尺寸图标方块(h-6 w-6)刻意不在本组射程 —— 它该走 Button size="icon",属另一档,否则两组互相盖。
+  const tapCases = [
+    {
+      name: 'TapTarget 写成描边按钮(outline 形态) ⇒ 红',
+      text: '<TapTarget className="inline-flex items-center rounded-md px-2 py-1 border border-border bg-background hover:bg-accent">x</TapTarget>',
+      want: 1,
+    },
+    {
+      name: 'TapTarget 写成 ghost 按钮(无底无框、只有 hover 底) ⇒ 红',
+      text: '<TapTarget className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-muted-foreground hover:bg-accent">x</TapTarget>',
+      want: 1,
+    },
+    {
+      name: '卡片形态(w-full + p-4 + text-left) ⇒ 放行(这正是 TapTarget 的用途)',
+      text: '<TapTarget className="w-full rounded-md border bg-card p-4 text-left">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '整块上传区(p-8 + 虚线框 + w-full) ⇒ 放行',
+      text: '<TapTarget className="flex h-56 w-full flex-col rounded-md border border-dashed p-8">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '固定尺寸图标方块(h-6 w-6) ⇒ 本组放行(该走 Button size=icon)',
+      text: '<TapTarget className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '只有布局类(无底/无描边/无 px) ⇒ 放行',
+      text: '<TapTarget className="flex items-center gap-2">x</TapTarget>',
+      want: 0,
+    },
+    {
+      name: '行内豁免 ⇒ 放行',
+      text: '// button-exempt: 画布浮层工具条,须按画布坐标定位\n<TapTarget className="inline-flex px-2 py-1 rounded-md border bg-card">x</TapTarget>',
+      want: 0,
+    },
+  ]
+  for (const c of tapCases) {
+    const sink = []
+    scanTaptarget('self-test.tsx', c.text, sink)
+    if (sink.length !== c.want) {
+      bad += 1
+      console.error(
+        `SELF_TEST=FAIL case=${c.name} want=${c.want} got=${sink.length} ${JSON.stringify(sink)}`,
+      )
+    }
+  }
   const ratchet = [
     {
       name: '棘轮:逐文件持平不判新增',
@@ -772,7 +877,7 @@ function selfTest() {
   }
   if (bad) process.exit(1)
   console.log(
-    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + ratchet.length + crossCases.length} cases)`,
+    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + ratchet.length + crossCases.length} cases)`,
   )
   process.exit(0)
 }
@@ -838,6 +943,7 @@ function main() {
   const judged = []
   const outlined = []
   const outlineSuspects = []
+  const tapAsButton = []
   const unjudged = []
   for (const rel of files) {
     const text = texts.get(specOf(face, rel))
@@ -848,6 +954,7 @@ function main() {
     if (fileExemptState(text) === 'active') continue // 整文件豁免(必须带 @期限,过期自动失效)
     scanTsx(rel, text, judged)
     scanBareOutline(rel, text, outlined, outlineSuspects)
+    scanTaptarget(rel, text, tapAsButton)
   }
 
   // 焦点判据的额外射程:共享 UI 包(只跑裸 outline,不跑自搓按钮判据)。
@@ -929,6 +1036,12 @@ function main() {
       )
       if (listMode) for (const v of outlined) console.error(`  ${v.file}:${v.line}  ${v.value}`)
     }
+    if (tapAsButton.length) {
+      console.error(
+        `TAPTARGET_AS_BUTTON=FAIL (全量档:${tapAsButton.length} 处 TapTarget 实为按钮形态, face=${face})`,
+      )
+      if (listMode) for (const v of tapAsButton) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    }
     if (outlineSuspects.length) {
       console.error(
         `FOCUS_BARE_OUTLINE_SUSPECT=INFO (${outlineSuspects.length} 处裸 outline 静态读不准是否经 twMerge —— 不计入红,列清单靠人工复核;若确在 cn() 内改用 outline-solid, face=${face})`,
@@ -941,9 +1054,10 @@ function main() {
 
   // 棘轮:锚点 = 被审面的父面。取不到锚点面 ⇒ 未判定,绝不折成 0 基线。
   const anchorRev = ANCHOR_REV[face]
-  const anchorFiles = [...new Set([...judged, ...outlined].map((v) => v.file))]
+  const anchorFiles = [...new Set([...judged, ...outlined, ...tapAsButton].map((v) => v.file))]
   const anchorSink = []
   const anchorOutlineSink = []
+  const anchorTapSink = []
   if (anchorFiles.length > 0) {
     let anchorTexts
     try {
@@ -966,18 +1080,24 @@ function main() {
       if (text === null || text === undefined) continue
       scanTsx(rel, text, anchorSink)
       scanBareOutline(rel, text, anchorOutlineSink)
+      scanTaptarget(rel, text, anchorTapSink)
     }  }
 
   const { increased, added, stock } = compareWithAnchor(judged, anchorSink)
   const oc = compareWithAnchor(outlined, anchorOutlineSink)
   const outlineFail = oc.added > 0
-  if (added === 0 && !outlineFail) {
+  const tc = compareWithAnchor(tapAsButton, anchorTapSink)
+  const tapFail = tc.added > 0
+  if (added === 0 && !outlineFail && !tapFail) {
     const top = [...countByFile(judged)].sort((a, b) => b[1] - a[1]).slice(0, 8)
     console.log(
       `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 ${stock} 处按文件对 ${anchorRev} 棘轮只报数,不阻塞;face=${face})`,
     )
     console.log(
       `FOCUS_BARE_OUTLINE=PASS (新增 0 处;存量 ${oc.stock} 处按文件对 ${anchorRev} 棘轮只报数;face=${face})`,
+    )
+    console.log(
+      `TAPTARGET_AS_BUTTON=PASS (新增 0 处;存量 ${tc.stock} 处按文件对 ${anchorRev} 棘轮只报数;face=${face})`,
     )
     if (jsonMode) console.log(`__JSON__${JSON.stringify(judged)}`)
     if (stock > 0) {
@@ -999,6 +1119,16 @@ function main() {
     console.log(
       `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 ${stock} 处按文件对 ${anchorRev} 棘轮只报数;face=${face})`,
     )
+  }
+  if (tapFail) {
+    console.error(
+      `TAPTARGET_AS_BUTTON=FAIL (新增 ${tc.added} 处,锚点 ${anchorRev};另有存量 ${tc.stock} 处只报数;face=${face})`,
+    )
+    for (const r of tc.increased) {
+      console.error(`  ${r.file} 现 ${r.now} 处 / 锚点 ${r.anchor} 处 ⇒ 新增 ${r.added}`)
+    }
+    if (listMode) for (const v of tapAsButton) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    console.error('按钮形态的可点层改用 <Button variant="ghost|outline|secondary">;只有容器型(整块卡片/整行/上传区)才用 TapTarget。')
   }
   if (outlineFail) {
     console.error(

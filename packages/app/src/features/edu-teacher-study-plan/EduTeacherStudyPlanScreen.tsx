@@ -27,8 +27,14 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { KeyboardAware, AppModal, Loading, Tappable } from '@ihui/ui-native'
-import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
+import {
+  KeyboardAware,
+  AppModal,
+  DIALOG_HEIGHT_RATIOS,
+  Loading,
+  Sheet,
+  Tappable,
+} from '@ihui/ui-native'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 export type {
   EduTeacherClass,
@@ -563,128 +569,100 @@ export function EduTeacherStudyPlanScreen({
       </ScrollView>
 
       {/* ── 学期选择 ── */}
-      <AppModal
-        visible={picker === 'term'}
-        variant="fade"
-        onRequestClose={() => setPicker(null)}
+      <Sheet
+        open={picker === 'term'}
+        onOpenChange={(next) => {
+          if (!next) setPicker(null)
+        }}
+        title={t('eduTeacherStudyPlan.selectTerm')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+        // 列表行自带内边距,不加统一间距
+        contentGap={false}
       >
-        <View
-          style={styles.modalRoot}
-          accessibilityViewIsModal
-          onAccessibilityEscape={() => setPicker(null)}
-        >
-          <Tappable
-            accessibilityRole="button"
-            style={styles.modalScrim}feedback={false}
-            onPress={() => setPicker(null)}
-            accessibilityLabel={t('common.close')}
-          />
-          <View style={styles.modalPanel}>
-            <Text style={styles.modalTitle}>{t('eduTeacherStudyPlan.selectTerm')}</Text>
-            <ScrollView style={styles.modalList}>
-              {terms.length === 0 ? (
-                <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noTerms')}</Text>
-              ) : (
-                terms.map((term) => (
-                  <Tappable
-                    key={term.id}
-                    style={[
-                      styles.modalItem,
-                      term.id === selectedTermId ? styles.modalItemActive : null,
-                    ]}
-                    onPress={() => {
-                      onSelectTerm(term.id)
-                      setPicker(null)
-                    }}
-                    accessibilityRole="button"
-                  >
-                    <Text
-                      style={[
-                        styles.modalItemText,
-                        term.id === selectedTermId ? styles.modalItemTextActive : null,
-                      ]}
-                    >
-                      {term.name}
-                      {term.isCurrent ? t('eduTeacherStudyPlan.currentTermSuffix') : ''}
-                    </Text>
-                  </Tappable>
-                ))
-              )}
-            </ScrollView>
+        {terms.length === 0 ? (
+          <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noTerms')}</Text>
+        ) : (
+          terms.map((term) => (
             <Tappable
-              style={styles.modalCancel}
-              onPress={() => setPicker(null)}
+              key={term.id}
+              style={[styles.modalItem, term.id === selectedTermId ? styles.modalItemActive : null]}
+              onPress={() => {
+                onSelectTerm(term.id)
+                setPicker(null)
+              }}
               accessibilityRole="button"
-              accessibilityLabel={t('common.cancel')}
             >
-              <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+              <Text
+                style={[
+                  styles.modalItemText,
+                  term.id === selectedTermId ? styles.modalItemTextActive : null,
+                ]}
+              >
+                {term.name}
+                {term.isCurrent ? t('eduTeacherStudyPlan.currentTermSuffix') : ''}
+              </Text>
             </Tappable>
-          </View>
-        </View>
-      </AppModal>
+          ))
+        )}
+        <Tappable
+          style={styles.modalCancel}
+          onPress={() => setPicker(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+        >
+          <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+        </Tappable>
+      </Sheet>
 
       {/* ── 班级选择 ── */}
-      <AppModal
-        visible={picker === 'class'}
-        variant="fade"
-        onRequestClose={() => setPicker(null)}
+      <Sheet
+        open={picker === 'class'}
+        onOpenChange={(next) => {
+          if (!next) setPicker(null)
+        }}
+        title={t('eduTeacherStudyPlan.selectClass')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.standard}
+        contentGap={false}
       >
-        <View
-          style={styles.modalRoot}
-          accessibilityViewIsModal
-          onAccessibilityEscape={() => setPicker(null)}
-        >
-          <Tappable
-            accessibilityRole="button"
-            style={styles.modalScrim}feedback={false}
-            onPress={() => setPicker(null)}
-            accessibilityLabel={t('common.close')}
-          />
-          <View style={styles.modalPanel}>
-            <Text style={styles.modalTitle}>{t('eduTeacherStudyPlan.selectClass')}</Text>
-            <ScrollView style={styles.modalList}>
-              {classesLoading ? (
-                <Loading size={20} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
-              ) : classes.length === 0 ? (
-                <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noClasses')}</Text>
-              ) : (
-                classes.map((item) => (
-                  <Tappable
-                    key={item.id}
-                    style={[
-                      styles.modalItem,
-                      item.id === selectedClassId ? styles.modalItemActive : null,
-                    ]}
-                    onPress={() => {
-                      onSelectClass(item.id)
-                      setPicker(null)
-                    }}
-                    accessibilityRole="button"
-                  >
-                    <Text
-                      style={[
-                        styles.modalItemText,
-                        item.id === selectedClassId ? styles.modalItemTextActive : null,
-                      ]}
-                    >
-                      {item.name}
-                      {item.grade ? ` (${item.grade})` : ''}
-                    </Text>
-                  </Tappable>
-                ))
-              )}
-            </ScrollView>
+        {classesLoading ? (
+          <Loading size={20} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
+        ) : classes.length === 0 ? (
+          <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noClasses')}</Text>
+        ) : (
+          classes.map((item) => (
             <Tappable
-              style={styles.modalCancel}
-              onPress={() => setPicker(null)}
+              key={item.id}
+              style={[
+                styles.modalItem,
+                item.id === selectedClassId ? styles.modalItemActive : null,
+              ]}
+              onPress={() => {
+                onSelectClass(item.id)
+                setPicker(null)
+              }}
               accessibilityRole="button"
-              accessibilityLabel={t('common.cancel')}
             >
-              <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+              <Text
+                style={[
+                  styles.modalItemText,
+                  item.id === selectedClassId ? styles.modalItemTextActive : null,
+                ]}
+              >
+                {item.name}
+                {item.grade ? ` (${item.grade})` : ''}
+              </Text>
             </Tappable>
-          </View>
-        </View>
-      </AppModal>
+          ))
+        )}
+        <Tappable
+          style={styles.modalCancel}
+          onPress={() => setPicker(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+        >
+          <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
+        </Tappable>
+      </Sheet>
 
       {/* ── 计划表单(受控:值在宿主,onFormChange 回写) ── */}
       <AppModal visible={formOpen} variant="fade" onRequestClose={onCloseForm}>
@@ -692,14 +670,12 @@ export function EduTeacherStudyPlanScreen({
           {/* 遮罩绝对定位铺底:表单里的 TextInput 不被 scrim 包住,点击才不会被抢焦点 */}
           <Tappable
             accessibilityRole="button"
-            style={styles.modalScrim}feedback={false}
+            style={styles.modalScrim}
+            feedback={false}
             onPress={onCloseForm}
             accessibilityLabel={t('common.close')}
           />
-          <KeyboardAware
-            style={styles.formAvoid}
-            pointerEvents="box-none"
-          >
+          <KeyboardAware style={styles.formAvoid} pointerEvents="box-none">
             <View style={[styles.formPanel, formPanelMaxStyle]}>
               <ScrollView keyboardShouldPersistTaps="handled">
                 <Text style={styles.modalTitle}>
@@ -1131,20 +1107,11 @@ function createStyles(tk: AppThemeTokens) {
       bottom: 0,
       backgroundColor: tk.overlay.modal,
     },
-    modalPanel: {
-      backgroundColor: tk.surface.card,
-      borderTopLeftRadius: rnRadiusFor.panel,
-      borderTopRightRadius: rnRadiusFor.panel,
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.lg,
-      paddingBottom: rnSpacing.xl,
-    },
     modalTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    modalList: { marginTop: rnSpacing.sm, maxHeight: 320 },
     modalItem: {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.sm,

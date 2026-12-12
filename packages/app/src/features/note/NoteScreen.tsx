@@ -8,12 +8,12 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { NoteItem, NoteScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Dialog, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
 export type { NoteItem, NoteScreenProps }
 
@@ -133,59 +133,57 @@ export function NoteScreen({
         )}
       />
 
-      <AppModal visible={modalVisible} variant="slide" onRequestClose={onCloseModal}>
-        <View
-          style={styles.modalOverlay}
-          accessibilityViewIsModal
-          onAccessibilityEscape={onCloseModal}
-        >
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{editing ? t('note.edit') : t('note.add')}</Text>
-            <TextField
-              colorScheme={colorScheme}
-              style={styles.titleInput}
-              value={title}
-              onChangeText={onTitleChange}
-              placeholder={t('note.titlePlaceholder')}
-              placeholderTextColor={tk.text.secondary}
-            />
-            <TextField
-              colorScheme={colorScheme}
-              style={styles.contentInput}
-              value={content}
-              onChangeText={onContentChange}
-              placeholder={t('note.placeholder')}
-              placeholderTextColor={tk.text.secondary}
-              multiline
-              textAlignVertical="top"
-            />
-            <View style={styles.modalActions}>
-              <Tappable
-                accessibilityRole="button"
-                style={styles.cancelBtn}
-                onPress={onCloseModal}
-                disabled={saving}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              >
-                <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
-                onPress={onSave}
-                disabled={saving}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              >
-                {saving ? (
-                  <Loading size={20} color={tk.surface.light} />
-                ) : (
-                  <Text style={styles.saveBtnText}>{t('common.save')}</Text>
-                )}
-              </Tappable>
-            </View>
-          </View>
+      <Dialog
+        visible={modalVisible}
+        onClose={onCloseModal}
+        title={editing ? t('note.edit') : t('note.add')}
+        padding={20}
+        maxWidth={400}
+        className="rounded-xl border-0"
+      >
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.titleInput}
+          value={title}
+          onChangeText={onTitleChange}
+          placeholder={t('note.titlePlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.contentInput}
+          value={content}
+          onChangeText={onContentChange}
+          placeholder={t('note.placeholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          textAlignVertical="top"
+        />
+        <View style={styles.modalActions}>
+          <Tappable
+            accessibilityRole="button"
+            style={styles.cancelBtn}
+            onPress={onCloseModal}
+            disabled={saving}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          >
+            <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+          </Tappable>
+          <Tappable
+            accessibilityRole="button"
+            style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+            onPress={onSave}
+            disabled={saving}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          >
+            {saving ? (
+              <Loading size={20} color={tk.surface.light} />
+            ) : (
+              <Text style={styles.saveBtnText}>{t('common.save')}</Text>
+            )}
+          </Tappable>
         </View>
-      </AppModal>
+      </Dialog>
     </GlassPage>
   )
 }
@@ -257,26 +255,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.danger.light,
     },
     deleteBtnText: { color: tk.danger.deepText, fontSize: rnType.body.size },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: rnCssLight.black50,
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: rnSpacing.lg,
-    },
-    modalContent: {
-      width: '100%',
-      maxWidth: 400,
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.xl,
-      padding: rnSpacing.lg,
-    },
-    modalTitle: {
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-      marginBottom: rnSpacing.md,
-    },
     titleInput: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
