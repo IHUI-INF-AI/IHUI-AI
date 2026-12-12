@@ -542,6 +542,21 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => expect(unifiedCalls()).toBeGreaterThan(before))
   })
 
+  it('刷新失败但已有清单时保留旧清单并标明未刷新，不把整页换成错误', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 3 个/)
+
+    unifiedFail = true
+    fireEvent.click(screen.getByRole('button', { name: /刷新/ }))
+
+    expect(await screen.findByText(/这次没刷新成功，下面是上次读到的清单/)).toBeTruthy()
+    expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/三套体系这次没汇到一起/)).toBeNull()
+  })
+
   it('有来源读不到且读到的是空时，不谎称“三套体系一个都没有”', async () => {
     unifiedPayload = {
       ...unifiedPayload,
