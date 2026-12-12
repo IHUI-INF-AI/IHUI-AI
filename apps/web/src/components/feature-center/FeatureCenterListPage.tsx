@@ -19,12 +19,13 @@ export interface FeatureCenterListItem {
   id: string
   name: string
   description: string
-  category: string
+  category?: string
 }
 
 export interface FeatureCenterCategory {
   value: string
-  key: string
+  key?: string
+  label?: string
 }
 
 export interface FeatureCenterListPageProps<T extends FeatureCenterListItem> {
@@ -34,12 +35,14 @@ export interface FeatureCenterListPageProps<T extends FeatureCenterListItem> {
   categories: readonly FeatureCenterCategory[]
   badge: (item: T) => string
   footer: (item: T) => React.ReactNode
+  /** 分类字段取值，默认 item.category */
+  filterValue?: (item: T) => string
   itemHeight?: number
 }
 
 /**
  * 功能中心列表页共用骨架：标题、子导航、关键词搜索、分类筛选、加载/空态、
- * 虚拟列表全部收口；智能体页与接口页只提供数据源和卡片徽标/页脚。
+ * 虚拟列表全部收口；智能体、接口、模型与 SDK 页只提供数据源和卡片徽标/页脚。
  */
 export function FeatureCenterListPage<T extends FeatureCenterListItem>({
   namespace,
@@ -48,12 +51,14 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
   categories,
   badge,
   footer,
+  filterValue,
   itemHeight = 180,
 }: FeatureCenterListPageProps<T>) {
   const t = useTranslations(namespace)
   const { data, isLoading } = useQuery({ queryKey: [queryKey], queryFn: fetchItems })
   const [keyword, setKeyword] = React.useState('')
   const [category, setCategory] = React.useState('全部')
+  const getFilterValue = filterValue ?? ((item: T) => item.category ?? '')
 
   const list = React.useMemo(() => {
     const all = data ?? []
@@ -62,10 +67,10 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
         !keyword ||
         item.name.toLowerCase().includes(keyword.toLowerCase()) ||
         item.description.toLowerCase().includes(keyword.toLowerCase())
-      const matchCategory = category === '全部' || item.category === category
+      const matchCategory = category === '全部' || getFilterValue(item) === category
       return matchKeyword && matchCategory
     })
-  }, [data, keyword, category])
+  }, [data, keyword, category, getFilterValue])
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
@@ -91,7 +96,7 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
               selected={category === c.value}
               onClick={() => setCategory(c.value)}
             >
-              {t(c.key)}
+              {c.key ? t(c.key) : (c.label ?? c.value)}
             </SelectableChip>
           ))}
         </div>
