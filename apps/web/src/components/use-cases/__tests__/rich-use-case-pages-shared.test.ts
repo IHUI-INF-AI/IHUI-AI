@@ -14,9 +14,13 @@ const PAGES = [
 ] as const
 
 const LOCALIZED_PAGES = ['en', 'ja', 'ko', 'zh-TW'].flatMap((locale) =>
-  ['ai-design', 'ai-edu', 'ai-marketing', 'ai-research', 'ai-translation'].map(
+  ['ai-design', 'ai-marketing', 'ai-research', 'ai-translation'].map(
     (slug) => `app/(main)/${locale}/use-cases/${slug}/page.tsx`,
   ),
+)
+
+const EDU_PAGES = ['en', 'ja', 'ko', 'zh-TW'].map(
+  (locale) => `app/(main)/${locale}/use-cases/ai-edu/page.tsx`,
 )
 
 describe('四类增强用例页共用落地骨架', () => {
@@ -52,6 +56,13 @@ describe('四类增强用例页共用落地骨架', () => {
     expect(source).not.toContain('ArrowRight')
     expect(source).not.toContain('<section')
     expect(source).not.toContain("from 'next/link'")
+  })
+
+  it.each(EDU_PAGES)('%s 教育长文保持自包含内容', (route) => {
+    const source = readFileSync(join(process.cwd(), route), 'utf8')
+    expect(source).not.toContain('RichUseCasePage')
+    expect(source).toContain('jsonLdHtml')
+    expect(source).toContain('<main')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
