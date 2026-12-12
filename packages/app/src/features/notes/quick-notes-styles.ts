@@ -8,7 +8,7 @@
  */
 
 import { StyleSheet, type TextStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function formatQuickNoteStamp(ts: number): string {
@@ -132,18 +132,6 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
 
 export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: rnCssLight.black50,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    modalContent: {
-      width: '92%',
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      padding: rnSpacing.lg,
-    },
     modalTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,

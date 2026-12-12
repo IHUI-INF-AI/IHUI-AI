@@ -614,5 +614,23 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
     expect(src).not.toContain('styles.card')
   })
+
+  it('集市身份切换弹层同走居中 Dialog:自绘遮罩与卡片容器退场', () => {
+    const src = readShared('app/src/features/plaza/PlazaIdentitySheet.tsx')
+    expect(src).toContain('<Dialog')
+    expect(src).toContain('maxWidth={360}')
+    expect(src).not.toContain('styles.mask')
+    expect(src).not.toContain('styles.card')
+  })
+
+  it('快捷笔记编辑器同走居中 Dialog:自绘遮罩与 92% 宽卡片退场', () => {
+    const src = readShared('app/src/features/notes/QuickNoteEditor.tsx')
+    expect(src).toContain('<Dialog')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.modalOverlay')
+    const styles = readShared('app/src/features/notes/quick-notes-styles.ts')
+    expect(styles).not.toContain('modalOverlay:')
+    expect(styles).not.toContain('modalContent:')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

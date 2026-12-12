@@ -3,12 +3,19 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Pressable, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { User } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, Dialog, Tappable } from '@ihui/ui-native'
 
 /** 身份切换弹层的一个身份选项(数据驱动,不写死文案) */
 export interface PlazaIdentityOption {
@@ -49,84 +56,62 @@ export function PlazaIdentitySheet({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
-      <Tappable
-        style={styles.mask}
-        onPress={onClose}
-        accessibilityLabel={t('plaza.index.closeIdentity')}
-        accessibilityViewIsModal
-        onAccessibilityEscape={onClose}
-      >
-        <Pressable
-          accessibilityRole="button"
-          style={styles.card}
-          onPress={(e) => e.stopPropagation()}
-        >
-          <Text style={styles.title}>{title ?? t('plaza.index.identityTitle')}</Text>
-          {user ? (
-            <View style={styles.userRow}>
-              {user.avatar ? (
-                <AppImage source={{ uri: user.avatar }} style={styles.avatarImage} />
-              ) : (
-                <View style={[styles.avatarBox, styles.avatarFallback]}>
-                  <User size={28} color={tk.text.secondary} />
-                </View>
-              )}
-              <View style={styles.userInfo}>
-                <Text style={styles.userName} numberOfLines={1}>
-                  {user.name}
-                </Text>
-                {user.subtext ? <Text style={styles.userSub}>{user.subtext}</Text> : null}
-              </View>
+    <Dialog
+      visible={visible}
+      onClose={onClose}
+      // 沿用旧值:卡宽 360 / 内边距 24 / 圆角 xl;标题居中,故不用底座的左对齐标题栏
+      maxWidth={360}
+      padding={rnSpacing['2xl']}
+      className="rounded-xl border-0 gap-md"
+    >
+      <Text style={styles.title}>{title ?? t('plaza.index.identityTitle')}</Text>
+      {user ? (
+        <View style={styles.userRow}>
+          {user.avatar ? (
+            <AppImage source={{ uri: user.avatar }} style={styles.avatarImage} />
+          ) : (
+            <View style={[styles.avatarBox, styles.avatarFallback]}>
+              <User size={28} color={tk.text.secondary} />
             </View>
-          ) : null}
-          {items.map((it) => (
-            <Tappable
-              key={it.id}
-              style={[styles.item, selectedId === it.id ? styles.itemActive : null]}
-              onPress={() => onSelect(it.id)}
-              accessibilityRole="button"
-              accessibilityLabel={it.label}
-            >
-              <Text style={[styles.itemText, selectedId === it.id ? styles.itemTextActive : null]}>
-                {it.label}
-              </Text>
-            </Tappable>
-          ))}
-          {footer ? (
-            <Tappable
-              style={styles.footer}
-              onPress={footer.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={footer.title}
-            >
-              <Text style={styles.footerTitle}>{footer.title}</Text>
-              <Text style={styles.footerText}>{footer.text}</Text>
-            </Tappable>
-          ) : null}
-        </Pressable>
-      </Tappable>
-    </AppModal>
+          )}
+          <View style={styles.userInfo}>
+            <Text style={styles.userName} numberOfLines={1}>
+              {user.name}
+            </Text>
+            {user.subtext ? <Text style={styles.userSub}>{user.subtext}</Text> : null}
+          </View>
+        </View>
+      ) : null}
+      {items.map((it) => (
+        <Tappable
+          key={it.id}
+          style={[styles.item, selectedId === it.id ? styles.itemActive : null]}
+          onPress={() => onSelect(it.id)}
+          accessibilityRole="button"
+          accessibilityLabel={it.label}
+        >
+          <Text style={[styles.itemText, selectedId === it.id ? styles.itemTextActive : null]}>
+            {it.label}
+          </Text>
+        </Tappable>
+      ))}
+      {footer ? (
+        <Tappable
+          style={styles.footer}
+          onPress={footer.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={footer.title}
+        >
+          <Text style={styles.footerTitle}>{footer.title}</Text>
+          <Text style={styles.footerText}>{footer.text}</Text>
+        </Tappable>
+      ) : null}
+    </Dialog>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    mask: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: rnSpacing['2xl'],
-      backgroundColor: rnCssLight.black45,
-    } as ViewStyle,
-    card: {
-      width: '100%',
-      maxWidth: 360,
-      padding: rnSpacing['2xl'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      gap: rnSpacing.md,
-    } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

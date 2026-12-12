@@ -9,12 +9,13 @@
 
 import { useMemo } from 'react'
 import { Text, View } from 'react-native'
+import { rnSpacing } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createQuickNoteEditorStyles } from './quick-notes-styles'
 import type { QuickNoteDraft } from './QuickNotesScreen'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { Dialog, Tappable } from '@ihui/ui-native'
 export interface QuickNoteEditorProps {
   t: (key: string) => string
   colorScheme: AppThemeMode
@@ -40,57 +41,51 @@ export function QuickNoteEditor({
   const isEditing = editingId !== null && editingId !== ''
 
   return (
-    <AppModal visible={editingId !== null} variant="slide" onRequestClose={onClose}>
-      <View style={styles.modalOverlay} accessibilityViewIsModal onAccessibilityEscape={onClose}>
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>
-            {isEditing ? t('quickNotes.edit') : t('quickNotes.new')}
-          </Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={styles.input}
-            value={draft.title}
-            onChangeText={(v) => onDraftChange({ title: v })}
-            placeholder={t('quickNotes.titlePlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-          />
-          <TextField
-            colorScheme={colorScheme}
-            style={styles.inputMultiline}
-            value={draft.content}
-            onChangeText={(v) => onDraftChange({ content: v })}
-            placeholder={t('quickNotes.contentPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            multiline
-            textAlignVertical="top"
-          />
-          <TextField
-            colorScheme={colorScheme}
-            style={styles.input}
-            value={draft.group}
-            onChangeText={(v) => onDraftChange({ group: v })}
-            placeholder={t('quickNotes.groupPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-          />
-          <View style={styles.modalActions}>
-            <Tappable
-              accessibilityRole="button"
-              style={styles.cancelBtn}
-              onPress={onClose}
-            >
-              <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-            </Tappable>
-            <Tappable
-              accessibilityRole="button"
-              style={styles.saveBtn}
-              onPress={onSave}
-            >
-              <Text style={styles.saveBtnText}>{t('common.save')}</Text>
-            </Tappable>
-          </View>
-        </View>
+    <Dialog
+      visible={editingId !== null}
+      onClose={onClose}
+      // 沿用旧值:圆角 xl、内边距 16;卡宽原本是 92%,底座用「满宽 + 16 外边距」等价实现
+      padding={rnSpacing.lg}
+      className="rounded-xl border-0"
+    >
+      <Text style={styles.modalTitle}>
+        {isEditing ? t('quickNotes.edit') : t('quickNotes.new')}
+      </Text>
+      <TextField
+        colorScheme={colorScheme}
+        style={styles.input}
+        value={draft.title}
+        onChangeText={(v) => onDraftChange({ title: v })}
+        placeholder={t('quickNotes.titlePlaceholder')}
+        placeholderTextColor={tk.text.secondary}
+      />
+      <TextField
+        colorScheme={colorScheme}
+        style={styles.inputMultiline}
+        value={draft.content}
+        onChangeText={(v) => onDraftChange({ content: v })}
+        placeholder={t('quickNotes.contentPlaceholder')}
+        placeholderTextColor={tk.text.secondary}
+        multiline
+        textAlignVertical="top"
+      />
+      <TextField
+        colorScheme={colorScheme}
+        style={styles.input}
+        value={draft.group}
+        onChangeText={(v) => onDraftChange({ group: v })}
+        placeholder={t('quickNotes.groupPlaceholder')}
+        placeholderTextColor={tk.text.secondary}
+      />
+      <View style={styles.modalActions}>
+        <Tappable accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
+          <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+        </Tappable>
+        <Tappable accessibilityRole="button" style={styles.saveBtn} onPress={onSave}>
+          <Text style={styles.saveBtnText}>{t('common.save')}</Text>
+        </Tappable>
       </View>
-    </AppModal>
+    </Dialog>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
