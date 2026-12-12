@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
@@ -28,8 +29,7 @@ export function SecuritySettingsScreen() {
   const [settings, setSettings] = useState<SecuritySettingsItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((key) => key + 1)
+  const { reloadKey, reload } = useReloadKey()
 
   const openTwoFactorHostScreen = useCallback(() => {
     navigation.navigate(TWO_FACTOR_HOST_SCREEN)
@@ -99,7 +99,10 @@ export function SecuritySettingsScreen() {
           stateRow('passwordEnabled', t('securitySettings.password')),
           stateRow('biometricEnabled', t('securitySettings.biometric')),
           onOpenTwoFactor
-            ? { ...stateRow('twoFactorEnabled', t('securitySettings.twoFactor')), onPress: onOpenTwoFactor }
+            ? {
+                ...stateRow('twoFactorEnabled', t('securitySettings.twoFactor')),
+                onPress: onOpenTwoFactor,
+              }
             : stateRow('twoFactorEnabled', t('securitySettings.twoFactor')),
           stateRow('loginAlert', t('securitySettings.loginAlert')),
         ],

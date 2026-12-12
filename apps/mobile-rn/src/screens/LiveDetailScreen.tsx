@@ -4,6 +4,7 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
@@ -64,8 +65,7 @@ export function LiveDetailScreen() {
   const [live, setLive] = useState<Live | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((key) => key + 1)
+  const { reloadKey, reload } = useReloadKey()
   const [subscribed, setSubscribed] = useState(false)
   const [subscribing, setSubscribing] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])

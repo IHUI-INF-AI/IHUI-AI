@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -72,7 +73,7 @@ export default function WrongQuestionsScreen() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
-  const [reloadKey, setReloadKey] = useState(0)
+  const { reloadKey, reload } = useReloadKey()
   const [resolving, setResolving] = useState<string | null>(null)
   const [explaining, setExplaining] = useState<string | null>(null)
   const [explanation, setExplanation] = useState<WrongQuestionExplanation | null>(null)
@@ -130,7 +131,7 @@ export default function WrongQuestionsScreen() {
   }, [loadList, reloadKey])
 
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):走既有 reloadKey 机制,顺带重置分页
-  const refreshOnFocus = useCallback(() => setReloadKey((k) => k + 1), [])
+  const refreshOnFocus = reload
   useRefreshOnFocus(refreshOnFocus)
 
   const loadMore = async () => {
@@ -146,7 +147,7 @@ export default function WrongQuestionsScreen() {
       const res = await resolveWrongQuestion(wq.questionId)
       if (!res.success) throw new Error(res.error)
       appAlert(t('wrongQuestions.markSuccess'))
-      setReloadKey((k) => k + 1)
+      reload()
     } catch {
       appAlert(t('common.error'), t('wrongQuestions.markFailed'))
     } finally {
@@ -195,7 +196,7 @@ export default function WrongQuestionsScreen() {
       explainingId={explaining}
       explanation={explanation}
       onFilterChange={setFilter}
-      onRetry={() => setReloadKey((k) => k + 1)}
+      onRetry={reload}
       onLoadMore={() => void loadMore()}
       onResolve={(item) => void onResolve(item)}
       onExplain={(item) => void onExplain(item)}

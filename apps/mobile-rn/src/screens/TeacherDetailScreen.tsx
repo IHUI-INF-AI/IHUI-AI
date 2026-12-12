@@ -12,6 +12,7 @@
  * - 联系讲师:ActionSheet 降级为 Alert 选项
  * - 导航:CourseDetail 跳转 / goBack;主题色 / i18n 注入
  */
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useEffect, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -70,8 +71,7 @@ export function TeacherDetailScreen() {
   const reviews: TeacherReview[] = []
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((key) => key + 1)
+  const { reloadKey, reload } = useReloadKey()
   const [following, setFollowing] = useState(false)
   // 关注请求是否在途:连点两下会连发 follow:true / follow:false,最终状态与用户预期相反
   const [followBusy, setFollowBusy] = useState(false)

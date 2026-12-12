@@ -5,6 +5,7 @@
 export * from './use-debounce'
 export * from './use-countdown'
 export * from './use-mounted'
+export * from './use-reload-key'
 export * from './use-clipboard'
 export * from './use-pagination'
 export * from './use-auth'
