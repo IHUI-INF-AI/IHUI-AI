@@ -5,6 +5,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { TapTarget } from '@ihui/ui-react'
 import { Check, ChevronDown, Loader2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -62,7 +63,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <TapTarget
           type="button"
           disabled={isLoading}
           aria-label={
@@ -116,7 +117,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             </>
           )}
-        </button>
+        </TapTarget>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

@@ -10,7 +10,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { LayoutDashboard, ShieldCheck, ChevronDown, LayoutGrid, Search } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { useAdminRouters } from '@/hooks/use-admin-routers'
@@ -366,7 +366,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     const hasActive = group.items.some((i) => isActive(i.href))
     return (
       <div key={group.groupKey} className="space-y-1">
-        <button
+        <TapTarget
           type="button"
           aria-expanded={!isCollapsed}
           aria-controls={`admin-nav-group-${group.groupKey}`}
@@ -392,7 +392,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
               isCollapsed && '-rotate-90',
             )}
           />
-        </button>
+        </TapTarget>
         {!isCollapsed && (
           <div
             id={`admin-nav-group-${group.groupKey}`}
@@ -422,7 +422,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
           )}
           {moreFlatItems.length > 0 && (
             <div className="space-y-1">
-              <button
+              <TapTarget
                 type="button"
                 aria-expanded={showAllFlat}
                 aria-controls="admin-nav-more"
@@ -445,7 +445,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                     !showAllFlat && '-rotate-90',
                   )}
                 />
-              </button>
+              </TapTarget>
               {showAllFlat && (
                 <div id="admin-nav-more" className="ml-2 space-y-1 rounded-md bg-muted/30 p-1.5">
                   <div className="relative px-0.5 pb-1">

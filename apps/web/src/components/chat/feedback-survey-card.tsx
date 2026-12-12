@@ -134,7 +134,7 @@ export function FeedbackSurveyCard({
       />
 
       <div className="flex items-center gap-1">
-        <button
+        <TapTarget
           type="button"
           onClick={() => submit(false)}
           disabled={answer === null}
@@ -147,7 +147,7 @@ export function FeedbackSurveyCard({
           )}
         >
           {t(FEEDBACK_SURVEY_STATE.submitKey)}
-        </button>
+        </TapTarget>
         {/* 可跳过:明确记「未答」而不是假装答过 */}
         <TapTarget
           type="button"

@@ -1049,6 +1049,16 @@ def _plan_step_ok(result: Any) -> bool:
     return True
 
 
+#: 单份计划最多步数（2026-12-12 从 8 提到 12）：企业长任务常见「查客户→查订单→
+#: 查库存→建合同→发通知→写日志」这类六步以上链路，8 步会把完整业务拆成两次
+#: 模型往返，状态与参数引用都更容易丢。上限仍保留，避免一次计划无限膨胀。
+_TOOL_PLAN_MAX_STEPS = 12
+#: 计划总预算（秒）。12 步串行时 45 秒经常在中后段耗尽，默认提到 75 秒；
+#: 上限 180 秒，仍由 AgentLoop 外层超时兜底。
+_TOOL_PLAN_DEFAULT_BUDGET_S = 75.0
+_TOOL_PLAN_MAX_BUDGET_S = 180.0
+
+
 def _build_run_tool_plan_tool(
     *,
     scope: set[str],
@@ -1057,11 +1067,11 @@ def _build_run_tool_plan_tool(
     user_id: str,
     session_key: str,
 ) -> Any:
-    """构造程序化多工具执行器：一次模型调用内顺序/并行跑 2–8 个只读工具。
+    """构造程序化多工具执行器：一次模型调用内顺序/并行跑 2–12 个工具。
 
     对标前沿 Programmatic Tool Calling 的最小安全版：不让模型写任意代码，只接受
     结构化 steps；执行前逐枚校验工具可见性、高危名单与参数 schema；总预算
-    `TOOL_PLAN_TIMEOUT`（默认 45 秒）防止一轮工具吃掉整个 AgentLoop 超时。
+    `TOOL_PLAN_TIMEOUT`（默认 75 秒）防止一轮工具吃掉整个 AgentLoop 超时。
     高危工具与元工具一律拒绝，避免用计划器绕过审批或递归调用。
     """
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
@@ -1094,14 +1104,28 @@ def _build_run_tool_plan_tool(
                 raw_steps = None
         if not isinstance(raw_steps, list) or not raw_steps:
             return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 必须是非空数组"}
-        if len(raw_steps) > 8:
-            return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 最多 8 步"}
+        if len(raw_steps) > _TOOL_PLAN_MAX_STEPS:
+            return {
+                "ok": False,
+                "errorCode": "INVALID_PLAN",
+                "error": f"steps 最多 {_TOOL_PLAN_MAX_STEPS} 步",
+            }
         parallel = _bool_arg(args.get("parallel"), False)
         fail_fast = _bool_arg(args.get("fail_fast"), True)
         try:
-            total_budget = max(1.0, min(float(os.environ.get("TOOL_PLAN_TIMEOUT", "45")), 90.0))
+            total_budget = max(
+                1.0,
+                min(
+                    float(
+                        os.environ.get(
+                            "TOOL_PLAN_TIMEOUT", str(_TOOL_PLAN_DEFAULT_BUDGET_S)
+                        )
+                    ),
+                    _TOOL_PLAN_MAX_BUDGET_S,
+                ),
+            )
         except (TypeError, ValueError):
-            total_budget = 45.0
+            total_budget = _TOOL_PLAN_DEFAULT_BUDGET_S
 
         prepared: list[dict[str, Any]] = []
         for index, raw in enumerate(raw_steps):
@@ -1532,7 +1556,17 @@ def _build_run_tool_plan_tool(
                     break
 
         success_count = sum(1 for item in results if item.get("ok"))
-        return {
+        completed_step_ids = [
+            str(item.get("id") or "") for item in results if item.get("ok")
+        ]
+        # 预算/单步超时未完成的步骤：显式回执比“整单失败”更有用 —— 模型下一次
+        # 只需补交这些步骤，参数可继续引用已完成步骤的结果，不用从头重跑。
+        remaining_step_ids = [
+            str(item.get("id") or "")
+            for item in results
+            if item.get("errorCode") == "TOOL_PLAN_TIMEOUT"
+        ]
+        payload: dict[str, Any] = {
             "ok": success_count == len(results),
             "parallel": parallel,
             "count": len(results),
@@ -1541,6 +1575,17 @@ def _build_run_tool_plan_tool(
             "total_budget_s": total_budget,
             "results": results,
         }
+        if completed_step_ids:
+            payload["completed_step_ids"] = completed_step_ids
+        if remaining_step_ids:
+            payload["remaining_step_ids"] = remaining_step_ids
+            payload["resume_hint"] = (
+                "以下步骤因计划预算/单步超时未完成："
+                + "、".join(remaining_step_ids[:12])
+                + "。下一次只提交这些步骤，不要重跑已成功步骤；"
+                "后一步需要前一步结果时继续用 {{steps.<步骤id>.result.<字段路径>}}。"
+            )
+        return payload
 
     plan_tool_names = sorted(
         name
@@ -1556,7 +1601,7 @@ def _build_run_tool_plan_tool(
     return ToolDefinition(
         name="run_tool_plan",
         description=(
-            "程序化多工具执行：一次调用内按顺序或并行执行 2–8 个工具，每个步骤先做参数 "
+            "程序化多工具执行：一次调用内按顺序或并行执行 2–12 个工具，每个步骤先做参数 "
             "schema 校验；只读工具直接执行，含写步骤时宿主会先弹一次整计划审批，"
             "批准后才执行。高危工具/元工具不可经本工具调用。"
             "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
@@ -1575,7 +1620,7 @@ def _build_run_tool_plan_tool(
                 "steps": {
                     "type": "array",
                     "minItems": 1,
-                    "maxItems": 8,
+                    "maxItems": _TOOL_PLAN_MAX_STEPS,
                     "items": {
                         "type": "object",
                         "properties": {
@@ -1593,7 +1638,7 @@ def _build_run_tool_plan_tool(
                             "depends_on": {
                                 "type": "array",
                                 "items": {"type": "string"},
-                                "maxItems": 8,
+                                "maxItems": _TOOL_PLAN_MAX_STEPS,
                                 "description": (
                                     "前置步骤 id；同一波次内互不依赖的步骤可并行。"
                                     "前置失败时本步会明确标记跳过，不会把没跑记成跑过。"
