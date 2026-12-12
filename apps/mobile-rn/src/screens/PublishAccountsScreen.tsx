@@ -19,13 +19,11 @@
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../components/common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { AlertCircle, QrCode, Trash2, X } from 'lucide-react-native'
+import { AlertCircle, QrCode, Trash2 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   FONT_WEIGHTS,
@@ -38,7 +36,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
-import { appAlert } from '../components/BottomPops'
+import { BottomPops, appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
@@ -80,7 +78,6 @@ function fmt(iso: string | null | undefined, locale: string): string {
 }
 
 export default function PublishAccountsScreen() {
-  const dialogMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
   const { t, locale } = useI18n()
   const navigation = useNavigation<NavigationProp>()
 
@@ -375,82 +372,75 @@ export default function PublishAccountsScreen() {
         )}
       </ScrollView>
 
-      <AppModal visible={panel !== null} variant="slide" statusBarTranslucent={false} onRequestClose={closePanel}>
-        <View style={styles.overlay}>
-          <Tappable style={styles.mask} onPress={closePanel} />
-          <View style={[styles.sheet, dialogMaxHeightStyle]}>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle} numberOfLines={1}>
-                {scan ? t('publishAccounts.scanTitle') : panel?.displayName}
-              </Text>
-              <Tappable onPress={closePanel} hitSlop={8}>
-                <X size={18} color={tokens.text.secondary} />
-              </Tappable>
-            </View>
-
-            {scan ? (
-              <View style={styles.scanBox}>
-                <Text style={styles.muted}>{scan.message || t('publishAccounts.scanWaiting')}</Text>
-                {scan.has_qr && qrUrl && qrToken ? (
-                  <Image
-                    source={{
-                      uri: qrUrl,
-                      // headers 用的是"渲染这一帧之前刚取过新鲜"的那份凭据(见上方 qrToken 的
-                      // 取舍注释):不再是 mount 快照,也不再是过期后无人负责的直连。
-                      headers: { Authorization: `Bearer ${qrToken}` },
-                    }}
-                    style={styles.qr}
-                    resizeMode="contain"
-                    onError={onQrError}
-                  />
-                ) : (
-                  <Loading size={20} color={tokens.text.secondary} />
-                )}
-                <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
-                {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-                <Tappable style={styles.outlineBtn} onPress={closePanel}>
-                  <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
-                </Tappable>
-              </View>
-            ) : panel ? (
-              <View style={styles.panelBody}>
-                <Text style={styles.muted}>
-                  {t('publishAccounts.platform')}: {platformNames[panel.platform] ?? panel.platform}
-                </Text>
-                <Text style={styles.muted}>
-                  {t('publishAccounts.status')}: {statusLabel(panel)}
-                </Text>
-                <Text style={styles.muted}>
-                  {t('publishAccounts.boundAt')}: {fmt(panel.createdAt, locale)}
-                </Text>
-                {panel.lastVerifyMsg ? (
-                  <Text style={styles.hint} numberOfLines={3}>
-                    {panel.lastVerifyMsg}
-                  </Text>
-                ) : null}
-                {panel.status !== 'active' ? (
-                  <Text style={styles.hint}>{t('publishAccounts.clearedHint')}</Text>
-                ) : null}
-                <Tappable
-                  style={[styles.primaryBtn, starting && styles.disabled]}
-                  onPress={() => void onStartScan(panel)}
-                  disabled={starting}
-                >
-                  <QrCode size={14} color={tokens.brand.ctaForeground} />
-                  <Text style={styles.primaryBtnText}>
-                    {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
-                  </Text>
-                </Tappable>
-                {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-                <Tappable style={styles.dangerBtn} onPress={() => onUnbind(panel)}>
-                  <Trash2 size={14} color={tokens.danger.DEFAULT} />
-                  <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>
-                </Tappable>
-              </View>
-            ) : null}
+      {/* 2026-12-12 收编 BottomPops:遮罩/顶部圆角/抓手条/标题栏/关闭钮交底座。
+          扫码分支内容较长,底座自带 ScrollView 正好兜住小屏。 */}
+      <BottomPops
+        visible={panel !== null}
+        onClose={closePanel}
+        title={scan ? t('publishAccounts.scanTitle') : (panel?.displayName ?? '')}
+        heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
+      >
+        {scan ? (
+          <View style={styles.scanBox}>
+            <Text style={styles.muted}>{scan.message || t('publishAccounts.scanWaiting')}</Text>
+            {scan.has_qr && qrUrl && qrToken ? (
+              <Image
+                source={{
+                  uri: qrUrl,
+                  // headers 用的是"渲染这一帧之前刚取过新鲜"的那份凭据(见上方 qrToken 的
+                  // 取舍注释):不再是 mount 快照,也不再是过期后无人负责的直连。
+                  headers: { Authorization: `Bearer ${qrToken}` },
+                }}
+                style={styles.qr}
+                resizeMode="contain"
+                onError={onQrError}
+              />
+            ) : (
+              <Loading size={20} color={tokens.text.secondary} />
+            )}
+            <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
+            {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
+            <Tappable style={styles.outlineBtn} onPress={closePanel}>
+              <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
+            </Tappable>
           </View>
-        </View>
-      </AppModal>
+        ) : panel ? (
+          <View style={styles.panelBody}>
+            <Text style={styles.muted}>
+              {t('publishAccounts.platform')}: {platformNames[panel.platform] ?? panel.platform}
+            </Text>
+            <Text style={styles.muted}>
+              {t('publishAccounts.status')}: {statusLabel(panel)}
+            </Text>
+            <Text style={styles.muted}>
+              {t('publishAccounts.boundAt')}: {fmt(panel.createdAt, locale)}
+            </Text>
+            {panel.lastVerifyMsg ? (
+              <Text style={styles.hint} numberOfLines={3}>
+                {panel.lastVerifyMsg}
+              </Text>
+            ) : null}
+            {panel.status !== 'active' ? (
+              <Text style={styles.hint}>{t('publishAccounts.clearedHint')}</Text>
+            ) : null}
+            <Tappable
+              style={[styles.primaryBtn, starting && styles.disabled]}
+              onPress={() => void onStartScan(panel)}
+              disabled={starting}
+            >
+              <QrCode size={14} color={tokens.brand.ctaForeground} />
+              <Text style={styles.primaryBtnText}>
+                {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
+              </Text>
+            </Tappable>
+            {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
+            <Tappable style={styles.dangerBtn} onPress={() => onUnbind(panel)}>
+              <Trash2 size={14} color={tokens.danger.DEFAULT} />
+              <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>
+            </Tappable>
+          </View>
+        ) : null}
+      </BottomPops>
     </View>
   )
 }
@@ -517,30 +507,7 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    overlay: { flex: 1, justifyContent: 'flex-end' },
-    mask: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: tokens.overlay.modal,
-    },
-    sheet: {
-      maxHeight: undefined,
-      padding: rnSpacing.lg,
-      gap: rnSpacing['sm-loose'],
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tokens.surface.card,
-    },
-    sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sheetTitle: {
-      flex: 1,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
+    // ── 账号面板:容器/遮罩/标题栏已交 BottomPops ──
     panelBody: { gap: rnSpacing.sm },
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     qr: { width: 200, height: 200, borderRadius: rnRadius.md },

@@ -87,6 +87,10 @@ const BOTTOM_POPS_DELEGATES = [
   // 2026-12-12:文章详情评论弹层。原 slide + absolute 遮罩 + 手写顶部圆角 + 字符 ×
   // 关闭钮,且底部输入框没有键盘避让 —— 收编后一并解决。
   'screens/ArticleDetailScreen.tsx',
+  // 2026-12-12:发布账号面板与发布日历详情。两屏同型(遮罩 + 顶部圆角 + 标题行 + X),
+  // 收编后扫码内容/改期表单都进底座自带 ScrollView。
+  'screens/PublishAccountsScreen.tsx',
+  'screens/PublishCalendarScreen.tsx',
 ] as const
 
 /**
@@ -142,20 +146,8 @@ const PANELS = [
   },
   // 2026-12-12:等级介绍弹层收编 BottomPops(tall 档)后不再自持 hook,
   // 从本清单移出;该屏其余五处弹层形态各异(表单/确认/预览/视频),委托形态见下方独立用例。
-  {
-    rel: 'screens/PublishAccountsScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogMaxHeightStyle'],
-    min: 1,
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-  },
-  {
-    rel: 'screens/PublishCalendarScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogMaxHeightStyle'],
-    min: 1,
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-  },
+  // 2026-12-12:发布账号面板与发布日历详情同批收编 BottomPops(extraTall 档),
+  // 两屏原各自画遮罩/顶部圆角/标题行,现只剩内容段,同样从本清单移出。
 ] as const
 
 /**

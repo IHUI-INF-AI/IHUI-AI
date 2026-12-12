@@ -14,13 +14,11 @@
  * taskId 必须是字符串 pub-xxx(列表里的 taskId),数字 id 传给改期接口会 404。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../components/common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { CalendarDays, Clock, X } from 'lucide-react-native'
+import { CalendarDays, Clock } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   FONT_WEIGHTS,
@@ -34,7 +32,7 @@ import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
-import { appAlert } from '../components/BottomPops'
+import { BottomPops, appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -103,7 +101,6 @@ function parseLocalInput(text: string): Date | null {
 }
 
 export default function PublishCalendarScreen() {
-  const dialogMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
   const { t, locale } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
@@ -304,74 +301,68 @@ export default function PublishCalendarScreen() {
         )}
       </ScrollView>
 
-      <AppModal visible={panel !== null} variant="slide" statusBarTranslucent={false} onRequestClose={() => setPanel(null)}>
-        <View style={styles.overlay}>
-          <Tappable style={styles.mask} onPress={() => setPanel(null)} />
-          <View style={[styles.sheet, dialogMaxHeightStyle]}>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle} numberOfLines={1}>
-                {panel?.title}
+      {/* 2026-12-12 收编 BottomPops:遮罩/顶部圆角/抓手条/标题栏/关闭钮交底座,
+          改期表单进底座自带 ScrollView,小屏上键盘也不会顶掉确认按钮。 */}
+      <BottomPops
+        visible={panel !== null}
+        onClose={() => setPanel(null)}
+        title={panel?.title ?? ''}
+        heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
+      >
+        {panel ? (
+          <>
+            <Text style={styles.muted}>
+              {t('publishCalendar.taskId')}: {taskId(panel)}
+            </Text>
+            <Text style={styles.muted}>
+              {t('publishCalendar.status')}: {statusText(panel.status)}
+            </Text>
+            <Text style={styles.muted}>
+              {t('publishCalendar.scheduledAt')}: {fmtDate(panel.scheduledAt, true)}
+            </Text>
+            <Text style={styles.muted}>
+              {t('publishCalendar.createdAt')}: {fmtDate(panel.createdAt, true)}
+            </Text>
+            {panel.error ? (
+              <Text style={styles.errorText} numberOfLines={3}>
+                {panel.error}
               </Text>
-              <Tappable onPress={() => setPanel(null)} hitSlop={8}>
-                <X size={18} color={tokens.text.secondary} />
-              </Tappable>
-            </View>
-            {panel ? (
-              <>
-                <Text style={styles.muted}>
-                  {t('publishCalendar.taskId')}: {taskId(panel)}
-                </Text>
-                <Text style={styles.muted}>
-                  {t('publishCalendar.status')}: {statusText(panel.status)}
-                </Text>
-                <Text style={styles.muted}>
-                  {t('publishCalendar.scheduledAt')}: {fmtDate(panel.scheduledAt, true)}
-                </Text>
-                <Text style={styles.muted}>
-                  {t('publishCalendar.createdAt')}: {fmtDate(panel.createdAt, true)}
-                </Text>
-                {panel.error ? (
-                  <Text style={styles.errorText} numberOfLines={3}>
-                    {panel.error}
-                  </Text>
-                ) : null}
-                {RESCHEDULABLE.has(panel.status) ? (
-                  <View style={styles.rescheduleBox}>
-                    <Text style={styles.cardTitle}>{t('publishCalendar.reschedule')}</Text>
-                    <Text style={styles.hint}>{t('publishCalendar.rescheduleHint')}</Text>
-                    <TextField
-                      colorScheme={resolvedTheme}
-                      value={scheduleText}
-                      onChangeText={setScheduleText}
-                      placeholder={t('publishCalendar.reschedulePlaceholder')}
-                      style={styles.input}
-                    />
-                    <View style={styles.quickRow}>
-                      <Tappable style={styles.quickChip} onPress={() => quick(1)}>
-                        <Text style={styles.quickText}>{t('publishCalendar.quickOneHour')}</Text>
-                      </Tappable>
-                      <Tappable style={styles.quickChip} onPress={() => quick(24)}>
-                        <Text style={styles.quickText}>{t('publishCalendar.quickTomorrow')}</Text>
-                      </Tappable>
-                    </View>
-                    <Tappable
-                      style={[styles.primaryBtn, saving && styles.disabled]}
-                      onPress={() => void onReschedule()}
-                      disabled={saving}
-                    >
-                      <Text style={styles.primaryBtnText}>
-                        {saving ? t('common.submitting') : t('publishCalendar.rescheduleConfirm')}
-                      </Text>
-                    </Tappable>
-                  </View>
-                ) : (
-                  <Text style={styles.hint}>{t('publishCalendar.rescheduleNotAllowed')}</Text>
-                )}
-              </>
             ) : null}
-          </View>
-        </View>
-      </AppModal>
+            {RESCHEDULABLE.has(panel.status) ? (
+              <View style={styles.rescheduleBox}>
+                <Text style={styles.cardTitle}>{t('publishCalendar.reschedule')}</Text>
+                <Text style={styles.hint}>{t('publishCalendar.rescheduleHint')}</Text>
+                <TextField
+                  colorScheme={resolvedTheme}
+                  value={scheduleText}
+                  onChangeText={setScheduleText}
+                  placeholder={t('publishCalendar.reschedulePlaceholder')}
+                  style={styles.input}
+                />
+                <View style={styles.quickRow}>
+                  <Tappable style={styles.quickChip} onPress={() => quick(1)}>
+                    <Text style={styles.quickText}>{t('publishCalendar.quickOneHour')}</Text>
+                  </Tappable>
+                  <Tappable style={styles.quickChip} onPress={() => quick(24)}>
+                    <Text style={styles.quickText}>{t('publishCalendar.quickTomorrow')}</Text>
+                  </Tappable>
+                </View>
+                <Tappable
+                  style={[styles.primaryBtn, saving && styles.disabled]}
+                  onPress={() => void onReschedule()}
+                  disabled={saving}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {saving ? t('common.submitting') : t('publishCalendar.rescheduleConfirm')}
+                  </Text>
+                </Tappable>
+              </View>
+            ) : (
+              <Text style={styles.hint}>{t('publishCalendar.rescheduleNotAllowed')}</Text>
+            )}
+          </>
+        ) : null}
+      </BottomPops>
     </View>
   )
 }
@@ -433,30 +424,7 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    overlay: { flex: 1, justifyContent: 'flex-end' },
-    mask: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: tokens.overlay.modal,
-    },
-    sheet: {
-      maxHeight: undefined,
-      padding: rnSpacing.lg,
-      gap: rnSpacing.sm,
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tokens.surface.card,
-    },
-    sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sheetTitle: {
-      flex: 1,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
+    // ── 任务详情:容器/遮罩/标题栏已交 BottomPops ──
     cardTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
