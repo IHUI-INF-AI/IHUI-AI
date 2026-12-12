@@ -65,6 +65,12 @@ const TIER_BADGE: Record<number, string> = {
   3: '企业',
 }
 
+/**
+ * 非中文语言的档位短名键。写成字面量数组而不是 `t(`tier${v}`)` 模板拼接——
+ * 拼接键在 i18n 占位符一致性门里属于"渲染处就是裸键、静态判不到可达性"，新增即挡提交。
+ */
+const TIER_LABEL_KEYS = ['tier0', 'tier1', 'tier2', 'tier3'] as const
+
 export function PricingContent(): React.JSX.Element {
   const t = useTranslations('pricing')
   const tc = useTranslations('common')
@@ -74,7 +80,8 @@ export function PricingContent(): React.JSX.Element {
   const tierLabel = (level: VipLevel) => {
     const v = inferVipTier(level)
     if (isZh) return TIER_BADGE[v] ?? level.levelName
-    return Number.isFinite(v) && v >= 0 && v <= 3 ? t(`tier${v}`) : level.levelName
+    const key = Number.isFinite(v) && v >= 0 && v <= 3 ? TIER_LABEL_KEYS[v] : undefined
+    return key ? t(key) : level.levelName
   }
 
   const BENEFIT_ROWS: Array<{ key: keyof VipBenefits; label: string; suffix?: string }> = [

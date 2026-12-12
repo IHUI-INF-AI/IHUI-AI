@@ -56,6 +56,19 @@ const TABS = [
   { value: 'comment', labelKey: 'comment' },
 ] as const
 
+/**
+ * 页签名键。写成字面量表而不是 `t(`tab.${item.labelKey}`)` 模板拼接——
+ * 拼接键在 i18n 占位符一致性门里属于"渲染处就是裸键、静态判不到可达性"，新增即挡提交。
+ */
+const TAB_LABEL_KEYS: Record<(typeof TABS)[number]['labelKey'], string> = {
+  all: 'tab.all',
+  follow: 'tab.follow',
+  system: 'tab.system',
+  order: 'tab.order',
+  project: 'tab.project',
+  comment: 'tab.comment',
+}
+
 const TYPE_ICON: Partial<Record<string, React.ComponentType<{ className?: string }>>> = {
   system: Bell,
   order: ShoppingCart,
@@ -170,7 +183,7 @@ export default function NotificationsPage() {
   )
 
   const tabs = React.useMemo(
-    () => TABS.map((item) => ({ value: item.value, label: t(`tab.${item.labelKey}`) })),
+    () => TABS.map((item) => ({ value: item.value, label: t(TAB_LABEL_KEYS[item.labelKey]) })),
     [t],
   )
 
