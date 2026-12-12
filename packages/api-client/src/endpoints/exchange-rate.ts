@@ -139,7 +139,7 @@ export async function getExchangeRateHistory(
   days = 30,
 ): Promise<FxHistoryResult | null> {
   const params = new URLSearchParams({ from, to, days: String(days) })
-  const res = await fetchApi<FxHistoryResult>(/api/exchange-rates/history?)
+  const res = await fetchApi<FxHistoryResult>(`/api/exchange-rates/history?${params.toString()}`)
   return res.success ? res.data : null
 }
 function normalizeLiveFxRates(d: LiveFxRates | null | undefined): LiveFxRates | null {
