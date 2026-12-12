@@ -173,7 +173,7 @@ export function MasterTasksScreen({
   if (error && runs.length === 0) {
     return (
       <View style={styles.container} testID={testID}>
-        <ErrorState message={error} onRetry={onRefresh} colorScheme={colorScheme} />
+        <ErrorState message={error} onRetry={() => { onRefresh?.() }} colorScheme={colorScheme} />
       </View>
     )
   }

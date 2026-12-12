@@ -99,7 +99,7 @@ export function MasterApprovalsScreen({
   if (error && items.length === 0) {
     return (
       <View style={styles.container} testID={testID}>
-        <ErrorState message={error} onRetry={onRefresh} colorScheme={colorScheme} />
+        <ErrorState message={error} onRetry={() => { onRefresh?.() }} colorScheme={colorScheme} />
       </View>
     )
   }

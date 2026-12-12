@@ -44,7 +44,7 @@ export default function EduExamPage() {
   const tRoot = useTranslations()
   const router = useRouter()
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exams'],
     queryFn: () => apiOrThrow<ExamsData>('/api/edu/exam'),
     enabled: allow,
@@ -76,10 +76,10 @@ export default function EduExamPage() {
       refreshing={false}
       error={error ? (error as Error).message : ''}
       toast=""
-      onRefresh={() => undefined}
+      onRefresh={() => { void refetch() }}
       onStart={(exam) => router.push(`/edu/exam/${exam.id}`)}
       onBack={() => router.back()}
-      onRetry={() => undefined}
+      onRetry={() => { void refetch() }}
       titleText={t('title')}
       subtitleText={t('subtitle')}
       hideAttempts

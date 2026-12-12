@@ -73,7 +73,7 @@ export default function UserExamPage() {
     reviewing: t('statusReviewing'),
   }
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ['user', 'exams', user?.id],
     enabled: allow && !!user?.id,
     queryFn: fetchExams,
@@ -98,13 +98,13 @@ export default function UserExamPage() {
       loading={isLoading}
       refreshing={false}
       error=""
-      onRefresh={() => undefined}
+      onRefresh={() => { void refetch() }}
       onPressItem={(id) => {
         const raw = byId.get(id)
         if (raw) router.push(`/exam/${raw.paperId}`)
       }}
       onBack={() => router.back()}
-      onRetry={() => undefined}
+      onRetry={() => { void refetch() }}
       titleText={t('title')}
       renderBadge={(item) => {
         const display = STATUS_MAP[byId.get(item.id)?.status ?? ''] ?? 'draft'

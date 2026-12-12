@@ -104,7 +104,7 @@ export function MasterArtifactsScreen({
         {showError ? (
           <ErrorState
             message={error === 'load-failed' ? t('masterArtifacts.loadFailed') : error}
-            onRetry={onRefresh}
+            onRetry={() => { onRefresh?.() }}
             colorScheme={colorScheme}
           />
         ) : null}
