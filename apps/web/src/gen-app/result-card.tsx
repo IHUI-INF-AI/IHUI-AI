@@ -63,6 +63,10 @@ function asResult(value: unknown): GenAppToolResult | null {
 export function GenAppResultCard({ result }: { result: unknown }) {
   const data = asResult(result)
   const [copied, setCopied] = React.useState(false)
+  // 剪贴板被策略禁用(非 https 环境、无权限、WebView 拦截)时的兜底:
+  // 不弹原生 prompt(门 47 禁 alert/confirm/prompt,且在 Electron/WebView 里还会被拦),
+  // 改成露出一只只读输入框,用户点一下即全选、自己按 Ctrl+C。
+  const [copyFallback, setCopyFallback] = React.useState('')
 
   if (!data || data.ok === false) return null
   const app = data.app
@@ -83,9 +87,10 @@ export function GenAppResultCard({ result }: { result: unknown }) {
     try {
       await navigator.clipboard.writeText(absolute)
       setCopied(true)
+      setCopyFallback('')
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      window.prompt('复制公开链接', absolute)
+      setCopyFallback(absolute)
     }
   }
 
@@ -202,6 +207,16 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             </>
           )}
         </div>
+        {copyFallback && (
+          <input
+            readOnly
+            aria-label="公开链接（手动复制）"
+            value={copyFallback}
+            onFocus={(event) => event.currentTarget.select()}
+            onClick={(event) => event.currentTarget.select()}
+            className="w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-caption text-amber-800"
+          />
+        )}
         {!app?.id && (
           <p className="text-caption text-slate-400">
             这是方案预览；回复“按这个方案生成”后创建真实应用。
