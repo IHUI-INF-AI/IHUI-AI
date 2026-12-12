@@ -47,6 +47,7 @@ import {
 } from '@ihui/rn-app'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
+import { DRAWER_EXTRA_ROUTES, drawerChatParams } from '../navigation/drawer-extra-route'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import Drawer, {
@@ -309,12 +310,14 @@ export function PlazaScreen() {
 
   const handleDrawerSelectConversation = (id: string) => {
     setDrawerVisible(false)
-    const conv = drawerConversations.find((c) => c.id === id)
-    rootNav?.navigate('Chat', {
-      conversationId: id,
-      title: conv?.title,
-      modelName: conv?.modelConfig?.name,
-    } as never)
+    navigateRoot(
+      rootNav,
+      'Chat',
+      drawerChatParams(
+        id,
+        drawerConversations.find((c) => c.id === id),
+      ),
+    )
   }
 
   // [2026-10-24 修复并发写拼接残骸]原 376-385 把「删除会话」与一段引用不存在
@@ -353,34 +356,12 @@ export function PlazaScreen() {
 
   const handleNavigateExtra = (menu: DrawerExtraMenu) => {
     setDrawerVisible(false)
-    switch (menu) {
-      case 'aigc':
-        navigateRoot(rootNav, 'AigcList')
-        break
-      case 'learn':
-        navigateRoot(rootNav, 'Learn')
-        break
-      case 'modelPlaza':
-        navigateRoot(rootNav, 'ModelPlaza')
-        break
-      case 'company':
-        navigateRoot(rootNav, 'Distribution')
-
-        break
-
-      case 'assistant':
-        navigation?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        navigateRoot(rootNav, 'Settings')
-
-        break
-
-      default:
-        break
+    // assistant 走当前 tab 栈(其它入口走根栈)—— 既有层级差异,不抹平
+    if (menu === 'assistant') {
+      navigation?.navigate('Assistant')
+      return
     }
+    navigateRoot(rootNav, DRAWER_EXTRA_ROUTES[menu])
   }
 
   const drawerUser = {
