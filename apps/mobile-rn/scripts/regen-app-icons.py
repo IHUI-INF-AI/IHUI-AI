@@ -19,6 +19,12 @@
                                            暗档 Android 开屏图(288dp 墨黑画布 + 居中 logo),
                                            由同一个插件写进 drawable-night-*,供系统深色模式取用;
                                            logo 尺寸由 192dp 遮罩圆反推,非拍脑袋定值
+  assets/splash/drawable-{density}/splashscreen_icon.png
+  assets/splash/drawable-night-{density}/splashscreen_icon.png
+                                           透明底开屏图标(288dp 透明画布 + 居中 logo),
+                                           专供 Android 12+ 的 windowSplashScreenAnimatedIcon:
+                                           系统会把整张图画进 192dp 圆,带底色画布会被裁成
+                                           一枚灰圆盘;透明底只留飘带,不再出现圆盘。
 
 为什么需要 withSplash 插件(实测结论):
   - 图标:Expo prebuild 读 app.json 的 icon / android.adaptiveIcon 自动生成(含
@@ -132,6 +138,19 @@ def splash_drawable(canvas_px: int, logo_px: int, bg: tuple[int, int, int]) -> I
     return canvas.convert("RGB")
 
 
+def splash_icon(canvas_px: int, logo_px: int) -> Image.Image:
+    """Android 12+ 专用透明开屏图标:288dp 透明画布 + 居中 logo。
+
+    系统会把 windowSplashScreenAnimatedIcon 整张裁进 192dp 圆。若画布带底色,
+    圆外被裁掉、圆内留下一个整块色盘(实测亮档是一枚灰圆盘);透明底只保留飘带,
+    图形之外全部透出 windowSplashScreenBackground,与 JS 启动屏同色。
+    """
+    canvas = Image.new("RGBA", (canvas_px, canvas_px), (0, 0, 0, 0))
+    mark = splash_mark(logo_px)
+    canvas.alpha_composite(mark, ((canvas_px - logo_px) // 2, (canvas_px - logo_px) // 2))
+    return canvas
+
+
 def _mark_radius_ratio(mark: Image.Image, ref: int = 512) -> float:
     """(任一不透明像素到中心的最大距离) ÷ mark 宽度。
 
@@ -178,10 +197,13 @@ def main() -> None:
         splash_drawable(canvas_px, logo_px, SPLASH_BG["dark"]).save(
             dark_dir / "splashscreen_logo.png", optimize=True
         )
+        splash_icon(canvas_px, logo_px).save(light_dir / "splashscreen_icon.png", optimize=True)
+        splash_icon(canvas_px, logo_px).save(dark_dir / "splashscreen_icon.png", optimize=True)
 
     print(
         "已生成 App 图标/开屏源资源:"
-        "assets/{icon,adaptive-icon,splash-icon}.png + assets/splash/drawable-{,-night-}*"
+        "assets/{icon,adaptive-icon,splash-icon}.png + "
+        "assets/splash/drawable-{,-night-}*/splashscreen_{logo,icon}.png"
     )
     print(
         f"  开屏 logo {SPLASH_LOGO_DP}dp 宽 → 最大半径 "

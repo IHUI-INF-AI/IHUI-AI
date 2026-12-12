@@ -32,8 +32,10 @@ describe('LaunchScreen(品牌启动屏)', () => {
     expect(root).toBeTruthy()
     // #F5F5F5 —— 与 app.json splash.backgroundColor、withSplash.cjs SPLASH_COLOR 同值
     expect(root.style.backgroundColor).toBe('rgb(245, 245, 245)')
-    expect(getByText('智汇 AI')).toBeTruthy()
-    expect(getByText('IHUI INF · AI SUPER APP')).toBeTruthy()
+    // 六版黑白分栏:字标左栏、飘带落右栏黑底,底部只留一行版权
+    expect(getByText('智汇')).toBeTruthy()
+    expect(getByText('AI')).toBeTruthy()
+    expect(getByText('一个入口，调度所有智能体')).toBeTruthy()
     expect(getByText('© 2026 IHUI AI')).toBeTruthy()
   })
 
