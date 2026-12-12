@@ -17,8 +17,8 @@
  */
 
 import { existsSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { spawn } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { execFileSync, spawn } from 'node:child_process'
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -207,16 +207,59 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         return
       }
       try {
-        const child = spawn(CLIENT_EXE, [], {
-          cwd: dirname(CLIENT_EXE),
-          detached: true,
+        // API 以 LocalSystem 服务身份运行时直接 spawn 会落在会话 0,用户桌面看不到窗口。
+        // 走交互式计划任务,让客户端出现在当前登录用户的桌面上。
+        const schtasks = join(
+          process.env.SystemRoot || 'C:\\Windows',
+          'System32',
+          'schtasks.exe',
+        )
+        const taskName = 'IHUI-ShebaoClient'
+        try {
+          execFileSync(schtasks, ['/query', '/tn', taskName], {
+            stdio: 'ignore',
+            windowsHide: true,
+          })
+        } catch {
+          execFileSync(
+            schtasks,
+            [
+              '/create',
+              '/tn',
+              taskName,
+              '/tr',
+              `"${CLIENT_EXE}"`,
+              '/sc',
+              'once',
+              '/st',
+              '23:59',
+              '/ru',
+              'INTERACTIVE',
+              '/it',
+              '/f',
+            ],
+            { stdio: 'ignore', windowsHide: true },
+          )
+        }
+        execFileSync(schtasks, ['/run', '/tn', taskName], {
           stdio: 'ignore',
-          windowsHide: false,
+          windowsHide: true,
         })
-        child.unref()
-        reply.send(success({ launched: true, path: CLIENT_EXE }))
-      } catch (err) {
-        sendErr(err, reply)
+        reply.send(success({ launched: true, path: CLIENT_EXE, via: 'interactive-task' }))
+      } catch {
+        // 计划任务不可用时退回直接启动(适用于 API 与用户同会话的本机开发场景)
+        try {
+          const child = spawn(CLIENT_EXE, [], {
+            cwd: dirname(CLIENT_EXE),
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: false,
+          })
+          child.unref()
+          reply.send(success({ launched: true, path: CLIENT_EXE, via: 'direct' }))
+        } catch (err) {
+          sendErr(err, reply)
+        }
       }
     },
   )
