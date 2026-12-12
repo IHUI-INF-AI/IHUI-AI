@@ -112,7 +112,6 @@ import {
   type CapturedQoderSession,
   type CapturedTraeAccount,
   type CapturedWorkbuddySession,
-  type CapturedMinimaxSession,
   type CheckinResidualAuditReport,
   type CheckinSnapshotSummary,
 } from '@/lib/tauri-bridge'
