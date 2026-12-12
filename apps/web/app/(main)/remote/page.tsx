@@ -39,7 +39,6 @@ import {
   Volume1,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -63,10 +62,15 @@ import {
   type Phase,
   type QualityKey,
   type RemoteStats,
+  type TouchMode,
+  TOUCH_MODE_OPTIONS,
 } from './remote-shared'
 import { useIsCoarsePointer } from './use-is-coarse-pointer'
 import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
 import { RemoteTerminalPanel } from './components/remote-terminal-panel'
+import { RemoteFloatingPanel } from './components/remote-floating-panel'
+import { RemoteGamePanel } from './components/remote-game-panel'
+import { RemoteMiniWindow } from './components/remote-mini-window'
 
 export default function RemotePage() {
   const [phase, setPhase] = React.useState<Phase>('idle')
@@ -1453,8 +1457,8 @@ export default function RemotePage() {
   //   双指捏合张开 = 画面放大缩小      放大后双指拖动 = 平移画面
   //   长按 = 按住左键不放（拖拽文件/框选），抬手才松开
   //   三指轻点 = 唤起/收起软键盘
-  const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad' | 'vpointer'>('direct')
-  const touchModeRef = React.useRef<'direct' | 'trackpad' | 'vpointer'>('direct')
+  const [touchMode, setTouchMode] = React.useState<TouchMode>('direct')
+  const touchModeRef = React.useRef<TouchMode>('direct')
   // 桌面指针「虚拟鼠标」模式：用事件增量推光标（对齐 UU 触控板语义），
   // 而不是把指针位置当绝对落点（那样等于「鼠标指针」模式，一滑就跳）。
   const lastMouseRef = React.useRef<{ x: number; y: number } | null>(null)
@@ -2771,13 +2775,7 @@ export default function RemotePage() {
           }
         >
           <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
-            {(
-              [
-                ['direct', '屏幕触控'],
-                ['trackpad', '鼠标指针'],
-                ['vpointer', '虚拟鼠标'],
-              ] as const
-            ).map(([mode, label]) => (
+            {TOUCH_MODE_OPTIONS.map(({ value: mode, label }) => (
               <button
                 key={mode}
                 type="button"
@@ -2909,460 +2907,77 @@ export default function RemotePage() {
 
       {/* 游戏模式面板：手柄映射与游戏键位开关（对齐 UU 远程「游戏键位/手柄」） */}
       {padPanel && immersive && (
-        <div className="absolute bottom-3 left-3 z-40 w-64 rounded-lg border border-white/20 bg-black/85 p-3 text-label text-white/85 shadow-xl backdrop-blur">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-medium text-white">
-              <Gamepad2 className="h-4 w-4" />
-              手柄与键位
-            </span>
-            <button
-              type="button"
-              onClick={() => setPadPanel(false)}
-              aria-label="关闭手柄面板"
-              className="rounded px-1 text-[10px] text-white/60 hover:bg-white/10 hover:text-white"
-            >
-              关闭
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPadOn((v) => !v)}
-            aria-pressed={padOn}
-            className={
-              'flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
-              (padOn
-                ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-white/25 text-white/85 hover:bg-white/10')
-            }
-          >
-            <span>手柄映射</span>
-            <span className="text-[10px]">{padOn ? '已开启' : '已关闭'}</span>
-          </button>
-          <div className="mt-1 min-h-4 text-[10px] text-white/60">
-            {padInfo || '开启后按一下手柄任意键唤醒'}
-          </div>
-          <div className="mt-1 text-[10px] leading-5 text-white/55">
-            左摇杆=光标 · A=左键 · B=右键 · X=中键 · LB/RB=滚轮 · Start=Esc · 十字键=方向键
-          </div>
-          <button
-            type="button"
-            onClick={() => setGameKeys((v) => !v)}
-            aria-pressed={gameKeys}
-            className={
-              'mt-2 flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
-              (gameKeys
-                ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-white/25 text-white/85 hover:bg-white/10')
-            }
-          >
-            <span>游戏键位</span>
-            <span className="text-[10px]">{gameKeys ? 'WASD=方向键' : '已关闭'}</span>
-          </button>
-        </div>
+        <RemoteGamePanel
+          padOn={padOn}
+          padInfo={padInfo}
+          gameKeys={gameKeys}
+          onTogglePad={() => setPadOn((v) => !v)}
+          onToggleGameKeys={() => setGameKeys((v) => !v)}
+          onClose={() => setPadPanel(false)}
+        />
       )}
       {/* 小窗模式：对齐 UU 远程「小窗」；支持文档画中画时挂在系统级置顶窗口里，
           浏览器不支持或用户不授权时，退成右下角一枚页面内浮动小窗 */}
       {miniOn && !pipOn && immersive && phase === 'streaming' && (
-        <div className="absolute bottom-20 right-3 z-50 overflow-hidden rounded-lg border border-white/30 bg-black shadow-2xl">
-          <canvas
-            ref={miniRef}
-            width={960}
-            height={540}
-            aria-label="小窗画面"
-            className="block w-[min(38vw,320px)] cursor-crosshair touch-none"
-            onPointerDown={(e) => {
-              const r = e.currentTarget.getBoundingClientRect()
-              const p = {
-                x: (e.clientX - r.left) / r.width,
-                y: (e.clientY - r.top) / r.height,
-              }
-              sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-              sendInput({ type: 'mouse_button', button: 'left', down: true })
-            }}
-            onPointerUp={() => sendInput({ type: 'mouse_button', button: 'left', down: false })}
-            onPointerMove={(e) => {
-              // 只在按住拖动时推光标，避免鼠标悬停把小窗当触控板乱动
-              if (e.buttons === 0) return
-              const r = e.currentTarget.getBoundingClientRect()
-              sendInput({
-                type: 'mouse_move',
-                x: (e.clientX - r.left) / r.width,
-                y: (e.clientY - r.top) / r.height,
-              })
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault()
-              sendInput({ type: 'mouse_button', button: 'right', down: true })
-              sendInput({ type: 'mouse_button', button: 'right', down: false })
-            }}
-            onWheel={(e) => {
-              e.preventDefault()
-              sendInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => setMiniOn(false)}
-            aria-label="还原画面"
-            className="absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-md bg-black/60 px-1.5 text-[10px] text-white/80 hover:bg-black/80 hover:text-white"
-          >
-            <Maximize2 className="h-3 w-3" />
-            还原
-          </button>
-        </div>
+        <RemoteMiniWindow
+          canvasRef={miniRef}
+          onInput={sendInput}
+          onClose={() => setMiniOn(false)}
+        />
       )}
       {/* UU 远程同款：侧边悬浮球 + 功能面板。全屏远控时不再常驻工具栏，
           画面本身占满整屏，键鼠模式、缩放、键盘、系统动作全从球里进。 */}
-      {immersive && (
-        <>
-          <button
-            type="button"
-            aria-label={panelOpen ? '收起遥控面板' : '打开遥控面板'}
-            onPointerDown={(e) => {
-              // 悬浮球与画面是两个兄弟层：这里必须断掉冒泡，
-              // 否则 Android WebView 会把同一次触摸再递给画面手势层，
-              // 表现为「点球开面板的同时被控端鼠标也跳一下」（2026-12-07 模拟器实测）。
-              e.stopPropagation()
-              const d = fabDrag.current
-              d.dragging = true
-              d.moved = 0
-              d.sx = e.clientX
-              d.sy = e.clientY
-              d.ox = fabPos.x
-              d.oy = fabPos.y
-              ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-            }}
-            onPointerMove={(e) => {
-              e.stopPropagation()
-              const d = fabDrag.current
-              if (!d.dragging) return
-              const dx = e.clientX - d.sx
-              const dy = e.clientY - d.sy
-              d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy))
-              setFabPos({ x: d.ox + dx, y: d.oy + dy })
-            }}
-            onPointerUp={(e) => {
-              e.stopPropagation()
-              fabDrag.current.dragging = false
-            }}
-            onClick={(e) => {
-              e.stopPropagation()
-              if (fabDrag.current.moved > 8) return
-              setPanelOpen((v) => !v)
-            }}
-            className={
-              (isPhoneUi ? 'flex' : 'hidden') +
-              ' absolute z-[80] h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/70 text-white shadow-[0_4px_16px_rgba(0,0,0,0.5)] backdrop-blur active:cursor-grabbing'
-            }
-            style={{ right: 14 - fabPos.x, bottom: 88 - fabPos.y }}
-          >
-            {panelOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
-          </button>
-
-          {panelOpen && (
-            <div
-              className={
-                (isPhoneUi ? 'flex' : 'hidden') +
-                // 横屏时视口只有三百来像素高，面板内容比屏高，必须限高+可滚（2026-12-09 真机）
-                ' absolute z-[79] max-h-[calc(100dvh-170px)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-white/20 bg-black/85 p-2.5 text-label text-white shadow-2xl backdrop-blur'
-              }
-              style={{ right: 12 - fabPos.x, bottom: 150 - fabPos.y }}
-            >
-              <div className="flex items-center justify-between px-0.5">
-                <span className="font-[weight:inherit] text-white/60">鼠标操作</span>
-                <button
-                  type="button"
-                  onClick={() => setPanelOpen(false)}
-                  aria-label="收起面板"
-                  className="rounded-md p-1 text-white/60 hover:bg-white/10"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                {(
-                  [
-                    ['direct', '触控'],
-                    ['trackpad', '触控板'],
-                    ['vpointer', '虚拟鼠标'],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setTouchMode(mode)}
-                    className={
-                      'rounded-lg border px-2 py-1.5 transition-colors ' +
-                      (touchMode === mode
-                        ? 'border-transparent bg-cta text-cta-foreground'
-                        : 'border-white/20 text-white/85 hover:bg-white/10')
-                    }
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  缩小
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setZoom(1)
-                    setPan({ x: 0, y: 0 })
-                  }}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 tabular-nums hover:bg-white/10"
-                >
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  放大
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setKeyboardOpen((v) => !v)}
-                  className={
-                    'rounded-lg border px-1 py-1.5 ' +
-                    (keyboardOpen
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/20 hover:bg-white/10')
-                  }
-                >
-                  键盘
-                </button>
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={toggleFullscreen}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  {fullscreen ? '退出全屏' : '全屏'}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => sendCombo('KeyD')}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  桌面
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendCombo('Tab')}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  窗口
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCssRotate((v) => !v)}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  {cssRotate ? '竖屏' : '横屏'}
-                </button>
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                <button
-                  type="button"
-                  onClick={() => sendKey('AudioVolumeDown')}
-                  aria-label="音量减"
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  音量-
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendKey('AudioVolumeMute')}
-                  aria-label="静音"
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  静音
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendKey('AudioVolumeUp')}
-                  aria-label="音量加"
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  音量+
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !privacyOn
-                    setPrivacyOn(next)
-                    sendInput({ type: 'privacy', on: next })
-                  }}
-                  aria-pressed={privacyOn}
-                  className={
-                    'rounded-lg border px-1 py-1.5 ' +
-                    (privacyOn
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/20 hover:bg-white/10')
-                  }
-                >
-                  隐私屏
-                </button>
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                {(Object.keys(QUALITY_PRESETS) as Exclude<QualityKey, 'custom'>[]).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => applyQuality(key)}
-                    aria-pressed={quality === key}
-                    className={
-                      'rounded-lg border px-1 py-1.5 ' +
-                      (quality === key
-                        ? 'border-transparent bg-cta text-cta-foreground'
-                        : 'border-white/20 hover:bg-white/10')
-                    }
-                  >
-                    {QUALITY_PRESETS[key].label}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-5 gap-1">
-                <Button
-                  type="button"
-                  onClick={toggleClipboard}
-                  aria-pressed={clipboardOn}
-                  className={
-                    'rounded-lg border px-1 py-1.5 ' +
-                    (clipboardOn
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/20 hover:bg-white/10')
-                  }
-                >
-                  剪贴板{clipboardOn ? '开' : '关'}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={toggleAudio}
-                  aria-pressed={audioOn}
-                  className={
-                    'rounded-lg border px-1 py-1.5 ' +
-                    (audioOn
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/20 hover:bg-white/10')
-                  }
-                >
-                  声音{audioOn ? '开' : '关'}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setTermOpen((v) => !v)}
-                  aria-pressed={termOpen}
-                  className={
-                    'rounded-lg border px-1 py-1.5 ' +
-                    (termOpen
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/20 hover:bg-white/10')
-                  }
-                >
-                  终端
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
-                >
-                  传文件
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void toggleMini()
-                  }}
-                  aria-pressed={miniOn}
-                  className={
-                    'rounded-lg border px-1 py-1.5 ' +
-                    (miniOn
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/20 hover:bg-white/10')
-                  }
-                >
-                  小窗
-                </button>
-              </div>
-              <div className="flex gap-1">
-                <input
-                  value={downloadPath}
-                  onChange={(e) => setDownloadPath(e.target.value)}
-                  placeholder="电脑文件路径"
-                  className="h-8 min-w-0 flex-1 rounded-md border border-white/20 bg-white/10 px-2 text-label text-white placeholder:text-white/40 focus:border-white focus:outline-none"
-                />
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={downloadFile}
-                  className="rounded-md border border-white/20 px-2 text-label hover:bg-white/10"
-                >
-                  取回
-                </Button>
-              </div>
-              {monitors.length > 1 && (
-                <div className="flex flex-wrap gap-1">
-                  {monitors.map((m) => (
-                    <button
-                      key={m.index}
-                      type="button"
-                      onClick={() => applyMonitor(m.index)}
-                      aria-pressed={monitor === m.index}
-                      className={
-                        'rounded-md border px-1.5 py-1 text-label ' +
-                        (monitor === m.index
-                          ? 'border-transparent bg-cta text-cta-foreground'
-                          : 'border-white/20 hover:bg-white/10')
-                      }
-                    >
-                      屏 {m.index + 1}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {transfer && (
-                <div className="flex flex-col gap-0.5 px-1">
-                  <div className="flex items-center justify-between text-label text-white/70">
-                    <span className="truncate">{transfer.name}</span>
-                    <span className="tabular-nums">{transfer.pct}%</span>
-                  </div>
-                  <div className="h-1 overflow-hidden rounded-full bg-white/15">
-                    <div
-                      className="h-full bg-white transition-all"
-                      style={{ width: `${transfer.pct}%` }}
-                    />
-                  </div>
-                  <span className="text-label text-white/45">{transfer.note}</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between px-1 text-label text-white/55">
-                <span>延迟 {latency !== null ? `${latency}ms` : '测量中…'}</span>
-                <button type="button" onClick={pushClipboard} className="hover:text-white">
-                  本机剪贴板 → 电脑
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={disconnect}
-                className="mt-0.5 rounded-lg border border-red-400/40 bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
-              >
-                断开连接
-              </button>
-            </div>
-          )}
-        </>
-      )}
+      <RemoteFloatingPanel
+        visible={immersive && isPhoneUi}
+        panelOpen={panelOpen}
+        onPanelOpenChange={setPanelOpen}
+        fabPos={fabPos}
+        onFabPosChange={setFabPos}
+        fabDrag={fabDrag}
+        touchMode={touchMode}
+        onTouchModeChange={setTouchMode}
+        zoom={zoom}
+        onZoomChange={setZoom}
+        onResetView={() => {
+          setZoom(1)
+          setPan({ x: 0, y: 0 })
+        }}
+        keyboardOpen={keyboardOpen}
+        onToggleKeyboard={() => setKeyboardOpen((v) => !v)}
+        fullscreen={fullscreen}
+        onToggleFullscreen={toggleFullscreen}
+        onSendCombo={sendCombo}
+        onSendKey={sendKey}
+        cssRotate={cssRotate}
+        onToggleRotate={() => setCssRotate((v) => !v)}
+        privacyOn={privacyOn}
+        onTogglePrivacy={() => {
+          const next = !privacyOn
+          setPrivacyOn(next)
+          sendInput({ type: 'privacy', on: next })
+        }}
+        quality={quality}
+        onApplyQuality={applyQuality}
+        clipboardOn={clipboardOn}
+        onToggleClipboard={toggleClipboard}
+        audioOn={audioOn}
+        onToggleAudio={toggleAudio}
+        termOpen={termOpen}
+        onToggleTerm={() => setTermOpen((v) => !v)}
+        fileInputRef={fileInputRef}
+        miniOn={miniOn}
+        onToggleMini={() => void toggleMini()}
+        downloadPath={downloadPath}
+        onDownloadPathChange={setDownloadPath}
+        onDownloadFile={downloadFile}
+        monitors={monitors}
+        monitor={monitor}
+        onApplyMonitor={applyMonitor}
+        transfer={transfer}
+        latency={latency}
+        onPushClipboard={() => void pushClipboard()}
+        onDisconnect={disconnect}
+      />
 
       {/* 本地光标：手指/触控板推到哪它就出现在哪，让「点哪里」看得见。
           被控端还会再合成一次系统光标，两层叠起来位置一致，不会互相对不上。 */}
