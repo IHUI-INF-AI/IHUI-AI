@@ -221,6 +221,7 @@ from .multi_action_guard import (
     normalize_sort_intent,
     normalize_target_name_fidelity,
     required_action_count,
+    requires_directory_removal,
     tool_names_of,
     trim_post_write_readonly,
 )
@@ -3367,6 +3368,9 @@ class AgentLoopV2:
         # 去重 —— 否则工具失败后每轮都再逼一次,把短问答拖成重试循环。
         self._attempted_tool_signatures: list[tuple[str, str]] = []
         self._multi_action_nudges: int = 0
+        # 目录删除进度守卫(2026-12-12):删完文件后模型常继续 find/ls 直到轮次
+        # 耗尽,完成分支根本到不了,rmdir 永远没机会执行。这里在循环顶部提前催。
+        self._directory_removal_nudges: int = 0
         # 交付契约守卫(2026-12-11):目标明确要求"发出去/排日程/审批掉/导出成文件",
         # 模型做完了前半段却没有对应动作就收尾时补步。上限一次,避免把正常短答
         # 拖成循环;判据与工具面识别在 services.task_contract 单一真相源。
@@ -3944,6 +3948,7 @@ class AgentLoopV2:
         # 是用户的真实意图,不能被上一轮缓存吞掉。
         self._tool_idempotency = {}
         self._multi_action_nudges = 0
+        self._directory_removal_nudges = 0
         self._contract_nudges = 0
         self._verification_nudges = 0
         self._verify_events: list[tuple[int, str, str, str, str]] = []
@@ -4352,6 +4357,23 @@ class AgentLoopV2:
         )
         from ..core.tool_name_sets import FILE_WRITE_TOOLS
 
+        # 目录删除硬判据(2026-12-12):用户明确说“删掉文件并把目录也删掉”时,
+        # 不管动作分句怎么切,只要工具面有 rmdir 而成功动作里没有 rmdir,就不许
+        # 收尾。BFCL case38 实测模型做完 rm 后自称“工具预算用尽”,连续三次都
+        # 漏掉 rmdir;这条不依赖 is_multi_action_goal 的分句判定。
+        executed_names = {name for name, _fingerprint in actions}
+        if (
+            "rmdir" in FILE_WRITE_TOOLS
+            and requires_directory_removal(goal)
+            and "rmdir" not in executed_names
+        ):
+            return (
+                "用户明确要求把目录也删掉，但到目前为止没有成功调用 `rmdir`。"
+                "`find/ls/cd/rm` 都不能替代删除目录。不要现在收尾：先离开该目录"
+                "（需要时用 `cd ..` 或绝对路径回上级），确认目录已空，再调用 "
+                "`rmdir` 删除它；如果目录非空或没有权限，明确说出卡在哪一步。"
+            )
+
         return build_completion_nudge(
             goal, actions, write_tools=FILE_WRITE_TOOLS
         )
@@ -4528,6 +4550,61 @@ class AgentLoopV2:
         )
         logger.info(
             "写任务中途零写操作(已探查工具=%s),注入写进度提示(iteration=%d)",
+            ",".join(sorted(executed_names)),
+            iteration,
+        )
+        return True
+
+    def _maybe_directory_removal_nudge(
+        self,
+        iteration: int,
+        tools_schema: list[dict[str, Any]] | None,
+        messages: list[dict[str, Any]],
+    ) -> bool:
+        """删完文件但目录还没删时，在循环顶部提前催 rmdir(2026-12-12 立)。
+
+        BFCL case38 实测：模型 `rm` 成功后继续 find/ls，12 轮预算耗尽直接进入
+        强制收尾，完成分支的补步守卫一次都没机会执行。本层只看三个事实：
+        目标明确要求删目录、工具面有 `rmdir`、已经成功删过文件但没删目录。
+        满足就注入一条带目标名的用户消息并锁 required，最多一次。
+        """
+        if self._directory_removal_nudges >= 1:
+            return False
+        if iteration < 1 or iteration >= self.max_iterations:
+            return False
+        goal = self._run_goal.strip()
+        if not goal or not requires_directory_removal(goal):
+            return False
+        from ..core.tool_name_sets import FILE_WRITE_TOOLS
+
+        if "rmdir" not in tool_names_of(tools_schema):
+            return False
+        if "rmdir" not in FILE_WRITE_TOOLS:
+            return False
+        executed_names = {name for name, _fingerprint in self._executed_tool_signatures}
+        if "rmdir" in executed_names:
+            return False
+        if not (executed_names & {"rm", "delete", "delete_file"}):
+            return False
+        names = re.findall(r"['\"]([^'\"]+)['\"]", goal)
+        target = names[-1] if names else "目标目录"
+        self._directory_removal_nudges += 1
+        self._force_tool_choice_retry = True
+        messages.append(
+            {
+                "role": "user",
+                "content": (
+                    f"文件已经删除，但目录 `{target}` 还没有删除。不要继续 find/ls/"
+                    "pwd 做重复确认；先离开该目录（`cd ..` 或绝对路径回上级），"
+                    f"确认目录已空后调用 `rmdir(dir_name=\"{target}\")`。"
+                    "如果目录非空或没有权限，明确说出卡在哪一步，不要用“工具不可用”"
+                    "代替实际操作。"
+                ),
+            }
+        )
+        logger.info(
+            "删文件后缺 rmdir(目标=%s,已执行=%s),注入目录删除提示(iteration=%d)",
+            target,
             ",".join(sorted(executed_names)),
             iteration,
         )
@@ -7565,6 +7642,9 @@ class AgentLoopV2:
             # 调用前补一条用户消息并锁 required，避免模型探查到 max_iterations 也
             # 从不收尾（收尾写意图守卫没有机会触发）。
             self._maybe_write_progress_nudge(i, tools_schema, messages)
+            # 目录删除进度守卫(2026-12-12):删完文件后继续 find/ls 直到轮尽,
+            # 完成分支的补步守卫等不到;这里在本轮 LLM 调用前直接催 rmdir。
+            self._maybe_directory_removal_nudge(i, tools_schema, messages)
 
             # P0-7(2026-11-27 立):**回合前上下文自检**。三种"静默残缺"都不报错 ——
             # 工具结果被有界环丢了中段(带"中间丢弃 N 字符"标记)、工具返回空串、

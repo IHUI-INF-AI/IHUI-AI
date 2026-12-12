@@ -20,6 +20,7 @@ from app.services.multi_action_guard import (
     normalize_sort_intent,
     normalize_target_name_fidelity,
     required_action_count,
+    required_write_count,
     trim_post_write_readonly,
 )
 
@@ -304,6 +305,92 @@ def test_required_action_count_follows_explicit_clauses() -> None:
     assert required_action_count("北京天气") == 2
 
 
+def test_loop_completion_guard_fires_for_shared_remove_goal(monkeypatch) -> None:
+    """接线级：case38 原话 + find/cd/rm 后，完成分支必须真的返回补步提示。"""
+    from app.core import tool_name_sets
+
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    monkeypatch.setattr(
+        tool_name_sets, "FILE_WRITE_TOOLS", frozenset({"rm", "rmdir"})
+    )
+    loop = AgentLoopV2(
+        None,
+        [tool("find"), tool("cd"), tool("rm"), tool("rmdir")],
+        max_iterations=12,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="bfcl-case38-guard",
+    )
+    loop._run_goal = (
+        "I've misplaced a vital document inclusive of extensive research. "
+        "Assist in locating a file named 'findings_report' within this "
+        "'SuperResearch'. Could you remove it and the directory."
+    )
+    loop._executed_tool_signatures = [
+        ("find", '{"name": "findings_report", "path": "."}'),
+        ("cd", '{"folder": "SuperResearch"}'),
+        ("rm", '{"file_name": "findings_report"}'),
+    ]
+    nudge = loop._maybe_multi_action_nudge(1)
+    assert nudge is not None
+    assert "rmdir" in nudge
+    loop._executed_tool_signatures.append(("rmdir", '{"dir_name": "SuperResearch"}'))
+    assert loop._maybe_multi_action_nudge(1) is None
+
+
+def test_loop_directory_removal_progress_nudge(monkeypatch) -> None:
+    """循环顶部守卫：rm 成功、rmdir 未做时，不等收尾立刻催一次。"""
+    from app.core import tool_name_sets
+
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    monkeypatch.setattr(
+        tool_name_sets, "FILE_WRITE_TOOLS", frozenset({"rm", "rmdir"})
+    )
+    loop = AgentLoopV2(
+        None,
+        [tool("rm"), tool("rmdir")],
+        max_iterations=12,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="bfcl-case38-progress",
+    )
+    loop._run_goal = (
+        "Could you remove the file 'findings_report' and the directory "
+        "'SuperResearch'?"
+    )
+    loop._executed_tool_signatures = [("rm", '{"file_name": "findings_report"}')]
+    messages: list[dict[str, object]] = []
+    assert loop._maybe_directory_removal_nudge(
+        1, loop._build_tools_schema(), messages
+    ) is True
+    assert "SuperResearch" in str(messages[-1]["content"])
+    assert loop._maybe_directory_removal_nudge(
+        2, loop._build_tools_schema(), messages
+    ) is False
+
+
 def test_nudge_requires_all_explicit_actions() -> None:
     """导航+截图两步做完,三动作目标仍要补一步查控制台。"""
     goal = "打开 https://example.com，截一张图，并看看控制台有没有报错。"
@@ -372,6 +459,34 @@ def test_write_goal_requires_each_write_clause() -> None:
     assert build_completion_nudge(goal, only_one, write_tools=write_tools) is not None
     both = [*only_one, ("cp", "b.txt")]
     assert build_completion_nudge(goal, both, write_tools=write_tools) is None
+
+
+def test_shared_remove_verb_over_file_and_directory_is_two_writes() -> None:
+    """BFCL case38 原话：remove it and the directory，动词只有一个也算两件写。"""
+    goal = (
+        "I've misplaced a vital document inclusive of extensive research. "
+        "Assist in locating a file named 'findings_report' within this "
+        "'SuperResearch'. Could you remove it and the directory."
+    )
+    write_tools = {"rm", "rmdir"}
+    assert required_write_count(goal) == 2
+    assert is_multi_action_goal(goal) is True
+    assert build_completion_nudge(
+        goal,
+        [("find", "findings_report"), ("cd", "SuperResearch"), ("rm", "findings_report")],
+        write_tools=write_tools,
+    ) is not None
+    assert build_completion_nudge(
+        goal,
+        [
+            ("find", "findings_report"),
+            ("cd", "SuperResearch"),
+            ("rm", "findings_report"),
+            ("cd", ".."),
+            ("rmdir", "SuperResearch"),
+        ],
+        write_tools=write_tools,
+    ) is None
 
 
 # =============================================================================

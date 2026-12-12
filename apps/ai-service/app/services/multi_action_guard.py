@@ -48,6 +48,17 @@ _EN_ACTION_VERB = re.compile(
     re.IGNORECASE,
 )
 
+# “删除文件并把目录也删掉”常把两个对象塞进一个分句（remove it and the directory），
+# 动作词只出现一次，按分句数会误判成单动作。这条只认“写动词 + 并列连词 +
+# directory/folder”，不把“删目录里的文件”这种单对象目标算进来。
+_DIRECTORY_WRITE_RE = re.compile(
+    r"\b(?:remove|delete|rmdir|clear)\b[^.;]{0,60}?\b(?:and|also|plus)\b"
+    r"[^.;]{0,30}?\b(?:the\s+)?(?:directory|folder)\b|"
+    r"(?:删除|移除|清除|清空)[^。；]{0,40}?(?:并|和|以及|同时)[^。；]{0,20}?"
+    r"(?:目录|文件夹)",
+    re.IGNORECASE,
+)
+
 
 def _action_count(text: str) -> int:
     return len(_ACTION_VERB.findall(text)) + len(_EN_ACTION_VERB.findall(text))
@@ -94,8 +105,17 @@ def required_write_count(goal: str) -> int:
     单独计算,探查动作永远不能顶替写动作。
     """
     clauses = [c for c in _CLAUSE_SPLIT.split(goal or "") if c and c.strip()]
-    return max(1, min(3, sum(1 for c in clauses if _WRITE_ACTION_VERB.search(c))))
+    count = sum(1 for c in clauses if _WRITE_ACTION_VERB.search(c))
+    if _DIRECTORY_WRITE_RE.search(goal or ""):
+        # 文件 + 目录两个对象共用一个 remove 动词，至少是两次写。
+        count = max(2, count)
+    return max(1, min(3, count))
 
+
+
+def requires_directory_removal(goal: str) -> bool:
+    """目标是否明确要求“文件/对象之外再把目录也删掉”。"""
+    return bool(_DIRECTORY_WRITE_RE.search(goal or ""))
 
 
 def is_multi_action_goal(goal: str) -> bool:
@@ -115,6 +135,8 @@ def is_multi_action_goal(goal: str) -> bool:
     text = (goal or "").strip()
     if len(text) < 4:
         return False
+    if _DIRECTORY_WRITE_RE.search(text):
+        return True
     if not (_SEQUENTIAL.search(text) or _EN_SEQUENTIAL.search(text)):
         if _action_clause_count(text) < 2:
             return False
@@ -471,7 +493,8 @@ def build_completion_nudge(
                 "目录再 `rmdir`。如果某一步确实缺数据、缺权限或无法执行，请明确"
                 "说出缺哪一步和原因。"
             )
-        return None
+        # 写动作够了不代表整件事做完：用户还可能要求写后读取/核对，继续走
+        # 下面的总动作数判据，避免“写覆盖度”把读步骤放掉。
     if len(identities) >= max(1, required_tools):
         return None
     names = sorted({name for name, _fingerprint in identities})
