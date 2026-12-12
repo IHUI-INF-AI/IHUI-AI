@@ -7,21 +7,14 @@ import { useI18n, t as tStatic } from '../../i18n'
 // 新建:会话内「语音笔记」插入面板(D43③)。列表只读(不归档/不删除),零副作用、不落盘。
 
 import { useCallback, useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../common/AppModal'
-import { Mic, X } from 'lucide-react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ListDialog } from '../common/ListDialog'
+import { Mic } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import {
-  FONT_WEIGHTS,
-  rnRadius,
-  rnType,
-  taroSpacing,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
-import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import Empty from '../common/Empty'
@@ -36,39 +29,6 @@ function formatDuration(durationMs: number): string {
 }
 
 const styles = StyleSheet.create({
-  // ── 与 VoicePanel 同口径的弹窗容器 ──
-  modalMask: {
-    flex: 1,
-    backgroundColor: tokens.overlay.modal,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listDialogContent: {
-    width: '88%',
-    // 高度由 dialogHeightStyle 统一注入(禁止写百分比上限,见 lib/dialog-geometry.ts)
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
-    overflow: 'hidden',
-  },
-  listDialogHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.lg),
-    paddingVertical: rpx(20),
-    backgroundColor: tokens.surface.card,
-  },
-  listDialogTitle: {
-    fontSize: rnType.strong.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  listDialogClose: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // ── 顶部「新建录音」入口 ──
   newRecordSlot: {
     marginHorizontal: rpx(taroSpacing.lg),
@@ -186,8 +146,6 @@ export function NotesPanel({
   onRecordNew,
   onClose,
 }: NotesPanelProps) {
-  const dialogHeightStyle = useDialogHeightStyle()
-  const listDialogStyle = [styles.listDialogContent, dialogHeightStyle]
   const { t } = useI18n()
   const [notes, setNotes] = useState<VoiceNoteItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -216,90 +174,78 @@ export function NotesPanel({
   if (!visible) return null
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
-      <Tappable style={styles.modalMask} onPress={onClose}>
-        <Pressable style={listDialogStyle} onPress={(e) => e.stopPropagation()}>
-          <View style={styles.listDialogHeader}>
-            <Text style={styles.listDialogTitle}>{tStatic('chat.menuVoiceNote')}</Text>
-            <Tappable
-              hitSlop={8}
-              onPress={onClose}
-              style={styles.listDialogClose}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-            >
-              <X size={20} color={tokens.text.primary} />
-            </Tappable>
+    <ListDialog
+      visible={visible}
+      onClose={onClose}
+      title={tStatic('chat.menuVoiceNote')}
+      closeLabel={t('common.close')}
+    >
+      <Tappable
+        style={styles.newRecordSlot}
+        onPress={onRecordNew}
+        accessibilityRole="button"
+        accessibilityLabel={t('chat.notes.recordNew')}
+      >
+        {({ pressed }) => (
+          <View style={[styles.newRecordBtn, pressed && styles.panelItemPressed]}>
+            <Mic size={16} color={tokens.text.primary} />
+            <Text style={styles.newRecordText}>{tStatic('chat.notes.recordNew')}</Text>
           </View>
-
-          <Tappable
-            style={styles.newRecordSlot}
-            onPress={onRecordNew}
-            accessibilityRole="button"
-            accessibilityLabel={t('chat.notes.recordNew')}
-          >
-            {({ pressed }) => (
-              <View style={[styles.newRecordBtn, pressed && styles.panelItemPressed]}>
-                <Mic size={16} color={tokens.text.primary} />
-                <Text style={styles.newRecordText}>{tStatic('chat.notes.recordNew')}</Text>
-              </View>
-            )}
-          </Tappable>
-
-          {loading ? (
-            <Text style={styles.loadingText}>{tStatic('about.loading')}</Text>
-          ) : error ? (
-            <>
-              <Text style={styles.errorText}>{error}</Text>
-              <Tappable
-                onPress={() => void load()}
-                style={styles.retryBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t('common.retryShort')}
-              >
-                <Text style={styles.retryText}>{tStatic('chat.voiceNote.action.retry')}</Text>
-              </Tappable>
-            </>
-          ) : notes.length === 0 ? (
-            <Empty bare text={tStatic('uiText.noVoiceNotes')} />
-          ) : (
-            <ScrollView style={styles.notesScroll} showsVerticalScrollIndicator={false}>
-              {notes.map((note) => (
-                <Tappable
-                  key={note.id}
-                  onPress={() => onInsertNote(note)}
-                  style={styles.notesRowSlot}
-                  accessibilityRole="button"
-                  accessibilityLabel={note.title}
-                >
-                  {({ pressed }) => (
-                    <View style={[styles.notesRow, pressed && styles.panelItemPressed]}>
-                      <Text style={styles.notesRowTitle} numberOfLines={1}>
-                        {note.title}
-                      </Text>
-                      <Text style={styles.notesRowMeta}>
-                        {[formatDuration(note.durationMs), formatShortDateTime(note.createdAt)]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </Text>
-                    </View>
-                  )}
-                </Tappable>
-              ))}
-            </ScrollView>
-          )}
-
-          <Tappable
-            onPress={onClose}
-            style={[styles.panelCancelBtn, styles.notesCancelBtn]}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.cancel')}
-          >
-            <Text style={styles.panelCancelText}>{tStatic('auth.twoFactorCancel')}</Text>
-          </Tappable>
-        </Pressable>
+        )}
       </Tappable>
-    </AppModal>
+
+      {loading ? (
+        <Text style={styles.loadingText}>{tStatic('about.loading')}</Text>
+      ) : error ? (
+        <>
+          <Text style={styles.errorText}>{error}</Text>
+          <Tappable
+            onPress={() => void load()}
+            style={styles.retryBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.retryShort')}
+          >
+            <Text style={styles.retryText}>{tStatic('chat.voiceNote.action.retry')}</Text>
+          </Tappable>
+        </>
+      ) : notes.length === 0 ? (
+        <Empty bare text={tStatic('uiText.noVoiceNotes')} />
+      ) : (
+        <ScrollView style={styles.notesScroll} showsVerticalScrollIndicator={false}>
+          {notes.map((note) => (
+            <Tappable
+              key={note.id}
+              onPress={() => onInsertNote(note)}
+              style={styles.notesRowSlot}
+              accessibilityRole="button"
+              accessibilityLabel={note.title}
+            >
+              {({ pressed }) => (
+                <View style={[styles.notesRow, pressed && styles.panelItemPressed]}>
+                  <Text style={styles.notesRowTitle} numberOfLines={1}>
+                    {note.title}
+                  </Text>
+                  <Text style={styles.notesRowMeta}>
+                    {[formatDuration(note.durationMs), formatShortDateTime(note.createdAt)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+              )}
+            </Tappable>
+          ))}
+        </ScrollView>
+      )}
+
+      <Tappable
+        onPress={onClose}
+        style={[styles.panelCancelBtn, styles.notesCancelBtn]}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.cancel')}
+      >
+        <Text style={styles.panelCancelText}>{tStatic('auth.twoFactorCancel')}</Text>
+      </Tappable>
+    </ListDialog>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
