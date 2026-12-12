@@ -12,7 +12,9 @@ import type { NavItem } from '../types'
 type Item = Pick<NavItem, 'href'> & { children?: Item[] }
 
 const redirectSources = new Set(
-  vueToNextRedirects.map((rule) => rule.source.split('?')[0]).filter((src) => !src.includes(':')),
+  vueToNextRedirects
+    .map((rule) => rule.source.replace(/\?.*$/, ''))
+    .filter((src) => !src.includes(':')),
 )
 
 const flatten = (items: Item[]): string[] =>

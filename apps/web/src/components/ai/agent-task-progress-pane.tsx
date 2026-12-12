@@ -27,7 +27,6 @@ import {
   ShieldAlert,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { resolveContextDenominatorModel } from '@/lib/usage-fallback'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -39,7 +38,6 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 const AGENT_TASK_PANE_ID = 'agent-task-progress-pane'
 const AGENT_TASK_HELP_ID = 'agent-task-progress-pane-help'
 import { stepDecisionLabel, stepDecisionState } from '@ihui/shared/chat'
-import { formatTokenCount } from '@ihui/shared/utils'
 import { IconButton, TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { TruncatedText } from '@/components/common'
@@ -68,12 +66,9 @@ import { useCommandHooksConfig } from '@/hooks/use-command-hooks-config'
 import { useHookAuditSummary } from '@/hooks/use-hook-audit-summary'
 import { HookReadout } from '@/components/ai/hook-readout'
 import type { AgentPlanStepEvent } from '@/hooks/use-agent-runtime'
-import { useHoverPreview } from '@/hooks/use-hover-preview'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
-import type { PlanStep, PlanStepStatus, AgentToolCall } from '@/hooks/use-agent-progress'
-import type { AgentTaskStatus } from '@ihui/types'
+import type { AgentToolCall } from '@/hooks/use-agent-progress'
 import {
-  formatDuration,
   formatElapsed,
   FoldableSection,
   FoldableSectionProvider,
@@ -83,16 +78,13 @@ import { ToolCallsSection } from './progress-sections/tool-calls-section'
 import { ChangesSection } from './progress-sections/changes-section'
 import { TerminalSection } from './progress-sections/terminal-section'
 import { OverviewSection } from './progress-sections/overview-section'
-import { CopyButton } from './progress-sections/copy-button'
 import { ProgressRing } from './progress-sections/progress-ring'
-import { HoverPreviewCard } from './progress-sections/hover-preview-card'
 import { type BatchStatus } from './progress-sections/batch-header'
 import { sortSubagentsForDisplay } from './progress-sections/subagent-display-sort'
 import {
   extractFailedAgentSummaries,
 } from './progress-sections/failed-agent-summary'
 import { useLiveSince } from '@/components/chat/stream/stream-ui'
-import { Checklist, type ChecklistItemData } from './progress-sections/checklist'
 import { ResourceBudget } from './progress-sections/resource-budget'
 import { flattenToTimelineEvents } from './progress-sections/timeline-tab'
 import {
@@ -112,7 +104,6 @@ import { AgentTaskPlanList } from './agent-task-plan-list'
 import { NextStepsCard } from './progress-sections/next-steps-card'
 // D27(2026-09-20 立):交付审查视图 — 实时交付卡复用核心面板(agents 域组件,无循环依赖)
 import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
-import { useOptionalPaneId } from '@/stores/chat-pane-context'
 
 /**
  * AgentTaskProgressPane — AI 面板右上角的小 popover(2026-07-29 v18)
