@@ -187,6 +187,9 @@ const CARRIERS = [
 ] as const
 
 const readSrc = (rel: string) => readFileSync(join(SRC_DIR, rel), 'utf8')
+/** 跨包读(共享层):cwd = apps/mobile-rn,回退两级到仓根 */
+const readShared = (rel: string) =>
+  readFileSync(join(process.cwd(), '..', '..', 'packages', rel), 'utf8')
 
 function walk(dir: string, base = ''): string[] {
   const out: string[] = []
@@ -549,5 +552,40 @@ describe('全量弹层接线(防回归)', () => {
       })
     })
   }
+})
+
+describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
+  const SHEET = readShared('ui-native/src/sheet.tsx')
+
+  it('底座自带标题栏 / 高度档 / 滚动容器 / 抓手开关,调用方不必再各抄一份', () => {
+    expect(SHEET).toContain('title?: string')
+    expect(SHEET).toContain('headerAction?: ReactNode')
+    expect(SHEET).toContain('scroll = true')
+    expect(SHEET).toContain('heightRatio = DIALOG_HEIGHT_RATIOS.extraTall')
+    expect(SHEET).toContain('useDialogMaxHeightStyle(heightRatio)')
+    expect(SHEET).toContain('showHandle')
+  })
+
+  it('内容滚动容器可收缩,否则父级 maxHeight 封不住超长内容', () => {
+    expect(SHEET).toContain("className=\"shrink\"")
+    expect(SHEET).toContain('ScrollView')
+  })
+
+  it('高度档与 hook 从包入口导出,packages/app 不必再走深路径', () => {
+    const INDEX = readShared('ui-native/src/index.ts')
+    expect(INDEX).toContain('DIALOG_HEIGHT_RATIOS')
+    expect(INDEX).toContain('useDialogMaxHeightStyle')
+    expect(INDEX).toContain('Sheet')
+  })
+
+  it('消息详情已委托该底座:裸百分比上限与手写顶部圆角退场', () => {
+    const src = readShared('app/src/features/message-center/NoticeDetailSheet.tsx')
+    expect(src).toContain('<Sheet')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}')
+    expect(src).toContain('scroll={false}')
+    expect(src).toContain('headerAction={')
+    expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
+    expect(src).not.toContain('borderTopLeftRadius')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
