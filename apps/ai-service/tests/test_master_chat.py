@@ -178,6 +178,11 @@ def test_tool_failure_hint_maps_known_codes() -> None:
     assert "数据服务" in _tool_failure_hint("STORAGE_UNAVAILABLE", "boom")
     assert "登录" in _tool_failure_hint("IDENTITY_REQUIRED", "")
     assert "浏览器" in _tool_failure_hint("TARGET_NOT_CONNECTED", "x")
+    # 参数校验失败要把"没产生改动 / 重来一次"说清楚，不能只甩错误码。
+    validation = _tool_failure_hint("VALIDATION_FAILED", "参数 teamId 不合法")
+    assert "参数" in validation
+    assert "没有产生改动" in validation
+    assert "重来" in validation
 
 
 def test_tool_failure_hint_keeps_unknown_code_verbatim() -> None:
@@ -186,8 +191,10 @@ def test_tool_failure_hint_keeps_unknown_code_verbatim() -> None:
     hint = _tool_failure_hint("SOME_NEW_CODE", "raw detail")
     assert "SOME_NEW_CODE" in hint
     assert "raw detail" in hint
-    # 未知码不许编一个像模像样的原因,只许指向日志
-    assert "日志" in hint
+    # 未知码不许编一个像模像样的原因；给用户能做的下一步，不要求他去翻服务端日志。
+    assert "日志" not in hint
+    assert "重试" in hint
+    assert "运行账本" in hint
 
 
 def test_tool_failure_hint_truncates_long_detail() -> None:

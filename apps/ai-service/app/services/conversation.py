@@ -645,6 +645,7 @@ _TOOL_FAILURE_HINTS: dict[str, str] = {
     "SELECTOR_NOT_FOUND": "目标页面元素没找到:确认页面停在正确位置,不要停在空白页或登录页。",
     "MODEL_NOT_CONFIGURED": "这个模型没配置密钥:需要服务端补齐,重试无用。",
     "TOOL_NOT_FOUND": "调用的工具不存在:可能拼写不对,或该工具没有注册。",
+    "VALIDATION_FAILED": "提交的参数没通过校验,这次没有产生改动:把你要办的事再说一遍,我按正确格式重来;连续失败就换个入口。",
 }
 
 
@@ -659,8 +660,9 @@ def _tool_failure_hint(code: str, detail: Any) -> str:
     if len(text) > 160:
         text = text[:160] + "…"
     return (
-        f"未归类的工具错误({key or 'UNKNOWN'}):{text or '无详情'};"
-        f"需要查 ai-service 日志里的上游原文。"
+        f"这个操作没跑通({key or 'UNKNOWN'}):{text or '无详情'}。"
+        f"先别重复提交;把你要办的事再说一遍,我换一种做法重试,"
+        f"这次失败已经记进运行账本。"
     )
 
 
