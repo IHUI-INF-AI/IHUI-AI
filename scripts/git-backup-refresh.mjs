@@ -41,6 +41,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   unlinkSync,
   writeFileSync,
@@ -211,6 +212,49 @@ export function quarantineBrokenTipRef({ refPath, archiveDir, label, stamp }) {
 }
 
 /**
+ * 刷新前把备份 gitdir 里的 `*.lock` 残留改名归档(2026-12-12 立)。
+ *
+ * 立因:本机安全软件(sysdiag 过滤驱动)拦 unlink —— git 写完 ref/config 之后删不掉自己的
+ * `*.lock`。这些锁不会自己消失,下一次 fetch 就撞 `cannot lock ref ...: File exists`,
+ * 而报错在守护侧被去重压成一句「本地恢复源刷新失败」:2026-12-12 实测这条**累计压了 131 次**,
+ * 恢复源因此长期没被刷新;同日盘点在备份 gitdir 里数出 **167 个遗留锁**(refs/heads、refs/tags、
+ * HEAD.lock、packed-refs.lock 全有)。
+ *
+ * 处置口径:改名(`rename`)在本机是放行的,`unlink` 不放行 ⇒ 一律改名为 `*.stale-<ts>`,
+ * 不尝试删除。只遍历备份目录内部、只动 `.lock` 后缀,不碰任何 ref 内容与对象。
+ * 改名失败不阻断刷新(留给下一轮),返回实际归档枚数,供报告与自测断言。
+ */
+function sweepStaleLocks(gitdir) {
+  const stamp = Date.now()
+  let n = 0
+  const walk = (dir, depth) => {
+    if (depth > 6) return
+    let items = []
+    try {
+      items = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const it of items) {
+      const p = join(dir, it.name)
+      if (it.isDirectory()) {
+        walk(p, depth + 1)
+        continue
+      }
+      if (!it.name.endsWith('.lock')) continue
+      try {
+        renameSync(p, `${p}.stale-${stamp}`)
+        n += 1
+      } catch {
+        /* 改不动就留在原地:不阻断刷新,下一轮再试 */
+      }
+    }
+  }
+  walk(gitdir, 0)
+  return n
+}
+
+/**
  * @param {{worktree?:string, backup?:string, forceSource?:string, archiveDir?:string}} [opts] 测试注入用
  *   archiveDir 必须可注入:坏 ref 的现场归档默认落 §15b 唯一备份目录(gitArchiveDir),
  *   自测若用默认值就会往真归档里写垃圾。
@@ -233,6 +277,7 @@ export function refreshBackup(opts = {}) {
     srcHead: null,
     tipState: null,
     quarantine: null,
+    sweptLocks: 0,
   }
   if (!backup) {
     res.error = 'resolveBackupDir() 返回 null —— 本机没有可用的本地恢复源,先按 §5b 建一份再挂本器'
@@ -290,6 +335,7 @@ export function refreshBackup(opts = {}) {
   // --update-head-ok:备份 gitdir 是 `.git` 的**完整副本(非裸)**,HEAD 指向 main,
   //   默认 git 会以 "refusing to fetch into branch 'refs/heads/main' checked out" 硬拒 ——
   //   真仓首跑就是这么失败的,而临时裸仓自测测不到这一形态,故自测补第 7 例覆盖非裸副本。
+  res.sweptLocks = sweepStaleLocks(backup)
   const refspecs = ['+refs/heads/*:refs/heads/*', '+refs/tags/*:refs/tags/*']
   const fetchArgs = [
     '-c',
