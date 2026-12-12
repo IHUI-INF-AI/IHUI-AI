@@ -14746,8 +14746,18 @@ export async function sweepCrossEndLandingLeg(opts = {}) {
   } = opts
   const script = join(dirname(fileURLToPath(import.meta.url)), 'auto-commit-quiet.mjs')
   if (!existsSync(script)) {
-    logger('ℹ️ 跨端落库:器物不在位(scripts/auto-commit-quiet.mjs)⇒ 本轮跳过,不记为已探测')
-    return { ran: false, why: '器物不在位' }
+    // 2026-12-13：该器已在 4072445f68「彻底移除每3分钟自动收编提交功能」中**有意退役**，
+    // 不是"器物丢了"。原实现在这里每轮写一行"器物不在位"，读起来像故障、实际是设计，
+    // 属于"把设计读成未判定"的那一型噪声。口径改为：退役即静默；为保留可观测性，
+    // 最多每 6 小时留一行（不写节流戳、不参与任何告警计数）。
+    const stamp = join(dirname(LOG), 'cross-end-landing-retired-last.json')
+    let last = 0
+    try { last = Number(JSON.parse(readFileSync(stamp, 'utf8')).at) || 0 } catch { }
+    if (now - last > 6 * 3600 * 1000) {
+      try { writeFileSync(stamp, JSON.stringify({ at: now, reason: 'auto-commit-quiet 已退役(4072445f68)' })) } catch { }
+      logger('ℹ️ 跨端落库腿已退役(auto-commit-quiet 于 4072445f68 移除)⇒ 不再探测,不再记未判定')
+    }
+    return { ran: false, retired: true }
   }
   // 多线并行期的显式暂停闸(2026-11-08 机主令)。
   // 立因:收编器把工作树字节交给 safe-commit,多线并行时无法逐字节证明"这枚改动只属于守护腿";
