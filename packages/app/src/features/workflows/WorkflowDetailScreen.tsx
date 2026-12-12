@@ -17,12 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import {
-  INST_STATUS_KEYS,
-  instBadgeBg,
-  instBadgeFg,
-  type WfInstanceStatus,
-} from './instance-status'
+import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
@@ -72,8 +67,6 @@ const TRIGGER_KEYS: Record<WfTriggerType, string> = {
 }
 
 const TRIGGER_OPTIONS: WfTriggerType[] = ['manual', 'schedule', 'event', 'webhook']
-
-type Tk = ReturnType<typeof getTokens>
 
 const formatDateTime = (iso?: string) => formatDateTimeYmdHmRaw(iso)
 

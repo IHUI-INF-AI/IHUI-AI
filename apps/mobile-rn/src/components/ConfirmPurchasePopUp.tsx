@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 /**
@@ -31,6 +32,7 @@ import { ELEVATION_STEPS, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihu
 import { SOLID_MODAL_SCRIM, SOLID_MODAL_SURFACE } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Loading, Tappable } from '@ihui/ui-native'
+import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
   price: number
@@ -108,16 +110,6 @@ const DEFAULT_PAYMENT_METHODS: ConfirmPaymentMethod[] = [
   { id: 'wxpay', name: 'purchase.wechat', icon: '微' },
 ]
 
-function formatPrice(price: number): string {
-  if (!Number.isFinite(price)) return '¥0.00'
-  return `¥${price.toFixed(2)}`
-}
-
-function formatYuan(price: number): string {
-  if (!Number.isFinite(price)) return '0'
-  return price % 1 === 0 ? String(price) : price.toFixed(2)
-}
-
 export function ConfirmPurchasePopUp({
   visible,
   title,
@@ -165,7 +157,7 @@ export function ConfirmPurchasePopUp({
   const payButtonLabel = isMembership
     ? product.price === 0
       ? t('purchase.payNow')
-      : t('confirm.payFmt', { v: formatYuan(product.price) })
+      : t('confirm.payFmt', { v: formatYuanAmount(product.price) })
     : confirmLabel
 
   const selectPayMethod = (methodId: string) => {
@@ -220,11 +212,11 @@ export function ConfirmPurchasePopUp({
               </Text>
               <View style={styles.productPriceRow}>
                 <Text style={styles.productPrice} numberOfLines={1}>
-                  {formatPrice(product.price)}
+                  {formatYuanCny(product.price)}
                 </Text>
                 {product.originalPrice && product.originalPrice > product.price ? (
                   <Text style={styles.productPriceOriginal} numberOfLines={1}>
-                    {formatPrice(product.originalPrice)}
+                    {formatYuanCny(product.originalPrice)}
                   </Text>
                 ) : null}
               </View>

@@ -163,6 +163,41 @@ export function formatYuanOrFree(price: number, isFree: boolean, freeLabel: stri
 }
 
 /**
+ * 元金额「整元不补零」展示:`199` → `199`、`199.5` → `199.50`、非法 → `0`。
+ *
+ * 立因(2026-12-13):`ConfirmPurchasePopUp` 与 `HandPlatePops` 各写一份
+ * `if (!Number.isFinite(price)) return '0'; return price % 1 === 0 ? String(price) : price.toFixed(2)`,
+ * 一字不差。两处都是「价签里已经自带 ¥,不想再看到 199.00 那两位零」的口径。
+ *
+ * 与三个邻近出口的分工(容易混,测试里钉死):
+ *   formatYuanCny     —— 收「元」,带 ¥ 与两位小数
+ *   formatPriceCny    —— 收「分」,带 ¥ 与两位小数
+ *   本函数            —— 收「元」,**不带 ¥**,整元省掉小数位
+ *
+ * 非法值回落 `'0'` 而不是 `'¥NaN'`:调用方会自己拼 ¥,给它一个纯数字串才安全。
+ */
+export function formatYuanAmount(yuan: number): string {
+  if (!Number.isFinite(yuan)) return '0'
+  return yuan % 1 === 0 ? String(yuan) : yuan.toFixed(2)
+}
+
+/**
+ * 人民币展示(元 → `¥12.00`),非法值与负数一律回落 `¥0.00`。
+ *
+ * 与 {@link formatPriceCny} 是同一件事的两个入参口径:**本函数收「元」,
+ * formatPriceCny 收「分」**。把元当分传会让 199 元的商品显示成 `¥1.99`;
+ * 反过来把分当元传会放大 100 倍。测试里有一对照例钉住这条边界。
+ *
+ * 立因(2026-12-13):`ConfirmPurchasePopUp` 本地 `formatPrice(price)` 就是这一套
+ * (`¥` + toFixed(2) + 非法兜底),它同时还需要一个「整元省零」的同族(见
+ * {@link formatYuanAmount}) —— 两个函数收同一份元价,散在组件里迟早漂。
+ */
+export function formatYuanCny(yuan: number): string {
+  if (!Number.isFinite(yuan) || yuan < 0) return '¥0.00'
+  return `¥${yuan.toFixed(2)}`
+}
+
+/**
  * 窄空间数字缩写(12000 → `1.2w` / 1200 → `1.2k`),卡片角标专用。
  *
  * 立因(2026-12-13):AgentCard / CourseCard 各抄一份,一字不差。

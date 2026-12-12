@@ -12,6 +12,7 @@ import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-na
 import BottomPops from './BottomPops'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
+import { formatYuanAmount } from '@ihui/shared/utils/format'
 
 /**
  * HandPlatePops 通用底部弹层(hand-plate-pups 复刻) + 会员购买模式(mobile-rn 端)
@@ -84,11 +85,6 @@ const DEFAULT_PAYMENT_METHODS: HandPlatePaymentMethod[] = [
   { id: 'wxpay', name: 'purchase.wechat', icon: '微' },
 ]
 
-function formatYuan(price: number): string {
-  if (!Number.isFinite(price)) return '0'
-  return price % 1 === 0 ? String(price) : price.toFixed(2)
-}
-
 export function HandPlatePops({
   visible,
   onClose,
@@ -141,9 +137,11 @@ export function HandPlatePops({
           </Text>
           <View style={styles.purchasePriceRow}>
             <Text style={styles.purchaseSymbol}>¥</Text>
-            <Text style={styles.purchasePrice}>{formatYuan(purchase.price)}</Text>
+            <Text style={styles.purchasePrice}>{formatYuanAmount(purchase.price)}</Text>
             {purchase.originalPrice && purchase.originalPrice > purchase.price ? (
-              <Text style={styles.purchaseOriginal}>¥{formatYuan(purchase.originalPrice)}</Text>
+              <Text style={styles.purchaseOriginal}>
+                ¥{formatYuanAmount(purchase.originalPrice)}
+              </Text>
             ) : null}
           </View>
 
@@ -225,7 +223,7 @@ export function HandPlatePops({
               <Loading size={20} color={tokens.brand.ctaForeground} />
             ) : (
               <Text style={styles.purchasePayBtnText}>
-                {purchase.payText ?? `${t('purchase.payNow')} ¥${formatYuan(purchase.price)}`}
+                {purchase.payText ?? `${t('purchase.payNow')} ¥${formatYuanAmount(purchase.price)}`}
               </Text>
             )}
           </Tappable>

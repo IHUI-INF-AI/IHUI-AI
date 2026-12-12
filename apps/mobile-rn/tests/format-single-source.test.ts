@@ -20,6 +20,8 @@ import { join, resolve } from 'node:path'
 import {
   formatCompactCount,
   formatPriceCny,
+  formatYuanAmount,
+  formatYuanCny,
   formatYuanOrFree,
 } from '../../../packages/shared/src/utils/format'
 import {
@@ -260,6 +262,48 @@ describe('课程价签单一出口', () => {
   it('分/元两个口径没被互换:同一数字两个函数给出不同量级', () => {
     expect(formatPriceCny(19900)).toBe('¥199.00')
     expect(formatYuanOrFree(19900, false, '免费')).toBe('¥19900.00')
+  })
+})
+
+/**
+ * 千元价签族(第 31 笔收编)。
+ *
+ * 两个购买弹层各写一份逐字相同的 formatYuan:
+ *   if (!Number.isFinite(price)) return '0'
+ *   return price % 1 === 0 ? String(price) : price.toFixed(2)
+ * 「整元不补零、带角分补两位」是价签口径(¥199 比 ¥199.00 省半行),
+ * 但 ConfirmPurchasePopUp 同时还自带一份 formatPrice(元 → ¥199.00),
+ * 同一份元价两个函数,口径迟早漂。
+ */
+describe('千元价签单一出口', () => {
+  const PAY_POPUPS = ['components/ConfirmPurchasePopUp.tsx', 'components/HandPlatePops.tsx']
+
+  it('两个购买弹层都不再自造 formatYuan / formatPrice', () => {
+    for (const rel of PAY_POPUPS) {
+      const src = readFileSync(resolve(RN_SRC, rel), 'utf8')
+      expect(src, `${rel} 不应再定义 formatYuan`).not.toMatch(/^function formatYuan\(/m)
+      expect(src, `${rel} 不应再定义 formatPrice`).not.toMatch(/^function formatPrice\(/m)
+      expect(src, `${rel} 应取共享出口`).toContain('@ihui/shared/utils/format')
+    }
+  })
+
+  it('整元省零口径:整数原样、带角分两位、非法值给纯数字 0', () => {
+    expect(formatYuanAmount(199)).toBe('199')
+    expect(formatYuanAmount(199.5)).toBe('199.50')
+    expect(formatYuanAmount(0)).toBe('0')
+    // 不给 ¥NaN —— 调用方自己拼 ¥,拿到纯数字串才安全
+    expect(formatYuanAmount(Number.NaN)).toBe('0')
+    expect(formatYuanAmount(Number.POSITIVE_INFINITY)).toBe('0')
+  })
+
+  it('元/分两个 ¥ 出口没被互换', () => {
+    expect(formatYuanCny(199)).toBe('¥199.00')
+    expect(formatYuanCny(199.5)).toBe('¥199.50')
+    expect(formatYuanCny(Number.NaN)).toBe('¥0.00')
+    expect(formatYuanCny(-1)).toBe('¥0.00')
+    // 同一个数字:元口径 → ¥199.00,分口径 → ¥1.99
+    expect(formatYuanCny(199)).toBe('¥199.00')
+    expect(formatPriceCny(199)).toBe('¥1.99')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
