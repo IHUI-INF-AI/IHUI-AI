@@ -284,13 +284,16 @@ export function MasterScheduleDialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="定时任务"
+      aria-label="待办"
     >
       <div className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-master-line bg-master-surface shadow-elevation-lg">
         <header className="flex h-11 shrink-0 items-center justify-between border-b border-master-line px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
             <Clock className="h-4 w-4 text-master-ink-muted" aria-hidden />
-            定时任务
+            待办
+            <span className="text-size-badge font-normal text-master-ink-faint">
+              定时任务与待你确认
+            </span>
           </span>
           <div className="flex items-center gap-0.5">
             <TapTarget
@@ -314,7 +317,7 @@ export function MasterScheduleDialog({
             <TapTarget
               type="button"
               onClick={onClose}
-              aria-label="关闭定时任务"
+              aria-label="关闭待办"
               className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
             >
               <X className="h-4 w-4" aria-hidden />

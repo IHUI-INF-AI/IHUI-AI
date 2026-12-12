@@ -179,6 +179,12 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
             >
               <ListTodo className="h-3 w-3" aria-hidden />
               待办
+              {/* 角标只在真读到条数且 >0 时出现:读不到不画 0,与侧栏/托盘同一份读数。 */}
+              {typeof pending === 'number' && pending > 0 ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-gold-soft px-1 text-[10px] font-semibold leading-none tabular-nums text-master-gold">
+                  {pending}
+                </span>
+              ) : null}
             </button>
             <button
               type="button"
