@@ -210,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     addBtnText: {
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     saveBtnDisabled: { backgroundColor: tk.text.secondary },
     saveBtnText: {
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

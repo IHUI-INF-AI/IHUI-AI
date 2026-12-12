@@ -158,7 +158,7 @@ export default function WorkspacePage() {
             ws.loggedIn ? undefined : (
               <Button
                 type="button"
-                className="rounded-md bg-primary px-3 py-1.5 text-label text-primary-foreground hover:opacity-90"
+                className="rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground hover:opacity-90"
                 onClick={() => void ws.startLogin()}
               >
                 {t('login')}

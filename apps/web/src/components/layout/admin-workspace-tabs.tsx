@@ -123,7 +123,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
               className={cn(
                 'rounded-md px-3 py-1.5 text-label transition-colors',
                 active
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-cta text-cta-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
               )}
             >

@@ -192,7 +192,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: {
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

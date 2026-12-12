@@ -539,7 +539,7 @@ export default function ExchangeRatesToolPage() {
                     aria-pressed={active}
                     className={`rounded-lg border p-3 text-left transition-colors ${
                       active
-                        ? 'border-primary bg-primary/5'
+                        ? 'border-stroke-selected bg-primary/5'
                         : 'border-border bg-background hover:bg-accent'
                     }`}
                   >

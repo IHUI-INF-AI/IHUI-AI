@@ -482,7 +482,7 @@ function createStyles(tk: AppThemeTokens) {
     followBtnText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     followBtnTextActive: {
       fontSize: rnType.bodySm.size,
@@ -628,7 +628,7 @@ function createStyles(tk: AppThemeTokens) {
     footerBtnText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
     /* 「查看全部课程 + 联系讲师」双按钮排(仅宿主传 onViewCourses 时出现;单按钮路径保持原档) */
     footerRow: {

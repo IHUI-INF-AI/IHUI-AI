@@ -222,7 +222,7 @@ export default function DocsIndexPage() {
                注:该手册页在并发合并中已补入 HEAD（216 行），旧判"死链"作废，保持原指向。 */}
             <Link
               href="/docs/manual/developer-access"
-              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90"
             >
               开发者接入（Codex 一键配置）
               <ArrowRight className="h-4 w-4" />

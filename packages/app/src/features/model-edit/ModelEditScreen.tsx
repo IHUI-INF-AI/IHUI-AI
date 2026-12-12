@@ -439,7 +439,7 @@ function createStyles(tk: AppThemeTokens) {
     btnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
+      color: tk.brand.ctaForeground,
     },
   })
 }
