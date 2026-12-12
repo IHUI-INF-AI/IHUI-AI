@@ -12,21 +12,13 @@
 import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { avatarInitial } from '@ihui/shared'
 import type { AgentRecentUsedProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentRecentUsedProps } from '@ihui/types'
-
-/**
- * 头像首字兜底(2026-12-12 立,与 AgentMyApps 同口径):跳过开头的「[」「【」「(」等符号,
- * 取第一个中文/字母/数字,避免以括号开头的智能体名渲染成"乱码占位"。
- */
-function avatarInitial(name: string): string {
-  const matched = name.trim().match(/[\u4e00-\u9fa5A-Za-z0-9]/)
-  return matched ? matched[0].toUpperCase() : '?'
-}
 
 export function AgentRecentUsed({
   items,

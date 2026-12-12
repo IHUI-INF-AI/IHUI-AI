@@ -12,6 +12,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { avatarInitial } from '@ihui/shared'
 import type { AgentMyAppsProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -67,9 +68,7 @@ export function AgentMyApps({
                   <AppImage source={{ uri: avatar }} style={styles.avatar} />
                 ) : (
                   <View style={[styles.avatar, styles.avatarFallback]}>
-                    <Text style={styles.avatarText}>
-                      {name.trim().charAt(0).toUpperCase() || '?'}
-                    </Text>
+                    <Text style={styles.avatarText}>{avatarInitial(name)}</Text>
                   </View>
                 )}
                 <Text style={styles.name} numberOfLines={2}>
