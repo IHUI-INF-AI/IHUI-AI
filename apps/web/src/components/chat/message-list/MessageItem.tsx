@@ -1915,8 +1915,7 @@ const MessageItem = React.memo(function MessageItem({
               onEdit={handleEdit}
             />
           )}
-          {/*__CUT_START__*/}
-              {/* 票59 2/3(2026-10-22 立):版本族切换器 —— 交互与 CanvasVersionMenu 同构
+                {/* 票59 2/3(2026-10-22 立):版本族切换器 —— 交互与 CanvasVersionMenu 同构
                 (History 图标 + 下拉 + 点选)。只有族内 ≥2 个版本才渲染;切换只改读投影的
                 激活版本,不写库、不发请求。 */}
               {versionInfo && onSelectMessageVersion && (
