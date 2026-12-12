@@ -930,3 +930,29 @@ className token 频次 Top:`rounded-*` 229 / `px-*` 191 / `py-*` 164 / `items-ce
 `border` 120 / `gap-*` 106 / `inline-flex` 87 / `transition-colors` 85。
 画像说明这批存量绝大多数是**小尺寸文本按钮 / 徽章按钮 / 行内操作**,不是主按钮 ——
 所以「统一」的正确形态是补齐档位让它们有处可去,不是把它们硬塞进 `default` 档。
+
+#### 微徽章迁移实测(2026-12-12)
+
+**门前读数**:320 → 312(role 豁免) → 269(remote 三文件) → **257**(微徽章 13 处)。
+
+**18 处微徽章写法不是「9 处一模一样」,是 6 种变体** —— 这一点必须先看清再动手:
+
+| 变体 | 处数 | 处置 |
+|---|---|---|
+| 标准体(`text-muted-foreground` + `hover:text-foreground`) | 9 | 迁 `<Button variant="muted" size="badge-xs">` |
+| 带额外布局类(`gap-1` / `self-start`) | 2 | 同上,额外类保留进 `className` |
+| `text-foreground` 强调体 | 2 | 同上 + `className="text-foreground"` 只改文字色 |
+| 缺前景色(继承父级) | 1 | **不迁**(迁了会强制加 `text-muted-foreground` ⇒ 观感变化) |
+| `className={cn(...)}` 动态拼接 | 1 | **不迁**(静态判据读不到完整外观,且原处有 30px 紧凑档行内豁免注释) |
+| 字符串常量(非 JSX) | 1 | **不迁**(是 `actionButtonClass` 常量,非标签) |
+| `<span>` 徽章 | 2 | **不迁**(不是按钮) |
+
+**基座 muted 变体首版漏了 `hover:text-foreground`** —— 立档时没逐字比对调用点就落盘,迁移时才对齐。
+教训:立档必须先把同族调用点的完整写法取齐再定档,不能凭「大致是这样」写。
+
+**迁移用 `@babel/parser` 精确定位而非正则** —— 正则改 JSX 会漏掉多行属性、误配 `</button>` 的配对。
+定位 `openingElement.start` + `closingElement.end` 做切片替换,从后往前替换保偏移。
+
+**typecheck web 的存量红与本次无关**:6 类 `exam-history`/`page.test.tsx` 的 TS2769/TS2786、
+7 类 `liquid-glass/controls/Checkbox.tsx` 的 TS2307/TS18048/TS2532(缺 `@ui-sdk/react/checkbox` 模块)。
+改动后 9 个文件 + 基座全部不在报错清单内。
