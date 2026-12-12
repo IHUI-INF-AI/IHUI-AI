@@ -18,6 +18,7 @@ import {
 } from '../db/exchange-rate-queries.js'
 // 实时汇率快照(2026-11-14 立):展示层换算唯一出口,与静态库表 CRUD 并存
 import { getFxQuote, getFxSnapshot, getFxRefreshError } from '../services/fx-rate-service.js'
+import { getFxHistory } from '../services/fx-history-service.js'
 import { listFxCurrencies } from '../services/fx-currencies.js'
 
 const idParamSchema = z.object({ id: z.coerce.number().int().positive() })
@@ -64,6 +65,12 @@ const updateSchema = z.object({
 const rateQuerySchema = z.object({
   from: currencyCodeSchema,
   to: currencyCodeSchema,
+})
+
+const historyQuerySchema = z.object({
+  from: currencyCodeSchema,
+  to: currencyCodeSchema,
+  days: z.coerce.number().int().min(7).max(365).default(30),
 })
 
 function round6(v: number): number {
@@ -135,6 +142,20 @@ export const exchangeRatePublicRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
+  // GET /exchange-rates/history?from=USD&to=CNY&days=30 — 日线参考汇率
+  // 2026-12-12：只做展示走势；没有 ECB 历史覆盖的币种返回 404，页面提示暂无。
+  server.get('/exchange-rates/history', async (request, reply) => {
+    setFxCache(reply, 3600)
+    const parsed = historyQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const data = await getFxHistory(parsed.data.from, parsed.data.to, parsed.data.days)
+    if (!data) {
+      return reply.status(404).send(error(404, '该币种对暂无历史参考'))
+    }
+    return reply.send(success(data))
+  })
   // GET /exchange-rates/rate?from=USD&to=CNY — 查询两个货币之间的汇率
   // 2026-12-12:优先走实时快照(26 法币 + USDT),静态表只给其他币种兜底。
   server.get('/exchange-rates/rate', async (request, reply) => {
