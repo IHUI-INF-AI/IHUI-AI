@@ -122,11 +122,24 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </p>
           )}
           {unified.items.length === 0 ? (
-            <EmptyState
-              title="三套体系里都还没有智能体"
-              body="跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。"
-              ctx={{ channel: 'list' }}
-            />
+            unified.degraded.length > 0 ? (
+              // 有来源没读到、读到的部分又是空的：这时断言“三套都还没有”就是假话，
+              // 用户会以为智能体丢了。只报事实，并指回上面的重试入口。
+              <div className="rounded-md border border-master-line bg-master-soft px-4 py-6 text-center">
+                <p className="text-size-label font-semibold text-master-ink">
+                  读到的部分里还没有智能体
+                </p>
+                <p className="mt-1 text-size-label leading-5 text-master-ink-faint">
+                  有来源暂时读不到，没法确认三套体系是不是真的都空；修好后这里会自动补全。
+                </p>
+              </div>
+            ) : (
+              <EmptyState
+                title="三套体系里都还没有智能体"
+                body="跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。"
+                ctx={{ channel: 'list' }}
+              />
+            )
           ) : ctx.layout === 'org' ? (
             <MasterOrgChart items={unified.items} />
           ) : shownItems.length === 0 ? (
