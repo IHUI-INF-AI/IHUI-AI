@@ -45,7 +45,7 @@ import {
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
-import { IconButton } from '@ihui/ui-react'
+import { IconButton, TapTarget } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 import { toast } from '@/components/common'
 import {
@@ -2969,7 +2969,7 @@ export function AISidePanel() {
     return (
       <>
         {workspaceNameSync}
-        <button
+        <TapTarget
           ref={fabRef}
           type="button"
           data-testid="ai-panel-fab"
@@ -3060,7 +3060,7 @@ export function AISidePanel() {
             vendor={inferVendor(conversationModel)}
             size={isMobileSmall ? 30 : 26}
           />
-        </button>
+        </TapTarget>
       </>
     )
   }

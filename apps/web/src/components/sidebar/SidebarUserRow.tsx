@@ -783,7 +783,7 @@ export function SidebarUserRow({
   // 默认黑白背景(bg-foreground text-background):亮色模式黑底白字、暗色模式白底黑字,
   // hover 保持黑白但稍淡 (bg-foreground/90),不切色相避免视觉跳跃。
   const loginTrigger = (
-    <button
+    <TapTarget
       type="button"
       aria-label={tc('login')}
       className={cn(
@@ -811,7 +811,7 @@ export function SidebarUserRow({
     >
       <LogIn className="h-5 w-5 shrink-0" />
       {!collapsed && <span data-sidebar-collapsed-hide>{tc('login')}</span>}
-    </button>
+    </TapTarget>
   )
 
   // 已登录态 trigger:头像 + 用户名整行,任意位置点击都打开菜单(承继 v4 结构)。

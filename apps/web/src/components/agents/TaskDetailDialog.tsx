@@ -386,7 +386,7 @@ export function TaskDetailDialog({
                     const isLegal = legalTargets.includes(status)
                     const isSelected = transitionTo === status
                     return (
-                      <button
+                      <TapTarget
                         key={status}
                         type="button"
                         disabled={!isLegal}
@@ -401,7 +401,7 @@ export function TaskDetailDialog({
                         )}
                       >
                         {t(status)}
-                      </button>
+                      </TapTarget>
                     )
                   })}
                 </div>

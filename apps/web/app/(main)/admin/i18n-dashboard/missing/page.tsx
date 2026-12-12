@@ -11,7 +11,7 @@ import { AlertCircle, ArrowLeft, Loader2, ChevronDown, ChevronRight } from 'luci
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
 
 interface MissingKey {
@@ -93,7 +93,7 @@ export default function I18nMissingPage() {
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {LOCALES.map((l) => (
-          <button
+          <TapTarget
             key={l.value}
             type="button"
             onClick={() => setLocale(l.value)}
@@ -105,7 +105,7 @@ export default function I18nMissingPage() {
             )}
           >
             {l.label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

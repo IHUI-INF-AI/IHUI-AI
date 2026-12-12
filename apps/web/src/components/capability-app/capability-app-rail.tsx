@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { TapTarget } from '@ihui/ui-react'
 import Link from 'next/link'
 import { ChevronDown, LayoutGrid, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -59,7 +60,7 @@ export function CapabilityAppRail() {
           </div>
           <div className="flex gap-1 overflow-x-auto px-2 py-1.5">
             {railApps.map((app) => (
-              <button
+              <TapTarget
                 key={app.id}
                 type="button"
                 onClick={() => setActiveId(app.id)}
@@ -72,7 +73,7 @@ export function CapabilityAppRail() {
               >
                 <CapabilityAppIcon name={app.icon} className="h-3.5 w-3.5" />
                 {app.title}
-              </button>
+              </TapTarget>
             ))}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
