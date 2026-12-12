@@ -304,6 +304,10 @@ function main() {
     console.log('')
   }
   console.log('（本器只读：未写文件、未发消息、未重启服务。修复动作在各"治"里，不由它代做。）')
+  console.log('')
+  console.log('⚠️ 口径提醒：本表读的是**投递台账**（历史），不是当前实况。一条告警最后出现于 N 天前，')
+  console.log('   很可能早已自然转绿 —— 2026-12-12 实测：.env 键值漂移(最后 12-06) 与 converge-align-stall(最后 12-06)')
+  console.log('   复跑检查器均为绿。判定"此刻还红不红"必须跑各自的检查器，别拿这张表当现状。')
   return 0
 }
 
