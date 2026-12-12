@@ -933,13 +933,13 @@ export default function LoginSecurityPage() {
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {recoveryCodes.map((code) => (
                   <Tooltip key={code} content={s('copySecret')}>
-                    <button
+                    <TapTarget
                       type="button"
                       onClick={() => copyRecoveryCode(code)}
                       className="cursor-pointer rounded-md border border-input bg-muted/30 px-3 py-1.5 text-left font-mono text-label hover:bg-muted/60"
                     >
                       {code}
-                    </button>
+                    </TapTarget>
                   </Tooltip>
                 ))}
               </div>

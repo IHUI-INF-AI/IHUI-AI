@@ -127,7 +127,7 @@ export function ChildrenListView({
   return (
     <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
       {items.map((child) => (
-        <button
+        <TapTarget
           key={child.bindingId}
           onClick={() => onSelectChild(child.studentId)}
           className="group rounded-md border border-input bg-card p-3 text-left transition-colors hover:bg-accent"
@@ -144,7 +144,7 @@ export function ChildrenListView({
             </div>
             <ChevronRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
           </div>
-        </button>
+        </TapTarget>
       ))}
     </div>
   )

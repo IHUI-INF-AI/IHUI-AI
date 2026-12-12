@@ -187,7 +187,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
           <>
             <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-2 min-[768px]:grid-cols-2 tablet-lg:grid-cols-4">
               {pageItems.map((record) => (
-                <button
+                <TapTarget
                   key={record.recordId}
                   type="button"
                   onClick={() => setPreview(record)}
@@ -212,7 +212,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                   <p className="text-label text-muted-foreground">
                     {record.vendor} · {formatDate(record.createdAt)}
                   </p>
-                </button>
+                </TapTarget>
               ))}
             </div>
 

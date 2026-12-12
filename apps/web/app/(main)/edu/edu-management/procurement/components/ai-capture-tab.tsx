@@ -142,7 +142,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               </div>
             </div>
           ) : (
-            <button
+            <TapTarget
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={analyzing}
@@ -151,7 +151,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               <Camera className="h-10 w-10" />
               <span className="text-body font-medium">{t('ai.clickToSelect')}</span>
               <span className="text-label">{t('ai.supportedFormats')}</span>
-            </button>
+            </TapTarget>
           )}
 
           <div className="grid gap-1.5">
