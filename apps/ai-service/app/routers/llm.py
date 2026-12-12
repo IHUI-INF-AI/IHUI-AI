@@ -2303,6 +2303,42 @@ _TOOL_SUMMARY_KEYS: tuple[str, ...] = (
 )
 
 
+def _enforce_tool_output_contract(
+    tool_name: str, result: Any
+) -> Any:
+    """普通聊天工具回执按 outputSchema 校验（2026-12-12 立）。
+
+    AgentLoop 早已在 `agents.py` 侧做同一件事；普通聊天是另一条独立工具循环，
+    此前只按 `ok` 字段判成败，导致同一工具在两条入口上的成功口径不一致。
+    这里只拦“已声明成功、但缺成功必带字段”的回执：保留原结果体（媒体 URL、
+    业务数据都不丢），补 `ok=false + TOOL_OUTPUT_INVALID + error`，让模型能看见
+    缺什么并换参数重试。失败回执不重复校验，未知工具/无 schema 原样放行。
+    """
+    if not isinstance(result, dict) or result.get("ok") is False:
+        return result
+    try:
+        from app.services.tool_schema import validate_tool_output
+
+        error = validate_tool_output(tool_name, result)
+    except Exception as exc:  # noqa: BLE001 - 契约校验失败只降级，不阻断工具结果
+        logger.warning("tool output contract check failed(降级): %s", exc)
+        return result
+    if error is None:
+        return result
+    message = f"工具 {tool_name} 输出不符合 outputSchema: {error}"
+    logger.warning("%s", message)
+    annotated = dict(result)
+    annotated.update(
+        {
+            "ok": False,
+            "errorCode": "TOOL_OUTPUT_INVALID",
+            "error": message,
+            "_output_contract_error": error,
+        }
+    )
+    return annotated
+
+
 def _build_tool_summary(tool_calls_history: list[dict[str, Any]]) -> dict[str, Any] | None:
     """聚合本轮所有工具调用统计(用于 tool-summary SSE 事件)。
 
@@ -7716,6 +7752,11 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                     }
                             # 默认成功:工具 handler 不返回 ok 字段时视为成功
                             # (异常分支已显式设置 ok: False,此处只兜底无 ok 字段的正常结果)
+                            # 2026-12-12:与 AgentLoop 同口径校验 outputSchema，
+                            # 缺成功必带字段的回执不能再被普通聊天当成功回灌。
+                            exec_result = _enforce_tool_output_contract(
+                                tool_name, exec_result
+                            )
                             ok = bool(exec_result.get("ok", True))
                             tool_exec_tracker.append(ok)
 
