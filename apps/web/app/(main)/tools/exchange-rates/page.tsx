@@ -155,23 +155,27 @@ function formatDay(date: string): string {
 
 function HistoryChart({ data }: { data: FxHistory }) {
   const gradientId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const points = React.useMemo(
+    () => [...data.points].sort((a, b) => a.date.localeCompare(b.date)),
+    [data.points],
+  )
   const width = 640
   const height = 180
   const padX = 6
   const padY = 14
-  const rates = data.points.map((point) => point.rate)
+  const rates = points.map((point) => point.rate)
   const low = Math.min(...rates)
   const high = Math.max(...rates)
   const span = high - low || Math.max(Math.abs(high) * 0.001, 0.000001)
   const x = (index: number) =>
-    padX + (index * (width - padX * 2)) / Math.max(1, data.points.length - 1)
+    padX + (index * (width - padX * 2)) / Math.max(1, points.length - 1)
   const y = (value: number) => height - padY - ((value - low) / span) * (height - padY * 2)
-  const line = data.points
+  const line = points
     .map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index).toFixed(2)},${y(point.rate).toFixed(2)}`)
     .join(' ')
-  const area = `${line} L${x(data.points.length - 1).toFixed(2)},${height - padY} L${padX},${height - padY} Z`
-  const first = data.points[0]
-  const last = data.points[data.points.length - 1]
+  const area = `${line} L${x(points.length - 1).toFixed(2)},${height - padY} L${padX},${height - padY} Z`
+  const first = points[0]
+  const last = points[points.length - 1]
   const change = first && first.rate > 0 ? ((last!.rate - first.rate) / first.rate) * 100 : 0
 
   return (
@@ -193,6 +197,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
         className="h-44 w-full text-primary"
         role="img"
         aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势`}
@@ -203,6 +208,19 @@ function HistoryChart({ data }: { data: FxHistory }) {
             <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
           </linearGradient>
         </defs>
+        {[high, (high + low) / 2, low].map((value, index) => (
+          <line
+            key={index}
+            x1={padX}
+            x2={width - padX}
+            y1={y(value)}
+            y2={y(value)}
+            stroke="currentColor"
+            strokeOpacity="0.08"
+            strokeDasharray="4 4"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
         <path d={area} fill={`url(#${gradientId})`} />
         <path
           d={line}
@@ -213,7 +231,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
-        <circle cx={x(data.points.length - 1)} cy={y(last?.rate ?? 0)} r="3.5" fill="currentColor" />
+        <circle cx={x(points.length - 1)} cy={y(last?.rate ?? 0)} r="3.5" fill="currentColor" />
       </svg>
 
       <div className="flex justify-between text-label text-muted-foreground">
@@ -232,7 +250,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
         </div>
         <div className="rounded-md bg-muted/40 p-2">
           <div className="text-muted-foreground">交易日</div>
-          <div className="mt-0.5 font-medium tabular-nums">{data.points.length} 天</div>
+          <div className="mt-0.5 font-medium tabular-nums">{points.length} 天</div>
         </div>
       </div>
 
@@ -382,6 +400,7 @@ export default function ExchangeRatesToolPage() {
                 variant="outline"
                 size="icon"
                 onClick={swap}
+                className="justify-self-center"
                 aria-label="交换币种"
                 title="交换币种"
               >
