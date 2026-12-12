@@ -417,6 +417,19 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toContain('levelIntroCard')
     expect(src).not.toContain('levelIntroTitle')
   })
+
+  it('个人中心退订确认:居中卡委托 ListDialog(auto 档 + footer 双按钮)', () => {
+    const src = readSrc('screens/ProfileScreen.tsx')
+    expect(src).toContain('<ListDialog')
+    expect(src).toContain("title={t('profile.unsubTitle')}")
+    expect(src).toContain('heightMode="auto"')
+    // 决策按钮行在 footer,不随内容滚
+    expect(src).toContain('footer={')
+    expect(src).toContain('styles.unsubscribeBtnRow')
+    expect(src).not.toContain('unsubscribeOverlay')
+    expect(src).not.toContain('unsubscribeCard')
+    expect(src).not.toContain('unsubscribeTitle')
+  })
 })
 
 describe('贴底弹层委托 BottomPops(2026-12-12 第二/三批)', () => {

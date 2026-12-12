@@ -19,6 +19,7 @@ import { Bot, Network } from 'lucide-react'
 
 import type { UnifiedAgentItem } from './master-types'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
+import { unifiedRowLabel } from './created-agents-unified-label'
 
 /** 每个角色组先露 12 个；126 条工作台全铺开会把组织视图也拉成两万像素。 */
 const ORG_PAGE_SIZE = 12
@@ -47,6 +48,7 @@ function orgStatusText(status: string): string {
 /** 一条下属：名字 + 角色 + 战绩。没跑过就不画数字，别把「没跑过」写成「0% 失败」。 */
 function OrgRow({ item }: { item: UnifiedAgentItem }) {
   const stats = item.stats
+  const label = unifiedRowLabel(item)
   const runs = stats?.runsTotal ?? 0
   const detail: string[] = []
   if (runs > 0) {
@@ -71,19 +73,21 @@ function OrgRow({ item }: { item: UnifiedAgentItem }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="truncate text-size-label font-medium text-master-ink">
-            {item.displayName || item.name}
+            {label.title}
           </span>
-          {item.role && (
-            <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-              {masterRoleLabel(item.role)}
-            </span>
-          )}
           {orgStatusText(item.status) && (
             <span className="text-size-badge text-master-ink-faint">
               {orgStatusText(item.status)}
             </span>
           )}
         </div>
+        {/* 组名已经写了角色，行内不再重复一个同样的角色徽章；名字里的技术栈
+            也在这里落到描述位，不再顶着标题被截成“……Tailwi…”。 */}
+        {label.description && (
+          <p className="mt-0.5 line-clamp-2 text-size-badge leading-4 text-master-ink-subtle">
+            {label.description}
+          </p>
+        )}
         <p className="mt-0.5 text-size-badge text-master-ink-faint">{detail.join(' · ')}</p>
       </div>
     </li>
@@ -133,7 +137,7 @@ export function MasterOrgChart({
           </span>
         </div>
         <p className="mt-2 text-size-caption text-master-ink-subtle">
-          手下一共 {total} 个：{activeCount} 个可用
+          手下一共 {total} 个：{activeCount} 个在用
           {ranCount > 0 ? `，${ranCount} 个真跑过活` : '，都还没跑过活'}
           。下面按「体系 → 角色」排，点回清单视图可对话、编辑、停用或删除。
         </p>
