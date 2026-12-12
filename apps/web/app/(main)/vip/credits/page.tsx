@@ -11,6 +11,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, CheckCircle2, Loader2, Sparkles } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 
+import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
@@ -70,6 +71,26 @@ export default function VipCreditsPage() {
   // 2026-12-12：此前只取 products[0]，四个算力包只有最小包买得到；现在选哪档买哪档
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
+  // 兜底商品：直接取货架单源（catalog）的 credits 商品，字段与接口返回同构。
+  const fallbackProducts = React.useMemo<CreditProduct[]>(
+    () =>
+      MONETIZATION_PRODUCTS.filter(
+        (p) => (p.status === 'active' || p.status === 'founding') && p.kind === 'credits',
+      ).map((p) => ({
+        id: p.id,
+        name: p.name,
+        kind: p.kind,
+        priceCents: p.priceCents,
+        pointsIncluded: p.pointsIncluded,
+        promise: p.promise ?? '',
+        deliverables: [...(p.deliverables ?? [])],
+        limits: p.limits as Record<string, string | number | boolean> | undefined,
+        badge: p.badge,
+        firstPurchaseDiscountBps: p.firstPurchaseDiscountBps,
+      })),
+    [],
+  )
+
   const { data, isLoading, error } = useQuery({
     queryKey: ['monetization-catalog'],
     queryFn: () =>
@@ -77,7 +98,12 @@ export default function VipCreditsPage() {
         products: (r.products ?? []).filter((p) => p.kind === 'credits'),
       })),
   })
-  const products = data?.products ?? []
+  const products = data?.products?.length
+    ? data.products
+    : // 2026-12-12：生产 SSR 下 catalog 接口一旦慢或失败，页面会永久「加载中」，四个包一个都
+      // 买不了（线上实测）。兜底直接取货架单源（catalog），接口一到就用接口数据覆盖；兜底 id
+      // 与商品 id 同源，点击可直接下单，不会把用户带到注定失败的路径。
+      (fallbackProducts as CreditProduct[])
   const product = products.find((p) => p.id === selectedId) ?? products[0]
   const pointsLabel = new Intl.NumberFormat(locale).format(product?.pointsIncluded ?? 0)
   const deliverables = !product
@@ -206,12 +232,12 @@ export default function VipCreditsPage() {
         <p className="text-label text-muted-foreground">{t('creditsSubtitle')}</p>
       </header>
 
-      {isLoading ? (
+      {isLoading && !products.length ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {tc('loading')}
         </div>
-      ) : error ? (
+      ) : error && !products.length ? (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
           {(error as Error).message}
         </div>

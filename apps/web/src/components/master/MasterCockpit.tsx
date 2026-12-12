@@ -135,7 +135,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
       </div>
 
       {opsView ? (
-        <div className="fixed inset-0 z-50 flex bg-black/25" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-modal flex bg-black/25" role="dialog" aria-modal="true">
           <button
             type="button"
             aria-label="关闭工作区"
