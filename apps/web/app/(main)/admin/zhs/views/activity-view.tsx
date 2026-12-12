@@ -14,11 +14,11 @@ import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
-import { ZhsActivityFilter } from '../ZhsActivityFilter'
-import { ZhsActivityTable } from '../ZhsActivityTable'
-import { ZhsActivityDialog } from '../ZhsActivityDialog'
-import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, activityToForm } from '../helpers'
-import type { ZhsActivity, ZhsActivityForm, ListData } from '../types'
+import { ZhsActivityFilter } from '../../zhs-activity/ZhsActivityFilter'
+import { ZhsActivityTable } from '../../zhs-activity/ZhsActivityTable'
+import { ZhsActivityDialog } from '../../zhs-activity/ZhsActivityDialog'
+import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, activityToForm } from '../../zhs-activity/helpers'
+import type { ZhsActivity, ZhsActivityForm, ListData } from '../../zhs-activity/types'
 import { ListPager } from '@/components/common'
 
 export function ZhsActivityView() {
