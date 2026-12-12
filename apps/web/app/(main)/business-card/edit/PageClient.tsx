@@ -12,8 +12,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, CreditCard, Loader2, Save, User } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { cn } from '@/lib/utils'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  SelectableChip,
+} from '@ihui/ui-react'
 
 interface BusinessCard {
   id: string
@@ -226,20 +234,15 @@ export default function BusinessCardEditPage() {
                 <Label>{t('templateLabel')}</Label>
                 <div className="flex gap-2">
                   {TEMPLATES.map((tpl) => (
-                    <button
+                    <SelectableChip
                       key={tpl.value}
-                      type="button"
+                      className="gap-2 px-3 py-2 hover:bg-accent"
+                      selected={form.template === tpl.value}
                       onClick={() => setForm((p) => ({ ...p, template: tpl.value }))}
-                      className={cn(
-                        'flex items-center gap-2 rounded-md border px-3 py-2 text-body transition-colors',
-                        form.template === tpl.value
-                          ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                          : 'border-input text-muted-foreground hover:bg-accent',
-                      )}
                     >
                       <User className="h-4 w-4" />
                       {t(tpl.labelKey)}
-                    </button>
+                    </SelectableChip>
                   ))}
                 </div>
               </div>

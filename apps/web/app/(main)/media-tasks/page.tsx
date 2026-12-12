@@ -423,36 +423,28 @@ export default function MediaTasksPage() {
 
           {/* P3 #31:视图切换(列表 / 三列看板)。看板模式沿用同一份数据与过滤条件 */}
           <div className="flex items-center justify-end gap-1">
-            <button
-              type="button"
+            <SelectableChip
+              variant="outline"
+              size="sm"
+              className="gap-1 px-2 py-1 text-label hover:bg-muted/40"
+              selected={viewMode === 'list'}
               onClick={() => setViewMode('list')}
-              aria-pressed={viewMode === 'list'}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label transition-colors',
-                viewMode === 'list'
-                  ? 'border-stroke-selected bg-primary/10 text-primary'
-                  : 'border-stroke-subtle text-muted-foreground hover:bg-muted/40',
-              )}
               data-testid="view-toggle-list"
             >
               <LayoutList className="h-3.5 w-3.5" />
               <span>{t('viewList')}</span>
-            </button>
-            <button
-              type="button"
+            </SelectableChip>
+            <SelectableChip
+              variant="outline"
+              size="sm"
+              className="gap-1 px-2 py-1 text-label hover:bg-muted/40"
+              selected={viewMode === 'board'}
               onClick={() => setViewMode('board')}
-              aria-pressed={viewMode === 'board'}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label transition-colors',
-                viewMode === 'board'
-                  ? 'border-stroke-selected bg-primary/10 text-primary'
-                  : 'border-stroke-subtle text-muted-foreground hover:bg-muted/40',
-              )}
               data-testid="view-toggle-board"
             >
               <Columns3 className="h-3.5 w-3.5" />
               <span>{t('viewBoard')}</span>
-            </button>
+            </SelectableChip>
           </div>
 
           {viewMode === 'board' ? (

@@ -906,6 +906,9 @@ function MainNavigator() {
         // 原本会露出原生窗口黑底(#000000 splash);取浅色 surface.bg 与各页内容底色一致。
         // 主 tab 页均为静态浅色 token 渲染,暗色主题全量落地时再随主题切换。
         sceneStyle: { backgroundColor: tokens.surface.bg },
+        // Tab 切换淡入(2026-12-12 全链路动效):bottom-tabs v7 原生支持,默认 none 是硬切。
+        // 只做 fade 不做 shift —— 底栏是自绘悬浮条,横移会与条上指示器错位。
+        animation: 'fade',
         lazy: false,
       }}
     >
@@ -1136,6 +1139,11 @@ function RootNavigatorInner() {
       <RootStack.Navigator
         screenOptions={{
           headerShown: false,
+          // 页面转场(2026-12-12 全链路动效):统一横向推入 + 220ms,向 iOS 原生 push 看齐。
+          // 此前未配置 = 吃平台默认(Android 上常是淡入或系统默认),同一 App 内进二级页观感不一致。
+          // 声明式:所有 Stack.Screen 默认继承;将来要做 modal/浮层屏,在那一枚 Screen 上单独覆盖即可。
+          animation: 'slide_from_right',
+          animationDuration: 220,
           // contentStyle 背景兜底(与 MainTabs 的 sceneStyle 同理):防止未来出现透明根节点的
           // 推入屏在留边/悬浮元素处露出原生窗口黑底(#000000 splash)。
           contentStyle: { backgroundColor: tokens.surface.bg },
