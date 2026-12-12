@@ -31,6 +31,8 @@ export function createDeleteActions(src: CreatedAgentsSource) {
     setWorkspaceDeleteTarget,
     load,
     loadUnified,
+    justCreated,
+    setJustCreated,
   } = src
 
   function openDelete(item: AgentDefinitionView) {
@@ -67,8 +69,11 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       })
       refreshMasterPendingCount()
       setNotice(`已删除「${deleteTarget.displayName}」，30 天内可恢复。`)
+      // 建完即派活的成功条还指着这个智能体时一起撤掉，别让「立即派活」点进已删除的定义。
+      if (justCreated?.id === deleteTarget.id) setJustCreated(null)
       setDeleteTarget(null)
       await load(true)
+      await loadUnified(true)
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : '删除失败')
     } finally {
