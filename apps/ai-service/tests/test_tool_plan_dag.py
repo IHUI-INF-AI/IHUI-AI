@@ -482,5 +482,67 @@ async def test_plan_strips_step_id_whitespace_for_dependencies(
     )
     assert result["ok"] is True
     assert calls[1] == ("list_b", {"id": "X"})
+
+
+@pytest.mark.asyncio
+async def test_plan_accepts_twelve_steps_and_rejects_thirteen(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """企业长任务允许 12 步；第 13 步仍拒绝，避免计划无限膨胀。"""
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    tool = _tool()
+    twelve = {
+        "steps": [
+            {"id": f"s{i}", "tool": "list_a", "arguments": {}}
+            for i in range(12)
+        ]
+    }
+    thirteen = {
+        "steps": [
+            {"id": f"s{i}", "tool": "list_a", "arguments": {}}
+            for i in range(13)
+        ]
+    }
+    assert tool.parameters["properties"]["steps"]["maxItems"] == 12
+    accepted = await tool.executor(twelve)
+    assert accepted["ok"] is True
+    assert accepted["count"] == 12
+    rejected = await tool.executor(thirteen)
+    assert rejected["ok"] is False
+    assert rejected["errorCode"] == "INVALID_PLAN"
+    assert "12" in rejected["error"]
+
+
+@pytest.mark.asyncio
+async def test_plan_returns_remaining_steps_when_budget_exhausted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """预算耗尽时明确回执未完成步骤，下一次只补这些步骤，不从头重跑。"""
+    import asyncio
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        if name == "list_a":
+            return {"ok": True, "data": {"id": "A-1"}}
+        await asyncio.sleep(1.3)
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    monkeypatch.setenv("TOOL_PLAN_TIMEOUT", "0.05")
+    result = await _tool().executor(
+        {
+            "steps": [
+                {"id": "a", "tool": "list_a", "arguments": {}},
+                {"id": "b", "tool": "list_b", "arguments": {}},
+            ]
+        }
+    )
+    assert result["ok"] is False
+    assert result["completed_step_ids"] == ["a"]
+    assert result["remaining_step_ids"] == ["b"]
+    assert "只提交这些步骤" in result["resume_hint"]
+    assert result["results"][1]["errorCode"] == "TOOL_PLAN_TIMEOUT"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

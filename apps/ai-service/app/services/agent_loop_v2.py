@@ -6273,7 +6273,7 @@ class AgentLoopV2:
                     return
             nudge = (
                 f"【{marker}】检测到多步只读请求：优先调用 run_tool_plan，"
-                "把 2–8 个只读步骤一次编排；需要写操作时再逐条调用工具。"
+                "把 2–12 个只读步骤一次编排；需要写操作时再逐条调用工具。"
                 "后一步要用前一步结果时，在参数里写 "
                 "{{steps.<步骤id>.result.<字段路径>}}；"
                 "失败后仍要通知/清理的步骤，标 allow_failed_dependency=true。"
