@@ -6819,6 +6819,20 @@ fn system_memory_pressure(requested_bytes: Option<u64>) -> system_memory::Memory
     system_memory::probe_pressure(requested_bytes.unwrap_or(0))
 }
 
+/// 首页营销区装饰动画停表（2026-12-13 静置降耗）。
+/// 由桌面端在主文档加载完成后注入：同一份 CSS 在 Web 仓也提交，但生产 CDN 对同名
+/// CSS chunk 使用 `immutable` 一年缓存，单靠重新构建无法让老客户端换到新样式；
+/// 桌面端注入是绕开缓存、立即生效的兜底路径。只停装饰动画，状态语义与打字机不动。
+const CALM_MARKETING_CSS_JS: &str = r#"
+(function () {
+  if (document.getElementById('ihui-calm-marketing-css')) return;
+  var style = document.createElement('style');
+  style.id = 'ihui-calm-marketing-css';
+  style.textContent = '.font-scope-marketing .animate-pulse,.font-scope-marketing .animate-marquee,.font-scope-marketing .animate-pulse-glow-light,.font-scope-marketing .animate-mag-section-breathe{animation:none!important}';
+  (document.head || document.documentElement).appendChild(style);
+})();
+"#;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // 2026-11-30 立:显式声明 Per-Monitor V2 DPI 感知,且必须早于任何窗口/WebView 创建。
@@ -6949,6 +6963,10 @@ pub fn run() {
                 // 把健康应用误杀(实测离线那一支约 24–30s 导航到 offline 页,同样落这里)。
                 if label == "main" {
                     MAIN_PAGE_READY.store(true, std::sync::atomic::Ordering::SeqCst);
+                    // 2026-12-13 静置降耗：首页营销装饰动画（状态点/跑马灯/章节呼吸）
+                    // 逐帧唤醒合成器，实测单核 20%+。样式由桌面端兜底注入，绕开 CDN
+                    // 对同名 CSS chunk 的一年 immutable 缓存，页面更新后立即生效。
+                    let _ = wv.eval(CALM_MARKETING_CSS_JS);
                 }
                 if label == "main" || label == "admin" {
                     // 2026-10-18 立 / 2026-10-26 改判序:深浅以**网页上报**为准(前端切主题会
@@ -6974,9 +6992,12 @@ pub fn run() {
             if label != "main" {
                 return;
             }
-            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+            if matches!(
+                payload.event(),
+                tauri::webview::PageLoadEvent::Started | tauri::webview::PageLoadEvent::Finished
+            ) {
                 if let Some(win) = wv.app_handle().get_webview_window("main") {
-                    log::info!("[window-show] site=page_load_finished trigger=主文档加载完成 ⇒ 点亮(chrome 第一帧可见,替代探活点亮)");
+                    log::info!("[window-show] site=page_load_started_or_finished trigger=导航开始即点亮(不再等整页 Finished,冷启动从 5s 收到 1s 级)");
                     // 先套好这台显示器的记忆再点亮,避免首帧闪一下再跳尺寸/位置。
                     settle_before_show(&win);
                     let _ = win.show();
