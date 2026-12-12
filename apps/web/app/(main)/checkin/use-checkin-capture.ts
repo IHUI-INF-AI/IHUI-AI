@@ -40,7 +40,7 @@ interface UseCheckinCaptureOptions {
   allow: boolean
   groupFilter: string
   loadAll: () => Promise<void>
-  setBatchNotice: (message: string) => void
+  setBatchNotice: (message: string | null) => void
   setActionError: (message: string | null) => void
 }
 
