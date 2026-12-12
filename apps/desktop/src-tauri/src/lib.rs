@@ -6878,6 +6878,26 @@ pub fn run() {
             let _ = SetCurrentProcessExplicitAppUserModelID(wide.as_ptr());
         }
     }
+    // 2026-12-12(对标 Chrome 的第二实例快路径):主窗已健康存在时，
+    // 第二实例只做「投递 URL / 唤醒」然后立刻退出 —— 不再跑 2s 隐藏窗探测，
+    // 也不再初始化 Tauri/WebView2。用户点链接/双击图标从“等几秒”降到百毫秒级。
+    // 主窗假死或不存在时 healthy_main_window_present() 返回 false，
+    // 仍走下面的 startup_guard 原逻辑（清理僵尸/继续启动），不牺牲“双击必开”。
+    #[cfg(windows)]
+    {
+        let args: Vec<String> = std::env::args().collect();
+        let has_deep_link = args.iter().any(|a| a.starts_with("ihui://"));
+        if !has_deep_link && crate::default_browser::healthy_main_window_present() {
+            if let Some(url) = crate::default_browser::url_from_args(&args) {
+                if let Err(e) = crate::default_browser::enqueue_url(&url) {
+                    log::warn!("[startup-fast] 投递 URL 失败: {e}");
+                }
+            } else if let Err(e) = crate::default_browser::enqueue_wake() {
+                log::warn!("[startup-fast] 投递唤醒失败: {e}");
+            }
+            std::process::exit(0);
+        }
+    }
     // 2026-09-27 立:启动守护——在 Builder 之前探测/清理挂死或僵尸的旧实例,
     // 根治"双击打不开"(tauri-plugin-single-instance 2.4.3 无超时 SendMessage +
     // 隐藏窗口缺失时放行两个缺陷的组合,详见 startup_guard.rs 模块头注)。
