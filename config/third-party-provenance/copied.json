@@ -213,38 +213,6 @@
       "obligations": "① 升级到 3.4.0+ 时同笔更新本条 version / gitRevision / acquisition 里的 artifact.sha256,并重跑 archify doctor 与 finalize 四门;② 不得对本目录批量 inject 水印 —— 那会把上游作品声明成本仓所有(P8 归属反噬判红);本条 roots 同时是水印层与 D1 悬空导入判据的排除面;③ D1 排除的语义边界:排除的是「本仓自研代码的导入规范」,不是「上游代码的正确性」—— 上游内部自洽性由上游与 P8 负责。"
     },
     {
-      "id": "liquid-glass-ui-registry",
-      "kind": "copied",
-      "name": "Liquid Glass UI（WebGL2 玻璃控件，bilalgursen/liquid-glass）",
-      "purpose": "Web 端预览页 /liquid-glass 使用的折射玻璃控件。源码按注册表原样放在 apps/web/src/components/liquid-glass，不作为 npm 组件包安装。",
-      "upstream": {
-        "project": "liquid-glass",
-        "repository": "https://github.com/bilalgursen/liquid-glass",
-        "acquisition": "2026-12-12 现取 https://liquidglass.onemorethink.dev/r/liquid-glass.json（文档指定的 shadcn 注册表，固定地址，不是 @latest）后按 files[].path 写入 apps/web/src/components/liquid-glass。行为依赖同批装入的 @ui-sdk/core@0.1.0-beta.13 与 @ui-sdk/react@0.1.0-beta.13。",
-        "version": null,
-        "gitRevision": null,
-        "gitRevisionNote": "注册表 JSON 没有版本号，也没有 git commit。本次没有克隆上游仓库，所以不猜测 commit。内容锚点是当次下载的注册表，而不是某个 tag。"
-      },
-      "license": {
-        "spdx": "MIT",
-        "texts": [
-          {
-            "form": "inRepo",
-            "inRepo": "apps/web/src/components/liquid-glass/LICENSE",
-            "sha256": "d2efc5797d974d50e4a7e6270bd6564be163ce3406d58398c5ddbc886e08d669",
-            "byteLength": 1080
-          }
-        ]
-      },
-      "roots": [
-        "apps/web/src/components/liquid-glass"
-      ],
-      "modification": "modified-copy",
-      "modificationNote": "38 个注册表文件按 JSON 原样落盘，着色器常量与类名未改。唯一编辑是 glass-search.tsx 文件头增加 button-exempt-file 注释，让 Web 按钮单一源守门放行官方玻璃按钮，不改外观。同目录 LICENSE 与 NOTICE.md 是归属说明，不是上游源码。glass-wave-model.ts 与 glass-wave-renderer.ts 文件头里的 Distortion Waves 0.1.0（Jakub Antalik，MIT）声明原样保留。",
-      "attributionBoundary": "预览页 apps/web/app/(main)/liquid-glass/page.tsx 与 apps/web/src/components/liquid-glass-preview.tsx 是本仓页面，不在本条 roots 内。roots 目录里的控件源码归属上游；NOTICE.md 与 LICENSE 只负责把 MIT 归属留在一处，不把著作权改记到本仓。",
-      "obligations": "不得对本目录 inject 水印（会把上游作品声明成本仓所有）。不得改着色器常量来迁就圆角或按钮守门。升级时重新下载同一注册表地址并复核 LICENSE 的 sha256。"
-    },
-    {
       "id": "lucide-static-taro-icons-batch",
       "kind": "copied",
       "name": "lucide-static 图标（Taro 小程序静态图标批次）",
