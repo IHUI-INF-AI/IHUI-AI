@@ -9,7 +9,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Loader2, MessageCircle, Plus, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowRight, Loader2, MessageCircle, Plus, RefreshCw, Sparkles } from 'lucide-react'
 
 import { MasterButton } from './master-button'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
@@ -76,23 +76,23 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           {/* 2026-12-11：中间栏被拖到 300px 时这段说明会被压成每行 4 个字。
               两行封顶比"竖排一大坨"可读，完整语义仍可从可见的两行读出来。 */}
           <p className="mt-1 line-clamp-2 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
-            {ctx.view === 'deleted' ? (
-              '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
-            ) : ctx.view === 'all' ? (
-              '注册表、工作台、子智能体角色三处各存一份，这里一次看全；每项标明来源和能做的动作，改动仍回原处。'
-            ) : (
-              <>
-                当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。跑过的任务去
-                <Link
-                  href="/master/tasks"
-                  className="mx-0.5 underline underline-offset-2 transition hover:text-master-ink"
-                >
-                  「我的任务」
-                </Link>
-                看。
-              </>
-            )}
+            {ctx.view === 'deleted'
+              ? '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
+              : ctx.view === 'all'
+                ? '注册表、工作台、子智能体角色三处各存一份，这里一次看全；每项标明来源和能做的动作，改动仍回原处。'
+                : '当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。'}
           </p>
+          {/* 说明文字在 390px 宽的中间栏里会被两行截断，把「我的任务」放在段尾
+              等于永远点不到；单独一行常驻，窄栏宽栏都能看见。 */}
+          {ctx.view === 'active' && (
+            <Link
+              href="/master/tasks"
+              className="mt-1 inline-flex items-center gap-1 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+            >
+              跑过的任务去「我的任务」看
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {ctx.view !== 'deleted' && (

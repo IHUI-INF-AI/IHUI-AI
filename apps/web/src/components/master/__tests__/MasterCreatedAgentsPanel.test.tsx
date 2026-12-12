@@ -269,10 +269,10 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.queryByText('我发起过的运行')).toBeNull()
     expect(screen.queryByRole('heading', { name: '进行中' })).toBeNull()
     expect(screen.queryByRole('heading', { name: '已完成' })).toBeNull()
-    // 页头那句“跑过的任务去「我的任务」看”不能只是死文字。
-    expect(screen.getByRole('link', { name: '「我的任务」' }).getAttribute('href')).toBe(
-      '/master/tasks',
-    )
+    // 页头那条“跑过的任务去「我的任务」看”不能只是死文字，也不能被两行截断。
+    expect(
+      screen.getByRole('link', { name: /跑过的任务去「我的任务」看/ }).getAttribute('href'),
+    ).toBe('/master/tasks')
 
     const definitionsCall = calls.find((call) => call.url.includes('/definitions?mine=1'))
     expect(definitionsCall?.url).toContain('mine=1')
@@ -286,6 +286,13 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getByRole('button', { name: /停用/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /启用/ })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /删除/ }).length).toBe(2)
+    // 操作区必须挂在卡片根节点下，而不是缩在“复选框+头像”后的内容列里；
+    // 否则 260px 宽的卡片上 5 个按钮会被挤成三行。
+    const card = screen
+      .getAllByRole('listitem')
+      .find((node) => node.textContent?.includes('内容策划助手'))
+    expect(card).toBeTruthy()
+    expect(within(card!).getByTestId('agent-card-actions').parentElement).toBe(card)
   })
 
   it('删除只需要屏中确认一次，不再要求用户输入英文标识', async () => {

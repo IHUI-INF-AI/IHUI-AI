@@ -143,60 +143,59 @@ export function AgentDefinitionCard({
             {runsTotal > 0 && lastRunAt && <span>· 最近 {dateText(lastRunAt)}</span>}
             {lastRunLabel && <span>· {lastRunLabel}</span>}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {deleted ? (
-              <MasterButton
-                onClick={onRestore}
-                disabled={busy || item.isBuiltin}
-               
-              >
-                {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="h-3.5 w-3.5" />
-                )}
-                恢复
-              </MasterButton>
-            ) : (
-              <>
-                <MasterButton onClick={onChat} disabled={!active}>
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  对话
-                </MasterButton>
-                {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
-                    和「全部（三套）」行同一口径：不给点了必失败的编辑入口。 */}
-                {!item.isBuiltin && (
-                  <MasterButton onClick={onEdit}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    编辑
-                  </MasterButton>
-                )}
-                <MasterButton onClick={onCopy} disabled={copying}>
-                  {copying ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  复制
-                </MasterButton>
-                <MasterButton onClick={onToggle} disabled={busy}>
-                  {busy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : active ? (
-                    <PauseCircle className="h-3.5 w-3.5" />
-                  ) : (
-                    <PlayCircle className="h-3.5 w-3.5" />
-                  )}
-                  {active ? '停用' : '启用'}
-                </MasterButton>
-                <MasterButton onClick={onDelete} disabled={busy || item.isBuiltin} tone="danger">
-                  <Trash2 className="h-3.5 w-3.5" />
-                  删除
-                </MasterButton>
-              </>
-            )}
-          </div>
         </div>
+      </div>
+      {/* 操作区必须横跨整张卡片：它先前被塞在“复选框 + 头像”后面那条
+          只剩 156px 的内容列里，260px 宽的卡片上 5 个按钮被挤成 2+2+1
+          三行；移出内容列后同样是 260px，3+2 就能排下。 */}
+      <div data-testid="agent-card-actions" className="mt-3 flex flex-wrap items-center gap-2">
+        {deleted ? (
+          <MasterButton onClick={onRestore} disabled={busy || item.isBuiltin}>
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5" />
+            )}
+            恢复
+          </MasterButton>
+        ) : (
+          <>
+            <MasterButton onClick={onChat} disabled={!active}>
+              <MessageCircle className="h-3.5 w-3.5" />
+              对话
+            </MasterButton>
+            {/* 内置定义后端只允许启停（改字段直接 AGENT_PROTECTED），
+                和「全部（三套）」行同一口径：不给点了必失败的编辑入口。 */}
+            {!item.isBuiltin && (
+              <MasterButton onClick={onEdit}>
+                <Pencil className="h-3.5 w-3.5" />
+                编辑
+              </MasterButton>
+            )}
+            <MasterButton onClick={onCopy} disabled={copying}>
+              {copying ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              复制
+            </MasterButton>
+            <MasterButton onClick={onToggle} disabled={busy}>
+              {busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : active ? (
+                <PauseCircle className="h-3.5 w-3.5" />
+              ) : (
+                <PlayCircle className="h-3.5 w-3.5" />
+              )}
+              {active ? '停用' : '启用'}
+            </MasterButton>
+            <MasterButton onClick={onDelete} disabled={busy || item.isBuiltin} tone="danger">
+              <Trash2 className="h-3.5 w-3.5" />
+              删除
+            </MasterButton>
+          </>
+        )}
       </div>
     </li>
   )
