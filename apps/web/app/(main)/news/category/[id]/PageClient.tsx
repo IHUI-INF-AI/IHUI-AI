@@ -103,7 +103,7 @@ export default function NewsCategoryPageClient() {
       error={articlesError ? messageOf(articlesError) : ''}
       onBack={onBack}
       onRefresh={onRefresh}
-      onRetry={onRefresh}
+      onRetry={() => { onRefresh() }}
       onSelect={onSelect}
       page={page}
       totalPages={totalPages}

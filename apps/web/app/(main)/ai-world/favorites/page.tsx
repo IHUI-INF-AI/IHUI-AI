@@ -77,7 +77,7 @@ export default function AiWorldFavoritesPage() {
       loading={allow && isLoading}
       refreshing={false}
       error={allow && error ? messageOf(error) : ''}
-      onRetry={onRefresh}
+      onRetry={() => { onRefresh() }}
       onRefresh={onRefresh}
       items={items}
       onPressItem={onPressItem}
