@@ -3,10 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { Sparkles, ArrowRight, Package } from 'lucide-react'
-import { BackButton } from '@/components/common'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { Package } from 'lucide-react'
+import { SimpleUseCasePage } from '../SimpleUseCasePage'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -147,94 +145,15 @@ const metrics = [
 
 export default function ProductAnalysisPage() {
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        <BackButton />
-        <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
-            <Package className="h-3.5 w-3.5 text-primary" />
-            产品分析
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI 产品分析 Agent:行为分析 + A/B 测试 + 路线图
-          </h1>
-          <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-            基于 IHUI AI 全栈 AI 操作系统搭建,30 分钟上线,6 端分发,Apache 2.0 开源,支持私有化。
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
-            {metrics.map((m) => (
-              <div key={m.label} className="text-center">
-                <div className="text-display font-bold text-primary min-[768px]:text-3xl">
-                  {m.value}
-                </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
-                  {m.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            6 大核心能力
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-body font-semibold text-primary">
-                  {i + 1}
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{c.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            6 步落地
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {steps.map((s) => (
-              <div key={s.step} className="rounded-lg border bg-card p-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-cta text-base font-semibold text-cta-foreground">
-                  {s.step}
-                </div>
-                <h3 className="mt-4 text-base font-semibold">{s.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
-            开始构建你的 AI 产品分析助手
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            注册即得 1000 积分,从产品分析场景模板一键 fork,30 分钟体验。
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/sso/register"
-              className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
-            >
-              免费注册
-            </Link>
-            <Link
-              href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-body font-medium hover:bg-accent"
-            >
-              查看其他用例 <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </div>
-        </section>
-      </main>
-    </>
+    <SimpleUseCasePage
+      jsonLd={jsonLd}
+      icon={Package}
+      scenario="产品分析"
+      title="AI 产品分析 Agent:行为分析 + A/B 测试 + 路线图"
+      metrics={metrics}
+      capabilities={capabilities}
+      steps={steps}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

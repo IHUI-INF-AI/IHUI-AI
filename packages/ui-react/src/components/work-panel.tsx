@@ -302,7 +302,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
           // - rounded-xl 对齐 AI 对话框圆角度(AI 对话框 L929 rounded-xl)
           // - overflow-hidden 保留:彻底干掉外层滚动条(2026-07-25 用户反馈)
           'relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-xl bg-transparent',
-          'animate-in slide-in-from-right duration-(--duration-unified) ease-unified',
+          // 停靠原生浏览器时，面板位移动画会让原生子窗与 DOM 脱节，收起入场滑入，避免“先漂再弹回”。
           className,
         )}
         style={width ? { width } : undefined}

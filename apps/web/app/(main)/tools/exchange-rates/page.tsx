@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftRight, Check, ChevronRight, Coins, Download, Info, Link2, RefreshCw, Search } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronRight, Coins, Download, Info, Link2, RefreshCw, Search, Timer } from 'lucide-react'
 import {
   Button,
   Card,
@@ -191,8 +191,13 @@ function HistoryChart({ data }: { data: FxHistory }) {
   const area = `${line} L${x(data.points.length - 1).toFixed(2)},${height - padY} L${padX},${height - padY} Z`
   const first = data.points[0]
   const last = data.points[data.points.length - 1]
+  const previous = data.points.length > 1 ? data.points[data.points.length - 2] : null
   const active = activeIndex === null ? null : data.points[activeIndex]
   const change = first && first.rate > 0 ? ((last!.rate - first.rate) / first.rate) * 100 : 0
+  const dailyChange =
+    previous && last && previous.rate > 0
+      ? ((last.rate - previous.rate) / previous.rate) * 100
+      : null
 
   const selectPoint = (event: React.PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -293,7 +298,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
         <span>{formatDay(last?.date ?? '')}</span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-label">
+      <div className="grid grid-cols-2 gap-2 text-label min-[560px]:grid-cols-4">
         <div className="rounded-md bg-muted/40 p-2">
           <div className="text-muted-foreground">区间最低</div>
           <div className="mt-0.5 font-medium tabular-nums">{formatRate(low)}</div>
@@ -305,6 +310,16 @@ function HistoryChart({ data }: { data: FxHistory }) {
         <div className="rounded-md bg-muted/40 p-2">
           <div className="text-muted-foreground">交易日</div>
           <div className="mt-0.5 font-medium tabular-nums">{data.points.length} 天</div>
+        </div>
+        <div className="rounded-md bg-muted/40 p-2">
+          <div className="text-muted-foreground">较上一交易日</div>
+          <div
+            className={`mt-0.5 font-medium tabular-nums ${
+              dailyChange === null ? '' : dailyChange >= 0 ? 'text-emerald-600' : 'text-rose-600'
+            }`}
+          >
+            {dailyChange === null ? '—' : `${dailyChange >= 0 ? '+' : ''}${dailyChange.toFixed(2)}%`}
+          </div>
         </div>
       </div>
 
@@ -321,6 +336,25 @@ export default function ExchangeRatesToolPage() {
   const [keyword, setKeyword] = React.useState('')
   const [historyDays, setHistoryDays] = React.useState<number>(30)
   const [copied, setCopied] = React.useState(false)
+  const [autoRefresh, setAutoRefresh] = React.useState(false)
+
+  React.useEffect(() => {
+    try {
+      if (window.localStorage.getItem('ihui:fx:auto-refresh') === '1') {
+        setAutoRefresh(true)
+      }
+    } catch {
+      // 浏览器禁用本地存储时保持默认关闭
+    }
+  }, [])
+
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem('ihui:fx:auto-refresh', autoRefresh ? '1' : '0')
+    } catch {
+      // 浏览器禁用本地存储时不影响手动刷新
+    }
+  }, [autoRefresh])
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -481,6 +515,19 @@ export default function ExchangeRatesToolPage() {
     if (historyEnabled) void historyQuery.refetch()
   }
 
+  const refreshAllRef = React.useRef(refreshAll)
+  refreshAllRef.current = refreshAll
+
+  React.useEffect(() => {
+    if (!autoRefresh) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshAllRef.current()
+      }
+    }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [autoRefresh])
+
   const copyLink = async () => {
     const url = window.location.href
     try {
@@ -582,6 +629,22 @@ export default function ExchangeRatesToolPage() {
           >
             {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
             {copied ? '已复制' : '复制链接'}
+          </Button>
+          <Button
+            type="button"
+            variant={autoRefresh ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => {
+              const next = !autoRefresh
+              setAutoRefresh(next)
+              if (next) refreshAll()
+            }}
+            aria-pressed={autoRefresh}
+            aria-label="自动刷新参考汇率"
+            title="开启后每 60 秒自动刷新一次"
+          >
+            <Timer className="h-4 w-4" />
+            自动刷新
           </Button>
           <Button
             type="button"
@@ -745,6 +808,7 @@ export default function ExchangeRatesToolPage() {
                 </p>
               ) : null}
               <p>支持币种：{currencies.length || '—'} 个（含 USDT）</p>
+              {autoRefresh ? <p>自动刷新：已开启（60 秒）</p> : null}
             </div>
             <p className="rounded-md bg-muted/40 p-3 text-label leading-relaxed text-muted-foreground">
               参考汇率来自公开市场数据，可能延迟或偏离成交价；不构成交易报价，也不提供人民币与虚拟币兑换。

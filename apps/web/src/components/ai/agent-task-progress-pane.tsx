@@ -1,31 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-'use client'
-
 import * as React from 'react'
-import {
-  Pin,
-  PinOff,
-  Minimize2,
-  Maximize2,
-  Loader2,
-  Check,
-  ChevronsUpDown,
-  ChevronsDownUp,
-  ChevronDown,
-  ChevronRight,
-  Sparkles,
-  HelpCircle,
-  Timer,
-  AlertCircle,
-  Ban,
-  ShieldCheck,
-  TerminalSquare,
-  Package,
-  ShieldAlert,
-} from 'lucide-react'
+import { AlertCircle, ChevronRight, Loader2, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { resolveContextDenominatorModel } from '@/lib/usage-fallback'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -37,24 +11,19 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
  */
 const AGENT_TASK_PANE_ID = 'agent-task-progress-pane'
 const AGENT_TASK_HELP_ID = 'agent-task-progress-pane-help'
-import { stepDecisionLabel, stepDecisionState } from '@ihui/shared/chat'
-import { IconButton, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { TruncatedText } from '@/components/common'
-import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { TooltipProvider } from '@/components/feedback'
 import {
   useAgentProgressPaneStore,
   hydrateAgentProgressPaneFromStorage,
 } from '@/stores/agent-progress-pane'
 import { useChatStore } from '@/stores/chat'
-// 2026-11-17:工作台提问闭环 —— 卡片与聊天侧同一个组件,答复走同一个结构化端点。
-import { InlineQuestionCard } from '@/components/ai/inline-question-card'
 import {
   postQuestionResponse,
   type QuestionAnswerPayload,
   type QuestionResponseStatus,
 } from '@/hooks/use-chat/question-response'
-// 上下文占用的分母唯一出口(按模型 id 查真实容量);发送侧早已用它,resume-stream.ts:211 是同一条链
 import { getModelContextCapacity } from '@ihui/api-client'
 import { useProgressJumpStoreForPane } from '@/stores/progress-jump-store'
 import { useTimelineStore } from '@/stores/timeline-store'
@@ -62,28 +31,12 @@ import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
 import { useAgentRuntime } from '@/hooks/use-agent-runtime'
 import { useCommandHooksConfig } from '@/hooks/use-command-hooks-config'
-// 2026-11-21 第 41 项:均值/峰值只从累计模块取,组件内不重算一份口径。
 import { useHookAuditSummary } from '@/hooks/use-hook-audit-summary'
-import { HookReadout } from '@/components/ai/hook-readout'
-import type { AgentPlanStepEvent } from '@/hooks/use-agent-runtime'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import type { AgentToolCall } from '@/hooks/use-agent-progress'
-import {
-  formatElapsed,
-  FoldableSection,
-  FoldableSectionProvider,
-} from './progress-sections/foldable-section'
-import { ThinkingSection } from './progress-sections/thinking-section'
-import { ToolCallsSection } from './progress-sections/tool-calls-section'
-import { ChangesSection } from './progress-sections/changes-section'
-import { TerminalSection } from './progress-sections/terminal-section'
-import { OverviewSection } from './progress-sections/overview-section'
-import { ProgressRing } from './progress-sections/progress-ring'
+import { formatElapsed } from './progress-sections/foldable-section'
 import { type BatchStatus } from './progress-sections/batch-header'
 import { sortSubagentsForDisplay } from './progress-sections/subagent-display-sort'
-import {
-  extractFailedAgentSummaries,
-} from './progress-sections/failed-agent-summary'
+import { extractFailedAgentSummaries } from './progress-sections/failed-agent-summary'
 import { useLiveSince } from '@/components/chat/stream/stream-ui'
 import { ResourceBudget } from './progress-sections/resource-budget'
 import { flattenToTimelineEvents } from './progress-sections/timeline-tab'
@@ -95,15 +48,13 @@ import {
   resolveJumpTargetIdByKind,
   resolveJumpTargetIdBySource,
 } from './progress-sections/failure-jump'
-import { AgentTaskSubagentBatch } from './agent-task-subagent-batch'
 import { AgentTaskHelpPanel } from './agent-task-help-panel'
-import { AgentTaskEmptyState } from './agent-task-empty-state'
-import { AgentTaskHookRunNotice } from './agent-task-hook-run-notice'
-import { AgentTaskSessionEndNotice } from './agent-task-session-end-notice'
-import { AgentTaskPlanList } from './agent-task-plan-list'
 import { NextStepsCard } from './progress-sections/next-steps-card'
-// D27(2026-09-20 立):交付审查视图 — 实时交付卡复用核心面板(agents 域组件,无循环依赖)
-import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
+import { AgentTaskPaneHeader, STEP_BUDGET_TOTAL } from './agent-task-pane-header'
+import { AgentTaskPaneBody, EMPTY_TOOLS } from './agent-task-pane-body'
+import { MinimizedSummaryBar } from './agent-task-pane-widgets'
+export { ReviewStatsBar, deriveReviewStats } from './agent-task-pane-widgets'
+export type { ReviewStatsSummary } from './agent-task-pane-widgets'
 
 /**
  * AgentTaskProgressPane — AI 面板右上角的小 popover(2026-07-29 v18)
@@ -143,14 +94,6 @@ import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
  * 根因 — setState 拖拽时整个 Pane 重渲染 + 500ms 内多次 setState 容易让 click 路径被吞。
  * v18 改用纯 DOM style.transform,不触发 React 重渲染,根除。
  */
-
-// ─── 模块级常量(避免每次 render 创建新数组,打破 React.memo 优化) ─────
-const EMPTY_TOOLS: readonly AgentToolCall[] = Object.freeze(
-  [] as AgentToolCall[],
-) as readonly AgentToolCall[]
-
-/** 步骤预算上限(对齐 AI 工作台 60 step budget) */
-const STEP_BUDGET_TOTAL = 60
 
 /** 时间窗匹配缓冲(避免边界跨越) */
 const TOOL_TIME_WINDOW_TRAILING_MS = 5000
@@ -213,266 +156,7 @@ export function clampPaneAboveAffordanceRail(paneEl: HTMLElement, x: number, y: 
 
 // ─── G-815977 SV3 对账锚 ──────────────────────────────────────────────
 
-// ─── MinimizedSummaryBar:最小化模式摘要条(Phase 23,2026-07-29 立) ───
-// 点击 minimize 按钮后,pane 不完全隐藏,而是显示 1-2 行摘要条:
-// [AI 执行中 · 3 工具调用 · 2 子智能体 · 45% [展开]]
-interface MinimizedSummaryBarProps {
-  progress: number
-  toolCallCount: number
-  subagentCount: number
-  onExpand: () => void
-}
-
-function MinimizedSummaryBar({
-  progress,
-  toolCallCount,
-  subagentCount,
-  onExpand,
-}: MinimizedSummaryBarProps) {
-  const t = useTranslations('ai.pane')
-  return (
-    <div
-      className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-label shadow-elevation-md"
-      data-testid="pane-minimized-bar"
-      role="status"
-      aria-live="polite"
-    >
-      <Loader2 className="h-3 w-3 animate-spin text-primary" aria-hidden />
-      <span className="font-medium text-foreground">{t('minimizedRunning')}</span>
-      <span className="text-muted-foreground">·</span>
-      <span className="text-muted-foreground">
-        {toolCallCount} {t('minimizedTools')}
-      </span>
-      {subagentCount > 0 && (
-        <>
-          <span className="text-muted-foreground">·</span>
-          <span className="text-muted-foreground">
-            {subagentCount} {t('minimizedSubagents')}
-          </span>
-        </>
-      )}
-      <span className="text-muted-foreground">·</span>
-      <span className="font-medium text-primary">{Math.round(progress)}%</span>
-      {/* 迷你进度条 */}
-      <div
-        className="h-1 w-16 overflow-hidden rounded-md bg-muted/40"
-        aria-hidden
-        data-testid="pane-minimized-progress-track"
-      >
-        <div
-          className="h-full rounded-md bg-primary transition-all duration-300"
-          style={{ width: `${clampPercent(progress)}%` }}
-          data-testid="pane-minimized-progress-fill"
-        />
-      </div>
-      <Tooltip content={t('expand')}>
-        <IconButton
-          onClick={onExpand}
-          aria-label={t('expand')}
-          data-testid="pane-expand"
-          className="ml-auto rounded-md hover:bg-accent/30 hover:text-foreground"
-        >
-          <Maximize2 aria-hidden />
-        </IconButton>
-      </Tooltip>
-    </div>
-  )
-}
-
 // ─── 主组件(v13:Phase 20 全量集成) ─────────────────────────────────
-
-/** P0-5(2026-09-13):workbench plan-step 单行(状态图标 + 工具名 + 决策/原因) */
-function RuntimeStepRow({ step }: { step: AgentPlanStepEvent }) {
-  // D55(G-66):决策取词走共享词汇表,认不出原样显示(此前直显 security_blocked 等英文码)
-  const tDecision = useTranslations('stepDecision')
-  const decisionView =
-    typeof step.decision === 'string' && step.decision !== ''
-      ? stepDecisionLabel(step.decision, tDecision)
-      : null
-  return (
-    <div
-      className="flex items-center gap-1.5 py-0.5 text-size-caption"
-      role="listitem"
-      data-testid={`runtime-step-${step.stepIndex}`}
-      data-status={step.status}
-    >
-      {step.status === 'completed' ? (
-        <Check className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
-      ) : step.status === 'blocked' ? (
-        <Ban className="h-3 w-3 shrink-0 text-amber-500" aria-hidden />
-      ) : (
-        <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary" aria-hidden />
-      )}
-      <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground/60">
-        {step.stepIndex + 1}
-      </span>
-      <TruncatedText
-        value={step.toolName}
-        className="min-w-0 flex-1 font-mono text-foreground/80"
-      />
-      {(decisionView || step.reason) && (
-        <span
-          className="max-w-[40%] shrink-0 truncate text-muted-foreground/60"
-          data-decision-state={decisionView?.state}
-        >
-          {decisionView?.text ?? step.reason}
-        </span>
-      )}
-    </div>
-  )
-}
-
-// ─── D85(G-116):自动审查统计聚合条 + 命令历史展开 ──────────────────────────
-// 与 D55 决策徽章同源(验收硬判据):统计与逐条徽章都从同一份 runtimePlanSteps 派生,
-// 分类复用 @ihui/shared/chat 的 stepDecisionState —— 组件内不存在第二份独立计数状态。
-// Trae 有代批无统计、Codex 有统计无逐条理由文案;本聚合条一次补齐「统计 + 逐条理由缺省」。
-
-/** 自动审查聚合摘要(纯函数,从 steps 派生,单一真相源) */
-export interface ReviewStatsSummary {
-  /** 含非空 decision 的步骤数(已发生自动审查) */
-  hasDecision: number
-  /** 决策态 = approved(已接受) */
-  accepted: number
-  /** 决策态 = rejected(已拒绝) */
-  rejected: number
-  /** 决策态 = needsUser(待用户) */
-  needsUser: number
-  /** 决策态 = unknown(未知/原样) */
-  unknown: number
-  /** 有决策但缺 reason 的步骤数(自动审查未提供理由) */
-  noReason: number
-}
-
-/** 同源派生:遍历 steps,复用 stepDecisionState 分类,与逐条徽章 stepDecisionLabel 同一套语义 */
-export function deriveReviewStats(steps: readonly AgentPlanStepEvent[]): ReviewStatsSummary {
-  const acc: ReviewStatsSummary = {
-    hasDecision: 0,
-    accepted: 0,
-    rejected: 0,
-    needsUser: 0,
-    unknown: 0,
-    noReason: 0,
-  }
-  for (const step of steps) {
-    if (typeof step.decision !== 'string' || step.decision === '') continue
-    acc.hasDecision += 1
-    const state = stepDecisionState(step.decision)
-    if (state === 'approved') acc.accepted += 1
-    else if (state === 'rejected') acc.rejected += 1
-    else if (state === 'needsUser') acc.needsUser += 1
-    else acc.unknown += 1
-    if (!step.reason || step.reason === '') acc.noReason += 1
-  }
-  return acc
-}
-
-/** D85 聚合条:决策区块顶部一行摘要 + 可展开的「命令历史」紧凑时间线 */
-export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[] }) {
-  const t = useTranslations('ai.pane')
-  const tDecision = useTranslations('stepDecision')
-  const [expanded, setExpanded] = React.useState<boolean>(false)
-
-  // 同源:统计从同一份 steps 派生,无第二份计数状态
-  const stats = React.useMemo(() => deriveReviewStats(steps), [steps])
-  // 仅列出已发生自动审查(含非空 decision)的步骤,避免把 in_progress 噪声塞进时间线
-  const decided = React.useMemo(
-    () => steps.filter((s) => typeof s.decision === 'string' && s.decision !== ''),
-    [steps],
-  )
-
-  return (
-    <div
-      className="rounded-md border border-border bg-muted/30 px-2 py-1 text-size-caption"
-      data-testid="review-stats-bar"
-    >
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        aria-controls="review-stats-history"
-        aria-label={t('reviewStats.expandAria')}
-        className="flex w-full items-center gap-1.5 rounded-md text-left transition-colors hover:bg-accent/30"
-        data-testid="review-stats-toggle"
-      >
-        <span className="font-medium text-foreground/80">{t('reviewStats.title')}</span>
-        <span className="text-muted-foreground/50">·</span>
-        {stats.hasDecision === 0 ? (
-          <span className="text-muted-foreground/60">{t('reviewStats.noDecision')}</span>
-        ) : (
-          <>
-            <span className="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
-              {t('reviewStats.accepted', { n: stats.accepted })}
-            </span>
-            <span className="text-muted-foreground/40">/</span>
-            <span className="font-medium tabular-nums text-red-600 dark:text-red-400">
-              {t('reviewStats.rejected', { n: stats.rejected })}
-            </span>
-            {stats.noReason > 0 && (
-              <span className="font-medium tabular-nums text-amber-600 dark:text-amber-400">
-                {t('reviewStats.noReason', { n: stats.noReason })}
-              </span>
-            )}
-          </>
-        )}
-        <span className="ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground/50">
-          <span>{t('reviewStats.commandHistory')}</span>
-          {expanded ? (
-            <ChevronDown className="h-3 w-3" aria-hidden />
-          ) : (
-            <ChevronRight className="h-3 w-3" aria-hidden />
-          )}
-        </span>
-      </button>
-      {expanded && (
-        <div
-          id="review-stats-history"
-          role="list"
-          className="mt-1 space-y-0.5 pt-1"
-          data-testid="review-stats-history"
-        >
-          {decided.length === 0 ? (
-            <div className="text-muted-foreground/50">{t('reviewStats.noDecision')}</div>
-          ) : (
-            decided.map((step) => {
-              const view = stepDecisionLabel(step.decision, tDecision)
-              return (
-                <div
-                  key={`${step.runId}-${step.stepIndex}`}
-                  role="listitem"
-                  className="flex items-center gap-1.5"
-                >
-                  <span
-                    className={cn(
-                      'shrink-0 rounded-md px-1 text-size-badge font-medium',
-                      view.state === 'approved' &&
-                        'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-                      view.state === 'rejected' && 'bg-red-500/10 text-red-600 dark:text-red-400',
-                      view.state === 'needsUser' &&
-                        'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-                      view.state === 'unknown' && 'bg-muted text-muted-foreground/70',
-                    )}
-                    data-decision-state={view.state}
-                  >
-                    {view.text}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-foreground/70">
-                    {step.toolName}
-                  </span>
-                  {/* 决策无 reason → 显式缺省文案(非空白、非"-") */}
-                  <span className="max-w-[45%] shrink-0 truncate text-muted-foreground/60">
-                    {step.reason && step.reason !== ''
-                      ? step.reason
-                      : t('reviewStats.noReasonText')}
-                  </span>
-                </div>
-              )
-            })
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
 
 export function AgentTaskProgressPane() {
   const t = useTranslations('ai.pane')
@@ -532,7 +216,7 @@ export function AgentTaskProgressPane() {
   // - 不再需要 `if (!paneAnchor) return null` → 加载即渲染,0 状态机可漂移。
 
   const progress = useAgentProgress(open ? threadId : null)
-  const { planSteps, isStreaming, subagents, tools, changes, terminals, overview, currentTask } =
+  const { planSteps, isStreaming, subagents, tools, changes, terminals, overview } =
     progress
 
   // P0-5(2026-09-13):workbench 运行时链路(/agents/tasks/stream 命名事件)。
@@ -541,33 +225,17 @@ export function AgentTaskProgressPane() {
   // P1(2026-09-19):workbench 运行时新状态(session_end/permission-mode/
   // terminal-delta/agent-status/message_send)。注意 hook 可能尚未下发这些字段
   // (另一位开发者并行开发中),运行时为 undefined,渲染侧一律真值守卫。
-  const {
-    thinkingContent: runtimeThinking,
-    planSteps: runtimePlanSteps,
-    // 2026-11-20 第 26 项:逐钩子运行结果(hook-run 帧,FIFO)
-    hookRuns: runtimeHookRuns,
-    // 2026-11-21 第 38 项:会话级累计(不受 FIFO 淘汰),面板顶行报失败率/均值
-    hookStats: runtimeHookStats,
-    sessionEnd: runtimeSessionEnd,
-    permissionMode: runtimePermissionMode,
-    terminalDeltas: runtimeTerminalDeltas,
-    agentStatus: runtimeAgentStatus,
-    lastMessageSend: runtimeLastMessageSend,
-    // D27(2026-09-20 立):session_end wire payload 的 deliverables 二次提取结果
-    // (实时交付卡数据源;事件缺该字段或解析失败为 null)
-    sessionDeliverables: runtimeSessionDeliverables,
-    // 2026-11-17:工作台挂起提问(question 帧 → 内联卡;question-resolved 摘除)
-    pendingQuestion: runtimePendingQuestion,
-  } = useAgentRuntime(open && threadId ? threadId : null)
+  const runtime = useAgentRuntime(open && threadId ? threadId : null)
+  const { agentStatus: runtimeAgentStatus } = runtime
 
   // 2026-11-20 第 26 项:hook-run 只展示"最近一帧"(每帧已是同一工具调用的全部钩子),
   // 钩子状态三态各自配色;文案进 i18n 目录,不在组件里手写中文。
-  const lastHookRun = runtimeHookRuns[runtimeHookRuns.length - 1]
+  const lastHookRun = runtime.hookRuns[runtime.hookRuns.length - 1]
   // 2026-11-21 第 41 项:内存态累计为 0(刷新页面/重进会话)时回落到台账摘要。
   // 会话号只有收到过 hook.run 帧才知道 ⇒ 没有帧时按"本机台账全量"查,文案里写明。
   const hookAuditStats = useHookAuditSummary(
     lastHookRun?.sessionId ?? null,
-    Boolean(open && threadId) && runtimeHookStats.total === 0,
+    Boolean(open && threadId) && runtime.hookStats.total === 0,
   )
   // 2026-11-20 第 31 项:钩子配置面只读自述 —— 只在"配了但不生效"时给一行提示,
   // trusted/未配置都不打扰(前者已正常工作,后者是合法默认档)。
@@ -1315,131 +983,21 @@ export function AgentTaskProgressPane() {
         aria-label={t('ariaLabel')}
         data-testid="agent-progress-pane"
       >
-        {/* Header:拖动 handle + 进度环 + 步骤预算 + 工具按钮 */}
-        {/* v18:恢复拖动 — header 空白区域 onMouseDown 启动拖动,
-          button 区域(closest 早退)走 button 自己的 onClick,click 路径 100% 纯粹。 */}
-        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions
-          -- v18 设计选择:header 整体是拖动 handle,内嵌 button 用 closest('button') 早退
-          保留独立 onClick。已通过测试用例 pane-minimize.test.tsx 的 click 路径纯粹性验证。 */}
-        <div
-          className={cn('flex h-8 shrink-0 select-none items-center gap-1.5 px-2')}
-          onMouseDown={onHandleMouseDown}
-          data-testid="pane-header"
-        >
-          {planSteps.length > 0 && (
-            <div>
-              <ProgressRing
-                value={progressPct}
-                state={ringState}
-                centerMode="percent"
-                size={16}
-                strokeWidth={2}
-                aria-label={t('progressLabel', { pct: Math.round(progressPct) })}
-              />
-            </div>
-          )}
-          {/* Phase 19: 步骤预算指示器(内联模式,显示在 header) */}
-          {planSteps.length > 0 && (
-            <div>
-              <ResourceBudget
-                used={planSteps.length}
-                total={STEP_BUDGET_TOTAL}
-                label={t('stepBudgetLabel')}
-                variant="inline"
-                active={isStreaming}
-                className="ml-0.5 hidden min-[640px]:inline-flex"
-                data-testid="pane-step-budget"
-              />
-            </div>
-          )}
-          {elapsedLabel && (
-            <Tooltip content={t('elapsedTitle', { time: elapsedLabel })}>
-              <span
-                className="ml-0.5 inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 px-1 text-size-badge tabular-nums text-muted-foreground/70"
-                data-testid="pane-elapsed"
-                aria-label={t('elapsedTitle', { time: elapsedLabel })}
-              >
-                <Timer
-                  className={cn(
-                    'h-2.5 w-2.5',
-                    // 2026-11-21 定档:计时图标颜色恒定,流式中的活信号由外层文字扫光承担
-                    isStreaming ? 'text-primary' : 'text-muted-foreground/60',
-                  )}
-                  aria-hidden
-                />
-                {elapsedLabel}
-              </span>
-            </Tooltip>
-          )}
-          <div className="flex-1" />
-          <Tooltip content={expandAll === true ? t('collapseAll') : t('expandAll')}>
-            <TapTarget
-              type="button"
-              onClick={() => setExpandAll(expandAll === true ? false : true)}
-              aria-label={expandAll === true ? t('collapseAll') : t('expandAll')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-              data-testid="pane-expand-all"
-            >
-              {expandAll === true ? (
-                <ChevronsDownUp className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronsUpDown className="h-3.5 w-3.5" />
-              )}
-            </TapTarget>
-          </Tooltip>
-          {/* v13: 帮助按钮(打开/关闭快捷键面板) */}
-          <Tooltip content={t('helpToggle')}>
-            <TapTarget
-              type="button"
-              onClick={() => setShowHelp((v) => !v)}
-              aria-label={t('helpToggle')}
-              aria-expanded={showHelp}
-              aria-controls="pane-help-panel"
-              className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors',
-                showHelp
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
-              data-testid="pane-help-toggle"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-            </TapTarget>
-          </Tooltip>
-          <Tooltip
-            content={
-              pinned
-                ? `${t('unpin')}(${t('pinHintUnpinned')})`
-                : `${t('pin')}(${t('pinHintPinned')})`
-            }
-          >
-            <TapTarget
-              type="button"
-              onClick={togglePin}
-              aria-label={pinned ? t('unpin') : t('pin')}
-              className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors',
-                pinned
-                  ? 'bg-primary/10 text-primary hover:bg-primary/20'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
-              data-testid="pane-pin"
-            >
-              {pinned ? <Pin className="h-3.5 w-3.5" /> : <PinOff className="h-3.5 w-3.5" />}
-            </TapTarget>
-          </Tooltip>
-          <Tooltip content={`${t('minimize')}(${t('minimizeHint')})`}>
-            <TapTarget
-              type="button"
-              onClick={() => setIsMinimized(true)}
-              aria-label={t('minimize')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              data-testid="pane-minimize"
-            >
-              <Minimize2 className="h-3.5 w-3.5" />
-            </TapTarget>
-          </Tooltip>
-        </div>
+        <AgentTaskPaneHeader
+          planSteps={planSteps}
+          progressPct={progressPct}
+          ringState={ringState}
+          isStreaming={isStreaming}
+          elapsedLabel={elapsedLabel}
+          expandAll={expandAll}
+          setExpandAll={setExpandAll}
+          showHelp={showHelp}
+          setShowHelp={setShowHelp}
+          pinned={pinned}
+          togglePin={togglePin}
+          setIsMinimized={setIsMinimized}
+          onHandleMouseDown={onHandleMouseDown}
+        />
 
         {/* v13: 完成态庆祝横幅(全部 plan steps completed 时显示 3s) */}
         {showCelebration && (
@@ -1520,260 +1078,38 @@ export function AgentTaskProgressPane() {
           </div>
         )}
 
-        {/* 内容区:统一显示对话流详情(plan steps + sections) */}
-        <div
-          ref={scrollRef}
+        <AgentTaskPaneBody
+          progress={progress}
+          runtime={runtime}
+          threadId={threadId}
+          scrollRef={scrollRef}
           onScroll={onScroll}
-          className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
-          data-testid="plan-list"
-        >
-          {/* 2026-11-17:挂起提问置顶(与聊天侧同一张内联卡,不是弹窗、不抢焦点) */}
-          {runtimePendingQuestion && (
-            <div className="px-2 pt-2" data-testid="pane-question-card">
-              <InlineQuestionCard
-                question={runtimePendingQuestion.question}
-                onSubmit={(response) =>
-                  submitWorkbenchQuestion(runtimePendingQuestion.sessionId, response)
-                }
-                className="mb-2"
-              />
-            </div>
-          )}
-          {/* 2026-12-12 O76a-3：空态搬到 agent-task-empty-state.tsx */}
-          {!threadId && <AgentTaskEmptyState t={t} />}
-
-          {threadId && planSteps.length === 0 && (
-            // v20(2026-08-02):删除 v13 假 skeleton 4 行(50/62/74/86% 宽度假数据),
-            // 改为 1 行真实"等待 AI 规划"状态。语义:
-            // - threadId 存在 + plan 还没下发 → 用户看到的是"AI 在思考,plan 即将到来"真实信号
-            // - 无论 isStreaming 与否,只要有 threadId 且 planSteps 为空,就显示等待提示,
-            //   避免点击 trigger 后 pane 完全空白(用户反馈"点 button 也没有显示任务计划列表")
-            <div
-              className="flex items-center gap-1.5 px-2 py-1.5 text-size-caption text-muted-foreground/70"
-              data-testid="pane-waiting-for-plan"
-              aria-live="polite"
-            >
-              <Loader2
-                className="h-3 w-3 shrink-0 animate-spin text-primary"
-                aria-hidden
-                data-testid="pane-waiting-spinner"
-              />
-              <span>{t('waitingForPlan')}</span>
-            </div>
-          )}
-
-          {/* 2026-12-12 O76a-6：计划列表搬到 agent-task-plan-list.tsx */}
-          {planSteps.length > 0 && (
-            <AgentTaskPlanList
-              planSteps={planSteps}
-              planStepLinkMap={planStepLinkMap}
-              toolsByStep={toolsByStep}
-              EMPTY_TOOLS={EMPTY_TOOLS}
-              isStepHighlighted={isStepHighlighted}
-              completedCount={completedCount}
-              isStreaming={isStreaming}
-              t={t}
-            />
-          )}
-
-          {/* P0-5(2026-09-13):workbench plan-step 时间线(命名 SSE 事件,step_index 幂等);
-              仅当运行时链路有步骤时渲染,复用 planListLabel 文案 */}
-          {runtimePlanSteps.length > 0 && (
-            <div className="mx-2 mt-1.5 space-y-1" data-testid="pane-runtime-steps">
-              {/* D85(G-116):聚合条位于决策区块顶部,与逐条徽章同源(runtimePlanSteps 派生) */}
-              <ReviewStatsBar steps={runtimePlanSteps} />
-              <div role="list" aria-label={t('planListLabel')}>
-                {runtimePlanSteps.map((step) => (
-                  <RuntimeStepRow key={`${step.runId}-${step.stepIndex}`} step={step} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 2026-11-21 第 43 项:两条挂载点读数(会话累计 / 台账回落)抽成组件,
-              显示优先级只在组件内一份;这里只决定要不要渲染它。 */}
-          <HookReadout sessionStats={runtimeHookStats} auditStats={hookAuditStats} t={t} />
-
-          {/* 2026-11-20 第 26 项:hook-run 逐钩子结果(命名 SSE 事件,最近一帧)。
-              与 hook-failed 分工:这里报"钩子正常工作并给出裁决/改写/超时"。 */}
-          {/* 2026-11-20 第 26 项：hook-run 逐钩子结果 —— 2026-12-12 O76a-4 搬到 agent-task-hook-run-notice.tsx */}
-          {lastHookRun && <AgentTaskHookRunNotice run={lastHookRun} t={t} />}
-
-          {/* 2026-11-20 第 31 项:钩子配置未生效时给出原因(未受信任 / 配置损坏)。
-              trusted / 未配置都不显示 —— 后者是合法默认档,不该报警。 */}
-          {hookConfigNotice && (
-            <div
-              className="mx-2 mt-1 flex items-center gap-1 text-size-badge text-amber-600"
-              data-testid="pane-runtime-hook-config"
-            >
-              <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden />
-              <span className="min-w-0 truncate">{hookConfigNotice}</span>
-              {hookConfigStaleBy && (
-                <span className="shrink-0 text-muted-foreground opacity-70">
-                  {hookConfigStaleBy}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* P1(2026-09-19):workbench 运行时新状态 — permission-mode / message_send /
-              terminal-delta / session_end;全部条件渲染,null/空数组不出 DOM。
-              TerminalSection 有自己的数据源(chat store),运行时增量输出单独成区。 */}
-          {runtimePermissionMode && (
-            <div
-              className="mx-2 mt-1.5 flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
-              data-testid="pane-runtime-permission-mode"
-            >
-              <ShieldCheck className="h-3 w-3 shrink-0 text-primary" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">
-                {t('runtimePermissionMode', {
-                  mode: runtimePermissionMode.mode,
-                  tool: runtimePermissionMode.tool,
-                  decision: runtimePermissionMode.decision,
-                })}
-              </span>
-            </div>
-          )}
-
-          {runtimeLastMessageSend && (
-            <div
-              className="mx-2 mt-1 flex items-center gap-1.5 text-size-caption text-muted-foreground"
-              data-testid="pane-runtime-message-send"
-            >
-              <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate tabular-nums">
-                {t('runtimeMessageSend', {
-                  iteration: runtimeLastMessageSend.iteration,
-                  count: runtimeLastMessageSend.messagesCount,
-                })}
-              </span>
-            </div>
-          )}
-
-          {runtimeTerminalDeltas && runtimeTerminalDeltas.length > 0 && (
-            <div className="mx-2 mt-1.5" data-testid="pane-runtime-terminal-deltas">
-              <div className="flex items-center gap-1 text-size-badge text-muted-foreground">
-                <TerminalSquare className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{t('runtimeTerminalOutput')}</span>
-                <span className="min-w-0 truncate font-mono opacity-70">
-                  {runtimeTerminalDeltas[runtimeTerminalDeltas.length - 1]?.command}
-                </span>
-              </div>
-              <div className="mt-0.5 max-h-24 space-y-0.5 overflow-y-auto font-mono text-size-badge leading-4">
-                {runtimeTerminalDeltas.map((delta) => (
-                  <div
-                    key={delta.id}
-                    className={cn(
-                      'break-all',
-                      delta.stream === 'stderr' ? 'text-red-500' : 'text-foreground/80',
-                    )}
-                  >
-                    {delta.text}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 2026-12-12 O76a-5：会话结束条搬到 agent-task-session-end-notice.tsx */}
-          {runtimeSessionEnd && <AgentTaskSessionEndNotice sessionEnd={runtimeSessionEnd} t={t} />}
-
-          {/* D27(2026-09-20 立):实时交付卡 — session_end 成功且携带可解析交付清单时展示。
-              数据直接来自 useAgentRuntime 对 session_end wire payload 的二次提取(无额外
-              fetch);复用 FoldableSection 折叠卡 + DeliveryReviewPanel 三段式渲染,
-              默认折叠,条件不满足时整卡不出现(不出空 DOM)。 */}
-          {runtimeSessionEnd?.success && runtimeSessionDeliverables && (
-            <div className="mx-2" data-testid="pane-runtime-session-deliverables">
-              <FoldableSection
-                title={t('runtimeSessionDeliverables')}
-                summary={t('runtimeSessionDeliverablesSummary', {
-                  n: runtimeSessionDeliverables.filesChanged.length,
-                })}
-                icon={Package}
-                defaultOpen={false}
-                data-testid="pane-runtime-session-deliverables-card"
-              >
-                <DeliveryReviewPanel deliverables={runtimeSessionDeliverables} />
-              </FoldableSection>
-            </div>
-          )}
-
-          {threadId && (
-            <FoldableSectionProvider value={{ expandAll, setExpandAll }}>
-              <div
-                onKeyDown={onSectionsKeyDown}
-                role="toolbar"
-                aria-label={t('sectionsToolbarLabel')}
-                data-testid="sections-container"
-                className="min-h-0 overflow-y-auto overflow-x-hidden"
-              >
-                <ThinkingSection
-                  content={overview.content || runtimeThinking}
-                  currentNode={overview.currentNode}
-                  isStreaming={isStreaming}
-                  isGrowing={!isStreaming && runtimeThinking.length > 0}
-                />
-                {/* v19(2026-08-02 整合):当前任务摘要条 — 替代之前 v9 在 trigger 下方弹
-                  的 TaskListPopover。当前任务(规划/MCP/插件调用/工具调用/终端/子代理)
-                  以统一 label + spinner 形式显示在 Pane 顶部,用户在 AI 面板右上角
-                  直接看到实时活动,无需额外 popover。 */}
-                {currentTask && currentTask.kind !== 'idle' && currentTask.label && (
-                  <div
-                    className="mx-1.5 mt-1 flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
-                    data-testid="pane-current-task-summary"
-                    data-task-kind={currentTask.kind}
-                  >
-                    <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary" aria-hidden />
-                    <TruncatedText value={currentTask.label} className="min-w-0 flex-1" />
-                  </div>
-                )}
-                {/* 2026-09-19 v2:传入 planSteps 供工具卡显示"所属步骤" chip */}
-                <ToolCallsSection tools={tools} planSteps={planSteps} />
-                {/* Phase 19: BatchHeader 包装 subagents(默认折叠,展开后展示 SubAgentTaskTree) */}
-          {subagents.length > 0 && (
-            <AgentTaskSubagentBatch
-              t={t}
-              stats={subagentBatchStats}
-              batchCollapsed={batchCollapsed}
-              onBatchCollapsedChange={onBatchCollapsedChange}
-              bottleneckLiveMs={bottleneckLiveMs}
-              failedSummaries={failedSummaries}
-              sortedSubagents={sortedSubagents}
-              onJumpFailedByKind={jumpToFailedSubagentByKind}
-              onJumpFailedBySource={jumpToFailedSubagentBySource}
-            />
-          )}
-                <ChangesSection changes={changes} />
-                <TerminalSection terminals={terminals} />
-                <OverviewSection
-                  overview={overview}
-                  isStreaming={isStreaming}
-                  totalTokens={totalTokens}
-                  tokenRate={tokenRate}
-                  etaMs={etaMs}
-                  contextUsage={contextUsage}
-                />
-              </div>
-            </FoldableSectionProvider>
-          )}
-
-          {/* Phase 17: 跟随事件流按钮(2026-09-22 文案与对话列 chat.jumpToLatest 差异化,消同屏歧义) */}
-          {showJumpToLatest && (
-            <Tooltip content={t('followEvents')}>
-              <button
-                type="button"
-                onClick={jumpToLatest}
-                aria-label={t('followEvents')}
-                className="absolute bottom-2 left-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-0.5 rounded-md border border-stroke-strong bg-popover px-2 text-size-badge text-muted-foreground shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
-                data-testid="pane-jump-latest"
-              >
-                {/* 与对话列滚动按钮同字形族:跳到最新一律 ChevronDown,不用带竖杆的 ArrowDown */}
-                <ChevronDown className="h-2.5 w-2.5" />
-                <span>{t('latest')}</span>
-              </button>
-            </Tooltip>
-          )}
-        </div>
+          planStepLinkMap={planStepLinkMap}
+          toolsByStep={toolsByStep}
+          isStepHighlighted={isStepHighlighted}
+          completedCount={completedCount}
+          totalTokens={totalTokens}
+          tokenRate={tokenRate}
+          etaMs={etaMs}
+          contextUsage={contextUsage}
+          hookAuditStats={hookAuditStats}
+          hookConfigNotice={hookConfigNotice}
+          hookConfigStaleBy={hookConfigStaleBy}
+          expandAll={expandAll}
+          setExpandAll={setExpandAll}
+          onSectionsKeyDown={onSectionsKeyDown}
+          subagentBatchStats={subagentBatchStats}
+          batchCollapsed={batchCollapsed}
+          onBatchCollapsedChange={onBatchCollapsedChange}
+          bottleneckLiveMs={bottleneckLiveMs}
+          failedSummaries={failedSummaries}
+          sortedSubagents={sortedSubagents}
+          onJumpFailedByKind={jumpToFailedSubagentByKind}
+          onJumpFailedBySource={jumpToFailedSubagentBySource}
+          showJumpToLatest={showJumpToLatest}
+          onJumpToLatest={jumpToLatest}
+          onSubmitQuestion={submitWorkbenchQuestion}
+        />
       </div>
     </TooltipProvider>
   )

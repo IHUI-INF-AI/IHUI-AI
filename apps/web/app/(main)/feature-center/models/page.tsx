@@ -1,6 +1,5 @@
 'use client'
 
-import * as React from 'react'
 import { Cpu, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 

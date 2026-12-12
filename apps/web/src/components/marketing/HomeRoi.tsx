@@ -198,7 +198,7 @@ export function HomeRoi() {
               </div>
 
               {/* 大号数值 — gradient text + AnimatedNumber */}
-              <span className="animate-mag-value-glow bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-base font-bold leading-tight tracking-tight text-transparent transition-transform duration-300 group-hover:scale-105 min-[640px]:text-lg">
+              <span className="bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-base font-bold leading-tight tracking-tight text-transparent transition-transform duration-300 group-hover:scale-105 min-[640px]:text-lg">
                 {numericValue !== null ? (
                   <>
                     {prefix && <span>{prefix}</span>}
