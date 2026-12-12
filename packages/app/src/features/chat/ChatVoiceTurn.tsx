@@ -23,7 +23,7 @@ import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
 export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
 export interface ChatVoiceTurnProps {
@@ -147,31 +147,19 @@ export function ChatVoiceTurn({
 
       <View style={styles.actions}>
         {onCancel && phase === 'listening' ? (
-          <Tappable
-            style={styles.actionButton}
-            onPress={onCancel}
-            accessibilityRole="button"
-          >
+          <Tappable style={styles.actionButton} onPress={onCancel} accessibilityRole="button">
             <Text style={styles.actionText}>{t('common.cancel')}</Text>
           </Tappable>
         ) : null}
 
         {onRetry && phase === 'error' ? (
-          <Tappable
-            style={styles.actionButton}
-            onPress={onRetry}
-            accessibilityRole="button"
-          >
+          <Tappable style={styles.actionButton} onPress={onRetry} accessibilityRole="button">
             <Text style={styles.actionText}>{t('common.retry')}</Text>
           </Tappable>
         ) : null}
 
         {onClose ? (
-          <Tappable
-            style={styles.actionButton}
-            onPress={onClose}
-            accessibilityRole="button"
-          >
+          <Tappable style={styles.actionButton} onPress={onClose} accessibilityRole="button">
             <Text style={styles.actionText}>{t('common.close')}</Text>
           </Tappable>
         ) : null}
@@ -204,6 +192,8 @@ export function ChatVoicePanel({
 }: ChatVoicePanelProps) {
   const tokens = useMemo(() => getTokens(colorScheme), [colorScheme])
   const styles = useMemo(() => createStyles(tokens), [tokens])
+  // 面板限高走统一比例档,不在 StyleSheet 里写裸百分比
+  const panelMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.standard)
 
   if (!open) return null
 
@@ -218,7 +208,7 @@ export function ChatVoicePanel({
       >
         <Pressable
           accessibilityRole="button"
-          style={styles.panel}
+          style={[styles.panel, panelMaxStyle]}
           onPress={(event) => event.stopPropagation()}
         >
           <View style={styles.panelHeader}>
@@ -253,19 +243,11 @@ export function ChatVoicePanel({
             })}
           </View>
 
-          <Tappable
-            style={styles.confirmButton}
-            onPress={onConfirm}
-            accessibilityRole="button"
-          >
+          <Tappable style={styles.confirmButton} onPress={onConfirm} accessibilityRole="button">
             <Text style={styles.confirmText}>{t('common.confirm')}</Text>
           </Tappable>
 
-          <Tappable
-            style={styles.cancelButton}
-            onPress={onClose}
-            accessibilityRole="button"
-          >
+          <Tappable style={styles.cancelButton} onPress={onClose} accessibilityRole="button">
             <Text style={styles.actionText}>{t('common.cancel')}</Text>
           </Tappable>
         </Pressable>
@@ -365,7 +347,6 @@ function createStyles(tokens: AppThemeTokens) {
     },
     panel: {
       width: '88%',
-      maxHeight: '70%',
       padding: rnSpacing.lg,
       borderRadius: rnRadius.xl,
       backgroundColor: tokens.surface.card,
@@ -427,3 +408,4 @@ function createStyles(tokens: AppThemeTokens) {
     },
   })
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

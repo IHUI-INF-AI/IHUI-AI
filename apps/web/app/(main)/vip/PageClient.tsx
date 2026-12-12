@@ -22,6 +22,7 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
 import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
+import { buildCatalogBenefitLines } from '@/lib/vip-catalog-benefits'
 
 interface VipLevel {
   id: string
@@ -70,6 +71,7 @@ interface RenewalReminderRow {
 export default function VipPage() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
+  const tPrice = useTranslations('pricing')
   const locale = useLocale()
   const isZh = locale.startsWith('zh')
   const { track } = useAnalytics()
@@ -384,6 +386,9 @@ export default function VipPage() {
             const isPopular = idx === popularIdx
             const isPermanent = isPermanentVipDuration(level.durationDays)
             const benefits = Array.isArray(level.benefits) ? level.benefits : []
+            // 2026-12-13：权益优先走 catalog（货架单源），DB 旧文案只在 catalog 匹配不到时兜底
+            const catalogLines = buildCatalogBenefitLines(level, tPrice)
+            const displayBenefits = catalogLines.length > 0 ? catalogLines : benefits
             const months = !isPermanent ? Math.max(1, Math.round(level.durationDays / 30)) : 0
             const monthlyLevel =
               !isPermanent && months > 1
@@ -467,9 +472,9 @@ export default function VipPage() {
                     ) : null}
                   </div>
 
-                  {benefits.length > 0 && (
+                  {displayBenefits.length > 0 && (
                     <ul className="mb-6 space-y-2 text-body">
-                      {benefits.map((b, i) => (
+                      {displayBenefits.map((b, i) => (
                         <li key={`benefit-${i}`} className="flex items-start gap-2">
                           <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                           {/* 2026-12-11：catalog/DB 里的权益本来就是中文成品文案（"每月 2,000 点数"），

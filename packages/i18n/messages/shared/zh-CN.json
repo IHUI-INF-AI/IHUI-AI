@@ -846,6 +846,24 @@
     "continueToSite": "前往网站"
   },
   "chat": {
+    "foldReadFiles": "读了 {n} 个文件",
+    "foldWriteFiles": "写了 {n} 个文件",
+    "foldModifyFiles": "改了 {n} 个文件",
+    "foldDeleteFiles": "删了 {n} 个文件",
+    "foldSearchFiles": "搜了 {n} 次文件",
+    "foldCommands": "跑了 {n} 条命令",
+    "foldPreviews": "预览了 {n} 次",
+    "foldWebSearches": "联网搜了 {n} 次",
+    "foldMcpCalls": "调了 {n} 次外部服务",
+    "foldSkillCalls": "用了 {n} 个技能",
+    "foldTaskOps": "办了 {n} 件任务操作",
+    "foldThinking": "想了 {n} 段",
+    "foldUserInteractions": "问了你 {n} 次",
+    "foldImages": "生成了 {n} 张图",
+    "foldVideos": "生成了 {n} 段视频",
+    "foldEnvInits": "初始化环境 {n} 次",
+    "foldEnds": "收尾 {n} 次",
+    "foldOthers": "其他操作 {n} 次",
     "approvalExpiredNotice": "工具 {toolName} 的审批已因连接中断失效,该操作未执行;如需继续请重新发起",
     "mcp": {
       "state": {
@@ -991,6 +1009,8 @@
       "metadataLoading": "加载元数据..."
     },
     "activityExpandMore": "显示 {n} 更多",
+    "activityFoldCollapse": "收起重复操作",
+    "activityFoldShowAll": "展开全部操作",
     "processNarrationGroup": "过程描述",
     "turnChanges": {
       "revertConfirmWithTurns": "撤销 {count} 个变更，影响 {turns} 轮对话",

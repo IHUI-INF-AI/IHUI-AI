@@ -846,6 +846,24 @@
     "continueToSite": "前往網站"
   },
   "chat": {
+    "foldReadFiles": "讀了 {n} 個檔案",
+    "foldWriteFiles": "寫了 {n} 個檔案",
+    "foldModifyFiles": "改了 {n} 個檔案",
+    "foldDeleteFiles": "刪了 {n} 個檔案",
+    "foldSearchFiles": "搜了 {n} 次檔案",
+    "foldCommands": "跑了 {n} 條命令",
+    "foldPreviews": "預覽了 {n} 次",
+    "foldWebSearches": "聯網搜了 {n} 次",
+    "foldMcpCalls": "調了 {n} 次外部服務",
+    "foldSkillCalls": "用了 {n} 個技能",
+    "foldTaskOps": "辦了 {n} 件任務操作",
+    "foldThinking": "想了 {n} 段",
+    "foldUserInteractions": "問了你 {n} 次",
+    "foldImages": "生成了 {n} 張圖",
+    "foldVideos": "生成了 {n} 段影片",
+    "foldEnvInits": "初始化環境 {n} 次",
+    "foldEnds": "收尾 {n} 次",
+    "foldOthers": "其他操作 {n} 次",
     "approvalExpiredNotice": "工具 {toolName} 的審批已因連線中斷失效,該操作未執行;如需繼續請重新發起",
     "mcp": {
       "state": {
@@ -991,6 +1009,8 @@
       "metadataLoading": "載入中繼資料..."
     },
     "activityExpandMore": "顯示 {n} 更多",
+    "activityFoldCollapse": "收起重複操作",
+    "activityFoldShowAll": "展開全部操作",
     "processNarrationGroup": "過程描述",
     "turnChanges": {
       "revertConfirmWithTurns": "還原 {count} 項變更，影響 {turns} 輪對話",

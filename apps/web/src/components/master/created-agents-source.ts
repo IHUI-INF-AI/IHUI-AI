@@ -86,6 +86,27 @@ export function useCreatedAgentsSource() {
 
   const { knownTools, knownSkills } = useAgentCatalog(definitions)
 
+  /**
+   * 2026-12-12：对话里的「打开完整配置」不换页，直接把本面板的只读抽屉叫起来。
+   * 事件只带定义 id，面板自己按 id 取详情；对话与智能体库因此不需要互相 import。
+   */
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: string }>).detail
+      const id = detail?.id?.trim()
+      if (id) setViewingId(id)
+    }
+    window.addEventListener('master:open-definition', onOpen)
+    return () => window.removeEventListener('master:open-definition', onOpen)
+  }, [])
+
+  // 直达链接：/master/agents?edit=<定义 id> 进页就打开只读配置抽屉。
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const id = new URLSearchParams(window.location.search).get('edit')?.trim()
+    if (id) setViewingId(id)
+  }, [])
+
   const load = useCallback(
     async (silent = false) => {
       // all 视图也要一份注册表明细：卡片上的对话/编辑/停用/删除要靠它带 version 与 isBuiltin。
@@ -140,9 +161,7 @@ export function useCreatedAgentsSource() {
         stale.slice(start, start + 6).map(async ([id]) => {
           unifiedDetailTriedAt.current[id] = Date.now()
           try {
-            const detail = await api<AgentDefinitionView>(
-              `/api/agent-registry/definitions/${id}`,
-            )
+            const detail = await api<AgentDefinitionView>(`/api/agent-registry/definitions/${id}`)
             next[detail.id] = detail
             changed = true
           } catch {
@@ -157,27 +176,30 @@ export function useCreatedAgentsSource() {
     }
   }, [])
 
-  const loadUnified = useCallback(async (silent = false) => {
-    if (!silent) setUnifiedLoading(true)
-    try {
-      const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
-      unifiedRef.current = payload
-      setUnified(payload)
-      setUnifiedError('')
-      setUnifiedStale(false)
-      void hydrateUnifiedDetails(payload.items)
-    } catch (err) {
-      // 有旧数据就留着并标明未刷新；只有第一次就没读到时才整页报错。
-      if (unifiedRef.current) {
+  const loadUnified = useCallback(
+    async (silent = false) => {
+      if (!silent) setUnifiedLoading(true)
+      try {
+        const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
+        unifiedRef.current = payload
+        setUnified(payload)
         setUnifiedError('')
-        setUnifiedStale(true)
-      } else {
-        setUnifiedError(err instanceof Error ? err.message : '加载失败')
+        setUnifiedStale(false)
+        void hydrateUnifiedDetails(payload.items)
+      } catch (err) {
+        // 有旧数据就留着并标明未刷新；只有第一次就没读到时才整页报错。
+        if (unifiedRef.current) {
+          setUnifiedError('')
+          setUnifiedStale(true)
+        } else {
+          setUnifiedError(err instanceof Error ? err.message : '加载失败')
+        }
+      } finally {
+        if (!silent) setUnifiedLoading(false)
       }
-    } finally {
-      if (!silent) setUnifiedLoading(false)
-    }
-  }, [hydrateUnifiedDetails])
+    },
+    [hydrateUnifiedDetails],
+  )
 
   /**
    * 新建提交（2026-12-06）：字段与编辑抽屉同一套，机器名由 masterAgentSlug 统一生成。
@@ -266,7 +288,8 @@ export function useCreatedAgentsSource() {
     editingId,
     error,
     justCreated,
-    keyword,    knownSkills,
+    keyword,
+    knownSkills,
     knownTools,
     layout,
     load,
@@ -276,7 +299,8 @@ export function useCreatedAgentsSource() {
     roleDeleteBusy,
     roleDeleteError,
     roleDeleteTarget,
-    selected,    setBulkBusy,
+    selected,
+    setBulkBusy,
     setBulkDone,
     setBusyId,
     setChatTarget,

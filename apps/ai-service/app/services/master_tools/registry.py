@@ -89,29 +89,135 @@ DESCRIPTION = (
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
 
+# 2026-12-12 真实对话复现：模型会按完整 schema 回填所有字段，list 时也带上
+# `id=00000000-...`、`name=""`、`displayName=""` 等占位值；注册表 ops 的严格校验
+# 把空 name 判成 `参数 name 不合法`，于是「看看我有哪些智能体」三套来源全失败。
+# 工具层统一裁掉空串/空数组/空对象/全零 UUID，并按 action 只保留该动作需要的字段。
+_EMPTY_UUID = "00000000-0000-0000-0000-000000000000"
+# 这些动作模型经常只给中文名/机器名（「把打卡小助手停用」），API 却只认 id。
+# 先在工具层用 inspect 把名字换成 id；delete 还得顺手补 ifVersion。
+_NAME_LOOKUP_ACTIONS = frozenset(
+    ("disable", "enable", "delete", "precheck_delete", "restore", "update")
+)
+
+
+def _is_blank_tool_value(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str):
+        text = value.strip()
+        # 模型还会把可选字段序列化成字符串 "None"/"null"；它们和空串一样没有意义。
+        return not text or text.lower() in {"none", "null", "undefined", "nil"} or text.lower() == _EMPTY_UUID
+    if isinstance(value, (list, dict)):
+        return not value
+    return False
+
+
+def build_action_payload(
+    arguments: dict[str, Any],
+    *,
+    action: str,
+    allowed_keys: frozenset[str],
+    list_keys: frozenset[str] = frozenset(),
+    coerce: Any = None,
+) -> dict[str, Any]:
+    """把模型回填的完整参数收敛成当前动作真正需要的一小份。
+
+    list 是最容易被完整 schema 回填拖垮的动作：注册表/工作台/角色三套的 ops
+    都要求 `name`、`id` 非空才有意义，但 list 根本不需要它们。这里按动作
+    白名单裁字段，空值一律不发送，让 list 只带 query/limit/cursor 这类真参数。
+    """
+    payload: dict[str, Any] = {"action": action}
+    for key, value in arguments.items():
+        if key == "action" or key not in allowed_keys or _is_blank_tool_value(value):
+            continue
+        if coerce is not None:
+            value = coerce(key, value)
+            if value is _DROP:
+                continue
+        payload[key] = value
+    if action == "list":
+        payload = {key: value for key, value in payload.items() if key == "action" or key in list_keys}
+    return payload
+
 # list 摘要字段：description 必须留（总管的回答要能说清「这个智能体是干什么的」），
 # 但只带前 200 字 —— 列表一次最多 100 条，全文会把上下文吃掉。
-_LIST_SUMMARY_KEYS = (
-    "id",
-    "name",
-    "displayName",
-    "scope",
-    "status",
-    "role",
-    "isBuiltin",
-    "isDispatchable",
-    "version",
-    "updatedAt",
-    "stats",
-)
+_LIST_SUMMARY_KEYS = ("displayName", "stats")
 _LIST_DESCRIPTION_MAX = 200
+
+_STATUS_LABELS = {"active": "能用", "disabled": "已停用", "deleted": "已删除"}
+
+
+def _inspect_summary(definition: dict[str, Any], *, include_meta: bool = True) -> dict[str, Any]:
+    """只把「人能读的配置」交给模型；id/name/version 收进 meta，答复里不许出现。
+
+    create/update/clone 不再回 meta：模型实测会把「定义 id」抄进答复；而后续
+    update/rollback 已支持用中文名解析（`_fill_identity`），不需要把 id 交给它。
+    inspect 仍保留 meta，供前端「打开完整配置」按钮取 id。
+    """
+    summary = _list_summary(definition)
+    model = definition.get("model")
+    max_tokens = definition.get("maxTokens")
+    data: dict[str, Any] = {
+        "displayName": summary.get("displayName"),
+        "description": summary.get("description") or "",
+        "statusLabel": summary.get("statusLabel"),
+        "sourceLabel": summary.get("sourceLabel"),
+        "dispatchLabel": summary.get("dispatchLabel"),
+        "modelLabel": "系统默认" if not model else str(model),
+        "temperature": definition.get("temperature"),
+        "maxTokensLabel": "不限" if max_tokens in (None, "") else max_tokens,
+        "concurrencyLimit": definition.get("concurrencyLimit"),
+        "tools": definition.get("tools") if isinstance(definition.get("tools"), list) else [],
+        "systemPrompt": definition.get("systemPrompt") or "",
+    }
+    if include_meta:
+        data["meta"] = {
+            "id": definition.get("id"),
+            "name": definition.get("name"),
+            "version": definition.get("version"),
+            "note": "只用于后续 update/rollback 调用，禁止写进给用户的答复",
+        }
+    return data
 
 
 def _list_summary(item: dict[str, Any]) -> dict[str, Any]:
     out = {key: item.get(key) for key in _LIST_SUMMARY_KEYS if key in item}
-    description = str(item.get("description") or "").strip()
-    if description:
-        out["description"] = description[:_LIST_DESCRIPTION_MAX]
+    status = str(item.get("status") or "").strip().lower()
+    scope = str(item.get("scope") or "").strip().lower()
+    is_master = str(item.get("name") or "").strip().lower() == "master"
+    raw_display = str(item.get("displayName") or "").strip()
+    raw_description = str(item.get("description") or "").strip()
+    display_name = raw_display
+    capability = ""
+    # 系统内置的 displayName 常是「前端开发专家:React/Next.js/...」，描述也是同一串；
+    # 直接回给模型会变成「名字:能力 —— 名字」，重复且难读。这里按首个冒号拆成
+    # 名字（displayName）+ 能力（description），与 Web 端 unifiedRowLabel 同一口径。
+    match = re.match(r"^([^:：]{1,60})[:：]\s*(.+)$", raw_display)
+    if match:
+        display_name = match.group(1).strip()
+        capability = match.group(2).strip()
+    out["displayName"] = display_name
+    # 2026-12-12 真实对话：模型拿到只有中文名的列表后，仍会自己拼一个英文短名去
+    # inspect（frontend-expert），然后 AGENT_NOT_FOUND。给它一个可直接复制的句柄，
+    # 查看时原样填进 name，不用猜。
+    out["inspectName"] = display_name
+    out["statusLabel"] = "不接派活" if is_master else _STATUS_LABELS.get(status, "能用" if not status else status)
+    if item.get("isBuiltin") or scope == "system":
+        out["sourceLabel"] = "系统内置"
+    elif scope == "team":
+        out["sourceLabel"] = "团队共享"
+    else:
+        out["sourceLabel"] = "我创建的"
+    out["dispatchLabel"] = "可派活" if item.get("isDispatchable", True) and not is_master else "不接派活"
+    # 总管本人不是“被停用”，只是不参与派活；回答层按 kindLabel 直说，不猜状态。
+    out["kindLabel"] = "总管本人" if is_master else "下属智能体"
+    if is_master:
+        out["description"] = "负责统一调度和管理其他智能体，常驻，不接派活"
+    else:
+        description = capability or raw_description
+        if description and description != raw_display:
+            out["description"] = description[:_LIST_DESCRIPTION_MAX]
     return out
 
 # 注册表的 name 是机器标识（^[a-z0-9][a-z0-9_-]{0,31}$），displayName 才是给人看的中文名。
@@ -119,6 +225,7 @@ def _list_summary(item: dict[str, Any]) -> dict[str, Any]:
 # scope / systemPrompt，注册表回 VALIDATION_FAILED，总管只能转述「操作失败,请稍后重试」——
 # 用户的原话是「新增」，功能等于没有。这里在工具层把这一步补全，不再把模型的小失误当用户错误。
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 
 # 模型给数字/布尔/数组传字符串是 function call 的高频形态（实测 2026-12-12：
 # temperature="0.7"、maxTokens="4000"、isDispatchable="true"、tools="web_search" 四型
@@ -209,6 +316,22 @@ def _normalize_list(payload: dict[str, Any]) -> dict[str, Any]:
         return payload
     out = dict(payload)
     out.pop("mine", None)
+    return out
+
+
+def _normalize_inspect(payload: dict[str, Any]) -> dict[str, Any]:
+    """inspect 只接受 id / name / displayName / includeVersions。
+
+    2026-12-12 真实对话：列表不再回 UUID 后，模型把中文名塞进 id
+    （`id=frontend-dev-expert`），API 的 uuid 校验先拦下，按名字解析的分支根本
+    到不了。非 UUID 的 id 直接丢掉，保留 name/displayName 让 API 按中文名解析。
+    """
+    if payload.get("action") != "inspect":
+        return payload
+    out = {key: value for key, value in payload.items() if key in {"action", "id", "name", "displayName", "includeVersions"}}
+    raw_id = out.get("id")
+    if raw_id is not None and not _UUID_RE.match(str(raw_id).strip()):
+        out.pop("id", None)
     return out
 
 
@@ -305,12 +428,42 @@ class AgentRegistryTool:
                 f"未知 action: {action!r}",
                 suggestion=f"可用 action: {', '.join(ACTION_VALUES)}",
             )
-        payload = {"action": action}
-        for key, value in arguments.items():
-            if key in _ALLOWED_ARGS and key != "action" and value is not None:
-                coerced = _coerce_value(key, value)
-                if coerced is not _DROP:
-                    payload[key] = coerced
+        payload = build_action_payload(
+            arguments,
+            action=action,
+            allowed_keys=_ALLOWED_ARGS,
+            list_keys=frozenset(("query", "limit", "cursor", "status")),
+            coerce=_coerce_value,
+        )
+        payload = _normalize_inspect(payload)
+        return payload
+
+    async def _fill_identity(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        """把「停用打卡小助手」这类只有名字的请求补成 id；delete 再补 ifVersion。"""
+        action = str(payload.get("action") or "")
+        if action not in _NAME_LOOKUP_ACTIONS or payload.get("id"):
+            return payload
+        display_name = str(payload.get("displayName") or "").strip()
+        name = str(payload.get("name") or "").strip()
+        # update 的 name 可能是用户要改成的新机器名，不能拿来当查询条件。
+        ref = display_name or ("" if action == "update" else name)
+        if not ref:
+            return payload
+        raw = await self._post_ops({"action": "inspect", "displayName": ref}, user_id=user_id)
+        definition = raw.get("definition") if isinstance(raw, dict) else None
+        if not isinstance(definition, dict):
+            definition = raw if isinstance(raw, dict) else {}
+        resolved_id = str(definition.get("id") or "").strip()
+        if not resolved_id:
+            return payload
+        payload["id"] = resolved_id
+        payload.pop("displayName", None)
+        if action != "update":
+            payload.pop("name", None)
+        if action in {"delete", "precheck_delete"} and not payload.get("ifVersion"):
+            version = definition.get("version")
+            if version is not None:
+                payload["ifVersion"] = version
         return payload
 
     async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
@@ -341,6 +494,7 @@ class AgentRegistryTool:
 
         try:
             payload = _normalize_create(_normalize_list(self._build_payload(arguments)))
+            payload = await self._fill_identity(payload, user_id=user_id)
             result = await self._post_ops(payload, user_id=user_id)
         except MasterToolError as error:
             return envelope(error=error)
@@ -358,13 +512,13 @@ class AgentRegistryTool:
                 return envelope(
                     error=MasterToolError(
                         "APPROVAL_REQUIRED",
-                        "已生成删除审批，请在右侧卡片确认；不要重复发起",
+                        "已生成删除审批，请在主窗口「待你确认」处理；不要重复发起",
                         details={
-                            "approvalId": result.get("id"),
+                            "approvalId": result.get("approvalId") or result.get("id"),
                             "impactHash": result.get("impactHash"),
                             "expiresAt": result.get("expiresAt"),
                         },
-                        suggestion="等待用户点击确认；不要重复调用 delete",
+                        suggestion="等待用户在「待你确认」处理；不要重复调用 delete",
                     )
                 )
         if payload["action"] == "list" and isinstance(result, dict):
@@ -372,12 +526,35 @@ class AgentRegistryTool:
             if not isinstance(raw_items, list):
                 raw_items = result.get("list")
             items = raw_items if isinstance(raw_items, list) else []
+            summaries = [_list_summary(item) for item in items if isinstance(item, dict)]
             return envelope(
                 data={
                     "total": result.get("total", len(items)),
                     "count": len(items),
-                    "items": [_list_summary(item) for item in items if isinstance(item, dict)],
+                    "dispatchableCount": sum(
+                        1 for summary in summaries if summary.get("dispatchLabel") == "可派活"
+                    ),
+                    "masterCount": sum(1 for summary in summaries if summary.get("kindLabel") == "总管本人"),
+                    "items": summaries,
                     "nextCursor": result.get("nextCursor"),
+                }
+            )
+        if payload["action"] == "inspect" and isinstance(result, dict):
+            raw_definition = result.get("definition")
+            definition = raw_definition if isinstance(raw_definition, dict) else result
+            return envelope(data=_inspect_summary(definition))
+        if payload["action"] in {"create", "update", "clone"} and isinstance(result, dict):
+            raw_definition = result.get("definition")
+            definition = raw_definition if isinstance(raw_definition, dict) else result
+            if isinstance(definition, dict):
+                return envelope(data=_inspect_summary(definition, include_meta=False))
+        if payload["action"] in {"enable", "disable"} and isinstance(result, dict):
+            # 停用/启用只回人能读的状态；原始 definition 里还有 id/name 等内部字段。
+            status = str(result.get("status") or "")
+            return envelope(
+                data={
+                    "statusLabel": _STATUS_LABELS.get(status, status),
+                    "version": result.get("version"),
                 }
             )
         return envelope(data=result)

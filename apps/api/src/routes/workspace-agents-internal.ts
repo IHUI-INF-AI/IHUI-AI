@@ -78,6 +78,7 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
         pageSize: body.limit,
         keyword: body.keyword,
         status: body.status,
+        excludeDeleted: body.status !== 'deleted',
       })
       const ids = result.list.map((agent) => agent.agentId)
       const defs = ids.length

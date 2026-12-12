@@ -24,9 +24,10 @@ import {
 } from 'lucide-react'
 import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
 import type { InlineDiffInfo } from '@/components/ai/types'
+import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
 import { CommunityPublishDialog } from '@/components/chat/community-publish-dialog'
 import CheckpointRewindPanel from '@/components/checkpoint/CheckpointRewindPanel'
 import { type FileMention } from '@/components/ai/markdown-stream'
@@ -212,6 +213,42 @@ interface MessageItemProps {
   /** 差距⑥:该回合终态是否已确认(流收口 ∧ 本轮无正在流式的消息,既有 store 事实投影)。
    *  仅 `isProcessText` 为真时被类目读取;缺省 false ⇒ 进行中语义(不折叠)。 */
   turnFinalTextConfirmed?: boolean
+}
+
+/**
+ * 2026-12-12：总管查看完某个智能体后，在答复正文下方常驻「打开完整配置」。
+ * 不放在折叠的工具卡里（默认折起来就看不见），也不出站换页；
+ * 点一下只广播定义 id，由总管智能体库的只读抽屉就地接管。
+ */
+function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['toolCalls'] }) {
+  const target = React.useMemo(() => {
+    for (const call of toolCalls ?? []) {
+      const hit = resolveRegistryInspectTarget(call.toolName, call.status, call.result)
+      if (hit) return hit
+    }
+    return null
+  }, [toolCalls])
+  if (!target) return null
+  return (
+    <div className="mt-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          if (window.location.pathname.startsWith('/master')) {
+            window.dispatchEvent(
+              new CustomEvent('master:open-definition', { detail: { id: target.id } }),
+            )
+            return
+          }
+          // 不在总管页时没有抽屉可接管，同页跳到智能体库，由 ?edit= 打开。
+          window.location.assign(`/master/agents?edit=${encodeURIComponent(target.id)}`)
+        }}
+      >
+        打开完整配置
+      </Button>
+    </div>
+  )
 }
 
 const MessageItem = React.memo(function MessageItem({
@@ -1626,6 +1663,7 @@ const MessageItem = React.memo(function MessageItem({
                 <MessageFileChips toolCalls={m.toolCalls} />
               </>
             )}
+            {!isUser ? <MasterDefinitionLink toolCalls={m.toolCalls} /> : null}
           </div>
         )}
       </div>
@@ -1684,15 +1722,21 @@ const MessageItem = React.memo(function MessageItem({
               copied={copied}
               copyLabel={copyLabel}
               moreItems={moreItems}
-              onToggleVisibility={() => { void handleToggleVisibility() }}
+              onToggleVisibility={() => {
+                void handleToggleVisibility()
+              }}
               onCopy={handleCopy}
-              onRegenerate={() => { void handleRegenerate() }}
-              onEdit={() => { void handleEdit() }}
+              onRegenerate={() => {
+                void handleRegenerate()
+              }}
+              onEdit={() => {
+                void handleEdit()
+              }}
             />
           )}
-          </div>
-        )}
-        {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
+        </div>
+      )}
+      {/* AI 消息:元数据展开面板(Code 按钮切换)— 原项目 metadata 详情
             展示 promptTokens / completionTokens / totalTokens 细分。
             D35(2026-10-31):列表读面的九类过程信息只有摘要信封 ⇒ 展开时懒取全文;
             懒取失败只降级为一行占位(不抛、不白屏),下次展开可重试。 */}

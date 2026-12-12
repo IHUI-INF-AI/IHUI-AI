@@ -22,7 +22,7 @@ import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
 /** VIP 金色主题(与 VipScreen 同值) */
 const VIP_GOLD = baseTokens.vip.gold
 
@@ -56,6 +56,8 @@ export function VipBenefitScreen({
 }: VipBenefitScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 弹层限高走统一比例档,不在 StyleSheet 里写裸百分比
+  const popupMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
 
   if (loading) {
     return <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
@@ -173,11 +175,7 @@ export function VipBenefitScreen({
 
       {upgrade ? (
         <View style={styles.bottomBar}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.upgradeBtn}
-            onPress={upgrade.onPress}
-          >
+          <Tappable accessibilityRole="button" style={styles.upgradeBtn} onPress={upgrade.onPress}>
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
           </Tappable>
         </View>
@@ -185,7 +183,7 @@ export function VipBenefitScreen({
       {popup ? (
         <View style={styles.overlay}>
           <View style={styles.mask} />
-          <View style={styles.popupCard}>
+          <View style={[styles.popupCard, popupMaxStyle]}>
             <View style={styles.popupHead}>
               <Text style={styles.popupTitle}>{popup.title}</Text>
               <Tappable
@@ -320,7 +318,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: rnCssLight.black50,
     },
     popupCard: {
-      maxHeight: '82%',
       borderTopLeftRadius: rnRadius.lg,
       borderTopRightRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,

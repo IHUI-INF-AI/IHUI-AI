@@ -400,6 +400,52 @@ _MODE_LABELS: dict[str, str] = {
     "hierarchical": "两级分层",
 }
 
+_RUN_STATUS_LABELS: dict[str, str] = {
+    "succeeded": "已完成",
+    "completed": "已完成",
+    "failed": "失败",
+    "queued": "已排队",
+    "running": "正在跑",
+    "paused": "已暂停",
+    "canceled": "已取消",
+    "cancelled": "已取消",
+    "stub": "没有真正执行",
+}
+
+
+def _dispatch_view(result: dict[str, Any]) -> dict[str, Any]:
+    """把 dispatch 原始回执收成人能读的样子（2026-12-12 真实派活暴露）。
+
+    真实对话里模型拿到 `runId / traceId / status=succeeded` 后原样抄进答复，
+    用户看到一串 UUID 和英文状态；同时它看不到「子智能体到底产出了什么」，
+    又反复 run_get。这里只留智能体名、中文状态、结果正文、耗时、失败原因。
+    `planOnly` 是预演方案，原样返回。
+    """
+    if result.get("planOnly"):
+        return result
+    status = str(result.get("runStatus") or result.get("status") or "").strip().lower()
+    status_label = _RUN_STATUS_LABELS.get(status, status or "未知")
+    output = str(result.get("output") or "").strip()
+    view: dict[str, Any] = {
+        "agent": result.get("agent") or result.get("definitionName") or "",
+        "statusLabel": status_label,
+        "output": output,
+        "durationMs": result.get("durationMs"),
+        "iterations": result.get("iterations"),
+    }
+    if not output and status in ("succeeded", "completed"):
+        view["outputNote"] = (
+            "这次运行跑完了，但没有返回正文结果。可以让它重做一次，"
+            "或把任务说得更具体；不要重复查运行账本。"
+        )
+    error = str(result.get("error") or "").strip()
+    if error:
+        view["error"] = error
+    note = str(result.get("note") or "").strip()
+    if note:
+        view["note"] = note
+    return view
+
 
 def _build_dispatch_plan(
     *,
@@ -618,6 +664,14 @@ class AgentOpsTool:
                     retryable=True,
                 )
             )
+        # 只有总管对话（带 master_session_id）才收成 readable view；控制台/测试
+        # 直接调工具时保留原始字段，避免破坏 runId / runStatus 的程序化消费。
+        if (
+            master_session_id
+            and str(arguments.get("action") or "") == "dispatch"
+            and isinstance(result, dict)
+        ):
+            result = _dispatch_view(result)
         return envelope(data=result)
 
     async def _run_history(

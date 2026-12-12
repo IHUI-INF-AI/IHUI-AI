@@ -654,8 +654,9 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
   it('LLM 设置族五件双态弹层共用同一个双态承载件,卡片宽度各自保留', () => {
     const SHELL = readShared('app/src/features/llm-settings/form-surface-shell.tsx')
     expect(SHELL).toContain("export type LlmFormLayout = 'sheet' | 'dialog'")
-    expect(SHELL).toContain('maxHeight:')
-    expect(SHELL).toContain("'90%'")
+    // 限高改走统一比例档(此前是内联 90% 字面量)
+    expect(SHELL).toContain('useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)')
+    expect(SHELL).not.toMatch(/\bmaxHeight:\s*'\d+%'/)
 
     const cases: [string, number][] = [
       ['bulk-dialog', 680],
@@ -750,6 +751,32 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).toContain('maxWidth={400}')
     expect(src).not.toContain('<AppModal')
     expect(src).not.toContain('styles.modalContent')
+  })
+
+  it('共享层限高不再写裸百分比:五处一律走统一比例档(门 217 R3 归零)', () => {
+    const pct = /\bmaxHeight:\s*'\d+%'/
+    // 消费方各自按档取高,样式表只剩网格与配色
+    for (const rel of [
+      'app/src/features/chat/ChatVoiceTurn.tsx',
+      'app/src/features/llm-settings/form-surface-shell.tsx',
+      'app/src/features/master/master-styles-editor.ts',
+      'app/src/features/vip/VipScreen.tsx',
+      'app/src/features/vip-benefit/VipBenefitScreen.tsx',
+    ]) {
+      expect(readShared(rel)).not.toMatch(pct)
+    }
+    expect(readShared('app/src/features/chat/ChatVoiceTurn.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.standard)',
+    )
+    expect(readShared('app/src/features/vip/VipScreen.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
+    )
+    expect(readShared('app/src/features/vip-benefit/VipBenefitScreen.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
+    )
+    expect(readShared('app/src/features/llm-settings/form-surface-shell.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -846,6 +846,24 @@
     "continueToSite": "Go to Site"
   },
   "chat": {
+    "foldReadFiles": "Read {n} files",
+    "foldWriteFiles": "Wrote {n} files",
+    "foldModifyFiles": "Changed {n} files",
+    "foldDeleteFiles": "Deleted {n} files",
+    "foldSearchFiles": "Searched files {n} times",
+    "foldCommands": "Ran {n} commands",
+    "foldPreviews": "Previewed {n} times",
+    "foldWebSearches": "Searched the web {n} times",
+    "foldMcpCalls": "Called external services {n} times",
+    "foldSkillCalls": "Used {n} skills",
+    "foldTaskOps": "Handled {n} task operations",
+    "foldThinking": "Thought {n} times",
+    "foldUserInteractions": "Asked you {n} times",
+    "foldImages": "Generated {n} images",
+    "foldVideos": "Generated {n} videos",
+    "foldEnvInits": "Initialized the environment {n} times",
+    "foldEnds": "Wrapped up {n} times",
+    "foldOthers": "Other operations: {n}",
     "approvalExpiredNotice": "Approval for {toolName} expired after the connection dropped; the action was not executed. Send the request again if you still need it.",
     "mcp": {
       "state": {
@@ -991,6 +1009,8 @@
       "metadataLoading": "Loading metadata..."
     },
     "activityExpandMore": "Show {n} more",
+    "activityFoldCollapse": "Collapse repeated actions",
+    "activityFoldShowAll": "Show all actions",
     "processNarrationGroup": "Process Narration",
     "turnChanges": {
       "revertConfirmWithTurns": "Revert {count} changes across {turns} turns",
