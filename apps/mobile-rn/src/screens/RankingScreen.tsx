@@ -7,6 +7,7 @@ import { ScrollView, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { avatarInitial as toAvatarInitial } from '@ihui/shared'
 import {
   RankingScreen as SharedRankingScreen,
   type RankingItem,
@@ -33,7 +34,7 @@ function toFullRankingItems(items: RankingItem[]): FullRankingItem[] {
     rank: i.rank,
     nickname: i.nickname,
     value: i.points,
-    avatarInitial: i.nickname ? i.nickname.slice(0, 1).toUpperCase() : undefined,
+    avatarInitial: i.nickname ? toAvatarInitial(i.nickname) : undefined,
   }))
 }
 

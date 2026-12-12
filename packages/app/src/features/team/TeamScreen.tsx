@@ -28,6 +28,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { avatarInitial } from '@ihui/shared'
 import {
   EmptyState,
   ErrorState,
@@ -65,11 +66,6 @@ const TAB_LABELS: Record<TeamTab, string> = {
 const STATUS_LABELS: Record<TeamMemberStatus, string> = {
   active: 'team.status_active',
   inactive: 'team.status_inactive',
-}
-
-function initials(name: string): string {
-  if (!name) return '?'
-  return name.slice(0, 1).toUpperCase()
 }
 
 /**
@@ -408,7 +404,7 @@ export function TeamScreen({
                 {item.avatar ? (
                   <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
                 ) : (
-                  <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
+                  <Text style={styles.avatarInitial}>{avatarInitial(item.nickname)}</Text>
                 )}
               </View>
               <View style={styles.memberInfo}>
@@ -638,7 +634,7 @@ function TreeNodeRow({
             {node.avatar ? (
               <AppImage source={{ uri: node.avatar }} style={styles.treeAvatarImg} />
             ) : (
-              <Text style={styles.treeAvatarInitial}>{initials(displayName)}</Text>
+              <Text style={styles.treeAvatarInitial}>{avatarInitial(displayName)}</Text>
             )}
           </View>
           <View style={styles.treeNameBox}>

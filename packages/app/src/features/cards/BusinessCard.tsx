@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { AppImage } from '@ihui/ui-native'
+import { avatarInitial } from '@ihui/shared'
 export interface BusinessCardProps {
   /** 头像 URL */
   avatar: string
@@ -32,10 +33,6 @@ export interface BusinessCardProps {
   onPress?: () => void
   onContactPress?: () => void
   colorScheme?: 'light' | 'dark'
-}
-
-function initials(name: string): string {
-  return name.trim().charAt(0).toUpperCase() || 'U'
 }
 
 /**
@@ -71,7 +68,7 @@ export function BusinessCard({
           {avatar ? (
             <AppImage source={{ uri: avatar }} style={styles.avatarImg} />
           ) : (
-            <Text style={styles.avatarText}>{initials(name)}</Text>
+            <Text style={styles.avatarText}>{name.trim() ? avatarInitial(name) : 'U'}</Text>
           )}
         </View>
         <View style={styles.userMeta}>

@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 import { formatPrice } from '@ihui/shared/utils/format'
+import { avatarInitial } from '@ihui/shared'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
 export type { TeamDetailScreenProps }
@@ -56,7 +57,7 @@ export function TeamDetailScreen({
     [member, t],
   )
 
-  const initials = member?.nickname ? member.nickname.slice(0, 1).toUpperCase() : '?'
+  const initials = avatarInitial(member?.nickname)
 
   // 加载中/失败/空态(不渲染 member 卡片,避免访问空对象字段)
   if (!member) {

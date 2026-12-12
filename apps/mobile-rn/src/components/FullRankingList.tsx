@@ -27,6 +27,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import type { ListRenderItem } from 'react-native'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
+import { avatarInitial } from '@ihui/shared'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
@@ -69,11 +70,10 @@ export interface FullRankingListProps {
 /** 昵称为空时回退占位 */
 const ANONYMOUS_LABEL_KEY = 'ranking.anonShort'
 
-/** 取昵称首字符作为头像占位 */
+/** 取昵称首字符作为头像占位(判据唯一实现 = 共享层 avatarInitial,跳过「[」这类符号前缀) */
 function deriveInitial(nickname: string, fallback: string | undefined): string {
-  if (fallback && fallback.length > 0) return fallback.slice(0, 1).toUpperCase()
-  if (!nickname) return '?'
-  return nickname.slice(0, 1).toUpperCase()
+  if (fallback && fallback.length > 0) return avatarInitial(fallback)
+  return avatarInitial(nickname)
 }
 
 /** 关注度万格式化:>=10000 → 1.2万,其余原值(对齐原版 formatAttention) */
@@ -149,11 +149,7 @@ function Row({
   const pressable = onPress !== undefined
   const handlePress = pressable ? () => onPress(item.id) : undefined
   return (
-    <Tappable
-      style={styles.row}
-      onPress={handlePress}
-      disabled={!pressable}
-    >
+    <Tappable style={styles.row} onPress={handlePress} disabled={!pressable}>
       {/* 排名 + 涨跌波动 */}
       <View style={styles.rankCol}>
         <View style={[styles.rankBadge, { backgroundColor: badge.backgroundColor }]}>

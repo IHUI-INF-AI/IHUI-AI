@@ -15,6 +15,7 @@ import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/de
 import { ErrorToast } from '../../components/ErrorToast'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
+import { avatarInitial } from '@ihui/shared'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
  *
@@ -215,11 +216,6 @@ export function ProfileScreen({
   )
 }
 
-function initials(name?: string): string {
-  if (!name) return 'U'
-  return name.trim().charAt(0).toUpperCase()
-}
-
 /** 11 位手机号按 3-4-4 分组,让联系方式在窄屏上更易扫读;非大陆手机号原样返回 */
 function formatPhone(phone: string): string {
   const digits = phone.replace(/\s+/g, '')
@@ -237,7 +233,8 @@ function renderAvatar(
   if (avatar) {
     return <AppImage source={{ uri: avatar }} style={styles.avatarImage} />
   }
-  return <Text style={styles.avatarText}>{initials(nickname)}</Text>
+  // 空昵称沿用本屏历史语义 'U'(User 缩写);非空走共享判据(跳过「[官方]」这类符号前缀)
+  return <Text style={styles.avatarText}>{nickname ? avatarInitial(nickname) : 'U'}</Text>
 }
 
 /** 身份标签配色:vip 用品牌强调档,其余走中性档(只用既有令牌) */

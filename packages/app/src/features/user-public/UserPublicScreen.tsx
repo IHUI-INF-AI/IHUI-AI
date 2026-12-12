@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { avatarInitial } from '@ihui/shared'
 import { GlassPage } from '../../components/GlassPage'
 
 /**
@@ -77,7 +78,7 @@ export function UserPublicScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const initials = (user?.nickname ?? '').trim().slice(0, 1).toUpperCase()
+  const initials = avatarInitial(user?.nickname)
 
   return (
     <GlassPage

@@ -14,14 +14,9 @@ import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { avatarInitial } from '@ihui/shared'
 /** 关注/粉丝列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FollowScreenProps, FollowTab, FollowUserItem }
-
-/** 取昵称首字符(用作头像占位文字) */
-function initials(name: string): string {
-  if (!name) return '?'
-  return name.slice(0, 1).toUpperCase()
-}
 
 const TABS: FollowTab[] = ['following', 'fans']
 
@@ -144,7 +139,7 @@ export function FollowScreen({
                 {item.avatar ? (
                   <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
                 ) : (
-                  <Text style={styles.avatarInitial}>{initials(displayName)}</Text>
+                  <Text style={styles.avatarInitial}>{avatarInitial(displayName)}</Text>
                 )}
               </View>
               <View style={styles.cardInfo}>

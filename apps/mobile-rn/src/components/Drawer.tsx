@@ -49,10 +49,21 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Easing, PanResponder, type PanResponderInstance, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import {
+  Animated,
+  Easing,
+  PanResponder,
+  type PanResponderInstance,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { AppModal } from './common/AppModal'
 import { appAlert } from './BottomPops'
-import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
+import { drawerActionKey, drawerActionSpec, avatarInitial } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationState } from '@react-navigation/native'
@@ -744,10 +755,7 @@ export function Drawer(props: DrawerProps) {
   // 恒取屏宽 66%(不再与 160dp 取 min) —— 抽屉拉出即占屏宽三分之二;
   // 窄屏(480dp 以下)66% 窄于 drawerWidth 档时按档兜底,保证最小可读宽度。
   const { width: screenWidth } = useWindowDimensions()
-  const drawerWidth = Math.max(
-    rnGeometry.drawerWidth,
-    Math.round(screenWidth * DRAWER_COVER_RATIO),
-  )
+  const drawerWidth = Math.max(rnGeometry.drawerWidth, Math.round(screenWidth * DRAWER_COVER_RATIO))
   // web 桌面侧栏是 160px 紧凑档：首屏只留主入口 + 热门，其余收在「更多」。
   const compactNav = drawerWidth <= 200
   const LogoWordmark = resolvedTheme === 'dark' ? LOGO_WORDMARK_DARK : LOGO_WORDMARK_LIGHT
@@ -986,7 +994,7 @@ export function Drawer(props: DrawerProps) {
   const isLoggedIn = Boolean(authUser?.id)
   const displayName = authUser?.nickname || user.nickname
   const displayAvatar = authUser?.avatar || user.avatar
-  const initials = (displayName || t('drawer.notLoggedIn')).slice(0, 1).toUpperCase()
+  const initials = avatarInitial(displayName || t('drawer.notLoggedIn'))
 
   /** 未登录 → Login 路由(对齐 web UserRow 登录入口) */
   const handleLoginPress = useCallback(() => {
@@ -1155,9 +1163,7 @@ export function Drawer(props: DrawerProps) {
 
   return (
     <AppModal visible={visible} variant="none" onRequestClose={onClose}>
-      <KeyboardAware
-        style={{ flex: 1 }}
-      >
+      <KeyboardAware style={{ flex: 1 }}>
         {/* 右侧余量:只保留半透明压暗层,同时承担点击空白关闭。
             2026-12-08 李总定:剩余区域不再做模糊(此前 2026-12-07 的虚化层已整体摘除),
             避免模糊层常驻吃 GPU,也不在抽屉滑动途中留亮缝。 */}

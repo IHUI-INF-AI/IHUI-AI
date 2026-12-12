@@ -18,6 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
+import { avatarInitial } from '@ihui/shared'
 import { Globe, User } from 'lucide-react-native'
 import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
@@ -72,8 +73,9 @@ function formatDateRange(start: string | undefined, end: string | undefined): st
 }
 
 function avatarText(name: string): string {
-  const trimmed = name.trim()
-  return trimmed ? trimmed.slice(0, 1).toUpperCase() : ''
+  // 判据唯一实现 = 共享层 avatarInitial(跳过「[官方]」这类前缀符号);
+  // 本屏历史语义是"空名留白"而不是 '?',空值分支保留。
+  return name.trim() ? avatarInitial(name) : ''
 }
 
 export function PlazaScreen({

@@ -14,6 +14,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { avatarInitial } from '@ihui/shared'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
 
@@ -105,11 +106,6 @@ const INVITATION_STATUS_LABELS: Record<TeamWorkspaceInvitationStatus, string> = 
   pending: 'teamsPage.statusPending',
   accepted: 'teamsPage.statusAccepted',
   expired: 'teamsPage.statusExpired',
-}
-
-function initials(name: string): string {
-  if (!name) return '?'
-  return name.slice(0, 1).toUpperCase()
 }
 
 /**
@@ -235,7 +231,7 @@ export function TeamWorkspaceScreen({
               members.map((m) => (
                 <View key={m.id} style={styles.rowCard}>
                   <View style={styles.avatarBox}>
-                    <Text style={styles.avatarInitial}>{initials(m.nickname)}</Text>
+                    <Text style={styles.avatarInitial}>{avatarInitial(m.nickname)}</Text>
                   </View>
                   <View style={styles.rowMain}>
                     <View style={styles.nameRow}>
