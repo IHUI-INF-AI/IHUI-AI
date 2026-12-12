@@ -25,14 +25,26 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { readChain } from './lib/evidence-chain.mjs'
+import { readChain, resolveChainPath } from './lib/evidence-chain.mjs'
 import { ANCHOR_STATE, readAnchors, verifyAnchors } from './evidence-anchor.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
+/**
+ * 审哪条链(2026-12-12 修)。
+ *
+ * 立因：本文件原先把路径钉死在 evidence-chain.jsonl(旧链)。旧链 2026-12-10 02:22
+ * 被两个并发写者写分叉(1857 起每条 seq 重复两次、偶数全缺)，seal-evidence-chain.mjs
+ * 随即把它封存为证物并另起 v2(2682 条、seq 0~2681 连续、零重复零缺号)。
+ * 但本文件没跟着改 ⇒ 每天审的都是那条已知损坏的封存件 ⇒ 天天 breach、天天发信，
+ * 而真正的病早就在 v2 里好了。**药做出来了没人喂** —— 这一行就是那个缺口。
+ *
+ * 选链单点在 lib.resolveChainPath(存在 v2 就用 v2)，本文件不再自己拼路径；
+ * IHUI_EVIDENCE_CHAIN_PATH 仍可显式覆盖(演练/取证要指定某一条时用)。
+ */
 const CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN_PATH
   ? resolve(process.env.IHUI_EVIDENCE_CHAIN_PATH)
-  : join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
+  : resolveChainPath(ROOT)
 
 export const AUDIT_STATE = Object.freeze({ OK: 'ok', BREACH: 'breach', STALE: 'stale', UNDETERMINED: 'undetermined' })
 export const AUDIT_DEFAULT_INTERVAL_MIN = 360
