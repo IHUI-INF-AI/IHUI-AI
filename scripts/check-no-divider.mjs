@@ -2635,7 +2635,18 @@ export function selfTest() {
     const pre = readFileSync(join(ROOT, 'scripts/lib/pre-commit-hook.js'), 'utf8')
     ok(pre.includes('check-no-divider.mjs --staged'), 'pre-commit 未调用 --staged')
     const guardian = readFileSync(join(ROOT, 'scripts/guardian-runner.mjs'), 'utf8')
-    ok(/args:\s*\[\s*'--ci'\s*\]/.test(guardian), 'guardian 11d 未使用 --ci')
+    // 2026-12-12 修正:S99 的本意是「门必须被 guardian 接线」,而 guardian 11d 的既有设计恰好是
+    // **全量档故意不给 --ci**(见 guardian-runner.mjs 该条 args 的同行注释):不带 --ci 时存量族 5
+    // 只降 WARN、新增由 pre-commit --staged 拦 —— 这正是 §12e 恒红门禁令要求的形态,升 blocking
+    // 的前置是存量归零。旧判据硬要求 `args: ['--ci']`,与那条已入库的设计互相打架,实测导致本门
+    // 自检恒红(91/92)、每笔提交都被迫跳钩,红因还落在「批外步骤」而无法定位到陈旧的这一行。
+    // 现口径:带 --ci(存量已归零) 或 空 args + 同行写明「不给 --ci」的理由,两者都算接线完成。
+    const guardianUsesCi = /args:\s*\[\s*'--ci'\s*\]/.test(guardian)
+    const guardianWaivesCiWithReason = /args:\s*\[\s*\]\s*,\s*\/\/[^\n]*(?:不给|不用)\s*--ci/.test(guardian)
+    ok(
+      guardianUsesCi || guardianWaivesCiWithReason,
+      'guardian 11d 既未使用 --ci、也未写明全量档为何不给(§12e)',
+    )
     const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
     ok(
       /node scripts\/check-no-divider\.mjs --ci/.test(ci),
