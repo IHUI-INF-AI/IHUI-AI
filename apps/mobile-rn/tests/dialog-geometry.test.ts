@@ -70,6 +70,8 @@ const LIST_DIALOG_DELEGATES = [
 const BOTTOM_POPS_DELEGATES = [
   'components/ai/BusinessFormSheet.tsx',
   'components/chat/ChatSearchModal.tsx',
+  'components/chat/GoalCard.tsx',
+  'components/chat/TurnTraceSheet.tsx',
 ] as const
 
 /**
@@ -190,20 +192,9 @@ const CARRIERS = [
   },
   // 2026-12-06:搜索窗 / 目标卡 / 轮次追踪三个弹层从手写 maxHeight 收编到统一真相源
   // (sheet-flex-contract 清零同笔),新增消费者必须在这里登记,否则全量扫描红。
-  // 2026-12-12:ChatSearchModal 收编 BottomPops(贴底搜索弹层)后不再自持 hook,
-  // 从本清单移出,委托形态见 BOTTOM_POPS_DELEGATES。
-  {
-    rel: 'components/chat/GoalCard.tsx',
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-    required: ['s.sheet', 'dialogMaxHeightStyle', 'useDialogMaxHeightStyle'],
-    forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
-  },
-  {
-    rel: 'components/chat/TurnTraceSheet.tsx',
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-    required: ['styles.sheet', 'dialogHeightStyle', 'useDialogHeightStyle'],
-    forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
-  },
+  // 2026-12-12:三件先后收编 BottomPops(贴底弹层)后都不再自持 hook,整组移出,
+  // 委托形态见 BOTTOM_POPS_DELEGATES(ChatSearchModal 随第二批、GoalCard 与
+  // TurnTraceSheet 随第三批)。
   // 2026-12-11 R12:流检视器原写 0.88 字面量,收编到 nearFull 档
   // 2026-12-12:再收一层——件内不再自持限高 hook,改为把 nearFull 档委托给 BottomPops 底座
   // (scroll=false 承载 FlatList 虚拟列表)。它已不属于"自持 hook 的消费者"清单,
@@ -385,7 +376,7 @@ describe('贴底弹层委托 BottomPops(2026-12-12 第二批)', () => {
       const src = readSrc(rel)
       expect(HOOK_RE.test(src), rel).toBe(false)
       expect(src, rel).toContain("from '../BottomPops'")
-      expect(src, rel).toContain('DIALOG_HEIGHT_RATIOS.businessForm')
+      expect(src, rel).toMatch(/DIALOG_HEIGHT_RATIOS\.\w+/)
       expect(src, rel).not.toContain('AppModal')
       expect(src, rel).not.toContain('<KeyboardAware')
       expect(src, rel).not.toContain('maxHeight: undefined')
@@ -405,6 +396,15 @@ describe('贴底弹层委托 BottomPops(2026-12-12 第二批)', () => {
     expect(src).toContain("title={t('chat.searchMessages')}")
     expect(src).toContain('scroll={false}')
     expect(src).toContain('FlatList')
+  })
+
+  it('目标卡与轮次追踪:自画标题行(保留图标/副标题/动作钮),遮罩与封顶交底座', () => {
+    for (const rel of ['components/chat/GoalCard.tsx', 'components/chat/TurnTraceSheet.tsx']) {
+      const src = readSrc(rel)
+      expect(src, rel).toContain('showHeader={false}')
+      expect(src, rel).toContain('scroll={false}')
+      expect(src, rel).toContain('DIALOG_HEIGHT_RATIOS.extraTall')
+    }
   })
 })
 

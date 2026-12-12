@@ -13,7 +13,6 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from '../common/AppModal'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
@@ -26,10 +25,10 @@ import { toolDisplayKey } from '@ihui/shared/chat'
 import { Activity, BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
-import { tokens } from '../../theme/active-tokens'
+import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { EmptyState } from '@ihui/rn-app'
+import BottomPops from '../BottomPops'
 
 export interface TurnTraceStripProps {
   messages: readonly TurnTraceMessageLike[]
@@ -80,8 +79,6 @@ export function TurnTraceSheet({
 }: TurnTraceSheetProps) {
   const summary = useMemo(() => buildTurnTraceRows(messages), [messages])
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
-  // 有滚动列表的弹层:固定高度 + 上限配对,给 FlatList 确定测量边界。
-  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
 
   useEffect(() => {
     if (!visible) setExpanded(new Set())
@@ -97,82 +94,88 @@ export function TurnTraceSheet({
   }
 
   return (
-    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={[styles.sheet, dialogHeightStyle]}>
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={styles.title}>{t('chat.traceTitle')}</Text>
-              <Text style={styles.subtitle}>{t('chat.traceSubtitle')}</Text>
-            </View>
-            <View style={styles.headerActions}>
-              {onOpenStreamInspector ? (
-                <Tappable
-                  style={styles.inspectorBtn}
-                  onPress={onOpenStreamInspector}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('chat.streamInspectorOpen')}
-                >
-                  <Activity size={rnType.caption.size} color={tokens.text.secondary} />
-                  <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
-                </Tappable>
-              ) : null}
-              <Tappable
-                hitSlop={8}
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel={t('common.close')}
-              >
-                <X size={rnType.title.size} color={tokens.text.medium} />
-              </Tappable>
-            </View>
+    <BottomPops
+      visible={visible}
+      onClose={onClose}
+      showHeader={false}
+      scroll={false}
+      heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
+    >
+      {/* 遮罩/滑入/封顶/键盘避让交底座;标题行自画是为承载副标题与「流检视」动作钮。 */}
+      <View style={styles.sheet}>
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>{t('chat.traceTitle')}</Text>
+            <Text style={styles.subtitle}>{t('chat.traceSubtitle')}</Text>
           </View>
-
-          <FlatList
-            data={summary.rows}
-            keyExtractor={(item, index) => `${item.ordinal}-${index}`}
-            style={styles.list}
-            contentContainerStyle={styles.listContent}
-            ListHeaderComponent={
-              summary.rows.length > 0 ? (
-                <View style={styles.totals}>
-                  <TotalCell label={t('chat.traceTurns')} value={String(summary.totals.turns)} />
-                  <TotalCell
-                    label={t('chat.traceDuration')}
-                    value={formatDuration(summary.totals.durationMs)}
-                  />
-                  <TotalCell
-                    label={t('chat.traceTokens')}
-                    value={formatTokens(summary.totals.usage.totalTokens)}
-                  />
-                  <TotalCell
-                    label={t('chat.traceToolCalls')}
-                    value={String(summary.totals.toolCalls)}
-                  />
-                </View>
-              ) : null
-            }
-            renderItem={({ item, index }) => (
-              <TurnRow
-                row={item}
-                t={t}
-                expanded={expanded.has(index)}
-                onToggle={() => toggleRow(index)}
-              />
-            )}
-            ListEmptyComponent={
-              <EmptyState
-                title={t('chat.traceEmpty')}
-                bare
-                bareSize="bodySm"
-                bareTone="secondary"
-                barePadding="xl"
-              />
-            }
-          />
+          <View style={styles.headerActions}>
+            {onOpenStreamInspector ? (
+              <Tappable
+                style={styles.inspectorBtn}
+                onPress={onOpenStreamInspector}
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.streamInspectorOpen')}
+              >
+                <Activity size={rnType.caption.size} color={tokens.text.secondary} />
+                <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
+              </Tappable>
+            ) : null}
+            <Tappable
+              hitSlop={8}
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+            >
+              <X size={rnType.title.size} color={tokens.text.medium} />
+            </Tappable>
+          </View>
         </View>
+
+        <FlatList
+          data={summary.rows}
+          keyExtractor={(item, index) => `${item.ordinal}-${index}`}
+          style={styles.list}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            summary.rows.length > 0 ? (
+              <View style={styles.totals}>
+                <TotalCell label={t('chat.traceTurns')} value={String(summary.totals.turns)} />
+                <TotalCell
+                  label={t('chat.traceDuration')}
+                  value={formatDuration(summary.totals.durationMs)}
+                />
+                <TotalCell
+                  label={t('chat.traceTokens')}
+                  value={formatTokens(summary.totals.usage.totalTokens)}
+                />
+                <TotalCell
+                  label={t('chat.traceToolCalls')}
+                  value={String(summary.totals.toolCalls)}
+                />
+              </View>
+            ) : null
+          }
+          renderItem={({ item, index }) => (
+            <TurnRow
+              row={item}
+              t={t}
+              expanded={expanded.has(index)}
+              onToggle={() => toggleRow(index)}
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              colorScheme={currentRnTheme()}
+              title={t('chat.traceEmpty')}
+              bare
+              bareSize="bodySm"
+              bareTone="secondary"
+              barePadding="xl"
+            />
+          }
+        />
       </View>
-    </AppModal>
+    </BottomPops>
   )
 }
 
@@ -381,16 +384,10 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: tokens.overlay.modal,
-  },
+  // 底座 scroll=false 分支给的是裸 View(无内距、无标题行),内距与满高由本件给;
+  // 底色/顶部圆角/封顶/遮罩统一由 BottomPops 提供。
   sheet: {
-    maxHeight: undefined,
-    backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadiusFor.panel,
-    borderTopRightRadius: rnRadiusFor.panel,
+    flex: 1,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.md,
     paddingBottom: rnSpacing.lg,
