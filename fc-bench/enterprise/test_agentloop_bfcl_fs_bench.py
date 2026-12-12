@@ -21,6 +21,7 @@ from agentloop_bfcl_fs_bench import (  # noqa: E402
     clone_state,
     create_state,
     follow_move_target_folder,
+    last_move_target_folder,
     parse_gt_call,
     should_restore_readonly_cwd,
     snapshot,
@@ -194,9 +195,58 @@ def test_follow_move_target_folder_enters_named_destination() -> None:
                 },
             }
         ],
-        "Move the proposal into this 'Projects' folder.",
+        "Move the proposal into this 'Projects' folder and rename it to 'final_proposal_2024'.",
     )
     assert target == "/workspace/Projects"
+
+
+def test_follow_move_target_folder_accepts_directory_wording() -> None:
+    """`to the 'Archives' directory` 与 into ... folder 同等处理。"""
+    state = create_state(_config())
+    apply_call(state, "cd", {"folder": "document"})
+    apply_call(state, "mkdir", {"dir_name": "Archives"})
+    target = follow_move_target_folder(
+        state,
+        [{"name": "cp", "args": {"source": "FinalReport.txt", "destination": "Archives"}}],
+        "Make a copy to the 'Archives' directory inside the Documentation folder, preserved as 'ArchivedFinalReport2024.txt'.",
+    )
+    assert target == "/workspace/document/Archives"
+
+
+def test_follow_move_target_folder_accepts_folder_named_and_bare_into() -> None:
+    """`to the folder named 'archives'` 与 `into 'Research2023'` 都要跟过去。"""
+    state = create_state(_config())
+    apply_call(state, "cd", {"folder": "document"})
+    apply_call(state, "mkdir", {"dir_name": "archives"})
+    target = follow_move_target_folder(
+        state,
+        [
+            {
+                "name": "cp",
+                "args": {
+                    "source": "research_notes.txt",
+                    "destination": "archives/2024_research_backup.txt",
+                }
+            }
+        ],
+        "Make a backup by moving a copy to the folder named 'archives' within research, labeling the new file as '2024_research_backup.txt'.",
+    )
+    assert target == "/workspace/document/archives"
+    target = last_move_target_folder(
+        state,
+        [{"name": "cp", "args": {"source": "summary.txt", "destination": "archives"}}],
+        "Copy it into 'archives'.",
+    )
+    assert target == "/workspace/document/archives"
+    # 单纯复制不跟 cwd；该目标留给下一回合的 pending 上下文承接。
+    assert (
+        follow_move_target_folder(
+            state,
+            [{"name": "cp", "args": {"source": "summary.txt", "destination": "archives"}}],
+            "Copy it into 'archives'.",
+        )
+        is None
+    )
 
 
 def test_system_prompt_uses_real_initial_cwd() -> None:
