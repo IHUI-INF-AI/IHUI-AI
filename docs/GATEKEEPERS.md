@@ -1266,3 +1266,56 @@ inline-flex items-center gap-1 rounded-md px-2 py-1 text-muted-foreground hover:
 **教训**:怀疑判据有盲区时,先拿 3~6 个样本去比对判据自己的输出(`--json`),
 而不是拿自己写的探查脚本的读数去下结论 —— 两份实现口径不同,差异可能全部来自我的脚本。
 若按错误前提去"修判据",会把一个本来正确的门改坏。
+
+#### 基座穿透审计与两条副路的定位(2026-12-12)
+
+「五个基座是不是真的在管外观」需要三个读数:装车量(有没有人用)、穿透率(调用方能不能改外观)、
+靶子余量(该治的治完了没有)。本轮把后两个量完。
+
+**① 穿透率:调用方用 className 覆盖基座外观的比例**
+
+| 基座 | 调用处 | 传外观类 | 比例 | 结论 |
+|---|---|---|---|---|
+| `SelectableChip` | 33 | 3 | 9.1% | 健康 |
+| `MasterButton` | 56 | 6 | 10.7% | 健康 |
+| `IconButton` | 36 | 16 | 44.4% | 偏高但**是设计允许** |
+
+`IconButton` 的 44.4% 来自浮层按钮(`border border-stroke-strong bg-popover shadow-elevation-sm`):
+popover 里的按钮本来就该跟浮层同底色。而且它的实现是 `cn(iconButtonClasses(size), className)` ——
+**className 在后、覆盖是预期行为**,与 `TapTarget`(className 是唯一外观源)性质不同。
+所以这一项**不加判据**:硬拦会逼人写 `button-exempt`,把真实需求当违规。
+
+**② 图标按钮:180 : 36,是「主路 + 副路」不是两套平分**
+
+| 出口 | 用量 |
+|---|---|
+| `<Button size="icon">` | 79 |
+| `<Button size="icon-sm">` | 52 |
+| `<Button size="icon-xs">` | 34 |
+| `<Button size="icon-2xs">` | 14 |
+| `<Button size="icon-lg">` | 1 |
+| **小计** | **180** |
+| `<IconButton>` | **36** |
+
+`IconButton` 集中在 `ai-side-panel`(10)/ `RuleItem`(5)/ `local-folder-picker`(4) 三个密集工具条场景。
+
+**两者的实质差异只有一处**:`IconButton` 会给每个子元素注入随档缩放的图标类
+(compact 档 14px),`Button` 用 `[&_svg]:size-4` 固定 16px。所以迁 IconButton 到 Button
+在 compact 档会产生 **2px 图标变化** —— 36 处逐处迁 = 观感风险 > 收益,
+**本轮不定归一,只登记分工**:有变体需求走 `Button size="icon*"`(主路),
+纯图标密集工具条走 `IconButton`。将来若要归一,前提是 Button 的 icon 档先支持随档图标尺寸。
+
+**③ SelectableChip 的靶子已基本打空**
+
+台账早前写「Web 端有 200 处按钮是选中态换装写法」。现读:`aria-pressed` 共 **240 处**,
+分布是 `<button>` 122 / `<TapTarget>` 84 / `<Button>` 28 / `<IconButton>` 6 ——
+**无障碍契约(aria-pressed)覆盖是完整的**,不是两成。
+
+而「门 343 存量里的条件换装」只剩 **11 处**,且逐处分类后:
+- 3 处 `border-b-2` 下划线页签 ⇒ 属 Tabs 语义(`<Tabs>` 已有 345 处),不归 chip;
+- 3 处 `text-left` 卡片式 ⇒ 属 Card 语义,不归 chip;
+- 1 处 `h-1.5 w-6/w-1.5` 指示点 ⇒ 不是按钮;
+- **真正该迁 `SelectableChip` 的只剩 2~3 处**(site-map 的胶囊 / shared-pilot 的描边分段)。
+
+所以 chip 该治的量已经治完,剩下的是「语义不同」而不是「没统一」。
+`chipVariants` 的外部导出零消费(仅组件内部用)—— 属可清理的冗余出口,留待与其它 API 清理同批。
