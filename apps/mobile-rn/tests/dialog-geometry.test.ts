@@ -156,7 +156,9 @@ const PANELS = [
 const CARRIERS = [
   {
     rel: 'components/BottomPops.tsx',
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
+    // 2026-12-12:底座新增 heightRatio 可选档(默认 tall),供有既定视觉比例的弹层按档覆盖;
+    // 判据相应从"直传 tall"改为"参数兜底 tall",仍是唯一真相源取值、不得写裸小数。
+    hook: 'useDialogMaxHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.tall)',
     required: [
       'useWindowDimensions()',
       'hiddenOffsetRef.current',

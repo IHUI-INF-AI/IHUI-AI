@@ -51,7 +51,7 @@ import {
   ELEVATION_STEPS,
 } from '@ihui/design-tokens'
 import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
-import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import {
   KeyboardAware,
@@ -67,6 +67,22 @@ export interface BottomPopsProps {
   title?: string
   /** 内容区高度,默认 'auto'(随内容撑开)。传数字则内容区固定高度可滚动。 */
   height?: number
+  /**
+   * 是否由底座包一层 ScrollView 承载 children,默认 true。
+   * 自带滚动容器(或固定分栏)的调用方传 false:底座只给一个受高度封顶的 View,
+   * 避免两层 ScrollView 抢手势(Yoga 也不会给内层算出 viewport)。
+   */
+  scroll?: boolean
+  /**
+   * 高度档比例,取 DIALOG_HEIGHT_RATIOS 的具名档值(默认 tall .8)。
+   * 调用方有既定视觉比例时按档传入,不得写裸小数(门 128 核具名常量)。
+   */
+  heightRatio?: DialogHeightRatio
+  /**
+   * 是否渲染底座标题栏(抓手 + 标题 + 关闭 X),默认 true。
+   * 自己画标题的营销/介绍类弹层传 false:遮罩、300ms 滑入、高度封顶、键盘避让仍由底座统一提供。
+   */
+  showHeader?: boolean
 }
 
 const ANIM_DURATION_MS = 300
@@ -79,7 +95,16 @@ const CLOSE_BUTTON_SIZE = 32
 const CONTENT_PADDING_H = rnSpacing.xl
 const CONTENT_PADDING_B = 16
 
-export function BottomPops({ visible, onClose, children, title, height }: BottomPopsProps) {
+export function BottomPops({
+  visible,
+  onClose,
+  children,
+  title,
+  height,
+  scroll = true,
+  heightRatio,
+  showHeader = true,
+}: BottomPopsProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
   // 屏幕旋转/分屏后窗口高度会变(app.json orientation 已放开为 default):
@@ -89,7 +114,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
   hiddenOffsetRef.current = windowHeight
   // 承载件唯一的滚动容器必须封顶:sheet 是 absolute 且由子树撑高,ScrollView 若
   // 不拿数值上限,Yoga 测不出 viewport,长内容 / 字体放大 / 键盘弹起会裁掉底部 CTA。
-  const sheetHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
+  const sheetHeightStyle = useDialogMaxHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.tall)
   const sheetMaxHeight = Math.min(
     sheetHeightStyle?.maxHeight ?? windowHeight,
     Math.max(0, windowHeight - insets.top - insets.bottom),
@@ -217,7 +242,9 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
         >
           {/* 标题栏(item-center:space-between,标题 + 关闭按钮)。
               抓手条在标题行上方,给 headerPanResponder 的下拉关闭手势一个可见 affordance
-              (此前手势存在但零视觉暗示);pointerEvents none 让触摸直落拖拽层。 */}
+              (此前手势存在但零视觉暗示);pointerEvents none 让触摸直落拖拽层。
+              showHeader=false 的件(自己画标题的营销/介绍弹层)整块不渲染,遮罩/滑入/封顶照旧。 */}
+          {showHeader ? (
           <View {...headerPanResponder.panHandlers}>
             <View style={styles.grabber} pointerEvents="none" />
             <View style={styles.header}>
@@ -242,18 +269,25 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
               </Tappable>
             </View>
           </View>
+          ) : null}
 
           {/* 内容区(center + bottom slot 合并为 children)。
               keyboardShouldPersistTaps 是必须的:RN 默认 'never' ⇒ 键盘弹起后第一下点击只收键盘、
               不触发按钮,而本层承载的是调用方传进来的 children(里面有没有输入框看不见),按构造就得让点透。 */}
-          <ScrollView
-            style={[contentHeightStyle, { maxHeight: sheetMaxHeight }]}
-            contentContainerStyle={styles.contentInner}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
+          {scroll ? (
+            <ScrollView
+              style={[contentHeightStyle, { maxHeight: sheetMaxHeight }]}
+              contentContainerStyle={styles.contentInner}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          ) : (
+            // 自带滚动容器的件:底座只给受高度封顶的 View,内层自己滚
+            // (两层 ScrollView 会抢手势,Yoga 也不会给内层算出 viewport)。
+            <View style={[contentHeightStyle, { maxHeight: sheetMaxHeight }]}>{children}</View>
+          )}
         </Animated.View>
       </KeyboardAware>
     </AppModal>

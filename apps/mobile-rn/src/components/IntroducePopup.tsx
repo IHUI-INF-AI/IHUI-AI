@@ -15,11 +15,9 @@
  * - 浅色优雅风,主题 token 入口;圆角守门(AGENTS.md §4,无 rounded-full);无分割线(gap 间距)
  */
 import { t as tStatic } from '../i18n'
-import { useEffect, useRef, useState } from 'react'
 import { scaleText } from '@ihui/rn-app'
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,11 +26,11 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { AppModal } from './common/AppModal'
+import BottomPops from './BottomPops'
 import { tokens } from '../theme/active-tokens'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { AppImage, Tappable } from '@ihui/ui-native'
 
 // 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
@@ -134,7 +132,8 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
   },
 }
 
-const SHEET_MAX_HEIGHT_PERCENT = '80%'
+// 高度上限由底座承接(showHeader=false + heightRatio=DIALOG_HEIGHT_RATIOS.tall =.8):
+// 原 SHEET_MAX_HEIGHT_PERCENT='80%' 已删——同一比例写两处必然漂移。
 const SHEET_PADDING_HORIZONTAL = rnSpacing.lg
 const SHEET_PADDING_VERTICAL = 20
 
@@ -182,34 +181,17 @@ export function IntroducePopup({
   const moreBenefitsText =
     moreBenefits ??
     (config.moreBenefits ? tStatic(`introducePopup.${config.seg}.${config.moreBenefits}`) : '')
-  const [closing, setClosing] = useState(false)
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
-    }
-  }, [])
-
-  // close 动作:对齐 Uniapp close() 延迟关闭动画;统一出口,避免重复 onClose 与卸载后 setState
-  const scheduleClose = () => {
-    if (closing) return
-    setClosing(true)
-    closeTimerRef.current = setTimeout(() => {
-      setClosing(false)
-      onClose()
-    }, 200)
-  }
-
+  // 关闭动画(原 scheduleClose 的 200ms 延迟 + 自持定时器)已由 BottomPops 底座的 300ms
+  // 下滑统一承担:onClose 交给底座后,底座播完动画再卸载,件内不再需要第二套关闭时序。
   const handleButton = (action: ButtonAction) => {
     if (action === 'confirm') {
       onConfirm?.()
       return
     }
-    scheduleClose()
+    onClose()
   }
 
-  const requestClose = scheduleClose
+  const requestClose = onClose
 
   const renderButtons = () => {
     const showLevelBadge = variant === 'levelIndex' && typeof level === 'number'
@@ -266,101 +248,92 @@ export function IntroducePopup({
   }
 
   return (
-    <AppModal visible={visible} variant="slide" onRequestClose={requestClose}>
-      <View style={styles.backdrop}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={requestClose}
-          accessibilityLabel={tStatic('introducePopup.closeA11y')}
-        />
-        <View style={styles.sheet}>
-          {/* 顶部装饰图(对齐原版 headertitley + headertitlet 左右双图) */}
-          {showDecorations ? (
-            <View style={styles.decorRow}>
-              <Image source={DECOR_HEADER_Y} style={styles.decorHeaderY} resizeMode="contain" />
-              <Image source={DECOR_HEADER_T} style={styles.decorHeaderT} resizeMode="contain" />
-            </View>
-          ) : null}
+    <BottomPops
+      visible={visible}
+      onClose={requestClose}
+      showHeader={false}
+      scroll={false}
+      heightRatio={DIALOG_HEIGHT_RATIOS.tall}
+    >
+      <View style={styles.contentPad}>
+        {/* 顶部装饰图(对齐原版 headertitley + headertitlet 左右双图) */}
+        {showDecorations ? (
+          <View style={styles.decorRow}>
+            <Image source={DECOR_HEADER_Y} style={styles.decorHeaderY} resizeMode="contain" />
+            <Image source={DECOR_HEADER_T} style={styles.decorHeaderT} resizeMode="contain" />
+          </View>
+        ) : null}
 
-          {/* 头像区(对齐原版 avatar-section-wrapper:左装饰 + 圆头像 + 身份徽标 + 右二维码) */}
-          {showAvatar ? (
-            <View style={styles.avatarRow}>
-              <Image source={DECOR_LEFT} style={styles.decorLeft} resizeMode="contain" />
-              <View style={styles.avatarWrapper}>
-                <Image
-                  source={DECOR_AVATAR_FALLBACK}
-                  style={styles.avatarBadge}
-                  resizeMode="contain"
+        {/* 头像区(对齐原版 avatar-section-wrapper:左装饰 + 圆头像 + 身份徽标 + 右二维码) */}
+        {showAvatar ? (
+          <View style={styles.avatarRow}>
+            <Image source={DECOR_LEFT} style={styles.decorLeft} resizeMode="contain" />
+            <View style={styles.avatarWrapper}>
+              <Image
+                source={DECOR_AVATAR_FALLBACK}
+                style={styles.avatarBadge}
+                resizeMode="contain"
+              />
+              <View style={styles.avatarCircle}>
+                <AppImage
+                  source={avatarUrl ? { uri: avatarUrl } : DECOR_AVATAR_FALLBACK}
+                  style={styles.avatarImage}
+                  resizeMode="cover"
                 />
-                <View style={styles.avatarCircle}>
-                  <AppImage
-                    source={avatarUrl ? { uri: avatarUrl } : DECOR_AVATAR_FALLBACK}
-                    style={styles.avatarImage}
-                    resizeMode="cover"
-                  />
-                </View>
               </View>
-              <Image source={DECOR_QR} style={styles.decorQr} resizeMode="contain" />
             </View>
-          ) : null}
+            <Image source={DECOR_QR} style={styles.decorQr} resizeMode="contain" />
+          </View>
+        ) : null}
 
-          <Text style={styles.title} numberOfLines={2}>
-            {title ?? tStatic(`introducePopup.${config.seg}.title`)}
+        <Text style={styles.title} numberOfLines={2}>
+          {title ?? tStatic(`introducePopup.${config.seg}.title`)}
+        </Text>
+
+        {content ? <Text style={styles.subtitle}>{content}</Text> : null}
+
+        {variant === 'levelIndex' && config.levelText ? (
+          <Text style={styles.levelText}>
+            {tStatic(`introducePopup.${config.seg}.${config.levelText}`)}
           </Text>
+        ) : null}
 
-          {content ? <Text style={styles.subtitle}>{content}</Text> : null}
+        <ScrollView
+          style={styles.benefitsScroll}
+          contentContainerStyle={[
+            styles.benefitsContent,
+            { gap: config.benefitGap ?? BENEFIT_GAP },
+          ]}
+        >
+          {listItems.map((text, idx) => (
+            <View key={idx} style={styles.benefitItem}>
+              <Text
+                style={[styles.benefitNumber, scaleText(styles.benefitNumber)]}
+                allowFontScaling={false}
+              >
+                {idx + 1}.
+              </Text>
+              <Text style={styles.benefitText}>{text}</Text>
+            </View>
+          ))}
+        </ScrollView>
 
-          {variant === 'levelIndex' && config.levelText ? (
-            <Text style={styles.levelText}>
-              {tStatic(`introducePopup.${config.seg}.${config.levelText}`)}
-            </Text>
-          ) : null}
+        {moreBenefitsText ? <Text style={styles.moreBenefits}>{moreBenefitsText}</Text> : null}
 
-          <ScrollView
-            style={styles.benefitsScroll}
-            contentContainerStyle={[
-              styles.benefitsContent,
-              { gap: config.benefitGap ?? BENEFIT_GAP },
-            ]}
-          >
-            {listItems.map((text, idx) => (
-              <View key={idx} style={styles.benefitItem}>
-                <Text
-                  style={[styles.benefitNumber, scaleText(styles.benefitNumber)]}
-                  allowFontScaling={false}
-                >
-                  {idx + 1}.
-                </Text>
-                <Text style={styles.benefitText}>{text}</Text>
-              </View>
-            ))}
-          </ScrollView>
+        <Text style={[styles.copyright, scaleText(styles.copyright)]} allowFontScaling={false}>
+          {COPYRIGHT_TEXT}
+        </Text>
 
-          {moreBenefitsText ? <Text style={styles.moreBenefits}>{moreBenefitsText}</Text> : null}
-
-          <Text style={[styles.copyright, scaleText(styles.copyright)]} allowFontScaling={false}>
-            {COPYRIGHT_TEXT}
-          </Text>
-
-          {renderButtons()}
-        </View>
+        {renderButtons()}
       </View>
-    </AppModal>
+    </BottomPops>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: SOLID_MODAL_SCRIM,
-    justifyContent: 'flex-end',
-  } as ViewStyle,
-  sheet: {
-    width: '100%',
-    maxHeight: SHEET_MAX_HEIGHT_PERCENT,
-    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl + 原投影档)
-    ...SOLID_SHEET_SURFACE,
-    ...ELEVATION_STEPS.xl,
+  // 内容内边距:底座(scroll=false)只给受高度封顶的 View、不再提供 contentInner,
+  // 这里逐字承接原 sheet 的 padding 三档(lg / 20 / 20),数值未改。
+  contentPad: {
     paddingHorizontal: SHEET_PADDING_HORIZONTAL,
     paddingTop: SHEET_PADDING_VERTICAL,
     paddingBottom: SHEET_PADDING_VERTICAL,
