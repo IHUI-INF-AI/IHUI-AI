@@ -1,0 +1,202 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+'use client'
+
+import * as React from 'react'
+import { Button } from '@ihui/ui-react'
+import { Clipboard, FolderUp, MonitorSmartphone, Shield, ShieldOff } from 'lucide-react'
+
+import { QUALITY_PRESETS, type MonitorInfo, type QualityKey } from '../remote-shared'
+
+export type SessionMenu = '' | 'quality' | 'files' | 'more'
+
+export interface TransferProgress {
+  name: string
+  pct: number
+  note: string
+}
+
+interface RemoteSessionPanelProps {
+  menu: SessionMenu
+  quality: QualityKey
+  latency: number | null
+  monitors: MonitorInfo[]
+  monitor: number
+  privacyOn: boolean
+  transfer: TransferProgress | null
+  downloadPath: string
+  fileInputRef: React.RefObject<HTMLInputElement | null>
+  onApplyQuality: (key: QualityKey) => void
+  onApplyMonitor: (index: number) => void
+  onTogglePrivacy: () => void
+  onPushClipboard: () => void
+  onDownloadPathChange: (value: string) => void
+  onDownloadFile: () => void
+}
+
+/**
+ * 会话面板：画质档位 / 文件传输 / 更多设置，挂在顶栏下方。
+ * 视觉属远程控制台沉浸黑底域：半透明白描边 + 字重继承，不迁 @ihui/ui-react 常规按钮档。
+ */
+export function RemoteSessionPanel({
+  menu,
+  quality,
+  latency,
+  monitors,
+  monitor,
+  privacyOn,
+  transfer,
+  downloadPath,
+  fileInputRef,
+  onApplyQuality,
+  onApplyMonitor,
+  onTogglePrivacy,
+  onPushClipboard,
+  onDownloadPathChange,
+  onDownloadFile,
+}: RemoteSessionPanelProps) {
+  if (!menu) return null
+
+  return (
+    <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-lg border border-white/20 bg-black/80 p-3 text-white shadow-xl backdrop-blur">
+      {menu === 'quality' && (
+        <div className="flex flex-col gap-2">
+          <span className="text-label text-white/70">
+            画质档位（换档会重启编码管线，画面闪一下）
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            {(Object.keys(QUALITY_PRESETS) as Exclude<QualityKey, 'custom'>[]).map((key) => {
+              const preset = QUALITY_PRESETS[key]
+              const active = quality === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onApplyQuality(key)}
+                  aria-pressed={active}
+                  className={
+                    'flex flex-col items-start gap-0.5 rounded-md border px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
+                    (active ? 'border-white bg-white/20' : 'border-white/25')
+                  }
+                >
+                  <span className="font-medium">{preset.label}</span>
+                  <span className="text-label text-white/65">
+                    {preset.fps} 帧 · {preset.bitrateMbps} Mbps
+                  </span>
+                  <span className="text-label text-white/50">{preset.hint}</span>
+                </button>
+              )
+            })}
+          </div>
+          <span className="text-label text-white/55">
+            当前 {QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>]?.label ?? '自定义'}
+            {latency !== null ? ` · 延迟 ${latency}ms` : ''}
+          </span>
+        </div>
+      )}
+
+      {menu === 'files' && (
+        <div className="flex flex-col gap-2">
+          <span className="text-label text-white/70">手机 ↔ 电脑文件</span>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
+          >
+            <FolderUp className="h-4 w-4" />
+            选文件传到电脑
+          </button>
+          <span className="text-label text-white/50">
+            传到电脑的 ~/Downloads/IHUI-Remote，单个上限 200MB
+          </span>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-label text-white/70">从电脑取回文件</span>
+            <div className="flex gap-2">
+              <input
+                value={downloadPath}
+                onChange={(e) => onDownloadPathChange(e.target.value)}
+                placeholder="C:/Users/Administrator/Desktop/a.zip"
+                className="h-9 min-w-0 flex-1 rounded-md border border-white/25 bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-white focus:outline-none"
+              />
+              <Button
+                variant="outline"
+                type="button"
+                onClick={onDownloadFile}
+                className="inline-flex shrink-0 items-center rounded-md border border-white/30 px-2.5 text-body hover:bg-white/10"
+              >
+                取回
+              </Button>
+            </div>
+          </div>
+          {transfer && (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between text-label">
+                <span className="truncate text-white/80">{transfer.name}</span>
+                <span className="tabular-nums text-white/60">{transfer.pct}%</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
+                <div className="h-full bg-white transition-all" style={{ width: `${transfer.pct}%` }} />
+              </div>
+              <span className="text-label text-white/55">{transfer.note}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {menu === 'more' && (
+        <div className="flex flex-col gap-2">
+          <span className="text-label text-white/70">会话设置</span>
+          <button
+            type="button"
+            onClick={onTogglePrivacy}
+            aria-pressed={privacyOn}
+            className={
+              'inline-flex h-9 items-center justify-between gap-2 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+              (privacyOn ? 'border-white bg-white/20' : 'border-white/25')
+            }
+          >
+            <span className="inline-flex items-center gap-2">
+              {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+              隐私屏
+            </span>
+            <span className="text-label text-white/60">{privacyOn ? '已开启' : '关闭'}</span>
+          </button>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-label text-white/70">显示器（共 {monitors.length || 1} 块）</span>
+            <div className="flex flex-wrap gap-1.5">
+              {monitors.length > 0 ? (
+                monitors.map((m) => (
+                  <button
+                    key={m.index}
+                    type="button"
+                    onClick={() => onApplyMonitor(m.index)}
+                    aria-pressed={monitor === m.index}
+                    className={
+                      'inline-flex h-8 items-center gap-1.5 rounded-md border px-2 text-label hover:bg-white/10 ' +
+                      (monitor === m.index ? 'border-white bg-white/20' : 'border-white/25')
+                    }
+                  >
+                    <MonitorSmartphone className="h-3.5 w-3.5" />
+                    {m.index + 1} 号 {m.width}×{m.height}
+                  </button>
+                ))
+              ) : (
+                <span className="text-label text-white/50">
+                  被控端还没回显示器列表（旧版被控端只有主屏）
+                </span>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onPushClipboard}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-white/25 text-body hover:bg-white/10"
+          >
+            <Clipboard className="h-4 w-4" />
+            本机剪贴板发到电脑
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

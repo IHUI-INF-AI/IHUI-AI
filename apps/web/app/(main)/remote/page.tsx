@@ -47,182 +47,26 @@ import { fetchApi } from '@/lib/api'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { isTauri } from '@/lib/tauri-bridge'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
-
-type Phase = 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
-
-interface RemoteStats {
-  fps: number
-  kbps: number
-  width: number
-  height: number
-}
-
-interface HostStatus {
-  connected: boolean
-  sessionActive: boolean
-  framesSent: number
-  bytesSent: number
-  lastError?: string | null
-}
-
-/** 控制端拉回来的在线设备画像，字段与 GET /api/remote/devices 一致。 */
-interface OnlineDevice {
-  deviceId: string
-  name: string
-  platform: string
-  width: number | null
-  height: number | null
-  connectedAt: number
-  viewers: number
-  /** 远程开机用：被控端网卡 MAC 与网段广播（被控端没上报时为 null） */
-  mac: string | null
-  broadcast: string | null
-}
-
-/** 远程开机缓存：设备在线时把 MAC/广播记在本机，关机后才能拼出唤醒包。 */
-interface KnownDevice {
-  deviceId: string
-  name: string
-  mac: string
-  broadcast: string
-  lastSeen: number
-}
-
-/** 画质档位：控制端只选一档，具体 fps/码率/编码宽度随 start 传给被控端。 */
-type QualityKey = 'smooth' | 'hd' | 'uhd' | 'origin' | 'custom'
-
-interface QualityPreset {
-  label: string
-  fps: number
-  bitrateMbps: number
-  width: number
-  hint: string
-}
-
-const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPreset> = {
-  smooth: { label: '流畅', fps: 30, bitrateMbps: 4, width: 1280, hint: '弱网 / 手机流量' },
-  hd: { label: '高清', fps: 30, bitrateMbps: 8, width: 1920, hint: '日常办公' },
-  uhd: { label: '超清', fps: 60, bitrateMbps: 20, width: 1920, hint: '看代码 / 剪片' },
-  origin: { label: '原画', fps: 60, bitrateMbps: 30, width: 0, hint: '局域网 / 大屏' },
-}
-
-interface MonitorInfo {
-  index: number
-  width: number
-  height: number
-  left: number
-  top: number
-}
-
-const DEVICE_ID_KEY = 'ihui.remote.deviceId'
-const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
-
-/**
- * 服务端 5xx 的英文原文（Internal Server Error / Bad Gateway…）不能直接甩给用户
- * ——2026-12-10 真机上就出现过页面上孤零零一行 "Internal Server Error"。
- * 连不上时人只需要知道「现在连不上，等会儿自动重试」。
- */
-function friendlyError(raw: unknown): string {
-  const text = raw instanceof Error ? raw.message : String(raw ?? '')
-  const t = text.trim()
-  if (!t) return '连接失败，请稍后重试'
-  if (
-    /^(internal server error|bad gateway|service unavailable|gateway time-?out|failed to fetch|network error)$/i.test(
-      t,
-    ) ||
-    /^error:\s*(internal server error|bad gateway|service unavailable|failed to fetch)$/i.test(t)
-  ) {
-    return '服务暂时不可用，正在自动重试…'
-  }
-  return t.length > 120 ? `${t.slice(0, 120)}…` : t
-}
-
-// 游戏键位：开启后 WASD 转成方向键，老游戏/模拟器里直接能走位
-const GAME_KEY_MAP: Record<string, string> = {
-  KeyW: 'ArrowUp',
-  KeyA: 'ArrowLeft',
-  KeyS: 'ArrowDown',
-  KeyD: 'ArrowRight',
-}
-
-/**
- * 本机设备身份：deviceId 落 localStorage 持久化，同一台电脑每次上线都是同一个身份，
- * 控制端列表里不会出现一串"新设备"。名字用平台 + 屏幕分辨率，够人认出来是哪台。
- */
-function deviceIdentity() {
-  let id = ''
-  try {
-    id = window.localStorage.getItem(DEVICE_ID_KEY) ?? ''
-    if (!id) {
-      id = window.crypto?.randomUUID?.() ?? `dev-${Date.now()}`
-      window.localStorage.setItem(DEVICE_ID_KEY, id)
-    }
-  } catch {
-    id = `dev-${Date.now()}`
-  }
-  const platform = navigator.platform || 'windows'
-  return {
-    id,
-    name: `${platform.includes('Win') ? 'Windows' : platform} 桌面`,
-    platform: platform.includes('Win') ? 'windows' : platform.toLowerCase(),
-    width: window.screen?.width ?? 0,
-    height: window.screen?.height ?? 0,
-  }
-}
-
-function wsBaseUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_WS_BASE_URL
-  // 环境里配的是 http(s) 基址，WebSocket 只认 ws/wss —— 原样用会直接抛
-  // "URL scheme not supported"（Rust 侧）或构造失败（浏览器侧）。
-  if (explicit) {
-    return explicit
-      .replace(/\/$/, '')
-      .replace(/^http:/, 'ws:')
-      .replace(/^https:/, 'wss:')
-  }
-  const { protocol, hostname, port, host } = window.location
-  const scheme = protocol === 'https:' ? 'wss' : 'ws'
-  // 开发态 Next 跑 3000、API 跑 8080，直连 API；生产同域走当前 host。
-  if (port === '3000') return `${scheme}://${hostname}:8080`
-  return `${scheme}://${host}`
-}
-
-function base64ToBytes(value: string): Uint8Array {
-  const binary = atob(value)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return bytes
-}
-
-/** 上传分块要转 base64：切片后逐块转，避免 String.fromCharCode 一次吃几十万参数爆栈。 */
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = ''
-  const step = 0x8000
-  for (let i = 0; i < bytes.length; i += step) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + step))
-  }
-  return btoa(binary)
-}
-
-/**
- * 触屏设备判据：粗指针 = 手机/平板，细指针 = 鼠标（PC）。
- * 不用视口宽度断点：手机横屏（853×347）会跨过 md(768) 被误判成 PC，
- * 手机 UI（悬浮球）整体消失、PC 大按钮条全冒出来（2026-12-09 真机实拍）。
- */
-function useIsCoarsePointer(): boolean {
-  const [coarse, setCoarse] = React.useState(false)
-  React.useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return
-    const mq = window.matchMedia('(pointer: coarse)')
-    // 触屏笔记本 pointer 也可能是 coarse，但它是 PC UI 的适用场景：UA 兜底只认移动端。
-    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-    const sync = () => setCoarse(mq.matches || (navigator.maxTouchPoints > 0 && isMobileUa))
-    sync()
-    mq.addEventListener?.('change', sync)
-    return () => mq.removeEventListener?.('change', sync)
-  }, [])
-  return coarse
-}
+import {
+  GAME_KEY_MAP,
+  QUALITY_PRESETS,
+  WOL_CACHE_KEY,
+  base64ToBytes,
+  bytesToBase64,
+  deviceIdentity,
+  friendlyError,
+  wsBaseUrl,
+  type HostStatus,
+  type KnownDevice,
+  type MonitorInfo,
+  type OnlineDevice,
+  type Phase,
+  type QualityKey,
+  type RemoteStats,
+} from './remote-shared'
+import { useIsCoarsePointer } from './use-is-coarse-pointer'
+import { RemoteSessionPanel, type SessionMenu } from './components/remote-session-panel'
+import { RemoteTerminalPanel } from './components/remote-terminal-panel'
 
 export default function RemotePage() {
   const [phase, setPhase] = React.useState<Phase>('idle')
@@ -240,7 +84,7 @@ export default function RemotePage() {
     pct: number
     note: string
   } | null>(null)
-  const [sessionMenu, setSessionMenu] = React.useState<'' | 'quality' | 'files' | 'more'>('')
+  const [sessionMenu, setSessionMenu] = React.useState<SessionMenu>('')
   const [downloadPath, setDownloadPath] = React.useState('')
   // 桌面端专属：把本机挂成被控端
   const [desktop, setDesktop] = React.useState(false)
@@ -2570,225 +2414,37 @@ export default function RemotePage() {
         )}
         {/* 远程终端：对齐 UU 远程的终端窗口，固定右下角，命令在被控电脑上执行 */}
         {termOpen && immersive && phase === 'streaming' && (
-          <div className="absolute bottom-3 right-3 z-40 flex h-[min(56vh,420px)] w-[min(92vw,560px)] flex-col overflow-hidden rounded-lg border border-white/20 bg-black/85 text-white shadow-xl backdrop-blur">
-            <div className="flex items-center justify-between px-3 py-2">
-              <span className="inline-flex items-center gap-1.5 text-body text-white/90">
-                <SquareTerminal className="h-4 w-4" />
-                远程终端
-              </span>
-              <button
-                type="button"
-                onClick={() => setTermOpen(false)}
-                aria-label="关闭终端"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto bg-black/40 px-3 py-2 font-mono text-label leading-relaxed">
-              {termLines.length === 0 ? (
-                <p className="text-white/50">
-                  在下面输入命令，回车就在被控电脑上执行。被控端需开启远程终端（环境变量
-                  IHUI_REMOTE_ALLOW_TERMINAL=1）。
-                </p>
-              ) : (
-                termLines.map((line) => (
-                  <pre
-                    key={line.id}
-                    className={
-                      'whitespace-pre-wrap break-words ' +
-                      (line.kind === 'cmd'
-                        ? 'text-white'
-                        : line.kind === 'err'
-                          ? 'text-red-400'
-                          : 'text-white/80')
-                    }
-                  >
-                    {line.kind === 'cmd' ? `$ ${line.text}` : line.text}
-                  </pre>
-                ))
-              )}
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                runTerm()
-              }}
-              className="flex items-center gap-2 bg-black/50 px-3 py-2"
-            >
-              <input
-                value={termInput}
-                onChange={(e) => setTermInput(e.target.value)}
-                placeholder="输入命令，回车执行"
-                aria-label="远程命令"
-                autoComplete="off"
-                spellCheck={false}
-                className="h-8 flex-1 rounded-md border border-white/25 bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-white/60"
-              />
-              <Button
-                variant="outline"
-                type="submit"
-                disabled={!termInput.trim()}
-                className="inline-flex items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
-                size="sm"
-              >
-                执行
-              </Button>
-            </form>
-          </div>
+          <RemoteTerminalPanel
+            lines={termLines}
+            input={termInput}
+            onInputChange={setTermInput}
+            onSubmit={runTerm}
+            onClose={() => setTermOpen(false)}
+          />
         )}
         {/* 会话面板：画质档位 / 文件传输 / 更多设置，挂在顶栏下方 */}
         {sessionMenu && immersive && phase === 'streaming' && (
-          <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-lg border border-white/20 bg-black/80 p-3 text-white shadow-xl backdrop-blur">
-            {sessionMenu === 'quality' && (
-              <div className="flex flex-col gap-2">
-                <span className="text-label text-white/70">
-                  画质档位（换档会重启编码管线，画面闪一下）
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {(Object.keys(QUALITY_PRESETS) as Exclude<QualityKey, 'custom'>[]).map((key) => {
-                    const preset = QUALITY_PRESETS[key]
-                    const active = quality === key
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => applyQuality(key)}
-                        aria-pressed={active}
-                        className={
-                          'flex flex-col items-start gap-0.5 rounded-md border px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
-                          (active ? 'border-white bg-white/20' : 'border-white/25')
-                        }
-                      >
-                        <span className="font-medium">{preset.label}</span>
-                        <span className="text-label text-white/65">
-                          {preset.fps} 帧 · {preset.bitrateMbps} Mbps
-                        </span>
-                        <span className="text-label text-white/50">{preset.hint}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <span className="text-label text-white/55">
-                  当前{' '}
-                  {QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>]?.label ?? '自定义'}
-                  {latency !== null ? ` · 延迟 ${latency}ms` : ''}
-                </span>
-              </div>
-            )}
-
-            {sessionMenu === 'files' && (
-              <div className="flex flex-col gap-2">
-                <span className="text-label text-white/70">手机 ↔ 电脑文件</span>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
-                >
-                  <FolderUp className="h-4 w-4" />
-                  选文件传到电脑
-                </button>
-                <span className="text-label text-white/50">
-                  传到电脑的 ~/Downloads/IHUI-Remote，单个上限 200MB
-                </span>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-label text-white/70">从电脑取回文件</span>
-                  <div className="flex gap-2">
-                    <input
-                      value={downloadPath}
-                      onChange={(e) => setDownloadPath(e.target.value)}
-                      placeholder="C:/Users/Administrator/Desktop/a.zip"
-                      className="h-9 min-w-0 flex-1 rounded-md border border-white/25 bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-white focus:outline-none"
-                    />
-                    <Button
-                      variant="outline"
-                      type="button"
-                      onClick={downloadFile}
-                      className="inline-flex shrink-0 items-center rounded-md border border-white/30 px-2.5 text-body hover:bg-white/10"
-                    >
-                      取回
-                    </Button>
-                  </div>
-                </div>
-                {transfer && (
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between text-label">
-                      <span className="truncate text-white/80">{transfer.name}</span>
-                      <span className="tabular-nums text-white/60">{transfer.pct}%</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
-                      <div
-                        className="h-full bg-white transition-all"
-                        style={{ width: `${transfer.pct}%` }}
-                      />
-                    </div>
-                    <span className="text-label text-white/55">{transfer.note}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {sessionMenu === 'more' && (
-              <div className="flex flex-col gap-2">
-                <span className="text-label text-white/70">会话设置</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !privacyOn
-                    setPrivacyOn(next)
-                    sendInput({ type: 'privacy', on: next })
-                  }}
-                  aria-pressed={privacyOn}
-                  className={
-                    'inline-flex h-9 items-center justify-between gap-2 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
-                    (privacyOn ? 'border-white bg-white/20' : 'border-white/25')
-                  }
-                >
-                  <span className="inline-flex items-center gap-2">
-                    {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-                    隐私屏
-                  </span>
-                  <span className="text-label text-white/60">{privacyOn ? '已开启' : '关闭'}</span>
-                </button>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-label text-white/70">
-                    显示器（共 {monitors.length || 1} 块）
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {monitors.length > 0 ? (
-                      monitors.map((m) => (
-                        <button
-                          key={m.index}
-                          type="button"
-                          onClick={() => applyMonitor(m.index)}
-                          aria-pressed={monitor === m.index}
-                          className={
-                            'inline-flex h-8 items-center gap-1.5 rounded-md border px-2 text-label hover:bg-white/10 ' +
-                            (monitor === m.index ? 'border-white bg-white/20' : 'border-white/25')
-                          }
-                        >
-                          <MonitorSmartphone className="h-3.5 w-3.5" />
-                          {m.index + 1} 号 {m.width}×{m.height}
-                        </button>
-                      ))
-                    ) : (
-                      <span className="text-label text-white/50">
-                        被控端还没回显示器列表（旧版被控端只有主屏）
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={pushClipboard}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-white/25 text-body hover:bg-white/10"
-                >
-                  <Clipboard className="h-4 w-4" />
-                  本机剪贴板发到电脑
-                </button>
-              </div>
-            )}
-          </div>
+          <RemoteSessionPanel
+            menu={sessionMenu}
+            quality={quality}
+            latency={latency}
+            monitors={monitors}
+            monitor={monitor}
+            privacyOn={privacyOn}
+            transfer={transfer}
+            downloadPath={downloadPath}
+            fileInputRef={fileInputRef}
+            onApplyQuality={applyQuality}
+            onApplyMonitor={applyMonitor}
+            onTogglePrivacy={() => {
+              const next = !privacyOn
+              setPrivacyOn(next)
+              sendInput({ type: 'privacy', on: next })
+            }}
+            onPushClipboard={() => void pushClipboard()}
+            onDownloadPathChange={setDownloadPath}
+            onDownloadFile={downloadFile}
+          />
         )}
         <input
           ref={fileInputRef}
