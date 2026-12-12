@@ -5,8 +5,8 @@
 
 import * as React from 'react'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
-import { AlertTriangle, CheckCircle2, Coins, Loader2, RefreshCw, ShieldCheck, TrendingUp, Wallet, XCircle } from 'lucide-react'
-import type { ChannelCostReport, PointHoldHealth, ProfitReport, UnpricedAlertReport } from '../pricing-shared'
+import { AlertTriangle, CheckCircle2, Coins, Loader2, RefreshCw, ShieldCheck, TrendingUp, Wallet } from 'lucide-react'
+import { type ChannelCostReport, type PointHoldHealth, type ProfitReport, type UnpricedAlertReport } from '../pricing-shared'
 import { StatCard, fmtPct, fmtYuan } from '../pricing-shared'
 
 type QueryLike<T> = { data?: T; isLoading: boolean; isError: boolean; error: Error | null }
@@ -14,7 +14,9 @@ type Mut = { mutate: () => void; isPending: boolean }
 
 export function HoldHealthCard({ holdHealth }: { holdHealth: QueryLike<PointHoldHealth> }) {
   return (
-      <CardTitle className="font-[weight:inherit] text-body">
+<Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="font-[weight:inherit] text-body">
             积分冻结健康
             {holdHealth.data ? (
               <span className="ml-2 text-size-badge font-normal text-muted-foreground">
@@ -134,9 +136,6 @@ export function UnpricedAlertsCard({ unpricedAlerts }: { unpricedAlerts: QueryLi
           </CardContent>
         </Card>
       ) : null}
-
-      <Card>
-        <CardHeader className="pb-2">
     </>
   )
 }
@@ -150,7 +149,9 @@ export function ProfitCard({ profit, profitModels, profitDays, setProfitDays, pr
   setProfitGroupBy: (v: 'model' | 'provider') => void
 }) {
   return (
-      <CardTitle className="font-[weight:inherit] text-body">利润看板(估算)</CardTitle>
+<Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="font-[weight:inherit] text-body">利润看板(估算)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
@@ -270,9 +271,6 @@ export function ProfitCard({ profit, profitModels, profitDays, setProfitDays, pr
           ) : null}
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
   )
 }
 
@@ -284,7 +282,9 @@ export function ChannelCostCard({ channelCost, channelGroupBy, setChannelGroupBy
   syncConfigPrices: Mut
 }) {
   return (
-      <CardTitle className="font-[weight:inherit] text-body">渠道成本与扣费对账</CardTitle>
+<Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="font-[weight:inherit] text-body">渠道成本与扣费对账</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
@@ -445,8 +445,5 @@ export function ChannelCostCard({ channelCost, channelGroupBy, setChannelGroupBy
           ) : null}
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
   )
 }
