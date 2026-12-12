@@ -18,4 +18,3 @@
 - [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
 - [ ] D38 [auto-triage] 邮件投递通道故障排查(24h 内连续失败 ≥2 封,查 SMTP 出口/进程/配额)(登记@2026-12-11/auto-triage;来源:mail-failure 哨兵;证据:failed=3 why=SMTP 发送失败,回落 Resend:  / Resend 请求失败: fetch failed)
 
-- [ ] G-47 [auto-triage] API 5xx 错误签名聚类(GET /api/agent-registry/runs 503)(登记@2026-12-12/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 6 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/agent-registry/runs → 503 GET /api/agent-registry/runs -> 503 / FastifyError: Service Unavailable)
