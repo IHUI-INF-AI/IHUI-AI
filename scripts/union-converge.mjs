@@ -198,6 +198,11 @@ import { alignLandingPaths } from './lib/landing-worktree-align.mjs'
 import { judgeBypassDeletions } from './lib/bypass-deletion-gate.mjs'
 // 2026-11-05 独立一笔:内容级防丢闸(键集差集 + 活文档/AGENTS 行级包含),治"整份取对侧"。
 import { formatLossReport, judgeContentLoss } from './lib/content-loss-gate.mjs'
+// 2026-12-12 路径值级丢弃闸(判据单源 = lib/path-value-loss.mjs,与 scripts/check-merge-drop.mjs 共用):
+// 内容级闸判**存在性**(键在不在、行在不在),看不见「整条路径的 blob 被退回基线」——2026-12 实测
+// 一次 sync merge(`35e4abf6275`)丢 19 条路径:11 条改动被退回旧版(8 个 RN 弹层组件的行都还在,
+// 旧版也有那些行 ⇒ 内容闸判绿)、8 条我方**已删**的文件被合并复活。存在性与值回退是两件事。
+import { formatPathValueLossReport, judgePathValueLoss, treeOidMap } from './lib/path-value-loss.mjs'
 // —— 2026-11-01 纯搬运拆分(守门 207/103 体积清偿):以下判据族自本器**逐字搬出**到
 //    scripts/lib/union-converge-judgments.mjs(零行为改动);本器只 import 回来并原样再导出,
 //    具名导出面 / `--help` / 参数面 / 退出码 / 结论字段与拆前逐字一致。
@@ -4791,6 +4796,47 @@ async function main() {
     console.log(`❌ 内容级防丢闸拒绝落地:${contentGate.violations.length} 个路径少带内容(逐条点名)`)
     console.log(formatLossReport(contentGate))
     process.exit(contentGate.undetermined.length ? 2 : 1)
+  }
+  // 路径值级丢弃闸(2026-12-12 立):内容级闸只证「路径/键/行还在」,证不了「值还是我方的」。
+  // 判据单源 = lib/path-value-loss.mjs(`scripts/check-merge-drop.mjs` 用同一份,§0.6)。
+  // 四元组 base/ours/theirs/merged,硬档 = 我方相对基线改过 ∧ 对侧没碰 ∧ 结果没保住我方。
+  // 豁免只认**已声明**的取对侧与人工归并;声明面没覆盖的一分不放(§0.2 失效方向是"多要一次说明")。
+  // 实测(`35e4abf6275` 复盘):19 条真丢弃、0 误报,其中 8 条是"我方已删的文件被合并复活"。
+  if (p.base) {
+    const pvOurs = treeOidMap(ROOT, t.head)
+    const pvTheirs = treeOidMap(ROOT, t.theirs)
+    const pvMerged = treeOidMap(ROOT, p.tree)
+    const pvBase = treeOidMap(ROOT, p.base)
+    const pvMissing = [!pvOurs && 'ours', !pvTheirs && 'theirs', !pvMerged && 'merged', !pvBase && 'base'].filter(Boolean)
+    if (pvMissing.length) {
+      console.log(`❌ 路径值级丢弃闸无法判定:树面取不到(${pvMissing.join('/')})`)
+      process.exit(2)
+    }
+    const pvWaived = new Set([
+      ...(p.keptTheirs || []).map(String),
+      ...(p.humanResolved || []).map(String),
+      ...(p.keptTheirsDocs || []).map(String),
+      ...(p.takeTheirsDocCredits || []).map((c) => String(c?.doc ?? c)),
+    ])
+    const pvGate = judgePathValueLoss({
+      baseMap: pvBase,
+      oursMap: pvOurs,
+      theirsMap: pvTheirs,
+      mergedMap: pvMerged,
+      waivedPaths: pvWaived,
+    })
+    if (!pvGate.ok) {
+      const allow = process.env.IHUI_ALLOW_PATH_VALUE_LOSS === '1'
+      const allowReason = String(process.env.IHUI_ALLOW_PATH_VALUE_LOSS_REASON || '').trim()
+      if (allow && allowReason) {
+        console.log(`⚠️ 路径值级丢弃闸已按声明放行:${pvGate.dropped.length} 条路径的值退回基线(理由:${allowReason})`)
+      } else {
+        console.log(`❌ 路径值级丢弃闸拒绝落地:${pvGate.dropped.length} 条路径的值被退回基线(对侧未改过)`)
+        console.log(formatPathValueLossReport(pvGate))
+        console.log('  出口:逐条声明 --kept-theirs(取对侧)或 IHUI_ALLOW_PATH_VALUE_LOSS=1 + ..._REASON(定向说明)')
+        process.exit(1)
+      }
+    }
   }
   const msg =
     `Merge ${t.theirs} into ${t.head} —— 文件面零丢失 union(本侧整棵树 ∪ 对侧自身改动 ∪ 两侧同改三方归并 ∪ 活文档行 union)` +
