@@ -10,7 +10,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
-import { PasswordInput } from '@/components/ui/password-input'
 import {
   Badge,
   Button,
@@ -38,11 +37,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
   ShieldAlert,
   ShieldCheck,
   Switch,
@@ -66,27 +60,61 @@ import { useTauriIpcReady } from '@/hooks/use-desktop'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import {
   closeDockedBrowser,
-  doubaoWebLoginAutofill,
-  doubaoWebLoginProbe,
   openStoreAccountBrowser,
   storeAccountBrowserUrl,
   storeAccountKeepaliveTarget,
   storeAccountProbe,
   storeAccountSession,
-  DOUBAO_WEB_LOGIN_URL,
   type StoreProbeReport,
 } from '@/lib/tauri-bridge'
-import {
-  doubaoProbeToImportAccount,
-  relayWebLoginAccountToImport,
-} from '@/lib/relay-web-login'
+import { relayWebLoginAccountToImport } from '@/lib/relay-web-login'
 import {
   STORE_CATEGORY_LABEL,
   STORE_PLATFORMS,
   isStoreLoggedOutUrl,
 } from '@ihui/shared/constants/store-platforms'
 
-import { relayWebLoginCap, type StoreSessionState, storeProfileKey, storePlatformLogin, PAGE_SIZE, selectClass, textareaClass, MASKED_PHONE_NAME, FULL_PHONE_CN, isSupportedProxyUrl, PROVIDER_OPTIONS, type ProviderCode, LOCAL_LOGIN_LABEL, LOCAL_LOGIN_UNSUPPORTED, LOCAL_LOGIN_RESTARTS_CLIENT, type UsageData, type AccountRow, type ListData, type CheckinStatusItem, type PoolTab, type ImportResult, type CompletePhoneResult, type MatchPhoneResult, type RenewalCapabilityItem, type RenewalCapabilityData, RenewalNote, HEALTH_CLASS, HEALTH_LABEL, VERDICT_LABEL, VERDICT_CLASS, VERDICT_HINT, IMPORT_STATUS_LABEL, EXAMPLE_JSON, fmtNum, type QuotaResult, formatQuotaLine, type ModelsResult, failRatePct, fmtDetailValue } from './account-pool-shared'
+import { ImportAccountDialog } from './components/import-account-dialog'
+import { DoubaoLoginDialog } from './components/doubao-login-dialog'
+import { UsageDetailSheet } from './components/usage-detail-sheet'
+import { EditAccountDialog } from './components/edit-account-dialog'
+import { importRelayAccounts } from './account-import'
+
+import {
+  relayWebLoginCap,
+  type StoreSessionState,
+  storeProfileKey,
+  storePlatformLogin,
+  PAGE_SIZE,
+  selectClass,
+  textareaClass,
+  MASKED_PHONE_NAME,
+  FULL_PHONE_CN,
+  PROVIDER_OPTIONS,
+  type ProviderCode,
+  LOCAL_LOGIN_LABEL,
+  LOCAL_LOGIN_UNSUPPORTED,
+  LOCAL_LOGIN_RESTARTS_CLIENT,
+  type AccountRow,
+  type ListData,
+  type CheckinStatusItem,
+  type PoolTab,
+  type CompletePhoneResult,
+  type MatchPhoneResult,
+  type RenewalCapabilityItem,
+  type RenewalCapabilityData,
+  RenewalNote,
+  HEALTH_CLASS,
+  HEALTH_LABEL,
+  VERDICT_LABEL,
+  VERDICT_CLASS,
+  VERDICT_HINT,
+  fmtNum,
+  type QuotaResult,
+  formatQuotaLine,
+  type ModelsResult,
+  failRatePct,
+} from './account-pool-shared'
 
 export default function AdminRelayAccountPoolPage() {
   const locale = useLocale()
@@ -117,62 +145,8 @@ export default function AdminRelayAccountPoolPage() {
   // 轮询内嵌窗 cookie jar + 上游掩码一致性核验 → ok 走同一条导入通道入池。
   // 能力与载荷形状单源在 @/lib/relay-web-login + tauri-bridge(本组件零硬编码)。
   const [doubaoOpen, setDoubaoOpen] = React.useState(false)
-  const [doubaoPhase, setDoubaoPhase] = React.useState<'idle' | 'waiting' | 'importing'>('idle')
-  const [doubaoPhone, setDoubaoPhone] = React.useState('')
-  const doubaoDockTabRef = React.useRef<string | null>(null)
-  const [importProvider, setImportProvider] = React.useState<ProviderCode | ''>('')
-  const [importText, setImportText] = React.useState('')
-  const [importResult, setImportResult] = React.useState<ImportResult | null>(null)
-  // ⑤ 拖拽/点选文件(2026-10-26,机主「更傻瓜」):第三方工具导出的备份 .json 拖进来即可
-  const importFileRef = React.useRef<HTMLInputElement | null>(null)
-  const [importDragOver, setImportDragOver] = React.useState(false)
-  const [importFileName, setImportFileName] = React.useState('')
-  // 读文件只填文本框,解析/入库仍走同一条 submitImport 通道(不另起第二份导入判据)
-  const applyImportFile = (file: File | null | undefined): void => {
-    if (!file) return
-    const name = file.name || 'pasted.json'
-    if (!/\.(json|txt)$/i.test(name)) {
-      toast.error('只接受 .json / .txt 账号导出文件')
-      return
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      toast.error(`文件过大(${Math.round(file.size / 1048576)}MB),单次上限 8MB`)
-      return
-    }
-    file
-      .text()
-      .then((t) => {
-        if (!t.trim()) {
-          toast.error('文件是空的')
-          return
-        }
-        setImportText(t)
-        setImportFileName(name)
-        toast.success(`已读取「${name}」,点「提交导入」入池`)
-      })
-      .catch(() => toast.error('读取文件失败,请改用「粘贴」'))
-  }
-  // 导出包顶层自带 providerCode 时自动选平台(用户手选过则尊重手选)
-  const autofillProviderFromPayload = (parsed: unknown): void => {
-    if (importProvider) return
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
-    const raw = (parsed as { providerCode?: unknown }).providerCode
-    const alt = (parsed as { provider?: unknown }).provider
-    const v = typeof raw === 'string' ? raw : typeof alt === 'string' ? alt : ''
-    if ((PROVIDER_OPTIONS as readonly string[]).includes(v)) setImportProvider(v as ProviderCode)
-  }
 
   const [editing, setEditing] = React.useState<AccountRow | null>(null)
-  const [editForm, setEditForm] = React.useState({
-    name: '',
-    priority: '0',
-    weight: '1',
-    tempUnschedulable: false,
-  })
-  // 代理:keep=不改动(默认),set=替换,clear=移除;避免打开编辑即把已有代理清空
-  const [proxyMode, setProxyMode] = React.useState<'keep' | 'set' | 'clear'>('keep')
-  const [proxyDraft, setProxyDraft] = React.useState('')
-  const [proxyVisible, setProxyVisible] = React.useState(false)
   const [selectedIds, setSelectedIds] = React.useState<string[]>([])
   const [usageAccountId, setUsageAccountId] = React.useState<string | null>(null)
   const [tab, setTab] = React.useState<PoolTab>('accounts')
@@ -314,34 +288,8 @@ export default function AdminRelayAccountPoolPage() {
     return m
   }, [renewalCapabilityQuery.data])
 
-  const usageQuery = useQuery({
-    queryKey: ['admin', 'relay', 'account-pool', 'usage', usageAccountId],
-    enabled: usageAccountId !== null,
-    queryFn: async () => {
-      const r = await fetchApi<UsageData>(
-        `/api/admin/relay/account-pool/usage/${usageAccountId}?days=7`,
-      )
-      if (!r.success) throw new Error(r.error)
-      return r.data
-    },
-  })
-  const usageAccountName =
-    usageAccountId === null ? null : (list.find((k) => k.id === usageAccountId)?.name ?? null)
-  const usageDetailRows = usageQuery.data?.details ?? []
-  const usageDetailCols = React.useMemo(() => {
-    const rows = usageQuery.data?.details ?? []
-    const cols: string[] = []
-    const seen = new Set<string>()
-    for (const row of rows.slice(0, 50)) {
-      for (const key of Object.keys(row)) {
-        if (!seen.has(key)) {
-          seen.add(key)
-          cols.push(key)
-        }
-      }
-    }
-    return cols
-  }, [usageQuery.data])
+  const usageAccount =
+    usageAccountId === null ? null : (list.find((k) => k.id === usageAccountId) ?? null)
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
 
@@ -689,42 +637,9 @@ export default function AdminRelayAccountPoolPage() {
     onError: (e: Error) => toast.error(e.message || '删除失败'),
   })
 
-  const editMut = useMutation({
-    mutationFn: async (vars: { id: string; body: Record<string, unknown> }) => {
-      const r = await fetchApi<{ id: string }>(`/api/admin/relay/accounts/${vars.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(vars.body),
-      })
-      if (!r.success) throw new Error(r.error)
-      return r.data
-    },
-    onSuccess: () => {
-      toast.success('已保存')
-      setEditing(null)
-      invalidate()
-    },
-    onError: (e: Error) => toast.error(e.message || '保存失败'),
-  })
-
   const importMut = useMutation({
-    mutationFn: async (body: {
-      providerCode: string
-      accounts: unknown[]
-      /** 一键重登专用:本批未带 refreshToken 时保留库内旧票(重登只换得到 access) */
-      preserveMissingRefresh?: boolean
-    }) => {
-      const r = await fetchApi<ImportResult>('/api/admin/relay/accounts/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      if (!r.success) throw new Error(r.error)
-      return r.data
-    },
+    mutationFn: importRelayAccounts,
     onSuccess: (d) => {
-      setImportResult(d)
-      setImportFileName('')
       setRelogin(null)
       toast.success(
         `导入完成:新增 ${d.imported} / 更新 ${d.updated} / 跳过 ${d.skipped} / 失败 ${d.failed}`,
@@ -793,95 +708,7 @@ export default function AdminRelayAccountPoolPage() {
     setClaimDialog({ ids, action })
   }
 
-  const openEdit = (k: AccountRow) => {
-    setEditing(k)
-    setEditForm({
-      name: k.name,
-      priority: String(k.priority),
-      weight: String(k.weight),
-      tempUnschedulable: k.tempUnschedulable,
-    })
-    setProxyMode('keep')
-    setProxyDraft('')
-    setProxyVisible(false)
-  }
-
-  const submitEdit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!editing) return
-    if (!editForm.name.trim()) {
-      toast.error('名称必填')
-      return
-    }
-    const body: Record<string, unknown> = {
-      name: editForm.name.trim(),
-      priority: Number(editForm.priority) || 0,
-      weight: Number(editForm.weight) || 1,
-      tempUnschedulable: editForm.tempUnschedulable,
-    }
-    // 只有显式更换/清除才带 proxyUrl;keep 状态绝不提交,防止覆盖已有代理
-    if (proxyMode === 'set') {
-      const proxy = proxyDraft.trim()
-      if (!proxy) {
-        toast.error('请输入代理地址')
-        return
-      }
-      if (!isSupportedProxyUrl(proxy)) {
-        toast.error('代理地址必须是 http(s)/socks5 协议')
-        return
-      }
-      body.proxyUrl = proxy
-    } else if (proxyMode === 'clear') {
-      body.proxyUrl = null
-    }
-    editMut.mutate({ id: editing.id, body })
-  }
-
-  const submitImport = (e: React.FormEvent) => {
-    e.preventDefault()
-    const raw = importText.trim()
-    if (!raw) {
-      toast.error('把 .json 拖进来、点「选文件」,或直接粘贴账号导出 JSON')
-      return
-    }
-    let accounts: unknown[]
-    let parsedTop: unknown
-    try {
-      parsedTop = JSON.parse(raw)
-      if (Array.isArray(parsedTop)) {
-        accounts = parsedTop
-      } else if (
-        parsedTop &&
-        typeof parsedTop === 'object' &&
-        Array.isArray((parsedTop as { accounts?: unknown }).accounts)
-      ) {
-        accounts = (parsedTop as { accounts: unknown[] }).accounts
-      } else if (parsedTop && typeof parsedTop === 'object' && !Array.isArray(parsedTop)) {
-        // 单条账号对象也吃(最傻瓜:workbuddy-switch 等工具常一文件一号)
-        accounts = [parsedTop]
-      } else {
-        toast.error('JSON 需为账号数组、{ accounts: [...] } 整包或单条对象')
-        return
-      }
-    } catch {
-      toast.error('JSON 解析失败,请检查格式')
-      return
-    }
-    autofillProviderFromPayload(parsedTop)
-    if (!importProvider) {
-      toast.error('请选择平台(或让导出 JSON 顶层带 providerCode)')
-      return
-    }
-    if (accounts.length === 0) {
-      toast.error('accounts 为空')
-      return
-    }
-    if (accounts.length > 500) {
-      toast.error(`单次最多导入 500 条,当前 ${accounts.length} 条`)
-      return
-    }
-    importMut.mutate({ providerCode: importProvider, accounts })
-  }
+  const openEdit = (k: AccountRow) => setEditing(k)
 
   const submitCompletePhone = (e: React.FormEvent) => {
     e.preventDefault()
@@ -1217,120 +1044,11 @@ export default function AdminRelayAccountPoolPage() {
     return () => clearTimeout(timer)
   }, [relogin, endReloginDock])
 
-  // ── 豆包网页加号(2026-11-17):收尾/发起/轮询,与一键重登同一停靠通道、同一条导入通道 ──
-  const endDoubaoDock = React.useCallback(() => {
-    const store = useWorkPanelStore.getState()
-    const tabId = doubaoDockTabRef.current
-    doubaoDockTabRef.current = null
-    if (tabId) store.closeTab(tabId)
-    if (useWorkPanelStore.getState().tabs.length === 0) store.closePanel()
-    void closeDockedBrowser()
-  }, [])
-
-  const startDoubaoWebLogin = () => {
-    if (!desktop || embedBrowser) {
-      toast.error('豆包网页加号要在桌面主窗里用:内嵌浏览器内容页没有 IPC,读不到登录 Cookie')
-      return
-    }
-    const phone = doubaoPhone.replace(/[\s-]/g, '')
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
-      toast.error('请先填写 11 位中国大陆手机号(这个号只填这一次,登录核验后自动入池)')
-      return
-    }
-    endDoubaoDock()
-    setDoubaoPhase('waiting')
-    doubaoDockTabRef.current = useWorkPanelStore
-      .getState()
-      .openDockedTab(DOUBAO_WEB_LOGIN_URL, '豆包网页登录(号池加号)')
-    // 代填尽力而为:页面渲染有先后,没填上也只是多敲一次手机号,不影响后续核验。
-    void doubaoWebLoginAutofill(phone).catch(() => {})
-  }
-
-  // 轮询探测(2.5s):ok ⇒ 收登录窗 + 走导入通道;no_window 只在「见过窗之后」判定用户关窗;
-  // error ⇒ 如实报(Rust 侧掩码一致性拒绝也走这一态);6 分半超时兜底(与一键重登同节拍)。
-  // autofill 补打前 4 轮:建窗/导航是异步的,首帧填不上就在这几轮里追上。
-  React.useEffect(() => {
-    if (doubaoPhase !== 'waiting') return
-    let stopped = false
-    let seenWindow = false
-    let rounds = 0
-    const phone = doubaoPhone.replace(/[\s-]/g, '')
-    const tick = async () => {
-      if (stopped) return
-      rounds += 1
-      try {
-        if (rounds <= 4) await doubaoWebLoginAutofill(phone).catch(() => {})
-        const probe = await doubaoWebLoginProbe(phone)
-        if (stopped) return
-        if (probe.status === 'no_window') {
-          if (seenWindow) {
-            stopped = true
-            endDoubaoDock()
-            setDoubaoPhase('idle')
-            toast.error('登录窗已关闭,加号未完成')
-          }
-          return
-        }
-        seenWindow = true
-        if (probe.status === 'ok') {
-          stopped = true
-          endDoubaoDock()
-          setDoubaoPhase('importing')
-          importMut.mutate({
-            providerCode: 'doubao',
-            accounts: [doubaoProbeToImportAccount(phone, probe.cookies)],
-          })
-          return
-        }
-        if (probe.status === 'error') {
-          stopped = true
-          endDoubaoDock()
-          setDoubaoPhase('idle')
-          toast.error(probe.message)
-        }
-      } catch {
-        // 瞬态(窗口未建好/IPC 注入竞态):下一轮再试
-      }
-    }
-    const timer = setInterval(() => void tick(), 2500)
-    const deadline = setTimeout(() => {
-      if (stopped) return
-      stopped = true
-      clearInterval(timer)
-      endDoubaoDock()
-      setDoubaoPhase('idle')
-      toast.error('等了 6 分半还没等到登录完成,已退出;确认网络后可再点一次重试')
-    }, 390_000)
-    return () => {
-      stopped = true
-      clearInterval(timer)
-      clearTimeout(deadline)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- importMut 稳定引用;phone 在 waiting 期间冻结
-  }, [doubaoPhase, doubaoPhone, endDoubaoDock])
-
-  const closeDoubaoDialog = () => {
-    setDoubaoOpen(false)
-    if (doubaoPhase !== 'importing') {
-      endDoubaoDock()
-      setDoubaoPhase('idle')
-    }
-  }
-
   const copyUid = (uid: string) => {
     navigator.clipboard?.writeText(uid).then(
       () => toast.success('已复制 uid'),
       () => toast.error('复制失败'),
     )
-  }
-
-  const closeImport = () => {
-    setImportOpen(false)
-    setImportResult(null)
-    setImportText('')
-    setImportProvider('')
-    setImportFileName('')
-    setImportDragOver(false)
   }
 
   return (
@@ -2508,394 +2226,25 @@ export default function AdminRelayAccountPoolPage() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent>
-          <form onSubmit={submitEdit} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>编辑账号{editing ? `:${editing.name}` : ''}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label htmlFor="a-name">名称</Label>
-              <Input
-                id="a-name"
-                value={editForm.name}
-                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="a-priority">优先级</Label>
-                <Input
-                  id="a-priority"
-                  type="number"
-                  value={editForm.priority}
-                  onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="a-weight">权重</Label>
-                <Input
-                  id="a-weight"
-                  type="number"
-                  min="1"
-                  value={editForm.weight}
-                  onChange={(e) => setEditForm({ ...editForm, weight: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Switch
-                id="a-temp"
-                checked={editForm.tempUnschedulable}
-                onCheckedChange={(v) => setEditForm({ ...editForm, tempUnschedulable: v })}
-              />
-              <Label htmlFor="a-temp" className="text-body text-muted-foreground">
-                临时摘除(暂不参与调度)
-              </Label>
-            </div>
-            <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <div className="min-w-0">
-                    <div className="text-body font-medium leading-none">账号代理</div>
-                    <p className="mt-1 text-size-caption text-muted-foreground">
-                      仅对该账号生效，不进入共享代理池
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={
-                    editing?.hasProxy
-                      ? 'shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
-                      : 'shrink-0 rounded-md border border-border px-2 py-0.5 text-size-caption text-muted-foreground'
-                  }
-                >
-                  {editing?.hasProxy ? '已配置' : '直连'}
-                </span>
-              </div>
+      <EditAccountDialog
+        account={editing}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null)
+        }}
+      />
 
-              {editing?.hasProxy && proxyMode === 'keep' ? (
-                <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-background px-2 py-1.5 font-mono text-label">
-                    {editing.proxyUrlMasked ?? '已配置（脱敏）'}
-                  </code>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setProxyMode('set')
-                      setProxyDraft('')
-                      setProxyVisible(false)
-                    }}
-                  >
-                    更换
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="text-muted-foreground"
-                    onClick={() => setProxyMode('clear')}
-                  >
-                    清除
-                  </Button>
-                </div>
-              ) : null}
+      <DoubaoLoginDialog
+        open={doubaoOpen}
+        onOpenChange={setDoubaoOpen}
+        available={desktop && !embedBrowser}
+        onImported={() => setRelogin(null)}
+      />
 
-              {!editing?.hasProxy && proxyMode === 'keep' ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setProxyMode('set')
-                    setProxyVisible(false)
-                  }}
-                >
-                  设置代理
-                </Button>
-              ) : null}
-
-              {proxyMode === 'set' ? (
-                <div className="space-y-2">
-                  <PasswordInput
-                    id="a-proxy"
-                    visible={proxyVisible}
-                    onVisibleChange={setProxyVisible}
-                    showLabel="显示代理地址"
-                    hideLabel="隐藏代理地址"
-                    value={proxyDraft}
-                    onChange={(e) => setProxyDraft(e.target.value)}
-                    placeholder="http://user:pass@host:port 或 socks5://host:port"
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="font-mono text-label"
-                  />
-                  <p className="text-size-caption text-muted-foreground">
-                    支持 http(s):// 与 socks5://，保存后聊天、换票、巡检都走该出口。
-                  </p>
-                  {editing?.hasProxy ? (
-                    <p className="text-size-caption text-muted-foreground">
-                      当前：{editing.proxyUrlMasked ?? '已配置（脱敏）'}
-                    </p>
-                  ) : null}
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setProxyMode('keep')
-                        setProxyDraft('')
-                        setProxyVisible(false)
-                      }}
-                    >
-                      取消
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-
-              {proxyMode === 'clear' ? (
-                <div className="space-y-2">
-                  <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-size-caption text-amber-600 dark:text-amber-400">
-                    保存后将移除该账号的代理，回落到共享代理池或直连。
-                  </p>
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setProxyMode('keep')}
-                    >
-                      撤销
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-                取消
-              </Button>
-              <Button type="submit" disabled={editMut.isPending}>
-                {editMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                保存
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={doubaoOpen} onOpenChange={(o) => !o && closeDoubaoDialog()}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>豆包网页加号</DialogTitle>
-          </DialogHeader>
-          {doubaoPhase === 'idle' && (
-            <div className="space-y-4">
-              <p className="text-body text-muted-foreground">
-                手机号只在这里填一次:确认后会停靠豆包登录页(自动代填手机号),
-                你只需接收并输入验证码。登录成功即自动抓会话入池 ——
-                永久保活、自动签到、同步生产,全程不用再单独提供号码。
-              </p>
-              <div className="space-y-2">
-                <Label htmlFor="doubao-add-phone">手机号</Label>
-                <Input
-                  id="doubao-add-phone"
-                  value={doubaoPhone}
-                  onChange={(e) => setDoubaoPhone(e.target.value)}
-                  placeholder="11 位中国大陆手机号(该豆包号登录使用的号码)"
-                  inputMode="tel"
-                  maxLength={13}
-                />
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={closeDoubaoDialog}>
-                  取消
-                </Button>
-                <Button onClick={startDoubaoWebLogin} disabled={!desktop || embedBrowser}>
-                  <LogIn className="h-4 w-4" />
-                  开始登录
-                </Button>
-              </DialogFooter>
-              {!desktop && (
-                <p className="text-label text-muted-foreground">
-                  此功能要在桌面主窗里用(需要内嵌浏览器 IPC 读登录 Cookie)
-                </p>
-              )}
-            </div>
-          )}
-          {(doubaoPhase === 'waiting' || doubaoPhase === 'importing') && (
-            <div className="flex items-center gap-2 py-4 text-body">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              {doubaoPhase === 'waiting'
-                ? '等待你在停靠的登录页完成手机号验证码登录…(最长 6 分半)'
-                : '登录完成,正在抓取会话并入池…'}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={importOpen} onOpenChange={(o) => !o && closeImport()}>
-        <DialogContent className="max-w-2xl">
-          <form onSubmit={submitImport} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>导入账号</DialogTitle>
-            </DialogHeader>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>平台</Label>
-                <Select
-                  value={importProvider || 'none'}
-                  onValueChange={(v) => v !== 'none' && setImportProvider(v as ProviderCode)}
-                >
-                  <SelectTrigger aria-label="导入平台">
-                    <SelectValue placeholder="选择平台" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none" disabled>
-                      选择平台
-                    </SelectItem>
-                    {PROVIDER_OPTIONS.map((p) => (
-                      <SelectItem key={p} value={p}>
-                        {p}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="a-import-json">账号导出 JSON</Label>
-                <div className="flex items-center gap-1">
-                  <input
-                    ref={importFileRef}
-                    type="file"
-                    accept=".json,.txt,application/json,text/plain"
-                    className="hidden"
-                    onChange={(e) => applyImportFile(e.target.files?.[0])}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    className="px-2 text-label"
-                    onClick={() => importFileRef.current?.click()}
-                  >
-                    <FileText className="mr-1 h-3 w-3" />
-                    选文件
-                  </Button>
-                </div>
-              </div>
-              <textarea
-                id="a-import-json"
-                rows={10}
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  setImportDragOver(true)
-                }}
-                onDragLeave={() => setImportDragOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  setImportDragOver(false)
-                  applyImportFile(e.dataTransfer.files?.[0])
-                }}
-                placeholder='把 .json 备份文件拖进来 / 点「选文件」;也支持粘贴整包 { "accounts": [...] }、裸数组、单条,以及 workbuddy-switch 等第三方导出(access_token 形状由服务端自动归一)'
-                className={
-                  textareaClass +
-                  ' transition-colors' +
-                  (importDragOver
-                    ? ' border-brand-accent-deep bg-primary/5 ring-1 ring-stroke-selected/40'
-                    : '')
-                }
-              />
-              <p className="text-label text-muted-foreground">
-                {importFileName
-                  ? `已载入文件 ${importFileName}（点「提交导入」才写进号池）`
-                  : '字段:name / token / refreshToken / deviceId / machineId / enabled / cookies(proxyUrl 可选);第三方导出自动识别。示例:'}
-              </p>
-              <pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 text-label text-muted-foreground">
-                {EXAMPLE_JSON}
-              </pre>
-            </div>
-            {importResult && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-label">
-                  <span className="text-muted-foreground">
-                    导入结果(共 {importResult.total} 条):
-                  </span>
-                  <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">
-                    新增 {importResult.imported}
-                  </span>
-                  <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-blue-600 dark:text-blue-400">
-                    更新 {importResult.updated}
-                  </span>
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
-                    跳过 {importResult.skipped}
-                  </span>
-                  <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-red-600 dark:text-red-400">
-                    失败 {importResult.failed}
-                  </span>
-                </div>
-                <div className="max-h-60 overflow-auto rounded-md border border-border">
-                  <table className="w-full text-label">
-                    <thead className="bg-muted/50 text-muted-foreground">
-                      <tr>
-                        <th className="px-2 py-1 text-left">#</th>
-                        <th className="px-2 py-1 text-left">名称</th>
-                        <th className="px-2 py-1 text-left">uid</th>
-                        <th className="px-2 py-1 text-left">状态</th>
-                        <th className="px-2 py-1 text-left">原因</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {importResult.items.map((it) => (
-                        <tr
-                          key={it.index}
-                          className={
-                            it.status === 'failed'
-                              ? 'bg-red-500/5 text-red-600 dark:text-red-400'
-                              : ''
-                          }
-                        >
-                          <td className="px-2 py-1 tabular-nums">{it.index}</td>
-                          <td className="px-2 py-1">{it.name ?? '-'}</td>
-                          <td className="px-2 py-1 font-mono">{it.uid ?? '-'}</td>
-                          <td className="px-2 py-1">
-                            {IMPORT_STATUS_LABEL[it.status] ?? it.status}
-                          </td>
-                          <td
-                            className="max-w-[16rem] truncate px-2 py-1"
-                            title={it.reason ?? undefined}
-                          >
-                            {it.reason ?? '-'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeImport}>
-                关闭
-              </Button>
-              <Button type="submit" disabled={importMut.isPending}>
-                {importMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                提交导入
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <ImportAccountDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => setRelogin(null)}
+      />
 
       <Dialog open={!!completing} onOpenChange={(o) => !o && setCompleting(null)}>
         <DialogContent>
@@ -2965,82 +2314,12 @@ export default function AdminRelayAccountPoolPage() {
         </DialogContent>
       </Dialog>
 
-      <Sheet open={usageAccountId !== null} onOpenChange={(o) => !o && setUsageAccountId(null)}>
-        <SheetContent side="right" className="w-full gap-4 sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>调用日志{usageAccountName ? `:${usageAccountName}` : ''}</SheetTitle>
-            <SheetDescription>近 7 天调用用量与明细</SheetDescription>
-          </SheetHeader>
-          <div className="flex-1 space-y-3 overflow-auto pb-2">
-            {usageQuery.isLoading ? (
-              <Skeleton className="h-12 w-full" />
-            ) : usageQuery.isError ? (
-              <p className="text-body text-red-500">
-                加载失败:{usageQuery.error instanceof Error ? usageQuery.error.message : '未知错误'}
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-2 text-label">
-                  <span className="rounded-md bg-muted px-2 py-1 tabular-nums text-muted-foreground">
-                    调用 {fmtNum(usageQuery.data?.summary?.calls24h)} 次
-                  </span>
-                  <span className="rounded-md bg-muted px-2 py-1 tabular-nums text-muted-foreground">
-                    Tokens {fmtNum(usageQuery.data?.summary?.tokens24h)}
-                  </span>
-                  <span
-                    className={`whitespace-nowrap rounded-md px-2 py-1 tabular-nums ${
-                      failRatePct(usageQuery.data?.summary?.failRate24h) !== null &&
-                      (failRatePct(usageQuery.data?.summary?.failRate24h) ?? 0) > 30
-                        ? 'bg-red-500/10 font-medium text-red-600 dark:text-red-400'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    失败率{' '}
-                    {failRatePct(usageQuery.data?.summary?.failRate24h) === null
-                      ? '-'
-                      : `${failRatePct(usageQuery.data?.summary?.failRate24h)?.toFixed(1)}%`}
-                  </span>
-                </div>
-                {usageDetailRows.length === 0 ? (
-                  <p className="py-8 text-center text-body text-muted-foreground">暂无调用明细</p>
-                ) : (
-                  <div className="overflow-x-auto rounded-md border border-border">
-                    <table className="w-full text-label">
-                      <thead className="bg-muted/50 text-muted-foreground [&>tr>th]:whitespace-nowrap">
-                        <tr>
-                          {usageDetailCols.map((c) => (
-                            <th key={c} className="px-2 py-1 text-left">
-                              {c}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {usageDetailRows.map((row, i) => (
-                          <tr key={i}>
-                            {usageDetailCols.map((c) => {
-                              const text = fmtDetailValue(row[c], fmt)
-                              return (
-                                <td
-                                  key={c}
-                                  className="max-w-[12rem] truncate px-2 py-1"
-                                  title={text}
-                                >
-                                  {text}
-                                </td>
-                              )
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+      <UsageDetailSheet
+        account={usageAccount}
+        onOpenChange={(open) => {
+          if (!open) setUsageAccountId(null)
+        }}
+      />
 
       {/* 可用模型点查结果(qoder=本机 CLI 登录态清单,scope 一行如实标注) */}
       <Dialog open={modelsView !== null} onOpenChange={(o) => !o && setModelsView(null)}>
