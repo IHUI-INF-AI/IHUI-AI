@@ -20,6 +20,8 @@ import { toast } from 'sonner'
 import {
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
+  Monitor,
   Plus,
   RefreshCw,
   Save,
@@ -89,6 +91,12 @@ interface Summary {
   } | null
 }
 
+interface EntryInfo {
+  taxBureauUrl: string
+  client: { installed: boolean; path: string }
+  notes: string[]
+}
+
 const STATUS_LABEL: Record<PayStatus, string> = {
   paid: '已缴',
   pending: '待缴',
@@ -125,8 +133,10 @@ const emptyProfile = {
 
 export default function SocialInsurancePage() {
   const [summary, setSummary] = React.useState<Summary | null>(null)
+  const [entry, setEntry] = React.useState<EntryInfo | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
+  const [launching, setLaunching] = React.useState(false)
   const [form, setForm] = React.useState({ ...emptyProfile })
   const [pay, setPay] = React.useState({
     periodMonth: thisMonth(),
@@ -141,8 +151,12 @@ export default function SocialInsurancePage() {
   const load = React.useCallback(async () => {
     setLoading(true)
     try {
-      const data = await api<Summary>(`${BASE}/summary`)
+      const [data, entryData] = await Promise.all([
+        api<Summary>(`${BASE}/summary`),
+        api<EntryInfo>(`${BASE}/entry`).catch(() => null),
+      ])
       setSummary(data)
+      if (entryData) setEntry(entryData)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '社保医保数据加载失败')
     } finally {
@@ -245,6 +259,18 @@ export default function SocialInsurancePage() {
     }
   }
 
+  const launchClient = async () => {
+    setLaunching(true)
+    try {
+      await api(`${BASE}/launch-client`, { method: 'POST' })
+      toast.success('社保费管理客户端已启动')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '客户端启动失败')
+    } finally {
+      setLaunching(false)
+    }
+  }
+
   const statusLabel = summary
     ? summary.currentMonthStatus === 'no_profile'
       ? '未建档'
@@ -320,6 +346,42 @@ export default function SocialInsurancePage() {
               </p>
             </Card>
           </div>
+
+          <Card
+            title="申报入口"
+            actions={<ExternalLink className="h-4 w-4 text-muted-foreground" />}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                onClick={() =>
+                  window.open(
+                    entry?.taxBureauUrl ?? 'https://etax.chinatax.gov.cn/',
+                    '_blank',
+                    'noopener,noreferrer',
+                  )
+                }
+              >
+                电子税务局（社保业务）
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={launching || !entry?.client.installed}
+                onClick={() => void launchClient()}
+              >
+                <Monitor className="mr-1 h-3.5 w-3.5" />
+                {launching ? '启动中…' : '社保费管理客户端'}
+              </Button>
+            </div>
+            <p className="mt-2 text-label text-muted-foreground">
+              {entry
+                ? entry.client.installed
+                  ? '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
+                  : '本机未安装客户端；申报以电子税务局为准。'
+                : '正在读取本机客户端状态…'}
+            </p>
+          </Card>
 
           {summary?.unitRate && !summary.unitRate.ready && (
             <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
