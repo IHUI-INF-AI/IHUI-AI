@@ -16,16 +16,8 @@ import { MessageFeedbackActions } from './message-feedback-actions'
 /** O76b-4(2026-12-28 抽):消息操作区。原住在 MessageItem 的 `{showActions && …}` 块,
  *  整段原样搬出,只把父件作用域的标识符换成 props —— 行为、样式值、注释一字未改。 */
 
-const Tooltip = React.lazy(async () => {
-  const mod = await import('@ihui/ui-react')
-  return { default: mod.Tooltip as React.ComponentType<TooltipProps> }
-}) as unknown as React.ComponentType<TooltipProps>
-
-type TooltipProps = {
-  content: React.ReactNode
-  side?: 'top' | 'bottom' | 'left' | 'right'
-  children: React.ReactNode
-}
+/** 消息评分(AI 反馈条的口径,与 message-feedback-actions 内部 Rating 同值域) */
+export type MessageActionsBarRating = 'like' | 'dislike'
 
 export interface MessageActionsBarVersionInfo {
   rootId: string
@@ -46,7 +38,7 @@ export interface MessageActionsBarProps {
   /** 本条正文长度:>0 才渲染反馈条 */
   contentLength: number
   /** 初始评分(null = 未评) */
-  rating: number | null
+  rating: MessageActionsBarRating | null
   /** 版本族位置(缺省 = 不渲染版本切换器) */
   versionInfo?: MessageActionsBarVersionInfo | undefined
   /** 切换版本族激活版本 */
