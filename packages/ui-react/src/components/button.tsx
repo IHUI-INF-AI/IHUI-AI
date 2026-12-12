@@ -134,7 +134,10 @@ function wrapRawTextChildren(children: React.ReactNode): React.ReactNode {
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, children, ...props }, ref) => {
+  // type 默认 'button':HTML 里 <button> 缺省是 submit,而全项目的表单提交按钮都是**显式**
+  // 写 type="submit"(现读 244 处 <Button type="submit">)。所以补这个默认值只会修掉
+  // 「表单里忘写 type 就误提交」的隐患,不会影响任何显式 submit。asChild 时不传(给 <a> 传 type 无意义)。
+  ({ className, variant, size, asChild = false, type = 'button', children, ...props }, ref) => {
     if (process.env.NODE_ENV !== 'production' && 'title' in props) {
       console.warn(
         '[Button] 不要使用 title 属性作为 hover 提示,请改用 <Tooltip content="..."><Button>...</Button></Tooltip> 包裹。详见 AGENTS.md 第 4 节前端 UI 约束 + pre-commit 第 18 项守门。',
@@ -142,7 +145,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
     const Comp = asChild ? Slot : 'button'
     return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props}>
+      <Comp
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        {...(asChild ? {} : { type })}
+        {...props}
+      >
         {asChild ? children : wrapRawTextChildren(children)}
       </Comp>
     )
