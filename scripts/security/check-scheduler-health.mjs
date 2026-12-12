@@ -435,6 +435,7 @@ function buildEntries(base, roster, bootAt, now) {
       triggerKinds: e.triggerKinds ?? null,
       expectedEveryMin: cad?.everyMinutes ?? null,
       expectedDailyAt: cad?.dailyAt ?? '',
+      expectedWeeklyAt: cad?.weeklyAt ?? '',
       oneTime: e.oneTime === true,
       ignoreFailure: cfg.ignoreFailure === true,
       interactiveByDesign: cfg.interactiveByDesign === true,

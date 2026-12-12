@@ -181,7 +181,8 @@ export function judgeRepetition(entry) {
 export function judgeCadence(entry) {
   const everyMin = Number(entry?.expectedEveryMin)
   const dailyAt = String(entry?.expectedDailyAt ?? '').trim()
-  const declared = (Number.isFinite(everyMin) && everyMin > 0) || Boolean(dailyAt)
+  const weeklyAt = String(entry?.expectedWeeklyAt ?? '').trim()
+  const declared = (Number.isFinite(everyMin) && everyMin > 0) || Boolean(dailyAt) || Boolean(weeklyAt)
   if (!declared) return null
 
   const kinds = Array.isArray(entry?.triggerKinds) ? entry.triggerKinds.map((k) => String(k)) : null
@@ -199,6 +200,14 @@ export function judgeCadence(entry) {
     return {
       verdict: 'breach',
       reason: `声明每日 ${dailyAt} 跑,实际触发器只有 ${kinds.join('+')} ⇒ 不登录/不开机就不跑,也没有固定时刻`,
+    }
+  }
+
+  if (weeklyAt) {
+    if (timeKinds.length > 0) return { verdict: 'ok', reason: `定时/日历触发(${kinds.join('+')})` }
+    return {
+      verdict: 'breach',
+      reason: `声明每周 ${weeklyAt} 跑,实际触发器只有 ${kinds.join('+')} ⇒ 没有固定周历时刻`,
     }
   }
 
@@ -395,19 +404,22 @@ export function classifyTask(entry, opts = {}) {
        也不能用「注册时间未知」推成 undetermined —— 判据是 Next Run Time:
        还没到点 ⇒ ok;已过点而 Next Run Time 仍停在过去 ⇒ 触发没生效。 */
     const dailyAt = String(entry.expectedDailyAt || '').trim()
-    if (dailyAt) {
+    const weeklyAt = String(entry.expectedWeeklyAt || '').trim()
+    const planned = dailyAt || weeklyAt
+    if (planned) {
+      const label = dailyAt ? `每日 ${dailyAt}` : `每周 ${weeklyAt}`
       const nextMs = parseTaskTime(entry.nextRun)
       if (Number.isFinite(nextMs) && nextMs > now) {
-        return { name, verdict: 'ok', reason: `日历型每日 ${dailyAt} 触发,下一轮在 ${entry.nextRun}` }
+        return { name, verdict: 'ok', reason: `日历型${label} 触发,下一轮在 ${entry.nextRun}` }
       }
       if (Number.isFinite(nextMs)) {
         return {
           name,
           verdict: 'breach',
-          reason: `日历型每日 ${dailyAt} 已过点仍未运行(Next Run Time 停在 ${entry.nextRun})`,
+          reason: `日历型${label} 已过点仍未运行(Next Run Time 停在 ${entry.nextRun})`,
         }
       }
-      return { name, verdict: 'undetermined', reason: `日历型每日 ${dailyAt},但取不到 Next Run Time` }
+      return { name, verdict: 'undetermined', reason: `日历型${label},但取不到 Next Run Time` }
     }
     /* 周期型:超过 2.5 个间隔还没跑过 ⇒ 该跑没跑 */
     if (intervalMin != null && registeredMs != null) {
@@ -424,14 +436,18 @@ export function classifyTask(entry, opts = {}) {
     return { name, verdict: 'undetermined', reason: '尚未运行,但取不到间隔或注册时间' }
   }
 
-  /* ④ 过期未跑:距上次运行超过 2.5 个间隔。 */
-  if (intervalMin != null && lastRunMs != null) {
+  /* ④ 过期未跑:距上次运行超过 2.5 个间隔。
+     2026-12-13:周历型任务没有 Repetition,intervalMin 为空 —— 用声明的
+     weeklyAt 折算 10080 分钟当间隔,否则它跑过一次之后就再没人量它。 */
+  const staleInterval =
+    intervalMin != null ? intervalMin : String(entry?.expectedWeeklyAt ?? '').trim() ? 10080 : null
+  if (staleInterval != null && lastRunMs != null) {
     const ageMin = (now - lastRunMs) / 60_000
-    if (ageMin > intervalMin * STALE_FACTOR) {
+    if (ageMin > staleInterval * STALE_FACTOR) {
       return {
         name,
         verdict: 'breach',
-        reason: `距上次运行 ${Math.round(ageMin)} 分钟,间隔 ${intervalMin} 分钟(已过期)`,
+        reason: `距上次运行 ${Math.round(ageMin)} 分钟,间隔 ${staleInterval} 分钟(已过期)`,
       }
     }
   }

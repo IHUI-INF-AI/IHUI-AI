@@ -203,8 +203,8 @@
       "note": "攻击归因日报;CalendarTrigger 型,改成登录触发就等于不跑"
     },
     "IHUI-DiskRollingCleanup": {
-      "dailyAt": "03:00",
-      "note": "每日 03:00 日历触发(不是 Repetition 重复型);2026-12-13 首次登记节奏,此前未入表 ⇒ 哨兵判不出间隔、落 undetermined。"
+      "weeklyAt": "Sunday 03:00",
+      "note": "实测触发器为 CalendarTrigger/ScheduleByWeek(Sunday,每周一次),2026-12-13 首跑 03:00 结果 0;此前误登记为每日,已按真实周历纠正。"
     }
   }
 }

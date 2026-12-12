@@ -202,6 +202,42 @@ test('日历型 + 取不到 Next Run Time ⇒ undetermined(原因点名,不冒�
   assert.match(r.reason, /Next Run Time/)
 })
 
+test('周历型 + 尚未运行 + 下一轮在将来 ⇒ ok', () => {
+  const r = classifyTask(
+    t({
+      lastResult: 267011,
+      lastRun: '1999-11-30T00:00:00+08:00',
+      trigger: 'CalendarTrigger',
+      triggerKinds: ['CalendarTrigger'],
+      intervalMin: null,
+      registeredAt: null,
+      expectedWeeklyAt: 'Sunday 03:00',
+      nextRun: '2026/11/29 3:00:00',
+    }),
+    { now: NOW },
+  )
+  assert.equal(r.verdict, 'ok')
+  assert.match(r.reason, /每周/)
+})
+
+test('周历型 + 已跑过但超过 2.5 周没跑 ⇒ breach(用周历折算间隔)', () => {
+  const r = classifyTask(
+    t({
+      lastResult: 0,
+      lastRun: new Date(NOW - 20 * 24 * HOUR).toISOString(),
+      trigger: 'CalendarTrigger',
+      triggerKinds: ['CalendarTrigger'],
+      intervalMin: null,
+      registeredAt: new Date(NOW - 30 * 24 * HOUR).toISOString(),
+      expectedWeeklyAt: 'Sunday 03:00',
+      nextRun: '2026/11/29 3:00:00',
+    }),
+    { now: NOW },
+  )
+  assert.equal(r.verdict, 'breach')
+  assert.match(r.reason, /已过期/)
+})
+
 test('有意停用 + 旧失败码 ⇒ ok(停用检查必须排在返回码之前)', () => {
   const r = classifyTask(
     t({ lastResult: 1, status: 'Disabled', disabledIntent: true }),
