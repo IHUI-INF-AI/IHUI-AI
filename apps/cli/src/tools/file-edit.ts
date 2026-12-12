@@ -257,7 +257,7 @@ function autoLandAfterWrite(relPath: string, ctx: EditToolContext): string {
     const r = spawnSync(
       process.execPath,
       [script, relPath, '-m', `chore(auto-land): ${relPath}`],
-      { cwd: root, encoding: 'utf8', timeout: 120_000 },
+      { cwd: root, encoding: 'utf8', timeout: 120_000, windowsHide: true },
     );
     const first = (r.stdout ?? '').trim().split('\n').filter(Boolean)[0] ?? '';
     if (first.startsWith('OK')) return `\n[auto-land] ${first}`;

@@ -218,6 +218,7 @@ from .multi_action_guard import (
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
+    normalize_sort_intent,
     normalize_target_name_fidelity,
     required_action_count,
     tool_names_of,
@@ -380,7 +381,8 @@ _IMPERATIVE_ACTION_RE = re.compile(
     r"^\s*(?:(?:also|then|next|finally|now)[,，\s]+)?"
     r"(?:please|can\s+you|could\s+you|would\s+you|will\s+you|hey|go|open|create|make|"
     r"move|copy|mkdir|touch|sort|write|read|list|find|search|delete|remove|rename|"
-    r"count|tally|navigate|show|display|locate|save|record|capture|craft|append)\b",
+    r"count|tally|navigate|show|display|locate|save|record|capture|craft|append|"
+    r"take|arrange|organize|alphabetize|review|examine|check|verify)\b",
     re.IGNORECASE,
 )
 
@@ -4503,7 +4505,9 @@ class AgentLoopV2:
         executed_names = {name for name, _fingerprint in self._executed_tool_signatures}
         if executed_names & FILE_WRITE_TOOLS:
             return False
-        if len(executed_names) < 2:
+        # 按“已成功动作”计数，而不是按工具名去重：连续两次 find 不同目标也是
+        # 两次探查，不能让同一工具名把“已经查过两轮还没写”误判成只查了一轮。
+        if len(self._executed_tool_signatures) < 2:
             return False
         self._write_progress_nudges += 1
         self._force_tool_choice_retry = True
@@ -8269,6 +8273,8 @@ class AgentLoopV2:
                     already_wrote=_write_done,
                 )
                 tool_calls = normalize_content_fidelity(tool_calls, self._run_goal)
+                if "sort" in tool_names_of(tools_schema):
+                    tool_calls = normalize_sort_intent(tool_calls, self._run_goal)
                 tool_calls = normalize_target_name_fidelity(
                     tool_calls, self._run_goal
                 )

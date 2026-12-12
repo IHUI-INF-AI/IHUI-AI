@@ -7,7 +7,7 @@ import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-nat
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { Defs, LinearGradient, Line, Polygon, Rect, Stop, Svg } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
-import { paletteFor } from '../theme/launch-palette'
+import { paletteFor, RIBBON_GRADIENT } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
 /**
@@ -114,9 +114,9 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
             <Stop offset="1" stopColor={palette.foldShadow} stopOpacity={0} />
           </LinearGradient>
           <LinearGradient id="ihuiFoldSeam" x1="0" y1="1" x2="1" y2="0">
-            <Stop offset="0" stopColor="#BCE2EC" />
-            <Stop offset="0.5" stopColor="#DFD2F1" />
-            <Stop offset="1" stopColor="#E7DBF9" />
+            <Stop offset="0" stopColor={RIBBON_GRADIENT[0]} />
+            <Stop offset="0.5" stopColor={RIBBON_GRADIENT[1]} />
+            <Stop offset="1" stopColor={RIBBON_GRADIENT[2]} />
           </LinearGradient>
         </Defs>
         <Rect width={viewportWidth} height={viewportHeight} fill="url(#ihuiPaper)" />

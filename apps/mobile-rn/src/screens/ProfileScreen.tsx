@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
   rnRadius,
-  rnRadiusFor,
   rnType,
   rnCssLight,
   taroSpacing,
@@ -123,6 +122,7 @@ import {
   Star,
   TriangleAlert,
   Wallet,
+  X,
 } from 'lucide-react-native'
 import Drawer, {
   type DrawerConversationItem,
@@ -2015,8 +2015,13 @@ function ImagePreviewModal({
         >
           <Text style={styles.previewShareText}>{t('profile.shareBtn')}</Text>
         </Tappable>
-        <Tappable onPress={onClose} style={styles.previewCloseBtn}>
-          <Text style={styles.previewCloseText}>×</Text>
+        <Tappable
+          onPress={onClose}
+          style={styles.previewCloseBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+        >
+          <X size={20} color={tokens.surface.light} />
         </Tappable>
         {images.length > 0 ? (
           <FlatList
@@ -2114,23 +2119,17 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
   }, [saving, showToast, t])
 
   return (
-    <AppModal
-      visible={visible}
-      variant="fade"
-      statusBarTranslucent={false}
-      onRequestClose={onClose}
-    >
-      <View style={styles.sharePopupOverlay}>
-        <View style={styles.sharePopupCard}>
-          <Tappable
-            hitSlop={3}
-            onPress={onClose}
-            style={styles.sharePopupClose}
-            accessibilityLabel={t('profile.closeShare')}
-          >
-            <Text style={styles.sharePopupCloseText}>×</Text>
-          </Tappable>
-          <Text style={styles.sharePopupTitle}>{t('profile.shareEarnTitle')}</Text>
+    <>
+      {/* 2026-12-12 收编 ListDialog:遮罩/圆角/标题栏/关闭钮交底座(顺带清掉字符 × 关闭钮),
+          分享图仍是截图目标,留在内容段里不动。 */}
+      <ListDialog
+        visible={visible}
+        onClose={onClose}
+        title={t('profile.shareEarnTitle')}
+        closeLabel={t('profile.closeShare')}
+        heightMode="auto"
+      >
+        <View style={styles.sharePopupBody}>
           {/* 分享图(截图目标容器,collapsible=false 保证 Android 可捕获) */}
           <View ref={shareViewRef} collapsable={false} style={styles.sharePopupImageWrap}>
             <Image source={source} style={styles.sharePopupImage} resizeMode="contain" />
@@ -2155,14 +2154,14 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
             </Tappable>
           </View>
         </View>
-      </View>
+      </ListDialog>
       <FloatBox
         visible={toastVisible}
         type={toastType}
         message={toastMessage}
         onHide={() => setToastVisible(false)}
       />
-    </AppModal>
+    </>
   )
 }
 
@@ -2211,8 +2210,13 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
                   </View>
                 )}
               </View>
-              <Tappable onPress={onClose} style={styles.videoModalClose}>
-                <Text style={styles.videoModalCloseText}>×</Text>
+              <Tappable
+                onPress={onClose}
+                style={styles.videoModalClose}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+              >
+                <X size={20} color={tokens.surface.light} />
               </Tappable>
             </View>
           </TouchableWithoutFeedback>
@@ -2744,11 +2748,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  previewCloseText: {
-    fontSize: rnType.displayLg.size,
-    color: tokens.surface.light,
-    lineHeight: rnType.headline.lineHeight,
-  },
   previewListContent: {
     alignItems: 'center',
   },
@@ -2779,11 +2778,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  videoModalCloseText: {
-    fontSize: rnType.displayLg.size,
-    color: tokens.surface.light,
-    lineHeight: rnType.headline.lineHeight,
-  },
   // ── 视频空态(对齐 Uniapp video-popup,无有效视频源时弹窗内提示) ──
   videoEmptyState: {
     flex: 1,
@@ -2797,43 +2791,11 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
     textAlign: 'center',
   },
-  // ── 图片分享弹窗(对齐 Uniapp image-share-popup 行 1842-1926:居中卡片 + 关闭× + 标题 + 图 + 按钮) ──
-  sharePopupOverlay: {
-    flex: 1,
-    backgroundColor: rnCssLight.black50,
-    justifyContent: 'center',
+  // ── 图片分享弹窗:容器/遮罩/标题栏已交 ListDialog,这里只留内容段 ──
+  sharePopupBody: {
     alignItems: 'center',
-    paddingHorizontal: rpx(taroSpacing['2xl']),
-  },
-  sharePopupCard: {
-    width: '100%',
-    maxWidth: 320,
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.panel,
-    padding: rpx(40),
-    alignItems: 'center',
-  },
-  sharePopupClose: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 30,
-    height: 30,
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sharePopupCloseText: {
-    fontSize: rnType.headline.size,
-    color: tokens.text.secondary,
-    lineHeight: rnType.strong.lineHeight,
-  },
-  sharePopupTitle: {
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-    marginBottom: rpx(28),
+    paddingHorizontal: rpx(40),
+    paddingBottom: rpx(8),
   },
   sharePopupImageWrap: {
     width: '100%',

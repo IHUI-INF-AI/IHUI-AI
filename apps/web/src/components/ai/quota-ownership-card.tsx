@@ -19,6 +19,7 @@
 //     的 freeTierAvailable 付费诱导屏蔽同口径。
 
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
@@ -125,15 +126,14 @@ export function QuotaOwnershipCard({
       {onAction ? (
         <div className="flex flex-wrap items-center gap-1" data-quota-actions={view.kind}>
           {view.actionKeys.map((action) => (
-            <button
-              key={action}
-              type="button"
-              onClick={() => onAction(action)}
-              data-action={action}
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
+            <Button variant="muted" size="badge-xs"
+  key={action}
+  type="button"
+  onClick={() => onAction(action)}
+  data-action={action}
+>
               {actionLabel[action]}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}

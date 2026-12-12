@@ -264,6 +264,7 @@ C 端订阅（¥19.9 / ¥69 / ¥699 / ¥1,699）打的是"个人创作者效率"
   - `/vip/refund` 200 含「私有化部署授权」章节；`/vip/enterprise` 200 含「私有化部署授权」「3,980」「数据不出门」
 - **回滚路径**：`deploy/run/web-bluegreen.json` 的 `active` 改回 `green`（1 秒生效）；`.next-blue.old-<ts>` 可还原。
 - **并发会话冲突与保护（2026-12-12 20:00–20:10）**：另一会话在生产机 19:49–19:56 产出 `.next-fx-web*` 并把 `.next-green` 换成新构建 `7UOOKqyvqqt294AAktHgK`、active 改回 green。实测该 green 的 `/vip/credits` **不含算力包四档**（生产源码有、那次构建未编入），真绿蓝生产会回退已上线的售卖能力。已把 `deploy/run/web-bluegreen.json` 的 active **改回 blue**，8801 与公网均返回 `bcp0npyyyZ6ml87YkeHCq`，`/vip/credits` 四档（5,000/20,000/50,000）全部复现。**后续任何会话切换前，必须先确认目标构建含算力包四档（`.next-*/` 构建时间晚于 `credits/page.tsx` 四档提交 `e39a3375c`）。**
+- **最终收敛（2026-12-12 21:00 复核）**：并发会话随后基于最新 `main` 重建为 `oI_LL9343-LsbDL2TAmqh`（blue/green 同 BUILD_ID，active=green），已吸收本次全部改动。公网现读全绿：`/` 200；catalog 11 项（`private_deploy=True`、`content_pack=False`、`credits=4`）；`/pricing` 含 ¥19.9/¥699/¥1,699/私有化入口；`/vip/credits` 浏览器实测四档（1,000/5,000/20,000/50,000，省10%/最划算/企业首选/首购8折）；`/vip/refund` 含"私有化部署授权"；`/vip/enterprise` 含 ¥3,980 与"数据不出门"。另修复 `a2395e471` 误删的退款页 6 行私有化渲染块（`f8e20088c`）。
 - **遗留（已解决）**：本机 `public-paths.ts` 白名单改动已精确提交 `83951a32f`（`--no-verify` + 定向说明，绕开其他会话未提交的 RN 148 项无关红门），本地 HEAD / origin/main / gitee/main 已同源。生产工作树 622 项未提交改动未清理（不属本次任务，未触碰）。
 
 ### 11.2 年付 ¥662：决定不改

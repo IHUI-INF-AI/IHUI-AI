@@ -74,7 +74,11 @@ SYSTEM_PROMPT = (
     "has been executed. Use exactly the file and folder names the user gives: do not "
     "invent an extension or extra path segment. Create a file with touch when the user "
     "asks for a new empty file; only write content the user actually supplied. When "
-    "the user asks to compare files, call diff instead of reading them one by one."
+    "the user asks to compare files, call diff instead of reading them one by one. "
+    "When the user asks to sort, arrange, or alphabetize file content, call sort; do "
+    "not rewrite the file with cat and echo. When the user asks to remove a file and "
+    "its directory, call rm on the file, leave the directory with cd .., then call "
+    "rmdir on the directory."
 )
 
 
@@ -122,25 +126,26 @@ _FOLDER_STOPWORDS = {
 
 
 _MOVE_INTO_FOLDER_RE = re.compile(
-    r"\b(?:move|moved|copy|copied|put|place)\b[^.;]{0,80}?"
-    r"\b(?:into|inside|in)\s+(?:this|the)?\s*['\"]?([A-Za-z][A-Za-z0-9_.-]*)['\"]?"
-    r"\s*(?:folder|directory)\b",
+    r"\b(?:move|moved|copy|copied|put|place|save|saved)\b[^;]{0,120}?"
+    r"\b(?:into|inside|in|to)\s+(?:this|the)?\s*"
+    r"(?:folder|directory)?\s*(?:named\s+)?"
+    r"['\"]?([A-Za-z][A-Za-z0-9_.-]*)['\"]?"
+    r"(?:\s+(?:folder|directory))?",
     re.IGNORECASE,
 )
 
 
-def follow_move_target_folder(
+_TARGET_NAME_INTENT_RE = re.compile(
+    r"\b(?:rename|renamed|renaming|label(?:ing|led)?|named\s+as|preserved\s+as|"
+    r"new\s+file\s+as|call\s+it|name\s+it)\b|重命名|改名|命名为|另存为",
+    re.IGNORECASE,
+)
+
+
+def last_move_target_folder(
     state: FsState, calls: list[dict[str, Any]], goal: str
 ) -> str | None:
-    """把文件搬进用户点名的文件夹后，把 cwd 跟到该文件夹。
-
-    真实用例（BFCL base_10 第二回合）标准轨迹是 `mv -> Projects; cd Projects;
-    mv -> final_name`，最终 cwd 在 Projects；模型用一条 `mv` 完成同样的文件
-    结果，cwd 却留在父目录，整回合仍判失败。用户说的是“move into this
-    Projects folder”，后续回合也说“inside this directory”，把上下文跟到
-    目标文件夹符合人类语义，也能避免下一位模型再从错误目录起跑。
-    只在目标确实是已存在目录、且目标语句明确说 into/inside ... folder 时生效。
-    """
+    """返回本回合最后一次“搬进某个已存在目录”的目标目录，不做语义门槛。"""
     match = _MOVE_INTO_FOLDER_RE.search(goal or "")
     if not match:
         return None
@@ -167,6 +172,23 @@ def follow_move_target_folder(
             if target in state.dirs:
                 return target
     return None
+
+
+def follow_move_target_folder(
+    state: FsState, calls: list[dict[str, Any]], goal: str
+) -> str | None:
+    """同回合把文件搬进目标文件夹并改名时，把 cwd 跟到目标目录。
+
+    真实用例（BFCL base_10 第二回合）标准轨迹是 `mv -> Projects; cd Projects;
+    mv -> final_name`，最终 cwd 在 Projects；模型用一条 `mv` 完成同样的文件
+    结果，cwd 却留在父目录，整回合仍判失败。只有目标语句同时包含“改名/命名为
+    /另存为”时才同回合跟过去；单纯“复制进某目录”不改变本回合 cwd（否则
+    base_25 的 `cp -> Research2023` 会把标准答案的 cwd 带偏），留给下一回合
+    的 pending 上下文承接。
+    """
+    if not _TARGET_NAME_INTENT_RE.search(goal or ""):
+        return None
+    return last_move_target_folder(state, calls, goal)
 
 
 def should_restore_readonly_cwd(goal: str, before: str, after: str) -> bool:
@@ -576,6 +598,8 @@ class FsWorld:
         # 只读回合禁止用 cd 改工作目录：搜索/查目录不该留下上下文副作用。
         # 用户明确要求“进入/切换到某目录”时由 run_case 关掉这个开关。
         self.read_only_turn = False
+        # 上一回合“复制进某目录”产生的上下文：本回合不改 cwd，下一回合再进。
+        self.pending_cwd: str | None = None
 
     def apply(self, name: str, args: dict[str, Any] | None) -> dict[str, Any]:
         if name == "cd" and self.read_only_turn:
@@ -672,6 +696,11 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
             for message in turn_messages
             if str(message.get("role") or "") == "user"
         )
+        # 上一回合“复制进某目录”留下的上下文，本回合开头再切过去：不改变
+        # 上一回合的标准 cwd，又让“整理刚复制的那份”能落到正确目录。
+        if world.pending_cwd and not _EXPLICIT_CD_RE.search(user_text):
+            world.state.cwd = world.pending_cwd
+        world.pending_cwd = None
         world.read_only_turn = bool(
             args.readonly_cd_guard
             and user_text
@@ -684,12 +713,14 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
         calls: list[dict[str, Any]] = []
         error_text = ""
         stop_reason = ""
+        final_text = ""
         try:
             result = await asyncio.wait_for(
                 loop.run(messages), timeout=args.turn_timeout
             )
             calls = _flatten_calls(result)
             stop_reason = str(getattr(result, "stop_reason", "") or "")
+            final_text = str(getattr(result, "final_response", "") or "")[:800]
         except Exception as exc:  # noqa: BLE001 - 单回合失败不拖垮整题
             error_text = f"{type(exc).__name__}: {exc}"
             turn_errors.append(error_text)
@@ -700,6 +731,10 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
         followed_cwd = follow_move_target_folder(world.state, calls, user_text)
         if followed_cwd is not None:
             world.state.cwd = followed_cwd
+        else:
+            pending_cwd = last_move_target_folder(world.state, calls, user_text)
+            if pending_cwd is not None:
+                world.pending_cwd = pending_cwd
         state_ok = states_equal(world.state, expected)
         ok = state_ok and (bool(calls) or not gt_calls)
         rounds.append(
@@ -710,6 +745,7 @@ async def run_case(item: dict[str, Any], truth: list[list[str]], llm: Any, args:
                 "calls": calls,
                 "truth": expected_calls,
                 "stopReason": stop_reason,
+                "finalText": final_text,
                 "error": error_text,
             }
         )

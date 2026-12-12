@@ -16,6 +16,7 @@
 // 显式渲染**(静默留空 = 把"无法恢复"伪装成"一切正常")。
 
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -140,24 +141,22 @@ export function WorktreeCard({
       {onAction ? (
         <div className="flex flex-wrap items-center gap-1">
           {view.showRestore ? (
-            <button
-              type="button"
-              onClick={() => onAction(restoreAction)}
-              data-action={restoreAction}
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
+            <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction(restoreAction)}
+  data-action={restoreAction}
+>
               {actionLabel[restoreAction]}
-            </button>
+            </Button>
           ) : null}
           {view.showReclaim ? (
-            <button
-              type="button"
-              onClick={() => onAction('reclaimDisk')}
-              data-action="reclaimDisk"
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
+            <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={() => onAction('reclaimDisk')}
+  data-action="reclaimDisk"
+>
               {actionLabel.reclaimDisk}
-            </button>
+            </Button>
           ) : null}
           <TapTarget
             type="button"

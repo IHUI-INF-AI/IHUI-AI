@@ -41,6 +41,11 @@ const buttonVariants = cva(
         secondary:
           'bg-secondary text-secondary-foreground shadow-elevation-sm hover:bg-secondary/80',
         link: 'text-primary underline-offset-4 hover:underline',
+        // 2026-12-12 立档:弱底色档。收编 9 处逐字相同的微徽章底色
+        // (`bg-muted/50 text-muted-foreground hover:bg-muted`)。与 secondary 的差别是
+        // 不带阴影、底色更轻 —— 专用于徽章/标签这类低强调容器,作主按钮会用不出力。
+        muted:
+          'bg-muted/50 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
         // 语义档三件套(2026-12-12 立,收编此前 36 处裸语义色实底按钮):
         // 令牌已存在(--color-success / --color-warning / --color-brand-ai),此处只做档位归位,
         // 底色与前景逐字取自对应令牌,故迁移零观感变化。详见 docs/GATEKEEPERS.md 第 343 项。
@@ -93,6 +98,11 @@ const buttonVariants = cva(
         // 覆盖(运行时掐断本地流,视觉上要与同排 default 高按钮齐平,32 太小 40 太大),
         // 按 §4 立档收编,禁止继续用 className 覆盖。
         'icon-lg': 'h-9 w-9',
+        // 2026-12-12 立档:微徽章档(20px 文本型)。此前有 9 处逐字相同的
+        // `rounded-md px-1.5 py-0.5 text-size-caption` 微徽章无处可去——
+        // xs 是 h-7(28px)定高且字号写 text-xs,徽章要的是「高度由内容撑 + 字号走
+        // text-size-caption 令牌」,既有各档都表达不了,故立档而非继续逐处打补丁。
+        'badge-xs': 'h-auto px-1.5 py-0.5 rounded-md text-size-caption',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

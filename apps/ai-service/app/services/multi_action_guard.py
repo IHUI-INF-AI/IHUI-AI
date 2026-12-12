@@ -348,6 +348,55 @@ def normalize_target_name_fidelity(
     return calls
 
 
+_SORT_INTENT_RE = re.compile(
+    r"\b(?:sort|sorted|sorting|arrange|arranged|alphabeti[sz]e|organize|organized)\b"
+    r"|排序|整理|按字母",
+    re.IGNORECASE,
+)
+_FILE_TOKEN_RE = re.compile(r"['\"]([A-Za-z0-9][A-Za-z0-9_.-]*\.[A-Za-z0-9]{1,8})['\"]")
+
+
+def normalize_sort_intent(tool_calls: Iterable[Any], goal: str) -> list[Any]:
+    """用户明确要求“排序/整理行”时，把 cat/echo 手工重写改成 sort 调用。
+
+    实测 BFCL：模型先 `cat` 读文件，再把自认为排好序的内容 `echo` 回去，换行
+    也可能被压成空格；文件看似“整理过”，内容却不是 `sort` 语义。这里只在
+    同一批调用里已有目标文件、且工具面提供 `sort` 时替换，未提供 sort 的环境
+    保持原调用，不做无依据改写。
+    """
+    calls = list(tool_calls)
+    if not calls or not goal or not _SORT_INTENT_RE.search(goal):
+        return calls
+    if any(str(getattr(call, "name", "") or "") == "sort" for call in calls):
+        return calls
+    # 优先用用户点名的带扩展名文件；否则从只读/写入调用的 file_name 里取。
+    match = _FILE_TOKEN_RE.search(goal)
+    file_name = match.group(1) if match else ""
+    for call in calls:
+        if file_name:
+            break
+        args = getattr(call, "args", None)
+        if isinstance(args, dict):
+            candidate = args.get("file_name") or args.get("path")
+            if isinstance(candidate, str) and "." in candidate.rsplit("/", 1)[-1]:
+                file_name = candidate
+    if not file_name:
+        return calls
+    for call in calls:
+        if str(getattr(call, "name", "") or "").strip() in {
+            "cat",
+            "read_file",
+            "echo",
+            "write_file",
+            "create_file",
+            "append_file",
+        }:
+            call.name = "sort"
+            call.args = {"file_name": file_name}
+            return [call]
+    return calls
+
+
 def build_completion_nudge(
     goal: str,
     executed_tools: Iterable[str | tuple[str, str]],

@@ -11,6 +11,7 @@
 // 判定;动作通过回调上抛,卡片自己不 fetch、不写任何队列/快照状态。
 
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { Camera, ListPlus, Bookmark } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -93,14 +94,13 @@ export function SnapshotSourceCard({
         </p>
       ) : null}
       {onToggle && view.actionKey ? (
-        <button
-          type="button"
-          onClick={onToggle}
-          data-action={view.actionKey}
-          className="self-start rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
+        <Button variant="muted" size="badge-xs"
+  type="button"
+  onClick={onToggle}
+  data-action={view.actionKey} className="self-start"
+>
           {t(view.actionKey)}
-        </button>
+        </Button>
       ) : null}
     </div>
   )

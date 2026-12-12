@@ -269,6 +269,10 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.queryByText('我发起过的运行')).toBeNull()
     expect(screen.queryByRole('heading', { name: '进行中' })).toBeNull()
     expect(screen.queryByRole('heading', { name: '已完成' })).toBeNull()
+    // 页头那句“跑过的任务去「我的任务」看”不能只是死文字。
+    expect(screen.getByRole('link', { name: '「我的任务」' }).getAttribute('href')).toBe(
+      '/master/tasks',
+    )
 
     const definitionsCall = calls.find((call) => call.url.includes('/definitions?mine=1'))
     expect(definitionsCall?.url).toContain('mine=1')

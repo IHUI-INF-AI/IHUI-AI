@@ -67,6 +67,9 @@ const LIST_DIALOG_DELEGATES = [
   // 2026-12-12:验证码弹窗并入本族 —— 它是「居中卡 + 标题 + 底部确认按钮」的
   // 短表单形态,收编后靠 heightMode="auto" 只封顶不钉高。
   'components/VerifyCodeModal.tsx',
+  // 2026-12-12:聊天模板预览。原是 fade + 可点遮罩 + 居中卡(tall 固定高),
+  // 收编后「复制 / 去对话」两个动作移进 footer 常驻卡底。
+  'screens/ChatTemplatesScreen.tsx',
 ] as const
 
 /**
@@ -81,6 +84,13 @@ const BOTTOM_POPS_DELEGATES = [
   // 屏幕级的贴底弹层同样是本族消费者:分类详情从前自绘遮罩 + 标题行 + 关闭钮,
   // 2026-12-12 整块交底座(import 路径多一层 components/,断言用相对路径正则)。
   'screens/AgentCategoriesScreen.tsx',
+  // 2026-12-12:文章详情评论弹层。原 slide + absolute 遮罩 + 手写顶部圆角 + 字符 ×
+  // 关闭钮,且底部输入框没有键盘避让 —— 收编后一并解决。
+  'screens/ArticleDetailScreen.tsx',
+  // 2026-12-12:发布账号面板与发布日历详情。两屏同型(遮罩 + 顶部圆角 + 标题行 + X),
+  // 收编后扫码内容/改期表单都进底座自带 ScrollView。
+  'screens/PublishAccountsScreen.tsx',
+  'screens/PublishCalendarScreen.tsx',
 ] as const
 
 /**
@@ -112,20 +122,10 @@ const PANELS = [
   // 从本清单移出,委托形态由下方独立用例断言。
   // 2026-12-12:AgentCategoriesScreen 的分类详情弹层同批收编 BottomPops(extraTall 档),
   // 原自绘遮罩/标题行/关闭钮一并退场,从本清单移出。
-  {
-    rel: 'screens/ArticleDetailScreen.tsx',
-    keys: ['styles.commentSheet'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.articleComment)',
-  },
-  {
-    rel: 'screens/ChatTemplatesScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogHeightStyle'],
-    min: 1,
-    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
-  },
+  // 2026-12-12:ArticleDetailScreen 的评论弹层同样收编 BottomPops(articleComment 档),
+  // 字符 × 关闭钮与手写顶部圆角一起退场,从本清单移出。
+  // 2026-12-12:聊天模板预览收编 ListDialog(tall 档,双动作进 footer)后不再自持
+  // useDialogHeightStyle(tall),从本清单移出,委托形态见 LIST_DIALOG_DELEGATES。
   {
     rel: 'screens/EduAttendanceScreen.tsx',
     keys: ['styles.statsArea'],
@@ -146,20 +146,8 @@ const PANELS = [
   },
   // 2026-12-12:等级介绍弹层收编 BottomPops(tall 档)后不再自持 hook,
   // 从本清单移出;该屏其余五处弹层形态各异(表单/确认/预览/视频),委托形态见下方独立用例。
-  {
-    rel: 'screens/PublishAccountsScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogMaxHeightStyle'],
-    min: 1,
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-  },
-  {
-    rel: 'screens/PublishCalendarScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogMaxHeightStyle'],
-    min: 1,
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-  },
+  // 2026-12-12:发布账号面板与发布日历详情同批收编 BottomPops(extraTall 档),
+  // 两屏原各自画遮罩/顶部圆角/标题行,现只剩内容段,同样从本清单移出。
 ] as const
 
 /**
@@ -356,7 +344,7 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toContain("'0.7'")
   })
 
-  it('五件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
+  it('六件只委托、不再各抄一份容器(件内零 hook、零遮罩/标题/关闭钮副本样式)', () => {
     for (const rel of LIST_DIALOG_DELEGATES) {
       const src = readSrc(rel)
       expect(HOOK_RE.test(src), rel).toBe(false)
@@ -429,6 +417,20 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).not.toContain('unsubscribeOverlay')
     expect(src).not.toContain('unsubscribeCard')
     expect(src).not.toContain('unsubscribeTitle')
+  })
+
+  it('个人中心图片分享:居中卡委托 ListDialog,字符 × 关闭钮退场', () => {
+    const src = readSrc('screens/ProfileScreen.tsx')
+    expect(src).toContain("title={t('profile.shareEarnTitle')}")
+    expect(src).toContain("closeLabel={t('profile.closeShare')}")
+    expect(src).not.toContain('sharePopupOverlay')
+    expect(src).not.toContain('sharePopupCard')
+    expect(src).not.toContain('sharePopupClose')
+    expect(src).not.toContain('sharePopupTitle')
+    // 注释里的 1×1 会撞 not.toContain('×'),按标签形态判
+    expect(src).not.toMatch(/>\s*×\s*</)
+    // 分享图仍是截图目标,必须留在内容段
+    expect(src).toContain('shareViewRef')
   })
 })
 

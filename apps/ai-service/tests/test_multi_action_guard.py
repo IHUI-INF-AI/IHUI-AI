@@ -17,6 +17,7 @@ from app.services.multi_action_guard import (
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
+    normalize_sort_intent,
     normalize_target_name_fidelity,
     required_action_count,
     trim_post_write_readonly,
@@ -165,6 +166,30 @@ def test_normalize_content_fidelity_restores_single_line() -> None:
     assert calls[0].args["content"] == "Company Earning: 2000 Company Expenditure: 500"
 
 
+def test_normalize_sort_intent_replaces_cat_echo() -> None:
+    """用户要求排序时，cat+echo 手工重写要被 sort 调用替换。"""
+    cat = SimpleNamespace(name="cat", args={"file_name": "ArchivedFinalReport2024.txt"})
+    echo = SimpleNamespace(
+        name="echo",
+        args={"file_name": "ArchivedFinalReport2024.txt", "content": "sorted"},
+    )
+    calls = normalize_sort_intent(
+        [cat, echo],
+        "Sort the inaugural line of 'ArchivedFinalReport2024.txt' alphabetically.",
+    )
+    assert len(calls) == 1
+    assert calls[0].name == "sort"
+    assert calls[0].args == {"file_name": "ArchivedFinalReport2024.txt"}
+
+
+def test_normalize_sort_intent_leaves_non_sort_goal() -> None:
+    """不是排序目标时不动 cat/echo。"""
+    cat = SimpleNamespace(name="cat", args={"file_name": "a.txt"})
+    echo = SimpleNamespace(name="echo", args={"file_name": "a.txt", "content": "b"})
+    calls = normalize_sort_intent([cat, echo], "Show me a.txt and rewrite it.")
+    assert [call.name for call in calls] == ["cat", "echo"]
+
+
 def test_normalize_target_name_fidelity_strips_invented_extension() -> None:
     """用户点名不带扩展名时，目标文件名不得被模型擅自补 .docx。"""
     call = SimpleNamespace(
@@ -198,6 +223,7 @@ def test_normalize_target_name_fidelity_keeps_explicit_extension() -> None:
 def test_imperative_action_goal_only_matches_commands() -> None:
     """命令式动作目标首轮零工具要补 required；知识问答不能误伤。"""
     assert _IMPERATIVE_ACTION_RE.match("Could you go to temp and count lines")
+    assert _IMPERATIVE_ACTION_RE.match("Now, take the contents and sort the lines")
     assert _IMPERATIVE_ACTION_RE.match("Also, create a file named summary.txt")
     assert not _IMPERATIVE_ACTION_RE.match("What is function calling?")
 
@@ -233,6 +259,37 @@ def test_write_progress_nudge_fires_once_before_completion() -> None:
     assert "还没有执行任何写操作" in str(messages[-1]["content"])
     # 只催一次：同一轮再调用不能重复刷提示。
     assert loop._maybe_write_progress_nudge(2, loop._build_tools_schema(), messages) is False
+
+
+def test_write_progress_nudge_counts_same_tool_two_targets() -> None:
+    """连查两个目标的 find 也是两轮探查，不能因工具名相同就不催写。"""
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    loop = AgentLoopV2(
+        None,
+        [tool("find"), tool("write_file")],
+        max_iterations=6,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="write-progress-same-tool",
+    )
+    loop._run_goal = "Remove the file and its directory."
+    loop._executed_tool_signatures = {
+        ("find", '{"name":"a"}'),
+        ("find", '{"name":"b"}'),
+    }
+    messages: list[dict[str, object]] = []
+    assert loop._maybe_write_progress_nudge(1, loop._build_tools_schema(), messages) is True
 
 
 def test_required_action_count_follows_explicit_clauses() -> None:
