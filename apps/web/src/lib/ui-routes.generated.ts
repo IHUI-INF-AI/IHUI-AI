@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 5e08666a933b49b9d531f9a0a746509359ae64b0
-// inputsSha256: 03cfa502701bf8a10d010b6c414c26f30c63ca54754908288a0154c92231ecde
+// sourceCommit: 7ad4ce9e960dfc4bac63c41a570d838f41764130
+// inputsSha256: 13673b708c2bcc910e8ea8671c4071d34a9ea4698408215fa08307eaeb79cd01
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -218,10 +218,10 @@
 // input: apps/web/app/(main)/admin/member/company-types/page.tsx 7cf0290e51bb4f58ca95bb6b6419f0abe5bdddc2c3939d62e8af336ab33e09a3
 // input: apps/web/app/(main)/admin/member/departments/page.tsx dd5d09e22d531d98008fbcf0b1884610c4e06586bc1453308c232f37eb674886
 // input: apps/web/app/(main)/admin/member/logs/page.tsx ab0b0215b011530150d80b20716182251c5eee7bb570ba06970cb7908e634493
-// input: apps/web/app/(main)/admin/member/permissions/page.tsx 13fca08e91fb5b4e3e6150e6eaa140ea9d5a1002ac3032e14ca3c5f14705c403
-// input: apps/web/app/(main)/admin/member/roles/page.tsx 2f377b20711b124a40df2090646f060461f805c205a6f4da0e37203c9666d2c2
+// input: apps/web/app/(main)/admin/member/permissions/page.tsx c68d18cb15bff9434dfe0f1453a5271aaca6cc336a24cc9c48c67a1ec5451b68
+// input: apps/web/app/(main)/admin/member/roles/page.tsx bb673a8bb684eb2ea39fe7ba27f4ccb3b062aaab55af731895ebfad204b735f4
 // input: apps/web/app/(main)/admin/member/unaudited/page.tsx 0b10983a213350fb38237a416e07ddf51b6fbf1041481f35ecca1cc2262ce338
-// input: apps/web/app/(main)/admin/member/users/page.tsx 2ee7a4fd268cbe8a70896f4c3dcba57ac33d4275aad7a71dd15c383323c27ecf
+// input: apps/web/app/(main)/admin/member/users/page.tsx 6e03979e4c70ee719ba901bb28d2c3371b952d310994ec891b5b716382b2e983
 // input: apps/web/app/(main)/admin/members/levels/page.tsx 66e6f1fa5d739a8c7f3adde008ae03c4a0606fc05fc07d731744b25f51289a24
 // input: apps/web/app/(main)/admin/members/page.tsx 5cc874b8ef5a1db2d6e964fdc1ee668f4d64f5295e78857ac921b71d867128bd
 // input: apps/web/app/(main)/admin/menu-permission/page.tsx 7dcaa5b68070af38ac9ea91bbfe177f83d3b4b36de5f235296196fe95fd668b9
@@ -338,7 +338,7 @@
 // input: apps/web/app/(main)/admin/sms-receive/page.tsx 207029fea605c2ced805f32f308a7601b4f30106b835feb8cb724a0297c6bf17
 // input: apps/web/app/(main)/admin/sms/operations/page.tsx b8f3a6d37aca3a061361b806eaf5f80b7e29dff3157d283663f726a79356ca8a
 // input: apps/web/app/(main)/admin/sms/page.tsx ee802c354aee44579a71bb37e73aa125efc6e07f3991c8197273406b7e80b2bc
-// input: apps/web/app/(main)/admin/social-insurance/page.tsx 749062d28c01120b691635a6797df632b4613d9df67c9543b4de245a9d9ef179
+// input: apps/web/app/(main)/admin/social-insurance/page.tsx c73b6bf1570bf8cef3873425db9c5129a9073452e11e4ab7d79bc740811157e0
 // input: apps/web/app/(main)/admin/statistics/page.tsx 4dce3da16b8dfe4fa96cf2086195ac30eb1588c04e30a2ecf44d9224336182e5
 // input: apps/web/app/(main)/admin/system/login-logs/page.tsx 3df3d9fd7857a1fd0a63527c98465f27ec9c8d9f9eac3304860a148c6c018b49
 // input: apps/web/app/(main)/admin/system/monitor/page.tsx 142fd8f1843da6ce520b1b689f6f368656d61f73089669734d14ea3f132d0e93
@@ -362,9 +362,10 @@
 // input: apps/web/app/(main)/admin/tool/gen/page.tsx a24fa60ee03da79669e2bbbe9cf13e4e42c4b14770744dcaa435812266b69519
 // input: apps/web/app/(main)/admin/topup-config/page.tsx 2958a0c095cdaa1e5e474b0e5ea45212a6ae362cd45d1bcf404061a7b408836f
 // input: apps/web/app/(main)/admin/unauthorized/page.tsx ba29a05da12263fe194cc5b6f04ea69e0db53cb40fa473965aa0adb96c9ebc09
-// input: apps/web/app/(main)/admin/user-agent-audio/page.tsx 364bdfbf1b3beced21f7d7c9d39950313b64c1908718d1cfc49f7ccad198f425
-// input: apps/web/app/(main)/admin/user-agent-context/page.tsx 432d666c5ff26dea99966a012adcd334d8338ab9b48fe7feef538f2b3ea612f7
-// input: apps/web/app/(main)/admin/user-agent-image/page.tsx a3d493d05ebec6c7bc8e9997b56f241f9c0237da8b81d8f105d8f6eb7515e74c
+// input: apps/web/app/(main)/admin/user-agent-assets/page.tsx 0fe240be5fe71548b44d42baa8a3b906430b49b1005137faf0845012660e4e41
+// input: apps/web/app/(main)/admin/user-agent-audio/page.tsx 7bdd9bae8bfecfa9bb992e78769990cc5b00594f88acdec20fa428baed29e694
+// input: apps/web/app/(main)/admin/user-agent-context/page.tsx b4a1260017a8fd1f093c5cf7f81552c1e0ca7927988a921c1e6497854ba6ea93
+// input: apps/web/app/(main)/admin/user-agent-image/page.tsx 91815bb9d9a508cb704d9fd721d0f9a7b426848b2da88d648359502545468ec0
 // input: apps/web/app/(main)/admin/user-center/page.tsx 246db18e45af5e4e9afc2de2a8259a76301da885e1aec649d81c86315ca8ddd6
 // input: apps/web/app/(main)/admin/user-margin/page.tsx 5f820435a7c79a5208e52f12c631e8bd42e0008d4f9bf2603f10fe80e1ce56a1
 // input: apps/web/app/(main)/admin/user-stat/page.tsx 118c2fb873342ba161e06763e86a505a923f14cf413e96bc6798e9588cdcd39d
@@ -1011,7 +1012,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx ba482c2dae2829e646dface28df10122300c4bce2afe5580abe736461e763ec5
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-12T07:56:21.448Z
+// generatedAt: 2026-12-12T09:10:11.744Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1360,6 +1361,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/tool/gen', param: false, group: 'admin' },
   { path: '/admin/topup-config', param: false, group: 'admin' },
   { path: '/admin/unauthorized', param: false, group: 'admin' },
+  { path: '/admin/user-agent-assets', param: false, group: 'admin' },
   { path: '/admin/user-agent-audio', param: false, group: 'admin' },
   { path: '/admin/user-agent-context', param: false, group: 'admin' },
   { path: '/admin/user-agent-image', param: false, group: 'admin' },
