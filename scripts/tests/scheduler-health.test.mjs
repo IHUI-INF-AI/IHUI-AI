@@ -317,6 +317,21 @@ test('静默死亡:InteractiveToken ⇒ warn 而不是 breach', () => {
   assert.match(r.reason, /0x80070490/)
 })
 
+test('InteractiveToken + 台账登记"按设计交互" ⇒ ok(风险已被如实接纳,不再每轮提示)', () => {
+  const r = classifyTask(
+    t({
+      repeatEvery: '1 Hour(s)',
+      repeatDuration: 'Disabled',
+      nextRun: '2026/11/25 20:00:00',
+      logonType: 'InteractiveToken',
+      interactiveByDesign: true,
+    }),
+    { now: NOW },
+  )
+  assert.equal(r.verdict, 'ok')
+  assert.match(r.reason, /按设计/)
+})
+
 test('静默死亡:S4U / SYSTEM 不判', () => {
   for (const lt of ['S4U', 'ServiceAccount', '']) {
     const r = classifyTask(
