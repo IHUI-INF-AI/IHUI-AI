@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Volume2,
   Square,
-  CheckCheck,
   Ban,
   Pin,
   PinOff,
@@ -44,7 +43,7 @@ import { UserMessageBody } from './user-message-body'
 import { type MessageVersionEntry } from './message-version-menu'
 import { SelectionActions } from './message-item-selection-actions'
 import { MessageMetadata } from './message-item-metadata'
-import { MessageToolCalls } from './message-item-tool-calls'
+import { MessageStepSections } from './message-item-step-sections'
 import { MessageActionsBar } from './message-item-actions'
 // G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
 // 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
@@ -77,10 +76,6 @@ import {
 } from '@ihui/shared/utils/view-failure-taxonomy'
 import { setMessageFlags } from '@ihui/api-client'
 import { ThinkingSection } from '@/components/ai/progress-sections/thinking-section'
-import { ToolCallSummaryCard } from '@/components/ai/progress-sections/tool-call-summary-card'
-import { SubAgentActivityFeed } from '@/components/ai/sub-agent-activity-feed'
-import { TerminalSection } from '@/components/ai/progress-sections/terminal-section'
-import { PlanStepsCard } from '@/components/ai/progress-sections/plan-steps-card'
 import { CitationBar } from '@/components/ai/progress-sections/citation-bar'
 import { ContextAssemblyBar } from '@/components/ai/injection-bar'
 import { RetryNotice } from '@/components/ai/progress-sections/retry-notice'
@@ -1600,158 +1595,6 @@ const MessageItem = React.memo(function MessageItem({
               foldedView={foldedView}
               setFoldedView={setFoldedView}
             />
-            {false && (
-              <StreamGroup
-                key={foldPolicyMode}
-                active={streamingThis}
-                kind="steps"
-                stepCount={stepSectionsCount}
-                headline={stepsHeadline ?? idleActivityHeadline}
-                elapsedMs={typeof m.meta?.durationMs === 'number' ? m.meta.durationMs : null}
-                open={showSteps}
-                onOpenChange={setShowSteps}
-                testId={`message-steps-group-${m.id}`}
-                className="mt-0"
-              >
-                <div className="space-y-1">
-                  {/* #14 批量 Accept/Reject 按钮条(2026-09-13 立):
-                      仅当消息含 ≥2 个 diff 卡且已注册批量回调时显示;左侧聚合徽章展示应用进度 */}
-                  {diffStats.total >= 2 && (onApplyAllDiffs || onRejectAllDiffs) && (
-                    <div
-                      className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-1.5"
-                      data-testid={`batch-diff-bar-${m.id}`}
-                    >
-                      <span className="text-label text-muted-foreground">
-                        {diffStats.applying
-                          ? t('batchDiff.applying')
-                          : diffStats.pending === 0
-                            ? t('batchDiff.done', {
-                                applied: diffStats.applied,
-                                rejected: diffStats.rejected,
-                              })
-                            : t('batchDiff.pendingCount', {
-                                count: diffStats.pending,
-                                total: diffStats.total,
-                              })}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {onApplyAllDiffs && diffStats.pending > 0 && !diffStats.applying && (
-                          <Button
-                            size="xs"
-                            className="px-2 text-label"
-                            onClick={() => void onApplyAllDiffs(m.id)}
-                            data-testid={`batch-diff-accept-all-${m.id}`}
-                          >
-                            <CheckCheck className="mr-1 h-3.5 w-3.5" />
-                            {t('batchDiff.acceptAll')}
-                          </Button>
-                        )}
-                        {onRejectAllDiffs && diffStats.pending > 0 && !diffStats.applying && (
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            className="px-2 text-label"
-                            onClick={() => onRejectAllDiffs(m.id)}
-                            data-testid={`batch-diff-reject-all-${m.id}`}
-                          >
-                            <Ban className="mr-1 h-3.5 w-3.5" />
-                            {t('batchDiff.rejectAll')}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  {/* Qoder 借鉴清单第 4 项:折叠摘要行 —— 连续同类活动折成一句计数短语。
-                      只在**确有被折起来的行**时出现(全是被保留的 group/item ⇒ 摘要为空 ⇒ 不占位)。
-                      流式中不出(此刻组头已经在说"正在做什么",再叠一句会打架)。 */}
-                  {!streamingThis && foldSummaryLine !== '' && (
-                    <p
-                      className="text-label text-muted-foreground/80"
-                      data-testid={`message-fold-summary-${m.id}`}
-                    >
-                      {foldSummaryLine}
-                    </p>
-                  )}
-                    {/*
-                      O76b-3:工具调用列表已抽为独立组件,行为/布局逐字保持;
-                      块内派生值(effectiveDiffInfo/effectiveArtifacts 等)随迁到该组件回调内。
-                    */}
-                    {visibleToolCalls.length > 0 && (
-                      <MessageToolCalls
-                        visibleToolCalls={visibleToolCalls}
-                        messageId={m.id}
-                        imageGallery={imageGallery}
-                        galleryIndexByCallId={galleryIndexByCallId}
-                        galleryIndices={galleryIndices}
-                        setGalleryIndices={setGalleryIndices}
-                        onApplyDiff={onApplyDiff}
-                        onRejectDiff={onRejectDiff}
-                        onApplyPartialDiff={onApplyPartialDiff}
-                        tTool={tTool}
-                      />
-                    )}
-                  {/* 2026-10-29 立:工具卡窗口化的展开出口 —— 默认只挂首段,
-                      其余条目在点击后全量挂载(状态在本消息内,切换会话即复原)。
-                      只在确有折叠项时出现;toolCalls 为空时不渲染。 */}
-                  {toolCallWindow.hiddenCount > 0 && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      className="px-2 text-label text-muted-foreground"
-                      onClick={() => setActivityExpanded(true)}
-                      data-testid={`activity-expand-more-${m.id}`}
-                    >
-                      {t('activityExpandMore', { n: toolCallWindow.hiddenCount })}
-                    </Button>
-                  )}
-                  {/* Qoder 借鉴清单第 4 项:折叠视图开关 —— 只收起「被折成摘要」的那批卡
-                      (含永不折叠工具的行与单条活动一律留台面,判据在 lib 的 `foldedAwayIds`)。
-                      `visibleToolCalls` 已按窗口与折叠双重过滤,故「挂载数 ≤ 窗口上限」不受影响。 */}
-                  {canFold && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      className="px-2 text-label text-muted-foreground"
-                      onClick={() => setFoldedView((prev) => !prev)}
-                      aria-expanded={foldedView}
-                      data-testid={`activity-fold-toggle-${m.id}`}
-                    >
-                      {t(foldedView ? 'activityFoldShowAll' : 'activityFoldCollapse')}
-                    </Button>
-                  )}
-                  {/* 2026-07-31 立,AI 对话可视化深度接入:工具调用汇总卡片 inline 到 AI 回复末尾 */}
-                  <ToolCallSummaryCard
-                    summary={m.toolCallSummary}
-                    toolCalls={m.toolCalls}
-                    isStreaming={streamingThis}
-                    data-testid={`message-tool-call-summary-${m.id}`}
-                  />
-                  {/* 2026-08-01 Phase 4b/4c/4d:消息级 subagent/terminal/plan inline 到消息气泡 */}
-                  {m.subagentActivities && m.subagentActivities.length > 0 && (
-                    <SubAgentActivityFeed
-                      swarmId={m.id}
-                      activities={m.subagentActivities}
-                      completed={!streamingThis}
-                    />
-                  )}
-                  {/* W1(2026-09-12 立):终端区外层套一层纯定位容器 */}
-                  {m.terminalTasks && m.terminalTasks.length > 0 && (
-                    <div data-testid={`message-terminal-${m.id}`}>
-                      <TerminalSection terminals={m.terminalTasks} />
-                    </div>
-                  )}
-                  {m.planSteps && m.planSteps.length > 0 && (
-                    <PlanStepsCard
-                      steps={m.planSteps}
-                      isStreaming={streamingThis}
-                      data-testid={`message-plan-steps-${m.id}`}
-                    />
-                  )}
-                </div>
-              </StreamGroup>
-            )}
             {/* 差距⑥(2026-10-30 立):过程叙述文本段在回合终态确认后折进既有折叠载体
                 (StreamGroup,与「中间步骤」同一可展开形态,不造新 UI)。
                 gate:`isProcessText` ∧ 正文非空 —— 空内容消息不套折叠壳(空组头是纯噪音);
