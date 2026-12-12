@@ -21,4 +21,3 @@
 
 - [ ] D38 [auto-triage] 邮件投递通道故障排查(24h 内连续失败 ≥2 封,查 SMTP 出口/进程/配额)(登记@2026-12-11/auto-triage;来源:mail-failure 哨兵;证据:failed=3 why=SMTP 发送失败,回落 Resend:  / Resend 请求失败: fetch failed)
 
-- [ ] O12 [auto-triage] API 5xx 错误签名聚类(POST /api/github-app/webhook 503)(登记@2026-12-12/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 67 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/github-app/webhook → 503 POST /api/github-app/webhook -> 503 / FastifyError: Service Unavailable)
