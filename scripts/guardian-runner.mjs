@@ -342,7 +342,7 @@ const checks = [
     id: '11d',
     label: '🚫 分割线违规(divide-y / divide-x)',
     script: 'check-no-divider.mjs',
-    args: ['--ci'],
+    args: [], // 全量档不给 --ci:门头注自述族 5 存量降 WARN,新增由 pre-commit --staged 拦(§12e)
     mode: 'blocking',
     stagedTriggers: ['**/*'],
   },
