@@ -16,6 +16,7 @@ import {
   type ImageSourcePropType,
 } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
+import { ListDialog } from '../components/common/ListDialog'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -1354,30 +1355,33 @@ function UnsubscribeModal({
 }: UnsubscribeModalProps): React.JSX.Element {
   const { t } = useI18n()
   return (
-    <AppModal
+    // 2026-12-12 收编 ListDialog:遮罩/圆角/标题栏/关闭钮交底座(顺带把原来不可点、
+    // 只能按系统返回键的遮罩变成「点空白 = 取消」,与其它确认弹窗一致);
+    // 警示图标与说明留内容段,双按钮进 footer 不随内容滚。
+    <ListDialog
       visible={visible}
-      variant="fade"
-      statusBarTranslucent={false}
-      onRequestClose={onClose}
-    >
-      <View style={styles.unsubscribeOverlay}>
-        <View style={styles.unsubscribeCard}>
-          <View style={styles.unsubscribeIconWrap}>
-            <TriangleAlert size={28} color={tokens.danger.DEFAULT} />
-          </View>
-          <Text style={styles.unsubscribeTitle}>{t('profile.unsubTitle')}</Text>
-          <Text style={styles.unsubscribeDesc}>{t('profile.unsubDesc')}</Text>
-          <View style={styles.unsubscribeBtnRow}>
-            <Tappable style={styles.unsubscribeCancelBtn} onPress={onClose}>
-              <Text style={styles.unsubscribeCancelBtnText}>{t('common.cancel')}</Text>
-            </Tappable>
-            <Tappable style={styles.unsubscribeConfirmBtn} onPress={onConfirm}>
-              <Text style={styles.unsubscribeConfirmBtnText}>{t('profile.unsubTitle')}</Text>
-            </Tappable>
-          </View>
+      onClose={onClose}
+      title={t('profile.unsubTitle')}
+      closeLabel={t('common.cancel')}
+      heightMode="auto"
+      footer={
+        <View style={styles.unsubscribeBtnRow}>
+          <Tappable style={styles.unsubscribeCancelBtn} onPress={onClose}>
+            <Text style={styles.unsubscribeCancelBtnText}>{t('common.cancel')}</Text>
+          </Tappable>
+          <Tappable style={styles.unsubscribeConfirmBtn} onPress={onConfirm}>
+            <Text style={styles.unsubscribeConfirmBtnText}>{t('profile.unsubTitle')}</Text>
+          </Tappable>
         </View>
+      }
+    >
+      <View style={styles.unsubscribeBody}>
+        <View style={styles.unsubscribeIconWrap}>
+          <TriangleAlert size={28} color={tokens.danger.DEFAULT} />
+        </View>
+        <Text style={styles.unsubscribeDesc}>{t('profile.unsubDesc')}</Text>
       </View>
-    </AppModal>
+    </ListDialog>
   )
 }
 
@@ -3075,20 +3079,10 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.foreground,
   },
-  // ── 退订确认 Modal(对齐 Uniapp 退订确认弹层,替代 Alert.alert) ──
-  unsubscribeOverlay: {
-    flex: 1,
-    backgroundColor: rnCssLight.black50,
-    justifyContent: 'center',
+  // ── 退订确认 Modal:容器/遮罩/标题栏已交 ListDialog,这里只留内容段 ──
+  unsubscribeBody: {
     alignItems: 'center',
-    paddingHorizontal: rpx(taroSpacing['2xl']),
-  },
-  unsubscribeCard: {
-    width: '100%',
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.panel,
-    padding: rpx(40),
-    alignItems: 'center',
+    paddingHorizontal: rpx(taroSpacing.lg),
   },
   unsubscribeIconWrap: {
     width: 48,
@@ -3098,17 +3092,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: rpx(24),
-  },
-  unsubscribeIcon: {
-    fontSize: rnType.displayXl.size,
-    color: tokens.danger.deepText,
-    lineHeight: rnType.heading.lineHeight,
-  },
-  unsubscribeTitle: {
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-    marginBottom: rpx(16),
   },
   unsubscribeDesc: {
     fontSize: rnType.bodySm.size,
