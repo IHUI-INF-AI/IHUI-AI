@@ -650,6 +650,77 @@ function Get-Diagnosis {
   return ($lines -join "`n")
 }
 
+# ── 2026-12-13 新增两维:崩溃循环 / 进程未加载最新脚本 ─────────────────────────
+#
+# 立因(12-12 夜真实事故):公网入口 21:39 前 2 分钟连崩 5 次、22:30–23:54 蓝绿实例被
+# 手工 Stop-Service 反复换色,而监控只看到"公网 3 次探测失败",且被 24h 族窗口压住没发信;
+# 另外 12-11 已修好的路由脚本 21:42 才落盘,进程却是 21:39 启动的旧代码 ——
+# "修了没装车"这一型此前没有任何一处会喊。两维都只**报数点名**,不改既有判据与 severity:
+#   ① 崩溃循环:30 分钟内同服务**非受控**启动 ≥3 次 = 崩循环;人工/部署的 STOP→START 不算。
+#   ② 代码新鲜度:路由进程启动时刻早于它实际加载的脚本 mtime ⇒ 旧代码在跑。
+# 服务名在展示面刻意小写去 IHUI- 前缀:Test-DeployAffectedAlertItem 用 `IHUI-(WEB|API|AI)`
+# 判"部署会让它短暂成立",而这两维在部署窗口内也必须能报(尤其②正是部署收尾漏装车)。
+function Get-ServiceRestartChurnItems {
+  param([int]$WindowMinutes = 30, [int]$Threshold = 3)
+  $out = @()
+  $names = @('IHUI-WEB-ROUTER', 'IHUI-API-ROUTER', 'IHUI-WEB-BLUE', 'IHUI-WEB-GREEN', 'IHUI-API-BLUE', 'IHUI-API-GREEN')
+  try {
+    $since = (Get-Date).AddMinutes(-$WindowMinutes)
+    # 没有事件时 Get-WinEvent 会抛"没有找到事件";那不是读不到日志,是计数确实为 0。
+    # 用 SilentlyContinue 把两态分开:空结果按 0 计,真正的读取失败由外层 catch 记未判定。
+    # 同时取 1008(启动) 与 1040(STOP 控制):后者用来区分"人工/部署重启"和"崩溃拉起"。
+    $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'nssm'; StartTime = $since } -ErrorAction SilentlyContinue |
+      Where-Object { $_.Id -eq 1008 -or $_.Id -eq 1040 })
+    foreach ($sn in $names) {
+      $svcEv = @($ev | Where-Object { $_.Message -match [regex]::Escape($sn) })
+      $stops = @($svcEv | Where-Object { $_.Id -eq 1040 })
+      # 只有"前面 120 秒内没有 STOP 控制"的启动才算异常拉起。部署 / Restart-Service /
+      # 手工换色都会先发 1040,这类启动是预期节拍,不能算崩溃(否则多 Agent 并行部署会误报)。
+      $crashStarts = @($svcEv | Where-Object {
+        if ($_.Id -ne 1008) { return $false }
+        $t = $_.TimeCreated
+        -not ($stops | Where-Object { $_.TimeCreated -le $t -and ($t - $_.TimeCreated).TotalSeconds -le 120 })
+      })
+      if ($crashStarts.Count -ge $Threshold) {
+        $short = (($sn -replace '^IHUI-', '') -replace '-', ' ').toLower()
+        $out += "入口进程异常重启(${WindowMinutes}min≥$Threshold 次,已排除人工/部署停止): $short×$($crashStarts.Count)"
+      }
+    }
+  } catch {
+    # 取不到就如实记未判定,不把"没读到"折成"没有崩溃循环"(§0.10)。
+    Log "服务重启计数 未判定:$($_.Exception.Message)"
+  }
+  return $out
+}
+
+function Get-ServiceCodeFreshnessItems {
+  param($WindowState = $null)
+  # 部署窗口内脚本先落盘、进程后重启是正常节拍 ⇒ 窗口活动期不判;窗口结束后仍旧代码才报。
+  if ($WindowState -and $WindowState.Active) { return @() }
+  $prodRouter = 'D:\DevEnv\ihui-prod\deploy\win\ihui-api-router.mjs'
+  $routerPath = if (Test-Path -LiteralPath $prodRouter) { $prodRouter } else { Join-Path $Root 'deploy\win\ihui-api-router.mjs' }
+  $map = @(
+    @{ short = 'web router'; svc = 'IHUI-WEB-ROUTER'; path = $routerPath },
+    @{ short = 'api router'; svc = 'IHUI-API-ROUTER'; path = $routerPath }
+  )
+  $out = @()
+  foreach ($m in $map) {
+    try {
+      if (-not (Test-Path -LiteralPath $m.path)) { continue }
+      $fileTime = (Get-Item -LiteralPath $m.path).LastWriteTime
+      $start = Get-ServiceProcessStartTime -ServiceName $m.svc
+      if ($null -eq $start) { continue }
+      if ($start -lt $fileTime.AddSeconds(-60)) {
+        $lagMin = [math]::Round(($fileTime - $start).TotalMinutes, 1)
+        $out += "$($m.short) 进程未加载最新脚本(脚本比进程新 $lagMin 分钟)"
+      }
+    } catch {
+      Log "代码新鲜度 未判定($($m.short)):$($_.Exception.Message)"
+    }
+  }
+  return $out
+}
+
 function Test-DeployAffectedAlertItem {
   # 部署会让哪些告警项短暂成立:web/api/ai 三个端口、所有公网 URL、三个服务的进程状态。
   # 刻意**不含** cdn(80)、prometheus/alertmanager/alertbridge、Cloudflared、磁盘、备份:
@@ -1028,6 +1099,25 @@ while ($true) {
     }
   } catch {
     Log "备份新鲜度维 未判定(本维整轮未跑起来):$($_.Exception.Message)"
+  }
+
+  # 5. 崩溃循环(2026-12-13 新增):30 分钟内同服务启动 ≥3 次 = 崩循环,不是部署。
+  # 6. 代码新鲜度(2026-12-13 新增):进程启动早于它实际加载的脚本 = 旧代码在跑。
+  # 两维都必须在部署窗口内也能报 —— 尤其第 6 维,它抓的正是"部署收尾漏重启进程"。
+  try {
+    $churn = @(Get-ServiceRestartChurnItems)
+    if ($churn.Count -gt 0) {
+      foreach ($c in $churn) { $alerts += $c }
+      $alertDetail += '重启计数取 Windows 事件日志 nssm 1008(近 30 分钟)'
+    }
+    $winNow = if ($DeployWindowEnabled) { Get-IhuiDeployWindowState -Path $DeployWindowFile -StaleMinutes $DeployWindowStaleMinutes } else { $null }
+    $stale = @(Get-ServiceCodeFreshnessItems -WindowState $winNow)
+    if ($stale.Count -gt 0) {
+      foreach ($s in $stale) { $alerts += $s }
+      $alertDetail += '代码新鲜度对比:进程启动时刻 vs 生产脚本 mtime'
+    }
+  } catch {
+    Log "崩溃循环/代码新鲜度 未判定(本维整轮未跑起来):$($_.Exception.Message)"
   }
 
   # 汇总
