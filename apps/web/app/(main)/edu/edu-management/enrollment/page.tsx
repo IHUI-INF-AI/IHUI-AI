@@ -545,7 +545,7 @@ function EnrollmentDialog({
 
 /* ─── Main Page ─── */
 
-import { Lead, TrialReservation, EnrollmentRecord, EduClass, Term, RosterItem, BUSINESS_LINES, BUSINESS_LINE_MAP, LEAD_SOURCES, LEAD_SOURCE_MAP, LEAD_STATUSES, LEAD_STATUS_MAP, LEAD_STATUS_COLOR_MAP, STATUS_ORDER, TRIAL_STATUS_MAP, TRIAL_STATUS_COLOR_MAP, ENROLLMENT_STATUSES, ENROLLMENT_STATUS_MAP, ENROLLMENT_STATUS_COLOR_MAP, LeadFormData, TrialFormData, EnrollmentFormData } from './enrollment-shared'
+import { type Lead, type TrialReservation, type EnrollmentRecord, type EduClass, type Term, type RosterItem, BUSINESS_LINES, BUSINESS_LINE_MAP, LEAD_SOURCES, LEAD_SOURCE_MAP, LEAD_STATUSES, LEAD_STATUS_MAP, LEAD_STATUS_COLOR_MAP, STATUS_ORDER, TRIAL_STATUS_MAP, TRIAL_STATUS_COLOR_MAP, ENROLLMENT_STATUSES, ENROLLMENT_STATUS_MAP, ENROLLMENT_STATUS_COLOR_MAP, type LeadFormData, type TrialFormData, type EnrollmentFormData } from './enrollment-shared'
 
 export default function EnrollmentPage() {
   const queryClient = useQueryClient()
