@@ -893,3 +893,40 @@ if (!run('🔍 检查 xxx...', 'node scripts/check-xxx.mjs --staged')) {
 - **207 体积对账**:`check-agents-doc-size.mjs`(blocking,预算 96,000 字节,**无逃生舱**——超限只能裁剪,不得加回 skipEnv;runner 现读未设 skipEnv);阈值出处与定级以门体头注及 runner 现值为准。
 - **防膨胀器物存活由门判**(`scripts/check-bloat-guards-alive.mjs`):按终态符号存在性判,不判 diff;git-guardian/prune-tmp-scratch 关键机制被整份退回即红;自查 `node scripts/check-bloat-guards-alive.mjs --self-test`,无应急跳过变量,档位以 runner 现值为准。
 - **横向边线单一源由门判**(`scripts/check-horizontal-gutter.mjs`):首页关键 padding/margin 必须走 `home-layout-spec`,新页面自造横向值即红;存量在 `scripts/data/horizontal-gutter-baseline.json` 差值棘轮;自查 `node scripts/check-horizontal-gutter.mjs`,无应急跳过变量。
+
+### 343-badge-xs · 微徽章档(2026-12-12 立)
+
+现读:全量 269 处(本轮 320 → 312 → 269)。
+
+**remote 三组件文件级豁免(+43 降)**:
+`remote-floating-panel.tsx`(20) / `remote-header-bar.tsx`(18) / `remote-session-panel.tsx`(5)
+与 `remote/page.tsx`、`src/components/remote/RemoteConsole.tsx` 同属「远程控制台沉浸黑底视觉域」——
+特征逐条对上:`font-[weight:inherit]` 继承字重、`border-white/30` 半透明白描边、
+`hover:bg-white/10` 半透明悬停、`max-md:` 响应式切换(基座 `inline-flex` 会盖掉 `hidden`)、
+画布浮层绝对定位、`'…' + (cond ? 'a' : 'b')` 运行时拼接。迁 `Button` 会同时丢字重继承、
+响应式切换与浮层定位。复核期限 `@2027-06-30`,与其他两份同域豁免同一出路。
+
+**新立两档(依据 = 18 处逐字相同的真实写法,非凭想象造档)**:
+
+- `size: 'badge-xs'` = `h-auto px-1.5 py-0.5 rounded-md text-size-caption`
+- `variant: 'muted'` = `bg-muted/50 text-muted-foreground transition-colors hover:bg-muted`
+
+为什么必须立档而不是迁 `xs`:`xs` 是 `h-7`(28px)**定高**且字号写死 `text-xs`;
+微徽章要的是「高度由内容撑(`h-auto`) + 字号走 `text-size-caption` 令牌」,
+既有 `default/sm/xs/icon-*` 各档都表达不了。按 §4「需要新高度先在 size 表立档」执行,
+不改任何既有档位 ⇒ 存量调用零影响。
+
+18 处分布(首见 `handoff-package-card.tsx`):`side-task-lifecycle-card` ×3、
+`connector-auth-card` ×2、`progress-sections/worktree-card` ×2,以及
+`AuthoritativeBenchmark` / `boot-status/page` / `quota-ownership-card` /
+`turn-status-badge` / `pr-checks-card` / `auto-topup-settings` / `input-source-cards` /
+`mcp-status-notice` / `writing-block` / `hook-failure-card` 各 1 处。
+
+**注意**:18 处里含 `<span>`/`<div>` 徽章(非 `<button>`),迁移前须逐处确认标签类型 ——
+只迁 `<button>` 的才是降门 343 存量。
+
+**聚类方法学(可复用)**:`apps/web` 下 242 处裸 button(独立脚本复刻门 343 判定)的
+className token 频次 Top:`rounded-*` 229 / `px-*` 191 / `py-*` 164 / `items-center` 125 /
+`border` 120 / `gap-*` 106 / `inline-flex` 87 / `transition-colors` 85。
+画像说明这批存量绝大多数是**小尺寸文本按钮 / 徽章按钮 / 行内操作**,不是主按钮 ——
+所以「统一」的正确形态是补齐档位让它们有处可去,不是把它们硬塞进 `default` 档。
