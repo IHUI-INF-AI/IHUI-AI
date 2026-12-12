@@ -27,15 +27,21 @@
 //   node scripts/security/evidence-tsa.mjs --verify        # 逐条复验已存 token
 //   node scripts/security/evidence-tsa.mjs --force         # 无视节律
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
-import { GENESIS, canonical, readChain, sha256 } from './lib/evidence-chain.mjs'
+import { GENESIS, canonical, readChain, resolveChainPath, sha256 } from './lib/evidence-chain.mjs'
 import { TSA_ENDPOINTS, TSA_STATE, judgeVerifyOutput, parseTsReplyText, summarizeVerification, tsaBaseNameOf, tsaPayloadBytes, tsaPayloadOf } from './lib/tsa-token.mjs'
 
-const ROOT = 'D:/IHUI-AI'
-const CHAIN_PATH = `${ROOT}/.ihui-agent/state/evidence-chain.jsonl`
+/**
+ * 仓根从本文件位置推导，不再钉 `D:/IHUI-AI`（§15 禁硬编码盘符：换机/换盘即失效，
+ * 而这类失效是静默的 —— 只会 ENOENT，不会报错）。链路径同样走 lib 的选链单点，
+ * 否则旧链封存后这里还在给封存件打时间戳。
+ */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const CHAIN_PATH = resolveChainPath(ROOT)
 const TSA_LEDGER = `${ROOT}/.ihui-agent/state/evidence-tsa.jsonl`
 const TOKEN_DIR = `${ROOT}/.ihui-agent/state/tsa-tokens`
 const TMP = `${ROOT}/.ihui-agent/tmp/tsa`
