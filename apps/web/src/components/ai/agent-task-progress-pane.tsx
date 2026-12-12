@@ -12,15 +12,12 @@ import {
   Maximize2,
   Loader2,
   Check,
-  ListTodo,
   ChevronsUpDown,
   ChevronsDownUp,
   ChevronDown,
   ChevronRight,
   Sparkles,
   HelpCircle,
-  Keyboard,
-  X,
   Timer,
   AlertCircle,
   Ban,
@@ -30,7 +27,6 @@ import {
   Webhook,
   ShieldAlert,
 } from 'lucide-react'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { resolveContextDenominatorModel } from '@/lib/usage-fallback'
@@ -74,7 +70,8 @@ import { useHookAuditSummary } from '@/hooks/use-hook-audit-summary'
 import { HookReadout } from '@/components/ai/hook-readout'
 import type { AgentPlanStepEvent } from '@/hooks/use-agent-runtime'
 import { useHoverPreview } from '@/hooks/use-hover-preview'
-import type { PlanStep, PlanStepStatus, AgentToolCall, Subagent } from '@/hooks/use-agent-progress'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import type { PlanStep, PlanStepStatus, AgentToolCall } from '@/hooks/use-agent-progress'
 import type { AgentTaskStatus } from '@ihui/types'
 import {
   formatDuration,
@@ -90,28 +87,23 @@ import { OverviewSection } from './progress-sections/overview-section'
 import { CopyButton } from './progress-sections/copy-button'
 import { ProgressRing } from './progress-sections/progress-ring'
 import { HoverPreviewCard } from './progress-sections/hover-preview-card'
-import { BatchHeader, type BatchStatus } from './progress-sections/batch-header'
+import { type BatchStatus } from './progress-sections/batch-header'
 import { sortSubagentsForDisplay } from './progress-sections/subagent-display-sort'
 import {
   extractFailedAgentSummaries,
-  FAILED_SUMMARY_MAX,
 } from './progress-sections/failed-agent-summary'
 import { useLiveSince } from '@/components/chat/stream/stream-ui'
 import { Checklist, type ChecklistItemData } from './progress-sections/checklist'
 import { ResourceBudget } from './progress-sections/resource-budget'
 import { flattenToTimelineEvents } from './progress-sections/timeline-tab'
 import {
-  FAILURE_KIND_META,
   KNOWN_FAILURE_KINDS,
   KNOWN_FAILURE_SOURCES,
-  FAILURE_SOURCE_LABEL,
-  FAILURE_SOURCE_META,
 } from './progress-sections/failure-kind-meta'
 import {
   resolveJumpTargetIdByKind,
   resolveJumpTargetIdBySource,
 } from './progress-sections/failure-jump'
-import { SubAgentTaskTree } from './progress-sections/sub-agent-task-tree'
 import { AgentTaskSubagentBatch } from './agent-task-subagent-batch'
 import { AgentTaskHelpPanel } from './agent-task-help-panel'
 import { AgentTaskEmptyState } from './agent-task-empty-state'
