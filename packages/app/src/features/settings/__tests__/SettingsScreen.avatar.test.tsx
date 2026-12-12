@@ -10,6 +10,9 @@
  *  1. 有 avatar ⇒ 渲染图片,不再渲染字母兜底;
  *  2. 无 avatar ⇒ 才允许字母兜底。
  */
+/** 测试显式固定的主题档案(非生产写死):本套用例只对照该档案下的渲染。 */
+const TEST_THEME_LIGHT = 'light' as const
+
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SettingsScreenProps, TFunction } from '@ihui/types'
@@ -50,13 +53,13 @@ afterEach(cleanup)
 
 describe('SettingsScreen · 用户卡头像', () => {
   it('有 avatar ⇒ 渲染图片而不是字母兜底', () => {
-    render(<SettingsScreen {...baseProps} user={user as never} />)
+    render(<SettingsScreen {...baseProps} colorScheme={TEST_THEME_LIGHT} user={user as never} />)
     expect(screen.getByTestId('settings-avatar-image')).toBeTruthy()
     expect(screen.queryByTestId('settings-avatar-fallback')).toBeNull()
   })
 
   it('无 avatar ⇒ 保留字母兜底', () => {
-    render(<SettingsScreen {...baseProps} user={{ ...user, avatar: null } as never} />)
+    render(<SettingsScreen {...baseProps} colorScheme={TEST_THEME_LIGHT} user={{ ...user, avatar: null } as never} />)
     expect(screen.getByTestId('settings-avatar-fallback')).toBeTruthy()
     expect(screen.queryByTestId('settings-avatar-image')).toBeNull()
   })
