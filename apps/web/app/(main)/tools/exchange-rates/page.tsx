@@ -419,6 +419,7 @@ export default function ExchangeRatesToolPage() {
     staleTime: 60 * 60_000,
     retry: false,
   })
+  const historyErrorStatus = (historyQuery.error as { status?: number } | null)?.status
 
   const quickRows = React.useMemo(() => {
     if (!amountValid || !live?.usdPer || !fromMeta || fromMeta.stablecoin) return []
@@ -843,6 +844,10 @@ export default function ExchangeRatesToolPage() {
             </p>
           ) : historyQuery.isLoading ? (
             <p className="py-6 text-center text-label text-muted-foreground">正在加载历史参考…</p>
+          ) : historyQuery.isError && historyErrorStatus === 404 ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
+            </p>
           ) : historyQuery.isError ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
               <p className="text-label text-muted-foreground">
@@ -917,7 +922,7 @@ export default function ExchangeRatesToolPage() {
                     aria-pressed={active}
                     className={`rounded-lg border p-3 text-left transition-colors ${
                       active
-                        ? 'border-stroke-selected bg-primary/5'
+                        ? 'border-primary bg-primary/5'
                         : 'border-border bg-background hover:bg-accent'
                     }`}
                   >
