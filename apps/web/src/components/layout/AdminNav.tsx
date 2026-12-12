@@ -217,6 +217,7 @@ const REDUNDANT_ADMIN_HREFS = new Set([
   '/admin/zhs-activity',
   '/admin/zhs-agent',
   '/admin/zhs-user',
+  '/admin/relay/account-proxy',
 ])
 const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)))
 /** 2026-12-07:后台天天要点的入口固定在首屏,其余未归组入口收进「更多」。 */
