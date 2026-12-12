@@ -11,6 +11,7 @@ import { Button } from '@ihui/ui-react'
 
 import { COMPETITORS } from './compare-content/competitors'
 import { Cell } from './compare-content/CompareCell'
+import { countIhuiCovered } from './compare-content/stats'
 import type { CompetitorConfig } from './compare-content/types'
 
 export function CompareContent({
@@ -35,7 +36,7 @@ export function CompareContent({
     )
   }
 
-  const yesCount = config.rows.filter((r) => r.ihui === true).length
+  const yesCount = countIhuiCovered(config.rows)
   const competitorYesCount = config.rows.filter((r) => r.competitor === true).length
   const competitorLimitedCount = config.rows.filter(
     (r) =>
@@ -64,7 +65,7 @@ export function CompareContent({
           <div className="flex items-center gap-2">
             <Check className="h-4 w-4 text-primary" />
             <span>
-              IHUI AI: {yesCount}/{config.rows.length} 项支持
+              IHUI AI: {yesCount}/{config.rows.length} 项覆盖
             </span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">

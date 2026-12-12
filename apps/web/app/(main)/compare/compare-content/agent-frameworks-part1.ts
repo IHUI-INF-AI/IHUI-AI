@@ -146,7 +146,7 @@ export const agentFrameworksCompetitorsPart1: Partial<
         dimension: '工作流',
         ihui: true,
         competitor: '基础',
-        ihuiDetail: '节点画布画布',
+        ihuiDetail: '节点画布',
         competitorDetail: '基础节点',
       },
       {
