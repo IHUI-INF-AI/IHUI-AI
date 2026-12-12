@@ -1,0 +1,64 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# 把"本机自治底座"导出成仓库内声明清单(services + tasks + 外置件清单)。
+# 目的:换一台 Windows 机器时,bootstrap-autonomy.ps1 能照着这份清单把同一套自愈骨架装回去。
+# 只导出"怎么装",不导出任何密钥内容 —— token/.env/数据库数据只登记路径,内容必须人带。
+param(
+  [string]$Out = 'D:\IHUI-AI\deploy\win\autonomy-manifest.json'
+)
+$ErrorActionPreference = 'Stop'
+$nssm = 'C:\Windows\System32\nssm.exe'
+
+function NssmGet([string]$svc, [string]$key) {
+  $v = & $nssm get $svc $key 2>$null
+  if ($LASTEXITCODE -ne 0) { return $null }
+  return ($v | Out-String).Trim()
+}
+
+$services = @()
+$svcList = Get-CimInstance Win32_Service | Where-Object { $_.Name -match '^(IHUI|ihui-|Cloudflared|Keycloak)' } | Sort-Object Name
+foreach ($s in $svcList) {
+  $start = switch ($s.StartMode) { 'Auto' { 'SERVICE_AUTO_START' } 'Manual' { 'SERVICE_DEMAND_START' } 'Disabled' { 'SERVICE_DISABLED' } default { 'SERVICE_DEMAND_START' } }
+  $services += [ordered]@{
+    name         = $s.Name
+    application  = (NssmGet $s.Name 'Application')
+    appDirectory = (NssmGet $s.Name 'AppDirectory')
+    appParameters= (NssmGet $s.Name 'AppParameters')
+    start        = $start
+    account      = $s.StartName
+  }
+}
+
+$tasks = @()
+foreach ($line in (schtasks /Query /FO CSV /NH 2>$null | Select-Object -Skip 1)) {
+  $name = ($line -split '","')[0].Trim('"')
+  if ($name -notmatch 'IHUI') { continue }
+  $xml = (schtasks /Query /TN $name /XML 2>$null | Out-String)
+  if (-not $xml.Trim()) { continue }
+  $tasks += [ordered]@{ name = $name; xml = $xml }
+}
+
+$external = @(
+  @{ path = 'C:\ProgramData\cloudflared\token'; why = 'Cloudflared 隧道 token(密钥,须人工带)' },
+  @{ path = 'C:\ProgramData\cloudflared\token-api-dedicated'; why = 'API 专用隧道 token(密钥,须人工带)' },
+  @{ path = 'D:\DevEnv\runtimes'; why = 'node / pgsql / 等运行时' },
+  @{ path = 'D:\DevEnv\ihui-prod'; why = '生产仓(部署目标)' },
+  @{ path = 'D:\DevEnv\ihui-jobs'; why = '部署环脚本目录(仓库外)' },
+  @{ path = 'D:\DevEnv\data\pgdata'; why = 'PostgreSQL 数据目录(数据须人工带)' },
+  @{ path = 'D:\DevEnv\monitor\promtail\promtail-config.yml'; why = 'promtail 采集配置' },
+  @{ path = 'D:\DevEnv\ihui-prod\deploy\run'; why = '蓝绿运行态(api/web bluegreen.json)' }
+)
+
+$manifest = [ordered]@{
+  version  = 1
+  exportedAt = (Get-Date).ToString('o')
+  root     = 'D:\IHUI-AI'
+  env      = 'D:\DevEnv'
+  services = $services
+  tasks    = $tasks
+  external = $external
+}
+
+$dir = Split-Path -Parent $Out
+if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+[IO.File]::WriteAllText($Out, ($manifest | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+Write-Output ("manifest: {0} 服务={1} 任务={2} 外置件={3}" -f $Out, $services.Count, $tasks.Count, $external.Count)
