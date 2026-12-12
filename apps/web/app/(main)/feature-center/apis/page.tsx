@@ -10,7 +10,7 @@ import { Loader2, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Input } from '@ihui/ui-react'
+import { Card, CardContent, Input, SelectableChip } from '@ihui/ui-react'
 import {
   FeatureCenterHeader,
   FeatureCenterNav,
@@ -78,19 +78,15 @@ export default function ApisPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((c) => (
-            <button
+            <SelectableChip
               key={c.value}
-              type="button"
+              variant="cta"
+              className="py-1"
+              selected={category === c.value}
               onClick={() => setCategory(c.value)}
-              className={
-                'rounded-md border px-3 py-1 text-body transition-colors ' +
-                (category === c.value
-                  ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-                  : 'border-border hover:bg-muted')
-              }
             >
               {t(c.key)}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>
