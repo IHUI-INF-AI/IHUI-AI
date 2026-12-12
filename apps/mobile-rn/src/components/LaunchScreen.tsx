@@ -5,47 +5,41 @@
 import { useContext } from 'react'
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
-import { rnRadius } from '@ihui/design-tokens'
+import { Defs, LinearGradient, Line, Polygon, Rect, Stop, Svg } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
 import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
 /**
- * 品牌启动屏(2026-12-12 八版:黑脊 · 定稿)。
+ * 品牌启动屏(2026-12-12 九版:折页 · 定稿)。
  *
- * 六版"黑白分栏海报"被否:"一点都没有大师设计感,难看的要死"。
- * 复盘问题不在配色,在**版式靠小字撑场面**:
- *   报头、N°01、EST.2026、CHANGCHUN、AI SUPER APP、© 六组小字把画面切碎,
- *   右栏又只是一个装 logo 的容器,像模板,不像作品。
+ * 六版黑白分栏、七/八版黑脊都被否:"跟上次有啥区别吗,难看的跟狗屎一样"。
+ * 复盘:两版都还是"左边大字 + 右边黑柱"的报纸版式,只是换了几条线和小字;
+ * Anthropic frontend-design skill 把这类版式直接列为 AI 默认套路
+ * (broadsheet + hairline rules + zero radius + 密栏),换皮不换骨,当然像。
  *
- * 八版只留一个结构动作:**一条黑脊**。
- *   - 全屏纸白,右侧 30% 是一条从字标顶线一直落到屏底的黑脊;
- *     它不是卡片、不圆角、不悬浮,是版面的承重墙,亮档 logo 天然落在黑底上;
- *   - 左栏只放三件事:宋体「智汇」、细体「AI」、一句主张;
- *     没有报头、没有编号、没有城市、没有重复的 IHUI;
- *   - 黑脊里只放飘带、IHUI、AI SUPER APP、2026,纵向居中,上下留足;
- *   - 品牌紫只做三处:AI 后的一个 7dp 方点、黑脊与纸面的 1px 缝、左栏底部一小段标尺。
+ * 九版换骨:不再分栏,改成一整张**折起来的纸**。
+ *   - 亮档是一张冷灰纸,右下角被折起一整块近黑三角;折痕是一条青→薰衣草→粉的
+ *     品牌渐变细线,和飘带同一种材料。logo 落在折起的黑面上,天然满足"亮档
+ *     logo 必须压黑底",又不再是一根竖黑柱或一张黑卡。
+ *   - 暗档纸面变墨黑,折面变石墨灰,折痕仍亮着;结构不变,只是明暗反转。
+ *   - 字标改用 app 自有阿里妈妈方圆体(极细几何中宫),「智汇」96dp、「AI」60dp,
+ *     细笔画与飘带的细线同族;主张回到系统无衬线 24dp,只做一句,不再堆小字。
+ *   - 全屏只有三件事:字标、主张、折面上的飘带。品牌紫只留在飘带渐变里,不另加色。
  *
- * 字阶是这版的主角:宋体 108px 的「智汇」与 64px 细体「AI」形成**重与轻、
- * 中与西、密与疏**的对照;主张从 14px 提到 27px 并断成两行,成为左栏中段的
- * 第二块字,不再是一行可有可无的注脚;底部只留一条 56dp 标尺,不做进度动画。
- * 暗档整页墨黑,黑脊与页底同色,只留 1px 紫缝与右侧字组;结构不变。
+ * 版式是**对角线**的:字标在左上,主张在中左,飘带在右下折面,视线沿折痕走。
+ * 没有报头、编号、城市、页码、进度条、版权行,也没有第二根竖线。
  *
- * 飘带不再用 Image:1024px 位图在冷启动 JS 繁忙时要解码数秒,prefetch/
- * resizeMethod/fadeDuration 都压不住;改用 LaunchMark 的 SVG 路径,首帧即在。
+ * 飘带仍是 LaunchMark 的 SVG 路径,首帧即显;背景折面也是 SVG,不依赖图片解码。
  */
 
-const HEADLINE_SIZE = 108
-const HEADLINE_SIZE_COMPACT = 76
-const AI_SIZE = 64
-const AI_SIZE_COMPACT = 46
-const MARK_SIZE = 92
-const MARK_SIZE_COMPACT = 72
-const SPINE_RATIO = 0.3
-const TAGLINE_SIZE = 27
-const TAGLINE_SIZE_COMPACT = 22
-const TRACK_HEIGHT = 1
-const BAR_WIDTH = 56
+const HEADLINE_MAX = 96
+const HEADLINE_MIN = 64
+const AI_RATIO = 0.62
+const MARK_MAX = 128
+const MARK_MIN = 72
+const TAGLINE_MAX = 25
+const TAGLINE_MIN = 18
 
 type LaunchScreenProps = {
   fullBleed?: boolean
@@ -57,22 +51,34 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const palette = paletteFor(dark)
   const insets = useContext(SafeAreaInsetsContext)
   const topInset = fullBleed ? 0 : (insets?.top ?? 0)
-  const bottomInset = insets?.bottom ?? 0
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const compact = viewportHeight < 560
 
-  const spineWidth = Math.max(96, Math.round(viewportWidth * SPINE_RATIO))
-  const leftWidth = viewportWidth - spineWidth
-  // 「智汇」两字约占 2.08 字身,留 64dp 给左内边距与呼吸
   const headlineSize = Math.min(
-    compact ? HEADLINE_SIZE_COMPACT : HEADLINE_SIZE,
-    Math.floor(Math.max(44, leftWidth - 64) / 2.08),
+    HEADLINE_MAX,
+    Math.max(HEADLINE_MIN, Math.round(viewportWidth * 0.235)),
   )
-  const aiSize = Math.min(compact ? AI_SIZE_COMPACT : AI_SIZE, Math.round(headlineSize * 0.6))
-  const markSize = Math.min(compact ? MARK_SIZE_COMPACT : MARK_SIZE, spineWidth - 28)
-  const taglineSize = compact ? TAGLINE_SIZE_COMPACT : TAGLINE_SIZE
-  const taglineLine = Math.round(taglineSize * 1.52)
-  const trackWidth = Math.max(72, leftWidth - 56)
+  const aiSize = Math.max(38, Math.round(headlineSize * AI_RATIO))
+  const markSize = Math.min(MARK_MAX, Math.max(MARK_MIN, Math.round(viewportWidth * 0.3)))
+  const taglineSize = Math.min(
+    TAGLINE_MAX,
+    Math.max(TAGLINE_MIN, Math.round(viewportWidth * 0.061)),
+  )
+  const gutter = Math.round(viewportWidth * 0.075)
+  const foldTop = Math.round(viewportHeight * 0.5)
+  const foldBottom = Math.round(viewportHeight * 0.9)
+  const taglineTop = Math.round(viewportHeight * 0.52)
+  const markRight = Math.round(viewportWidth * 0.09)
+  const markBottom = Math.round(viewportHeight * 0.19)
+
+  // 折痕法线(朝折面内侧):折面要有一点纸的厚度与投影,不能是一块贴纸
+  const edgeSpan = Math.hypot(viewportWidth, foldBottom - foldTop)
+  const bevel = 6
+  const bevelX = ((foldBottom - foldTop) / edgeSpan) * bevel
+  const bevelY = (viewportWidth / edgeSpan) * bevel
+  const seamX = (bevelX / bevel) * 1.2
+  const seamY = (bevelY / bevel) * 1.2
+  const shadowSpan = 3
 
   return (
     <View
@@ -80,80 +86,116 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
       accessible
       accessibilityLabel="智汇 AI 正在启动"
     >
-      <View style={[styles.body, { paddingTop: Math.max(topInset, 24) + (compact ? 6 : 10) }]}>
-        <View style={styles.left}>
-          <View style={[styles.wordmark, { marginTop: compact ? 8 : 34 }]}>
-            <Text
-              style={[
-                styles.cn,
-                {
-                  fontSize: headlineSize,
-                  lineHeight: Math.round(headlineSize * 1.02),
-                  color: palette.wordmark,
-                },
-              ]}
-            >
-              智汇
-            </Text>
-            <View style={styles.aiRow}>
-              <Text
-                style={[
-                  styles.ai,
-                  {
-                    fontSize: aiSize,
-                    lineHeight: Math.round(aiSize * 1.12),
-                    color: palette.wordmark,
-                  },
-                ]}
-              >
-                AI
-              </Text>
-              <View style={[styles.dot, { backgroundColor: palette.seam }]} />
-            </View>
-          </View>
+      <Svg
+        width={viewportWidth}
+        height={viewportHeight}
+        viewBox={`0 0 ${viewportWidth} ${viewportHeight}`}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      >
+        <Defs>
+          <LinearGradient id="ihuiPaper" x1="0.5" y1="0" x2="0.5" y2="1">
+            <Stop offset="0" stopColor={palette.paperTop} />
+            <Stop offset="1" stopColor={palette.paperBottom} />
+          </LinearGradient>
+          <LinearGradient id="ihuiFoldFace" x1="0" y1="1" x2="1" y2="0">
+            <Stop offset="0" stopColor={palette.field} />
+            <Stop offset="1" stopColor={palette.fieldEdge} />
+          </LinearGradient>
+          <LinearGradient
+            id="ihuiFoldShadow"
+            gradientUnits="userSpaceOnUse"
+            x1={0}
+            y1={foldBottom}
+            x2={-bevelX * shadowSpan}
+            y2={foldBottom - bevelY * shadowSpan}
+          >
+            <Stop offset="0" stopColor={palette.foldShadow} stopOpacity={dark ? 0.4 : 0.11} />
+            <Stop offset="1" stopColor={palette.foldShadow} stopOpacity={0} />
+          </LinearGradient>
+          <LinearGradient id="ihuiFoldSeam" x1="0" y1="1" x2="1" y2="0">
+            <Stop offset="0" stopColor="#BCE2EC" />
+            <Stop offset="0.5" stopColor="#DFD2F1" />
+            <Stop offset="1" stopColor="#E7DBF9" />
+          </LinearGradient>
+        </Defs>
+        <Rect width={viewportWidth} height={viewportHeight} fill="url(#ihuiPaper)" />
+        <Polygon
+          points={`0,${foldBottom} ${viewportWidth},${foldTop} ${viewportWidth - bevelX * shadowSpan},${foldTop - bevelY * shadowSpan} ${-bevelX * shadowSpan},${foldBottom - bevelY * shadowSpan}`}
+          fill="url(#ihuiFoldShadow)"
+        />
+        <Polygon
+          points={`${viewportWidth},${foldTop} ${viewportWidth},${viewportHeight} 0,${viewportHeight} 0,${foldBottom}`}
+          fill="url(#ihuiFoldFace)"
+        />
+        <Polygon
+          points={`0,${foldBottom} ${viewportWidth},${foldTop} ${viewportWidth + bevelX},${foldTop + bevelY} ${bevelX},${foldBottom + bevelY}`}
+          fill={palette.foldBack}
+          opacity={0.55}
+        />
+        <Line
+          x1={seamX}
+          y1={foldBottom + seamY}
+          x2={viewportWidth + seamX}
+          y2={foldTop + seamY}
+          stroke="url(#ihuiFoldSeam)"
+          strokeWidth={1.6}
+        />
+      </Svg>
 
-          <View style={styles.leftMiddle}>
-            <View style={[styles.middleRule, { backgroundColor: palette.seam }]} />
-            <Text
-              style={[
-                styles.tagline,
-                {
-                  fontSize: taglineSize,
-                  lineHeight: taglineLine,
-                  color: palette.tagline,
-                },
-              ]}
-            >
-              {'一个入口，\n调度所有智能体'}
-            </Text>
-          </View>
-
-          <View style={styles.leftBottom}>
-            <View style={[styles.track, { width: trackWidth, backgroundColor: palette.track }]}>
-              <View style={[styles.bar, { width: BAR_WIDTH, backgroundColor: palette.bar }]} />
-            </View>
-            <Text style={[styles.footer, { color: palette.caption }]}>© 2026 IHUI AI</Text>
-          </View>
-        </View>
-
-        <View
+      <View
+        style={[
+          styles.content,
+          {
+            paddingTop: Math.max(topInset, 24) + (compact ? 24 : 46),
+            paddingLeft: gutter,
+            paddingRight: gutter,
+          },
+        ]}
+      >
+        <Text
           style={[
-            styles.spine,
+            styles.cn,
             {
-              width: spineWidth,
-              backgroundColor: palette.field,
-              borderLeftColor: palette.seam,
-              paddingBottom: Math.max(bottomInset, 0) + 26,
+              fontSize: headlineSize,
+              lineHeight: Math.round(headlineSize * 0.98),
+              color: palette.wordmark,
             },
           ]}
         >
-          <View style={styles.spineMark}>
-            <LaunchMark size={markSize} />
-            <View style={[styles.spineRule, { backgroundColor: palette.fieldMuted }]} />
-            <Text style={[styles.spineName, { color: palette.fieldText }]}>IHUI</Text>
-            <Text style={[styles.spineSub, { color: palette.fieldMuted }]}>AI SUPER APP</Text>
-          </View>
-          <Text style={[styles.spineYear, { color: palette.fieldText }]}>2026</Text>
+          智汇
+        </Text>
+        <Text
+          style={[
+            styles.ai,
+            {
+              fontSize: aiSize,
+              lineHeight: Math.round(aiSize * 1.06),
+              color: palette.wordmark,
+            },
+          ]}
+        >
+          AI
+        </Text>
+
+        <Text
+          style={[
+            styles.tagline,
+            {
+              top: taglineTop,
+              left: gutter,
+              right: gutter,
+              fontSize: taglineSize,
+              lineHeight: Math.round(taglineSize * 1.45),
+              color: palette.tagline,
+            },
+          ]}
+        >
+          一个入口，调度所有智能体
+        </Text>
+
+        <View style={[styles.mark, { right: markRight, bottom: markBottom }]}>
+          <LaunchMark size={markSize} />
         </View>
       </View>
     </View>
@@ -166,99 +208,42 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: 'hidden',
   },
-  body: {
-    flex: 1,
-    flexDirection: 'row',
-  },
-  left: {
-    flex: 1,
-    paddingLeft: 32,
-    paddingRight: 24,
-    paddingBottom: 20,
-  },
-  wordmark: {
-    alignSelf: 'flex-start',
+  content: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   cn: {
-    fontFamily: Platform.select({ ios: 'Songti SC', android: 'serif', default: 'serif' }),
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  aiRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    marginTop: 4,
+    fontFamily: Platform.select({
+      ios: 'AlimamaFangYuanTiVF-Thin',
+      android: 'AlimamaFangYuanTiVF-Thin',
+      default: 'AlimamaFangYuanTiVF-Thin',
+    }),
+    fontWeight: '200',
+    letterSpacing: 2,
   },
   ai: {
-    fontWeight: '300',
-    letterSpacing: 10,
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    marginLeft: 14,
-    marginBottom: 14,
+    fontFamily: Platform.select({
+      ios: 'AlimamaFangYuanTiVF-Thin',
+      android: 'AlimamaFangYuanTiVF-Thin',
+      default: 'AlimamaFangYuanTiVF-Thin',
+    }),
+    fontWeight: '200',
+    letterSpacing: 8,
   },
   tagline: {
+    position: 'absolute',
+    fontFamily: Platform.select({
+      ios: 'Helvetica Neue',
+      android: 'sans-serif',
+      default: 'sans-serif',
+    }),
     fontWeight: '500',
     letterSpacing: 0.4,
   },
-  leftMiddle: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  middleRule: {
-    width: 32,
-    height: 2,
-    marginBottom: 20,
-    borderRadius: rnRadius.xs,
-  },
-  leftBottom: {},
-  track: {
-    height: TRACK_HEIGHT,
-    borderRadius: rnRadius.xs,
-    overflow: 'hidden',
-  },
-  bar: {
-    height: '100%',
-  },
-  footer: {
-    marginTop: 12,
-    fontSize: 8,
-    letterSpacing: 1.2,
-  },
-  spine: {
-    alignSelf: 'stretch',
-    borderLeftWidth: 1,
-    paddingTop: 36,
-    alignItems: 'center',
-  },
-  spineMark: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ translateY: 36 }],
-  },
-  spineRule: {
-    width: 20,
-    height: 1,
-    marginTop: 18,
-    opacity: 0.6,
-  },
-  spineName: {
-    marginTop: 12,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 3.2,
-  },
-  spineSub: {
-    marginTop: 5,
-    fontSize: 6,
-    letterSpacing: 1.6,
-  },
-  spineYear: {
-    fontSize: 16,
-    fontWeight: '300',
-    letterSpacing: 2.4,
+  mark: {
+    position: 'absolute',
   },
 })
