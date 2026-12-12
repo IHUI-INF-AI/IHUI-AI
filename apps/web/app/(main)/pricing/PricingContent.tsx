@@ -325,10 +325,10 @@ export function PricingContent(): React.JSX.Element {
 
                   <ul className="mt-5 flex-1 min-w-0 space-y-2 text-body">
                     {catalogRows.map((row) => (
-                      <li key={row.key} className="flex items-start gap-2">
+                      <li key={row.key} className="flex flex-wrap items-start gap-x-1.5 gap-y-0.5">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        <span className="text-muted-foreground">{row.label}</span>
-                        <span className="font-medium">{row.value}</span>
+                        <span className="whitespace-nowrap text-muted-foreground">{row.label}</span>
+                        <span className="whitespace-nowrap font-medium">{row.value}</span>
                       </li>
                     ))}
                     {BENEFIT_ROWS.map(({ key, label, suffix }) => {

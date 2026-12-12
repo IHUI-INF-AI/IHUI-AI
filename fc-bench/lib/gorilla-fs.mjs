@@ -226,6 +226,40 @@ export function applyCall(state, name, args = {}) {
       }
       return ok(lines.join('\n'))
     }
+    case 'wc': {
+      const content = readFile(state, a.file_name ?? a.file ?? a.path)
+      if (content === null) return ok('wc: file not found')
+      const mode = String(a.mode ?? 'l').trim().toLowerCase()
+      let count
+      let label
+      if (['l', 'line', 'lines'].includes(mode)) {
+        count = content ? content.split('\n').length : 0
+        label = 'lines'
+      } else if (['w', 'word', 'words'].includes(mode)) {
+        count = content.trim() ? content.trim().split(/\s+/).length : 0
+        label = 'words'
+      } else {
+        count = Buffer.byteLength(content, 'utf8')
+        label = 'characters'
+      }
+      return ok(`${count} ${label}`)
+    }
+    case 'du': {
+      const root = state.cwd.replace(/\/+$/, '') || '/'
+      let total = 0
+      for (const [p, content] of state.files.entries()) {
+        if (p === root || p.startsWith(`${root}/`)) total += Buffer.byteLength(content, 'utf8')
+      }
+      let text
+      if (a.human_readable) {
+        if (total < 1024) text = `${total}B`
+        else if (total < 1024 * 1024) text = `${(total / 1024).toFixed(1)}K`
+        else text = `${(total / (1024 * 1024)).toFixed(1)}M`
+      } else {
+        text = `${total} bytes`
+      }
+      return ok(text)
+    }
     case 'find': {
       const needle = String(a.name ?? a.pattern ?? '')
       const hits = [...state.files.keys()].filter((p) => p.includes(needle))

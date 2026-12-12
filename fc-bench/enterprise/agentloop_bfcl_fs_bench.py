@@ -481,6 +481,36 @@ def apply_call(state: FsState, name: str, args: dict[str, Any] | None = None) ->
             if lline != rline:
                 output.append(f"- {lline or ''}\n+ {rline or ''}")
         return _ok("\n".join(output))
+    if fn == "wc":
+        content = _read_file(state, a.get("file_name", a.get("file", a.get("path"))))
+        if content is None:
+            return _ok("wc: file not found")
+        mode = str(a.get("mode") or "l").strip().lower()
+        if mode in {"l", "line", "lines"}:
+            count, label = (len(content.splitlines()) if content else 0), "lines"
+        elif mode in {"w", "word", "words"}:
+            count, label = len(content.split()), "words"
+        else:
+            count, label = len(content), "characters"
+        # 官方 response 是 {count,type}；这里给模型一个既有数又有单位的可读串，
+        # 避免模型像以前那样只能看到 "ok" 然后猜数字（case29 就是猜成 80）。
+        return _ok(f"{count} {label}")
+    if fn == "du":
+        total = sum(
+            len(content.encode("utf-8"))
+            for path, content in state.files.items()
+            if path == state.cwd or path.startswith(state.cwd.rstrip("/") + "/")
+        )
+        if a.get("human_readable"):
+            if total < 1024:
+                text = f"{total}B"
+            elif total < 1024 * 1024:
+                text = f"{total / 1024:.1f}K"
+            else:
+                text = f"{total / (1024 * 1024):.1f}M"
+        else:
+            text = f"{total} bytes"
+        return _ok(text)
     if fn == "find":
         needle = str(a.get("name", a.get("pattern", "")))
         hits = [path for path in state.files if needle in path]
