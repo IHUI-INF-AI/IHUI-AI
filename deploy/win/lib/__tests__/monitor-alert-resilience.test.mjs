@@ -18,8 +18,9 @@ test('硬故障绕过 24h 族窗,但仍走 4h 身份去重', () => {
 test('非部署窗口手工停到同族无上游会被点名', () => {
   assert.match(source, /function Get-ManualBlueGreenStopItems/)
   assert.match(source, /Message -match 'STOP control'/)
-  assert.match(source, /只报\*\*同族两色都已停\*\*/)
-  assert.match(source, /Status -eq 'Running'/)
+  assert.match(source, /只报\*\*停止当时同族另一色也没在跑\*\*/)
+  assert.match(source, /\$lastStart =/)
+  assert.match(source, /\$lastStop =/)
   assert.match(source, /Get-ManualBlueGreenStopItems -WindowState \$winNow/)
   assert.match(source, /手工停服取 Windows 事件日志 nssm 1040/)
 })
