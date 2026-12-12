@@ -1,52 +1,113 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ListTodo } from 'lucide-react'
+import { Keyboard, X } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
-export interface AgentTaskEmptyStateProps {
+/** 快捷键条目 */
+export interface ShortcutItem {
+  /** 键组合(如 "↑/↓" / "?" / "Esc") */
+  keys: string
+  /** i18n key — 描述,在 render 内调 t() 翻译 */
+  i18nKey: string
+}
+
+export interface ShortcutGroup {
+  /** i18n key */
+  i18nKey: string
+  items: ShortcutItem[]
+}
+
+/** 快捷键分组(模块级 const 避免每次 render 重新创建) */
+export const SHORTCUT_GROUPS: ReadonlyArray<ShortcutGroup> = [
+  {
+    i18nKey: 'shortcutsGroupNav',
+    items: [
+      { keys: '↑/↓', i18nKey: 'shortcutSectionNav' },
+      { keys: 'Home/End', i18nKey: 'shortcutSectionFirstLast' },
+    ],
+  },
+  {
+    i18nKey: 'shortcutsGroupPane',
+    items: [
+      // 2026-09-22:`?` 的键位唯一归属全局快捷键面板(use-permission-mode-cycle),
+      // 本面板帮助只由 header 钮开,故此处不再文档化 `?`(原文案"按 ? 打开/关闭"已失真)。
+      { keys: 'Esc', i18nKey: 'shortcutCloseHelp' },
+    ],
+  },
+  {
+    i18nKey: 'shortcutsGroupTrigger',
+    items: [
+      { keys: 'Ctrl+Shift+J', i18nKey: 'shortcutTogglePane' },
+      { keys: '↑', i18nKey: 'shortcutOpenPane' },
+    ],
+  },
+]
+
+export interface AgentTaskHelpPanelProps {
   t: (key: string) => string
+  onClose: () => void
 }
 
 /**
- * 任务面板空态：无 threadId 时的引导（标题 + 副标题 + 3 条快速开始提示）。
- * v13：3 个快速开始提示，引导用户理解 pane 用途。
+ * v13 键盘快捷键帮助面板(VSCode 风格,按 ? 弹出,Esc 关闭)。
+ * 纯展示 + 一个关闭回调，键位表是模块级常量，不在 render 里重建。
  */
-export function AgentTaskEmptyState(props: AgentTaskEmptyStateProps) {
-  const { t } = props
+export function AgentTaskHelpPanel(props: AgentTaskHelpPanelProps) {
+  const { t, onClose } = props
 
   return (
     <div
-      className="flex flex-col items-center gap-1.5 px-3 py-5 text-center"
-      data-testid="pane-empty-state"
+      id="pane-help-panel"
+      role="dialog"
+      aria-label={t('helpPanelTitle')}
+      className="shrink-0 bg-muted/40 px-3 py-2"
+      data-testid="pane-help-panel"
     >
-      <ListTodo className="h-6 w-6 text-muted-foreground/30" aria-hidden data-testid="pane-empty-icon" />
-      <div className="space-y-0.5">
-        <div className="text-size-label font-medium text-foreground/80" data-testid="pane-empty-title">
-          {t('emptyTitle')}
+      <div className="mb-1.5 flex items-center justify-between">
+        <div className="flex items-center gap-1.5 text-size-caption font-medium text-foreground">
+          <Keyboard className="h-3 w-3 text-muted-foreground" aria-hidden />
+          {t('helpPanelTitle')}
         </div>
-        <div className="text-size-badge leading-relaxed text-muted-foreground/60">
-          {t('emptySubtitle')}
-        </div>
+        <TapTarget
+          type="button"
+          onClick={onClose}
+          aria-label={t('helpClose')}
+          className="inline-flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          data-testid="pane-help-close"
+        >
+          <X className="h-2.5 w-2.5" />
+        </TapTarget>
       </div>
-      <ul
-        className="mt-1 w-full space-y-0.5 text-left text-size-badge text-muted-foreground/60"
-        data-testid="pane-empty-hints"
-        aria-label={t('emptyHintsLabel')}
+      <div
+        className="space-y-2"
+        role="list"
+        aria-label={t('helpPanelTitle')}
+        data-testid="pane-help-groups"
       >
-        <li className="flex items-start gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent/30">
-          <span className="shrink-0 text-primary/80">1.</span>
-          <span>{t('emptyHint1')}</span>
-        </li>
-        <li className="flex items-start gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent/30">
-          <span className="shrink-0 text-primary/80">2.</span>
-          <span>{t('emptyHint2')}</span>
-        </li>
-        <li className="flex items-start gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent/30">
-          <span className="shrink-0 text-primary/80">3.</span>
-          <span>{t('emptyHint3')}</span>
-        </li>
-      </ul>
+        {SHORTCUT_GROUPS.map((group) => (
+          <div key={group.i18nKey} role="listitem" className="space-y-0.5">
+            <div className="text-size-badge font-medium uppercase tracking-wider text-muted-foreground/60">
+              {t(group.i18nKey)}
+            </div>
+            <ul className="space-y-0.5">
+              {group.items.map((item) => (
+                <li
+                  key={item.i18nKey}
+                  className="flex items-center justify-between gap-2 text-size-badge text-muted-foreground/80"
+                >
+                  <span>{t(item.i18nKey)}</span>
+                  <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-size-badge font-medium text-foreground/80 shadow-elevation-sm">
+                    {item.keys}
+                  </kbd>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
