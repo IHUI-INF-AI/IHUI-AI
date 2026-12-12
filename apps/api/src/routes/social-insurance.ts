@@ -103,6 +103,9 @@ const TAX_BUREAU_URL = 'https://etax.chinatax.gov.cn/'
 // 本机默认安装路径,可用环境变量覆盖,避免换机器后写死失效
 const CLIENT_EXE =
   process.env.SHEBAO_CLIENT_EXE || 'D:\\电脑软件\\EPPortal_SB1.0\\EPEvenue_SB.exe'
+// 该客户端自带的反黑引擎驱动与本机内核不兼容,启动会触发系统级重启;
+// 默认禁止拉起,确认兼容的机器上再显式置 1。
+const CLIENT_LAUNCH_ENABLED = process.env.SHEBAO_CLIENT_LAUNCH === '1'
 const moneySchema = z.string().regex(/^\d+(\.\d{1,2})?$/, '金额必须是非负数,最多两位小数')
 const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, '月份必须是 YYYY-MM')
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期必须是 YYYY-MM-DD')
@@ -204,6 +207,18 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         reply
           .status(404)
           .send(error(404, '本机未安装社保费管理客户端', 'CLIENT_NOT_INSTALLED'))
+        return
+      }
+      if (!CLIENT_LAUNCH_ENABLED) {
+        reply
+          .status(409)
+          .send(
+            error(
+              409,
+              '本机反黑引擎与系统内核不兼容，启动会导致系统重启，已阻止。请改用电子税务局办理',
+              'CLIENT_BLOCKED_INCOMPATIBLE',
+            ),
+          )
         return
       }
       try {
