@@ -108,6 +108,7 @@ import { AgentTaskSubagentBatch } from './agent-task-subagent-batch'
 import { AgentTaskHelpPanel } from './agent-task-help-panel'
 import { AgentTaskEmptyState } from './agent-task-empty-state'
 import { AgentTaskHookRunNotice } from './agent-task-hook-run-notice'
+import { AgentTaskSessionEndNotice } from './agent-task-session-end-notice'
 import { NextStepsCard } from './progress-sections/next-steps-card'
 // D27(2026-09-20 立):交付审查视图 — 实时交付卡复用核心面板(agents 域组件,无循环依赖)
 import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
@@ -2000,37 +2001,8 @@ export function AgentTaskProgressPane() {
             </div>
           )}
 
-          {runtimeSessionEnd && (
-            <div
-              className={cn(
-                'mx-2 mt-1.5 flex items-center gap-1.5 rounded-md px-2 py-1 text-size-caption',
-                runtimeSessionEnd.success
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-destructive/10 text-destructive',
-              )}
-              data-testid="pane-runtime-session-end"
-            >
-              {runtimeSessionEnd.success ? (
-                <Check className="h-3 w-3 shrink-0" aria-hidden />
-              ) : (
-                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
-              )}
-              <span className="min-w-0 flex-1 truncate tabular-nums">
-                {runtimeSessionEnd.success
-                  ? t('runtimeSessionEndSuccess', {
-                      iterations: runtimeSessionEnd.totalIterations,
-                      duration: formatDuration(runtimeSessionEnd.totalDurationMs),
-                    })
-                  : t('runtimeSessionEndFailed', {
-                      iterations: runtimeSessionEnd.totalIterations,
-                      duration: formatDuration(runtimeSessionEnd.totalDurationMs),
-                    })}
-              </span>
-              <span className="shrink-0 font-mono text-size-badge opacity-80">
-                {runtimeSessionEnd.stopReason}
-              </span>
-            </div>
-          )}
+          {/* 2026-12-12 O76a-5：会话结束条搬到 agent-task-session-end-notice.tsx */}
+          {runtimeSessionEnd && <AgentTaskSessionEndNotice sessionEnd={runtimeSessionEnd} t={t} />}
 
           {/* D27(2026-09-20 立):实时交付卡 — session_end 成功且携带可解析交付清单时展示。
               数据直接来自 useAgentRuntime 对 session_end wire payload 的二次提取(无额外
