@@ -250,6 +250,7 @@ import { hrLifecycleRoutes } from './hr-lifecycle.js'
 // 薪资配置录入(2026-11-13 立):员工薪资/地区社保费率/个税专项 —— 算薪的前置数据入口。
 // 之前只建了路由文件没挂载,导致算薪永远缺配置、只能绕过 HTTP 直接改库。
 import { hrSalaryConfigRoutes } from './hr-salary-config.js'
+import { socialInsuranceRoutes } from './social-insurance.js'
 // 人事补口(2026-11-24 立):排班落点/社保增减员台账/年终奖单独计税/经济补偿/算薪复核留痕
 import { hrShiftSocialRoutes } from './hr-shift-social.js'
 import { hrExpenseRoutes } from './hr-expense.js'
@@ -1111,6 +1112,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(hrLifecycleRoutes, { prefix: '/api/hr-lifecycle' })
   // 薪资配置(2026-11-13 立):员工薪资 / 地区社保公积金费率 / 个税专项附加扣除
   server.register(hrSalaryConfigRoutes, { prefix: '/api/hr-salary-config' })
+  // 社保医保台账(2026-12-12 立):参保档案 + 月度缴费 + 缺缴提醒 + 单位费率就绪度
+  server.register(socialInsuranceRoutes, { prefix: '/api/social-insurance' })
   // 人事补口(2026-11-24):班次/排班月历 + 社保公积金增减员台账
   server.register(hrShiftSocialRoutes, { prefix: '/api/hr-shift' })
   server.register(hrExpenseRoutes, { prefix: '/api/hr-expense' })

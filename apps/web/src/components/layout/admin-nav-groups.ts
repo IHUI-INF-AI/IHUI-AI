@@ -752,6 +752,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '人事生命周期',
       },
       {
+        href: '/admin/social-insurance',
+        labelKey: 'dashboard',
+        icon: ShieldCheck,
+        dynamicLabel: '社保医保',
+      },
+      {
         href: '/admin/post',
         labelKey: 'dashboard',
         icon: IdCard,

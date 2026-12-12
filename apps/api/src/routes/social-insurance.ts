@@ -1,0 +1,511 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 社保医保台账路由(2026-12-12 立)。
+ *
+ * 解决三个具体问题:
+ *   1. 用户以灵活就业/居民身份自己交社保医保时,系统里没有地方记 →
+ *      PUT /profile + POST /payments 落账;
+ *   2. 每月 15 日前后要知道"这个月交没交、哪个月断了" →
+ *      GET /summary 给出本月状态、本年累计、缺缴月份;
+ *   3. 单位职工参保时,页面要看到长春当年费率是否就绪 →
+ *      GET /summary 带 unitRate(复用 validateInsuranceConfig / collectInsuranceAdvisories)。
+ *
+ * 权限沿用 hr:payroll:manage(参保金额与工资同档敏感)。
+ */
+
+import type { FastifyPluginAsync } from 'fastify'
+import { z } from 'zod'
+import { and, desc, eq, gte, lte } from 'drizzle-orm'
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core'
+
+import { hrInsuranceRateConfig } from '@ihui/database'
+import { db } from '../db/index.js'
+import { requirePermission } from '../plugins/require-permission.js'
+import { success, error } from '../utils/response.js'
+import { buildSchema } from '../utils/swagger.js'
+import { collectInsuranceAdvisories, validateInsuranceConfig } from '../services/hr-payroll.js'
+
+/**
+ * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
+ * 本轮主工作树被并发合并占用,先在本路由内自带一份,避免跨包导出被回滚;
+ * 待主线安静后再收敛为 @ihui/database 统一导出(字段/索引名完全一致)。
+ */
+const socialInsuranceProfile = pgTable(
+  'social_insurance_profile',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull(),
+    insuredName: varchar('insured_name', { length: 100 }).notNull(),
+    insuredType: varchar('insured_type', { length: 20 }).notNull(),
+    regionName: varchar('region_name', { length: 100 }).notNull(),
+    pensionStatus: varchar('pension_status', { length: 20 }).default('active').notNull(),
+    medicalStatus: varchar('medical_status', { length: 20 }).default('active').notNull(),
+    pensionBase: numeric('pension_base', { precision: 12, scale: 2 }),
+    medicalBase: numeric('medical_base', { precision: 12, scale: 2 }),
+    monthlyPension: numeric('monthly_pension', { precision: 12, scale: 2 }),
+    monthlyMedical: numeric('monthly_medical', { precision: 12, scale: 2 }),
+    payDay: integer('pay_day').default(15).notNull(),
+    startMonth: varchar('start_month', { length: 7 }),
+    note: varchar('note', { length: 500 }),
+    enabled: boolean('enabled').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    userUq: uniqueIndex('uq_social_ins_profile_user').on(t.userId),
+  }),
+)
+
+const socialInsurancePayment = pgTable(
+  'social_insurance_payment',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    profileId: uuid('profile_id').notNull(),
+    periodMonth: varchar('period_month', { length: 7 }).notNull(),
+    pensionAmount: numeric('pension_amount', { precision: 12, scale: 2 }).default('0').notNull(),
+    medicalAmount: numeric('medical_amount', { precision: 12, scale: 2 }).default('0').notNull(),
+    totalAmount: numeric('total_amount', { precision: 12, scale: 2 }).notNull(),
+    status: varchar('status', { length: 20 }).default('paid').notNull(),
+    paidAt: date('paid_at'),
+    voucherNo: varchar('voucher_no', { length: 100 }),
+    source: varchar('source', { length: 20 }).default('manual').notNull(),
+    note: varchar('note', { length: 500 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    profileMonthUq: uniqueIndex('uq_social_ins_pay_profile_month').on(t.profileId, t.periodMonth),
+    periodIdx: index('ix_social_ins_pay_period').on(t.periodMonth),
+    statusIdx: index('ix_social_ins_pay_status').on(t.status),
+  }),
+)
+
+const MANAGE = 'hr:payroll:manage'
+const moneySchema = z.string().regex(/^\d+(\.\d{1,2})?$/, '金额必须是非负数,最多两位小数')
+const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, '月份必须是 YYYY-MM')
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期必须是 YYYY-MM-DD')
+
+function userIdOf(request: { user?: unknown; jwtPayload?: unknown }): string | null {
+  const u = request.user as { id?: string } | undefined
+  const p = request.jwtPayload as { userId?: string } | undefined
+  return u?.id ?? p?.userId ?? null
+}
+
+function sendErr(err: unknown, reply: { status: (c: number) => { send: (b: unknown) => void } }) {
+  if (err instanceof Error) {
+    reply.status(500).send(error(500, err.message, 'SOCIAL_INSURANCE_FAILED'))
+    return
+  }
+  throw err
+}
+
+function money(v: string | null | undefined): string {
+  return Number(v ?? 0).toFixed(2)
+}
+
+const profileSchema = z.object({
+  insuredName: z.string().trim().min(1).max(100),
+  insuredType: z.enum(['unit', 'flexible', 'resident']),
+  regionName: z.string().trim().min(1).max(100),
+  pensionStatus: z.enum(['active', 'suspended', 'none']).optional(),
+  medicalStatus: z.enum(['active', 'suspended', 'none']).optional(),
+  pensionBase: moneySchema.nullable().optional(),
+  medicalBase: moneySchema.nullable().optional(),
+  monthlyPension: moneySchema.nullable().optional(),
+  monthlyMedical: moneySchema.nullable().optional(),
+  payDay: z.number().int().min(1).max(31).optional(),
+  startMonth: monthSchema.nullable().optional(),
+  note: z.string().max(500).nullable().optional(),
+  enabled: z.boolean().optional(),
+})
+
+const paymentSchema = z.object({
+  periodMonth: monthSchema,
+  pensionAmount: moneySchema.optional(),
+  medicalAmount: moneySchema.optional(),
+  status: z.enum(['paid', 'pending', 'failed']).optional(),
+  paidAt: dateSchema.nullable().optional(),
+  voucherNo: z.string().max(100).nullable().optional(),
+  source: z.enum(['manual', 'portal', 'import']).optional(),
+  note: z.string().max(500).nullable().optional(),
+})
+
+function monthsBetween(start: string, end: string): string[] {
+  const out: string[] = []
+  const [sy, sm] = start.split('-').map(Number)
+  const [ey, em] = end.split('-').map(Number)
+  if (!sy || !sm || !ey || !em) return out
+  let y = sy
+  let m = sm
+  while (y < ey || (y === ey && m <= em)) {
+    out.push(`${y}-${String(m).padStart(2, '0')}`)
+    m += 1
+    if (m > 12) {
+      m = 1
+      y += 1
+    }
+  }
+  return out
+}
+
+export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
+  // A. 参保档案
+  server.get(
+    '/profile',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '当前登录人的参保档案' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const [row] = await db
+        .select()
+        .from(socialInsuranceProfile)
+        .where(eq(socialInsuranceProfile.userId, userId))
+        .limit(1)
+      reply.send(success({ profile: row ?? null }))
+    },
+  )
+
+  server.put(
+    '/profile',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '保存参保档案(一人一条)' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const parsed = profileSchema.safeParse(request.body)
+      if (!parsed.success) {
+        reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
+        return
+      }
+      const d = parsed.data
+      try {
+        const [row] = await db
+          .insert(socialInsuranceProfile)
+          .values({
+            userId,
+            insuredName: d.insuredName,
+            insuredType: d.insuredType,
+            regionName: d.regionName,
+            pensionStatus: d.pensionStatus ?? 'active',
+            medicalStatus: d.medicalStatus ?? 'active',
+            pensionBase: d.pensionBase ?? null,
+            medicalBase: d.medicalBase ?? null,
+            monthlyPension: d.monthlyPension ?? null,
+            monthlyMedical: d.monthlyMedical ?? null,
+            payDay: d.payDay ?? 15,
+            startMonth: d.startMonth ?? null,
+            note: d.note ?? null,
+            enabled: d.enabled ?? true,
+          })
+          .onConflictDoUpdate({
+            target: socialInsuranceProfile.userId,
+            set: {
+              insuredName: d.insuredName,
+              insuredType: d.insuredType,
+              regionName: d.regionName,
+              pensionStatus: d.pensionStatus ?? 'active',
+              medicalStatus: d.medicalStatus ?? 'active',
+              pensionBase: d.pensionBase ?? null,
+              medicalBase: d.medicalBase ?? null,
+              monthlyPension: d.monthlyPension ?? null,
+              monthlyMedical: d.monthlyMedical ?? null,
+              payDay: d.payDay ?? 15,
+              startMonth: d.startMonth ?? null,
+              note: d.note ?? null,
+              enabled: d.enabled ?? true,
+              updatedAt: new Date(),
+            },
+          })
+          .returning()
+        reply.send(success({ profile: row }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  // B. 月度缴费记录
+  server.get(
+    '/payments',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '当前登录人的缴费记录' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const q = request.query as { year?: string }
+      const year = q.year && /^\d{4}$/.test(q.year) ? q.year : null
+      const rows = await db
+        .select({
+          id: socialInsurancePayment.id,
+          periodMonth: socialInsurancePayment.periodMonth,
+          pensionAmount: socialInsurancePayment.pensionAmount,
+          medicalAmount: socialInsurancePayment.medicalAmount,
+          totalAmount: socialInsurancePayment.totalAmount,
+          status: socialInsurancePayment.status,
+          paidAt: socialInsurancePayment.paidAt,
+          voucherNo: socialInsurancePayment.voucherNo,
+          source: socialInsurancePayment.source,
+          note: socialInsurancePayment.note,
+          updatedAt: socialInsurancePayment.updatedAt,
+        })
+        .from(socialInsurancePayment)
+        .innerJoin(
+          socialInsuranceProfile,
+          eq(socialInsurancePayment.profileId, socialInsuranceProfile.id),
+        )
+        .where(
+          year
+            ? and(
+                eq(socialInsuranceProfile.userId, userId),
+                gte(socialInsurancePayment.periodMonth, `${year}-01`),
+                lte(socialInsurancePayment.periodMonth, `${year}-12`),
+              )
+            : eq(socialInsuranceProfile.userId, userId),
+        )
+        .orderBy(desc(socialInsurancePayment.periodMonth))
+        .limit(120)
+      reply.send(success({ rows, count: rows.length }))
+    },
+  )
+
+  server.post(
+    '/payments',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '记录/更正一个月缴费(同月幂等)' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const parsed = paymentSchema.safeParse(request.body)
+      if (!parsed.success) {
+        reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
+        return
+      }
+      const [profile] = await db
+        .select()
+        .from(socialInsuranceProfile)
+        .where(eq(socialInsuranceProfile.userId, userId))
+        .limit(1)
+      if (!profile) {
+        reply.status(400).send(error(400, '请先保存参保信息', 'PROFILE_REQUIRED'))
+        return
+      }
+      const d = parsed.data
+      const pension = money(d.pensionAmount ?? profile.monthlyPension)
+      const medical = money(d.medicalAmount ?? profile.monthlyMedical)
+      const total = (Number(pension) + Number(medical)).toFixed(2)
+      try {
+        const [row] = await db
+          .insert(socialInsurancePayment)
+          .values({
+            profileId: profile.id,
+            periodMonth: d.periodMonth,
+            pensionAmount: pension,
+            medicalAmount: medical,
+            totalAmount: total,
+            status: d.status ?? 'paid',
+            paidAt: d.paidAt ?? new Date().toISOString().slice(0, 10),
+            voucherNo: d.voucherNo ?? null,
+            source: d.source ?? 'manual',
+            note: d.note ?? null,
+          })
+          .onConflictDoUpdate({
+            target: [socialInsurancePayment.profileId, socialInsurancePayment.periodMonth],
+            set: {
+              pensionAmount: pension,
+              medicalAmount: medical,
+              totalAmount: total,
+              status: d.status ?? 'paid',
+              paidAt: d.paidAt ?? new Date().toISOString().slice(0, 10),
+              voucherNo: d.voucherNo ?? null,
+              source: d.source ?? 'manual',
+              note: d.note ?? null,
+              updatedAt: new Date(),
+            },
+          })
+          .returning()
+        reply.send(success({ payment: row }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.delete(
+    '/payments/:id',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '删除一条缴费记录(仅本人)' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const { id } = request.params as { id?: string }
+      if (!id) {
+        reply.status(400).send(error(400, '缺少 id', 'VALIDATION_FAILED'))
+        return
+      }
+      const [profile] = await db
+        .select({ id: socialInsuranceProfile.id })
+        .from(socialInsuranceProfile)
+        .where(eq(socialInsuranceProfile.userId, userId))
+        .limit(1)
+      if (!profile) {
+        reply.status(404).send(error(404, '参保档案不存在', 'PROFILE_NOT_FOUND'))
+        return
+      }
+      await db
+        .delete(socialInsurancePayment)
+        .where(
+          and(eq(socialInsurancePayment.id, id), eq(socialInsurancePayment.profileId, profile.id)),
+        )
+      reply.send(success({ deleted: true }))
+    },
+  )
+
+  // C. 汇总:本月状态 / 本年累计 / 缺缴月份 / 单位费率就绪度
+  server.get(
+    '/summary',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '社保医保汇总与提醒' }),
+    },
+    async (request, reply) => {
+      const userId = userIdOf(request)
+      if (!userId) {
+        reply.status(401).send(error(401, '未登录', 'UNAUTHORIZED'))
+        return
+      }
+      const now = new Date()
+      const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+      const [profile] = await db
+        .select()
+        .from(socialInsuranceProfile)
+        .where(eq(socialInsuranceProfile.userId, userId))
+        .limit(1)
+
+      const payments = profile
+        ? await db
+            .select()
+            .from(socialInsurancePayment)
+            .where(eq(socialInsurancePayment.profileId, profile.id))
+            .orderBy(desc(socialInsurancePayment.periodMonth))
+            .limit(120)
+        : []
+
+      const current = payments.find((p) => p.periodMonth === currentMonth) ?? null
+      const year = currentMonth.slice(0, 4)
+      const yearPaid = payments
+        .filter((p) => p.periodMonth.startsWith(year) && p.status === 'paid')
+        .reduce((sum, p) => sum + Number(p.totalAmount), 0)
+      const start = profile?.startMonth ?? `${year}-01`
+      const expectedMonths = monthsBetween(start, currentMonth)
+      const paidMonths = new Set(
+        payments.filter((p) => p.status === 'paid').map((p) => p.periodMonth),
+      )
+      const missingMonths = expectedMonths.filter((m) => !paidMonths.has(m))
+
+      let unitRate: {
+        regionName: string
+        effectiveYear: number
+        ready: boolean
+        issues: string[]
+        advisories: string[]
+        rates: Record<string, string | null>
+      } | null = null
+      if (profile?.insuredType === 'unit') {
+        const [rate] = await db
+          .select()
+          .from(hrInsuranceRateConfig)
+          .where(
+            and(
+              eq(hrInsuranceRateConfig.regionName, profile.regionName),
+              eq(hrInsuranceRateConfig.effectiveYear, Number(year)),
+              eq(hrInsuranceRateConfig.enabled, true),
+            ),
+          )
+          .orderBy(desc(hrInsuranceRateConfig.updatedAt))
+          .limit(1)
+        if (rate) {
+          const issues = validateInsuranceConfig(rate)
+          unitRate = {
+            regionName: rate.regionName,
+            effectiveYear: rate.effectiveYear,
+            ready: issues.length === 0,
+            issues,
+            advisories: collectInsuranceAdvisories(rate),
+            rates: {
+              pensionEmployer: rate.pensionEmployer,
+              pensionPersonal: rate.pensionPersonal,
+              medicalEmployer: rate.medicalEmployer,
+              medicalPersonal: rate.medicalPersonal,
+              unemploymentEmployer: rate.unemploymentEmployer,
+              unemploymentPersonal: rate.unemploymentPersonal,
+              injuryEmployer: rate.injuryEmployer,
+              housingFundRate: rate.housingFundRate,
+              insuranceBaseMin: rate.insuranceBaseMin,
+              insuranceBaseMax: rate.insuranceBaseMax,
+            },
+          }
+        }
+      }
+
+      reply.send(
+        success({
+          profile: profile ?? null,
+          currentMonth,
+          currentPayment: current,
+          currentMonthStatus: current ? current.status : profile ? 'pending' : 'no_profile',
+          year,
+          yearPaid: yearPaid.toFixed(2),
+          expectedMonths,
+          missingMonths,
+          payments,
+          unitRate,
+        }),
+      )
+    },
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
