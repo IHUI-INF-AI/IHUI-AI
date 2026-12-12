@@ -525,10 +525,11 @@ jobs:
         if: failure()
         env:
           TRIAGE_WORKFLOW_FILE: .github/workflows/ci.yml
-          TRIAGE_IDS: checkout assert-all-gates repo-weight repo-range
+          TRIAGE_IDS: checkout assert-all-gates repo-weight no-divider repo-range
           O_CHECKOUT: ${{ steps.checkout.outcome }}
           O_ASSERT_ALL_GATES: ${{ steps.assert-all-gates.outcome }}
           O_REPO_WEIGHT: ${{ steps.repo-weight.outcome }}
+          O_NO_DIVIDER: ${{ steps.no-divider.outcome }}
           O_REPO_RANGE: ${{ steps.repo-range.outcome }}
         run: bash scripts/ci-failure-triage.sh
 
