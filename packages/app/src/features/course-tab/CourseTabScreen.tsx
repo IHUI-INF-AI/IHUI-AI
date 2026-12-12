@@ -25,7 +25,7 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
-import { createCourseSectionHeader } from '../../components/SectionHeader'
+import { createCourseSectionHeader } from '../../components/CourseSectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'

@@ -132,6 +132,23 @@ export function formatDuration(sec: number): string {
 }
 
 /**
+ * 倒计时秒数 → `m:ss`(不补小时位;配对码有效期、剩余时间一类短倒计时用)。
+ *
+ * 立因(2026-12-13):`packages/app` 与 `apps/mobile-rn` 两版 DevicesScreen
+ * 各写一份 `mmss`,逐字相同。与 formatDuration 的分工:这边不补零到小时位、
+ * 分钟位也不补零(`1:05`),用于 60 分钟以内的连续读秒;超过一小时的
+ * 时长走 formatDuration。
+ *
+ * 非法值(负数 / NaN)钳到 `0:00`:倒计时算错不能把 `-1:-5` 印到界面上。
+ */
+export function formatMmSs(sec: number): string {
+  const total = Number.isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
+/**
  * 人民币展示(分 → `¥12.00`),非法值与负数一律回落 `¥0.00`。
  *
  * 立因(2026-12-13):AgentCard / CourseCard / VipCard 三张卡片各抄了一份

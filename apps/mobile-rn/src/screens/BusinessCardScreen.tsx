@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
@@ -184,8 +185,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
   const [card, setCard] = useState<BusinessCardItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((key) => key + 1)
+  const { reloadKey, reload } = useReloadKey()
   const [saved, setSaved] = useState(false)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
@@ -250,7 +250,10 @@ function BusinessCardDetail({ userId }: { userId: string }) {
   const onShareWechat = async () => {
     if (!card) return
     try {
-      await shareContent({ title: t('businesscard.shareWechat'), message: buildShareMessage(card, t) })
+      await shareContent({
+        title: t('businesscard.shareWechat'),
+        message: buildShareMessage(card, t),
+      })
     } catch {
       // ignore
     }
@@ -259,7 +262,10 @@ function BusinessCardDetail({ userId }: { userId: string }) {
   const onShareMoments = async () => {
     if (!card) return
     try {
-      await shareContent({ title: t('businesscard.shareMoments'), message: buildShareMessage(card, t) })
+      await shareContent({
+        title: t('businesscard.shareMoments'),
+        message: buildShareMessage(card, t),
+      })
     } catch {
       // ignore
     }
@@ -294,7 +300,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
       })
       if (cardRes.success) {
         appAlert(t('chat.toolOk'), t('businesscard.updated'))
-        setReloadKey((key) => key + 1)
+        reload()
       } else {
         appAlert(t('home.pubTip'), t('businesscard.submitFail'))
       }

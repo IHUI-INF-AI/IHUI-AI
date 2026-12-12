@@ -75,6 +75,13 @@ async function fetchAiPricing(): Promise<AiPricing[]> {
 // 2026-12-11 全量 i18n：厂商名里的中文品牌（阿里/字节/月之暗面/智谱）改走词库键，
 // 其余国际品牌名按原名直出（不翻译）。
 const VENDOR_RULES: Array<{ prefixes: string[]; vendor: string }> = [
+  // 2026-12-13：实测价目表 200 条里 181 条落「其他」，其中 @cf/(134)、CohereLabs/(32)、
+  // 01-ai/(3)、LoRA/(6) 是四个大头。后端 vendor 规则未覆盖这些上游命名，先在端内补齐，
+  // 让「按厂商分组」真正分得开（不新增词库键的直出品牌名，其余沿用 vendorXxx 翻译键）。
+  { prefixes: ['@cf/'], vendor: 'Cloudflare Workers AI' },
+  { prefixes: ['coherelabs/', 'cohere/'], vendor: 'Cohere' },
+  { prefixes: ['01-ai/'], vendor: 'Yi (01.AI)' },
+  { prefixes: ['lora/'], vendor: 'LoRA' },
   { prefixes: ['gpt-', 'o1', 'o3'], vendor: 'OpenAI' },
   { prefixes: ['claude-'], vendor: 'Anthropic' },
   { prefixes: ['gemini-'], vendor: 'Gemini' },
@@ -189,10 +196,22 @@ export function ModelsPricingContent(): React.JSX.Element {
     const kw = keyword.trim().toLowerCase()
     const items = (data ?? []).filter((p) => (kw ? p.modelId.toLowerCase().includes(kw) : true))
     const map = new Map<string, AiPricing[]>()
+    // 2026-12-13：后端同一 modelId 可能挂多条记录（id 不同、价格相同，如 BSC-LT/alia-40b-instruct-2606），
+    // 前端按「厂商 + modelId」去重，避免价目表出现重复行。
+    const seen = new Set<string>()
     for (const item of items) {
       // 优先用后端回传的 vendorLabel（覆盖 agnes-/workbuddy/@cf/01-ai 等前缀），
       // 后端没给时才回退到本地 detectVendor。
-      const vendor = item.vendorLabel?.trim() || detectVendor(item.modelId)
+      // 2026-12-13：后端对未登记前缀一律回 '其他'，直接采信会把 181/200 条堆进同一组，
+      // 故「其他」视同未识别，交回本地规则再分一次。
+      const backendLabel = item.vendorLabel?.trim()
+      const vendor =
+        backendLabel && backendLabel !== '其他' && backendLabel.toLowerCase() !== 'other'
+          ? backendLabel
+          : detectVendor(item.modelId)
+      const dedupeKey = `${vendor}\u0000${item.modelId}`
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
       if (!map.has(vendor)) map.set(vendor, [])
       map.get(vendor)!.push(item)
     }

@@ -5,7 +5,6 @@
 import { useId } from 'react'
 import { PixelRatio, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
-import { tokens as tk } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 
 export interface GlassBarLightingProps {
@@ -62,8 +61,6 @@ export function GlassBarLighting({
   const shadeId = `glass-shade-${uid}`
   const rimId = `glass-rim-${uid}`
   const glowId = `glass-glow-${uid}`
-  const auroraAId = `glass-aurora-a-${uid}`
-  const auroraBId = `glass-aurora-b-${uid}`
 
   if (pressOnly) {
     if (!pressGlow) return null
@@ -103,25 +100,14 @@ export function GlassBarLighting({
     >
       <Svg width="100%" height="100%">
         <Defs>
-          {/* 冷调染色:玻璃是"有厚度的介质",不是纯白雾;极淡的品牌冷蓝让白底页上也能看出材质,
-              而不是继续糊成一张白卡。暗色档加倍,否则黑底上看不出冷暖。 */}
+          {/* 厚度灰:玻璃是"有厚度的介质",不是纯白雾。
+              2026-12-13 去蓝(李总:「我不要蓝色,我就要液态玻璃」):原来这里染的是
+              brandAccent.deep(浅蓝 #4a7a96) 0.13 —— 那是底栏读成"蓝塑料"的第一层。
+              改中性黑 0.03,只贡献一点"介质厚度",不携带任何色相。 */}
           <LinearGradient id={tintId} x1="0" y1="0" x2="0.3" y2="1">
-            <Stop offset="0" stopColor={tk.brandAccent.deep} stopOpacity={dark ? 0.18 : 0.13} />
-            <Stop offset="0.55" stopColor={tk.brandAccent.deep} stopOpacity={dark ? 0.09 : 0.06} />
-            <Stop offset="1" stopColor={tk.brandAccent.deep} stopOpacity={0} />
-          </LinearGradient>
-          {/* 液态玻璃的"色散环境":左侧冷青、右侧淡紫,中段留白。
-              安卓真模糊在没有彩色背景时会把玻璃糊成一块淡蓝塑料;这两道极淡的
-              色带让白底页也能读出"玻璃在折射环境光",而不是纯色填充。 */}
-          <LinearGradient id={auroraAId} x1="0" y1="0" x2="1" y2="0.4">
-            <Stop offset="0" stopColor="#67C8FF" stopOpacity={dark ? 0.1 : 0.24} />
-            <Stop offset="0.42" stopColor="#67C8FF" stopOpacity={0} />
-            <Stop offset="1" stopColor="#67C8FF" stopOpacity={0} />
-          </LinearGradient>
-          <LinearGradient id={auroraBId} x1="0" y1="0" x2="1" y2="0.6">
-            <Stop offset="0" stopColor="#B79CFF" stopOpacity={0} />
-            <Stop offset="0.58" stopColor="#B79CFF" stopOpacity={0} />
-            <Stop offset="1" stopColor="#B79CFF" stopOpacity={dark ? 0.08 : 0.2} />
+            <Stop offset="0" stopColor="#000000" stopOpacity={dark ? 0.06 : 0.035} />
+            <Stop offset="0.55" stopColor="#000000" stopOpacity={dark ? 0.03 : 0.018} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0} />
           </LinearGradient>
           {/* 斜向柔光:左上受光最亮,向右下衰减(玻璃厚度的正面光) */}
           <LinearGradient id={sheenId} x1="0" y1="0" x2="0.85" y2="1">
@@ -160,9 +146,6 @@ export function GlassBarLighting({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
         <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
-        {/* 冷青 / 淡紫两道色散环境光,叠在白色 sheen 之下、暗边之上 */}
-        <Rect width="100%" height="100%" fill={`url(#${auroraAId})`} />
-        <Rect width="100%" height="100%" fill={`url(#${auroraBId})`} />
         <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
         {radius ? (
           // 贴着圆角走的一圈 1px 受光边;x/y 各让 0.5 让描边完整落在盒内,不被宿主裁掉一半。

@@ -62,9 +62,11 @@ import {
   Mic,
   UserPlus,
   MessageCircle,
-  SlidersHorizontal, X as CloseIcon,
+  SlidersHorizontal,
+  X as CloseIcon,
 } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -118,7 +120,7 @@ import { BottomFigure, type BottomFigureItem } from '../components/BottomFigure'
 import { MoreTitles } from '../components/MoreTitles'
 // 对齐 Uniapp ai_index:复用共享组件 NavBar / Drawer / InputArea / FloatBox
 import { NavBar, type NavBarAction } from '../components/NavBar'
-import { Drawer, type DrawerExtraMenu, type DrawerTab } from '../components/Drawer'
+import { Drawer, type DrawerTab } from '../components/Drawer'
 import { InputArea } from '../components/InputArea'
 import { VoiceNote } from '../components/chat/VoiceNote'
 import { AddPanel } from '../components/AddPanel'
@@ -163,7 +165,6 @@ import { KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-nat
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 /** 社群二维码图片(对齐 Uniapp ai_index /static/images/qewm.png 二维码弹窗) */
 
@@ -925,34 +926,6 @@ export function HomeScreen() {
   }
   const handleDrawerGoHome = (): void => {
     rootNav?.navigate('Main', { screen: 'HomeMain' })
-  }
-  const handleNavigateExtra = (menu: DrawerExtraMenu): void => {
-    // 扩展菜单(对齐 Uniapp 隐藏菜单 + label_content 入口)
-    switch (menu) {
-      case 'aigc':
-        rootNav?.navigate('AigcList')
-        break
-      case 'learn':
-        rootNav?.navigate('Learn')
-        break
-      case 'modelPlaza':
-        rootNav?.navigate('ModelPlaza')
-        break
-      case 'company':
-        rootNav?.navigate('Distribution')
-        break
-      case 'assistant':
-        rootNav?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        rootNav?.navigate('AiAssistant', {})
-        break
-      default:
-        // 未识别的扩展菜单,静默忽略(防御性:防止 EXTRA_MENUS 配置漂移)
-        break
-    }
   }
 
   // ── NavBar 按钮回调(对齐 Uniapp navigation-bars 事件) ──
@@ -1937,7 +1910,6 @@ export function HomeScreen() {
         user={drawerUser}
         conversations={[]}
         onNavigate={handleDrawerNavigate}
-        onNavigateExtra={handleNavigateExtra}
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
         onCreateNewChat={handleDrawerCreateNewChat}

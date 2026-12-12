@@ -4,6 +4,7 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
@@ -43,8 +44,7 @@ export function CourseDetailScreen() {
   const [progress, setProgress] = useState<LessonProgress | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((key) => key + 1)
+  const { reloadKey, reload } = useReloadKey()
   const [enrolling, setEnrolling] = useState(false)
 
   useEffect(() => {

@@ -46,13 +46,11 @@ import {
   type PlazaScreenProps,
 } from '@ihui/rn-app'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { navigateRoot, type RootNav } from '../navigation/navigate-root'
+import { drawerChatParams } from '../navigation/drawer-chat-params'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
-import Drawer, {
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NavBar, type NavBarAction } from '../components/NavBar'
 // 底部导航(对齐原 customTabBar 5 主 Tab,PlazaScreen 对应「广场」Tab)
@@ -80,7 +78,6 @@ import { Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 10
 
@@ -110,23 +107,6 @@ const PLAZA_TRACK_FALLBACK_KEYS: ReadonlyArray<{ id: string; nameKey: string }> 
   { id: 'market', nameKey: 'plaza.index.trackMarket' },
   { id: 'operation', nameKey: 'plaza.index.trackOperation' },
 ]
-
-/**
- * 跨栈导航 helper — React Navigation v6 的 navigate 重载对 RootStackParamList
- * 联合类型推断失败,需在 helper 内部隔离类型断言。
- */
-function navigateRoot(
-  nav: RootNav | undefined,
-  route: string,
-  params?: Record<string, unknown>,
-): void {
-  if (nav) {
-    const loose = nav as unknown as {
-      navigate: (name: string, params?: Record<string, unknown>) => void
-    }
-    loose.navigate(route, params)
-  }
-}
 
 export function PlazaScreen() {
   const { t } = useI18n()
@@ -326,12 +306,14 @@ export function PlazaScreen() {
 
   const handleDrawerSelectConversation = (id: string) => {
     setDrawerVisible(false)
-    const conv = drawerConversations.find((c) => c.id === id)
-    rootNav?.navigate('Chat', {
-      conversationId: id,
-      title: conv?.title,
-      modelName: conv?.modelConfig?.name,
-    } as never)
+    navigateRoot(
+      rootNav,
+      'Chat',
+      drawerChatParams(
+        id,
+        drawerConversations.find((c) => c.id === id),
+      ),
+    )
   }
 
   // [2026-10-24 修复并发写拼接残骸]原 376-385 把「删除会话」与一段引用不存在
@@ -366,38 +348,6 @@ export function PlazaScreen() {
   const handleDrawerGoHome = () => {
     setDrawerVisible(false)
     rootNav?.navigate('Main', { screen: 'HomeMain' })
-  }
-
-  const handleNavigateExtra = (menu: DrawerExtraMenu) => {
-    setDrawerVisible(false)
-    switch (menu) {
-      case 'aigc':
-        navigateRoot(rootNav, 'AigcList')
-        break
-      case 'learn':
-        navigateRoot(rootNav, 'Learn')
-        break
-      case 'modelPlaza':
-        navigateRoot(rootNav, 'ModelPlaza')
-        break
-      case 'company':
-        navigateRoot(rootNav, 'Distribution')
-
-        break
-
-      case 'assistant':
-        navigation?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        navigateRoot(rootNav, 'Settings')
-
-        break
-
-      default:
-        break
-    }
   }
 
   const drawerUser = {
@@ -555,7 +505,6 @@ export function PlazaScreen() {
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
         onGoHome={handleDrawerGoHome}
-        onNavigateExtra={handleNavigateExtra}
       />
       {/* 开发者须知弹窗(对齐原项目 plaza/index.vue L110-150,5 条规则文案逐字) */}
       <AppModal

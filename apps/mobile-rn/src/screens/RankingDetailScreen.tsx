@@ -1,5 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan)
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
@@ -16,16 +16,13 @@ import { appAlert } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { listConversations, fetchApi, type ConversationDetail } from '@ihui/api-client'
+import type { RootNav } from '../navigation/root-nav'
 import { navigateDrawerTab } from '../navigation/tab-utils'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { RankingDetailScreen } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
-import Drawer, {
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { RankingItem } from '@ihui/types'
 import { useI18n } from '../i18n'
@@ -36,7 +33,7 @@ import { useRefreshOnFocus } from '../hooks'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type RootNav = NativeStackNavigationProp<RootStackParamList>
+
 type RankingDetailRouteProp = RouteProp<RootStackParamList, 'RankingDetail'>
 
 /** GET /ranking 列表行的最小取用面(端上返回形状两种都认:数组或 {list}) */
@@ -109,29 +106,6 @@ export default function RankingDetailScreenWrapper() {
   const onCreateNewChat = () => {
     closeDrawer()
     rootNav?.navigate('Main', { screen: 'AiMain' })
-  }
-  const onNavigateExtra = (menu: DrawerExtraMenu) => {
-    closeDrawer()
-    switch (menu) {
-      case 'aigc':
-        navigation.navigate('AigcList')
-        break
-      case 'learn':
-        navigation.navigate('Learn')
-        break
-      case 'modelPlaza':
-        navigation.navigate('ModelPlaza')
-        break
-      case 'company':
-      case 'assistant':
-        navigation?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        navigation.navigate('Settings')
-        break
-    }
   }
   // 历史榜单会话 → MessageChat(对齐 ChatScreen 会话跳转)
   const onSelectConversation = (convId: string) => {
@@ -230,7 +204,6 @@ export default function RankingDetailScreenWrapper() {
         onNavigateCompany={onNavigateCompany}
         onClaimFree={onClaimFree}
         onCreateNewChat={onCreateNewChat}
-        onNavigateExtra={onNavigateExtra as (menu: string) => void}
         onSelectConversation={onSelectConversation}
         onDeleteConversation={onDeleteConversation}
         onOpenSettings={onOpenSettings}
@@ -252,7 +225,6 @@ export default function RankingDetailScreenWrapper() {
         onOpenSettings={onOpenSettings}
         onOpenMessages={onOpenMessages}
         onGoHome={onGoHome}
-        onNavigateExtra={onNavigateExtra}
       />
     </View>
   )

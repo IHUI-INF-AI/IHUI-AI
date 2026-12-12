@@ -48,11 +48,7 @@ import { VoiceInput } from '../components/VoiceInput'
 import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 // 对齐 Uniapp share/index.vue float-box:悬浮导航(赚米/客服/反馈),补齐 ShareScreen
-import Drawer, {
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -186,31 +182,6 @@ export function ShareScreen() {
   const handleDrawerGoHome = (): void => {
     setDrawerVisible(false)
     navigation.navigate('Main', { screen: 'HomeMain' })
-  }
-  const handleNavigateExtra = (menu: DrawerExtraMenu): void => {
-    setDrawerVisible(false)
-    switch (menu) {
-      case 'aigc':
-        navigation.navigate('AigcList')
-        break
-      case 'learn':
-        navigation.navigate('Learn')
-        break
-      case 'modelPlaza':
-        navigation.navigate('ModelPlaza')
-        break
-      case 'company':
-        navigation.navigate('Distribution')
-        break
-      case 'assistant':
-        navigation?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        navigation.navigate('Settings')
-        break
-    }
   }
 
   const drawerUser = {
@@ -433,7 +404,6 @@ export function ShareScreen() {
         user={drawerUser}
         conversations={drawerConversations}
         onNavigate={handleDrawerNavigate}
-        onNavigateExtra={handleNavigateExtra}
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
         onCreateNewChat={handleDrawerCreateNewChat}

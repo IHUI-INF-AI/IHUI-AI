@@ -10,6 +10,7 @@
 //   ③ 底部三操作的宿主能力:再考一次(ExamQuestion)、查看列表(Exam)、分享(react-native Share)
 // 统计/解析/rank/底部操作的真实渲染在共享屏与其 sections,本端零重复 UI。
 
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
@@ -34,8 +35,7 @@ export function ExamResultScreen() {
   const [result, setResult] = useState<ExamResultItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((key) => key + 1)
+  const { reloadKey, reload } = useReloadKey()
 
   useEffect(() => {
     let cancelled = false

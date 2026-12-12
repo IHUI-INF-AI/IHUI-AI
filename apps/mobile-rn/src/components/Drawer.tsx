@@ -126,11 +126,9 @@ import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
 // ── 类型定义(强类型,禁用 any) ──
 
 export type DrawerTab = 'home' | 'ai' | 'company' | 'square' | 'share' | 'mine'
-/**
- * 扩展菜单类型(历史契约保留:ChatScreen 等调用方仍可传 onNavigateExtra;
- * web 同构版无对应入口,本组件不再渲染扩展菜单行,仅保留类型与可选 prop 兼容签名)。
- */
-export type DrawerExtraMenu = 'tools' | 'aigc' | 'learn' | 'modelPlaza' | 'company' | 'assistant'
+// DrawerExtraMenu / onNavigateExtra 已于 2026-12-13 删除:web 同构版无扩展菜单入口,
+// 本组件自 2026-09 起就不再渲染扩展菜单行 —— 那个 prop 永远不会被调用,9 个屏却
+// 各养一份 switch 映射(还有 company 误跳 Assistant 的分支)。整族回收,别再加回。
 export type DrawerUserLevel = 'vip' | 'normal'
 
 /** 扩展菜单兜底导航用的根栈导航类型 */
@@ -168,8 +166,6 @@ export interface DrawerProps {
   historyTotal?: number
   // 回调
   onNavigate: (tab: DrawerTab) => void
-  /** 历史契约保留(可选):调用方可传,web 同构版无扩展菜单入口,不再消费 */
-  onNavigateExtra?: (menu: DrawerExtraMenu) => void
   /** 历史契约保留(可选):一人公司入口已并入导航分组,不再单独渲染 */
   onNavigateCompany?: () => void
   /** 历史契约保留(可选):领取免费资料入口挂底部用户行上浮菜单(复制飞书链接动作,无路由对应) */

@@ -57,6 +57,7 @@ import * as MediaLibrary from '@/platform/media-library'
 import { captureRef } from 'react-native-view-shot'
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
 import { prepareOutbound } from '../lib/on-device/facade'
 // 账号级 AI 回复风格(2026-12-05):与 Web 同一份编译器、同一份云端快照。
@@ -238,12 +239,7 @@ import { McpStatusStrip } from '../components/McpStatusStrip'
 // 对齐 Uniapp ai_index2.vue 行 117-131:对话页顶部「查看卡片」折叠区(智汇值卡)
 import IntelligentAssistant from '../components/IntelligentAssistant'
 import MaterialList, { type MaterialCategory, type MaterialItem } from '../components/MaterialList'
-import {
-  Drawer,
-  type DrawerConversationItem,
-  type DrawerExtraMenu,
-  type DrawerTab,
-} from '../components/Drawer'
+import { Drawer, type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
 import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
 import { useModelConfigStore } from '../stores/model-config-store'
@@ -329,8 +325,6 @@ import { useHostPorts } from '../host/use-host-ports'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 // ── 类型定义(强类型,禁用 any) ──
-
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 
 /**
  * 模型类型(8 值)。值域单源 = `@ihui/types` 的 `ChatModelType`:这一副值在仓里原有三份逐字
@@ -3724,28 +3718,6 @@ export function ChatScreen() {
       }
     })()
   }
-  const handleNavigateExtra = (menu: DrawerExtraMenu): void => {
-    switch (menu) {
-      case 'aigc':
-        navigation.navigate('AigcList')
-        break
-      case 'learn':
-        navigation.navigate('Learn')
-        break
-      case 'modelPlaza':
-        navigation.navigate('ModelPlaza')
-        break
-      case 'company':
-      case 'assistant':
-        navigation?.navigate('Assistant')
-
-        break
-
-      case 'tools':
-        navigation.navigate('Settings')
-        break
-    }
-  }
 
   // ── Drawer user 映射(AuthUser → Drawer user) ──
   const drawerUser = {
@@ -4618,7 +4590,6 @@ export function ChatScreen() {
         onOpenMessages={handleDrawerOpenMessages}
         onGoHome={handleDrawerGoHome}
         onHandoffToDevice={handleHandoffToDevice}
-        onNavigateExtra={handleNavigateExtra}
       />
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
 

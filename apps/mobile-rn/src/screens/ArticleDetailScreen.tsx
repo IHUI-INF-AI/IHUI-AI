@@ -13,6 +13,7 @@
  *   ③ 分享(icon-share → RN Share API,对齐 handleShare)
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
@@ -68,8 +69,7 @@ export function ArticleDetailScreen() {
   // 评论列表加载的代次令牌:每次打开面板自增,旧请求返回时代次不匹配即丢弃(防卸载/重开后旧响应串台)
   const commentLoadSeq = useRef(0)
 
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((k) => k + 1)
+  const { reloadKey, reload } = useReloadKey()
 
   useEffect(() => {
     let cancelled = false
@@ -97,7 +97,7 @@ export function ArticleDetailScreen() {
   }, [id, t, reloadKey])
 
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):bump reloadKey 让上面的 effect 重跑
-  useRefreshOnFocus(() => setReloadKey((k) => k + 1))
+  useRefreshOnFocus(reload)
 
   /** 点赞切换(对齐 handleLike:本地 toggle,UI 即时反馈) */
   const handleLike = useCallback((): void => {

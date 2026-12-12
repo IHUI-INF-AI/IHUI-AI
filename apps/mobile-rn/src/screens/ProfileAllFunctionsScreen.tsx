@@ -6,7 +6,6 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GlassPage, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
@@ -31,13 +30,12 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native'
+import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import type { RootStackParamList } from '../navigation/RootNavigator'
 import { MENU_SECTIONS, type MenuSection } from './profileMenuData'
 
-type RootNav = NativeStackNavigationProp<RootStackParamList>
 type MenuItemView = MenuSection['items'][number] & { label: string }
 
 interface VisibleSection {
