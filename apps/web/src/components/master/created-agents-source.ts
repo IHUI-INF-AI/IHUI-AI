@@ -161,9 +161,7 @@ export function useCreatedAgentsSource() {
         stale.slice(start, start + 6).map(async ([id]) => {
           unifiedDetailTriedAt.current[id] = Date.now()
           try {
-            const detail = await api<AgentDefinitionView>(
-              `/api/agent-registry/definitions/${id}`,
-            )
+            const detail = await api<AgentDefinitionView>(`/api/agent-registry/definitions/${id}`)
             next[detail.id] = detail
             changed = true
           } catch {
@@ -178,27 +176,30 @@ export function useCreatedAgentsSource() {
     }
   }, [])
 
-  const loadUnified = useCallback(async (silent = false) => {
-    if (!silent) setUnifiedLoading(true)
-    try {
-      const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
-      unifiedRef.current = payload
-      setUnified(payload)
-      setUnifiedError('')
-      setUnifiedStale(false)
-      void hydrateUnifiedDetails(payload.items)
-    } catch (err) {
-      // 有旧数据就留着并标明未刷新；只有第一次就没读到时才整页报错。
-      if (unifiedRef.current) {
+  const loadUnified = useCallback(
+    async (silent = false) => {
+      if (!silent) setUnifiedLoading(true)
+      try {
+        const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
+        unifiedRef.current = payload
+        setUnified(payload)
         setUnifiedError('')
-        setUnifiedStale(true)
-      } else {
-        setUnifiedError(err instanceof Error ? err.message : '加载失败')
+        setUnifiedStale(false)
+        void hydrateUnifiedDetails(payload.items)
+      } catch (err) {
+        // 有旧数据就留着并标明未刷新；只有第一次就没读到时才整页报错。
+        if (unifiedRef.current) {
+          setUnifiedError('')
+          setUnifiedStale(true)
+        } else {
+          setUnifiedError(err instanceof Error ? err.message : '加载失败')
+        }
+      } finally {
+        if (!silent) setUnifiedLoading(false)
       }
-    } finally {
-      if (!silent) setUnifiedLoading(false)
-    }
-  }, [hydrateUnifiedDetails])
+    },
+    [hydrateUnifiedDetails],
+  )
 
   /**
    * 新建提交（2026-12-06）：字段与编辑抽屉同一套，机器名由 masterAgentSlug 统一生成。
@@ -287,7 +288,8 @@ export function useCreatedAgentsSource() {
     editingId,
     error,
     justCreated,
-    keyword,    knownSkills,
+    keyword,
+    knownSkills,
     knownTools,
     layout,
     load,
@@ -297,7 +299,8 @@ export function useCreatedAgentsSource() {
     roleDeleteBusy,
     roleDeleteError,
     roleDeleteTarget,
-    selected,    setBulkBusy,
+    selected,
+    setBulkBusy,
     setBulkDone,
     setBusyId,
     setChatTarget,

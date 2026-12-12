@@ -610,7 +610,8 @@ function ArtifactPathCard({
             <BarChart3 className="h-3.5 w-3.5 shrink-0 text-primary" />
             <span className="truncate">{fileName}</span>
           </span>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
@@ -1446,7 +1447,8 @@ function PendingTaskBlock({
         <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
           {taskId}
         </code>
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={onRefresh}
           disabled={checking}
@@ -1604,11 +1606,7 @@ export function resolveRegistryInspectTarget(
   const meta =
     data.meta && typeof data.meta === 'object' ? (data.meta as Record<string, unknown>) : undefined
   const id =
-    typeof definition.id === 'string'
-      ? definition.id
-      : typeof meta?.id === 'string'
-        ? meta.id
-        : ''
+    typeof definition.id === 'string' ? definition.id : typeof meta?.id === 'string' ? meta.id : ''
   const label =
     (typeof definition.displayName === 'string' && definition.displayName.trim()) ||
     (typeof definition.name === 'string' && definition.name.trim()) ||
@@ -2071,7 +2069,8 @@ export const ToolCallCard = React.memo(function ToolCallCard({
             )}
           {/* P2 联动:成功执行 + 含 URL → "在工作展示区打开" 按钮 */}
           {canOpenInWorkPanel && (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={handleOpenInWorkPanel}
               className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-badge hover:bg-muted/40"
