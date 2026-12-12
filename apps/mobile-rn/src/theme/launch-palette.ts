@@ -47,6 +47,13 @@ export type LaunchPalette = {
   vignetteOpacity: number
   halo: string
   haloOpacity: number
+  /** 版面细线:轨道、角标、分区线;亮档取墨、暗档取纸,都比 rule 更轻 */
+  orbit: string
+  /** 强调点:轨道节点、eyebrow 前的小圆点 */
+  accent: string
+  /** 背景超大字的水印色,只给 opacity 用 */
+  ghost: string
+  ghostOpacity: number
 }
 
 export function paletteFor(dark: boolean): LaunchPalette {
@@ -60,31 +67,39 @@ export function paletteFor(dark: boolean): LaunchPalette {
       bar: '#C9B8F2',
       caption: 'rgba(247,244,255,0.28)',
       violet: '#8F7BE0',
-      violetOpacity: 0.3,
+      violetOpacity: 0.42,
       ice: '#5EA6C8',
-      iceOpacity: 0.22,
+      iceOpacity: 0.3,
       vignette: '#000000',
-      vignetteOpacity: 0.55,
+      vignetteOpacity: 0.5,
       halo: '#C9B8F2',
-      haloOpacity: 0.24,
+      haloOpacity: 0.28,
+      orbit: 'rgba(247,244,255,0.15)',
+      accent: '#C9B8F2',
+      ghost: '#F7F4FF',
+      ghostOpacity: 0.045,
     }
   }
   return {
     canvas: LIGHT_CANVAS,
     wordmark: '#0B0B0F',
-    tagline: 'rgba(11,11,15,0.44)',
-    rule: 'rgba(11,11,15,0.12)',
-    track: 'rgba(11,11,15,0.08)',
-    bar: '#8E7BD0',
-    caption: 'rgba(11,11,15,0.3)',
-    violet: '#C6B4F2',
-    violetOpacity: 0.46,
-    ice: '#A9DCEF',
-    iceOpacity: 0.4,
+    tagline: 'rgba(11,11,15,0.5)',
+    rule: 'rgba(11,11,15,0.14)',
+    track: 'rgba(11,11,15,0.1)',
+    bar: '#5B4BC4',
+    caption: 'rgba(11,11,15,0.36)',
+    violet: '#B9A4F0',
+    violetOpacity: 0.66,
+    ice: '#8FD3EA',
+    iceOpacity: 0.52,
     vignette: '#FFFFFF',
-    vignetteOpacity: 0.55,
-    halo: '#7E68C8',
-    haloOpacity: 0.12,
+    vignetteOpacity: 0.36,
+    halo: '#6C5CE7',
+    haloOpacity: 0.18,
+    orbit: 'rgba(11,11,15,0.16)',
+    accent: '#5B4BC4',
+    ghost: '#0B0B0F',
+    ghostOpacity: 0.035,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
