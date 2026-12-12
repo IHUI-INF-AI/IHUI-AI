@@ -33,6 +33,7 @@ export type { ConsoleView }
 export function MasterRegistryConsole({
   initialView = 'registry',
   initialTaskStatusGroup = null,
+  initialRunId = null,
   embedded = false,
   keepPanelOpen = false,
   onCloseWorkspace,
@@ -40,6 +41,8 @@ export function MasterRegistryConsole({
   initialView?: ConsoleView
   /** 打开「我的任务」时先只看某一组（右栏「失败/在跑」卡进来时传）。 */
   initialTaskStatusGroup?: MasterTaskStatusGroup | null
+  /** 打开「我的任务」时直接打开某一条（右栏「最近运行」点进来时传）。 */
+  initialRunId?: string | null
   /**
    * 2026-11-28 用户定档:总管不再单独做页。
    * embedded = true 时本组件只作为"右侧工作展示区"里的一块面板:
@@ -60,10 +63,12 @@ export function MasterRegistryConsole({
   const [taskStatusGroup, setTaskStatusGroup] = React.useState<MasterTaskStatusGroup | null>(
     initialTaskStatusGroup ?? null,
   )
+  // 右栏「最近运行」带进来的那一条：进任务页直接打开它（打开后由共享屏自己管详情）。
+  const [taskRunId, setTaskRunId] = React.useState<string | null>(initialRunId ?? null)
   React.useEffect(() => {
     setTaskStatusGroup(initialTaskStatusGroup ?? null)
-  }, [initialTaskStatusGroup])
-
+    setTaskRunId(initialRunId ?? null)
+  }, [initialTaskStatusGroup, initialRunId])
   return (
     <div
       className={`relative flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden text-master-ink ${
@@ -119,6 +124,7 @@ export function MasterRegistryConsole({
               <SharedMasterTasksView
                 masterName={ctx.masterName}
                 statusGroup={taskStatusGroup}
+                initialRunId={taskRunId}
                 onClearStatusGroup={() => setTaskStatusGroup(null)}
               />
             )}

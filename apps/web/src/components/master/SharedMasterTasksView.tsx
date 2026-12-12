@@ -14,6 +14,8 @@
  */
 'use client'
 
+import { useEffect, useRef } from 'react'
+
 import { Activity, ChevronDown, Network } from 'lucide-react'
 import { MasterButton } from './master-button'
 import { MasterTasksScreen, type MasterTaskStatusGroup } from '@ihui/rn-app'
@@ -41,6 +43,8 @@ export interface SharedMasterTasksViewProps {
   className?: string
   /** 只看某一组（右栏「失败/在跑」卡进来时传）；不传 = 全部。 */
   statusGroup?: MasterTaskStatusGroup | null
+  /** 直接打开某一条 run（右栏「最近运行」点进来时传）；打开后用户可自行关掉详情。 */
+  initialRunId?: string | null
   /** 顶部「看全部」的出口；不传则不画那行提示。 */
   onClearStatusGroup?: () => void
 }
@@ -49,6 +53,7 @@ export function SharedMasterTasksView({
   masterName = '总管',
   className = '',
   statusGroup = null,
+  initialRunId = null,
   onClearStatusGroup,
 }: SharedMasterTasksViewProps) {
   const {
@@ -74,6 +79,17 @@ export function SharedMasterTasksView({
     setDispatchOpen,
     setNotice,
   } = useMasterTasksFeed()
+
+  // 右栏「最近运行」点进来：等列表里出现这一条再打开详情。
+  // 同一条只自动开一次 —— 用户关掉详情后，下一次轮询不得把它弹回来。
+  const autoOpenedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!initialRunId || autoOpenedRef.current === initialRunId) return
+    if (!runs.some((run) => run.id === initialRunId)) return
+    autoOpenedRef.current = initialRunId
+    openControl(initialRunId)
+  }, [initialRunId, runs, openControl])
+
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pt-2">

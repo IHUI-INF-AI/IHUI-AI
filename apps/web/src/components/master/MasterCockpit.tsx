@@ -74,6 +74,8 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
 
   // 右栏数字卡点进来时带的「只看哪一组」：失败卡给 failed、在跑卡给 running。
   const [taskStatusGroup, setTaskStatusGroup] = React.useState<MasterTaskStatusGroup | null>(null)
+  // 右栏「最近运行」点某一条时带的 runId：进任务页直接打开这一条，不用再找一遍。
+  const [taskRunId, setTaskRunId] = React.useState<string | null>(null)
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-master-soft-4 text-master-ink">
@@ -125,6 +127,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
           <MasterPulseRail
             onOpen={(view, opts) => {
               setTaskStatusGroup(opts?.statusGroup ?? null)
+              setTaskRunId(opts?.runId ?? null)
               setOpsView(view)
             }}
           />
@@ -165,6 +168,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
                 keepPanelOpen
                 initialView={opsView}
                 initialTaskStatusGroup={taskStatusGroup}
+                initialRunId={taskRunId}
               />
             </div>
           </div>
