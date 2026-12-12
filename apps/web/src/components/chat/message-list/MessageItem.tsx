@@ -24,19 +24,18 @@ import {
 } from 'lucide-react'
 import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { CommunityPublishDialog } from '@/components/chat/community-publish-dialog'
 import CheckpointRewindPanel from '@/components/checkpoint/CheckpointRewindPanel'
-import { MarkdownStream, type FileMention } from '@/components/ai/markdown-stream'
+import { type FileMention } from '@/components/ai/markdown-stream'
 import { useAppearanceStore } from '@/stores/appearance-settings'
 import { extractRefs } from './file-chips'
 import { resolveFileMention } from '@/lib/file-mention'
 import { openWorkspaceFileInIde } from '@/lib/workspace-file-open'
 // D04(2026-10-24 接线):模型输出里的白名单动作锚点(<action>/<detail>/<link>…)走
 // chat 侧唯一受控渲染器(与 t.rich 共用同一张表),**不**打开裸 HTML 通道。
-import { RichAnchorText } from '@/components/chat/rich-anchor-text'
 // D129:用户气泡的正文渲染器(附件拍平形态的止血;详见该文件头注)
 import { messageStyleVars, useAppearanceScopeStore } from '@/stores/appearance-scope'
 import { UserMessageBody } from './user-message-body'
@@ -48,18 +47,7 @@ import { MessageActionsBar } from './message-item-actions'
 import { MessageEditDialog } from './message-edit-dialog'
 import { MessageAiEditDialog } from './message-ai-edit-dialog'
 import { MessageAnswerBody } from './message-answer-body'
-// G-825(2026-09-29 立):消息级 markdown 错误边界 —— 一条消息的渲染异常此前会冒泡到路由级 error(整页挂掉)。
-// 复位语义复用既有 ErrorBoundary 的 resetKeys 档,不写第二份边界实现;键的形状住纯函数层。
-import { ErrorBoundary } from '@/components/common/ErrorBoundary'
-import {
-  MARKDOWN_RENDER_FAILURE_EVENT,
-  markdownRenderFailureFacts,
-  markdownRenderModeFor,
-  markdownResetKeys,
-  type MarkdownRenderContext,
-} from '@/components/chat/message-list/markdown-render-guard'
 // D87(2026-09-23 立):AI 回复文本批注双向锚点(圈选回复选区 → 持久锚点 + 失效态 + 再编辑/删除)
-import { ReplyAnnotationLayer } from '@/components/ai/reply-annotation'
 // D94 尾票(2026-09-25 接线):失败位产出可对外提交的脱敏交接单
 import { HandoffPackageCard } from '@/components/ai/handoff-package-card'
 // O60i(2026-09-25):失败卡两份实现合一 —— 本文件的内联卡已删,唯一出口是这张组件卡
@@ -67,7 +55,6 @@ import { MessageErrorCard } from '@/components/chat/message-list/MessageErrorCar
 import { StreamGroup } from '@/components/chat/stream/stream-ui'
 import {
   describeToolCall,
-  hasRichAnchors,
   hasSummarizedMetadata,
   humanizeToolText,
   summarizeToolActivity,
