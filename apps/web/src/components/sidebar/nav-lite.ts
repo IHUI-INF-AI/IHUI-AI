@@ -25,7 +25,7 @@ export const NAV_LITE_PRIMARY: NavItem[] = [
   { href: '/start', labelKey: 'start', icon: Play },
   { href: '/publish/history', labelKey: 'tasks', icon: ListChecks },
   { href: '/assets', labelKey: 'assets', icon: FolderOpen },
-  { href: '/messages', labelKey: 'messagesShort', icon: Bell },
+  { href: '/messages/notice', labelKey: 'messagesShort', icon: Bell },
   { href: '/user/profile', labelKey: 'mine', icon: User },
 ]
 

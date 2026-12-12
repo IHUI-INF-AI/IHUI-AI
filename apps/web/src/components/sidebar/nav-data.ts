@@ -779,7 +779,7 @@ const ADMIN_ITEMS: NavItem[] = [
     quick: true,
   },
   {
-    href: '/admin/user-center',
+    href: '/admin/users',
     labelKey: 'userCenter',
     icon: UserCircle,
     adminOnly: true,
