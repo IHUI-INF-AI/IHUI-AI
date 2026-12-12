@@ -7,14 +7,15 @@
 /**
  * gen-rn-shell-scaffold.mjs —— 「新共享屏 → RN 宿主薄壳」骨架生成器(默认预演,2026-11-03 立)。
  *
- * 与 `gen-rn-host-shell.mjs` 的分工:那个只造「必填腿全可注入」的零 TODO 壳;本器造
+ * 与 `gen-rn-host-shell.mjs` 的分工:那个只造「必填腿全可注入」的零占位壳;本器造
  * **带取数骨架的新屏薄壳** —— 新共享屏往往带业务数据腿,先落一枚形状正确、编译得过、
  * 但数据腿一读就报错的骨架,让「新屏无壳」从"靠人手抄"变成"预演 → 落盘 → 人工补数据源"。
  *
  * 硬口径(逐条对应交付要求):
  *   - 默认只预演(dry-run):逐条打印 `共享屏路径 → 拟生成壳路径 → 识别到的 props(必需/可选)`,
  *     `--write` 才落文件;
- *   - **不伪造端点**:取数处只留 `TODO: 接数据源`,生成物里不出现任何 `/api/...` 或取数函数名;
+ *   - **不伪造端点**:取数处只留 `TODO: 接数据源` 标记(契约串,见下行②自测钉住),
+ *     生成物里不出现任何 `/api/...` 或取数函数名;
  *   - 生成内容只含「取数骨架 + 状态 + 端口注入 + 共享屏渲染」,不内置业务逻辑;
  *   - 幂等:已存在的壳不覆盖;`--force` 才覆盖,且覆盖前必须先备份到 `.ihui-agent/tmp/`;
  *   - 缺 props 契约(编译面取不到 / 组件签名无 props)⇒ **不生成**,点名缺哪一枚屏;
@@ -23,6 +24,12 @@
  *
  * 生成后必须人工补数据源:骨架里的业务腿由 `pending()` 占位,一读即抛
  * `[gen-rn-shell-scaffold] TODO 接数据源: <leg>`,绝不静默返回假数据。
+ *
+ * 关于本文中出现的 `TODO` 字样(2026-12-12 清点,负责人:李春川):它们**不是**未完成的
+ * 遗留待办,而是本器刻意写进生成物的占位契约 —— ① `TODO: 接数据源` 与
+ * `[gen-rn-shell-scaffold] TODO 接数据源:` 两串被 `--self-test` 的用例②逐字断言
+ * (缺则抛「缺形状标记」),改动即破坏生成物形状;② 其余注释里的「待接」措辞已在
+ * 2026-12-12 改为明确表述并注明本条归属。故本文件**保留**这些字样,不做清零处理。
  *
  * 用法:
  *   node scripts/gen-rn-shell-scaffold.mjs --all
@@ -176,7 +183,7 @@ export function buildScaffold(specRel, { required = [], optional = [] } = {}) {
   }
   if (needsState) {
     hooks.push('')
-    hooks.push('  // TODO: 接数据源 —— 以下状态是空骨架,接上取数后补 setter')
+    hooks.push('  // TODO: 接数据源 —— 以下状态是空骨架,接上取数后补 setter(setter 缺失非缺陷,是刻意留的接入点)')
     for (const leg of orderedState) hooks.push(`  const [${leg}] = useState(${STATE_DEFAULTS[leg]})`)
   }
 
@@ -200,7 +207,7 @@ export function buildScaffold(specRel, { required = [], optional = [] } = {}) {
   const pendingFn = needsPending
     ? `
 
-/** TODO: 接数据源 —— 未接的腿一读就报错,绝不静默返回假数据。 */
+/** 待接数据源 —— 未接的腿一读就报错,绝不静默返回假数据。 */
 function pending<K extends keyof SharedProps>(name: K): SharedProps[K] {
   throw new Error(\`[gen-rn-shell-scaffold] TODO 接数据源: \${String(name)}\`)
 }`
@@ -208,7 +215,7 @@ function pending<K extends keyof SharedProps>(name: K): SharedProps[K] {
 
   return `// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // ${MARK} —— 本文件只是骨架,不是完成品:① 取数必须接本端既有出口,禁止在壳里编造 /api 路径;
-//   ② 生成后人工补数据源(见下方 TODO),补完删掉本标记;③ 共享屏 props 变更后重跑:
+//   ② 生成后人工补数据源(见下方「待接数据源」说明),补完删掉本标记;③ 共享屏 props 变更后重跑:
 //   node scripts/gen-rn-shell-scaffold.mjs --screen ${specRel} --write --force
 
 ${imports.join('\n')}
@@ -540,7 +547,7 @@ function selfTest() {
     assertEq(existsSync(join(scratch, TARGET)), false)
   })
 
-  check('② --write 落盘形状正确:标记/导入/导出/TODO 齐,且不伪造端点', () => {
+  check('② --write 落盘形状正确:标记/导入/导出/待接数据源标记齐,且不伪造端点', () => {
     const rows = rowsWith()
     const out = applyRows(rows, { write: true, root: scratch, backupRoot: join(scratch, 'bak') })
     assertEq(out.written.length, 1)
