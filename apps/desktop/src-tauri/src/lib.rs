@@ -1346,12 +1346,19 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
         .show_menu_on_left_click(matches!(prefs.tray_single_click, TraySingleClick::Menu))
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray.default_browser" => {
-                // 先补齐 HKCU 注册（幂等），再打开系统「默认应用」页；
-                // Windows 不允许静默改默认，用户点一次「设为默认」即可。
+                // 先补齐 HKCU 注册（幂等）。
                 if let Err(e) = crate::default_browser::register() {
                     log::warn!("[default-browser] 托盘注册失败: {e}");
                 }
-                if let Err(e) = crate::default_browser::open_default_apps_settings() {
+                // 已经是默认时不要再弹系统设置页 —— 那会让用户以为“点了没生效”。
+                if crate::default_browser::is_default() {
+                    log::info!("[default-browser] 已是系统默认浏览器，跳过设置页");
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.show();
+                        let _ = window.unminimize();
+                        let _ = window.set_focus();
+                    }
+                } else if let Err(e) = crate::default_browser::open_default_apps_settings() {
                     log::warn!("[default-browser] 打开默认应用设置失败: {e}");
                 }
             }
