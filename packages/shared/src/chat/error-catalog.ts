@@ -63,6 +63,15 @@ export type TurnErrorClass = (typeof TURN_ERROR_CLASSES)[number]
  * 旧逐行判据当场把 106 条读成"未收录"—— 判据不得依附在排版上)。
  */
 export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = Object.freeze({
+  // —— 守门 94(R1)补录 2026-12-12:TOOL_OUTPUT_INVALID 由 apps/ai-service/app/routers/llm.py
+  //   (_annotate_output_contract_error)在工具返回值没过自身 outputSchema 时产出。语义是
+  //   "工具确实跑了、但它吐出的东西不合约" —— 与 INVALID_ARGUMENTS(送进去的不合约)同档
+  //   invalidResponse,动作相同:重试一次,仍失败换工具或调参数;五语言词包早在目录补齐前就已落了。
+  TOOL_OUTPUT_INVALID: {
+    titleKey: 'TOOL_OUTPUT_INVALID.title',
+    actionKey: 'TOOL_OUTPUT_INVALID.action',
+    category: 'invalidResponse',
+  },
   // —— 守门 94(R1)补录:present_files 三码由 apps/ai-service/app/services/mcp_server.py
   //   (`_tool_present_files`)真实产出,分档按"病灶"而不是按"哪个工具"：
   //   INVALID_ARGUMENTS / INVALID_PATH 都是"送进来的内容不合约"(files 不是非空数组、单项不是对象、
