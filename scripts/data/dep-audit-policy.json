@@ -1,6 +1,9 @@
 {
   "version": 1,
-  "severityFloor": ["critical", "high"],
+  "severityFloor": [
+    "critical",
+    "high"
+  ],
   "maxCacheAgeDays": 30,
   "notes": [
     "守门 260(scripts/check-prod-dep-advisories.mjs)的政策真源。判据:生产可达(非 devOnly)的",
@@ -34,6 +37,20 @@
       "reason": "ws 7.5.13 仅经 apps/mobile-rn > @react-native-community/cli / @react-native/dev-middleware / metro / react-devtools-core 引入，是 RN 打包与调试服务器工具链；实测 apps/api、apps/ai-service、apps/web 的 node_modules/ws 均不存在，三个服务器进程 require 不到，pong 响应无界增长的内存耗尽通道在运行时不可达。移动端 App 运行时使用原生 WebSocket，不加载 ws。修复版 >=8.23.0 需等 Metro/RN CLI 适配，不在本次强升。",
       "expiresAt": "2027-03-31",
       "evidence": "2026-12-02 实测：apps/api/node_modules/ws、apps/ai-service/node_modules/ws、apps/web/node_modules/ws 三者皆不存在；pnpm why ws 显示 7.5.13 只挂在 RN Metro/CLI 工具链下。"
+    },
+    {
+      "module": "unzipper",
+      "severity": "high",
+      "reason": "唯一引入方 exceljs@4.4.0 只在 lib/stream/xlsx/workbook-reader.js 里 require(\"unzipper\"),且只用 unzip.Parse({forceStream:true}) 流式解析 zip 条目;解压的 worksheet 落盘走 tmp 库生成的随机安全路径 + entry.pipe(fs.createWriteStream(tmpPath)),从不把 entry.path 当落盘文件名 ⇒ Zip Slip 的「按条目路径写文件」利用前提不成立,运行时不可达。apps/api 解析 XLSX 走 xlsx-parser.ts 的 workbook.xlsx.load(buffer),走 exceljs 内置 lib/xlsx 的 zip-stream 解压器(不 require unzipper),WorkbookReader 全仓零调用。override 到 ^0.12.4 会破坏 exceljs 4.4.0 的 unzip 契约。",
+      "expiresAt": "2027-03-31",
+      "evidence": "2026-12-12 实测:grep exceljs/lib 只有 stream/xlsx/workbook-reader.js:5 一处 require(\"unzipper\");workbook-reader.js:82 unzip.Parse({forceStream:true})、:113-127 tmp.file + fs.createWriteStream(随机 path) + entry.pipe(它) 落盘;apps/api/src/services/xlsx-parser.ts 只用 workbook.xlsx.load(buffer)。"
+    },
+    {
+      "module": "websocket-driver",
+      "severity": "high",
+      "reason": "唯一路径 = apps/miniapp-taro > @tarojs/taro > webpack-dev-server > sockjs > faye-websocket > websocket-driver,是小程序构建期 dev server 的 WebSocket 实现;小程序端已弃用、apps/api / apps/ai-service / apps/web 三端 node_modules/websocket-driver 均不存在 ⇒ 三个服务器进程都 require 不到,运行时不可达。",
+      "expiresAt": "2027-03-31",
+      "evidence": "2026-12-12 实测:apps/api/node_modules/websocket-driver、apps/ai-service/node_modules/websocket-driver、apps/web/node_modules/websocket-driver 三者皆不存在;pnpm 依赖树显示只挂在小程序 webpack-dev-server 链下。"
     }
   ]
 }
