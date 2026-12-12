@@ -8,7 +8,6 @@ import * as React from 'react'
 import { Check, Copy, Download, Maximize2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
-import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' // 24px 图标按钮单一真相源
 import { Tooltip } from '@/components/feedback'
 // G-824:单元格可携 assistant 生成的不可信文本,CSV 落盘前必须过既有唯一出口
 // (apps/web/src/lib/export-utils.ts neutralizeFormulaCell, G-823 落地),不得在本文件
@@ -92,8 +91,8 @@ export function buildCsvText(rows: string[][]): string {
   )
 }
 
-// 原实现是本文件私有的一份图标按钮样式:漏 shrink-0 与 disabled 三件、hover 用 bg-muted、焦点环写裸 outline(一旦被 cn() 合并就会被 twMerge 吞掉,环直接画不出来)。改走共享层。
-const ICON_BUTTON_BASE = `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES.compact.box}`
+const ICON_BUTTON_BASE =
+  'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 /** 工具栏按钮:文案走 §19 五语言词表 chat.markdownTable.*,hover 提示用项目 Tooltip(禁原生 title) */
 function ToolbarButton({

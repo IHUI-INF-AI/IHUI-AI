@@ -21,7 +21,7 @@ import {
 } from '@/lib/explore-tool-call'
 import { Tooltip } from '@/components/feedback'
 import { FoldableSection } from './foldable-section'
-import { describeToolActivityByStatus, toolActionFromArgs } from '@ihui/shared/chat'
+import { describeToolActivityByStatus } from '@ihui/shared/chat'
 import { formatDuration } from './foldable-section'
 import { CopyButton } from './copy-button'
 import type { AgentToolCall, PlanStep } from '@/hooks/use-agent-progress'
@@ -184,10 +184,9 @@ export const ToolCallItem = React.memo(function ToolCallItem({
       describeToolActivityByStatus({
         toolName: tool.toolName,
         status: tool.status,
-        action: toolActionFromArgs(tool.args),
         translate: (key, params) => tStatus(key, params),
       }),
-    [tool.toolName, tool.status, tool.args, tStatus],
+    [tool.toolName, tool.status, tStatus],
   )
   const [expanded, setExpanded] = React.useState(false)
   // 入参级细分(G-977965 装车,2026-10-03):只按工具名分类会把 shell 整族压成一档,

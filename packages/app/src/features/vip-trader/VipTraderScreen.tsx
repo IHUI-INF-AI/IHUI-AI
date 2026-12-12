@@ -440,7 +440,7 @@ function createStyles(tk: AppThemeTokens) {
     buyBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
   })
 }

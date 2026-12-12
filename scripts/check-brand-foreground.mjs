@@ -198,24 +198,9 @@ const R3_BRAND_FILL = new RegExp(
 )
 /** R3 分档:cta 填充的正配前景只有 brand.ctaForeground;DEFAULT 填充的正配前景只有 brand.foreground */
 const R3_FILL_CTA = new RegExp(`(?:backgroundColor|borderColor):\\s*${TKS}\\.brand\\.cta\\b`)
-/**
- * 装饰性实底(2026-12-12 补):进度轨道/分隔线/装饰点这类 style key 不承载文字,
- * 天然不需要配对前景。RN 654 屏美化把进度条填充(trackFill)写成 brand.cta 后,
- * R3 把它算成"无配对前景的实底卡片"—— 判据面宽于病灶(§12e 同一教训)。
- * 只认**明确装饰语义**的词,普通容器(card/btn/chip)一律不在射程内。
- */
-const DECOR_KEY_RE = /(?:track|progress|fill|divider|rail|underline|indicator|dot|glow|scrim|shadow)/i
 /** R4:兄弟 key 的名字后缀(文字侧 / 底侧的角色后缀) */
-const TEXT_ROLE_SUFFIXES = ['Text', 'Label', 'Icon']
+const TEXT_ROLE_SUFFIXES = ['Text', 'Label']
 const BG_ROLE_SUFFIXES = ['Btn', 'Button']
-/**
- * 状态后缀(2026-12-12 补盲):RN 654 屏美化把选中态写成 `XActive` / `XTextActive` /
- * `XBtnPressed` —— 状态后缀挂在**最后**,原名后缀剥离(strip Text/Btn)一律看不见,
- * 于是「底 chipActive + 字 chipTextActive」这种本来成对的写法被 R3 整片误计。
- * 与 TEXT/BG 后缀同一条剥离纪律:必须**真的**带后缀才剥(camelCase 大小写敏感),
- * 且状态剥离后仍要继续走 Text/Btn 剥离(`chipTextActive` → chipText → chip)。
- */
-const STATE_ROLE_SUFFIXES = ['Active', 'Pressed', 'Selected', 'Disabled', 'Checked', 'Open']
 /** R1/R3 扫描范围:RN 端 + 跨端共享包(两者深色语义同一套 rn-tokens) */
 const SCAN_DIRS = ['apps/mobile-rn/src', 'packages/app/src']
 /** R2 基线口径范围(扩范围会误伤未登记的存量,故与 SCAN_DIRS 分开) */
@@ -344,7 +329,7 @@ const R8_CSS_FOCUS_SELECTOR = /:(?:focus|focus-visible|focus-within)\b/
  * 前瞻 `(?![\w-])` 是必要的:`.focused-tab` 是"被聚焦的那个 tab"的静态档名,不算状态类。
  */
 const R8_CSS_FOCUS_CLASS = /\.[\w-]*focused(?![\w-])/
-const R8_RN_FOCUS_GUARD = /[A-Za-z]*[Ff]ocused\w*\s*(?:===|!==|&&|\?)\s*/
+const R8_RN_FOCUS_GUARD = /(?:^|[^\w])(?:isFocused|focused|hasFocus)\s*\?\s*/
 /** R8 注释行不判(与 R5_COMMENT_LINE 同一条理由:零容忍门不得被叙述行钉红) */
 const R8_COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/
 
@@ -1321,22 +1306,6 @@ function styleNameCores(name) {
     for (const b of strip(t, BG_ROLE_SUFFIXES)) cores.add(b)
   }
   for (const b of strip(name, BG_ROLE_SUFFIXES)) cores.add(b)
-  // 状态后缀可叠加(chipActivePressed / btnActive / chipPressed):剥一层后把剥出的主干
-  // 再按同一套规则走一遍,否则 `chipActivePressed` 只剥到 `chipActive` 就停,核心名 `chip`
-  // 永远出不来 —— 这类两段状态名会被误判成"无配对"(CategoryMenu.chipActivePressed 实测)。
-  const stripState = (s, depth = 0) => {
-    if (depth > 3) return
-    for (const t of strip(s, STATE_ROLE_SUFFIXES)) {
-      cores.add(t)
-      for (const tx of strip(t, TEXT_ROLE_SUFFIXES)) {
-        cores.add(tx)
-        for (const b of strip(tx, BG_ROLE_SUFFIXES)) cores.add(b)
-      }
-      for (const b of strip(t, BG_ROLE_SUFFIXES)) cores.add(b)
-      stripState(t, depth + 1)
-    }
-  }
-  stripState(name)
   return cores
 }
 
@@ -1490,13 +1459,6 @@ export function countCtaFills(lines) {
     // 按档取前景集:cta 填充只认 ctaForeground,DEFAULT 填充只认 foreground
     const fgKeys = R3_FILL_CTA.test(lines[i]) ? fgKeysCta : fgKeysDefault
     const owner = ownerAt[i]
-    if (owner && DECOR_KEY_RE.test(owner)) continue
-    // inline 对象同行成对(2026-12-12 补):`return { backgroundColor: brand.cta, color: brand.ctaForeground }`
-    // 这类写法没有命名块(owner 为 null),但同行就是成对的 —— 归 R1 的"同块"语义,不重复计债。
-    if (!owner) {
-      const sameLineFg = R3_FILL_CTA.test(lines[i]) ? BRAND_FG_CTA : BRAND_FG
-      if (sameLineFg.test(lines[i])) continue
-    }
     if (owner && fgKeys.has(owner)) continue
     let paired = false
     for (const k of fgKeys) {

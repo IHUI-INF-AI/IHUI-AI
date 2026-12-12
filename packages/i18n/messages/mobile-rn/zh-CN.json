@@ -4950,7 +4950,6 @@
     "loadFailed": "加载失败"
   },
   "webViewPortal": {
-      "company": "我的公司",
     "remoteConsole": "远程控制",
     "agentCreate": "创建智能体",
     "learnHome": "学习中心",
@@ -5004,7 +5003,6 @@
     "hint": "以下为网页版功能入口，将在内置浏览器中打开",
     "masterChat": "AI 总管",
     "sections": {
-        "company": "OPC 公司",
       "master": "AI 总管",
       "eduAi": "教育 AI",
       "edu": "教务管理 / 家长端",

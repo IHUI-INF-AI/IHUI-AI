@@ -455,11 +455,6 @@
     "toolAgentOps": "実行台帳",
     "toolMasterMemory": "マスター記憶",
     "toolAgentRegistryActivity": "{state, select, running {エージェントレジストリを照会中} completed {エージェントレジストリを照会済み} other {エージェントレジストリを照会}}",
-    "toolAgentRegistryCreateActivity": "{state, select, running {エージェントを作成中} completed {エージェントを作成済み} other {エージェントを作成}}",
-    "toolAgentRegistryUpdateActivity": "{state, select, running {エージェントを更新中} completed {エージェントを更新済み} other {エージェントを更新}}",
-    "toolAgentRegistryDeleteActivity": "{state, select, running {エージェントを削除中} completed {エージェントを削除済み} other {エージェントを削除}}",
-    "toolAgentRegistryListActivity": "{state, select, running {エージェントを一覧取得中} completed {エージェントを一覧取得済み} other {エージェントを一覧取得}}",
-    "toolAgentRegistryGetActivity": "{state, select, running {エージェントを参照中} completed {エージェントを参照済み} other {エージェントを参照}}",
     "toolAgentOpsActivity": "{state, select, running {実行台帳を照会中} completed {実行台帳を照会済み} other {実行台帳を照会}}",
     "toolMasterMemoryActivity": "{state, select, running {マスター記憶を照会中} completed {マスター記憶を照会済み} other {マスター記憶を照会}}",
     "toolReadDouyinAccount": "Douyin アカウント情報を読み取り"

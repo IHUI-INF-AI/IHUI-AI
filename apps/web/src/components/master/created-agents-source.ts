@@ -19,8 +19,6 @@ import { useAgentCatalog } from './created-agents-catalog'
 export function useCreatedAgentsSource() {
   const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
   const [loading, setLoading] = useState(false)
-  /** 首次取数是否已完成：没完成前不能把"还没有智能体"当真，否则每次进页都先闪一下空态 */
-  const [loadedOnce, setLoadedOnce] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
@@ -89,7 +87,6 @@ export function useCreatedAgentsSource() {
         setError(err instanceof Error ? err.message : '加载失败')
       } finally {
         if (!silent) setLoading(false)
-        setLoadedOnce(true)
       }
     },
     [view],
@@ -201,7 +198,6 @@ export function useCreatedAgentsSource() {
     layout,
     load,
     loadUnified,
-    loadedOnce,
     loading,
     notice,
     roleDeleteBusy,

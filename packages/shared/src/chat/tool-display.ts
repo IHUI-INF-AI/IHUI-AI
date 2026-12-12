@@ -419,13 +419,9 @@ const TOOL_SUBJECT_KINDS: Readonly<Record<string, Exclude<ToolSubjectKind, 'none
 
 const SUBJECT_MAX = 160
 
-/** 上游（Python）把 None 序列化成字符串时会在界面上印出 "None"，这类占位值一律当没写 */
-const SUBJECT_PLACEHOLDERS = new Set(['none', 'null', 'undefined', 'nil', 'nan'])
-
 function normalizeSubject(raw: string): string {
   // 路径统一分隔符,长文本折叠空白;两端留白去掉
   const collapsed = raw.replace(/\s+/g, ' ').trim()
-  if (SUBJECT_PLACEHOLDERS.has(collapsed.toLowerCase())) return ''
   const slashed = collapsed.replace(/\\/g, '/')
   return slashed.length > SUBJECT_MAX ? `${slashed.slice(0, SUBJECT_MAX - 1)}…` : slashed
 }
@@ -551,11 +547,6 @@ export function describeToolCall(input: DescribeToolCallInput): ToolCallView {
   }
 
   const writesFile = FILE_WRITE_TOOLS.has(toolName)
-  // 中文界面不把智能体机器名当一句话的主语（daka-xiaozhushou 这类只有内部识别价值，
-  // 详情区仍能在入参里看到）；displayName 是中文时照常显示。
-  if (toolName === 'agent_registry' && /^[a-z0-9][a-z0-9_-]{0,63}$/u.test(subject)) {
-    subject = ''
-  }
   const change = writesFile ? fileChangeForCall(toolName, args ?? undefined, result) : null
   const metric =
     status === 'success'

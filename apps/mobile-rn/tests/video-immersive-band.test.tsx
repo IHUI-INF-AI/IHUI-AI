@@ -76,9 +76,6 @@ vi.mock('@ihui/ui-native', () => ({
   openExternal: async () => true,
   setOpenExternalFailureHandler: () => {},
   setOpenAppSettingsFailureHandler: () => {},
-  // 触感适配器:根导航挂载期注入,整包 mock 后缺它会整树抛
-  // No "setHapticsAdapter" export is defined on the "@ihui/ui-native" mock
-  setHapticsAdapter: () => {},
 
   // AppModal:端内 components/common/AppModal.tsx 是 ui-native 的纯 re-export,
   // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩

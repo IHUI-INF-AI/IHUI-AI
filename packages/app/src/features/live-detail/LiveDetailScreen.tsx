@@ -289,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     btnPrimaryText: {
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

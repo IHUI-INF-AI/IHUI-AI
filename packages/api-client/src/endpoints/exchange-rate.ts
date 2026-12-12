@@ -16,7 +16,7 @@ export interface LiveFxRates {
   base: 'CNY'
   cnyPer: { USD: number; USDT: number }
   perCny: { USD: number; USDT: number }
-  /** 全部支持币种相对 USD 的参考价(2026-12-12 扩到 25 法币 + USDT) */
+  /** 全部支持币种相对 USD 的参考价(2026-12-12 扩到 26 法币 + USDT) */
   usdPer?: Record<string, number>
   /** 各货币对来源(审计/悬浮提示用) */
   sources: { usdCny: string; usdtCny: string }
@@ -80,7 +80,7 @@ export async function getLiveExchangeRates(): Promise<LiveFxRates | null> {
 }
 
 /**
- * 查询单对货币参考汇率(25 法币 + USDT)。
+ * 查询单对货币参考汇率(26 法币 + USDT)。
  *
  * 与 `/live` 的区别:这里由服务端做交叉汇率,端上不用自己算;找不到时返回 null,
  * 调用方可回退到静态汇率表或直接展示原币金额。

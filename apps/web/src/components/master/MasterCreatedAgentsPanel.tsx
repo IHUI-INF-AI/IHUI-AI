@@ -26,7 +26,6 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const ctx = useCreatedAgents(className)
   const {
     loading,
-    loadedOnce,
     error,
     updatedAt,
     busyId,
@@ -64,7 +63,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
         {view === 'all' ? (
           <CreatedAgentsUnified ctx={ctx} />
-        ) : (loading || !loadedOnce) && !hasDefinitions && !error ? (
+        ) : loading && !hasDefinitions ? (
           <p className="py-16 text-center text-size-label text-master-ink-faint">
             正在读取你创建的智能体…
           </p>

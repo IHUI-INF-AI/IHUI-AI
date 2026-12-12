@@ -162,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     shareText: {
       fontSize: rnType.body.size,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

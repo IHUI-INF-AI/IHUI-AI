@@ -365,19 +365,7 @@ async function main() {
   // 且单臂 200-300s,是"每次推送卡 5 分钟"的直接成因。
   // `--files` 由 land-gate-rerun 的注册表臂按「本次落地声明面」注入:只判这几条,
   // blob 取 `HEAD:<path>`(落地面),父集取 HEAD 自己的父 —— 判据本身一字未改。
-  //
-  // 全量档(`--full-face`,guardian 注入):不读共享索引 —— 它挂着其他会话的在飞文件
-  // 与滞后版本(对象空间提交不刷新主索引),按 staged 判每轮必红 ~50 条不属于任何一次
-  // 落地的"陈旧副本"。全量档改判「HEAD 相对第一父的改动面」,陈旧判据 = blob 出现在
-  // 父提交历史里且父的当前版本不是它(即被改回旧版);全新 blob 不判。
-  const fullFace = process.argv.includes('--full-face')
-  const filesFace = fullFace
-    ? shSafe('git -c core.quotePath=false diff --name-status HEAD^1 HEAD')
-        .split('\n')
-        .filter(Boolean)
-        .map((l) => l.slice(l.indexOf('\t') + 1).trim())
-        .filter((p) => p && !p.startsWith('.ihui-agent/') && !p.includes('loop-runtime'))
-    : filesFaceOf(process.argv)
+  const filesFace = filesFaceOf(process.argv)
   // pre-commit 场景:只看 staged 区(git diff --cached),即本次要提交的内容
   // core.quotePath=false:中文路径不被引号转义,保证 slice(3) 定位准确
   const statusRaw = filesFace ? '' : shSafe('git -c core.quotePath=false diff --cached --name-status')
@@ -460,22 +448,6 @@ async function main() {
       })
     )
       return null
-    // ── 全量档判据:blob 出现在父提交历史里、且父的当前版本不是它 ⇒ 被改回旧版(陈旧)。
-    //    全新 blob(本笔新加的内容)在父历史里零命中 ⇒ 不判。不走 --all/BASE 口径:
-    //    HEAD 已推送时 BASE==HEAD,任何本分支引入的 blob 都是 BASE 祖先,会全量误判。
-    if (fullFace) {
-      const parentRev = (mergeParents ?? [])[0]?.rev ?? null
-      const parentBlob = parentRev ? await gitOut(['rev-parse', `${parentRev}:${path}`]) : null
-      if (!parentBlob || parentBlob === blob) return null
-      const ph = (
-        await gitOut(['log', '--format=%H', parentRev, `--find-object=${blob}`, '--', path])
-      )
-        .split('\n')
-        .filter(Boolean)
-      if (ph.length > 0)
-        return { blocked: { path, kind: '陈旧副本(blob=父提交历史版本)' }, stale: path }
-      return null
-    }
     const hits = (
       await gitOut(['log', '--all', '--format=%H', `--find-object=${blob}`, '--', path])
     )

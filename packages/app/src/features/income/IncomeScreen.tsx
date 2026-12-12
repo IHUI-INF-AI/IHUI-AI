@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     withdrawBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     sectionTitle: {
       marginTop: rnSpacing.md,

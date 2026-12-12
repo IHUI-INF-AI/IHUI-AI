@@ -131,7 +131,6 @@ export function ChatSearchModal({
             ListEmptyComponent={
               query.trim() ? (
                 <EmptyState
-                  colorScheme={currentRnTheme()}
                   title={t('chat.searchEmpty')}
                   bare
                   bareSize="bodySm"

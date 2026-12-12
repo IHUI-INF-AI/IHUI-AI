@@ -235,7 +235,6 @@ export default function ModelPickerList({
                 />
               ) : (
                 <EmptyState
-                  colorScheme={currentRnTheme()}
                   title={t('chat.modelHistoryEmpty')}
                   bare
                   bareSize="label"

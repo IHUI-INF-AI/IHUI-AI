@@ -456,21 +456,16 @@ fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
     rect
 }
 
-/// 税局页面是固定宽桌面版(实测常见 1200~1220 设计宽,这里按 1280 留余量)。
-/// 面板窄于这个宽度时按保守设计宽等比缩放,保证右侧定宽列整列不被裁;面板宽
-/// ≥ 1280 时不缩。其他站点保持 100%,避免响应式页面被误缩。
+/// 所有站点保持 100% 原生视口,只叠加用户 Ctrl+/- 倍率。
+///
+/// 2026-12-12 根治(税局登录“各种请求失败”):此前对 chinatax.gov.cn 按
+/// `rect.width / 1280` 强制缩放。停靠面板 882 宽时倍率 0.689,页面里出现
+/// `innerWidth=1281 > outerWidth=883`、`devicePixelRatio=0.861` 这种真实浏览器
+/// 不可能出现的组合,税局 WAF 环境检测直接判定异常,登录/二维码/滑块接口返回
+/// 412、400 或“请求失败”。税局页面本身能响应式收缩,不再按 1280 强制缩放。
 fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let is_tax = url.contains("chinatax.gov.cn");
-    // 前端 ResizeObserver 在拖拽/缩放时每帧都会上报，宽度没实际变化就不再往
-    // 页面里重复注入样式表 —— 反复 eval 会让税局这种重排版站点一直闪。
-    // 第三方站点 CSP 会拦截 ipc.localhost,页面内拿不到真实排版宽度回传,
-    // 所以按保守设计宽等比缩放,保证右侧定宽列整列不被裁;面板宽 ≥ 1280 时不缩。
-    const TAX_DESIGN_W: f64 = 1280.0;
-    let base_zoom = if is_tax {
-        (rect.width / TAX_DESIGN_W).clamp(0.5, 1.0)
-    } else {
-        1.0
-    };
+    let base_zoom = 1.0;
     // 用户缩放与停靠适配相乘：税局页先按面板宽度缩到能整列显示，再叠加
     // Ctrl+/- 的倍率；普通站点 base=1，只受用户倍率影响。
     let user_zoom = user_zoom_factor();

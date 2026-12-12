@@ -99,14 +99,7 @@ function clearStaleRefLocks() {
       return false
     }
   }
-  for (const lp of [
-    `${GD}/refs/heads/main.lock`,
-    `${GD}/packed-refs.lock`,
-    `${GD}/HEAD.lock`,
-    // 2026-12-12 补:多腿并发 fetch 时这里被打爆,报 `unable to update local ref`,
-    // 表现是"fetch 失败 ⇒ 本机永远追不上远端 ⇒ 并合不了 ⇒ 本地提交被后续腿跳基丢弃"。
-    `${GD}/refs/remotes/origin/main.lock`,
-  ]) {
+  for (const lp of [`${GD}/refs/heads/main.lock`, `${GD}/packed-refs.lock`, `${GD}/HEAD.lock`]) {
     try {
       const st = statSync(lp)
       if (Date.now() - st.mtimeMs > 1200) park(lp, lp.split('/').pop())
@@ -130,24 +123,9 @@ function clearStaleRefLocks() {
 }
 
 function fetchOrigin() {
-  // 2026-12-12 修:多条腿并发 fetch 时 refs/remotes/origin/main.lock 会被反复打爆,
-  // 报 `unable to update local ref`。旧实现一见失败就判「出网不可达」直接放弃,
-  // 结果本机永远追不上远端 ⇒ 并合不了 ⇒ 本地提交被后续腿跳基丢弃(实测丢过两枚)。
-  // 现在遇到引用锁先挪锁再重试,只有网络真不通才放弃。
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    const r = tryGit(['fetch', '--no-tags', 'origin', 'main'], { timeout: 90_000 })
-    if (r.ok) return true
-    const refLock = /unable to update local ref|cannot lock ref|\.lock'?: File exists/i.test(r.out)
-    if (refLock && attempt < 4) {
-      log(`fetch 撞引用锁(第 ${attempt} 次),挪锁后重试`)
-      clearStaleRefLocks()
-      sleep(600)
-      continue
-    }
-    log('fetch 失败(按出网不可达处理):', r.out.split('\n').slice(-2).join(' | ').slice(0, 200))
-    return false
-  }
-  return false
+  const r = tryGit(['fetch', '--no-tags', 'origin', 'main'], { timeout: 90_000 })
+  if (!r.ok) log('fetch 失败(按出网不可达处理):', r.out.split('\n').slice(-2).join(' | ').slice(0, 200))
+  return r.ok
 }
 
 /** 返回 true 表示本地已含远端(无事可做);false 表示已并合成功、可继续推。 */
@@ -232,36 +210,6 @@ function pushBoth(sha) {
   return { ok, where: 'verify', remote: o, gitee: g, head }
 }
 
-/** 读 gitee 当前 main 的 SHA;读不到返回 null。 */
-function giteeHead() {
-  const r = tryGit(['ls-remote', '--heads', 'gitee', 'main'], { timeout: 60_000 })
-  if (!r.ok) return null
-  const line = (r.out || '')
-    .split('\n')
-    .find((x) => x.trim().length > 0)
-  return line ? (line.split('\t')[0] || '').trim() || null : null
-}
-
-/**
- * origin 已一致时补 gitee;返回 true = 双远端都到 head。
- *
- * 2026-12-12 修:旧实现只比 origin 就判「无事可做」,gitee 落后时**永远补不上**
- * (实测 origin=9714faa96a 已落地,gitee 仍停在 88347ba499,队列却报「已同步」)。
- */
-function ensureGitee(head) {
-  const g = giteeHead()
-  if (g === head) return true
-  log(`origin 已同步但 gitee 落后(${String(g).slice(0, 10)}),补推 gitee`)
-  const r2 = tryGit(['push', '--no-verify', 'gitee', `${head}:main`], { timeout: 180_000 })
-  if (!r2.ok) {
-    log('gitee 补推失败:', r2.out.split('\n').slice(-2).join(' | ').slice(0, 160))
-    return false
-  }
-  const g2 = giteeHead()
-  log(`gitee 补推后=${String(g2).slice(0, 10)}`)
-  return g2 === head
-}
-
 function once(gateTimeoutSec) {
   writeFileSync(HEARTBEAT, `${new Date().toISOString()} pid=${process.pid}\n`)
   if (!fetchOrigin()) {
@@ -271,10 +219,6 @@ function once(gateTimeoutSec) {
   let head = git(['rev-parse', 'HEAD'])
   let remote = git(['rev-parse', 'origin/main'])
   if (head === remote) {
-    if (!ensureGitee(head)) {
-      writeState({ stage: 'gitee-behind', head, remote })
-      return 1
-    }
     log(`已同步(${head.slice(0, 10)}),无事可做`)
     writeState({ stage: 'in-sync', head, remote })
     return 0
@@ -287,10 +231,6 @@ function once(gateTimeoutSec) {
   head = git(['rev-parse', 'HEAD'])
   remote = git(['rev-parse', 'origin/main'])
   if (head === remote) {
-    if (!ensureGitee(head)) {
-      writeState({ stage: 'gitee-behind-after-merge', head, remote })
-      return 1
-    }
     log('并合后已与远端一致(远端已被他人推进到同一内容),无事可做')
     writeState({ stage: 'in-sync', head, remote })
     return 0

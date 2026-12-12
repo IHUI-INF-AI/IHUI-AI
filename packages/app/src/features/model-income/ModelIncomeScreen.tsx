@@ -294,7 +294,7 @@ function createStyles(tk: AppThemeTokens) {
     withdrawBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     withdrawBtnDisabled: { opacity: 0.5 },
     sumRow: { flexDirection: 'row', marginTop: rnSpacing.lg },
@@ -409,7 +409,7 @@ function createStyles(tk: AppThemeTokens) {
     payIconText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     payName: { fontSize: rnType.title.size, color: tk.text.primary },
     payRadio: {
@@ -432,7 +432,7 @@ function createStyles(tk: AppThemeTokens) {
     modalBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
   })
 }

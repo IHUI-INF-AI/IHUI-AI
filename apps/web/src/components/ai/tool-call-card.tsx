@@ -37,7 +37,6 @@ import {
   describeToolCall,
   describeMcpToolActivity,
   FILE_WRITE_TOOLS,
-  toolActionFromArgs,
   toolActivityState,
   toolDisplayKey,
 } from '@ihui/shared/chat'
@@ -1643,13 +1642,11 @@ export const ToolCallCard = React.memo(function ToolCallCard({
         serverName: serverSource === 'mcp' ? (serverName ?? serverId ?? null) : null,
         toolName,
         state: activityState,
-        action: toolActionFromArgs(args),
         translate: (key, params) => tStatus(key, params),
       })
     : describeToolActivityByStatus({
         toolName,
         status,
-        action: toolActionFromArgs(args),
         translate: (key, params) => tStatus(key, params),
       })
   const rowTags: string[] = []

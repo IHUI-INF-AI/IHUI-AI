@@ -342,10 +342,7 @@ const checks = [
     id: '11d',
     label: '🚫 分割线违规(divide-y / divide-x)',
     script: 'check-no-divider.mjs',
-    // 全量档不给 --ci:门头注自己写明「族 5 在代码文件里降为 WARN 并逐条报数,升档前置 =
-    // 存量归零 + 逐面给出替代版式」,而 --ci 会把 61 处存量当阻断 —— 那是 §12e 恒红门
-    // (与本次提交无关的红门只会逼人 --no-verify)。新增行仍由 pre-commit 的 --staged 拦。
-    args: [],
+    args: ['--ci'],
     mode: 'blocking',
     stagedTriggers: ['**/*'],
   },

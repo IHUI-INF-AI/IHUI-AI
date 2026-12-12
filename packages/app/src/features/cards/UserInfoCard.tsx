@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarText: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     userMeta: { flex: 1, gap: rnSpacing.xs },
     nickname: {
@@ -220,7 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     followBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     followBtnOutlineText: {
       fontSize: rnType.body.size,

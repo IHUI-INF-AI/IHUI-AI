@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
     copyBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     sectionCard: {
       backgroundColor: tk.surface.card,
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
     ruleNumText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     ruleText: { flex: 1, fontSize: rnType.body.size, lineHeight: 19, color: tk.text.primary },
     rateRow: {

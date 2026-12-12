@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sendDisabled: { backgroundColor: tk.text.secondary },
     sendText: {
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

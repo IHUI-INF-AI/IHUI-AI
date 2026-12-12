@@ -186,7 +186,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarText: {
       fontSize: rnType.headline.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     memberMeta: { flex: 1, gap: rnSpacing.xs },
     nickname: {
@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     actionBtnPrimaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     pressed: { opacity: 0.6 },
   })

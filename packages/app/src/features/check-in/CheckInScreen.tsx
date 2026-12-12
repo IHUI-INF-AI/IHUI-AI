@@ -168,7 +168,7 @@ function createStyles(tk: AppThemeTokens) {
     signBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
     },
     signBtnTextDisabled: { color: tk.text.secondary },
     calendarTitle: {

@@ -10,9 +10,6 @@
  *  1. 宿主传了 aiLanguage + onSelectAiLanguage ⇒ 该分段出现,且首项是"自动";
  *  2. 宿主没传 ⇒ 整段不渲染(Web 侧不消费本组件,不能给它凭空多出一段)。
  */
-/** 测试显式固定的主题档案(非生产写死):本套用例只对照该档案下的渲染。 */
-const TEST_THEME_LIGHT = 'light' as const
-
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SettingsScreenProps, TFunction } from '@ihui/types'
@@ -48,7 +45,7 @@ afterEach(cleanup)
 describe('SettingsScreen · AI 回答语言分段', () => {
   it('传了 aiLanguage 与回调 ⇒ 渲染该分段,首项为"自动"', () => {
     render(
-      <SettingsScreen {...baseProps} colorScheme={TEST_THEME_LIGHT} aiLanguage="en" onSelectAiLanguage={vi.fn()} />,
+      <SettingsScreen {...baseProps} aiLanguage="en" onSelectAiLanguage={vi.fn()} />,
     )
     expect(screen.getByText('settings.aiAnswerLanguage')).toBeTruthy()
     expect(screen.getByText('settings.aiAnswerLanguageAuto')).toBeTruthy()
@@ -57,7 +54,7 @@ describe('SettingsScreen · AI 回答语言分段', () => {
   })
 
   it('不传 ⇒ 整段不渲染(不凭空多出一段)', () => {
-    render(<SettingsScreen {...baseProps} colorScheme={TEST_THEME_LIGHT} />)
+    render(<SettingsScreen {...baseProps} />)
     expect(screen.queryByText('settings.aiAnswerLanguage')).toBeNull()
   })
 })

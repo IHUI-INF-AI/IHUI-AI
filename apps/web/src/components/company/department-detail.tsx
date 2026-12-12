@@ -66,7 +66,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               aria-current={active ? 'page' : undefined}
               className={`shrink-0 rounded-full border px-3 py-1.5 text-label transition-colors ${
                 active
-                  ? 'border-transparent bg-cta text-cta-foreground'
+                  ? 'border-transparent bg-primary text-primary-foreground'
                   : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
               }`}
             >

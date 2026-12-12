@@ -175,7 +175,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    searchBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
+    searchBtnText: { color: tk.surface.light, fontSize: rnType.title.size },
     toastText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -238,7 +238,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     enrollBtnDisabled: { backgroundColor: tk.text.secondary },
     enrollBtnText: {
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

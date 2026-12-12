@@ -185,7 +185,7 @@ export function CapabilityLibrary() {
           onClick={() => setView('capabilities')}
           className={`rounded-md px-3 py-1.5 text-label transition-colors ${
             view === 'capabilities'
-              ? 'bg-cta text-cta-foreground'
+              ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -199,7 +199,7 @@ export function CapabilityLibrary() {
           onClick={() => setView('pages')}
           className={`rounded-md px-3 py-1.5 text-label transition-colors ${
             view === 'pages'
-              ? 'bg-cta text-cta-foreground'
+              ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -215,7 +215,7 @@ export function CapabilityLibrary() {
           aria-pressed={deptId === 'all'}
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
             deptId === 'all'
-              ? 'border-transparent bg-cta text-cta-foreground'
+              ? 'border-transparent bg-primary text-primary-foreground'
               : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -238,7 +238,7 @@ export function CapabilityLibrary() {
               aria-pressed={active}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
                 active
-                  ? 'border-transparent bg-cta text-cta-foreground'
+                  ? 'border-transparent bg-primary text-primary-foreground'
                   : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
               }`}
             >

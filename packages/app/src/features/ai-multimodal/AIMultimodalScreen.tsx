@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
     modeBtnActive: { backgroundColor: tk.brand.cta },
     modeBtnDisabled: { opacity: 0.45 },
     modeBtnText: { textAlign: 'center', fontSize: rnType.body.size, color: tk.text.medium },
-    modeBtnTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    modeBtnTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
     modeBtnTextDisabled: { color: tk.text.medium },
     modeDisabledHint: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modelChipActive: { backgroundColor: tk.brand.cta },
     modelChipText: { fontSize: rnType.body.size, color: tk.text.medium },
-    modelChipTextActive: { color: tk.brand.ctaForeground },
+    modelChipTextActive: { color: tk.surface.light },
     list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
     msgBubble: {
       padding: rnSpacing['sm-loose'],
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
     sendText: {
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

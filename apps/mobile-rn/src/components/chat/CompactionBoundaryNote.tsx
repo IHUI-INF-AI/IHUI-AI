@@ -18,7 +18,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
-import { tokens, currentRnTheme } from '../../theme/active-tokens'
+import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
 import { Tappable } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
@@ -58,7 +58,6 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
           ))}
           {lines.length === 0 ? (
             <EmptyState
-              colorScheme={currentRnTheme()}
               title={tStatic('uiText.compactionNoSnippets')}
               bare
               bareSize="caption"

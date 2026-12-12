@@ -63,12 +63,6 @@ export default function VipRefundPage() {
             <li>· {t('s3b1')}</li>
             <li>· {t('s3b2')}</li>
           </ul>
-
-          <div className="text-body font-semibold">{t('sec4')}</div>
-          <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
-            <li>· {t('s4b1')}</li>
-            <li>· {t('s4b2')}</li>
-          </ul>
         </CardContent>
       </Card>
 

@@ -1,6 +1,6 @@
 {
   "version": "0.0.0",
-  "generatedAt": "2026-12-12T07:31:14.015Z",
+  "generatedAt": "2026-12-03T15:01:12.423Z",
   "dataClasses": [
     "compute",
     "scoped-read",
@@ -344,28 +344,6 @@
         "dailyCalls": 10000,
         "concurrent": 4,
         "maxDurationMs": 120000
-      }
-    },
-    {
-      "scope": "voice:tts",
-      "domain": "multimodal",
-      "dataClass": "compute",
-      "risk": "low",
-      "billable": false,
-      "thirdPartyEligible": true,
-      "idempotencyRequired": false,
-      "description": "语音合成(edge-tts 免费音色,零 key、零第三方账单)",
-      "routes": [
-        "POST /api/voice/tts"
-      ],
-      "host": "ai-service",
-      "tools": [],
-      "rate": {
-        "rpm": 600,
-        "burst": 120,
-        "dailyCalls": 50000,
-        "concurrent": 8,
-        "maxDurationMs": 30000
       }
     },
     {

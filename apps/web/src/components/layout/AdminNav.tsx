@@ -22,7 +22,6 @@ import {
   type AdminNavGroup,
   type AdminNavItem,
 } from './admin-nav-groups'
-import { groupMoreNavItems } from './admin-nav-more-groups'
 
 export type { AdminGroupKey, AdminNavGroup, AdminNavItem } from './admin-nav-groups'
 
@@ -125,7 +124,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   userAgentAudio: 'nav.userAgentAudio',
   userAgentContext: 'nav.userAgentContext',
   userAgentImage: 'nav.userAgentImage',
-  userAgentAssets: 'nav.userAgentAssets',
   authAccounts: 'nav.authAccounts',
   authDept: 'nav.authDept',
   authFindInfo: 'nav.authFindInfo',
@@ -208,15 +206,6 @@ const NAV_GROUP_KEY: Record<AdminGroupKey, string> = {
 }
 
 const STORAGE_KEY = 'adminNav.collapsed'
-/** 2026-12-12:同表重复页与已合一的资产页已改 301,动态菜单里也不再重复出现。 */
-const REDUNDANT_ADMIN_HREFS = new Set([
-  '/admin/member/users',
-  '/admin/member/roles',
-  '/admin/member/permissions',
-  '/admin/user-agent-audio',
-  '/admin/user-agent-context',
-  '/admin/user-agent-image',
-])
 const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)))
 /** 2026-12-07:后台天天要点的入口固定在首屏,其余未归组入口收进「更多」。 */
 const PINNED_FLAT_HREFS = new Set([
@@ -314,10 +303,9 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
           dynamicLabel: r.name,
         }))
         .filter((r) => !GROUPED_HREFS.has(r.href))
-        .filter((r) => !REDUNDANT_ADMIN_HREFS.has(r.href))
       return dynItems
     }
-    return ADMIN_NAV.filter((n) => !GROUPED_HREFS.has(n.href) && !REDUNDANT_ADMIN_HREFS.has(n.href))
+    return ADMIN_NAV.filter((n) => !GROUPED_HREFS.has(n.href))
   }, [loaded, dynamicList])
 
   // 常用入口钉在最上面;其余未归组入口收进「更多」。
@@ -331,21 +319,18 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
   )
 
   const labelOfItem = React.useCallback(
-    (item: AdminNavItem) => item.dynamicLabel ?? t(NAV_LABEL_KEY[item.labelKey] ?? 'nav.unknown'),
+    (item: AdminNavItem) =>
+      item.dynamicLabel ?? t(NAV_LABEL_KEY[item.labelKey] ?? 'nav.unknown'),
     [t],
   )
   const visibleMoreFlatItems = React.useMemo(() => {
     const q = flatQuery.trim().toLowerCase()
     if (!q) return moreFlatItems
     return moreFlatItems.filter(
-      (item) => labelOfItem(item).toLowerCase().includes(q) || item.href.toLowerCase().includes(q),
+      (item) =>
+        labelOfItem(item).toLowerCase().includes(q) || item.href.toLowerCase().includes(q),
     )
   }, [moreFlatItems, flatQuery, labelOfItem])
-  // 搜索后同样保留分节，命中的结果按所属模块落位，不再退回一条长列表。
-  const visibleMoreSections = React.useMemo(
-    () => groupMoreNavItems(visibleMoreFlatItems),
-    [visibleMoreFlatItems],
-  )
 
   // 当前页若在收起区里,自动展开一次,避免「打开了页面但侧栏没有高亮项」。
   React.useEffect(() => {
@@ -367,7 +352,10 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
         )}
       >
         <Icon className="h-4 w-4 shrink-0" />
-        <TruncatedText value={labelOfItem(item)} className="min-w-0 flex-1 whitespace-nowrap" />
+        <TruncatedText
+          value={labelOfItem(item)}
+          className="min-w-0 flex-1 whitespace-nowrap"
+        />
       </Link>
     )
   }
@@ -471,15 +459,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                       className="h-8 w-full rounded-md border border-stroke-field bg-background pl-8 pr-2 text-label outline-none focus:border-primary"
                     />
                   </div>
-                  {visibleMoreSections.map((section) => (
-                    <div key={section.groupKey} className="space-y-0.5">
-                      <div className="flex items-center justify-between px-2 pb-0.5 pt-1.5 text-size-badge font-semibold uppercase tracking-wider text-muted-foreground/70">
-                        <span>{t(NAV_GROUP_KEY[section.groupKey])}</span>
-                        <span className="tabular-nums">{section.items.length}</span>
-                      </div>
-                      {section.items.map((item) => renderItem(item, isActive(item.href)))}
-                    </div>
-                  ))}
+                  {visibleMoreFlatItems.map((item) => renderItem(item, isActive(item.href)))}
                   {visibleMoreFlatItems.length === 0 && (
                     <p className="px-2 py-1.5 text-label text-muted-foreground">
                       {t('common.empty')}

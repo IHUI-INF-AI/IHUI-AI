@@ -412,7 +412,7 @@ function createStyles(tk: AppThemeTokens) {
       ...ELEVATION_STEPS.lg,
     },
     fabText: {
-      color: tk.brand.ctaForeground,
+      color: tk.surface.light,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

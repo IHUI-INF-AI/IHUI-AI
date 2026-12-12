@@ -101,16 +101,6 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'TOOL_AUTO_REVIEW_DENIED.action',
     category: 'authForbidden',
   },
-  // —— 守门 94(R1)补录:TOOL_OUTPUT_INVALID 由 apps/ai-service/app/routers/llm.py 的
-  //   _annotate_tool_output_contract(约 2334 行)产出:工具已执行,但返回值没过它声明的
-  //   outputSchema,结果被标注 ok=False + 该码(error 里带原始产物,不丢)。语义是
-  //   "工具产出的内容不合约" ⇒ invalidResponse,与 INVALID_ARGUMENTS / INVALID_PLAN 同档;
-  //   动作是"重试一次(瞬时抖动),仍不合约就换工具或调整参数",而不是原样反复重试。
-  TOOL_OUTPUT_INVALID: {
-    titleKey: 'TOOL_OUTPUT_INVALID.title',
-    actionKey: 'TOOL_OUTPUT_INVALID.action',
-    category: 'invalidResponse',
-  },
   // —— 守门 94(R1)补录:INVALID_PLAN 由 apps/ai-service/app/routers/agents.py 的 run_tool_plan 产出(执行计划(步骤数组)不合约:空、超过 8 步、步骤不是对象、arguments 不是对象)。
   INVALID_PLAN: {
     titleKey: 'INVALID_PLAN.title',

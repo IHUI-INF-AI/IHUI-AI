@@ -26,7 +26,7 @@ import { toolDisplayKey } from '@ihui/shared/chat'
 import { Activity, BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
-import { tokens, currentRnTheme } from '../../theme/active-tokens'
+import { tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { EmptyState } from '@ihui/rn-app'
@@ -162,7 +162,6 @@ export function TurnTraceSheet({
             )}
             ListEmptyComponent={
               <EmptyState
-                colorScheme={currentRnTheme()}
                 title={t('chat.traceEmpty')}
                 bare
                 bareSize="bodySm"
