@@ -18,6 +18,6 @@
 - [ ] O4 [质量] ai-side-panel 第一刀：9 枚纯辅助件抽到同目录 ai-side-panel.helpers.ts（isTransientTemplateError/BrandIconDeferred/getDefaultFloatAnchor/getFloatAnchor/getDefaultFabPosition/PanelRightRounded/EnvInfoRounded/isPublicDocsRoute/findPanelScrollContainer，约 260 行）；验收：pnpm -C apps/web exec tsc --noEmit 通过 + 相关测试全绿 + 渲染零变化；登记 2026-12-11，等：下一班认领
 - [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
 
-- [ ] G-77 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-11/dep-advisory-radar;证据:pnpm audit critical=26/high=57/moderate=49/low=11)
+- [x] G-77 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-11/dep-advisory-radar;证据:pnpm audit critical=26/high=57/moderate=49/low=11)〔已修 2026-12-12：pnpm-workspace.yaml overrides 钉 vm2:3.11.7（vm2 是 @tarojs/webpack5-runner→@ihui/miniapp-taro 的嵌套依赖，改 package.json 无效）；lock 现读 vm2@3.11.7=2 / vm2@3.11.6=0〕
 
 - [ ] D38 [auto-triage] 邮件投递通道故障排查(24h 内连续失败 ≥2 封,查 SMTP 出口/进程/配额)(登记@2026-12-11/auto-triage;来源:mail-failure 哨兵;证据:failed=3 why=SMTP 发送失败,回落 Resend:  / Resend 请求失败: fetch failed)
