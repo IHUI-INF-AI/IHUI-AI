@@ -13,7 +13,7 @@
  * 签到成功后重新拉列表,以服务端回读为准,不做本地乐观更新。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { ScanLine } from 'lucide-react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { eduAttendanceSelfCheckIn, eduMyAttendance } from '@ihui/api-client'
@@ -24,7 +24,8 @@ import {
   type ConsoleRowView,
 } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { createAttendanceActionStyles } from './edu-attendance-action-styles'
+import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { SelfCheckOutAction } from '../components/SelfCheckOutAction'
 import { useAuth } from '../context/AuthContext'
@@ -54,7 +55,17 @@ function EduMyAttendanceScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const tk = getTokens(resolvedTheme)
-  const styles = useMemo(() => createScreenStyles(tk), [tk])
+  const action = useMemo(() => createAttendanceActionStyles(tk), [tk])
+  // 屏内专属:主 CTA 下方的说明行(只有学生端有)
+  const hintStyle = useMemo(
+    () => ({
+      marginHorizontal: rnSpacing.lg,
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    }),
+    [tk],
+  )
   const navigation = useNavigation<NavigationProp<RootStackParamList>>()
   const { user } = useAuth()
   const studentId = user?.id ?? ''
@@ -161,26 +172,26 @@ function EduMyAttendanceScreen() {
   ]
 
   return (
-    <View style={styles.shell}>
+    <View style={action.shell}>
       <Tappable
         onPress={() => void selfCheckIn()}
-        pressedStyle={styles.pressed}
+        pressedStyle={action.pressed}
         accessibilityRole="button"
-        style={styles.ctaBtn}
+        style={action.primaryBtn}
       >
-        <Text style={styles.ctaBtnText}>{t('eduMyAttendance.selfCheckIn')}</Text>
+        <Text style={action.primaryBtnText}>{t('eduMyAttendance.selfCheckIn')}</Text>
       </Tappable>
-      <Text style={styles.ctaHint}>{t('eduMyAttendance.classByBackendHint')}</Text>
+      <Text style={hintStyle}>{t('eduMyAttendance.classByBackendHint')}</Text>
       <SelfCheckOutAction date={attendanceBizDay()} enabled={canCheckOut} onDone={load} />
       {/* 扫码签到:出码方是教师屏(RN/Web),本屏只负责扫载荷 → POST qrcode-check-in {token} */}
       <Tappable
         onPress={() => navigation.navigate('EduAttendanceScan')}
-        pressedStyle={styles.pressed}
+        pressedStyle={action.pressed}
         accessibilityRole="button"
-        style={styles.scanBtn}
+        style={action.secondaryBtn}
       >
         <ScanLine size={15} color={tk.text.primary} />
-        <Text style={styles.scanBtnText}>{t('eduMyAttendance.scanCheckIn')}</Text>
+        <Text style={action.secondaryBtnText}>{t('eduMyAttendance.scanCheckIn')}</Text>
       </Tappable>
       <ConsoleTableScreen
         t={t}
@@ -196,52 +207,6 @@ function EduMyAttendanceScreen() {
       />
     </View>
   )
-}
-
-function createScreenStyles(tk: ReturnType<typeof getTokens>) {
-  return StyleSheet.create({
-    shell: { flex: 1, backgroundColor: tk.surface.bg },
-    ctaBtn: {
-      marginHorizontal: rnSpacing.lg,
-      marginTop: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-      alignItems: 'center',
-    },
-    ctaBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-    ctaHint: {
-      marginHorizontal: rnSpacing.lg,
-      marginTop: rnSpacing.xs,
-      fontSize: rnType.caption.size,
-      color: tk.text.secondary,
-    },
-    // 次级入口:中性描边 + 面板底(主 CTA 仍是「我要签到」,一屏只留一枚实底主按钮)
-    scanBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.xs,
-      marginHorizontal: rnSpacing.lg,
-      marginTop: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-    },
-    scanBtnText: {
-      color: tk.text.primary,
-      fontSize: rnType.body.size,
-    },
-    pressed: { opacity: 0.6 },
-  })
 }
 
 export default EduMyAttendanceScreen

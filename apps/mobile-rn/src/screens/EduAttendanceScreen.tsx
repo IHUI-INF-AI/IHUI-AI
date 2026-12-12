@@ -38,8 +38,8 @@ import {
 } from '@ihui/api-client'
 import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ihui/rn-app'
 import { getTokens } from '@ihui/rn-app'
+import { createAttendanceActionStyles } from './edu-attendance-action-styles'
 import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { AttendanceStatsPanel } from '../components/AttendanceStatsPanel'
 import {
@@ -143,7 +143,7 @@ function EduAttendanceScreen() {
   )
 
   const tk = getTokens(resolvedTheme)
-  const styles = createScreenStyles(tk)
+  const action = createAttendanceActionStyles(tk)
 
   const statusLabel = useCallback((s: string) => attendanceStatusLabel(t, s), [t])
 
@@ -324,33 +324,33 @@ function EduAttendanceScreen() {
   ]
 
   return (
-    <View style={styles.shell}>
+    <View style={action.shell}>
       <Tappable
         onPress={openBatch}
-        pressedStyle={styles.pressed}
+        pressedStyle={action.pressed}
         accessibilityRole="button"
-        style={styles.batchBtn}
+        style={action.primaryBtn}
       >
-        <Text style={styles.batchBtnText}>{t('eduAttendance.batchTitle')}</Text>
+        <Text style={action.primaryBtnText}>{t('eduAttendance.batchTitle')}</Text>
       </Tappable>
       {/* 扫码签到「出码」入口:教师选班 → 展示 60s TTL 载荷二维码(屏实现见 EduAttendanceQrScreen) */}
       <Tappable
         onPress={() => navigation.navigate('EduAttendanceQr')}
-        pressedStyle={styles.pressed}
+        pressedStyle={action.pressed}
         accessibilityRole="button"
-        style={styles.qrBtn}
+        style={action.secondaryBtn}
       >
         <QrCode size={15} color={tk.text.primary} />
-        <Text style={styles.qrBtnText}>{t('eduAttendance.qrEntry')}</Text>
+        <Text style={action.secondaryBtnText}>{t('eduAttendance.qrEntry')}</Text>
       </Tappable>
       {/* 请假审批入口:与 web 考勤页「请假」Tab 同一端点族(列表/通过/驳回/删除) */}
       <Tappable
         onPress={() => navigation.navigate('EduLeave')}
-        pressedStyle={styles.pressed}
+        pressedStyle={action.pressed}
         accessibilityRole="button"
-        style={styles.qrBtn}
+        style={action.secondaryBtn}
       >
-        <Text style={styles.qrBtnText}>{t('eduAttendance.leaveTitle')}</Text>
+        <Text style={action.secondaryBtnText}>{t('eduAttendance.leaveTitle')}</Text>
       </Tappable>
       {/* 统计区 + 趋势区:与 web 统计 Tab / 小程序面板同一份数据源、同一档形态。
           RN 侧 ConsoleTableScreen 自带滚动且无可插槽位 ⇒ 本端用限高滚动区承载同一份内容
@@ -384,48 +384,14 @@ function EduAttendanceScreen() {
   )
 }
 
-function createScreenStyles(tk: ReturnType<typeof getTokens>) {
-  return StyleSheet.create({
-    shell: { flex: 1, backgroundColor: tk.surface.bg },
-    batchBtn: {
-      marginHorizontal: rnSpacing.lg,
-      marginTop: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-      alignItems: 'center',
-      opacity: 1,
-    },
-    batchBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-    // 次级入口(非 CTA 实底):中性描边 + 面板底,避免与「整班点名」争唯一主按钮
-    qrBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.xs,
-      marginHorizontal: rnSpacing.lg,
-      marginTop: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-    },
-    qrBtnText: {
-      color: tk.text.primary,
-      fontSize: rnType.body.size,
-    },
-    pressed: { opacity: 0.6 },
-    // 统计/趋势的限高滚动区:内容再长也不把下面的清单挤出屏幕(上限是真上限,不是偏好值)
-    statsArea: { flexGrow: 0, maxHeight: undefined },
-  })
-}
+/**
+ * 屏内专属:统计/趋势的限高滚动区(动作区样式见 edu-attendance-action-styles)。
+ * 变量名保留 styles —— dialog-geometry 回归台账按 styles.statsArea 这个键名盯它。
+ * 上限是真上限,不是偏好值 —— 内容再长也不把下面的清单挤出屏幕。
+ */
+const styles = StyleSheet.create({
+  statsArea: { flexGrow: 0, maxHeight: undefined },
+})
 
 export default EduAttendanceScreen
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
