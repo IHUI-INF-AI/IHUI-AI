@@ -7,7 +7,7 @@
     "本账只收**换包/换来源**(npm: 别名、git、file、link)那一类 —— 判据见 scripts/provenance-ledger.mjs 头注。"
   ],
   "schemaVersion": 1,
-  "updatedOn": "2026-09-25",
+  "updatedOn": "2026-12-12",
   "source": {
     "overridesFile": "pnpm-workspace.yaml",
     "rule": "取 `npm:` / `git+` / `file:` / `link:` / `workspace:` 之外再接管的来源改写;实测命中 1 条。"
@@ -22,16 +22,20 @@
       "declaredLine": 211,
       "declaredValue": "npm:@e965/xlsx@^0.20.3",
       "license": {
-        "spdx": "MIT",
+        "spdx": "Apache-2.0",
         "texts": [
           {
-            "form": "externalOnly",
-            "fetchUrl": "https://www.npmjs.com/package/@e965/xlsx?activeTab=readme",
-            "note": "许可原文随 npm tarball 分发,未单独入库;确切 tarball URL 以 pnpm-lock.yaml 的 resolved 字段为准(本条不复述,避免第二真相)。"
+            "form": "inRepo",
+            "inRepo": "config/third-party-provenance/licenses/e965-xlsx-LICENSE.txt",
+            "sha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64",
+            "byteLength": 11355,
+            "note": "Apache-2.0 全文入库(2026-12-12 从 https://unpkg.com/@e965/xlsx@0.20.3/LICENSE 取回);原文头为 Apache License Version 2.0,原登记的 MIT 已按实测更正。"
           }
         ]
       },
-      "roots": ["apps/web/package.json"],
+      "roots": [
+        "apps/web/package.json"
+      ],
       "rootsNote": "roots 登记的是消费方清单(声明面),不登记 node_modules。",
       "modification": "third-party-fork",
       "modificationNote": "本仓不改该包源码,只做来源替换。",
