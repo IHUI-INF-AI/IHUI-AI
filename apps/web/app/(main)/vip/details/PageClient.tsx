@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
+import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
 
 interface VipLevel {
   id: string
@@ -438,7 +439,7 @@ function DetailsContent() {
                       off: ((10000 - level.firstPurchaseDiscountBps) / 1000)
                         .toFixed(1)
                         .replace('.0', ''),
-                      percent: Math.round((10000 - level.firstPurchaseDiscountBps) / 100),
+                      percent: Math.round(level.firstPurchaseDiscountBps / 100),
                     })}
                   </span>
                 ) : null}
@@ -446,7 +447,7 @@ function DetailsContent() {
                   <span className="text-label font-medium text-amber-600">
                     {t('renewalDiscount', {
                       off: ((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', ''),
-                      percent: Math.round((10000 - level.renewalDiscountBps) / 100),
+                      percent: Math.round(level.renewalDiscountBps / 100),
                     })}
                   </span>
                 ) : null}
@@ -461,7 +462,7 @@ function DetailsContent() {
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                         {/* 同列表页：权益是中文成品文案，原样显示；只有历史遗留的英文 key 才走翻译，
                             不再渲染成「文案暂不可用」占位符。 */}
-                        <span>{/[\u4e00-\u9fa5]/.test(b) ? b : t(`benefitList.${b}`)}</span>
+                        <span>{translateBenefitLabel(b, t)}</span>
                       </li>
                     ))}
                   </ul>

@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
+import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
 
 interface VipLevel {
   id: string
@@ -475,7 +476,7 @@ export default function VipPage() {
                               以前一律当成 i18n key 去翻译，查不到 key 就渲染成「文案暂不可用」——
                               生产价格卡 6 条卖点全变成了占位符，等于没有价值表达。
                               中文文案原样显示，只有历史遗留的英文 key 才走翻译。 */}
-                          <span>{/[\u4e00-\u9fa5]/.test(b) ? b : t(`benefitList.${b}`)}</span>
+                          <span>{translateBenefitLabel(b, t)}</span>
                         </li>
                       ))}
                     </ul>
