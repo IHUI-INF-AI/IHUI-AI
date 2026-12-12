@@ -1154,100 +1154,99 @@ function EditProfileModal({
   }
 
   return (
-    <AppModal
+    // 2026-12-12 收编 BottomPops:遮罩/顶部圆角/抓手/滑入/键盘避让/封顶交底座;
+    // 字段区自带滚动(scroll={false}),底部「取消 / 保存」行常驻不随内容滚 ——
+    // 小屏 + 键盘弹起时按钮仍可见(原实现整卡自适应,内容一多按钮会被顶出屏幕)。
+    <BottomPops
       visible={visible}
-      variant="slide"
-      statusBarTranslucent={false}
-      onRequestClose={onClose}
+      onClose={onClose}
+      title={t('profile.editProfile')}
+      heightRatio={DIALOG_HEIGHT_RATIOS.tall}
+      scroll={false}
     >
-      <View style={styles.editProfileOverlay}>
-        <View style={styles.editProfileCard}>
-          <Text style={styles.editProfileTitle}>{t('profile.editProfile')}</Text>
-
-          {/* 头像(点击更换 — 相册选图 → 上传 → 更新用户信息) */}
-          <View style={styles.editProfileAvatarSection}>
-            <Tappable
-              onPress={() => void handlePickAvatar()}
-              disabled={avatarUpdating}
-              style={styles.editProfileAvatarBtn}
-              accessibilityLabel={t('profileEdit.avatarModalTitle')}
-            >
-              {user.avatar ? (
-                <AppImage source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
-              ) : (
-                // 无头像时 initials 兜底(与 UserInfoCard 同型;
-                // 原 PersonalInformationCard 那份已零消费,2026-12-12 随文件删除)
-                // 原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
-                <View style={styles.editProfileAvatarFallback}>
-                  <Text style={styles.editProfileAvatarFallbackText}>
-                    {(user.nickname ?? user.username ?? '').trim().charAt(0).toUpperCase() || 'U'}
-                  </Text>
-                </View>
-              )}
-              <View style={styles.editProfileAvatarBadge}>
-                <Text style={styles.editProfileAvatarBadgeText}>+</Text>
+      <ScrollView style={styles.editProfileScroll} showsVerticalScrollIndicator={false}>
+        {/* 头像(点击更换 — 相册选图 → 上传 → 更新用户信息) */}
+        <View style={styles.editProfileAvatarSection}>
+          <Tappable
+            onPress={() => void handlePickAvatar()}
+            disabled={avatarUpdating}
+            style={styles.editProfileAvatarBtn}
+            accessibilityLabel={t('profileEdit.avatarModalTitle')}
+          >
+            {user.avatar ? (
+              <AppImage source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
+            ) : (
+              // 无头像时 initials 兜底(与 UserInfoCard 同型;
+              // 原 PersonalInformationCard 那份已零消费,2026-12-12 随文件删除)
+              // 原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
+              <View style={styles.editProfileAvatarFallback}>
+                <Text style={styles.editProfileAvatarFallbackText}>
+                  {(user.nickname ?? user.username ?? '').trim().charAt(0).toUpperCase() || 'U'}
+                </Text>
               </View>
-            </Tappable>
-            {avatarHint ? <Text style={styles.editProfileAvatarHint}>{avatarHint}</Text> : null}
-          </View>
-
-          {/* 昵称(可编辑) */}
-          <View style={styles.editProfileField}>
-            <Text style={styles.editProfileLabel}>{t('profile.nickLabel')}</Text>
-            <TextField
-              colorScheme={resolvedTheme}
-              style={styles.editProfileInput}
-              value={nickname}
-              onChangeText={setNickname}
-              placeholder={t('profile.nickPlaceholder')}
-              placeholderTextColor={tokens.text.secondary}
-              maxLength={8}
-            />
-          </View>
-
-          {/* 邮箱(只读) */}
-          <View style={styles.editProfileField}>
-            <Text style={styles.editProfileLabel}>{t('auth.email')}</Text>
-            <TextField
-              colorScheme={resolvedTheme}
-              style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
-              value={user.email ?? t('profile.unbound')}
-              editable={false}
-              placeholderTextColor={tokens.text.secondary}
-            />
-          </View>
-
-          {/* 手机号(只读) */}
-          <View style={styles.editProfileField}>
-            <Text style={styles.editProfileLabel}>{t('auth.phone')}</Text>
-            <TextField
-              colorScheme={resolvedTheme}
-              style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
-              value={user.phone ?? t('profile.unbound')}
-              editable={false}
-              placeholderTextColor={tokens.text.secondary}
-            />
-          </View>
-
-          {/* 按钮 */}
-          {saveError ? <Text style={styles.editProfileError}>{saveError}</Text> : null}
-          <View style={styles.editProfileBtnRow}>
-            <Tappable style={styles.editProfileCancelBtn} onPress={onClose} disabled={saving}>
-              <Text style={styles.editProfileCancelBtnText}>{t('common.cancel')}</Text>
-            </Tappable>
-            <Tappable
-              style={[styles.editProfileSaveBtn, saving ? styles.editProfileSaveBtnDisabled : null]}
-              onPress={handleSave}
-              disabled={saving}
-            >
-              <Text style={styles.editProfileSaveBtnText}>
-                {saving ? t('profile.savingDots') : t('profile.saveBtn')}
-              </Text>
-            </Tappable>
-          </View>
+            )}
+            <View style={styles.editProfileAvatarBadge}>
+              <Text style={styles.editProfileAvatarBadgeText}>+</Text>
+            </View>
+          </Tappable>
+          {avatarHint ? <Text style={styles.editProfileAvatarHint}>{avatarHint}</Text> : null}
         </View>
+
+        {/* 昵称(可编辑) */}
+        <View style={styles.editProfileField}>
+          <Text style={styles.editProfileLabel}>{t('profile.nickLabel')}</Text>
+          <TextField
+            colorScheme={resolvedTheme}
+            style={styles.editProfileInput}
+            value={nickname}
+            onChangeText={setNickname}
+            placeholder={t('profile.nickPlaceholder')}
+            placeholderTextColor={tokens.text.secondary}
+            maxLength={8}
+          />
+        </View>
+
+        {/* 邮箱(只读) */}
+        <View style={styles.editProfileField}>
+          <Text style={styles.editProfileLabel}>{t('auth.email')}</Text>
+          <TextField
+            colorScheme={resolvedTheme}
+            style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
+            value={user.email ?? t('profile.unbound')}
+            editable={false}
+            placeholderTextColor={tokens.text.secondary}
+          />
+        </View>
+
+        {/* 手机号(只读) */}
+        <View style={styles.editProfileField}>
+          <Text style={styles.editProfileLabel}>{t('auth.phone')}</Text>
+          <TextField
+            colorScheme={resolvedTheme}
+            style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
+            value={user.phone ?? t('profile.unbound')}
+            editable={false}
+            placeholderTextColor={tokens.text.secondary}
+          />
+        </View>
+
+        {saveError ? <Text style={styles.editProfileError}>{saveError}</Text> : null}
+      </ScrollView>
+      <View style={styles.editProfileBtnRow}>
+        <Tappable style={styles.editProfileCancelBtn} onPress={onClose} disabled={saving}>
+          <Text style={styles.editProfileCancelBtnText}>{t('common.cancel')}</Text>
+        </Tappable>
+        <Tappable
+          style={[styles.editProfileSaveBtn, saving ? styles.editProfileSaveBtnDisabled : null]}
+          onPress={handleSave}
+          disabled={saving}
+        >
+          <Text style={styles.editProfileSaveBtnText}>
+            {saving ? t('profile.savingDots') : t('profile.saveBtn')}
+          </Text>
+        </Tappable>
       </View>
-    </AppModal>
+    </BottomPops>
   )
 }
 
@@ -2905,26 +2904,9 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.foreground,
   },
-  // ── 编辑资料 Modal(对齐 Uniapp 编辑资料弹层) ──
-  editProfileOverlay: {
+  // ── 编辑资料 Modal:容器/遮罩/标题栏已交 BottomPops ──
+  editProfileScroll: {
     flex: 1,
-    backgroundColor: rnCssLight.black50,
-    justifyContent: 'flex-end',
-  },
-  editProfileCard: {
-    backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadiusFor.panel,
-    borderTopRightRadius: rnRadiusFor.panel,
-    padding: rpx(40),
-    paddingBottom: rpx(64),
-  },
-  editProfileTitle: {
-    // 对齐 Uniapp 32rpx(≈16px)标题字号
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-    textAlign: 'center',
-    marginBottom: rpx(32),
   },
   editProfileAvatarSection: {
     alignItems: 'center',
