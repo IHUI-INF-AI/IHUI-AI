@@ -61,22 +61,25 @@
 
 这说明全量适配器不是“只读文件系统能跑”：交易下单、车辆控制、票务取消、旅行预订、消息发送都已经能在官方状态机上通过整题。
 
-## 5. 20 题分层样本
+## 5. 20 题分层样本（最终轮）
 
-按 20 种类组合各取一题，正在跑：
+按 20 种类组合各取一题，使用生产 `AgentLoopV2`、官方类执行、官方 checker 判分。
+最终一轮结果：
 
-```powershell
-python fc-bench/enterprise/agentloop_bfcl_full_bench.py `
-  --case-ids multi_turn_base_0,multi_turn_base_1,multi_turn_base_2,... `
-  --max-iterations 10 --turn-timeout 240 --out fc-bench/bfcl-data/agentloop-bfcl-full-20-stratified.json
-```
+| 口径 | 回合 | 整题 |
+| --- | --- | --- |
+| 原始 | 66/75（88.0%） | 17/20（85.0%） |
+| 扣除上游超时/限流 | 59/66（89.4%） | **17/17（100%）** |
 
-在样本完成前，不把任何中间数当成绩。完成后会同时给出：
+三道未整题通过的全部是供给端故障，不是模型能力失败：
 
-- 回合通过率；
-- 整题通过率；
-- 每个失败回合的官方 `error_type`；
-- 与 13 题纯 FS 子集的并排对照。
+- `multi_turn_base_51`：1/4，3 个回合上游超时；
+- `multi_turn_base_55`：0/5，5 个回合上游超时；
+- `multi_turn_base_109`：6/7，1 个回合上游超时；单题复验已 7/7 通过。
+
+无供给故障的 17 题全部每回合通过。这个读数的意义是：**评测框架、工具执行、状态承接
+在这 17 类组合上已经不再丢分**，当前最大瓶颈是免费模型供给稳定性，而不是编排逻辑。
+样本只有 20 题，不能据此宣称超过 Opus 4.5 的 81 分；全量 200 题才是可比的成绩。
 
 ## 6. 评测器两个隐藏缺陷（已修）
 
@@ -101,6 +104,23 @@ partial/final 落盘统一加 `default=str`，并把该修复纳入离线测试�
 `multi_turn_base_2` 首回合只要求 `touch` 空文件，模型却写了一整篇文档，状态与标准
 答案不一致。系统提示补硬约束：用户没给正文时只能建空文件，禁止自编文档内容。修后
 该回合通过。
+
+### 6.4 取消后的状态失效守卫（生产 AgentLoop）
+
+`multi_turn_base_180` 的第 4 回合用户问已取消预订的发票，模型仍调
+`retrieve_invoice`，被官方 irrelevance checker 判失败。只在提示词里写“不要查”
+压不住，已加生产守卫 `state_invalidation_guard.py`：最近历史出现 cancel 类工具
+结果、本轮用户只要发票/收据/凭证时，`AgentLoopV2` 直接撤掉工具面，只回文本。
+复验中 T3、T4 均已通过；该题最高到 5/6，剩余失败是模型在 T4 自发多调
+`contact_customer_support/create_ticket`，属于模型过度行动，不是状态机问题。
+
+### 6.5 XML 文本工具调用兜底
+
+免费模型偶尔不返回 JSON function call，而是输出一段 XML 形态的
+`<tool_call><function=...>` 文本，整轮会被当成“无动作文本收尾”。`AgentLoopV2`
+现在会在完全没有结构化 `tool_calls` 时，只还原**单调用** XML；多段 XML 视为
+模型解释/总结，不执行，避免放大成多余动作。新增
+`test_text_tool_call_recovery.py` 钉住单调用还原与多调用拒绝。
 
 ## 7. 已知噪声与边界
 

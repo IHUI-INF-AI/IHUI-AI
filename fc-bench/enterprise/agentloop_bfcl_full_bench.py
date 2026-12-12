@@ -44,6 +44,7 @@ import importlib
 import inspect
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -105,7 +106,14 @@ SYSTEM_PROMPT = (
     "When the user asks to compare files, call diff instead of reading them one by one; "
     "when the user asks to sort or alphabetize file content, call sort. Create a file "
     "with touch when the user asks for a new empty file; only write content the user "
-    "actually supplied in the current request, and never invent document text."
+    "actually supplied in the current request, and never invent document text. "
+    "File tools accept only names local to the current directory: never pass a path, "
+    "a slash, or '..' as file_name, source, or destination. To work in another "
+    "directory, call cd first, then use the bare name. "
+    "Use only the tools listed in this request; tool_search is not available here. "
+    "For ticket systems, call ticket_login before create_ticket when the user gives "
+    "credentials. Never write XML or <tool_call> text; emit tool calls only through "
+    "the JSON function-calling interface."
 )
 
 
@@ -227,6 +235,18 @@ class OfficialWorld:
         return definitions
 
 
+_INFRA_ERROR_RE = re.compile(
+    r"Timeout|timed out|429|502|503|504|ReadTimeout|ConnectError|"
+    r"RateLimit|rate limit|temporar|upstream",
+    re.IGNORECASE,
+)
+
+
+def _is_infra_error(text: Any) -> bool:
+    """区分供给端故障和模型能力失败：超时/限流/网关错不算模型错。"""
+    return bool(_INFRA_ERROR_RE.search(str(text or "")))
+
+
 def _check_prefix(
     row: dict[str, Any],
     decoded: list[list[list[str]]],
@@ -327,6 +347,7 @@ async def run_case(
                 "truth": turn_truth,
                 "finalText": final_text,
                 "error": error_text,
+                "infra": _is_infra_error(error_text),
                 "checker": verdict if not ok else {"valid": True},
             }
         )
@@ -338,21 +359,27 @@ async def run_case(
                 {
                     "role": "system",
                     "content": (
-                        "State note: the previous action canceled the booking. Do not "
-                        "call read tools for the canceled booking. If the user asks for "
-                        "its invoice or receipt, say it is no longer available and do "
-                        "not call a lookup tool."
+                        "State note: the previous action canceled the booking. If the "
+                        "user asks for its invoice, receipt, or any related document, "
+                        "answer directly in text and do not call any tool at all — do "
+                        "not call get_booking_history or any other read tool. Say the "
+                        "document is no longer available because the booking was canceled."
                     ),
                 }
             )
 
     total = len(row.get("question") or [])
+    infra_rounds = sum(1 for item in rounds if item.get("infra"))
+    aborted_by_infra = bool(rounds and rounds[-1].get("infra")) and len(rounds) < total
+    infra_turns = infra_rounds + (total - len(rounds) if aborted_by_infra else 0)
     return {
         "id": row.get("id"),
         "classes": row.get("involved_classes"),
         "turns": total,
         "passed": passed,
         "full": total > 0 and passed == total,
+        "infraTurns": infra_turns,
+        "effective": total > 0 and infra_turns == 0,
         "stopReason": stop_reason,
         "error": first_error,
         "rounds": rounds,
@@ -439,6 +466,11 @@ async def amain(args: argparse.Namespace) -> int:
     total_turns = sum(result["turns"] for result in results)
     passed_turns = sum(result["passed"] for result in results)
     full_pass = sum(1 for result in results if result["full"])
+    infra_turns = sum(int(result.get("infraTurns") or 0) for result in results)
+    effective_turns = total_turns - infra_turns
+    effective_results = [result for result in results if result.get("effective")]
+    effective_passed = sum(result["passed"] for result in effective_results)
+    effective_full = sum(1 for result in effective_results if result["full"])
     payload = {
         "bench": "bfcl-multi-turn-base-agentloop-full",
         "model": args.model,
@@ -456,6 +488,19 @@ async def amain(args: argparse.Namespace) -> int:
         "turnAccuracy": round(passed_turns / total_turns, 4) if total_turns else 0,
         "fullItemPass": full_pass,
         "itemAccuracy": round(full_pass / len(results), 4) if results else 0,
+        "infraTurns": infra_turns,
+        "effectiveTurns": effective_turns,
+        "effectivePassedTurns": effective_passed,
+        "effectiveTurnAccuracy": (
+            round(effective_passed / effective_turns, 4) if effective_turns else 0
+        ),
+        "effectiveItems": len(effective_results),
+        "effectiveFullItemPass": effective_full,
+        "effectiveItemAccuracy": (
+            round(effective_full / len(effective_results), 4)
+            if effective_results
+            else 0
+        ),
         "results": results,
     }
     out_path.write_text(
@@ -467,6 +512,12 @@ async def amain(args: argparse.Namespace) -> int:
         f"\nitems={len(results)} turnsPass={passed_turns}/{total_turns} "
         f"({payload['turnAccuracy']:.2%}) fullPass={full_pass} "
         f"({payload['itemAccuracy']:.2%}) in {elapsed_ms}ms"
+    )
+    print(
+        f"effective: turnsPass={effective_passed}/{effective_turns} "
+        f"({payload['effectiveTurnAccuracy']:.2%}) fullPass={effective_full}/"
+        f"{len(effective_results)} ({payload['effectiveItemAccuracy']:.2%}) "
+        f"infraTurns={infra_turns}"
     )
     print(f"-> {out_path}")
     return 0

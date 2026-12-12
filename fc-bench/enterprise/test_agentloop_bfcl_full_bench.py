@@ -74,6 +74,13 @@ def test_official_checker_accepts_ground_truth_prefix() -> None:
     assert verdict["valid"] is True
 
 
+def test_infra_error_is_not_counted_as_model_failure() -> None:
+    assert bench._is_infra_error("TimeoutError: ") is True
+    assert bench._is_infra_error("HTTP 429 rate limit") is True
+    assert bench._is_infra_error("multi_turn:instance_state_mismatch") is False
+    assert bench._is_infra_error("") is False
+
+
 def test_prefix_checks_are_isolated_between_turns() -> None:
     rows = {row["id"]: row for row in bench._jsonl(bench.DATA_FILE)}
     answers = {row["id"]: row["ground_truth"] for row in bench._jsonl(bench.ANSWER_FILE)}

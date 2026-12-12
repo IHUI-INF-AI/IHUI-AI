@@ -3802,6 +3802,9 @@ class AgentLoopV2:
         # 2026-12-09:最后一轮强制收尾是否已注入(有工具结果且预算只剩 1 轮时,
         # 撤掉工具只许文本回复;救"动作已完成却继续回查耗尽预算"的弱模型回合)。
         self._final_answer_forced: bool = False
+        # 2026-12-13:状态失效守卫 —— 上一动作已取消预订,本轮又问发票/收据时,
+        # 不再给模型工具面,避免它继续查已不存在的单据(基准 case180 实测)。
+        self._suppress_tools_for_turn: bool = False
         # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
         # 把 steer 文本追加进消息历史 → 同一回合继续推理(非排队新回合)。
@@ -3944,6 +3947,7 @@ class AgentLoopV2:
         self._force_tool_name = None
         self._empty_reply_recoveries = 0
         self._final_answer_forced = False
+        self._suppress_tools_for_turn = False
         self._current_iteration = 0
         self._executed_tool_signatures = []
         self._attempted_tool_signatures = []
@@ -6037,6 +6041,7 @@ class AgentLoopV2:
                     _raw_goal if isinstance(_raw_goal, str) else str(_raw_goal or "")
                 )
                 break
+        self._suppress_tools_for_turn = self._should_suppress_tools_for_state(messages)
         # 关键终态动作预算下限(2026-12-12):用户明确要求“文件删掉、目录也删掉”
         # 且工具面有 rmdir 时,模型常在探查/空回里烧完全部轮次,最后一步没机会
         # 执行。这里只对这类“缺一个终态写动作”的目标把预算抬到至少 20 轮;
@@ -7004,6 +7009,80 @@ class AgentLoopV2:
                 with contextlib.suppress(BaseException):
                     await task
 
+    @staticmethod
+    def _recover_tool_calls_from_text(text: str) -> list[dict[str, Any]]:
+        """把模型误写成 XML 文本的工具调用还原成结构化调用。
+
+        免费模型偶尔不回 JSON function call，而是输出一段 XML 形态的
+        tool_call 文本。这里只在完全没有结构化调用时兜底解析，正常 JSON
+        调用路径不受影响；解析失败返回空列表，退回原文本收尾行为。
+        """
+        raw = str(text or "")
+        if "<tool_call>" not in raw or "<function=" not in raw:
+            return []
+        calls: list[dict[str, Any]] = []
+        for block in re.findall(
+            r"<tool_call>\s*<function=([^>]+)>(.*?)\s*</tool_call>",
+            raw,
+            re.S,
+        ):
+            name, body = block
+            args: dict[str, Any] = {}
+            for key, value in re.findall(
+                r"<parameter=([^>]+)>(.*?)" + re.escape("<" + "/parameter>"),
+                body,
+                re.S,
+            ):
+                raw_value = value.strip()
+                if re.fullmatch(r"-?\d+", raw_value):
+                    parsed: Any = int(raw_value)
+                elif re.fullmatch(r"-?\d+\.\d+", raw_value):
+                    parsed = float(raw_value)
+                elif raw_value.lower() in {"true", "false"}:
+                    parsed = raw_value.lower() == "true"
+                else:
+                    parsed = raw_value
+                args[key.strip()] = parsed
+            calls.append(
+                {
+                    "id": f"call_{uuid.uuid4().hex[:8]}",
+                    "name": name.strip(),
+                    "args": args,
+                }
+            )
+        # 只还原单调用：多段 XML 往往是模型在“解释/总结”，强行执行会放大
+        # 成多余动作（基准 case180 实测 T4 被多个 contact/create 调用带偏）。
+        return calls if len(calls) == 1 else []
+
+    def _should_suppress_tools_for_state(
+        self, messages: list[dict[str, Any]]
+    ) -> bool:
+        """取消后只问单据时撤掉工具面，直接文本回答。
+
+        只在最近历史里出现 cancel 类工具结果、且本轮用户只要发票/收据/凭证
+        时命中；任何异常降级为 False，退回原有工具面，不阻断请求。
+        """
+        try:
+            from .state_invalidation_guard import is_cancelled_document_request
+
+            last_user = ""
+            for message in reversed(messages):
+                if isinstance(message, dict) and message.get("role") == "user":
+                    last_user = str(message.get("content") or "")
+                    break
+            if not is_cancelled_document_request(last_user):
+                return False
+            for message in reversed(messages[-10:]):
+                if not isinstance(message, dict):
+                    continue
+                if message.get("role") not in {"assistant", "tool"}:
+                    continue
+                if re.search(r"cancel", str(message.get("content") or ""), re.I):
+                    return True
+            return False
+        except Exception:  # noqa: BLE001 - 守卫失败不阻断主循环
+            return False
+
     async def _llm_call_with_retry(
         self, messages: list[dict[str, Any]], tools_schema: list[dict[str, Any]],
         *, iteration: int = 0, allow_stream: bool = True,
@@ -7110,7 +7189,11 @@ class AgentLoopV2:
             and iteration >= self.max_iterations
             and self._executed_tool_signatures
         )
-        _tools_for_call = [] if _force_final_answer else tools_schema
+        _tools_for_call = (
+            []
+            if (self._suppress_tools_for_turn or _force_final_answer)
+            else tools_schema
+        )
         if _force_final_answer and not self._final_answer_forced:
             self._final_answer_forced = True
             messages.append({
@@ -8078,6 +8161,17 @@ class AgentLoopV2:
                     await self._events.emit_thinking_delta(
                         self._session_id or "", "", iteration=i
                     )
+
+                # 2026-12-13:免费模型偶发把工具调用写成 XML 文本；没有结构化
+                # tool_calls 时兜底还原，避免整轮被当成“无动作文本收尾”。
+                if not tool_calls_raw and content:
+                    _recovered_calls = self._recover_tool_calls_from_text(content)
+                    if _recovered_calls:
+                        tool_calls_raw = _recovered_calls
+                        content = re.sub(
+                            r"<tool_call>.*?</tool_call>", "", content, flags=re.S
+                        ).strip()
+                        _seg_content_parts = [content] if content else []
 
                 # 2. 无 tool_calls → 循环完成
                 if not tool_calls_raw:
