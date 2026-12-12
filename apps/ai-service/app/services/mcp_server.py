@@ -21325,7 +21325,7 @@ class MCPServer:
             from ..core.mcp_tool_approval import apply_host_credit_facts
 
             args_with_role = apply_host_credit_facts(
-                _drop_null_arguments(arguments),
+                _drop_null_arguments(arguments or {}),
                 balance=credit_balance,
                 approval=credit_approval,
             )
@@ -21699,6 +21699,19 @@ def _install_master_tools() -> None:
     from .master_tools.registry import (
         agent_registry_tool,
     )
+
+    # 定时提醒（2026-12-11）：底座调度器（task_scheduler）与 master_notify 回调早已贯通，
+    # 但总管工具面一直没这条腿 —— 用户说「每天九点提醒我」时总管只能干瞪眼。这里补上，
+    # 归属按 owner_user_id 收口（list/cancel 只认自己的），不放大旧 schedule_task 的 admin 面。
+    from .master_tools.schedule import (
+        DESCRIPTION as _master_schedule_desc,
+    )
+    from .master_tools.schedule import (
+        INPUT_SCHEMA as _master_schedule_schema,
+    )
+    from .master_tools.schedule import (
+        master_schedule_tool,
+    )
     from .master_tools.subagent_pack import (
         DESCRIPTION as _subagent_desc,
     )
@@ -21708,20 +21721,7 @@ def _install_master_tools() -> None:
     from .master_tools.subagent_pack import (
         subagent_tool_pack,
     )
-    from .master_tools.tool_pack import (
-        DESCRIPTION as _pack_desc,
-    )
-    from .master_tools.tool_pack import (
-        INPUT_SCHEMA as _pack_schema,
-    )
-    from .master_tools.tool_pack import (
-        master_tool_pack,
-    )
-    # 协作团队工具（2026-12-08）：定义早就写好了（master_tools/teams.py），
-    # 但一直没进这张注册表 —— 造好没装车。这里把它接上，总管才真能在对话里建队/拉人/派单。
-    from .master_tools.teams import (
-        agent_teams_tool,
-    )
+
     # 总管另外两枚（2026-12-08）：`workspace_agents` / `subagent_roles` 的实现、
     # 单测（test_workspace_agents_tool / test_subagent_roles_tool）、master.md 的调用说明、
     # subagent_pack 的"总管专属"拒给名单全都在仓里，只有这张注册表没它们 —— 又一处
@@ -21735,6 +21735,21 @@ def _install_master_tools() -> None:
     from .master_tools.subagent_roles import (
         subagent_roles_tool,
     )
+
+    # 协作团队工具（2026-12-08）：定义早就写好了（master_tools/teams.py），
+    # 但一直没进这张注册表 —— 造好没装车。这里把它接上，总管才真能在对话里建队/拉人/派单。
+    from .master_tools.teams import (
+        agent_teams_tool,
+    )
+    from .master_tools.tool_pack import (
+        DESCRIPTION as _pack_desc,
+    )
+    from .master_tools.tool_pack import (
+        INPUT_SCHEMA as _pack_schema,
+    )
+    from .master_tools.tool_pack import (
+        master_tool_pack,
+    )
     from .master_tools.workspace_agents import (
         DESCRIPTION as _workspace_agents_desc,
     )
@@ -21743,14 +21758,6 @@ def _install_master_tools() -> None:
     )
     from .master_tools.workspace_agents import (
         workspace_agents_tool,
-    )
-    # 定时提醒（2026-12-11）：底座调度器（task_scheduler）与 master_notify 回调早已贯通，
-    # 但总管工具面一直没这条腿 —— 用户说「每天九点提醒我」时总管只能干瞪眼。这里补上，
-    # 归属按 owner_user_id 收口（list/cancel 只认自己的），不放大旧 schedule_task 的 admin 面。
-    from .master_tools.schedule import (
-        DESCRIPTION as _master_schedule_desc,
-        INPUT_SCHEMA as _master_schedule_schema,
-        master_schedule_tool,
     )
 
     def _identity(arguments: dict[str, Any]) -> str:
@@ -21924,7 +21931,8 @@ def _install_master_tools() -> None:
             result = {"ok": False, "error": {"code": "SCHEDULED_DISPATCH_FAILED",
                                              "message": f"{type(exc).__name__}: {str(exc)[:300]}"}}
         ok = bool(result.get("ok")) if isinstance(result, dict) else False
-        data = result.get("data") if isinstance(result, dict) and isinstance(result.get("data"), dict) else {}
+        _raw_data = result.get("data") if isinstance(result, dict) else None
+        data: dict[str, Any] = _raw_data if isinstance(_raw_data, dict) else {}
         lines: list[str] = []
         if note:
             lines.append(note)
@@ -22387,7 +22395,9 @@ def _install_terminal_split_tools() -> None:
     if "terminal_open" in _TOOL_HANDLERS:
         return
 
-    def _make_single_action(action: str):
+    def _make_single_action(
+        action: str,
+    ) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
         async def _handler(arguments: dict[str, Any]) -> dict[str, Any]:
             return await _tool_terminal({**arguments, "action": action})
 

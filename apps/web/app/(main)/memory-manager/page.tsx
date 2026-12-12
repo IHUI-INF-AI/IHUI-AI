@@ -138,18 +138,14 @@ export default function MemoryManagerPage() {
         <Brain className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>
         <div className="ml-auto flex items-center gap-2">
-          <button
-            onClick={() => void handleExtract()}
-            disabled={extracting}
-            className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-body font-medium transition hover:bg-muted disabled:opacity-50"
-          >
+          <Button variant="outline" onClick={() => void handleExtract()} disabled={extracting} className="gap-1.5 font-medium">
             {extracting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Sparkles className="h-4 w-4" />
             )}
             {t('extract')}
-          </button>
+          </Button>
           <Button
             onClick={() => setNewOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground transition hover:opacity-90"

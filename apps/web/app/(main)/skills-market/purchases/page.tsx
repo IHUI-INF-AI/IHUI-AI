@@ -275,9 +275,9 @@ export default function MySkillPurchasesPage() {
             />
             {error && <p className="mt-2 text-body text-destructive">{error}</p>}
             <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                className="rounded-md border border-stroke-default px-3 py-1.5 text-label"
+              <Button
+                variant="outline"
+                size="xs"
                 disabled={requestMutation.isPending}
                 onClick={() => {
                   setTarget(null)
@@ -285,7 +285,7 @@ export default function MySkillPurchasesPage() {
                 }}
               >
                 取消
-              </button>
+              </Button>
               <Button
                 type="button"
                 className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground disabled:opacity-60"
