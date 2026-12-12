@@ -21,7 +21,7 @@ import {
   useWindowDimensions,
   type GestureResponderEvent,
 } from 'react-native'
-import { BlurView } from '@/platform/blur'
+import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Building2, Newspaper, Users } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
@@ -42,11 +42,7 @@ import {
 } from './TabBar.styles'
 import { nativeGlassTarget } from '../theme/native-glass'
 // 玻璃材质色(冷蓝底)只从材质文件取,本文件不再散写色值
-import {
-  GLASS_TAB_SCRIM_DARK,
-  GLASS_TAB_SCRIM_LIGHT,
-  GLASS_TAB_TINT_LIGHT,
-} from '../theme/glass-bar-surface'
+import { GLASS_TAB_SCRIM_DARK, GLASS_TAB_SCRIM_LIGHT } from '../theme/glass-bar-surface'
 // 底栏图标的取源方式(2026-10-21 定档,刻意保留,不是遗留绕行):
 // 这族曾在 release 包里长期空白,当时的根因是 @react-native/assets-registry 被装成两份
 // (注册进 A、读取走 B ⇒ resolveAssetSource 吐 null),已由 metro.config.cjs 的单实例去重
@@ -216,14 +212,13 @@ export default function TabBar({
   // 主 Tab 的 5 个屏 lazy:false 同时挂载;名字必须按本屏取样 ref 取,
   // 否则 Android 的 HashMap 会让所有底栏折射到最后挂载那块屏。
   //
-  // 2026-12-13 第四轮定谳（李总「底部菜单栏后面还有个容器」）：底栏**不再显式取样**。
-  // 原因：显式 backdropSource 指向 BlurTargetView（正文），玻璃会把滚到胶囊背后的
-  // 白色卡片(圆角 8dp)真实折射出来 —— 背后实底挡得住「几何」，挡不住「取样」，
-  // v29 实拍证实玻璃主体里卡片仍清晰。导航条是常驻 chrome，它的取样源必须是自己
-  // 脚下那层纯页底：不传 backdropSource 后原生模块走 FLAT，用 fallbackColor
-  // (= surface.bg,见 NativeGlassSurface) 画一块 12dp 圆角面，tint/色散/受光由
-  // GlassBarLighting 补 —— 四角边界只由这一块圆角面决定，背后内容不再参与成像。
-  // blurTarget 仍保留给 BlurView 兜底分支（旧二进制/Expo Go 走那条路）。
+  // 2026-12-13 第六轮定谳（李总：「液态玻璃样式咋没了？不要蓝色，就要液态玻璃」）：
+  // 恢复显式取样。第四轮为压「背后容器」把取样摘成 FLAT，副作用是玻璃退化成一块平涂
+  // 色卡 —— 模糊没了、厚度没了、边缘受光只剩一圈描边，正是李总说的「液态玻璃没了」。
+  // 几何问题（圆角外露白卡直角）已由 container 层铺不透明页底解决，不靠牺牲取样；
+  // 取样源仍取本屏 BlurTargetView：正文滚到胶囊背后会被 blurRadius 24 糊成色块，
+  // 这是液态玻璃的本体特征，与「背后容器」的直角边界是两件事。
+  const nativeBackdrop = nativeGlass ? backdropSourceFor(blurTarget) : undefined
 
   const tabItems = TABS.map((tab) => {
     const isActive = tab.key === activeTab
@@ -333,14 +328,12 @@ export default function TabBar({
             backgroundColor: tokens.surface.bg,
           }}
         />
-        {/* 2026-12-13 真根因定谳（李总连续五轮报「底部菜单栏后面还有个容器，注意看四个角」）：
-            左下角那圈 1px 白直角边不是任何一层容器/描边/受光 SVG —— 层剥离实验把它逐层
-            摘到只剩页面内容时（整条底栏 return null），该区域变成整片纯白 #FFFFFF，证明
-            白边就是主页白色卡片（surface.card 圆角 8dp）滚到胶囊背后、从半透明玻璃里透出
-            来的边缘。原生玻璃在 CAPTURE 档由 shader 取样，tintColor 只调色不改不透明度，
-            因此 0.84→0.96 三版像素零变化。修法不在玻璃上：在玻璃**背后**垫一层与页底
-            同源的不透明面，把取样源拍平 —— 玻璃采到的永远是纯页底色，内容不再在胶囊里
-            成形；玻璃自身的边缘受光/色散/圆角全部保留。 */}
+        {/* 2026-12-13 第六轮定谳（李总：「我就要液态玻璃」）：这块矩形实底**必须留**，
+            但它只负责几何、不参与玻璃成像。原因：玻璃容器自带 12dp 圆角，圆角之外
+            不绘制底色 —— 主页白卡(surface.card #FFFFFF)滚到胶囊左/右下角时，
+            那圈 2~8px 的缝隙会直接露白（v34 实测 (30,2310) 回到 255 纯白）。
+            玻璃采的是 BlurTargetView（正文），不采自己脚下这层，所以垫底不影响
+            模糊/厚度/受光 —— v34 实拍玻璃主体仍是 (500,2250)=234 的模糊色块。 */}
         <View
           pointerEvents="none"
           style={{
@@ -368,28 +361,20 @@ export default function TabBar({
             // floatGap 区域不再铺任何 View,交还页底(那里没有边界,不会重演 2026-12-09 被否掉的"白垫层")。
             { height: barHeight, marginBottom: floatGap },
             nativeGlass ? tabBarStyleSheet.nativeContainer : null,
-            // 2026-12-13 第五轮定谳：原生玻璃的「背景」两档都不铺底 ——
-            // CAPTURE 档 surface=0（背景置空，靠 shader 折射正文），FLAT 档画的是
-            // fallbackColor 圆角面。实测(120,2270) 文字仍是 (69,111,136)、(120,2220)
-            // 图标仍是 (172,127,253)，说明这两档都没挡住正文。导航条是常驻 chrome，
-            // 它的底必须不依赖原生模块的实现细节：容器层直接铺不透明页底色，
-            // 玻璃(tint/色散/受光)全部叠在它之上 —— 背后内容从此不参与成像。
+            // 2026-12-13 第六轮定谳：这一层是**几何兜底**，只负责圆角面板之外的页底
+            // （左下/右下角那圈直角不会露出背后白卡），不负责玻璃成像 ——
+            // 玻璃自己有 CAPTURE 真实取样，压住它就没「液态」可言。
+            // 与页面同源的纯页底色：读不出边界，不会重演 2026-12-09 被否掉的"白垫层"。
             // 必须排在 nativeContainer 之后：那枚 override 的 backgroundColor:transparent
             // 会把同数组里更靠前的底色盖掉（v30 第一稿踩过）。
             nativeGlass && { backgroundColor: tokens.surface.bg },
             !nativeGlass &&
               Platform.OS === 'android' && {
                 backgroundColor: withAlpha(
-                  // 浅色用"冷蓝灰玻璃"而不是纯白:白底页面上纯白胶囊会和页面融成一片。
-                  // 有 BlurView 时只留 62% 底色(2026-12-10 由 28% 提高):28% 时高饱和横幅
-                  // 直接透上来，未选中标签读不出；62% 仍透光但标签有稳定底。
-                  // 无模糊才用 0.86 保可读。
-                  // 2026-12-10 二轮定谳：与 NativeGlassSurface 同因（内容透上来与标签叠字），
-                  // 兜底档同步抬到 78% / 92%。
-                  resolvedTheme === 'dark' ? tokens.surface.dark : GLASS_TAB_TINT_LIGHT,
-                  // 2026-12-13 与原生分支同批抬到 0.92/0.96：兜底路径同样不能让
-                  // 背后卡片圆角在胶囊四角透出（见上方 tintColor 的取证注释）。
-                  androidBlur ? 0.92 : 0.96,
+                  // 兜底分支（无原生模块）：同一枚中性白，不再用冷蓝；
+                  // 暗色同样走白 12% 提亮（压暗档会让底栏比页底更黑，读成"一块黑面"）。
+                  tokens.surface.light,
+                  resolvedTheme === 'dark' ? 0.12 : androidBlur ? 0.78 : 0.92,
                 ),
               },
           ]}
@@ -402,28 +387,21 @@ export default function TabBar({
               style={tabBarStyleSheet.nativeClip}
               cornerRadius={TAB_BAR_RADIUS}
               variant="clear"
-              // 2026-12-10 真机可读性定谳：原 0.52 的冷蓝 tint 在首页红/黄/蓝轮播横幅经过时，
-              // 玻璃几乎全透，「公司/资讯/我的」灰标签与底图撞色读不出来（h4/i2/i4/i8 连续四张实拍）。
-              //
-              // 0.72 后**必须按主题换色**：浅冷蓝在暗色主题下把整条底栏变成发白的横条（p2 实拍，
-              // 与 #0E0E0E 页面底极度割裂，未选中灰字反被白底吃掉）。暗色取页面底色
-              // tokens.surface.dark 再压 0.78 —— 比页底略亮一档，边界看得出来，仍透出背后内容。
-              //
-              // 2026-12-10 二轮真机定谳（q4/q5/q6 三张连续实拍）：0.78 仍不够，资讯页列表第二张卡
-              // 与我的页「我的收藏/我的订单/智汇值」整行文字从玻璃里透上来，和 TabBar 标签叠字。
-              // 导航条是常驻 chrome，不该让内容穿透 —— 暗色抬到 0.90、亮色 0.72→0.84，
-              // 保留一点点透光感，但任何内容都不会再与标签叠在一起。
+              // 2026-12-13 第六轮定谳（李总：「我不要蓝色，我就要液态玻璃」）：
+              // ① 材质色换成中性白 —— 历史那枚冷蓝 #dbe9f6 在白底页上偏蓝 3~4 阶，
+              //    整条底栏读成「一块蓝色塑料」；顶栏 12-11 已回归中性白，底栏这轮同源。
+              // ② 亮色 0.5 白：比顶栏(0.38+0.35 双层)略实一点，保证 11 号标签在任何
+              //    高饱和横幅经过时都可读；剩余一半透光交给 blurRadius 24 的真模糊，
+              //    「看得见底下有东西在动」才是液态。
+              // ③ 暗色取 surface.dark 压 42% —— 与顶栏 12-11 定谳完全同口径（顶底同调）；
+              //    v36 实测白 10% 会让底栏在 #242424 页上抬到 118~137 的浅灰条，
+              //    比顶栏(45~116)亮一整个档，顶底读成两种材质。
               tintColor={withAlpha(
-                resolvedTheme === 'dark' ? tokens.surface.dark : GLASS_TAB_TINT_LIGHT,
-                // 2026-12-13 第三轮实拍定谳：0.84/0.9 仍让背后内容半透可见 —— 主页卡片
-                // (surface.card 白 #FFFFFF,圆角 8dp) 滚到胶囊背后时,其圆角弧从玻璃左下角
-                // 透出(实测 x=30..48/y=2302..2315 一圈 r≈20px 的纯白弧),李总读成
-                // 「底部菜单栏后面还有个容器,注意看四个角」。导航条是常驻 chrome,
-                // 不能让任何内容在它背后成形:亮暗统一抬到 0.96,保留边缘受光/色散质感,
-                // 但背后拍平 —— 透光感交给 4% 与 GlassBarLighting,不再靠透内容。
-                resolvedTheme === 'dark' ? 0.96 : 0.96,
+                resolvedTheme === 'dark' ? tokens.surface.dark : tokens.surface.light,
+                resolvedTheme === 'dark' ? 0.42 : 0.5,
               )}
               blurRadius={24}
+              backdropSource={nativeBackdrop}
               refraction={false}
             >
               {/* 原生层负责真实取样 + 模糊；受光层补玻璃边缘的 1px 高光与底暗边。 */}
