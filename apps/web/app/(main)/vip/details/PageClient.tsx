@@ -41,6 +41,49 @@ interface VipLevel {
   sortOrder: number
 }
 
+/**
+ * catalog 口径权益行（与 /pricing 卡片同源）。DB `benefits` 里残留已下架 content_pack 的旧文案
+ * （"每月 30 条口播稿 / 100 张配图 / 去水印导出"），与定价页"算力点"口径互相矛盾；catalog
+ * 匹配不上（私有化/特殊 SKU）才返回空数组，调用方回落 DB。
+ */
+function buildCatalogBenefitLines(
+  level: VipLevel | null | undefined,
+  tPrice: (key: string, values?: Record<string, string>) => string,
+): string[] {
+  if (!level) return []
+  const cp = MONETIZATION_PRODUCTS.find(
+    (p) =>
+      p.kind === 'subscription' &&
+      p.priceCents === level.price &&
+      p.durationDays === level.durationDays,
+  )
+  if (!cp) return []
+  const lim = (cp.limits ?? {}) as Record<string, string | number | boolean | undefined>
+  const points =
+    cp.pointsIncluded ??
+    (typeof lim.monthlyPoints === 'number' ? lim.monthlyPoints : undefined) ??
+    (typeof lim.annualPoints === 'number' ? lim.annualPoints : undefined)
+  const lines: string[] = []
+  if (points) {
+    lines.push(
+      `${level.durationDays >= 365 ? tPrice('benefitPointsYear') : tPrice('benefitPointsMonth')} ${tPrice('benefitPointsValue', { count: points.toLocaleString() })}`,
+    )
+  }
+  if (typeof lim.concurrency === 'number') {
+    lines.push(`${tPrice('benefitConcurrency')} ${lim.concurrency}`)
+  }
+  if (typeof lim.customAgents === 'number') {
+    lines.push(`${tPrice('benefitAgents')} ${lim.customAgents}`)
+  }
+  if (typeof lim.dailyPoints === 'number') {
+    lines.push(
+      `${tPrice('benefitDailyPoints')} ${tPrice('benefitPointsValue', { count: lim.dailyPoints.toLocaleString() })}`,
+    )
+  }
+  lines.push(`${tPrice('modelWhitelist')} ${tPrice('allModels')}`)
+  return lines
+}
+
 interface PayInfo {
   mock: boolean
   method: 'jsapi' | 'native' | 'h5' | 'alipay'
@@ -71,6 +114,7 @@ function DetailsContent() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
   const tp = useTranslations('payment')
+  const tPrice = useTranslations('pricing')
   const locale = useLocale()
   const isZh = locale.startsWith('zh')
   // 2026-12-10:不用 useSearchParams —— 该页被 Next 当成静态预渲染页,useSearchParams 会触发
@@ -283,6 +327,9 @@ function DetailsContent() {
   }, [order?.orderNo, method, track])
 
   const benefits = level && Array.isArray(level.benefits) ? level.benefits : []
+  // 2026-12-12：下单页权益优先走 catalog（货架单源），DB 旧文案只在 catalog 匹配不到时兜底
+  const catalogBenefitLines = buildCatalogBenefitLines(level, tPrice)
+  const displayBenefits = catalogBenefitLines.length > 0 ? catalogBenefitLines : benefits
 
   if (loadingLevels || levelId === null) {
     return (
@@ -455,9 +502,9 @@ function DetailsContent() {
 
               <div>
                 <p className="mb-2 text-body font-medium text-muted-foreground">{t('benefits')}</p>
-                {benefits.length > 0 ? (
+                {displayBenefits.length > 0 ? (
                   <ul className="space-y-2 text-body">
-                    {benefits.map((b, i) => (
+                    {displayBenefits.map((b, i) => (
                       <li key={`benefit-${i}`} className="flex items-start gap-2">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                         {/* 同列表页：权益是中文成品文案，原样显示；只有历史遗留的英文 key 才走翻译，

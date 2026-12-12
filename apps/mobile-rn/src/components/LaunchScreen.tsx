@@ -24,6 +24,7 @@ import { useTheme } from '../context/ThemeContext'
 import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
+import { rnSpacing } from '@ihui/design-tokens'
 type LaunchScreenProps = {
   fullBleed?: boolean
 }
@@ -36,11 +37,11 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const compact = viewportHeight < 560
 
-  const markSize = Math.min(92, Math.max(64, Math.round(viewportWidth * 0.19)))
-  const wordmarkSize = Math.min(54, Math.max(40, Math.round(viewportWidth * 0.125)))
+  const markSize = Math.min(112, Math.max(84, Math.round(viewportWidth * 0.27)))
+  const wordmarkSize = Math.min(50, Math.max(38, Math.round(viewportWidth * 0.12)))
   const taglineSize = Math.min(14, Math.max(11, Math.round(viewportWidth * 0.032)))
-  const sparkSize = Math.max(3, Math.round(wordmarkSize * 0.08))
-  const blockLift = Math.round(viewportHeight * (compact ? 0.035 : 0.075))
+  const sparkSize = Math.max(4, Math.round(wordmarkSize * 0.09))
+  const blockLift = Math.round(viewportHeight * (compact ? 0.02 : 0.035))
   const ruleBottom = Math.max(insets?.bottom ?? 0, fullBleed ? 12 : 20) + (compact ? 34 : 64)
 
   return (
@@ -68,7 +69,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
       <View style={[styles.center, { paddingBottom: blockLift }]}>
         <LaunchMark size={markSize} color={palette.mark} />
 
-        <View style={[styles.wordmarkRow, { marginTop: Math.round(viewportHeight * 0.026) }]}>
+        <View style={[styles.wordmarkRow, { marginTop: Math.round(viewportHeight * 0.017) }]}>
           <Text
             allowFontScaling={false}
             style={[
@@ -82,31 +83,33 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
           >
             智汇
           </Text>
-          <Text
-            allowFontScaling={false}
-            style={[
-              styles.aiWordmark,
-              {
-                fontSize: wordmarkSize,
-                lineHeight: Math.round(wordmarkSize * 1.12),
-                color: palette.wordmark,
-              },
-            ]}
-          >
-            AI
-          </Text>
-          <View
-            style={[
-              styles.spark,
-              {
-                width: sparkSize,
-                height: sparkSize,
-                marginLeft: Math.round(wordmarkSize * 0.18),
-                marginBottom: Math.round(wordmarkSize * 0.62),
-                backgroundColor: palette.accent,
-              },
-            ]}
-          />
+          <View style={[styles.aiWrap, { marginLeft: Math.round(wordmarkSize * 0.12) }]}>
+            <Text
+              allowFontScaling={false}
+              style={[
+                styles.aiWordmark,
+                {
+                  fontSize: wordmarkSize,
+                  lineHeight: Math.round(wordmarkSize * 1.12),
+                  color: palette.wordmark,
+                },
+              ]}
+            >
+              AI
+            </Text>
+            <View
+              style={[
+                styles.spark,
+                {
+                  width: sparkSize,
+                  height: sparkSize,
+                  top: Math.round(wordmarkSize * 0.08),
+                  right: -Math.round(wordmarkSize * 0.14),
+                  backgroundColor: palette.accent,
+                },
+              ]}
+            />
+          </View>
         </View>
 
         <Text
@@ -116,7 +119,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
             {
               fontSize: taglineSize,
               lineHeight: Math.round(taglineSize * 1.6),
-              marginTop: Math.round(taglineSize * 1.35),
+              marginTop: Math.round(taglineSize * 1.15),
               color: palette.tagline,
             },
           ]}
@@ -148,7 +151,7 @@ const styles = StyleSheet.create({
   },
   wordmarkRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
   cnWordmark: {
@@ -158,20 +161,26 @@ const styles = StyleSheet.create({
       default: 'serif',
     }),
     fontWeight: '400',
-    letterSpacing: 2,
+    letterSpacing: 1.2,
+    marginRight: -1.2,
     textAlign: 'center',
   },
+  aiWrap: {
+    position: 'relative',
+    flexDirection: 'row',
+  },
   aiWordmark: {
-    marginLeft: 9,
     fontFamily: Platform.select({
       ios: 'HelveticaNeue-Light',
       android: 'sans-serif-light',
       default: 'sans-serif',
     }),
     fontWeight: '300',
-    letterSpacing: 6,
+    letterSpacing: 2,
+    marginRight: -2,
   },
   spark: {
+    position: 'absolute',
     transform: [{ rotate: '45deg' }],
   },
   tagline: {
@@ -181,9 +190,9 @@ const styles = StyleSheet.create({
       default: 'sans-serif',
     }),
     fontWeight: '400',
-    letterSpacing: 1.4,
+    letterSpacing: 0.6,
     textAlign: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: rnSpacing['2xl'],
   },
   ruleWrap: {
     position: 'absolute',
@@ -196,3 +205,4 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

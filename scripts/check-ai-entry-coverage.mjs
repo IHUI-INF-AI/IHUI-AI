@@ -138,28 +138,59 @@ export function parseExemptPaths(shellSource) {
 }
 
 /** 页面级语义入口：page.tsx 或其同目录非测试源码里出现 AI 入口组件 */
+/** judge() 每次进入时按「面 + app 根」预取一次全量入口命中集：1000 页逐页起 git 进程
+ *  实测要 88 秒（全量档 300 秒看门狗下太贴边）。预取后逐页只做集合成员判断，判据不变。
+ *  直接调用 pageHasEntry（单测/外部）时没有预取集，回落到逐目录 grep，语义相同。 */
+let entrySetCache = null
+function buildEntrySet(face, appRel) {
+  const markerArgs = PAGE_ENTRY_MARKERS.map((m) => `-e "${m}"`).join(' ')
+  const cmd =
+    face === 'head'
+      ? `grep -l -F ${markerArgs} HEAD -- "${appRel}"`
+      : `grep --cached -l -F ${markerArgs} -- "${appRel}"`
+  try {
+    return new Set(
+      gitOut(cmd)
+        .split('\n')
+        .filter(Boolean)
+        .map((f) => (f.startsWith('HEAD:') ? f.slice(5) : f)),
+    )
+  } catch {
+    return new Set()
+  }
+}
+
 export function pageHasEntry(pageFile, face = 'worktree') {
   if (face === 'head' || face === 'staged') {
     const dirRel = repoRel(path.dirname(pageFile))
+    const depth = dirRel.split('/').length + 1
+    const direct = (f) =>
+      f.split('/').length === depth && /\.(tsx|ts)$/.test(f) && !/\.(test|spec)\./.test(f)
+    if (entrySetCache && entrySetCache.face === face) {
+      const prefix = `${dirRel}/`
+      const inScope = entrySetCache.appRel && dirRel.startsWith(`${entrySetCache.appRel}/`)
+      if (!inScope) return false
+      return [...entrySetCache.files].some((f) => f.startsWith(prefix) && direct(f))
+    }
+    // 一次 `git grep` 取代「逐目录 ls-tree + 逐文件 show」：后者的进程数是页面数×同目录文件数
+    // （实测 1000 页要 308 秒、超全量档 300 秒看门狗被判未判定）；grep 走 git 内建多模式匹配，
+    // 判据不变（同目录直接子级非测试源码里出现任一入口标记），只是把 N 次进程压成每页 1 次。
+    const markerArgs = PAGE_ENTRY_MARKERS.map((m) => `-e "${m}"`).join(' ')
     const cmd =
       face === 'head'
-        ? `ls-tree -r --name-only HEAD -- "${dirRel}"`
-        : `ls-files --cached -- "${dirRel}"`
+        ? `grep -l -F ${markerArgs} HEAD -- "${dirRel}"`
+        : `grep --cached -l -F ${markerArgs} -- "${dirRel}"`
     let files = []
     try {
-      files = gitOut(cmd).split('\n').filter(Boolean)
+      files = gitOut(cmd)
+        .split('\n')
+        .filter(Boolean)
+        .map((f) => (f.startsWith('HEAD:') ? f.slice(5) : f))
     } catch {
+      // git grep 无命中时 exit 1（stderr 为空），不是取不到输入；其余错误交给上层判未判定
       files = []
     }
-    const depth = dirRel.split('/').length + 1
-    return files
-      .filter(
-        (f) => f.split('/').length === depth && /\.(tsx|ts)$/.test(f) && !/\.(test|spec)\./.test(f),
-      )
-      .some((f) => {
-        const src = readFace(path.join(REPO_ROOT, f), face)
-        return PAGE_ENTRY_MARKERS.some((marker) => src.includes(marker))
-      })
+    return files.some(direct)
   }
   const dir = path.dirname(pageFile)
   const candidates = [pageFile]
@@ -230,6 +261,11 @@ export function judge({ appDir, srcDir, shellFile, face = 'worktree' }) {
   if (pages.length === 0) {
     return { state: 'undetermined', reason: 'app 目录下枚举到 0 个 page.tsx' }
   }
+
+  entrySetCache =
+    face === 'head' || face === 'staged'
+      ? { face, appRel: repoRel(appDir), files: buildEntrySet(face, repoRel(appDir)) }
+      : null
 
   const health = shellHealth(appDir, srcDir, face)
   const rows = pages.map((file) => {
