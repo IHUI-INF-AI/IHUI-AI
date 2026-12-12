@@ -75,6 +75,13 @@ export default function ToolsPage() {
         url: '/tools/voice-stt',
         category: 'ai',
       },
+      {
+        id: 'builtin-fx',
+        name: '汇率参考与换算',
+        description: '25 个法币 + USDT 参考汇率、中文名与金额换算',
+        url: '/tools/exchange-rates',
+        category: 'efficiency',
+      },
     ]
   }, [data, t])
 
