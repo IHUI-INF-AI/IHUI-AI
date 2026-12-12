@@ -45,13 +45,11 @@ import {
   Server,
   ShieldAlert,
   Sparkles,
-  Unplug,
   Users,
   Wallet,
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { formatBytes, formatPercentValue } from '@/lib/format'
 import { EChart } from '@/components/charts/EChart'
 import { cn } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
