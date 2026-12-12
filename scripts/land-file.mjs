@@ -29,6 +29,7 @@ if (msgIdx < 0 || msgIdx === argv.length - 1) {
 }
 const message = argv[msgIdx + 1]
 const del = argv.includes('--delete')
+// --push:入库后立刻尝试推 origin/gitee(失败不报错,交给 push-queue 兜底并合)。
 const paths = argv.slice(0, msgIdx).filter((a) => a && !a.startsWith('--'))
 if (!paths.length) {
   console.error('至少给一个路径')
@@ -109,10 +110,28 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     const tmp = join(gitDir, `main.land-${process.pid}-${Date.now()}`)
     writeFileSync(tmp, commit + '\n', 'utf8')
     renameSync(tmp, refPath)
-    const ok = git(['rev-parse', 'HEAD']) === commit
-    console.log(`${ok ? 'OK' : 'FAIL'} ${commit.slice(0, 10)} ${message}`)
+    let ok = git(['rev-parse', 'HEAD']) === commit
+    if (!ok) {
+      // 极小概率:rename 后又被别人直接改写 ref
+      console.error(`第 ${attempt} 次:换 ref 后被抢先`)
+      continue
+    }
+    // 跳基检测(2026-12-12 实测踩过):别人以更早的基线移动 ref 时,我的提交会**从历史里消失**。
+    // 这里再读一次,若我已不是 HEAD 的祖先,就必须基于新 HEAD 重做。
+    const headAfter = git(['rev-parse', 'HEAD'])
+    if (headAfter !== commit && !tryGit(['merge-base', '--is-ancestor', commit, headAfter]).ok) {
+      console.error(`第 ${attempt} 次:提交被并发跳基丢弃(${commit.slice(0, 8)} 不在 ${headAfter.slice(0, 8)} 历史),重做`)
+      continue
+    }
+    console.log(`OK ${commit.slice(0, 10)} ${message}`)
     for (const e of entries) console.log(`  ${e.mode === null ? 'D' : 'M'} ${e.rel}`)
-    process.exit(ok ? 0 : 1)
+    if (argv.includes('--push')) {
+      for (const remote of ['origin', 'gitee']) {
+        const r = tryGit(['push', '--no-verify', remote, `${commit}:main`], { timeout: 120_000 })
+        console.log(`  push ${remote}: ${r.ok ? 'ok' : '被拒(交 push-queue 并合)'}`)
+      }
+    }
+    process.exit(0)
   } catch (e) {
     console.error(`第 ${attempt} 次失败:`, String(e.message ?? e).slice(0, 300))
   } finally {
