@@ -25,9 +25,11 @@
         "spdx": "Apache-2.0",
         "texts": [
           {
-            "form": "externalOnly",
-            "fetchUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-            "note": "许可原文未单独入库(该文件只有源码内的 Apache 头),台账不虚构哈希。"
+            "form": "inRepo",
+            "inRepo": "config/third-party-provenance/licenses/Apache-2.0.txt",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "byteLength": 11358,
+            "note": "Apache-2.0 全文入库(2026-12-12 从 https://www.apache.org/licenses/LICENSE-2.0.txt 取回,sha256 与字节数逐字锚定)。"
           }
         ]
       },
@@ -37,7 +39,7 @@
       "modification": "unmodified-copy",
       "modificationNote": "实测为上游构建产物的原样副本(minified),1,081,755 字节,无本仓编辑痕迹(CR 字节 0)。",
       "attributionBoundary": "apps/web/public/pdfjs/ 目录内除本条目列出的文件外,新增文件须另立条目或证明为自研;当前该目录只有 1 个跟踪文件。",
-      "obligations": "待补登记:① 复制时的 pdfjs-dist 确切版本(建议在升级时把版本写进 version 字段并同步复核 sha256);② 对外分发 web 构建产物时是否需要在站点 LICENSES 页保留 Mozilla 版权头(Apache-2.0 §4)。"
+      "obligations": "许可原文已入库(config/third-party-provenance/licenses/Apache-2.0.txt)。仍需:① 复制时的 pdfjs-dist 确切版本(建议升级时写进 version 并同步复核 sha256);② 对外分发 web 构建产物时按 Apache-2.0 §4 在站点 LICENSES 页保留 Mozilla 版权头。"
     },
     {
       "id": "gradle-wrapper-scripts",
@@ -59,9 +61,11 @@
         "spdx": "Apache-2.0",
         "texts": [
           {
-            "form": "externalOnly",
-            "fetchUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-            "note": "脚本头部保留『Copyright © 2015-2021 the original authors.』(gradlew)与『Copyright 2015 the original author or authors.』(gradlew.bat),未附完整原文。"
+            "form": "inRepo",
+            "inRepo": "config/third-party-provenance/licenses/Apache-2.0.txt",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "byteLength": 11358,
+            "note": "Apache-2.0 全文入库(2026-12-12 从 https://www.apache.org/licenses/LICENSE-2.0.txt 取回,sha256 与字节数逐字锚定)。"
           }
         ]
       },
@@ -229,9 +233,11 @@
         "spdx": "ISC",
         "texts": [
           {
-            "form": "externalOnly",
-            "fetchUrl": "https://github.com/lucide-icons/lucide/blob/main/LICENSE",
-            "note": "许可原文未单独入库（ISC 全文短，文件头 @license 已声明）；台账不虚构哈希。"
+            "form": "inRepo",
+            "inRepo": "config/third-party-provenance/licenses/lucide-LICENSE.txt",
+            "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+            "byteLength": 3208,
+            "note": "ISC 全文入库(2026-12-12 从 https://raw.githubusercontent.com/lucide-icons/lucide/main/LICENSE 取回)。"
           }
         ]
       },
