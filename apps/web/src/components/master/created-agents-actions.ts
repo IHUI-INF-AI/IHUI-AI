@@ -136,6 +136,7 @@ export function createLifecycleActions(
     try {
       const linked = await api<{
         created: boolean
+        reactivated?: boolean
         definitionId: string
         definitionName: string
       }>(`/api/agent-registry/workspace-agents/${item.id}/link`, {
@@ -146,7 +147,9 @@ export function createLifecycleActions(
       setNotice(
         linked.created
           ? `已把「${name}」接进总管调度，现在可以派活给它。`
-          : `「${name}」早就接进调度了，可以直接派活。`,
+          : linked.reactivated
+            ? `已把「${name}」重新接回总管调度，现在可以派活给它。`
+            : `「${name}」早就接进调度了，可以直接派活。`,
       )
       await loadUnified(true)
     } catch (err) {

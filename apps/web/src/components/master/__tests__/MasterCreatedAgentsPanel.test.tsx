@@ -78,6 +78,8 @@ const disabledDefinition = {
 let calls: FetchCall[] = []
 let definitionItems = [activeDefinition, disabledDefinition]
 let unifiedFail = false
+// 复现“定义曾被停用”：第二次点接进调度时服务端返回 reactivated，而不是 created。
+let linkReactivated = false
 let unifiedPayload = {
   items: [
     {
@@ -134,6 +136,7 @@ beforeEach(() => {
   calls = []
   definitionItems = [activeDefinition, disabledDefinition]
   unifiedFail = false
+  linkReactivated = false
   unifiedPayload = {
     ...unifiedPayload,
     items: [...baseUnifiedItems],
@@ -176,7 +179,8 @@ beforeEach(() => {
           ),
         }
         return ok({
-          created: true,
+          created: !linkReactivated,
+          reactivated: linkReactivated,
           definitionId: 'def-ws-1',
           definitionName: 'shelf-bot',
           definitionStatus: 'active',
@@ -691,6 +695,20 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => expect(screen.getByText('已接调度')).toBeTruthy())
     expect(screen.queryByText(/shelf-bot/)).toBeNull()
     expect(screen.queryByRole('button', { name: /接进总管调度/ })).toBeNull()
+  })
+
+  it('定义被停用后再点接进调度，提示“重新接回”而不是“早就接上了”', async () => {
+    linkReactivated = true
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: /接进总管调度/ }))
+
+    expect(await screen.findByText(/已把「上架机器人」重新接回总管调度/)).toBeTruthy()
+    expect(screen.queryByText(/早就接进调度了/)).toBeNull()
+    await waitFor(() => expect(screen.getByText('已接调度')).toBeTruthy())
   })
 
   it('搜索框按名字/描述过滤，清空后恢复全量', async () => {

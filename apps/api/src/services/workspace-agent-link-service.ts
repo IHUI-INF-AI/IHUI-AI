@@ -15,7 +15,12 @@ import { agentDefinitions } from '@ihui/database'
 import { findAgentById } from '../db/agents-queries.js'
 import { db } from '../db/index.js'
 import { AppError } from '../errors/AppError.js'
-import { createAgentDefinition, type AgentRegistryActor } from './agent-registry-service.js'
+import {
+  createAgentDefinition,
+  setAgentDefinitionEnabled,
+  updateAgentDefinition,
+  type AgentRegistryActor,
+} from './agent-registry-service.js'
 
 /** 工作台智能体必须属于调用者本人才允许接进派单面（防止替别人建定义）。 */
 export class LinkError extends Error {
@@ -35,6 +40,7 @@ export async function findLinkedDefinition(userId: string, agentId: string) {
       name: agentDefinitions.name,
       status: agentDefinitions.status,
       isDispatchable: agentDefinitions.isDispatchable,
+      version: agentDefinitions.version,
     })
     .from(agentDefinitions)
     .where(
@@ -65,12 +71,29 @@ export async function linkWorkspaceAgent(actor: AgentRegistryActor, agentId: str
   }
   const existing = await findLinkedDefinition(actor.userId, agentId)
   if (existing) {
+    // 定义可能被用户在注册表里停用过（status=disabled）或关过派单开关。
+    // 这时工作台行仍显示「未接调度」，用户再点一次“接进调度”必须真的把它接回来，
+    // 不能只回一句“早就接上了”却依然不可派活。
+    let view = existing
+    let reactivated = false
+    if (existing.status !== 'active') {
+      view = await setAgentDefinitionEnabled(actor, existing.id, true, existing.version)
+      reactivated = true
+    }
+    if (!view.isDispatchable) {
+      view = await updateAgentDefinition(actor, existing.id, {
+        ifVersion: view.version,
+        isDispatchable: true,
+      })
+      reactivated = true
+    }
     return {
       created: false,
-      definitionId: existing.id,
-      definitionName: existing.name,
-      definitionStatus: existing.status,
-      isDispatchable: existing.isDispatchable,
+      reactivated,
+      definitionId: view.id,
+      definitionName: view.name,
+      definitionStatus: view.status,
+      isDispatchable: view.isDispatchable,
     }
   }
   const baseName = `ws_${agentId.replace(/-/g, '').slice(0, 8)}`
@@ -93,6 +116,7 @@ export async function linkWorkspaceAgent(actor: AgentRegistryActor, agentId: str
       })
       return {
         created: true,
+        reactivated: false,
         definitionId: view.id,
         definitionName: view.name,
         definitionStatus: view.status,
