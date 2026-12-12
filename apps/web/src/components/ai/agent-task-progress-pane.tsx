@@ -107,6 +107,7 @@ import {
 import { AgentTaskSubagentBatch } from './agent-task-subagent-batch'
 import { AgentTaskHelpPanel } from './agent-task-help-panel'
 import { AgentTaskEmptyState } from './agent-task-empty-state'
+import { AgentTaskHookRunNotice } from './agent-task-hook-run-notice'
 import { NextStepsCard } from './progress-sections/next-steps-card'
 // D27(2026-09-20 立):交付审查视图 — 实时交付卡复用核心面板(agents 域组件,无循环依赖)
 import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
@@ -880,12 +881,6 @@ export function AgentTaskProgressPane() {
     hookConfig?.status === 'untrusted' && hookConfig.trustedBy
       ? t('runtimeHookConfigStaleBy', { by: hookConfig.trustedBy })
       : null
-  const hookStatusLabel = (status: 'ok' | 'timeout' | 'error'): string =>
-    status === 'timeout'
-      ? t('runtimeHookRunTimeout')
-      : status === 'error'
-        ? t('runtimeHookRunError')
-        : t('runtimeHookRunOk')
 
   // 工作台答复:与聊天侧同一条结构化 REST(不发起新一轮、不新增用户消息)。
   // 失败向上抛给卡片(卡片自带失败提示与重试),不在这里吞掉。
@@ -1926,51 +1921,8 @@ export function AgentTaskProgressPane() {
 
           {/* 2026-11-20 第 26 项:hook-run 逐钩子结果(命名 SSE 事件,最近一帧)。
               与 hook-failed 分工:这里报"钩子正常工作并给出裁决/改写/超时"。 */}
-          {lastHookRun && (
-            <div className="mx-2 mt-1.5" data-testid="pane-runtime-hook-runs">
-              <div className="flex items-center gap-1 text-size-badge text-muted-foreground">
-                <Webhook className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{t('runtimeHookRunTitle')}</span>
-                <span className="min-w-0 truncate font-mono opacity-70">
-                  {t('runtimeHookRunMeta', {
-                    tool: lastHookRun.toolName ?? '—',
-                    count: lastHookRun.hooks.length,
-                  })}
-                </span>
-              </div>
-              <div className="mt-0.5 space-y-0.5 text-size-badge leading-4">
-                {lastHookRun.hooks.map((hook, i) => (
-                  <div
-                    key={`${hook.name}-${i}`}
-                    className="flex items-center gap-1.5"
-                    data-hook-status={hook.status}
-                  >
-                    <span
-                      className={cn(
-                        'shrink-0',
-                        hook.status === 'error'
-                          ? 'text-red-500'
-                          : hook.status === 'timeout'
-                            ? 'text-amber-600'
-                            : 'text-emerald-600',
-                      )}
-                    >
-                      {hookStatusLabel(hook.status)}
-                    </span>
-                    <span className="min-w-0 truncate font-mono text-foreground/80">
-                      {hook.name}
-                    </span>
-                    <span className="shrink-0 text-muted-foreground opacity-70 tabular-nums">
-                      {hook.durationMs}ms
-                    </span>
-                    {hook.error && (
-                      <span className="min-w-0 truncate text-red-500/80">{hook.error}</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* 2026-11-20 第 26 项：hook-run 逐钩子结果 —— 2026-12-12 O76a-4 搬到 agent-task-hook-run-notice.tsx */}
+          {lastHookRun && <AgentTaskHookRunNotice run={lastHookRun} t={t} />}
 
           {/* 2026-11-20 第 31 项:钩子配置未生效时给出原因(未受信任 / 配置损坏)。
               trusted / 未配置都不显示 —— 后者是合法默认档,不该报警。 */}
