@@ -12,7 +12,6 @@
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕〔同题原号 G-80〕〔同题原号 G-66〕〔同题原号 G-86〕
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] G-71 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-05/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)
-- [x] O76a 总管面 agent-task-progress-pane 重构拆分（父件 1783→1119 行；头部 / 内容区 / 展示件抽到同目录 agent-task-pane-header.tsx、agent-task-pane-body.tsx、agent-task-pane-widgets.tsx；typecheck / eslint / 5 个测试文件 178 用例通过；2026-12-13 收口）
 - [ ] O76b 总管面 MessageItem 重构拆分（2337 行；同上口径，父件目标 ≤1200 行；只动这一件；登记 2026-12-12，等：下一班认领）
 - [ ] O76c 总管面 message-input 重构拆分（2007 行；同上口径，父件目标 ≤1000 行；只动这一件；登记 2026-12-12，等：下一班认领）
 - [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
