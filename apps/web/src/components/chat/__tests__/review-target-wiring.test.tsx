@@ -39,6 +39,11 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const MESSAGE_INPUT_SRC = path.resolve(HERE, '..', 'message-input.tsx')
+const MESSAGE_INPUT_CONTROLLER_SRC = path.resolve(
+  HERE,
+  '..',
+  'use-message-input-controller.tsx',
+)
 const SELECTOR_SRC = path.resolve(HERE, '..', 'review-target-selector.tsx')
 const REAL_DIFF = fs.readFileSync(
   path.resolve(HERE, 'fixtures', 'real-diff-message-input.diff'),
@@ -104,7 +109,11 @@ afterEach(() => {
 
 describe('D06① 装车证明:选择器与"选择→正文"判定在生产面被引用', () => {
   it('message-input 既 import 了选择器,又真的在 JSX 里挂上(摘掉即红)', () => {
-    const face = codeFace(fs.readFileSync(MESSAGE_INPUT_SRC, 'utf8'))
+    const face = codeFace(
+      fs.readFileSync(MESSAGE_INPUT_SRC, 'utf8') +
+        '\n' +
+        fs.readFileSync(MESSAGE_INPUT_CONTROLLER_SRC, 'utf8'),
+    )
     expect(
       /import\s*\{[^}]*\bReviewTargetSelector\b[^}]*\}\s*from\s*['"]@\/components\/chat\/review-target-selector['"]/.test(
         face,
@@ -122,7 +131,11 @@ describe('D06① 装车证明:选择器与"选择→正文"判定在生产面被
   })
 
   it('发送面真的消费选择:submit 包装里调 planReviewSend,且空正文+已选目标可发', () => {
-    const face = codeFace(fs.readFileSync(MESSAGE_INPUT_SRC, 'utf8'))
+    const face = codeFace(
+      fs.readFileSync(MESSAGE_INPUT_SRC, 'utf8') +
+        '\n' +
+        fs.readFileSync(MESSAGE_INPUT_CONTROLLER_SRC, 'utf8'),
+    )
     expect(/planReviewSend\(\s*base,\s*reviewSelection,\s*reviewTargetReady\s*\)/.test(face)).toBe(
       true,
     )
@@ -298,3 +311,4 @@ describe('D06③ 真实 diff 进链路:锚点不丢、三档可分组、逐条�
     expect(store.revealAt).toHaveBeenCalledWith(REAL_FILE, ANCHORS[0]!.line, 1)
   })
 })
+

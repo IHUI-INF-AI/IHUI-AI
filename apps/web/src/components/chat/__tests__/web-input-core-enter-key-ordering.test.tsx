@@ -628,7 +628,10 @@ describe('组 E — G-845 空输入框 Backspace 删最后一个附件', () => {
 describe('组 F — G-862 生产落点源码形状:守卫行号必须小于 contextSelector 行号', () => {
   // vitest 的 root 是 apps/web(见 vitest 配置),从 cwd 上溯定位生产文件。
   // 不用 import.meta.url —— 本仓 vitest 下它不是 file: 方案,fileURLToPath 会抛。
-  const MESSAGE_INPUT_PATH = resolve(process.cwd(), 'src/components/chat/message-input.tsx')
+  const MESSAGE_INPUT_PATH = resolve(
+    process.cwd(),
+    'src/components/chat/use-message-input-controller.tsx',
+  )
 
   it('message-input.tsx 的 IME 守卫排在 contextSelector.handleKeyDown 之前', () => {
     const src = readFileSync(MESSAGE_INPUT_PATH, 'utf8')
@@ -663,3 +666,4 @@ describe('组 F — G-862 生产落点源码形状:守卫行号必须小于 cont
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

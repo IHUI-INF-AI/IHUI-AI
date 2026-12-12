@@ -82,10 +82,13 @@ describe('D184 行为层:选中文本 .txt 包装件过 G-833 通道(真实 useM
 })
 
 describe('D184 锚点层:宿主监听在位且走同一包装/回报链(防「件在库零引用」)', () => {
-  const host = readFileSync(
-    resolve(process.cwd(), 'src/components/chat/message-input.tsx'),
-    'utf-8',
-  )
+  const host =
+    readFileSync(resolve(process.cwd(), 'src/components/chat/message-input.tsx'), 'utf-8') +
+    '\n' +
+    readFileSync(
+      resolve(process.cwd(), 'src/components/chat/use-message-input-controller.tsx'),
+      'utf-8',
+    )
 
   it('监听真的注册在 window 上,且带清理(注册+清理 ≥2 处)', () => {
     const hits = host.match(/ihui:add-selection-attachment/g) ?? []
@@ -186,4 +189,5 @@ describe('D184 词包五语言直锁(chat.selectionActions)', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 

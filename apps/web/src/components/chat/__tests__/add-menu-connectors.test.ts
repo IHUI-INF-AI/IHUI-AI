@@ -27,7 +27,8 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
   })
 
   it('主组件把连接器入口接到 selectedTools 的 toggle(非假跳转)', () => {
-    const input = read('../message-input.tsx')
+    const input =
+      read('../message-input.tsx') + '\n' + read('../use-message-input-controller.tsx')
     expect(input).toContain('onToggleConnectors={() => {')
     expect(input).toContain('store.addSelectedTool(CONNECTORS_TOOL_ID)')
     expect(input).toContain('store.removeSelectedTool(CONNECTORS_TOOL_ID)')
@@ -95,3 +96,4 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
     expect(block).not.toContain('addTextReference')
   })
 })
+
