@@ -150,7 +150,6 @@ function statusLine(live: FxLive | undefined, quote: FxQuote | undefined): strin
   if (live?.stale && live.staleReasons?.length) {
     return live.staleReasons.map((r) => REASON_TEXT[r] ?? '数据状态异常').join('；')
   }
-  if (live?.refreshing) return '后台更新中，当前展示上次可用价'
   return STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? '参考汇率'
 }
 
