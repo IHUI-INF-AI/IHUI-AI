@@ -437,6 +437,7 @@ function buildEntries(base, roster, bootAt, now) {
       expectedDailyAt: cad?.dailyAt ?? '',
       oneTime: e.oneTime === true,
       ignoreFailure: cfg.ignoreFailure === true,
+      interactiveByDesign: cfg.interactiveByDesign === true,
     }
   })
 
