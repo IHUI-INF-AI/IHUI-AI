@@ -3,19 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import {
-  Sparkles,
-  ArrowRight,
-  Languages,
-  AlertTriangle,
-  Wrench,
-  MessageSquare,
-  GraduationCap,
-  Palette,
-  Globe,
-} from 'lucide-react'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { Languages, MessageSquare, GraduationCap, Palette, Globe } from 'lucide-react'
+import { RichUseCasePage } from '../../../use-cases/RichUseCasePage'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -204,154 +193,34 @@ const metrics = [
 
 export default function AiTranslationPage() {
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        {/* Hero */}
-        <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
-            <Languages className="h-3.5 w-3.5 text-primary" />
-            多言語翻訳
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI 多言語翻訳:50+ 言語でローカライズ、コスト 70% 削減
-          </h1>
-          <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-            IHUI AI フルスタック AI OS 上で構築、8 エンドポイント配信、Apache 2.0
-            オープンソース、オンプレ対応、用語集 + 文化適応で訳文品質を保証。
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
-            {metrics.map((m) => (
-              <div key={m.label} className="text-center">
-                <div className="text-display font-bold text-primary min-[768px]:text-3xl">
-                  {m.value}
-                </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
-                  {m.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 課題 */}
-        <section className="mt-16 rounded-lg border bg-card p-3">
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="h-6 w-6 text-destructive" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-              海外展開チームのローカライズ課題
-            </h2>
-          </div>
-          <ul className="mt-6 space-y-3">
-            {problems.map((p, i) => (
-              <li
-                key={i}
-                className="flex items-start gap-3 text-body leading-relaxed text-muted-foreground min-[768px]:text-base"
-              >
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 能力 */}
-        <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            6 つのコア能力
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-body font-semibold text-primary">
-                  {i + 1}
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{c.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 事例 */}
-        <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-            導入事例
-          </h2>
-          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
-            {cases.map((cs, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-base font-semibold">{cs.title}</h3>
-                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ツールチェーン */}
-        <section className="mt-16">
-          <div className="flex items-center justify-center gap-3">
-            <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
-              技術スタックとツールチェーン
-            </h2>
-          </div>
-          <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
-            IHUI AI フルスタック AI OS 上で構築、8
-            エンドポイントでソース統一、核心コンポーネントはすべてオープンソース、Git / CMS /
-            Confluence / Notion と深く連携。
-          </p>
-          <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
-            {toolchain.map((t, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-body font-semibold">{t.name}</h3>
-                <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* お問い合わせ / CTA */}
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
-            AI 多言語翻訳アシスタントの構築を始めましょう
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            登録で 1000 クレジット進呈、翻訳シナリオテンプレートからワンクリック fork、30
-            分で多言語一括翻訳を体験。
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/sso/register"
-              className="inline-flex h-11 items-center justify-center rounded-md bg-cta px-8 text-body font-medium text-cta-foreground hover:bg-cta/90"
-            >
-              無料登録
-            </Link>
-            <Link
-              href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-body font-medium hover:bg-accent"
-            >
-              他のユースケースを見る <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <MessageSquare className="h-3.5 w-3.5" /> 翻訳相談 8801
-            </span>
-            <span className="flex items-center gap-1.5">
-              <GraduationCap className="h-3.5 w-3.5" /> 用語集研修 8805
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Palette className="h-3.5 w-3.5" /> オンプレ導入 8806
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5" /> 言語拡張 8809
-            </span>
-          </div>
-        </section>
-      </main>
-    </>
+    <RichUseCasePage
+      jsonLd={jsonLd}
+      backButton={false}
+      icon={Languages}
+      heroBadge="多言語翻訳"
+      title="AI 多言語翻訳:50+ 言語でローカライズ、コスト 70% 削減"
+      subtitle="IHUI AI フルスタック AI OS 上で構築、8 エンドポイント配信、Apache 2.0 オープンソース、オンプレ対応、用語集 + 文化適応で訳文品質を保証。"
+      metrics={metrics}
+      problemTitle="海外展開チームのローカライズ課題"
+      problems={problems}
+      capabilitiesTitle="6 つのコア能力"
+      capabilities={capabilities}
+      casesTitle="導入事例"
+      cases={cases}
+      toolchainTitle="技術スタックとツールチェーン"
+      toolchainDescription="IHUI AI フルスタック AI OS 上で構築、8 エンドポイントでソース統一、核心コンポーネントはすべてオープンソース、Git / CMS / Confluence / Notion と深く連携。"
+      toolchain={toolchain}
+      ctaTitle="AI 多言語翻訳アシスタントの構築を始めましょう"
+      ctaDescription="登録で 1000 クレジット進呈、翻訳シナリオテンプレートからワンクリック fork、30 分で多言語一括翻訳を体験。"
+      ctaPrimaryLabel="無料登録"
+      ctaSecondaryLabel="他のユースケースを見る"
+      contacts={[
+        { icon: MessageSquare, label: "翻訳相談 8801" },
+        { icon: GraduationCap, label: "用語集研修 8805" },
+        { icon: Palette, label: "オンプレ導入 8806" },
+        { icon: Globe, label: "言語拡張 8809" },
+      ]}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

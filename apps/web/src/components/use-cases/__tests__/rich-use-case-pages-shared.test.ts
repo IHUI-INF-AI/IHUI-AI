@@ -13,6 +13,12 @@ const PAGES = [
   'app/(main)/use-cases/ai-translation/page.tsx',
 ] as const
 
+const LOCALIZED_PAGES = ['en', 'ja', 'ko', 'zh-TW'].flatMap((locale) =>
+  ['ai-design', 'ai-marketing', 'ai-research', 'ai-translation'].map(
+    (slug) => `app/(main)/${locale}/use-cases/${slug}/page.tsx`,
+  ),
+)
+
 describe('四类增强用例页共用落地骨架', () => {
   it.each(PAGES)('%s 只保留元数据与业务文案', (route) => {
     const source = readFileSync(join(process.cwd(), route), 'utf8')
@@ -33,6 +39,19 @@ describe('四类增强用例页共用落地骨架', () => {
     expect(source).toContain('RichUseCaseCase')
     expect(source).toContain('RichUseCaseTool')
     expect(source).toContain('RichUseCaseContact')
+  })
+
+  it.each(LOCALIZED_PAGES)('%s 本地化页复用同一骨架且隐藏返回按钮', (route) => {
+    const source = readFileSync(join(process.cwd(), route), 'utf8')
+    expect(source).toContain('RichUseCasePage')
+    expect(source).toContain("from '../../../use-cases/RichUseCasePage'")
+    expect(source).toContain('backButton={false}')
+    expect(source).toContain('capabilitiesTitle=')
+    expect(source).toContain('ctaPrimaryLabel=')
+    expect(source).not.toContain('BackButton')
+    expect(source).not.toContain('ArrowRight')
+    expect(source).not.toContain('<section')
+    expect(source).not.toContain("from 'next/link'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
