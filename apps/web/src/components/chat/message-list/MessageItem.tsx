@@ -5,8 +5,6 @@
 import * as React from 'react'
 import {
   Copy,
-  Check,
-  RefreshCw,
   Share2,
   Pencil,
   Trash2,
@@ -28,7 +26,7 @@ import {
   MessagesSquare,
   Link2,
 } from 'lucide-react'
-import { MessageMoreMenu, type MessageMoreMenuItem } from './message-more-menu'
+import { type MessageMoreMenuItem } from './message-more-menu'
 import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
@@ -46,8 +44,7 @@ import { RichAnchorText } from '@/components/chat/rich-anchor-text'
 // D129:用户气泡的正文渲染器(附件拍平形态的止血;详见该文件头注)
 import { messageStyleVars, useAppearanceScopeStore } from '@/stores/appearance-scope'
 import { UserMessageBody } from './user-message-body'
-import { MessageStyleMenu } from './message-style-menu'
-import { MessageVersionMenu, type MessageVersionEntry } from './message-version-menu'
+import { type MessageVersionEntry } from './message-version-menu'
 import { SelectionActions } from './message-item-selection-actions'
 import { MessageMetadata } from './message-item-metadata'
 import { MessageToolCalls } from './message-item-tool-calls'
@@ -113,7 +110,6 @@ import { TurnChangesCard } from '@/components/chat/message-list/turn-changes-car
 import { FeedbackSurveyCard } from '@/components/chat/feedback-survey-card'
 import type { FeedbackSurveyPayload } from '@ihui/shared/chat/element-pack'
 // 2026-10-28 reaction 档:操作行常驻轻评分(直连 D49①/D64⑤ 现成端点,本件零新判据)
-import { MessageFeedbackActions } from '@/components/chat/message-list/message-feedback-actions'
 // P3 #39(2026-09-16 立):执行轨迹回放(toolCalls 时序重演)
 import { TraceReplay } from '@/components/ai/trace-replay'
 import { matchesPaneEvent, useOptionalPaneId, usePaneChatStore } from '@/stores/chat-pane-context'
@@ -126,7 +122,6 @@ import { resolvePersistTexts } from '@/hooks/use-chat/persistence'
 import { fetchApi } from '@/lib/api'
 import { buildTurnDeepLinkUrl } from '@/lib/turn-deeplink'
 import { toast } from '@/components/common'
-import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatDuration } from '@/lib/permission-mode-history'
 import { toolActivitySummaryText } from '@/lib/tool-activity-summary-text'
@@ -144,7 +139,6 @@ import {
   MessageUsageBadge,
   MessageUsageMetrics,
   LiveUsageChip,
-  ACTION_BTN_CLASS,
 } from './message-item-parts'
 // D21(2026-09-19 立):中间步骤折叠策略 — 自适应(字数/工具数/耗时)+ 用户可配置
 // (auto/collapsed/expanded,localStorage + 事件广播,复用 voice-toolbar 模板)
