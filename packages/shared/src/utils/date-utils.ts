@@ -352,6 +352,25 @@ export function formatDateTimeYmdHm(
 }
 
 /**
+ * 与 `formatDateTimeYmdHm` 同一条固定模板,差别只在**非法输入回显原串**而不是兜底符。
+ *
+ * 为什么值得单独一个出口(2026-12-13):状态页 / 客服中心 / 工作流列表与详情四处
+ * 逐字相同地写着"非法就 `return iso`",它们的诉求是让用户和后端对账时能看见
+ * "服务器到底给了什么字符串",与"空值回落 `-`"不是同一条展示口径。
+ * 硬并进 `formatDateTimeYmdHm` 会要么改掉这四处的对账能力、要么给另一批调用方
+ * 多加一个含义不明的布尔位,所以按语义拆成两个名字。
+ */
+export function formatDateTimeYmdHmRaw(
+  input: string | number | Date | null | undefined,
+  fallback = '-',
+): string {
+  if (!input) return fallback
+  const d = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(d.getTime())) return String(input)
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
+}
+
+/**
  * 跟随语言显示"日期 + 时分"(不带秒、不锁时区、不锁 12/24 小时制)。
  * 空值回落 `fallback`(默认 `—` 长破折号),非法输入**回显原串**。
  *

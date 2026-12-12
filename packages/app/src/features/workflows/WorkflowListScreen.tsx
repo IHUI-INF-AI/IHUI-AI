@@ -13,7 +13,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
 
@@ -61,11 +61,7 @@ const TRIGGER_OPTIONS: WfTriggerType[] = ['manual', 'schedule', 'event', 'webhoo
 
 const DEFAULT_STEPS_JSON = '[\n  { "name": "Step 1", "type": "echo", "input": "hello world" }\n]'
 
-function formatDateTime(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (iso: string) => formatDateTimeYmdHmRaw(iso)
 
 /**
  * 工作流列表共享屏(Wave1 workflows 域,对齐 web /workflows 三件套语义):

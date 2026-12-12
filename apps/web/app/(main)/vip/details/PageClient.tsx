@@ -19,6 +19,7 @@ import {
 } from '@ihui/shared/constants/webview-bridge'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useWalletStore } from '@/stores/wallet'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS } from '@ihui/shared'
@@ -109,6 +110,14 @@ function DetailsContent() {
   // 只在按钮上方印一行 purchaseFail 红字,用户看到的是「报错」而不是「去登录」。
   // 正确行为:未登录先弹登录框(登录后回跳本页),已登录才下单。
   const { ready: authReady, allow: authed } = useAuthGate()
+
+  // 2026-12-13：付款前补齐三件用户必须知道的事——应付多少、余额够不够、同意了哪两份文件。
+  // 下单页此前只显示单价，余额支付不知道自己余额，也没有协议入口；钱出去之前必须讲清。
+  const walletBalance = useWalletStore((s) => s.balance)
+  const fetchWalletBalance = useWalletStore((s) => s.fetchBalance)
+  useEffect(() => {
+    if (authed) void fetchWalletBalance()
+  }, [authed, fetchWalletBalance])
 
   const METHODS: { id: PaymentMethod; label: string }[] = [
     { id: 'wechat', label: tp('checkout.wechat') },
@@ -408,6 +417,10 @@ function DetailsContent() {
     )
   }
 
+  // 钱包余额单位是元，档位价格单位是分；统一换算成分再比较，避免 69 元当成 69 分。
+  const balanceCents = Math.max(0, Math.round((walletBalance ?? 0) * 100))
+  const balanceInsufficient = method === 'balance' && balanceCents < level.price
+
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <Link
@@ -511,6 +524,28 @@ function DetailsContent() {
                 </label>
               ))}
 
+              {/* 应付金额：付款前一眼看清要付多少；选余额支付时同步给出现余额与是否够付 */}
+              <div className="mt-3 rounded-lg bg-muted/40 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-body text-muted-foreground">{t('payableAmount')}</span>
+                  <span className="text-heading font-bold text-foreground">
+                    {formatCNY(level.price)}
+                  </span>
+                </div>
+                {method === 'balance' && (
+                  <p
+                    className={cn(
+                      'mt-1 text-label',
+                      balanceInsufficient ? 'text-destructive' : 'text-muted-foreground',
+                    )}
+                  >
+                    {balanceInsufficient
+                      ? t('balanceInsufficient', { balance: formatCNY(balanceCents) })
+                      : t('balanceAvailable', { balance: formatCNY(balanceCents) })}
+                  </p>
+                )}
+              </div>
+
               <div className="pt-3">
                 <label
                   htmlFor="referral-code"
@@ -538,10 +573,28 @@ function DetailsContent() {
                 </p>
               ) : null}
 
+              {/* 协议同意：付费前把两份关键文件摆出来，点得开、看得见 */}
+              <p className="mt-3 text-center text-label leading-relaxed text-muted-foreground">
+                {t('termsPrefix')}{' '}
+                <Link
+                  href="/agreement?type=user"
+                  className="underline underline-offset-2 transition-colors hover:text-foreground"
+                >
+                  {t('termsUserDoc')}
+                </Link>{' '}
+                {t('termsConjunction')}{' '}
+                <Link
+                  href="/vip/refund"
+                  className="underline underline-offset-2 transition-colors hover:text-foreground"
+                >
+                  {t('termsRefundDoc')}
+                </Link>
+              </p>
+
               <Button
-                className="mt-4 w-full"
+                className="mt-3 w-full"
                 size="lg"
-                disabled={orderMut.isPending || balancePending}
+                disabled={orderMut.isPending || balancePending || balanceInsufficient}
                 onClick={() => void handleSubscribe(level.id)}
               >
                 {(orderMut.isPending || balancePending) && (

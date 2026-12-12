@@ -105,7 +105,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
       const text =
         column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
-        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-full border border-stroke-field bg-muted/40 px-2 py-0.5 text-label text-foreground">
+        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-stroke-field bg-muted/40 px-2 py-0.5 text-label text-foreground">
           {text}
         </span>
       )
@@ -117,7 +117,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
       return (
         <span
           className={cn(
-            'font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-label',
+            'font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label',
             truthy ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
           )}
         >

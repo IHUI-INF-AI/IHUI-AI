@@ -25,7 +25,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 export interface WorkflowInfoInput {
   name: string
   description: string
@@ -93,12 +93,7 @@ function instBadgeFg(tk: Tk, status: WfInstanceStatus): string {
   return tk.warning.amberText
 }
 
-function formatDateTime(iso?: string): string {
-  if (!iso) return '-'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
-}
+const formatDateTime = (iso?: string) => formatDateTimeYmdHmRaw(iso)
 
 /** 步骤行防御性取字段(后端 steps 为 unknown[])。 */
 function stepFields(raw: unknown): { name: string; type: string; input: string } {

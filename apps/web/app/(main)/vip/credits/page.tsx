@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Check, CheckCircle2, Loader2, Sparkles } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 
@@ -70,14 +70,36 @@ export default function VipCreditsPage() {
   // 2026-12-12：此前只取 products[0]，四个算力包只有最小包买得到；现在选哪档买哪档
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['monetization-catalog'],
-    queryFn: () =>
-      apiOrThrow<{ products: CreditProduct[] }>('/api/monetization/catalog').then((r) => ({
-        products: (r.products ?? []).filter((p) => p.kind === 'credits'),
-      })),
-  })
-  const products = data?.products ?? []
+  // 2026-12-13：与 /pricing、/vip 同族修复 —— useQuery 在本页（生产实测：工作区右侧视图内
+  // 打开时）一次请求都不发出，算力包页永久「加载中」，等于把这条收钱路封死。
+  // 改成组件自己 fetch + setState，数据一到就渲染；15 秒未返回给「重试」出口。
+  const [creditsProducts, setCreditsProducts] = React.useState<CreditProduct[] | null>(null)
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [error, setError] = React.useState<Error | null>(null)
+  const [slow, setSlow] = React.useState(false)
+  const loadProducts = React.useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    setSlow(false)
+    try {
+      const r = await apiOrThrow<{ products: CreditProduct[] }>('/api/monetization/catalog')
+      setCreditsProducts((r.products ?? []).filter((p) => p.kind === 'credits'))
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error(String(e)))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+  React.useEffect(() => {
+    void loadProducts()
+  }, [loadProducts])
+  React.useEffect(() => {
+    if (!isLoading) return
+    const timer = setTimeout(() => setSlow(true), 15000)
+    return () => clearTimeout(timer)
+  }, [isLoading])
+
+  const products = creditsProducts ?? []
   const product = products.find((p) => p.id === selectedId) ?? products[0]
   const pointsLabel = new Intl.NumberFormat(locale).format(product?.pointsIncluded ?? 0)
   const deliverables = !product
@@ -207,9 +229,16 @@ export default function VipCreditsPage() {
       </header>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {tc('loading')}
+        <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
+          <span className="flex items-center">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            {tc('loading')}
+          </span>
+          {slow && (
+            <Button size="sm" variant="outline" onClick={() => void loadProducts()}>
+              {tc('retry')}
+            </Button>
+          )}
         </div>
       ) : error ? (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
