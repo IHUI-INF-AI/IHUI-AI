@@ -54,7 +54,7 @@ export default function CertVerifyPageClient() {
   }, [])
 
   const goBack = React.useCallback(() => {
-    if (window.history.length <= 1) router.push('/certificate')
+    if (window.history.length <= 1) router.push('/')
     else router.back()
   }, [router])
 
