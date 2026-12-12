@@ -6685,6 +6685,7 @@ check-mirror-purge-intact
 check-mjs-export-resolution
 check-mjs-syntax
 check-mobile-api-base-bake
+check-mobile-api-base-guard-parity
 check-mobile-download-leg
 check-mobile-download-leg-cn
 check-mobile-rn-style-parity
