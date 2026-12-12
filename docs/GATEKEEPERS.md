@@ -1375,3 +1375,39 @@ popover 里的按钮本来就该跟浮层同底色。而且它的实现是 `cn(i
   行内布局 **且** `px-*` **且** `rounded-*` **且** (实底 或 描边) = 自己画的按钮;
   整块卡片/整行/上传区(有 `p-3` 以上、`text-left`、`w-full`)与固定尺寸图标方块(`h-N w-N`)不算。
   写的人和判的人读同一句话,不会再各写一套。
+
+#### chip 靶子最后两处形似者:逐属性核验后都不迁(2026-12-13)
+
+上一段说「真正该迁 `SelectableChip` 的只剩 2~3 处(site-map 胶囊 / shared-pilot 描边分段)」。
+本轮把这两处逐属性对完,**结论是不迁 —— 它们是另一种设计语言,不是没统一**。
+
+| | site-map:138 | shared-pilot:111 | `SelectableChip` 的 `outline`/`md` |
+|---|---|---|---|
+| 圆角 | `rounded-full`(胶囊) | `rounded-md` | `rounded-md` |
+| 字号 | `text-label`(12px) | `text-body`(14px) | `text-body`(14px) |
+| 内边距 | `px-3 py-1.5` | `px-3 py-1.5` | `px-3 py-1.5` |
+| 选中底色 | `bg-muted`(中性灰) | `bg-muted`(中性灰) | `bg-primary/10`(主色 10%) |
+| 选中字色 | `text-foreground` | `text-foreground` | `text-primary` |
+| 未选中悬停 | 变底 | `hover:bg-muted/60`(加底) | `hover:text-foreground`(只变字色) |
+
+`shared-pilot` 那处的 `rounded-md border px-3 py-1.5 text-body` 与 `md` 档**尺寸逐字相同**,
+但**选中态语义相反**:它是「选中加中性灰底、字仍用前景色」(低调分段),chip 是
+「选中加主色浅底、字转主色」(强调选中)。把它迁进 chip = 换一套选中视觉,
+不是消除不统一 —— 正是 AGENTS.md §0 禁止的「用形式统一冒充修问题」。
+`site-map` 那处连尺寸都不同(`rounded-full` + 12px),是胶囊导航不是 chip。
+
+**所以 chip 这条线到此为止**:该治的治完了(此前已迁 13 处微徽章 / 4 处容器型),
+剩下两处是两套合法设计各自的表达。门 343 拦新增即可,存量不再动。
+
+#### 一轮收尾的读数汇总(2026-12-13)
+
+| 项 | 读数 |
+|---|---|
+| 门 343 `WEB_BUTTON_SINGLE_SOURCE` | PASS(新增 0 / 存量 234) |
+| 门 343 `FOCUS_BARE_OUTLINE` | PASS(新增 0 / 存量 0) |
+| 门 343 `TAPTARGET_AS_BUTTON` | PASS(新增 0 / 存量 130) |
+| 门 343 自检 | PASS(44 cases) |
+| `apps/web` 干净 tsc | **303 条**存量(与基线一致,零新增;`liquid-glass` 的 `@ui-sdk` 为既有欠账) |
+| `chipVariants` 外部消费 | 0(导出已摘,组件内仍用) |
+| Button 默认 `type` | `button`(asChild 时不传) |
+| 三面同源 | 本地 = origin = gitee |

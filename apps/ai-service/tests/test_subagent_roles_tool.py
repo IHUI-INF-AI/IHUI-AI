@@ -73,6 +73,36 @@ async def test_list_unwraps_and_marks_process_memory() -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_drops_full_schema_placeholders_so_empty_id_does_not_fail() -> None:
+    """模型按完整 schema 回填 id/role/displayName 占位值；list 应只发 action。"""
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"action": "list", "result": {"items": [], "total": 0}}},
+        )
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "list",
+            "id": "00000000-0000-0000-0000-000000000000",
+            "role": "",
+            "displayName": "",
+            "systemPrompt": "",
+            "skills": [],
+            "recommendedTasks": [],
+            "confirm": False,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert captured == {"action": "list"}
+
+
+@pytest.mark.asyncio
 async def test_create_drops_unknown_keys() -> None:
     captured: dict[str, Any] = {}
 

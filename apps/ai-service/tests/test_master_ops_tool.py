@@ -1557,4 +1557,37 @@ def test_effective_max_turns_prefers_budget_then_falls_back() -> None:
     assert _effective_max_turns({"maxTurns": "12"}, 5) == 5
     assert _effective_max_turns({"timeout_s": 30}, 7) == 7
 
+
+def test_dispatch_view_hides_internal_ids_and_translates_status() -> None:
+    """真实派活暴露：模型会把 runId / succeeded 原样抄进答复。
+
+    dispatch 回执只留人能读的智能体名、中文状态、结果正文；没有正文时
+    明确提示「没有返回结果」，避免模型反复 run_get。
+    """
+    from app.services.master_tools.ops import _dispatch_view
+
+    view = _dispatch_view(
+        {
+            "runId": "9cc064ca-607d-41a8-bee9-25cd4b340d10",
+            "traceId": "tr_x",
+            "agent": "打卡小助手",
+            "status": "succeeded",
+            "runStatus": "succeeded",
+            "output": "",
+            "durationMs": 6200,
+            "iterations": 1,
+        }
+    )
+
+    assert view["agent"] == "打卡小助手"
+    assert view["statusLabel"] == "已完成"
+    assert view["output"] == ""
+    assert "没有返回正文结果" in view["outputNote"]
+    assert "runId" not in view
+    assert "traceId" not in view
+
+    plan = _dispatch_view({"planOnly": True, "plan": {"mode": "single"}})
+    assert plan["planOnly"] is True
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

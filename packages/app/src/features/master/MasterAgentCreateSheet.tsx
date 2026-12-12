@@ -26,7 +26,7 @@ import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS, Loading, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
 export interface MasterAgentCreateSheetProps {
   visible: boolean
   colorScheme?: 'light' | 'dark'
@@ -49,15 +49,18 @@ export function MasterAgentCreateSheet({
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
-  const { focusedField, form, localError, patch, setFocusedField, submit } = useMasterAgentCreateForm({
-    busy,
-    onSubmit,
-  })
+  // 编辑器限高走统一比例档,不在样式表里写裸百分比
+  const cardMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
+  const { focusedField, form, localError, patch, setFocusedField, submit } =
+    useMasterAgentCreateForm({
+      busy,
+      onSubmit,
+    })
 
   if (!visible) return null
   return (
     <View style={styles.editorMask}>
-      <View style={styles.editorCard}>
+      <View style={[styles.editorCard, cardMaxStyle]}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>新建智能体</Text>
           <Tappable
@@ -107,3 +110,4 @@ export function MasterAgentCreateSheet({
     </View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

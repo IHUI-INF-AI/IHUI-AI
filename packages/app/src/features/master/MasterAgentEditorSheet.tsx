@@ -25,7 +25,7 @@ import { createMasterStyles } from './master-styles'
 import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS, Loading, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
 export interface MasterAgentEditorSheetProps {
   visible: boolean
   definitionId: string
@@ -57,6 +57,8 @@ export function MasterAgentEditorSheet({
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
+  // 编辑器限高走统一比例档,不在样式表里写裸百分比
+  const cardMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
 
   const [form, setForm] = useState<MasterAgentDraft>(EMPTY_DRAFT)
   const [version, setVersion] = useState(0)
@@ -112,7 +114,7 @@ export function MasterAgentEditorSheet({
 
   return (
     <View style={styles.editorMask}>
-      <View style={styles.editorCard}>
+      <View style={[styles.editorCard, cardMaxStyle]}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>提示词与模型</Text>
           <Tappable
@@ -168,3 +170,4 @@ export function MasterAgentEditorSheet({
     </View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

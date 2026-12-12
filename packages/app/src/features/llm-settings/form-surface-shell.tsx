@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, DIALOG_HEIGHT_RATIOS, useDialogMaxHeightStyle } from '@ihui/ui-native'
 import { rnCssLight, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import type { getTokens } from '../../theme/tokens'
 
@@ -43,6 +43,8 @@ export function FormSurfaceShell({
   children,
 }: FormSurfaceShellProps) {
   const isDialog = layout === 'dialog'
+  // 居中态卡片限高走统一比例档,不在内联 style 里写裸百分比
+  const cardMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   return (
     <AppModal visible={visible} variant="none" onRequestClose={onClose}>
       <View
@@ -66,10 +68,10 @@ export function FormSurfaceShell({
               ? {
                   width: '100%',
                   maxWidth,
-                  maxHeight: '90%',
                   backgroundColor: tone.surface.bg,
                   borderRadius: rnRadius.lg,
                   overflow: 'hidden',
+                  ...cardMaxStyle,
                 }
               : { flex: 1 }
           }

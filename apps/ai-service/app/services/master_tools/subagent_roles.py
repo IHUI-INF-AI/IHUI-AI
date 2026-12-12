@@ -26,7 +26,7 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
-from .registry import MasterToolError, _api_base_url, _legacy_secret
+from .registry import MasterToolError, _api_base_url, _legacy_secret, build_action_payload
 
 TOOL_NAME = "subagent_roles"
 
@@ -86,10 +86,12 @@ class SubagentRolesTool:
                 f"未知 action: {action!r}",
                 suggestion=f"可用 action: {', '.join(ACTION_VALUES)}",
             )
-        payload: dict[str, Any] = {"action": action}
-        for key, value in arguments.items():
-            if key in _ALLOWED_ARGS and key != "action" and value is not None:
-                payload[key] = value
+        payload = build_action_payload(
+            arguments,
+            action=action,
+            allowed_keys=_ALLOWED_ARGS,
+            list_keys=frozenset(("query", "limit")),
+        )
         return payload
 
     async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:

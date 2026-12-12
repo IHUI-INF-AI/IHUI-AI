@@ -27,7 +27,7 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
-from .registry import MasterToolError, _api_base_url, _legacy_secret
+from .registry import MasterToolError, _api_base_url, _legacy_secret, build_action_payload
 
 TOOL_NAME = "workspace_agents"
 
@@ -115,10 +115,12 @@ class WorkspaceAgentsTool:
                 "delete 必须提供 id",
                 suggestion="先用 list 拿到要删的智能体 id；第一次不带 confirm 拿预检摘要",
             )
-        payload: dict[str, Any] = {"action": action}
-        for key, value in arguments.items():
-            if key in _ALLOWED_ARGS and key != "action" and value is not None:
-                payload[key] = value
+        payload = build_action_payload(
+            arguments,
+            action=action,
+            allowed_keys=_ALLOWED_ARGS,
+            list_keys=frozenset(("limit", "page", "keyword", "status")),
+        )
         return payload
 
     async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
