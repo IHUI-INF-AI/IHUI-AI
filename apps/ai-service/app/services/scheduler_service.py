@@ -899,7 +899,12 @@ class TaskScheduler:
         }
         try:
             if self._redis is not None:
-                await self._redis.hset(_REDIS_KEY_PREFIX + task_id, mapping=patch)
+                # redis-py 的类型桩把 mapping 的键/值都声明成 bytes|bytearray|memoryview|str|int|float
+                # 的并集，而 Mapping 的键类型是不变的 ⇒ dict[str, str] 被判 arg-type；运行时二者完全兼容，
+                # 这里显式 cast 掉类型桩的窄口径（不改变实际写入形态）。
+                await self._redis.hset(
+                    _REDIS_KEY_PREFIX + task_id, mapping=cast("Any", patch)
+                )
                 await self._redis.expire(_REDIS_KEY_PREFIX + task_id, _REDIS_TTL_SECONDS)
                 return
             task = self._memory_fallback.get(task_id)

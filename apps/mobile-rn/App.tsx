@@ -745,7 +745,10 @@ function AppContent() {
               同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。 */}
           <PrivacyPolicyModal visible={privacyVisible} onAgree={handlePrivacyAgree} />
         </I18nProvider>
-        <StatusBar style="auto" />
+        {/* 状态栏图标明暗必须跟 App 已解析的主题走,不能用 auto:
+            auto 依赖 RN useColorScheme 的异步回填,浅色档首帧会先按深色给白图标,
+            在纸白启动屏上闪一下白字(模拟器 1.31.8 实测 c04 帧)。 */}
+        <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
       </SafeAreaProvider>
     </View>
   )

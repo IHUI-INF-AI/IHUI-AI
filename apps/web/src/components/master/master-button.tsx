@@ -23,12 +23,18 @@ import { cn } from '@/lib/utils'
  * 让通用基座认识某个业务域,方向反了;反过来让 master 改用通用档又等于抹掉这个域的
  * 视觉身份。正确位置就是域内的薄壳:外观单位在域内收敛,通用基座保持不认识业务域。
  *
- * 三档 tone 对应真实语义:`neutral` 常规操作、`danger` 删除/撤销、`gold` 金标(审批类)。
+ * 六档 tone 都对应真实消费方(AGENTS §4「新增角色必须同笔有消费方」,没有消费方的档一律不开):
+ * `neutral` 次级操作、`danger` 描边删除、`dangerSolid` 最终确认(实底红,3 处)、
+ * `gold` 金标审批、`goldLine`/`line3` 偏好档的选中/未选中两态(各 2 处)。
  * 三档 size 按实测密度:`badge`(12px/20px 紧凑)、`caption`(12px/24px,最常用)、
  * `label`(14px/32px,对话框主操作)。
  *
- * 未覆盖的 `border-master-line-2/-3`、`bg-master-canvas`、`h-7`/`h-8` 固定高档
- * (共 41 处)暂不进基座:它们的模板差异在底色与高度上,硬塞进来要开四五个 tone,
+ * **无描边可点元素不走这里**,走 `@ihui/ui-react` 的 `TapTarget`(工具条文字按钮、
+ * 整行可点项、图标小方块)。本组件只管"有描边的按钮外观",TapTarget 只管"没有外观、
+ * 只缺焦点环和禁用语义"的可点层 —— 两个抽象按「有没有外观」分工,不重叠。
+ *
+ * 未覆盖的 `bg-master-canvas`、`bg-master-ink` 实底主操作、`border-master-line-2`
+ * 暂不进基座:它们的差异在底色或语义(实底主操作该走通用 Button 口径),硬塞进来
  * 反而把"薄壳"做成第二个通用 Button。等哪一档出现第三个消费方,再按同一规矩加。
  */
 
@@ -41,9 +47,18 @@ const masterButtonVariants = cva(
   {
     variants: {
       tone: {
+        // 描边中性(默认):域内最常见的"次级操作"
         neutral: 'border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2',
+        // 描边删除:危险但还没到最后一步
         danger: 'border-master-red-soft bg-master-surface text-master-red hover:bg-master-red-soft',
+        // 实底删除:对话框的最终确认(不可逆那一下)
+        dangerSolid: 'border-master-red bg-master-red text-master-red-foreground hover:bg-master-red',
+        // 金标:审批类主操作
         gold: 'border-master-gold-soft bg-master-gold-soft text-master-gold hover:opacity-90',
+        // 金线:偏好档的"已选中"态(线是实金,字是正文墨)
+        goldLine: 'border-master-gold bg-master-gold-soft text-master-ink hover:bg-master-soft',
+        // 淡线:偏好档的"未选中"态,以及恢复默认这类不去强调的动作
+        line3: 'border-master-line-3 bg-master-surface text-master-ink-muted hover:bg-master-soft',
       },
       size: {
         badge: 'px-1.5 py-0.5 text-size-badge',

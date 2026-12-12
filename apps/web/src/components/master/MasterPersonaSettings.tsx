@@ -18,6 +18,8 @@ import { useEffect, useState } from 'react'
 import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 
+import { MasterButton } from './master-button'
+
 export type MasterStyle = 'brief' | 'detailed'
 export type MasterProactivity = 'proactive' | 'passive'
 
@@ -143,18 +145,15 @@ export function MasterPersonaSettings({
               {STYLE_OPTIONS.map((option) => {
                 const active = draft.style === option.value
                 return (
-                  <button
+                  <MasterButton
                     key={option.value}
-                    type="button"
+                    tone={active ? 'goldLine' : 'line3'}
+                    size="caption"
                     onClick={() => toggleStyle(option.value)}
-                    className={`rounded-md border px-2.5 py-1 text-size-caption transition ${
-                      active
-                        ? 'border-master-gold bg-master-gold-soft text-master-ink'
-                        : 'border-master-line-3 bg-master-surface text-master-ink-muted hover:bg-master-soft'
-                    }`}
+                    className="px-2.5 py-1"
                   >
                     {option.label}
-                  </button>
+                  </MasterButton>
                 )
               })}
             </div>
@@ -172,18 +171,15 @@ export function MasterPersonaSettings({
               {PROACTIVITY_OPTIONS.map((option) => {
                 const active = draft.proactivity === option.value
                 return (
-                  <button
+                  <MasterButton
                     key={option.value}
-                    type="button"
+                    tone={active ? 'goldLine' : 'line3'}
+                    size="caption"
                     onClick={() => toggleProactivity(option.value)}
-                    className={`rounded-md border px-2.5 py-1 text-size-caption transition ${
-                      active
-                        ? 'border-master-gold bg-master-gold-soft text-master-ink'
-                        : 'border-master-line-3 bg-master-surface text-master-ink-muted hover:bg-master-soft'
-                    }`}
+                    className="px-2.5 py-1"
                   >
                     {option.label}
-                  </button>
+                  </MasterButton>
                 )
               })}
             </div>
@@ -219,23 +215,27 @@ export function MasterPersonaSettings({
           {error ? <p className="text-size-caption text-master-red">{error}</p> : null}
 
           <div className="flex justify-end gap-2">
-            <button
+            <MasterButton
+              tone="line3"
+              size="caption"
               type="button"
               onClick={() => void resetAll()}
               disabled={saving}
-              className="rounded-md border border-master-line-3 px-2.5 py-1 text-size-caption text-master-ink-muted hover:bg-master-soft disabled:opacity-60"
+              className="py-1 disabled:opacity-60"
             >
               恢复默认
-            </button>
-            <button
+            </MasterButton>
+            <MasterButton
+              tone="goldLine"
+              size="caption"
               type="button"
               onClick={() => void save()}
               disabled={saving}
-              className="inline-flex items-center gap-1 rounded-md border border-master-gold bg-master-gold-soft px-3 py-1 text-size-caption font-medium text-master-gold transition hover:bg-master-soft disabled:opacity-60"
+              className="px-3 py-1 font-medium text-master-gold disabled:opacity-60"
             >
               <Check className="h-3.5 w-3.5" aria-hidden />
               {saving ? '保存中…' : '保存'}
-            </button>
+            </MasterButton>
           </div>
         </div>
       ) : null}

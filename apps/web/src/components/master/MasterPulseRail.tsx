@@ -180,14 +180,14 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
             {unavailable ? (
               <TooltipProvider>
                 <Tooltip content="运行账本暂时读不到：点一下立刻重试，也会每 30 秒自动重试">
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={refreshMasterRunPulse}
                     aria-label="重试读取运行账本"
-                    className="cursor-pointer rounded-sm text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
+                    className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
                   >
                     未同步
-                  </button>
+                  </TapTarget>
                 </Tooltip>
               </TooltipProvider>
             ) : null}
@@ -204,7 +204,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                 <BellOff className="h-3.5 w-3.5" aria-hidden />
               )}
             </TapTarget>
-            <button
+            <TapTarget
               type="button"
               onClick={() => setScheduleOpen(true)}
               aria-label="待办：定时任务与待你确认的事"
@@ -218,8 +218,8 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                   {pending}
                 </span>
               ) : null}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => {
                 useAiPanelStore.getState().openMaster()
@@ -230,7 +230,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
             >
               <History className="h-3 w-3" aria-hidden />
               复盘
-            </button>
+            </TapTarget>
           </div>
         </header>
 
@@ -270,22 +270,22 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
             <span className="text-label font-medium text-master-ink-muted">最近运行</span>
             <div className="flex items-center gap-0.5">
               {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。 */}
-              <button
+              <TapTarget
                 type="button"
                 onClick={refreshMasterRunPulse}
                 aria-label="刷新运行账本"
                 className="inline-flex h-5 w-5 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
               >
                 <RefreshCw className="h-3 w-3" aria-hidden />
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() => onOpen?.('tasks')}
                 className="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
               >
                 全部
                 <ChevronRight className="h-3 w-3" aria-hidden />
-              </button>
+              </TapTarget>
             </div>
           </div>
 

@@ -52,7 +52,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, cast
 
 from app.core.sandbox_metrics import (
     BACKEND_NONE,
@@ -2259,22 +2259,23 @@ class SandboxHandle:
 
     def __init__(self, policy: SandboxPolicy, backend: str | None = None) -> None:
         self.policy = policy
+        # 后端实现有多种形态（Rust 影子 / 平台原生），统一按 Any 收口；
+        # 注解只写这一次，下面两条分支只赋值（重复注解会触发 mypy no-redef）。
+        self._impl: Any
         requested = os.environ.get("IHUI_OS_SANDBOX_BACKEND", "").strip().lower()
         if backend is None and requested in {"rust", "rust_shadow"}:
             # 延迟导入：os_sandbox_rust 反向依赖本模块的 Policy/ExecResult。
             from app.services import os_sandbox_rust as rust_sandbox
 
             self.backend = rust_sandbox.backend_name()
-            self._impl: Any = rust_sandbox.build_impl(
+            self._impl = rust_sandbox.build_impl(
                 policy, shadow=requested == "rust_shadow"
             )
             return
         self.backend = backend or get_default_backend()
         if self.backend not in _BACKENDS:
             raise CapabilityMissingError(f"未知沙箱后端: {self.backend}")
-        self._impl: WinJobBackend | LinuxSandboxBackend | MacSeatbeltBackend | Any = (
-            _BACKENDS[self.backend](policy)
-        )
+        self._impl = _BACKENDS[self.backend](policy)
 
     def run(
         self,
@@ -2287,5 +2288,5 @@ class SandboxHandle:
             argv = shlex.split(cmd, posix=sys.platform != "win32")
         else:
             argv = [str(a) for a in cmd]
-        return self._impl.run(argv, cwd=cwd, env=env)
+        return cast("ExecResult", self._impl.run(argv, cwd=cwd, env=env))
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

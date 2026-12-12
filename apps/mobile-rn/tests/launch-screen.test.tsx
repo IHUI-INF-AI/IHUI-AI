@@ -52,6 +52,9 @@ describe('LaunchScreen(品牌启动屏)', () => {
     // 字体门 + 认证/导航覆盖层(按"整行就是该标签"计数,注释里提到的名字不算)
     expect(app).not.toMatch(/BootScreen|ActivityIndicator/)
     expect(app.match(/^\s*<LaunchScreen(?:\s+fullBleed)?\s*\/>$/gm)?.length ?? 0).toBe(2)
+    // 状态栏图标明暗必须跟已解析主题走:auto 在浅色档首帧会先给白图标,纸白屏上闪白字
+    expect(app).toContain("<StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />")
+    expect(app).not.toContain('<StatusBar style="auto" />')
     // 覆盖层必须挂在 SafeAreaView 之外(盖住状态栏带),且用 fullBleed 关掉 inset 补偿
     const safeAreaClose = app.indexOf('</SafeAreaView>')
     const fullBleed = app.indexOf('<LaunchScreen fullBleed />')
