@@ -21,6 +21,8 @@ const resourceItems: CourseResourceItem[] = [
   { id: 'r1', name: '实验数据.zip', size: 4096, type: '压缩包' },
 ]
 
+const TEST_COLOR_SCHEME = 'light' as const
+
 const common = {
   t,
   loading: false,
@@ -28,7 +30,7 @@ const common = {
   error: '',
   onRefresh: vi.fn(),
   onBack: vi.fn(),
-  colorScheme: 'light' as const,
+  colorScheme: TEST_COLOR_SCHEME,
 }
 
 afterEach(cleanup)
