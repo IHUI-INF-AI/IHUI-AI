@@ -23,6 +23,7 @@ import { Loader2, PackageOpen, RefreshCw } from 'lucide-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { ArtifactCard, EmptyState } from './conversation-artifacts-card'
 import { useConversationArtifacts } from './conversation-artifacts-feed'
+import { MasterButton } from './master-button'
 
 interface MasterConversationArtifactsPanelProps {
   masterName?: string
@@ -64,16 +65,17 @@ export function MasterConversationArtifactsPanel({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <MasterButton
+              size="label"
               type="button"
               data-testid="master-artifact-refresh"
               onClick={() => void load(false)}
               disabled={loading || !masterSessionId}
-              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="gap-1.5 px-3"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               刷新
-            </button>
+            </MasterButton>
             <Link
               href="/artifacts"
               className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"

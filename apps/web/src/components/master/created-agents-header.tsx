@@ -10,6 +10,7 @@
 
 import { Loader2, MessageCircle, Plus, RefreshCw, Sparkles } from 'lucide-react'
 
+import { MasterButton } from './master-button'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { TapTarget } from '@ihui/ui-react'
@@ -97,15 +98,16 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               {ctx.createOpen ? '收起新建' : '新建智能体'}
             </button>
           )}
-          <button
+          <MasterButton
+            size="label"
             type="button"
             onClick={() => void ctx.load(false)}
             disabled={ctx.loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="gap-1.5 px-3"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             刷新
-          </button>
+          </MasterButton>
         </div>
       </header>
 
@@ -133,15 +135,16 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               </span>
             ) : (
               <>
-                <button
+                <MasterButton
+                  size="caption"
                   type="button"
                   onClick={() =>
                     void ctx.bulkAction(ctx.view === 'deleted' ? 'restore' : 'disable')
                   }
-                  className="rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink transition hover:bg-master-soft-3"
+                  className="py-1 text-master-ink hover:bg-master-soft-3"
                 >
                   {ctx.view === 'deleted' ? '恢复所选' : '停用所选'}
-                </button>
+                </MasterButton>
                 <TapTarget
                   type="button"
                   onClick={() => ctx.setSelected(new Set())}
