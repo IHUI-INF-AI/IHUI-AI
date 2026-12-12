@@ -20,7 +20,9 @@ import { toast } from 'sonner'
 import {
   AlertTriangle,
   CheckCircle2,
+  Copy,
   ExternalLink,
+  FileCheck2,
   Monitor,
   Plus,
   RefreshCw,
@@ -97,6 +99,26 @@ interface EntryInfo {
   notes: string[]
 }
 
+interface DeclarationItem {
+  key: string
+  label: string
+  base: string
+  employerRate: string | null
+  personalRate: string | null
+  employerAmount: string
+  personalAmount: string
+}
+
+interface DeclarationDraft {
+  month: string
+  insuredType: InsuredType | null
+  ready: boolean
+  blockers: string[]
+  items: DeclarationItem[]
+  totals: { employer: string; personal: string; total: string }
+  payment: Payment | null
+}
+
 const STATUS_LABEL: Record<PayStatus, string> = {
   paid: '已缴',
   pending: '待缴',
@@ -114,6 +136,12 @@ function today(): string {
 
 function moneyText(v: string | null | undefined): string {
   return Number(v ?? 0).toFixed(2)
+}
+
+function rateText(v: string | null): string {
+  if (v === null) return '—'
+  const n = Number(v)
+  return Number.isFinite(n) ? `${(n * 100).toFixed(2)}%` : '—'
 }
 
 const emptyProfile = {
@@ -147,6 +175,30 @@ export default function SocialInsurancePage() {
     voucherNo: '',
     note: '',
   })
+  const [draftMonth, setDraftMonth] = React.useState(thisMonth())
+  const [draft, setDraft] = React.useState<DeclarationDraft | null>(null)
+  const [draftLoading, setDraftLoading] = React.useState(false)
+  const [receipt, setReceipt] = React.useState({
+    receiptNo: '',
+    declaredAt: today(),
+    totalAmount: '',
+    status: 'pending' as 'pending' | 'paid',
+    note: '',
+  })
+
+  const loadDraft = React.useCallback(async (month: string) => {
+    setDraftLoading(true)
+    try {
+      const data = await api<DeclarationDraft>(
+        `${BASE}/declaration-draft?month=${encodeURIComponent(month)}`,
+      )
+      setDraft(data)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '申报数据生成失败')
+    } finally {
+      setDraftLoading(false)
+    }
+  }, [])
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -167,6 +219,17 @@ export default function SocialInsurancePage() {
   React.useEffect(() => {
     void load()
   }, [load])
+
+  React.useEffect(() => {
+    if (!summary?.profile) return
+    void loadDraft(draftMonth)
+  }, [summary?.profile, draftMonth, loadDraft])
+
+  React.useEffect(() => {
+    const total = draft?.totals.total
+    if (!total) return
+    setReceipt((s) => (s.totalAmount ? s : { ...s, totalAmount: total }))
+  }, [draft?.totals.total])
 
   React.useEffect(() => {
     const p = summary?.profile
@@ -268,6 +331,70 @@ export default function SocialInsurancePage() {
       toast.error(err instanceof Error ? err.message : '客户端启动失败')
     } finally {
       setLaunching(false)
+    }
+  }
+
+  const openTaxBureau = () => {
+    window.open(
+      entry?.taxBureauUrl ?? 'https://etax.chinatax.gov.cn/',
+      '_blank',
+      'noopener,noreferrer',
+    )
+  }
+
+  const copyDraft = async () => {
+    if (!draft) return
+    const lines = [`社保申报数据 ${draft.month}`]
+    for (const it of draft.items) {
+      lines.push(
+        `${it.label}：基数 ${it.base}，单位 ${it.employerAmount}，个人 ${it.personalAmount}，小计 ${(
+          Number(it.employerAmount) + Number(it.personalAmount)
+        ).toFixed(2)}`,
+      )
+    }
+    lines.push(`合计：单位 ${draft.totals.employer}，个人 ${draft.totals.personal}，总计 ${draft.totals.total}`)
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'))
+      toast.success('申报数据已复制，可直接粘贴到申报备注或核对')
+    } catch {
+      toast.error('复制失败，请手动选择表格内容')
+    }
+  }
+
+  const submitReceipt = async () => {
+    if (!draft) return
+    if (!receipt.receiptNo.trim()) {
+      toast.error('请填写电子税务局返回的申报回执编号')
+      return
+    }
+    const sumOf = (key: string) => {
+      const item = draft.items.find((it) => it.key === key)
+      if (!item) return undefined
+      return (Number(item.employerAmount) + Number(item.personalAmount)).toFixed(2)
+    }
+    setSaving(true)
+    try {
+      await api(`${BASE}/declaration-receipt`, {
+        method: 'POST',
+        body: JSON.stringify({
+          month: draft.month,
+          receiptNo: receipt.receiptNo.trim(),
+          declaredAt: receipt.declaredAt || undefined,
+          pensionAmount: sumOf('pension'),
+          medicalAmount: sumOf('medical'),
+          totalAmount: receipt.totalAmount || draft.totals.total,
+          status: receipt.status,
+          note: receipt.note.trim() || null,
+        }),
+      })
+      toast.success('回执已登记，本月台账已更新')
+      setReceipt((s) => ({ ...s, receiptNo: '', note: '' }))
+      await load()
+      await loadDraft(draft.month)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '回执登记失败')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -384,6 +511,187 @@ export default function SocialInsurancePage() {
                   '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。')
                 : '正在读取本机客户端状态…'}
             </p>
+          </Card>
+
+          <Card
+            title="本月申报助手"
+            actions={
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void loadDraft(draftMonth)}
+                disabled={draftLoading}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${draftLoading ? 'animate-spin' : ''}`} />
+              </Button>
+            }
+          >
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-label">
+                申报月份
+                <input
+                  type="month"
+                  className={`${field} mt-1`}
+                  value={draftMonth}
+                  onChange={(e) => setDraftMonth(e.target.value)}
+                />
+              </label>
+              <p className="pb-1 text-label text-muted-foreground">
+                {draftLoading
+                  ? '正在按档案和费率计算…'
+                  : draft?.ready
+                    ? '数据已就绪，去电子税务局核对后提交'
+                    : '资料未齐，先补参保档案或费率'}
+              </p>
+              {draft?.payment && <Badge status={STATUS_LABEL[draft.payment.status]} />}
+            </div>
+
+            {draft?.blockers.length ? (
+              <div className="mt-3 rounded-lg border border-warning/30 bg-warning/10 p-3">
+                <p className="text-sm font-medium text-warning">申报前还需处理</p>
+                <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
+                  {draft.blockers.map((it) => (
+                    <li key={it}>{it}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {draft?.items.length ? (
+              <>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr>
+                        <th className={th}>险种</th>
+                        <th className={th}>缴费基数</th>
+                        <th className={th}>单位费率</th>
+                        <th className={th}>个人费率</th>
+                        <th className={th}>单位金额</th>
+                        <th className={th}>个人金额</th>
+                        <th className={th}>小计</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {draft.items.map((it) => (
+                        <tr key={it.key} className="border-t border-stroke-subtle">
+                          <td className={td}>{it.label}</td>
+                          <td className={td}>{it.base === '—' ? '—' : `¥ ${it.base}`}</td>
+                          <td className={td}>{rateText(it.employerRate)}</td>
+                          <td className={td}>{rateText(it.personalRate)}</td>
+                          <td className={td}>¥ {it.employerAmount}</td>
+                          <td className={td}>¥ {it.personalAmount}</td>
+                          <td className={td}>
+                            ¥{' '}
+                            {(Number(it.employerAmount) + Number(it.personalAmount)).toFixed(2)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                  <span>
+                    单位合计 <b>¥ {draft.totals.employer}</b>
+                  </span>
+                  <span>
+                    个人合计 <b>¥ {draft.totals.personal}</b>
+                  </span>
+                  <span>
+                    总计 <b>¥ {draft.totals.total}</b>
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-muted-foreground">
+                还没有可申报数据；保存参保档案并补齐基数后会自动生成。
+              </p>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void copyDraft()}
+                disabled={!draft?.items.length}
+              >
+                <Copy className="mr-1 h-3.5 w-3.5" />
+                复制申报数据
+              </Button>
+              <Button size="sm" onClick={openTaxBureau}>
+                <ExternalLink className="mr-1 h-3.5 w-3.5" />
+                打开电子税务局
+              </Button>
+            </div>
+
+            <div className="mt-4 rounded-lg border border-stroke-subtle p-3">
+              <p className="flex items-center gap-1 text-sm font-medium">
+                <FileCheck2 className="h-4 w-4 text-muted-foreground" />
+                登记官方回执
+              </p>
+              <p className="mt-1 text-label text-muted-foreground">
+                在电子税务局提交后，把回执编号和实缴金额填回来，台账自动更新，不代替申报。
+              </p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <label className="text-label">
+                  回执编号
+                  <input
+                    className={`${field} mt-1 w-full`}
+                    value={receipt.receiptNo}
+                    onChange={(e) => setReceipt((s) => ({ ...s, receiptNo: e.target.value }))}
+                    placeholder="电子税务局返回的编号"
+                  />
+                </label>
+                <label className="text-label">
+                  申报日期
+                  <input
+                    type="date"
+                    className={`${field} mt-1 w-full`}
+                    value={receipt.declaredAt}
+                    onChange={(e) => setReceipt((s) => ({ ...s, declaredAt: e.target.value }))}
+                  />
+                </label>
+                <label className="text-label">
+                  实缴合计
+                  <input
+                    className={`${field} mt-1 w-full`}
+                    value={receipt.totalAmount}
+                    onChange={(e) => setReceipt((s) => ({ ...s, totalAmount: e.target.value }))}
+                  />
+                </label>
+                <label className="text-label">
+                  状态
+                  <select
+                    className={`${field} mt-1 w-full`}
+                    value={receipt.status}
+                    onChange={(e) =>
+                      setReceipt((s) => ({
+                        ...s,
+                        status: e.target.value as 'pending' | 'paid',
+                      }))
+                    }
+                  >
+                    <option value="pending">已申报待缴</option>
+                    <option value="paid">已申报已缴</option>
+                  </select>
+                </label>
+                <label className="text-label sm:col-span-2">
+                  备注
+                  <input
+                    className={`${field} mt-1 w-full`}
+                    value={receipt.note}
+                    onChange={(e) => setReceipt((s) => ({ ...s, note: e.target.value }))}
+                    placeholder="选填"
+                  />
+                </label>
+              </div>
+              <div className="mt-2 flex justify-end">
+                <Button size="sm" onClick={() => void submitReceipt()} disabled={saving || !draft}>
+                  <FileCheck2 className="mr-1 h-3.5 w-3.5" />
+                  登记回执并落账
+                </Button>
+              </div>
+            </div>
           </Card>
 
           {summary?.unitRate && !summary.unitRate.ready && (
