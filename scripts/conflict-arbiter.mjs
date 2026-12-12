@@ -158,7 +158,7 @@ export function arbitrateOne(path, text) {
 }
 
 function git(repo, args, opts = {}) {
-  return execFileSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, ...opts })
+  return execFileSync('git', args, { windowsHide: true, cwd: repo, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, ...opts })
 }
 
 function conflictedFiles(repo) {

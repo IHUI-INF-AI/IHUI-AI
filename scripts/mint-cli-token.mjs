@@ -87,6 +87,7 @@ function main() {
   if (argv.includes('--check')) {
     // 校验走 CLI 自己的 refresh 脚本(它负责 /api/auth/info 判 200/401)
     execFileSync('node', [resolve(ROOT, 'scripts/refresh-cli-token.mjs')], {
+      windowsHide: true,
       encoding: 'utf8',
       env: { ...process.env, IHUI_SETTINGS_PATH: settingsPath, IHUI_API_URL: cfg.apiUrl },
       stdio: ['ignore', 'pipe', 'pipe'],

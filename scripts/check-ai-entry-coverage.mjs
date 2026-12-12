@@ -59,7 +59,7 @@ export function resolveFace(argv = process.argv, env = process.env) {
 }
 
 function gitOut(args) {
-  return execSync(`git ${args}`, { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  return execSync(`git ${args}`, { windowsHide: true, cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 }
 
 function repoRel(file) {

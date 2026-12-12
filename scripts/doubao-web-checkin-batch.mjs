@@ -38,7 +38,7 @@ for (const r of rows) {
     const file = join(temp, 'cookie.txt')
     writeFileSync(file, cookie, 'utf8')
     const out = await new Promise((resolve) => {
-      const p = spawn(process.execPath, ['scripts/doubao-web-checkin.mjs', '--cookie-file', file, '--scene', scene, '--timeout-ms', '150000'], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] })
+      const p = spawn(process.execPath, ['scripts/doubao-web-checkin.mjs', '--cookie-file', file, '--scene', scene, '--timeout-ms', '150000'], { windowsHide: true, cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] })
       let stdout = ''; let stderr = ''
       p.stdout.on('data', (d) => { stdout += d })
       p.stderr.on('data', (d) => { stderr += d })

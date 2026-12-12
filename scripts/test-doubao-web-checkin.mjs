@@ -30,7 +30,7 @@ for (let i = 0; i < 40; i += 1) {
   await sleep(500)
 }
 if (!ok) { console.log('chromium not ready'); proc.kill(); await sql.end(); process.exit(1) }
-const child = spawn(process.execPath, ['scripts/doubao-client-checkin.mjs', '--port', String(port), '--cookie-file', cookieFile, '--scene', 'pc_incentive_task_mvp_v3', '--wait', '18000'], { cwd: 'D:/IHUI-AI', stdio: ['ignore', 'pipe', 'pipe'] })
+const child = spawn(process.execPath, ['scripts/doubao-client-checkin.mjs', '--port', String(port), '--cookie-file', cookieFile, '--scene', 'pc_incentive_task_mvp_v3', '--wait', '18000'], { windowsHide: true, cwd: 'D:/IHUI-AI', stdio: ['ignore', 'pipe', 'pipe'] })
 let out = '', err = ''
 child.stdout.on('data', (d) => { out += d })
 child.stderr.on('data', (d) => { err += d })

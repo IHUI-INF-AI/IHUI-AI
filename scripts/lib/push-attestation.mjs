@@ -28,6 +28,7 @@ const DEFAULT_MAX_AGE_SEC = 1800
 
 function git(args) {
   return execFileSync('git', args, {
+    windowsHide: true,
     cwd: ROOT,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],

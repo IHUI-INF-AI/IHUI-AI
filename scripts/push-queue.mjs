@@ -40,6 +40,7 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 
 function git(args, { timeout = 120_000 } = {}) {
   return execFileSync('git', args, {
+    windowsHide: true,
     cwd: ROOT,
     encoding: 'utf8',
     timeout,
@@ -259,6 +260,7 @@ function once(gateTimeoutSec) {
 function spawnGateAsync(ref, timeoutSec) {
   try {
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--gate-only', ref, '--gate-timeout', String(timeoutSec)], {
+      windowsHide: true,
       cwd: ROOT,
       detached: true,
       stdio: 'ignore',

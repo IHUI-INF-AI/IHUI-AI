@@ -203,7 +203,7 @@ async function main() {
 
   log('同步 EdgeOne 源站到当前公网出口（repair-eo-origin --apply）...')
   try {
-    const out = execFileSync(process.execPath, [REPAIR, '--apply'], { cwd: ROOT, encoding: 'utf8', timeout: 300000 })
+    const out = execFileSync(process.execPath, [REPAIR, '--apply'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 300000 })
     console.log(out.trim().split(/\r?\n/).slice(-2).join('\n'))
   } catch (e) {
     console.error(`源站同步失败：${String(e?.message || e).slice(0, 200)}`)
@@ -212,7 +212,7 @@ async function main() {
 
   log('切换 Cloudflare www 记录到 EdgeOne（edge-switch-guard --force=eo）...')
   try {
-    const out = execFileSync(process.execPath, [GUARD, '--force=eo'], { cwd: ROOT, encoding: 'utf8', timeout: 300000 })
+    const out = execFileSync(process.execPath, [GUARD, '--force=eo'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 300000 })
     console.log(out.trim())
   } catch (e) {
     console.error(`切换失败：${String(e?.message || e).slice(0, 200)}`)
