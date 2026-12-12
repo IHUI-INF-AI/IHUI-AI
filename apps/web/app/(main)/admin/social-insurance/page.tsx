@@ -227,9 +227,9 @@ export default function SocialInsurancePage() {
 
   React.useEffect(() => {
     const total = draft?.totals.total
-    if (!total) return
-    setReceipt((s) => (s.totalAmount ? s : { ...s, totalAmount: total }))
-  }, [draft?.totals.total])
+    if (!total || !draft?.month) return
+    setReceipt((s) => ({ ...s, totalAmount: total }))
+  }, [draft?.month, draft?.totals.total])
 
   React.useEffect(() => {
     const p = summary?.profile
