@@ -68,6 +68,22 @@ interface FxQuote {
   disclaimer: string
 }
 
+/** 历史参考汇率的单个交易日 */
+interface FxHistoryPoint {
+  date: string
+  rate: number
+}
+
+/** 一对法币的日线参考汇率 */
+interface FxHistory {
+  base: string
+  quote: string
+  days: number
+  points: FxHistoryPoint[]
+  source: string
+  fetchedAt: string
+  disclaimer: string
+}
 const DEFAULT_FROM = 'USD'
 const DEFAULT_TO = 'CNY'
 const DEFAULT_AMOUNT = '100'
@@ -133,6 +149,99 @@ function sourceLabel(source: string | undefined): string {
   return '公开汇率源'
 }
 
+function formatDay(date: string): string {
+  return date.replace(/-/g, '/')
+}
+
+function HistoryChart({ data }: { data: FxHistory }) {
+  const gradientId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const width = 640
+  const height = 180
+  const padX = 6
+  const padY = 14
+  const rates = data.points.map((point) => point.rate)
+  const low = Math.min(...rates)
+  const high = Math.max(...rates)
+  const span = high - low || Math.max(Math.abs(high) * 0.001, 0.000001)
+  const x = (index: number) =>
+    padX + (index * (width - padX * 2)) / Math.max(1, data.points.length - 1)
+  const y = (value: number) => height - padY - ((value - low) / span) * (height - padY * 2)
+  const line = data.points
+    .map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index).toFixed(2)},${y(point.rate).toFixed(2)}`)
+    .join(' ')
+  const area = `${line} L${x(data.points.length - 1).toFixed(2)},${height - padY} L${padX},${height - padY} Z`
+  const first = data.points[0]
+  const last = data.points[data.points.length - 1]
+  const change = first && first.rate > 0 ? ((last!.rate - first.rate) / first.rate) * 100 : 0
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="text-body">
+          1 {data.base} ={' '}
+          <span className="font-semibold tabular-nums">{formatRate(last?.rate)}</span> {data.quote}
+        </div>
+        <div
+          className={`text-label font-medium tabular-nums ${
+            change >= 0 ? 'text-emerald-600' : 'text-rose-600'
+          }`}
+        >
+          {change >= 0 ? '+' : ''}
+          {change.toFixed(2)}% · {data.days} 天
+        </div>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-44 w-full text-primary"
+        role="img"
+        aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势`}
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d={area} fill={`url(#${gradientId})`} />
+        <path
+          d={line}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle cx={x(data.points.length - 1)} cy={y(last?.rate ?? 0)} r="3.5" fill="currentColor" />
+      </svg>
+
+      <div className="flex justify-between text-label text-muted-foreground">
+        <span>{formatDay(first?.date ?? '')}</span>
+        <span>{formatDay(last?.date ?? '')}</span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-label">
+        <div className="rounded-md bg-muted/40 p-2">
+          <div className="text-muted-foreground">区间最低</div>
+          <div className="mt-0.5 font-medium tabular-nums">{formatRate(low)}</div>
+        </div>
+        <div className="rounded-md bg-muted/40 p-2">
+          <div className="text-muted-foreground">区间最高</div>
+          <div className="mt-0.5 font-medium tabular-nums">{formatRate(high)}</div>
+        </div>
+        <div className="rounded-md bg-muted/40 p-2">
+          <div className="text-muted-foreground">交易日</div>
+          <div className="mt-0.5 font-medium tabular-nums">{data.points.length} 天</div>
+        </div>
+      </div>
+
+      <p className="text-label leading-relaxed text-muted-foreground">
+        来源：公开汇率源 B · 周末与节假日无报价 · {data.disclaimer}
+      </p>
+    </div>
+  )
+}
 export default function ExchangeRatesToolPage() {
   const [from, setFrom] = React.useState(DEFAULT_FROM)
   const [to, setTo] = React.useState(DEFAULT_TO)
@@ -177,6 +286,18 @@ export default function ExchangeRatesToolPage() {
   const toMeta = metaMap.get(to)
   const quote = convertQuery.data
   const live = liveQuery.data
+  const fromMeta = metaMap.get(from)
+  const historyEnabled = Boolean(
+    fromMeta && toMeta && !fromMeta.stablecoin && !toMeta.stablecoin && from !== to,
+  )
+  const historyQuery = useQuery({
+    queryKey: ['fx-history', from, to],
+    queryFn: () =>
+      apiOrThrow<FxHistory>(`/api/exchange-rates/history?from=${from}&to=${to}&days=30`),
+    enabled: historyEnabled,
+    staleTime: 60 * 60_000,
+    retry: false,
+  })
 
   const filtered = React.useMemo(() => {
     const q = keyword.trim().toLowerCase()
@@ -352,6 +473,32 @@ export default function ExchangeRatesToolPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>近 30 天参考走势</CardTitle>
+          <CardDescription>
+            {historyEnabled
+              ? `${from} → ${to} · 按交易日展示`
+              : 'USDT 与部分币种暂无免费日线数据，只提供当前参考价'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!historyEnabled ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              该币种对暂无历史参考；当前换算仍可用。
+            </p>
+          ) : historyQuery.isLoading ? (
+            <p className="py-6 text-center text-label text-muted-foreground">正在加载历史参考…</p>
+          ) : historyQuery.isError || !historyQuery.data ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
+            </p>
+          ) : (
+            <HistoryChart data={historyQuery.data} />
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">

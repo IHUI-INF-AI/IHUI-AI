@@ -111,6 +111,37 @@ export async function listFxCurrencies(): Promise<FxCurrencyMeta[]> {
   return res.success && Array.isArray(res.data?.list) ? res.data.list : []
 }
 
+/** 历史参考汇率的单个交易日 */
+export interface FxHistoryPoint {
+  /** YYYY-MM-DD（UTC） */
+  date: string
+  rate: number
+}
+
+/** 一对法币的日线参考汇率（只做展示，不是交易报价） */
+export interface FxHistoryResult {
+  base: string
+  quote: string
+  days: number
+  points: FxHistoryPoint[]
+  source: string
+  fetchedAt: string
+  disclaimer: string
+}
+
+/**
+ * 取一对法币的日线参考汇率（默认 30 天）。
+ * 没有免费历史覆盖的币种返回 null，调用方展示“暂无历史参考”即可。
+ */
+export async function getExchangeRateHistory(
+  from: string,
+  to: string,
+  days = 30,
+): Promise<FxHistoryResult | null> {
+  const params = new URLSearchParams({ from, to, days: String(days) })
+  const res = await fetchApi<FxHistoryResult>(/api/exchange-rates/history?)
+  return res.success ? res.data : null
+}
 function normalizeLiveFxRates(d: LiveFxRates | null | undefined): LiveFxRates | null {
   if (!d) return null
   if (
