@@ -19,18 +19,17 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  TrendingUp,
   Wallet,
   XCircle,
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 const BASE = '/api/admin/ai-pricing'
 
-import { type Overview, type ProfitReport, type UnpricedAlertReport, type ChannelCostReport, type MissingCostQuarantineResult, type PointHoldHealth, type Item, type AuditRow, fmt, tierLabel, fmtYuan, fmtPct, StatCard } from './pricing-shared'
+import { type Overview, type ProfitReport, type UnpricedAlertReport, type ChannelCostReport, type MissingCostQuarantineResult, type PointHoldHealth, type Item, type AuditRow, fmt, tierLabel, StatCard } from './pricing-shared'
 import { ChannelCostCard, HoldHealthCard, ProfitCard, UnpricedAlertsCard } from './components/pricing-cards'
 
 export default function PricingConsolePage() {

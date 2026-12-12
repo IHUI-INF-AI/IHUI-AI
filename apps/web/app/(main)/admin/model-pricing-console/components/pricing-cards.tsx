@@ -5,8 +5,8 @@
 
 import * as React from 'react'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
-import { AlertTriangle, CheckCircle2, Coins, Loader2, RefreshCw, ShieldCheck, TrendingUp, Wallet, XCircle } from 'lucide-react'
-import type { ChannelCostReport, PointHoldHealth, ProfitReport, UnpricedAlertReport } from '../pricing-shared'
+import { AlertTriangle, CheckCircle2, Coins, Loader2, RefreshCw, ShieldCheck, TrendingUp, Wallet } from 'lucide-react'
+import { type ChannelCostReport, type PointHoldHealth, type ProfitReport, type UnpricedAlertReport } from '../pricing-shared'
 import { StatCard, fmtPct, fmtYuan } from '../pricing-shared'
 
 type QueryLike<T> = { data?: T; isLoading: boolean; isError: boolean; error: Error | null }
