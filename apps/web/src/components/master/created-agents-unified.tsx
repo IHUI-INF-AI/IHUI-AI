@@ -29,6 +29,8 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unifiedError = ctx.unifiedError
   // 全部清单跨三套来源，条目会越攒越多；本地搜索只筛当前清单，不改任何接口口径。
   const [keyword, setKeyword] = useState('')
+  // 工作台动辄上百条，一次全量铺开会把页面拉到两万像素；每组先给 24 条，按需再加。
+  const [extraPages, setExtraPages] = useState<Record<string, number>>({})
   const keywordLc = keyword.trim().toLowerCase()
   const shownItems = keywordLc
     ? (unified?.items ?? []).filter((item) =>
@@ -135,6 +137,11 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             UNIFIED_SOURCE_ORDER.map((source) => {
               const group = shownItems.filter((item) => item.source === source)
               if (group.length === 0) return null
+              const pageSize = 24
+              const shownCount = keywordLc
+                ? group.length
+                : Math.min(group.length, pageSize + (extraPages[source] ?? 0) * pageSize)
+              const visibleGroup = group.slice(0, shownCount)
               return (
                 <section key={source} className="mb-6">
                   <div className="mb-2 flex flex-wrap items-baseline gap-2">
@@ -160,10 +167,24 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   {/* 用容器宽度而不是视口宽度分栏：这一栏可被中缝拖宽拖窄，
                       视口够宽但面板只有 280px 时 md: 仍会挤成两列，名字全被截断。 */}
                   <ul className="grid gap-2.5 @md:grid-cols-2">
-                    {group.map((item) => (
+                    {visibleGroup.map((item) => (
                       <UnifiedAgentRow key={`${item.source}:${item.id}`} item={item} ctx={ctx} />
                     ))}
                   </ul>
+                  {shownCount < group.length && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExtraPages((prev) => ({ ...prev, [source]: (prev[source] ?? 0) + 1 }))
+                      }
+                      className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                    >
+                      再显示 {Math.min(pageSize, group.length - shownCount)} 个
+                      <span className="text-master-ink-faint">
+                        已显示 {shownCount}/{group.length}
+                      </span>
+                    </button>
+                  )}
                 </section>
               )
             })
