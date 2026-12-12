@@ -2019,6 +2019,8 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         .skip_taskbar(true)
         .focused(false)
         .visible(false)
+        // 网页自身背景透明时不能把主界面透出来；宿主先铺不透明白底，页面只负责内容。
+        .background_color(tauri::webview::Color(0xff, 0xff, 0xff, 0xff))
         .position(0.0, 0.0)
         .inner_size(rect.width, rect.height)
         .build()
