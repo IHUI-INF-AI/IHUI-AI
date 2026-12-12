@@ -458,6 +458,7 @@ const styles = StyleSheet.create({
   sweep: {
     borderRadius: rnRadius.md,
     borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tokens.border.light,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['xs-loose'],
     gap: rnSpacing['2xs'],

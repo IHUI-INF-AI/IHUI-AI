@@ -85,6 +85,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.lg,
       borderWidth: 1,
+      borderColor: tk.border.light,
     },
     actionPrimary: {
       backgroundColor: tk.brand.cta,

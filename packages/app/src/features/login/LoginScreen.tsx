@@ -1810,6 +1810,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       height: 16,
       borderRadius: rnRadius.md,
       borderWidth: 1,
+      borderColor: tk.border.medium,
       marginTop: rnSpacing['2xs'],
       alignItems: 'center',
       justifyContent: 'center',
