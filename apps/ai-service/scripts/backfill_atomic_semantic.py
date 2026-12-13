@@ -38,11 +38,11 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT))
 
+from app.services import memory_service as ms  # noqa: E402
 from app.services.memory_noise import (  # noqa: E402
     is_likely_empty_memory,
     split_atomic_facts,
 )
-from app.services import memory_service as ms  # noqa: E402
 
 
 async def _run(user: str, apply: bool, limit: int) -> int:
