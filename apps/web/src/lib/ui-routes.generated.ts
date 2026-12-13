@@ -12,7 +12,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
 // sourceCommit: 42ffba981d23f01be8899c229376d6d8eb0aa323
-// inputsSha256: b03056c9898adf3d6861bfc1135621e7d31e23d9435b8118f0075b929960d5b6
+// inputsSha256: 4b24cf8d4968ac0fdbeb462e84983c2f26cdcb651aadbf2015242ab1f764f2ac
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -25,7 +25,6 @@
 // input: apps/web/app/(main)/activities/page.tsx 9e7a9cc7d0adf040df7fbc5e49c716de8eb3683f09da47929b8a75ee3b2f3b2b
 // input: apps/web/app/(main)/admin/about-us/page.tsx 18d3256fea278239df3efffb452066f2df0c75f154ea9a86aa642476955ba2a0
 // input: apps/web/app/(main)/admin/advertise/page.tsx 9441858655e56f815c979141a0c7580cb3e156bb5e4144cac58850d732cb3004
-// input: apps/web/app/(main)/admin/agent-rule/page.tsx cdbc936bbfadb6153e42683f14309662a6593edffbbbdb12fa2854caa2ea439e
 // input: apps/web/app/(main)/admin/agent-rules/page.tsx 0e4d028b958541c9123d2df79e518922d8d3f4c9e0c3cd65d00ca3a6a88ba57f
 // input: apps/web/app/(main)/admin/agent-task/page.tsx cadd191090cd2aba0857e6f92aff34ff5c3e956c3341d88345e09bad4f781cb8
 // input: apps/web/app/(main)/admin/agents/categories/page.tsx dd3cbcf3a0b7e8fc40a4c31de8139367769b399ba796af585c43c2539869cd56
@@ -299,8 +298,6 @@
 // input: apps/web/app/(main)/admin/relay/prompt-audit/page.tsx 92898675f8bbe9bb37a344c9a34a5c94ff24042fffdc23b4ac21aad044d8e048
 // input: apps/web/app/(main)/admin/relay/tasks/page.tsx 22ba5b4204f04781559f704f74736f40fd47e1a567ef50fd752fa2db09e02a2f
 // input: apps/web/app/(main)/admin/relay/user-attributes/page.tsx e3c4ec97bdbbefcae8f386da86dabc3a3388b0a1941ec7f921ed325d8219cb89
-// input: apps/web/app/(main)/admin/resource-product/page.tsx 9a2e288ec414d81b0387c054e29a6d0833b01c237cee8378a75b20fd85a01b36
-// input: apps/web/app/(main)/admin/resource-tag/page.tsx 62112dba9c1c58439731bd754a653244593c21611579560b7646e9d0e357b943
 // input: apps/web/app/(main)/admin/resources/categories/page.tsx 5af796cf40f01c11940a753a905928e27857f80e742a562ebeba8bea6a6c9f79
 // input: apps/web/app/(main)/admin/resources/page.tsx fc88237e52339c9856338ff158ef0b083ed578d34832848f9949a59e704716f8
 // input: apps/web/app/(main)/admin/resources/product-categories/page.tsx 794a8ccb013c9d01740fd0578a506bacb8cc8d0a37f8b8aeda4a2e7a82f0a8d6
@@ -366,7 +363,6 @@
 // input: apps/web/app/(main)/admin/user-agent-audio/page.tsx 364bdfbf1b3beced21f7d7c9d39950313b64c1908718d1cfc49f7ccad198f425
 // input: apps/web/app/(main)/admin/user-agent-context/page.tsx 432d666c5ff26dea99966a012adcd334d8338ab9b48fe7feef538f2b3ea612f7
 // input: apps/web/app/(main)/admin/user-agent-image/page.tsx a3d493d05ebec6c7bc8e9997b56f241f9c0237da8b81d8f105d8f6eb7515e74c
-// input: apps/web/app/(main)/admin/user-center/page.tsx 4098a9017f16947bf65d93101b78b41351841e272f1e9a519ee27c68b1ecde8b
 // input: apps/web/app/(main)/admin/user-margin/page.tsx 5f820435a7c79a5208e52f12c631e8bd42e0008d4f9bf2603f10fe80e1ce56a1
 // input: apps/web/app/(main)/admin/user-stat/page.tsx 118c2fb873342ba161e06763e86a505a923f14cf413e96bc6798e9588cdcd39d
 // input: apps/web/app/(main)/admin/users/page.tsx b45fa0151e9fe5db14fc1e0090510c5deac543b2f9025928eb55631c58ce2852
@@ -1027,7 +1023,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin', param: false, group: 'admin' },
   { path: '/admin/about-us', param: false, group: 'admin' },
   { path: '/admin/advertise', param: false, group: 'admin' },
-  { path: '/admin/agent-rule', param: false, group: 'admin' },
   { path: '/admin/agent-rules', param: false, group: 'admin' },
   { path: '/admin/agent-task', param: false, group: 'admin' },
   { path: '/admin/agents', param: false, group: 'admin' },
@@ -1300,8 +1295,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/relay/prompt-audit', param: false, group: 'admin' },
   { path: '/admin/relay/tasks', param: false, group: 'admin' },
   { path: '/admin/relay/user-attributes', param: false, group: 'admin' },
-  { path: '/admin/resource-product', param: false, group: 'admin' },
-  { path: '/admin/resource-tag', param: false, group: 'admin' },
   { path: '/admin/resources', param: false, group: 'admin' },
   { path: '/admin/resources/categories', param: false, group: 'admin' },
   { path: '/admin/resources/product-categories', param: false, group: 'admin' },
@@ -1367,7 +1360,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/user-agent-audio', param: false, group: 'admin' },
   { path: '/admin/user-agent-context', param: false, group: 'admin' },
   { path: '/admin/user-agent-image', param: false, group: 'admin' },
-  { path: '/admin/user-center', param: false, group: 'admin' },
   { path: '/admin/user-margin', param: false, group: 'admin' },
   { path: '/admin/user-stat', param: false, group: 'admin' },
   { path: '/admin/users', param: false, group: 'admin' },
