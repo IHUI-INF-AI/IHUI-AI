@@ -20,6 +20,7 @@ import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { formatNumber } from '@/lib/date-utils'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface BiTrend {
   date: string
@@ -281,7 +282,7 @@ export default function BiDashboardPage() {
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <div>
-        <h1 className="text-display font-bold">BI 仪表板</h1>
+        <AdminPageTitle>BI 仪表板</AdminPageTitle>
         <p className="page-subtitle">业务核心指标与趋势可视化</p>
       </div>
 

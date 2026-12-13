@@ -23,6 +23,7 @@ import {
 } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface TeacherDetail {
   id: string
@@ -94,7 +95,7 @@ export default function EduTeacherDetailPage() {
         <div className="flex items-center gap-4">
           <Avatar name={data.nickname} size="xl" />
           <div>
-            <h1 className="text-display font-bold">{data.nickname}</h1>
+            <AdminPageTitle>{data.nickname}</AdminPageTitle>
             <p className="page-subtitle">
               {data.title} · {data.phone ?? t('noContact')}
             </p>

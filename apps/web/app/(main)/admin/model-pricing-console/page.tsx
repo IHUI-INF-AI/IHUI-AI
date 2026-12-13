@@ -30,6 +30,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from
 import { formatPrice } from '@ihui/shared/utils'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminTable } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 const BASE = '/api/admin/ai-pricing'
 
@@ -555,7 +556,7 @@ export default function PricingConsolePage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="section-title">定价管控台</h1>
+          <AdminPageTitle>定价管控台</AdminPageTitle>
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             价格单位:分/千 token(括号内为 元/百万 token)。零价 = 白送,兜底 = 猜价待复核。
           </p>

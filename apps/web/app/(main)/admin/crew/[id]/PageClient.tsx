@@ -30,6 +30,7 @@ import { formatTimeOnly } from '@/lib/date-utils'
 import { fmtTime, parseSseChunk, sseToLogEntry, statusBadgeClass } from '../helpers'
 import type { StreamLogEntry } from '../types'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 export default function CrewSessionDetailPage() {
   const params = useParams<{ id: string }>()
@@ -163,9 +164,9 @@ export default function CrewSessionDetailPage() {
             </Link>
           </Button>
           <div>
-            <h1 className="text-heading font-bold tracking-tight">
+            <AdminPageTitle>
               {session?.title || '未命名会话'}
-            </h1>
+            </AdminPageTitle>
             <p className="text-label text-muted-foreground">
               ID: {sessionId} · {session?.userId}
             </p>

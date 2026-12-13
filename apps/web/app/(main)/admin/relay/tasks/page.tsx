@@ -41,6 +41,7 @@ import {
   type WorkbuddyTaskRunView,
 } from '@/lib/relay-task-center'
 import { PageShell, AdminTable } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface RelayTask {
   id: string
@@ -109,7 +110,7 @@ export default function RelayTasksPage() {
     <PageShell adminSurface className="space-y-4 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-semibold">号池任务中心</h1>
+          <AdminPageTitle>号池任务中心</AdminPageTitle>
           <p className="text-muted-foreground mt-1 text-body">
             四类载体的周期任务一张表:上次执行/下次执行/成败。调度仍由各载体自己承载,此处只观测与手动触发。
           </p>

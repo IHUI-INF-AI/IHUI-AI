@@ -36,6 +36,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 /** 后端 ParamOpRule 契约(简化版,ops 用 unknown[] 避免 any)。 */
 interface ParamOpRule {
@@ -241,7 +242,7 @@ export default function AdminRelayParamOpsPage() {
     return (
       <AdminPageContainer>
         <div className="flex items-center justify-between">
-          <h1 className="text-heading font-semibold">{t('title')}</h1>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           <Button size="sm" variant="outline" onClick={() => refetch()}>
             <RefreshCw className="h-3 w-3" /> {t('retry')}
           </Button>
@@ -262,7 +263,7 @@ export default function AdminRelayParamOpsPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-semibold">{t('title')}</h1>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           <p className="text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">

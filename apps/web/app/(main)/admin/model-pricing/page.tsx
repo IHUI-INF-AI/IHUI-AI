@@ -18,6 +18,7 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminTable } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface PriceEntry {
   model: string
@@ -70,7 +71,7 @@ export default function ModelPricingPage() {
         </div>
         <div className="flex items-center gap-2">
           <Coins className="h-5 w-5 text-primary" />
-          <h1 className="text-display font-bold">{t('title')}</h1>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           {coverage && (
             <span className="ml-2 inline-flex items-center gap-1 rounded bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600">
               <BadgeCheck className="h-3 w-3" />

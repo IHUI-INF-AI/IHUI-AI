@@ -21,6 +21,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageShell, AdminTable } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 type LedgerStatus = 'ok' | 'missing' | 'corrupt' | 'ahead' | 'behind' | 'mismatch'
 
@@ -155,7 +156,7 @@ export default function GenUiAuditLedgerPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             返回生成式 UI 管理台
           </a>
-          <h1 className="text-title font-semibold">审计账本总览</h1>
+          <AdminPageTitle>审计账本总览</AdminPageTitle>
           <p className="text-body text-muted-foreground">
             跨页面汇总数据库事件与 API 主机本地 JSONL 账本；只读，不会清账本或修改事件。
           </p>
