@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, Plus, Users } from 'lucide-react'
+import { Loader2, Plus, Users, Pencil, Trash2 } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -17,11 +17,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@ihui/ui-react'
-import { PAGE_SIZE, EMPTY_FORM, api, fetchGroups, groupToForm } from './helpers'
+import { PAGE_SIZE, EMPTY_FORM, api, fetchGroups, formatTime, groupToForm } from './helpers'
 import { MemberGroupDialog } from './MemberGroupDialog'
-import { MemberGroupsTable } from './MemberGroupsTable'
 import type { GroupForm, MemberGroup } from './types'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { Tooltip } from '@/components/feedback'
+import { cn } from '@/lib/utils'
 
 export default function AdminMemberGroupsPage() {
   const qc = useQueryClient()
@@ -100,6 +102,73 @@ export default function AdminMemberGroupsPage() {
     if (page > totalPages) setPage(1)
   }, [page, totalPages])
 
+  const columns: Column<MemberGroup>[] = [
+    {
+      key: 'name',
+      title: '名称',
+      sortable: true,
+      render: (item) => <span className="font-medium">{item.name}</span>,
+    },
+    {
+      key: 'description',
+      title: '描述',
+      render: (item) => (
+        <span className="block max-w-xs truncate text-muted-foreground">
+          {item.description ?? '-'}
+        </span>
+      ),
+    },
+    { key: 'sort', title: '排序', sortable: true, render: (item) => <span className="tabular-nums">{item.sort}</span> },
+    {
+      key: 'status',
+      title: '状态',
+      render: (item) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+            item.status === 'active'
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {item.status === 'active' ? '启用' : '禁用'}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      sortable: true,
+      render: (item) => (
+        <span className="text-label text-muted-foreground">{formatTime(item.createdAt)}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (item) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="编辑">
+            <Button variant="ghost" size="sm" onClick={() => openEdit(item)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content="删除">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setDelId(item.id)}
+              className="text-destructive hover:text-destructive"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
@@ -113,24 +182,20 @@ export default function AdminMemberGroupsPage() {
         </Button>
       </div>
 
-      <MemberGroupsTable
-        list={pageList}
-        isLoading={isLoading}
-        onEdit={openEdit}
-        onDelete={(id) => setDelId(id)}
+      <DataTable
+        columns={columns}
+        data={pageList}
+        rowKey={(item) => item.id}
+        loading={isLoading}
+        emptyState={
+          <div className="empty-state">
+            <Users className="empty-state-icon" />
+            暂无数据
+          </div>
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
-
-      {total > 0 && (
-        <ListPager
-          summary={`共 ${total} 条 · ${page}/${totalPages}`}
-          page={page}
-          totalPages={totalPages}
-          prevLabel={'上一页'}
-          nextLabel={'下一页'}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
-      )}
 
       <MemberGroupDialog
         open={open}

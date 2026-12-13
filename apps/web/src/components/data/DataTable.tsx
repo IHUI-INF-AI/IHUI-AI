@@ -39,6 +39,17 @@ interface DataTableProps<T> {
   /** 行附加样式，如 cursor-pointer */
   rowClassName?: string
   className?: string
+  /**
+   * 受控排序（服务端排序）。传入即视为受控：组件不再本地排序，
+   * 只负责把点击结果交给 onSortChange，由页面按 key/dir 重新请求。
+   */
+  sort?: SortState | null
+  /** 受控排序变化回调；传 null 表示取消排序 */
+  onSortChange?: (next: SortState | null) => void
+  /** 非受控初始排序 */
+  defaultSort?: SortState | null
+  /** 表格最大高度（数字按 px）。设置后内部滚动、表头吸顶，长列表不再把页面撑高 */
+  maxHeight?: number | string
 }
 
 type SortState = { key: string; dir: 'asc' | 'desc' } | null
@@ -67,33 +78,44 @@ function DataTableImpl<T>({
   onRowClick,
   rowClassName,
   className,
+  sort,
+  onSortChange,
+  defaultSort = null,
+  maxHeight,
 }: DataTableProps<T>) {
   const t = useTranslations('dataTable')
-  const [sort, setSort] = React.useState<SortState>(null)
+  const [innerSort, setInnerSort] = React.useState<SortState>(defaultSort)
+  // sort 传入即受控：排序交给服务端，本地只负责展示
+  const controlled = sort !== undefined
+  const activeSort = controlled ? (sort ?? null) : innerSort
   // 选中态以 rowKey 为准,与排序/翻页解耦,避免"排序后勾选错行""跨页残留"
   const [selected, setSelected] = React.useState<Set<string | number>>(new Set())
 
   const sortedData = React.useMemo(() => {
     const indexed = data.map((row, i) => ({ row, index: i }))
-    if (!sort) return indexed
+    if (!activeSort) return indexed
+    // 受控排序时保持服务端返回顺序，避免“只排当前页”的假排序
+    if (controlled) return indexed
     return indexed.sort((a, b) => {
       const rowA = a.row as Record<string, unknown>
       const rowB = b.row as Record<string, unknown>
-      const av = rowA[sort.key] as unknown
-      const bv = rowB[sort.key] as unknown
+      const av = rowA[activeSort.key] as unknown
+      const bv = rowB[activeSort.key] as unknown
       if (av === bv) return 0
       const cmp = (av as number) > (bv as number) ? 1 : -1
-      return sort.dir === 'asc' ? cmp : -cmp
+      return activeSort.dir === 'asc' ? cmp : -cmp
     })
-  }, [data, sort])
+  }, [data, activeSort, controlled])
 
   const handleSort = (key: string) => {
-    setSort((prev) => {
-      if (prev?.key === key) {
-        return prev.dir === 'asc' ? { key, dir: 'desc' } : null
-      }
-      return { key, dir: 'asc' }
-    })
+    const next: SortState =
+      activeSort?.key === key
+        ? activeSort.dir === 'asc'
+          ? { key, dir: 'desc' }
+          : null
+        : { key, dir: 'asc' }
+    if (controlled) onSortChange?.(next)
+    else setInnerSort(next)
   }
 
   const allChecked = data.length > 0 && data.every((row, i) => selected.has(rowKey(row, i)))
@@ -123,9 +145,12 @@ function DataTableImpl<T>({
 
   return (
     <div className={cn('w-full', className)}>
-      <div className="overflow-x-auto rounded-md border">
+      <div
+        className={cn('overflow-x-auto rounded-md border', maxHeight && 'overflow-y-auto')}
+        style={maxHeight ? { maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight } : undefined}
+      >
         <AdminTable aria-busy={loading || undefined}>
-          <thead className="bg-muted/50">
+          <thead className={cn('bg-muted/50', maxHeight && 'sticky top-0 z-10')}>
             <tr>
               {selectable && (
                 <th className="w-10 px-3 py-2.5">
@@ -147,8 +172,8 @@ function DataTableImpl<T>({
                       className="inline-flex flex-nowrap items-center gap-1 hover:text-foreground"
                     >
                       <span className="truncate">{col.title}</span>
-                      {sort?.key === col.key ? (
-                        sort.dir === 'asc' ? (
+                      {activeSort?.key === col.key ? (
+                        activeSort.dir === 'asc' ? (
                           <ChevronUp className="h-3 w-3 shrink-0" />
                         ) : (
                           <ChevronDown className="h-3 w-3 shrink-0" />
