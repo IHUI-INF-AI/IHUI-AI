@@ -8415,5 +8415,13 @@
   },
   "voiceLibrary": {
     "createdAt": "Created"
+  },
+  "stockScreen": {
+    "balance": "Credit balance",
+    "permanent": "Permanent",
+    "daily": "Daily",
+    "remaining": "Available",
+    "history": "Recent analyses",
+    "noHistory": "No analyses yet"
   }
 }

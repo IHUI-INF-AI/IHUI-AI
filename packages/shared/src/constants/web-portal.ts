@@ -100,14 +100,6 @@ export const WEB_PORTAL_SECTIONS = [
     entries: [
       // web `/knowledge` 是「按语义搜索检索记忆库里的知识」那张页(knowledgeList 命名空间),
       // 与本端原生 KnowledgeBase(RAG 知识库)不是同一件事 ⇒ 门户承接,不另造第三张屏。
-
-      {
-        key: 'stock',
-        titleKey: 'webViewPortal.stock',
-        path: '/stock',
-        domain: 'stock',
-        fallbackLabel: '股票行情',
-      },
       {
         key: 'fund-data',
         titleKey: 'webViewPortal.fundData',

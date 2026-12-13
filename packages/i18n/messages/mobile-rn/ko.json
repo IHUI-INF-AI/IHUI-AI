@@ -8415,5 +8415,13 @@
   },
   "voiceLibrary": {
     "createdAt": "생성 시간"
+  },
+  "stockScreen": {
+    "balance": "크레딧 잔액",
+    "permanent": "영구",
+    "daily": "일일",
+    "remaining": "사용 가능",
+    "history": "최근 분석",
+    "noHistory": "분석 기록 없음"
   }
 }
