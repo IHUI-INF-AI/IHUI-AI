@@ -123,7 +123,7 @@ const ROOT_CONFIG_ALLOW = /(\.config\.(ts|js|mjs|cjs)|\.d\.ts|\.setup\.(ts|js)|\
 
 const SRC_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sql', '.css', '.scss', '.vue', '.svelte', '.kt', '.swift', '.java', '.rs', '.go', '.sh', '.ps1'])
 const DOC_EXTS = new Set(['.md', '.mdx', '.txt', '.rst'])
-const CFG_EXTS = new Set(['.json', '.jsonc', '.yaml', '.yml', '.toml', '.ini', '.env', '.lock'])
+const CFG_EXTS = new Set(['.json', '.jsonc', '.jsonl', '.ndjson', '.yaml', '.yml', '.toml', '.ini', '.env', '.lock'])
 
 /** 判据单元:单条路径是否生成物(纯函数,零副作用) */
 function judgePath(file) {
