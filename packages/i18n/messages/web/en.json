@@ -18374,7 +18374,7 @@
     "upload": {
       "charCount": "{count} chars",
       "defaultTitle": "Untitled Document",
-      "fileHint": "PDF / DOCX / MD / TXT / HTML, max 20MB",
+      "fileHint": "Supports PDF, Word, Excel, PPT, Markdown, text, HTML and EPUB, max 20MB",
       "fileLabel": "Select file",
       "modeFile": "File Upload",
       "modeText": "Plain Text",

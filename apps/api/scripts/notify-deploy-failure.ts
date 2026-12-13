@@ -1004,8 +1004,12 @@ function lastDeliveredMsFromLedger(
     const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean)
     for (let i = lines.length - 1; i >= Math.max(0, lines.length - 8000); i -= 1) {
       let row: Partial<MailLedgerRow>
+      const line = lines[i]
+      // noUncheckedIndexedAccess 下 lines[i] 是 string | undefined;
+      // 上面的 for 已把 i 限在 [0, len-1] 内,这里只是让类型看得见同一件事。
+      if (line === undefined) continue
       try {
-        row = JSON.parse(lines[i]) as Partial<MailLedgerRow>
+        row = JSON.parse(line) as Partial<MailLedgerRow>
       } catch {
         continue
       }

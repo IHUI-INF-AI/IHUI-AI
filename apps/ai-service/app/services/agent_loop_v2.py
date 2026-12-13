@@ -225,6 +225,7 @@ from .multi_action_guard import (
     tool_names_of,
     trim_post_write_readonly,
 )
+from .precondition_repair import build_precondition_nudge, error_text_of
 from .task_contract import (
     build_contract_nudge,
     derive_requirements,
@@ -3411,6 +3412,8 @@ class AgentLoopV2:
         # 写意图守卫要求"已成功执行过至少一个动作",管不到"一次工具都没调就
         # 宣布没有文件可访问"这种收尾(评测实态:search-deep-import 2 轮 0 工具)。
         self._evidence_gap_nudges: int = 0
+        # 前置条件修复提示(2026-12-13):同一 (工具, 报错签名) 只提一次。
+        self._precondition_nudged: set[tuple[str, str]] = set()
         # 续步守卫(2026-12-08):历史里已有真实工具结果、本回合却只用文本续答时补步。
         # 既有四道守卫都要求"本轮零动作"或"写任务/多动作目标",跨回合这一档落在射程外
         # (企业多轮集第三回合整题失败即此型)。判据单源在 core/continuation_intent.py。
@@ -3964,6 +3967,7 @@ class AgentLoopV2:
         self._tool_idempotency = {}
         self._write_state_epoch = 0
         self._write_state_epoch_dirty = False
+        self._precondition_nudged = set()
         self._multi_action_nudges = 0
         self._directory_removal_nudges = 0
         # 上一条 run 可能为“删目录”目标临时抬过预算；本轮先回到构造档。
@@ -8673,6 +8677,24 @@ class AgentLoopV2:
                             messages.append({"role": "user", "content": _guard_note})
                     except Exception as _guard_err:  # noqa: BLE001 - 守卫失败不阻塞主链路
                         logger.warning("重复失败守卫注入失败(跳过): %s", _guard_err)
+                # 2026-12-13 前置条件修复提示:工具报"先拉手刹/先登录/先锁门"而模型
+                # 原地重试同一调用时,用报错词匹配其它工具描述,提示修复前置的那一个。
+                try:
+                    _pc_failed = [
+                        (tr.name, error_text_of(tr.result) or str(tr.error or ""))
+                        for tr in tool_results
+                        if not self._tool_result_succeeded(tr)
+                    ]
+                    _pc_note, _pc_keys = build_precondition_nudge(
+                        _pc_failed,
+                        self._tools,
+                        already=self._precondition_nudged,
+                    )
+                    if _pc_note:
+                        self._precondition_nudged.update(_pc_keys)
+                        messages.append({"role": "user", "content": _pc_note})
+                except Exception as _pc_err:  # noqa: BLE001 - 提示失败不阻塞主链路
+                    logger.warning("前置条件修复提示注入失败(跳过): %s", _pc_err)
                 # 2026-11-21 补线:read_image 只把元数据 + content_id 放进 tool 正文,
                 # 图片本体进有界暂存;必须在本轮**全部 tool 消息之后**追加一条
                 # role=user 的多模态消息,否则模型永远看不到图(此前只有 llm.py
