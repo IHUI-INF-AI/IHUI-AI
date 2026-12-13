@@ -23,7 +23,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Input, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Input, Loading, Tappable } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -182,7 +182,11 @@ export function AgentTeamsScreen({
       ) : null}
 
       {selected ? (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollBody}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.sectionRow}>
             <Text style={styles.sectionTitle}>{t('agentTeamBoard.members')}</Text>
             <View style={styles.sectionActions}>
@@ -195,11 +199,7 @@ export function AgentTeamsScreen({
                   {addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}
                 </Text>
               </Tappable>
-              <Tappable
-                accessibilityRole="button"
-                onPress={onRefresh}
-                style={styles.ghostBtn}
-              >
+              <Tappable accessibilityRole="button" onPress={onRefresh} style={styles.ghostBtn}>
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Tappable>
@@ -272,11 +272,7 @@ export function AgentTeamsScreen({
                   </Text>
                 </Tappable>
               ) : null}
-              <Tappable
-                accessibilityRole="button"
-                onPress={onRefreshInbox}
-                style={styles.ghostBtn}
-              >
+              <Tappable accessibilityRole="button" onPress={onRefreshInbox} style={styles.ghostBtn}>
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Tappable>
@@ -378,7 +374,11 @@ export function AgentTeamsScreen({
           </Tappable>
         </ScrollView>
       ) : (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollBody}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.createCard}>
             <Input
               plain
@@ -441,11 +441,7 @@ export function AgentTeamsScreen({
             ))
           )}
 
-          <Tappable
-            accessibilityRole="button"
-            onPress={onRefresh}
-            style={styles.ghostBtn}
-          >
+          <Tappable accessibilityRole="button" onPress={onRefresh} style={styles.ghostBtn}>
             <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
           </Tappable>
@@ -588,13 +584,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     inputFocused: { borderColor: tk.brand.cta },
     primaryBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
       paddingHorizontal: rnSpacing.lg,
     },
     primaryBtnText: {
