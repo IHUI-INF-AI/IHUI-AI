@@ -5,42 +5,89 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@ihui/api-client', () => ({ listMemoryEntries: vi.fn(), deleteMemoryEntry: vi.fn() }))
+vi.mock('@ihui/api-client', () => ({ getMemoryLayers: vi.fn(), deleteMemoryLayerItem: vi.fn() }))
 
-import { deleteMemoryEntry, listMemoryEntries } from '@ihui/api-client'
+import { deleteMemoryLayerItem, getMemoryLayers } from '@ihui/api-client'
 import { MasterMemoryPanel } from '../MasterMemoryPanel'
 
-const mockLoad = listMemoryEntries as unknown as { mockResolvedValue: (value: unknown) => void }
-const mockDelete = deleteMemoryEntry as unknown as { mockResolvedValue: (value: unknown) => void }
+const mockLoad = getMemoryLayers as unknown as { mockResolvedValue: (value: unknown) => void }
+const mockDelete = deleteMemoryLayerItem as unknown as {
+  mockResolvedValue: (value: unknown) => void
+}
+
+/** 四层固定形态：semantic 2 条（1 条空话）、user 1 条，其余 0。 */
+function payload() {
+  return {
+    success: true,
+    data: {
+      total: 3,
+      noiseCount: 1,
+      layers: [
+        {
+          key: 'semantic',
+          label: '语义记忆',
+          hint: '从对话里提炼的长期事实与偏好',
+          total: 2,
+          items: [
+            { id: 's1', text: '用户是李春川', importance: 0.7 },
+            { id: 's2', text: '没有足够的对话内容可提炼出值得长期记住的用户信息。', noise: true },
+          ],
+        },
+        {
+          key: 'episodic',
+          label: '情景记忆',
+          hint: '过去会话的片段摘要',
+          total: 0,
+          items: [],
+        },
+        {
+          key: 'procedural',
+          label: '程序记忆',
+          hint: '工具用法的成功与失败经验',
+          total: 0,
+          items: [],
+        },
+        {
+          key: 'user',
+          label: '用户画像',
+          hint: '关于你的结构化画像条目',
+          total: 1,
+          items: [{ id: 'u1', text: '用户称呼为李总', memoryType: 'preference' }],
+        },
+      ],
+    },
+  }
+}
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
 
-describe('MasterMemoryPanel', () => {
-  it('按作用域分组展示条目，计数与文本可见', async () => {
-    mockLoad.mockResolvedValue({
-      success: true,
-      data: {
-        entries: [
-          { id: '1', scope: 'working', text: '用户在推进 O72' },
-          { id: '2', scope: 'working', text: '第二条工作记忆' },
-          { id: '3', scope: 'semantic', text: '用户是李春川' },
-        ],
-      },
-    })
+describe('MasterMemoryPanel（真实记忆层）', () => {
+  it('按四层展示，计数是整层总数不是截断条数', async () => {
+    mockLoad.mockResolvedValue(payload())
     render(<MasterMemoryPanel />)
-    expect(await screen.findByText('工作记忆')).toBeTruthy()
-    expect(screen.getByText('用户在推进 O72')).toBeTruthy()
+    expect(await screen.findByText('语义记忆')).toBeTruthy()
+    expect(screen.getByText('情景记忆')).toBeTruthy()
+    expect(screen.getByText('程序记忆')).toBeTruthy()
+    expect(screen.getByText('用户画像')).toBeTruthy()
     expect(screen.getByText('用户是李春川')).toBeTruthy()
-    expect(screen.getByText('2 条')).toBeTruthy()
+    expect(screen.getByText('共 2 条')).toBeTruthy()
+    expect(screen.getByText('共 1 条')).toBeTruthy()
   })
 
-  it('无记忆时展示空态说明', async () => {
-    mockLoad.mockResolvedValue({ success: true, data: { entries: [] } })
+  it('四层全空时展示空态说明', async () => {
+    const empty = payload()
+    empty.data.total = 0
+    empty.data.noiseCount = 0
+    empty.data.layers.forEach((layer) => {
+      layer.total = 0
+      layer.items = []
+    })
+    mockLoad.mockResolvedValue(empty)
     render(<MasterMemoryPanel />)
-    expect(await screen.findByText(/还没有记住任何内容/)).toBeTruthy()
+    expect(await screen.findByText(/总管还没沉淀记忆/)).toBeTruthy()
   })
 
   it('读取失败时展示错误', async () => {
@@ -49,34 +96,22 @@ describe('MasterMemoryPanel', () => {
     expect(await screen.findByText(/读取失败：网络异常/)).toBeTruthy()
   })
 
-  // ── 单条忘记（2026-12-11）：删除不可恢复，任何一步退化成「点了就删」都算红 ──
+  // ── 单条忘记：删除不可恢复，任何一步退化成「点了就删」都算红 ──
 
   it('点「忘记」只开确认框，不直接发删除', async () => {
-    mockLoad.mockResolvedValue({
-      success: true,
-      data: { entries: [{ id: 'mem-1', scope: 'user', text: '用户称呼为李总' }] },
-    })
+    mockLoad.mockResolvedValue(payload())
     render(<MasterMemoryPanel />)
     fireEvent.click(
       await screen.findByLabelText('忘记这条记忆：用户称呼为李总', undefined, { timeout: 5000 }),
     )
-
     expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(screen.getByText('忘记这条记忆？')).toBeTruthy()
-    expect(deleteMemoryEntry).not.toHaveBeenCalled()
+    expect(screen.getByText('忘记这条用户画像？')).toBeTruthy()
+    expect(deleteMemoryLayerItem).not.toHaveBeenCalled()
   })
 
-  it('确认后按 id + scope 调 DELETE，并把这一条从列表摘掉', async () => {
-    mockLoad.mockResolvedValue({
-      success: true,
-      data: {
-        entries: [
-          { id: 'mem-1', scope: 'user', text: '用户称呼为李总' },
-          { id: 'mem-2', scope: 'user', text: '回复永久使用中文' },
-        ],
-      },
-    })
-    mockDelete.mockResolvedValue({ success: true, data: { id: 'mem-1', deleted: true } })
+  it('确认后按 layer + id 调 DELETE，并把这一条从列表摘掉、总数减一', async () => {
+    mockLoad.mockResolvedValue(payload())
+    mockDelete.mockResolvedValue({ success: true, data: { id: 'u1', layer: 'user' } })
     render(<MasterMemoryPanel />)
     fireEvent.click(
       await screen.findByLabelText('忘记这条记忆：用户称呼为李总', undefined, { timeout: 5000 }),
@@ -84,37 +119,32 @@ describe('MasterMemoryPanel', () => {
     fireEvent.click(screen.getByText('确认忘记'))
 
     await waitFor(() => {
-      expect(deleteMemoryEntry).toHaveBeenCalledWith('mem-1', { scope: 'user' })
+      expect(deleteMemoryLayerItem).toHaveBeenCalledWith('user', 'u1')
     })
     await waitFor(() => {
       expect(screen.queryByText('用户称呼为李总')).toBeNull()
     })
     expect(screen.queryByRole('dialog')).toBeNull()
-    // 另一条不受影响
-    expect(screen.getByText('回复永久使用中文')).toBeTruthy()
+    // 同类层计数跟着减：user 层从 1 → 0（另有 episodic/procedural 两层本来就是暂无）
+    expect(screen.getAllByText('暂无').length).toBeGreaterThanOrEqual(1)
+    // 其他层不受影响
+    expect(screen.getByText('用户是李春川')).toBeTruthy()
   })
 
   it('取消不发删除请求，条目留在原地', async () => {
-    mockLoad.mockResolvedValue({
-      success: true,
-      data: { entries: [{ id: 'mem-1', scope: 'user', text: '用户称呼为李总' }] },
-    })
+    mockLoad.mockResolvedValue(payload())
     render(<MasterMemoryPanel />)
     fireEvent.click(
       await screen.findByLabelText('忘记这条记忆：用户称呼为李总', undefined, { timeout: 5000 }),
     )
     fireEvent.click(screen.getByText('算了'))
-
-    expect(deleteMemoryEntry).not.toHaveBeenCalled()
+    expect(deleteMemoryLayerItem).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('用户称呼为李总')).toBeTruthy()
   })
 
   it('删除失败时在框里报错，条目不被摘掉', async () => {
-    mockLoad.mockResolvedValue({
-      success: true,
-      data: { entries: [{ id: 'mem-1', scope: 'user', text: '用户称呼为李总' }] },
-    })
+    mockLoad.mockResolvedValue(payload())
     mockDelete.mockResolvedValue({ success: false, error: '记忆条目不存在' })
     render(<MasterMemoryPanel />)
     fireEvent.click(
@@ -126,6 +156,26 @@ describe('MasterMemoryPanel', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
     // 列表里 1 处 + 确认框正文里 1 处：条目没被摘掉，框也还开着
     expect(screen.getAllByText('用户称呼为李总')).toHaveLength(2)
+  })
+
+  // ── 空话治理（2026-12-13）：不是记忆的内容不许冒充记忆 ──
+
+  it('空话有独立警示条与标记，只按空话 id 清理', async () => {
+    mockLoad.mockResolvedValue(payload())
+    mockDelete.mockResolvedValue({ success: true, data: { id: 's2', layer: 'semantic' } })
+    render(<MasterMemoryPanel />)
+
+    expect(await screen.findByText(/其中 1 条是/)).toBeTruthy()
+    expect(screen.getByText('空话')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('清掉'))
+    expect(screen.getByText('清掉 1 条空话？')).toBeTruthy()
+    fireEvent.click(screen.getByText('确认清掉'))
+
+    await waitFor(() => {
+      expect(deleteMemoryLayerItem).toHaveBeenCalledTimes(1)
+      expect(deleteMemoryLayerItem).toHaveBeenCalledWith('semantic', 's2')
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

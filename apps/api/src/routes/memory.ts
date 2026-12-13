@@ -28,11 +28,15 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
 import {
+  agentMemoryEpisodic,
+  agentMemoryProcedural,
+  agentMemorySemantic,
   agentMetaLessons,
   agentMultimodalMemory,
   agentSessionSummary,
   agentWorkingMemoryCompression,
   agents,
+  userMemories,
 } from '@ihui/database'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { isSystemAdminUser } from '../db/queries.js'
@@ -41,6 +45,42 @@ import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
 
 const SCOPES: MemoryScope[] = ['global', 'user', 'session', 'project']
+
+/**
+ * 空记忆判定（2026-12-13 立）。
+ *
+ * ai-service 的提炼提示词要求「没有值得记住的就只输出:无」，但模型常回一整句
+ * 「没有足够的对话内容可提炼出值得长期记住的用户信息。」；写入侧只挡了精确等于
+ * 无/没有/[] 三种形态 ⇒ 这类空话被当成记忆落了库（实测 187 条语义记忆里有一批）。
+ *
+ * 口径：短句（≤90 字）出现「否定式空记忆声明」即视为空记忆；超长句可能夹带真实信息，
+ * 放过交人工，不误杀。写入侧（ai-service memory_service）用同一语义规则拦截。
+ */
+const EMPTY_MEMORY_MARKERS = [
+  '没有足够的对话内容',
+  '未提供可确认',
+  '未体现可确认',
+  '没有可确认',
+  '无法据此确认',
+  '暂无足够信息',
+  '仅包含一张截图',
+  '无法提炼',
+  '不足以提炼',
+  '没有值得长期记住',
+  '无值得长期记住',
+  '没有可提取',
+  '无法从中提取',
+] as const
+
+const EMPTY_MEMORY_EXACT = new Set(['无', '没有', '[]', '无。', '没有。', 'none', 'null'])
+
+export function isLikelyEmptyMemory(text: string): boolean {
+  const value = (text ?? '').trim()
+  if (!value) return true
+  if (EMPTY_MEMORY_EXACT.has(value.toLowerCase())) return true
+  if (value.length > 90) return false
+  return EMPTY_MEMORY_MARKERS.some((marker) => value.includes(marker))
+}
 
 const createEntrySchema = z.object({
   scope: z.enum(['global', 'project', 'session', 'user']).default('session'),
@@ -64,6 +104,18 @@ const deleteQuerySchema = z.object({
   scope: z.enum(['global', 'project', 'session', 'user']).optional(),
   sessionId: z.string().optional(),
   projectKey: z.string().optional(),
+})
+
+/** 记忆层查询参数（2026-12-13，总管记忆面板真实数据源）。 */
+const layersQuerySchema = z.object({
+  // 默认 60：语义层常见上百条，面板一次要看到"真记忆"而不只是一屏空话。
+  limit: z.coerce.number().int().min(1).max(100).default(60),
+})
+
+/** 记忆层单条删除参数。layer 白名单即"可删的四张表"。 */
+const layerDeleteParamsSchema = z.object({
+  layer: z.enum(['semantic', 'episodic', 'procedural', 'user']),
+  id: z.string().min(1).max(64),
 })
 
 /** 记忆图谱查询参数(P3 #41)。 */
@@ -94,9 +146,13 @@ function parseRangeMs(range: string | undefined): number {
 }
 
 /** importance 归一到 0-100:score<=1 视为 0-1 小数(如 confidence)×100,否则按原值截断。 */
-function normalizeImportance(score: number | null | undefined): number {
-  if (score === null || score === undefined || Number.isNaN(score)) return 0
-  const v = score <= 1 ? score * 100 : score
+// numeric 列经 pg 回来可能是 string（drizzle 不替你做数值化），这里显式归一，
+// 既满足类型，也避免 "0.7" 这类值参与比较时靠 JS 隐式转换碰运气。
+function normalizeImportance(score: number | string | null | undefined): number {
+  if (score === null || score === undefined) return 0
+  const num = typeof score === 'string' ? Number(score) : score
+  if (Number.isNaN(num)) return 0
+  const v = num <= 1 ? num * 100 : num
   return Math.round(clampPercent(v))
 }
 
@@ -464,5 +520,223 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
       }),
     )
   })
+
+  /**
+   * GET /memory/layers — 总管「记忆」面板的真实数据源（2026-12-13 立）。
+   *
+   * 为什么不复用现有两条：
+   *  - GET /memory 读 Redis 的 MemoryEntry —— 总管对话从不往那里写，恒空；
+   *  - GET /memory/status 查 agent_multimodal_memory / agent_meta_lessons —— 长期为 0；
+   *  - 引擎真正在写的是 agent_memory_semantic / episodic / procedural 与 user_memories。
+   * 面板读错源 ⇒ 看到「总管还没有记住任何内容」，而库里其实有上百条。
+   *
+   * 身份只认 request.userId：不接受 ?user_id=（避开 /memory/status 修过的越权形态）。
+   */
+  server.get('/memory/layers', async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!(await checkAuthOrInternalService(request, reply))) return
+    const parsed = layersQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const userId = request.userId!
+    const limit = parsed.data.limit
+
+    const [
+      semanticRows,
+      episodicRows,
+      proceduralRows,
+      userRows,
+      semanticCount,
+      episodicCount,
+      proceduralCount,
+      userCount,
+    ] = await Promise.all([
+      db
+        .select({
+          id: agentMemorySemantic.id,
+          content: agentMemorySemantic.content,
+          importanceScore: agentMemorySemantic.importanceScore,
+          createdAt: agentMemorySemantic.createdAt,
+          lastAccessedAt: agentMemorySemantic.lastAccessedAt,
+        })
+        .from(agentMemorySemantic)
+        .where(eq(agentMemorySemantic.userId, userId))
+        .orderBy(desc(agentMemorySemantic.createdAt))
+        .limit(limit),
+      db
+        .select({
+          id: agentMemoryEpisodic.id,
+          content: agentMemoryEpisodic.content,
+          summary: agentMemoryEpisodic.summary,
+          importanceScore: agentMemoryEpisodic.importanceScore,
+          createdAt: agentMemoryEpisodic.createdAt,
+        })
+        .from(agentMemoryEpisodic)
+        .where(eq(agentMemoryEpisodic.userId, userId))
+        .orderBy(desc(agentMemoryEpisodic.createdAt))
+        .limit(limit),
+      db
+        .select({
+          id: agentMemoryProcedural.id,
+          pattern: agentMemoryProcedural.pattern,
+          toolName: agentMemoryProcedural.toolName,
+          successCount: agentMemoryProcedural.successCount,
+          failureCount: agentMemoryProcedural.failureCount,
+          importanceScore: agentMemoryProcedural.importanceScore,
+          createdAt: agentMemoryProcedural.createdAt,
+        })
+        .from(agentMemoryProcedural)
+        .where(eq(agentMemoryProcedural.userId, userId))
+        .orderBy(desc(agentMemoryProcedural.importanceScore))
+        .limit(limit),
+      db
+        .select({
+          id: userMemories.id,
+          memoryType: userMemories.memoryType,
+          content: userMemories.content,
+          summary: userMemories.summary,
+          importance: userMemories.importance,
+          createdAt: userMemories.createdAt,
+        })
+        .from(userMemories)
+        .where(and(eq(userMemories.userId, userId), eq(userMemories.status, 'active')))
+        .orderBy(desc(userMemories.createdAt))
+        .limit(limit),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(agentMemorySemantic)
+        .where(eq(agentMemorySemantic.userId, userId)),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(agentMemoryEpisodic)
+        .where(eq(agentMemoryEpisodic.userId, userId)),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(agentMemoryProcedural)
+        .where(eq(agentMemoryProcedural.userId, userId)),
+      db
+        .select({ c: sql<number>`count(*)::int` })
+        .from(userMemories)
+        .where(and(eq(userMemories.userId, userId), eq(userMemories.status, 'active'))),
+    ])
+
+    const semanticItems = semanticRows.map((r) => ({
+      id: r.id,
+      text: r.content,
+      importance: normalizeImportance(r.importanceScore),
+      createdAt: toIso(r.createdAt),
+      lastAccessedAt: toIso(r.lastAccessedAt),
+      noise: isLikelyEmptyMemory(r.content),
+    }))
+    const episodicItems = episodicRows.map((r) => ({
+      id: r.id,
+      text: (r.summary ?? '').trim() || r.content,
+      importance: normalizeImportance(r.importanceScore),
+      createdAt: toIso(r.createdAt),
+      noise: isLikelyEmptyMemory(r.summary ?? r.content),
+    }))
+    const proceduralItems = proceduralRows.map((r) => ({
+      id: r.id,
+      text: r.pattern,
+      toolName: r.toolName,
+      successCount: r.successCount,
+      failureCount: r.failureCount,
+      importance: normalizeImportance(r.importanceScore),
+      createdAt: toIso(r.createdAt),
+      noise: false,
+    }))
+    const userItems = userRows.map((r) => ({
+      id: r.id,
+      text: (r.summary ?? '').trim() || r.content,
+      memoryType: r.memoryType,
+      importance: clampPercent(r.importance) / 100,
+      createdAt: toIso(r.createdAt),
+      noise: isLikelyEmptyMemory(r.summary ?? r.content),
+    }))
+
+    const layers = [
+      {
+        key: 'semantic' as const,
+        label: '语义记忆',
+        hint: '从对话里提炼的长期事实与偏好',
+        total: semanticCount[0]?.c ?? 0,
+        items: semanticItems,
+      },
+      {
+        key: 'episodic' as const,
+        label: '情景记忆',
+        hint: '过去会话的片段摘要',
+        total: episodicCount[0]?.c ?? 0,
+        items: episodicItems,
+      },
+      {
+        key: 'procedural' as const,
+        label: '程序记忆',
+        hint: '工具用法的成功与失败经验',
+        total: proceduralCount[0]?.c ?? 0,
+        items: proceduralItems,
+      },
+      {
+        key: 'user' as const,
+        label: '用户画像',
+        hint: '关于你的结构化画像条目',
+        total: userCount[0]?.c ?? 0,
+        items: userItems,
+      },
+    ]
+
+    const total = layers.reduce((sum, layer) => sum + layer.total, 0)
+    const noiseCount = semanticItems.filter((item) => item.noise).length
+
+    return reply.send(success({ total, noiseCount, layers }))
+  })
+
+  /**
+   * DELETE /memory/layers/:layer/:id — 真的把某条引擎记忆删掉（2026-12-13）。
+   *
+   * 与 DELETE /memory/:id 的区别：那条只删 Redis MemoryEntry（总管从不写），点「忘记」
+   * 等于什么都没删。这里按层落到 agent_memory_semantic / episodic / procedural / user_memories，
+   * 归属由 user_id = 当前主体 兜底，删不到就 404（不替人确认 id 是否存在）。
+   */
+  server.delete<{ Params: { layer: string; id: string } }>(
+    '/memory/layers/:layer/:id',
+    async (request, reply) => {
+      if (!(await checkAuthOrInternalService(request, reply))) return
+      const parsed = layerDeleteParamsSchema.safeParse(request.params)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      const { layer, id } = parsed.data
+      const userId = request.userId!
+
+      let removed: Array<{ id: string }> = []
+      if (layer === 'semantic') {
+        removed = await db
+          .delete(agentMemorySemantic)
+          .where(and(eq(agentMemorySemantic.id, id), eq(agentMemorySemantic.userId, userId)))
+          .returning({ id: agentMemorySemantic.id })
+      } else if (layer === 'episodic') {
+        removed = await db
+          .delete(agentMemoryEpisodic)
+          .where(and(eq(agentMemoryEpisodic.id, id), eq(agentMemoryEpisodic.userId, userId)))
+          .returning({ id: agentMemoryEpisodic.id })
+      } else if (layer === 'procedural') {
+        removed = await db
+          .delete(agentMemoryProcedural)
+          .where(and(eq(agentMemoryProcedural.id, id), eq(agentMemoryProcedural.userId, userId)))
+          .returning({ id: agentMemoryProcedural.id })
+      } else {
+        removed = await db
+          .delete(userMemories)
+          .where(and(eq(userMemories.id, id), eq(userMemories.userId, userId)))
+          .returning({ id: userMemories.id })
+      }
+
+      if (removed.length === 0) {
+        return reply.status(404).send(error(404, '记忆条目不存在'))
+      }
+      return reply.send(success({ id, layer }))
+    },
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

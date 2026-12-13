@@ -131,12 +131,70 @@ export async function deleteMemoryEntry<T = unknown>(
 }
 
 /** 记忆状态 — GET /api/memory/status */
-export async function getMemoryStatus<T = unknown>(params: MemoryQuery = {}): Promise<ApiResult<T>> {
+export async function getMemoryStatus<T = unknown>(
+  params: MemoryQuery = {},
+): Promise<ApiResult<T>> {
   return fetchApi<T>('/api/memory/status', { params })
 }
 
 /** 记忆图谱 — GET /api/memory/graph */
 export async function getMemoryGraph<T = unknown>(params: MemoryQuery = {}): Promise<ApiResult<T>> {
   return fetchApi<T>('/api/memory/graph', { params })
+}
+
+/** 引擎记忆层标识（与后端 /memory/layers 的 layer 白名单一一对应）。 */
+export type MemoryLayerKey = 'semantic' | 'episodic' | 'procedural' | 'user'
+
+export interface MemoryLayerItem {
+  id: string
+  /** 展示文本（语义层=内容、情景层=摘要优先、程序层=模式） */
+  text: string
+  /** 0-1 之间的重要度 */
+  importance?: number
+  createdAt?: string
+  lastAccessedAt?: string
+  /** 后端判定为"模型没提炼出内容也落了库"的空话 */
+  noise?: boolean
+  toolName?: string | null
+  successCount?: number
+  failureCount?: number
+  memoryType?: string
+}
+
+export interface MemoryLayerGroup {
+  key: MemoryLayerKey
+  label: string
+  hint: string
+  /** 该层总数（不受 limit 截断） */
+  total: number
+  items: MemoryLayerItem[]
+}
+
+export interface MemoryLayersPayload {
+  total: number
+  noiseCount: number
+  layers: MemoryLayerGroup[]
+}
+
+/**
+ * 引擎真实记忆层 — GET /api/memory/layers（2026-12-13 立）。
+ *
+ * 与 listMemoryEntries 的区别：那条读 Redis MemoryEntry（总管对话从不写，恒空），
+ * 这条读引擎真正在写的 agent_memory_semantic / episodic / procedural 与 user_memories。
+ */
+export async function getMemoryLayers<T = MemoryLayersPayload>(
+  params: MemoryQuery = {},
+): Promise<ApiResult<T>> {
+  return fetchApi<T>('/api/memory/layers', { params })
+}
+
+/** 删除某层某条引擎记忆 — DELETE /api/memory/layers/:layer/:id */
+export async function deleteMemoryLayerItem<T = { id: string; layer: string }>(
+  layer: MemoryLayerKey,
+  id: string,
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/memory/layers/${encodeURIComponent(layer)}/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
