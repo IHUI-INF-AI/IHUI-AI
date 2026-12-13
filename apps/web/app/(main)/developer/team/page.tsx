@@ -13,7 +13,7 @@ import { Plus } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
 
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { TeamList } from './TeamList'
 import { TeamDialog } from './TeamDialog'
@@ -110,16 +110,14 @@ export default function TeamPage() {
   // 2026-09-30 登录态门:未登录时用登录引导替换数据区
   if (!allow) {
     return (
-      <div className="px-4 py-4 space-y-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <AuthGatePrompt message="请先登录后管理团队成员" />
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <div className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex justify-end">
         <Button
           size="sm"
@@ -163,7 +161,7 @@ export default function TeamPage() {
         onSave={handleSave}
         onCancel={closeDialog}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

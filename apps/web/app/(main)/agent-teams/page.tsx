@@ -20,9 +20,9 @@ import {
   type SubagentDispatch,
   type SubagentGlobalStats,
 } from '@ihui/api-client'
-import { BackButton } from '@/components/common'
 import { RunDetail } from './run-detail'
 import { Button, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
 
@@ -92,8 +92,8 @@ export default function AgentTeamsPage() {
   ]
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-4">
-      <BackButton fallbackHref="/teams" />
+    <PageShell className="mx-auto max-w-6xl">
+      
       <div className="mb-4 flex items-center gap-2">
         <UsersRound className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>
@@ -193,7 +193,7 @@ export default function AgentTeamsPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

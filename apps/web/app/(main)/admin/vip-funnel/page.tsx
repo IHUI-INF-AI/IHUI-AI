@@ -11,9 +11,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
-import { BackButton } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatCnyCents } from '@/lib/display-currency'
+import { PageShell } from '@/components/common'
 
 interface StageStat {
   stage: string
@@ -63,8 +63,7 @@ export default function AdminVipFunnelPage() {
   const maxEvents = Math.max(1, ...(data?.stages.map((s) => s.events) ?? [1]))
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-3xl space-y-4">
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -125,7 +124,7 @@ export default function AdminVipFunnelPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 

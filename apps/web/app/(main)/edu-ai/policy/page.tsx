@@ -35,9 +35,8 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 
-import { Empty, ListPager } from '@/components/common'
+import { Empty, ListPager, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
-import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 10
@@ -174,8 +173,8 @@ export default function EduAiPolicyPage() {
     : []
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton fallbackHref="/edu-ai" />
+    <PageShell className="space-y-4">
+      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <Landmark className="h-7 w-7 text-primary" />
@@ -347,7 +346,7 @@ export default function EduAiPolicyPage() {
           ) : null}
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

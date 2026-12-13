@@ -17,9 +17,9 @@ import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { BackButton } from '@/components/common'
 import { PublishCalendar, type ScheduledTask } from '@/components/publish/PublishCalendar'
 import { reschedulePublishTask } from '@ihui/api-client'
+import { PageShell } from '@/components/common'
 
 interface Task {
   id: number
@@ -106,8 +106,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="px-4 space-y-3">
-      <BackButton />
+    <PageShell className="space-y-3">
       <div>
         <h2 className="text-base font-semibold">{t('calendar.title')}</h2>
         <p className="text-label text-muted-foreground">{t('calendar.subtitle')}</p>
@@ -123,7 +122,7 @@ export default function CalendarPage() {
           onCreateTask={handleCreateTask}
         />
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

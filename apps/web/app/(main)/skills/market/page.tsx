@@ -12,7 +12,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { Search, Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
 import { Card, CardContent, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import type { SkillMarketEntry, SkillNotification } from '@ihui/shared/skills/market'
 import {
@@ -88,8 +88,7 @@ export default function SkillsMarketPage() {
   const unreadCount = notifications?.length ?? 0
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-5">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-1">
@@ -204,7 +203,7 @@ export default function SkillsMarketPage() {
       <PublishDialog open={publishOpen} onClose={() => setPublishOpen(false)} />
       <NotificationsDialog open={notifOpen} onClose={() => setNotifOpen(false)} />
       <ConfirmDialogRenderer />
-    </div>
+    </PageShell>
   )
 }
 

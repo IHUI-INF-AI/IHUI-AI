@@ -13,7 +13,7 @@ import Link from 'next/link'
 import { fetchApi } from '@/lib/api'
 import { Button, CloseButton, Input, Label } from '@ihui/ui-react'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   Dialog,
@@ -102,8 +102,7 @@ export default function WorkspacePage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
-      <BackButton />
+    <PageShell className="flex min-h-full flex-col mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
@@ -263,7 +262,7 @@ export default function WorkspacePage() {
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'workspace.no_projects' }} />
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

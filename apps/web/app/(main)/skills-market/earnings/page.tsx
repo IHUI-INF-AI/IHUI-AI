@@ -21,7 +21,7 @@ import {
 
 import type { SkillEarningsResponse } from '@ihui/shared/skills/market'
 import { Badge } from '@/components/data'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { fetchMySkillSettlement, fetchSkillEarnings } from '@/lib/skills-market-api'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -214,8 +214,7 @@ export default function SkillEarningsPage() {
   )
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-5xl space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -381,7 +380,7 @@ export default function SkillEarningsPage() {
           </div>
         </>
       )}
-    </div>
+    </PageShell>
   )
 }
 

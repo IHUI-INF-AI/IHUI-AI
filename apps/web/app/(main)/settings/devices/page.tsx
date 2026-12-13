@@ -57,7 +57,7 @@ import type { DeviceTaskDiffSummary, DeviceDiffFileStatus } from '@ihui/types'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import { useAuthStore } from '@/stores/auth'
 
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { Alert, confirmDialog } from '@/components/feedback'
 import { DeviceExecutorCard } from '@/components/settings/device-executor-card'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
@@ -485,24 +485,21 @@ export default function DevicesPage() {
 
   if (!ready) {
     return (
-      <div className="px-4 space-y-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <p className="py-8 text-center text-body text-muted-foreground">{t('devices.loading')}</p>
-      </div>
+      </PageShell>
     )
   }
   if (!allow) {
     return (
-      <div className="px-4 space-y-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <AuthGatePrompt message={t('devices.loginRequired')} />
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
 
       {/* ===== 设备列表 ===== */}
       <Card>
@@ -1068,7 +1065,7 @@ export default function DevicesPage() {
       </Card>
       {/* 桌面端独占:本机常驻执行器的一键开关(浏览器里该组件自身返回 null) */}
       <DeviceExecutorCard />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5,16 +5,14 @@
 
 import * as React from 'react'
 
-import { cn } from '@/lib/utils'
-import { BackButton } from './BackButton'
-import { PageContainer } from './PageContainer'
+import { PageShell } from './PageShell'
 
 /**
  * 后台页面统一外壳（2026-12-13 收敛）。
  *
- * 全站 200+ 个后台页此前各自复制 `space-y-4 px-4 py-4 + <BackButton />` 三件套，
- * 留白、返回键位置和后续改版点散落在每个 page.tsx。本组件把这段壳收成唯一实现：
- * 留白交给既有的 PageContainer，返回键只由这里渲染，页面本身只关心业务内容。
+ * 全站 200+ 个后台页此前各自复制“留白 + 返回键 + 内容”三件套，
+ * 留白、返回键位置和后续改版点散落在每个 page.tsx。本组件只保留后台语义，
+ * 具体外壳复用 PageShell，避免后台与业务页各养一套。
  *
  * 用法：
  *   <AdminPageContainer>…页面标题、筛选、表格、弹窗…</AdminPageContainer>
@@ -27,10 +25,9 @@ export function AdminPageContainer({
   className?: string
 }) {
   return (
-    <PageContainer data-admin-page className={cn('space-y-4', className)}>
-      <BackButton />
+    <PageShell adminSurface className={className}>
       {children}
-    </PageContainer>
+    </PageShell>
   )
 }
 

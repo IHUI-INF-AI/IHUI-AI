@@ -19,11 +19,10 @@ import {
 } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, Badge, TapTarget } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 
 /* ─── API helpers ─── */
 
@@ -238,8 +237,7 @@ function TraceDetailCard({
 
 function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) {
   return (
-    <div className="space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5" />
         <h1 className="text-lg font-semibold">{t('trajectory.title')}</h1>
@@ -261,7 +259,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations<'models'>
           </Card>
         ))}
       </div>
-    </div>
+    </PageShell>
   )
 }
 
@@ -277,8 +275,7 @@ function ErrorState({
   t: ReturnType<typeof useTranslations<'models'>>
 }) {
   return (
-    <div className="space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5" />
         <h1 className="text-lg font-semibold">{t('trajectory.title')}</h1>
@@ -292,7 +289,7 @@ function ErrorState({
           {t('trajectory.retry')}
         </Button>
       </div>
-    </div>
+    </PageShell>
   )
 }
 
@@ -300,8 +297,7 @@ function ErrorState({
 
 function EmptyState({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) {
   return (
-    <div className="space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5" />
         <h1 className="text-lg font-semibold">{t('trajectory.title')}</h1>
@@ -314,7 +310,7 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) 
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.trajectory_empty' }} />
         </div>
       </div>
-    </div>
+    </PageShell>
   )
 }
 
@@ -362,8 +358,7 @@ export default function TrajectoryPage() {
 
   return (
     <TooltipProvider>
-      <div className="px-4 space-y-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
 
         {/* 标题 */}
         <div className="flex items-center gap-2">
@@ -452,7 +447,7 @@ export default function TrajectoryPage() {
             )}
           </>
         )}
-      </div>
+      </PageShell>
     </TooltipProvider>
   )
 }

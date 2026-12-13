@@ -36,7 +36,7 @@ import {
   eduTermList,
   eduTermUpdate,
 } from '@ihui/api-client'
-import { BackButton, toast, AuthGatePrompt } from '@/components/common'
+import { toast, AuthGatePrompt, PageShell } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent, CardHeader, CardTitle, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge, TapTarget } from '@ihui/ui-react'
@@ -867,35 +867,32 @@ export default function SchedulePage() {
   /* ── Loading / Error states ── */
   if (!allow) {
     return (
-      <div className="space-y-4 px-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <AuthGatePrompt message={tGate('loginRequired')} />
-      </div>
+      </PageShell>
     )
   }
 
   if (termsLoading) {
     return (
-      <div className="space-y-4 px-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
-      </div>
+      </PageShell>
     )
   }
 
   if (termsError) {
     return (
-      <div className="space-y-4 px-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.edu-management.schedule.error' }}
           variant="danger"
           description={t('loadTermsFailed')}
         />
-      </div>
+      </PageShell>
     )
   }
 

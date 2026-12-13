@@ -13,7 +13,7 @@ import { Loader2 } from 'lucide-react'
 
 import { SearchBar } from '@/components/business'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -117,8 +117,7 @@ function SearchContent() {
   const total = users.length + projects.length + files.length
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-5">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-5xl space-y-5">
       <SearchBar
         placeholder={tc('search')}
         onSearch={handleSearch}
@@ -197,7 +196,7 @@ function SearchContent() {
           />
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 

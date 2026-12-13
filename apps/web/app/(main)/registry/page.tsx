@@ -20,7 +20,6 @@ import { RegistryTabs } from '@/components/registry/RegistryTabs'
 import { RegistryItemCard } from '@/components/registry/RegistryItemCard'
 import { SyncLogPanel } from '@/components/registry/SyncLogPanel'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 import type {
   RegistrySortKey,
@@ -28,6 +27,7 @@ import type {
   RegistryInstallStatus,
   RegistryItem,
 } from '@ihui/types'
+import { PageShell } from '@/components/common'
 
 const FILTERS: Array<{ key: RegistrySourceType | 'all'; label: string }> = [
   { key: 'all', label: '全部' },
@@ -77,8 +77,7 @@ export default function RegistryPage() {
     installedIds.includes(item.id) ? 'installed' : 'not_installed'
 
   return (
-    <div className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <h1 className="text-lg font-semibold">资源更新中心</h1>
 
       {upgradableCount > 0 && (
@@ -191,7 +190,7 @@ export default function RegistryPage() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

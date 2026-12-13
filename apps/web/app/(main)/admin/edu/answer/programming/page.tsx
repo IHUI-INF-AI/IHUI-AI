@@ -24,7 +24,7 @@ import type { Paper, Question } from './types'
 import { ProgrammingSelector } from './ProgrammingSelector'
 import { ProgrammingQuestion } from './ProgrammingQuestion'
 import { ProgrammingEditor } from './ProgrammingEditor'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 function ProgrammingContent() {
   const t = useTranslations('admin.edu.answer.programming')
@@ -109,8 +109,7 @@ function ProgrammingContent() {
   })
 
   return (
-    <div className="space-y-4 px-4 py-6">
-      <BackButton />
+    <PageShell className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
@@ -177,7 +176,7 @@ function ProgrammingContent() {
           />
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 

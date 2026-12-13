@@ -10,7 +10,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { Users, Plus, ArrowUpDown } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { CenteredText, BackButton } from '@/components/common'
+import { CenteredText, PageShell } from '@/components/common'
 
 import { UserFilter } from './UserFilter'
 import { UserDialog } from './UserDialog'
@@ -277,8 +277,7 @@ export default function AdminUsersPage() {
             }}
           />
         </aside>
-        <div className="min-w-0 space-y-4">
-          <BackButton />
+        <PageShell className="min-w-0 space-y-4">
           <div className="flex items-start justify-between">
             <div>
               <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
@@ -350,7 +349,7 @@ export default function AdminUsersPage() {
             onStatusToggle={(usr) => openConfirm(usr, 'status')}
             onDelete={(usr) => openConfirm(usr, 'delete')}
           />
-        </div>
+        </PageShell>
       </div>
 
       <UserDialog

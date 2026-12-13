@@ -22,11 +22,11 @@ import {
 import { Card, CardContent, Label } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
-import { BackButton } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { AiInputBar, type AiInputImage } from '@/components/ai/ai-input-bar'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { PageShell } from '@/components/common'
 
 /** 学科选项(可选,供 AI 判断评分侧重) */
 const SUBJECT_OPTIONS = [
@@ -195,8 +195,8 @@ export default function EduAiMarkingPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 py-2">
-      <BackButton fallbackHref="/edu" />
+    <PageShell className="mx-auto w-full max-w-3xl space-y-4 py-2">
+      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <PenLine className="h-6 w-6 text-primary" />
@@ -431,7 +431,7 @@ export default function EduAiMarkingPage() {
           </div>
         )
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

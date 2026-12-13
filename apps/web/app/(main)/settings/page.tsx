@@ -11,7 +11,6 @@ import { Building2, ChevronRight, Palette } from 'lucide-react'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { BackButton } from '@/components/common'
 import {
   DeviceManager,
   IpWhitelist,
@@ -31,6 +30,7 @@ import { SIDEBAR_KEY, SUB_PAGES } from './helpers'
 import { useAuthStore } from '@/stores/auth'
 import { canSeeTenantAdminEntry } from '@/components/sidebar/use-nav-visibility'
 import { useMyTenantRoles } from '@/hooks/use-my-tenant-roles'
+import { PageShell } from '@/components/common'
 
 export default function SettingsPage() {
   const t = useTranslations('settings')
@@ -63,8 +63,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="px-4 space-y-3 py-4">
-      <BackButton />
+    <PageShell className="space-y-3">
       <Tabs defaultValue="appearance" className="flex w-full flex-col gap-3">
         <TabsList className="grid w-full shrink-0 grid-cols-3 self-start">
           <TabsTrigger value="appearance">{t('appearance')}</TabsTrigger>
@@ -158,7 +157,7 @@ export default function SettingsPage() {
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
