@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, ShieldAlert, Search, ChevronDown, ChevronUp } from 'lucide-react'
+import { ShieldAlert, Search, ChevronDown, ChevronUp } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Badge, cn } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -20,7 +20,8 @@ import {
   PAGE_SIZE,
 } from './helpers'
 import type { AnomalyEvent } from './types'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 export default function AnomaliesPage() {
   const t = useTranslations('admin.anomalies')
@@ -43,7 +44,80 @@ export default function AnomaliesPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  /** 行标识：时间戳 + IP；同时用作展开态键，翻页/刷新后仍能对上同一事件 */
+  const anomalyKey = (ev: AnomalyEvent) => `${ev.timestamp}-${ev.ip}`
+
+  const columns: Column<AnomalyEvent>[] = [
+    {
+      key: 'time',
+      title: t('colTime'),
+      render: (ev) => (
+        <span className="whitespace-nowrap text-label text-muted-foreground">
+          {formatTime(ev.timestamp)}
+        </span>
+      ),
+    },
+    {
+      key: 'ip',
+      title: t('colIp'),
+      render: (ev) => <span className="font-mono text-label">{ev.ip}</span>,
+    },
+    {
+      key: 'user',
+      title: t('colUser'),
+      render: (ev) => (
+        <span className="text-label">{ev.userId ? ev.userId.slice(0, 8) : '-'}</span>
+      ),
+    },
+    {
+      key: 'url',
+      title: t('colUrl'),
+      render: (ev) => (
+        <span className="text-label text-muted-foreground">
+          <Tooltip content={ev.url}>
+            <span className="block truncate">
+              {ev.url.length > 50 ? ev.url.slice(0, 50) + '…' : ev.url}
+            </span>
+          </Tooltip>
+        </span>
+      ),
+    },
+    {
+      key: 'score',
+      title: t('colScore'),
+      align: 'right',
+      render: (ev) => (
+        <span className={cn('font-semibold tabular-nums', scoreClass(ev.score))}>{ev.score}</span>
+      ),
+    },
+    {
+      key: 'recommendation',
+      title: t('colRecommendation'),
+      render: (ev) => (
+        <Badge className={recommendationClass(ev.recommendation)}>
+          {recommendationLabel(ev.recommendation)}
+        </Badge>
+      ),
+    },
+    {
+      key: 'detail',
+      title: t('colDetail'),
+      render: (ev) => {
+        const key = anomalyKey(ev)
+        const isOpen = expanded.has(key)
+        return (
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => toggleRow(key)}
+            aria-label={isOpen ? t('collapse') : t('expand')}
+          >
+            {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+        )
+      },
+    },
+  ]
 
   function applyFilters() {
     setPage(1)
@@ -110,129 +184,40 @@ export default function AnomaliesPage() {
             </Button>
           </form>
 
-          <div className="table-shell border-border bg-card">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 whitespace-nowrap">{t('colTime')}</th>
-                  <th className="px-3 py-2">{t('colIp')}</th>
-                  <th className="px-3 py-2">{t('colUser')}</th>
-                  <th className="px-3 py-2">{t('colUrl')}</th>
-                  <th className="px-3 py-2 text-right">{t('colScore')}</th>
-                  <th className="px-3 py-2">{t('colRecommendation')}</th>
-                  <th className="px-3 py-2">{t('colDetail')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
-                      <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                      {t('loading')}
-                    </td>
-                  </tr>
-                ) : list.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
-                      <ShieldAlert className="empty-state-icon" />
-                      {t('empty')}
-                    </td>
-                  </tr>
-                ) : (
-                  list.map((ev: AnomalyEvent) => {
-                    const rowId = `${ev.timestamp}-${ev.ip}`
-                    const isOpen = expanded.has(rowId)
-                    return (
-                      <React.Fragment key={rowId}>
-                        <tr className="hover:bg-muted/30">
-                          <td className="px-3 py-2 whitespace-nowrap text-label text-muted-foreground">
-                            {formatTime(ev.timestamp)}
-                          </td>
-                          <td className="px-3 py-2 font-mono text-label">{ev.ip}</td>
-                          <td className="px-3 py-2 text-label">
-                            {ev.userId ? ev.userId.slice(0, 8) : '-'}
-                          </td>
-                          <td className="px-3 py-2 text-label text-muted-foreground">
-                            <Tooltip content={ev.url}>
-                              <span className="block truncate">
-                                {ev.url.length > 50 ? ev.url.slice(0, 50) + '…' : ev.url}
-                              </span>
-                            </Tooltip>
-                          </td>
-                          <td
-                            className={cn(
-                              'px-3 py-2 text-right font-semibold tabular-nums',
-                              scoreClass(ev.score),
-                            )}
-                          >
-                            {ev.score}
-                          </td>
-                          <td className="px-3 py-2">
-                            <Badge className={recommendationClass(ev.recommendation)}>
-                              {recommendationLabel(ev.recommendation)}
-                            </Badge>
-                          </td>
-                          <td className="px-3 py-2">
-                            <button
-                              type="button"
-                              className="text-muted-foreground hover:text-foreground"
-                              onClick={() => toggleRow(rowId)}
-                              aria-label={isOpen ? t('collapse') : t('expand')}
-                            >
-                              {isOpen ? (
-                                <ChevronUp className="h-4 w-4" />
-                              ) : (
-                                <ChevronDown className="h-4 w-4" />
-                              )}
-                            </button>
-                          </td>
-                        </tr>
-                        {isOpen && (
-                          <tr className="bg-muted/20">
-                            <td colSpan={7} className="px-3 py-2">
-                              {ev.dimensions.length === 0 ? (
-                                <span className="text-label text-muted-foreground">
-                                  {t('noDimensions')}
-                                </span>
-                              ) : (
-                                <div className="flex flex-wrap gap-2">
-                                  {ev.dimensions.map((d) => (
-                                    <span
-                                      key={d.name}
-                                      className="rounded-md border border-border bg-background px-2 py-1 text-label"
-                                    >
-                                      <span className="text-muted-foreground">{d.name}</span>
-                                      <span className="ml-2 font-semibold tabular-nums">
-                                        {d.score}
-                                      </span>
-                                      <span className="ml-1 text-muted-foreground">
-                                        w{d.weight}
-                                      </span>
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    )
-                  })
-                )}
-              </tbody>
-            </AdminTable>
-          </div>
-
-          <ListPager
-            summary={t('total', { total })}
-            page={page}
-            totalPages={totalPages}
-            pageLabel={`${page} / ${totalPages}`}
-            prevLabel={t('prev')}
-            nextLabel={t('next')}
-            onPrev={() => setPage((p) => Math.max(1, p - 1))}
-            onNext={() => setPage((p) => p + 1)}
+          <DataTable
+            columns={columns}
+            data={list}
+            rowKey={anomalyKey}
+            loading={isLoading}
+            emptyState={
+              <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+                <ShieldAlert className="empty-state-icon" />
+                {t('empty')}
+              </span>
+            }
+            expandedKeys={expanded}
+            renderExpanded={(ev) =>
+              ev.dimensions.length === 0 ? (
+                <span className="text-label text-muted-foreground">{t('noDimensions')}</span>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {ev.dimensions.map((d) => (
+                    <span
+                      key={d.name}
+                      className="rounded-md border border-border bg-background px-2 py-1 text-label"
+                    >
+                      <span className="text-muted-foreground">{d.name}</span>
+                      <span className="ml-2 font-semibold tabular-nums">{d.score}</span>
+                      <span className="ml-1 text-muted-foreground">w{d.weight}</span>
+                    </span>
+                  ))}
+                </div>
+              )
+            }
+            pagination={{ page, pageSize: PAGE_SIZE, total }}
+            onPageChange={setPage}
           />
+
         </CardContent>
       </Card>
     </AdminPageContainer>
