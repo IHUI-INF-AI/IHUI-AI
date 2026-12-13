@@ -62,10 +62,27 @@ RN 侧**共享屏层**:`src/features/`(现读 194 个特性目录)装整屏级�
    (唯一出口是 `components/index.ts` 的两条 export,而 `src/index.ts` 从未取用过它 —— 对 `./components` 全是具名导出、没有 `export *`),
    自述 `div/span/img + onClick` 属 DOM 形态,已连出口一起摘除。现役唯一实现 = `src/features/cards/UserInfoCard.tsx`
    (社交资料卡);RN 同物是 `apps/mobile-rn/src/components/UserInfoCard.tsx` 的会员钱包卡,语义不同不并族。
-   遗留判据缺口仍在:守门 128 的配对源不含 `packages/app/src/features/**`(O81 票⑮教训:同族第三份活实现改了像素不移动任何读数)。
-3. **本包 194 个 features 目录里存在 DOM 形态与 RN 形态混写**(§1 那条"注释提及"链路的成因之一)。
-   跨端对账门(128)今天对本包**没有配对面**,不得把它的 exit 0 读成"两端界面已同值"。
+   （原写"守门 128 的配对源不含 features/**"属过期表述:**2026-09-29 O92 票① 起配对源已含
+    `packages/app/src/features/`,guardian stagedTriggers 同含该前缀**,2026-12-13 现读更正。）
+3. **本包 features 目录存在 DOM 形态与 RN 形态混写**(§1 那条"注释提及"链路的成因之一)。
+   跨端对账门(128)**已覆盖** `packages/app/src/features/**`(配对源 2026-09-29 O92 票① 起纳入,
+   guardian stagedTriggers 同含该前缀);但门 128 只比对**同名成对文件**的可见几何档 —— 与端内不同名的
+   组件不在其射程。本条原写"今天对本包没有配对面"属过期表述,2026-12-13 更正。
 4. `packages/app` 无自有 `build`/`test` 脚本入口登记在本文件 —— 端内测试由 `apps/mobile-rn` 的
    vitest 装载本包源码跑,本包自身不产 dist。
+5. ~~`components/Toolbar.tsx` / `components/TabBar.tsx` / `components/PayButton.tsx` 三份"跨端共享同构组件"~~
+   **已终(2026-12-13 持有者裁决:连出口摘除)**:三份均为 DOM 形态(`div/span/img + onClick`、`CSSProperties`、
+   `lucide-react` web 版图标),全仓零具名消费者;端内各有现役实现(RN TabBar 10 屏、RN PayButton 1 屏、
+   小程序原生 tabBar + PayPopup,见 miniapp 适配器 README 二批"不落地");PayButton 的 web 版 lucide-react
+   已实测致 Metro 打包报错(metro.config.cjs 重定向注释)。门 128 因与端内**不同名**而看不见它们 —— 留着
+   只会让下一个人误以为它是现役单一源。出口摘除位置:`components/index.ts` 与 `src/index.ts` 两处。
+6. **storage 面已核,判为合理例外族(2026-12-13 现读,不是缺口)**:端内 `AsyncStorage` 直取剥注释后
+   41 文件 / 66 处调用。其中 adapter/平台层 4 处(合法出口)、测试 2 处;3 处自造 transport
+   (`lib/notice-log-storage.ts` / `screens/MasterScreen.tsx` / `screens/PlanScreen.tsx`)各按共享层契约收窄
+   类型(`NoticeLogStorage` 纯 Promise 返回、`PlanStorage` 无 removeItem),统一成 `PersistTransport`
+   工厂会 tsc 不通过,属形状适配不是"第二条出口";其余为纯字符串单值读写(草稿/deviceId/时间戳/mode/
+   单选 id),而 `createJsonStorage` 只处理 JSON 对象,**迁不了也不该迁**。真手搓 JSON 的仅
+   `use-chat-goal` / `ai-style` / `AskCreateScreen` / `NewsScreen` / `credential-storage`(后者用自定义
+   `encodeRememberedAccount`,序列化格式不等价)。**结论:不立项改造;约束是禁新增第二套 JSON 读写形态。**
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

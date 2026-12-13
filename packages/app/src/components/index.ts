@@ -45,9 +45,6 @@ export type { ScrollJumpButtonProps } from './ScrollJumpButton'
 // apps/miniapp-taro/src/components/adapters/Selecter.taro.tsx(与 RN 端 mobile-rn 自己的
 // ModelSelecterDialog 是两份现役实现),本包那份是从 miniapp-taro 提取后的死载体。
 
-export { Toolbar } from './Toolbar'
-export type { ToolbarProps, ToolbarItem } from './Toolbar'
-
 export { SearchInput } from './SearchInput'
 export type { SearchInputProps } from './SearchInput'
 
@@ -77,11 +74,8 @@ export type {
   PressableCardProps,
 } from './ScreenStates'
 
-// 跨端共享同构组件:随 TabBar 液态玻璃接入(068af74ddf),尚未挂到静态可达入口。
-// 导出使 web/desktop/mobile-rn 等宿主可经 @ihui/app 直接 import(实际挂载由各端接线流程负责)。
-// navbar 族是零消费者 DOM 副本,不在此列(拓扑锁见 packages/shared/src/ui/__tests__/navbar-wiring.test.ts)。
-export { PayButton } from './PayButton'
-export type { PayButtonProps, PayButtonType } from './PayButton'
-export { TabBar } from './TabBar'
-export type { TabBarProps, TabBarKey, TabBarItemConfig } from './TabBar'
+// Toolbar / PayButton / TabBar 三份 DOM 形态副本已于 2026-12-13 连出口摘除(持有者裁决):
+// 全仓零具名消费者;端内各有现役实现(RN TabBar 10 屏、RN PayButton 1 屏、小程序原生 tabBar + PayPopup);
+// PayButton 还直接 import web 版 lucide-react,已实测致 Metro 打包报错。详见 CONTEXT.md §4-5。
+// navbar 族是零消费者 DOM 副本,拓扑锁见 packages/shared/src/ui/__tests__/navbar-wiring.test.ts,仍在原处。
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

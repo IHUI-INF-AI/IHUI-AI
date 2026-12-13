@@ -490,7 +490,8 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   // lucide-react(web 版)在 RN 包里没有可用入口(2026-12-13 实测):
   // lucide-react@1.37.0 的 package.json 声明 main=dist/cjs/lucide-react.js,但发布包
   // 只带 dist/esm(无 cjs 目录)⇒ Metro 按 main 解析必然 "none of these files exist",
-  // 而出错方是共享组件 packages/app/src/components/PayButton.tsx(它 import 了 web 版图标)。
+  // 当年首个踩中的是共享组件 PayButton.tsx(它 import 了 web 版图标),该 DOM 副本已于 2026-12-13 删除;
+  // 但 web 版图标仍可能从别处渗入 RN 包,故重定向保留。
   // RN 端本就应该用 lucide-react-native(同一套图标、RN 原生 SVG 实现、API 同名),
   // 这里把裸包名与子路径整体重定向到 native 版,避免改共享源码也避免再被包发布缺陷绊倒。
   if (moduleName === 'lucide-react' || moduleName.startsWith('lucide-react/')) {

@@ -621,17 +621,10 @@ export type {
 export { ScrollJumpButton } from './components'
 export type { ScrollJumpButtonProps } from './components'
 
-/** 跨端共享同构组件(PayButton/TabBar):随 TabBar 液态玻璃接入(068af74ddf),
- * 尚未挂到静态可达入口;自本 barrel 导出使 web/desktop/mobile-rn 宿主可 import(消费接线由各端负责)。
- * 该族零消费者 DOM 副本不得从本 barrel 出口 —— 拓扑锁见 navbar-wiring 的 topologyProblems。 */
-export { PayButton, TabBar } from './components'
-export type {
-  PayButtonProps,
-  PayButtonType,
-  TabBarProps,
-  TabBarKey,
-  TabBarItemConfig,
-} from './components'
+/** PayButton/TabBar 的共享层 DOM 副本已于 2026-12-13 连出口摘除(零消费者 + 端内各有现役实现 +
+ * PayButton 的 web 版 lucide-react 曾致 Metro 打包报错)。不要再从本 barrel 出口第二份 DOM 形态的支付/导航组件;
+ * 端内现役:apps/mobile-rn/src/components/{TabBar,PayButton}.tsx。
+ */
 
 /** 统一分类菜单(唯一组件 CategoryMenu、唯一呈现:收起触发按钮 + 锚定换行面板),两端共用;文案与图标一律由调用方 items 传入 */
 export { CategoryMenu } from './components'
