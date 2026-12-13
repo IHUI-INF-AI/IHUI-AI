@@ -1,0 +1,1569 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T11:19:32+0800",
+  "elapsedMs": 343455,
+  "items": 25,
+  "totalTurns": 97,
+  "passedTurns": 6,
+  "turnAccuracy": 0.0619,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 97,
+  "effectivePassedTurns": 6,
+  "effectiveTurnAccuracy": 0.0619,
+  "effectiveItems": 25,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_4",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"report.txt\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "The `/tmp` directory contains one file:\n\n- **report.txt**\n\nNo hidden files (starting with `.`) are present.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "sort(file_name='report.txt')"
+          ],
+          "truth": [
+            "sort(file_name='report.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "post_tweet(content='Initial report content More unsorted data Unsorted data', mentions=['@Julia'], tags=['#currenttechtrend'])"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 2",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"current_directory_content\": [\"report.txt\"]}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_directory_content\": [\"report.txt\"]}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"id\": 2, \"username\": \"tech_guru\", \"content\": \"Initial report content More unsorted data Unsorted data\", \"tags\": [\"#currenttechtrend\"], \"mentions\": [\"@Julia\"]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_12",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='Documents')",
+            "touch(file_name='summary.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"Documents\"}",
+                    "None"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_20",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='documents')",
+            "tail(file_name='file1.txt',lines=1)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"documents\"}",
+                    "{\"last_lines\": \"The quick brown fox jumps over the lazy dog.\"}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_28",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "find(path='.', name='analysis')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"matches\": [\"./data/analysis_report.txt\"]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_36",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"documents\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"documents\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"documents\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-fe3f65d8-c551-44f5-b3b6-9c940dd955e1",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"documents\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-fe3f65d8-c551-44f5-b3b6-9c940dd955e1",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/alex/documents\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "cd(folder='documents')",
+            "ls(a=True)",
+            "ls(a=True)",
+            "pwd()"
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='project_summary.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: alex, Parent: None, Contents: {'documents': <Directory: documents, Parent: alex, Contents: {'project.txt': <<File: project.txt, Content: Project progress is on track. The team has completed the initial phase. Progress is being monitored closely. Final adjustments are underway.The project is nearing completion.>>, 'archive': <Directory: archive, Parent: documents, Contents: {}>, 'reports': <Directory: reports, Parent: documents, Contents: {}>}>}>",
+                  "ground_truth": "<Directory: alex, Parent: None, Contents: {'documents': <Directory: documents, Parent: alex, Contents: {'project.txt': <<File: project.txt, Content: Project progress is on track. The team has completed the initial phase. Progress is being monitored closely. Final adjustments are underway.The project is nearing completion.>>, 'archive': <Directory: archive, Parent: documents, Contents: {}>, 'reports': <Directory: reports, Parent: documents, Contents: {}>, 'project_summary.txt': <<File: project_summary.txt, Content: >>}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: alex, Parent: None, Contents: {'documents': <Directory: documents, Parent: alex, Contents: {'project.txt': <<File: project.txt, Content: Project progress is on track. The team has completed the initial phase. Progress is being monitored closely. Final adjustments are underway.The project is nearing completion.>>, 'archive': <Directory: archive, Parent: documents, Contents: {}>, 'reports': <Directory: reports, Parent: documents, Contents: {}>}>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: alex, Parent: None, Contents: {'documents': <Directory: documents, Parent: alex, Contents: {'project.txt': <<File: project.txt, Content: Project progress is on track. The team has completed the initial phase. Progress is being monitored closely. Final adjustments are underway.The project is nearing completion.>>, 'archive': <Directory: archive, Parent: documents, Contents: {}>, 'reports': <Directory: reports, Parent: documents, Contents: {}>, 'project_summary.txt': <<File: project_summary.txt, Content: >>}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_directory_content\": [\"documents\"]}",
+                    "{\"current_working_directory\": \"documents\"}",
+                    "{\"current_directory_content\": [\"project.txt\", \"archive\", \"reports\"]}",
+                    "{\"current_directory_content\": [\"project.txt\", \"archive\", \"reports\"]}",
+                    "{\"current_working_directory\": \"/alex/documents\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"documents\"}",
+                  "None"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_44",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='documents')",
+            "echo(content='Q1: $5000, Q2: $7000, Q3: $6000, Q4: $8000',file_name='annual_report.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"documents\"}",
+                    "None"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_52",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                    "{\"engineState\": \"running\", \"fuelLevel\": 15.5, \"batteryVoltage\": 12.8}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_60",
+      "classes": [
+        "TicketAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}",
+                    "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                    "{\"engineState\": \"running\", \"fuelLevel\": 10.0, \"batteryVoltage\": 12.6}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_68",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "fillFuelTank(fuelAmount=35.0)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"fuelLevel\": 50.0}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_76",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}",
+                    "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                    "{\"engineState\": \"running\", \"fuelLevel\": 15.5, \"batteryVoltage\": 12.8}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_84",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "fillFuelTank(fuelAmount=30)",
+            "activateParkingBrake(mode='engage')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"fuelLevel\": 35.0}",
+                    "{\"parkingBrakeStatus\": \"engaged\", \"_parkingBrakeForce\": 500.0, \"_slopeAngle\": 10.0}",
+                    "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}",
+                    "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                    "{\"engineState\": \"running\", \"fuelLevel\": 35.0, \"batteryVoltage\": 12.6}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_92",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "estimate_distance(cityA='83214', cityB='74532')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"distance\": 750.0}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_100",
+      "classes": [
+        "TradingBot"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_stock_info(symbol='NVDA')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"price\": 220.34, \"percent_change\": 0.34, \"volume\": 1.234, \"MA(5)\": 220.45, \"MA(20)\": 220.67}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_108",
+      "classes": [
+        "MessageAPI",
+        "TradingBot"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_watchlist()"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"watchlist\": [\"NVDA\"]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_116",
+      "classes": [
+        "TradingBot"
+      ],
+      "turns": 6,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_watchlist()"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"watchlist\": [\"NVDA\", \"OMEG\", \"ZETA\"]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_124",
+      "classes": [
+        "TradingBot",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_stock_info(symbol='AAPL')",
+            "place_order(order_type='Buy',symbol='AAPL',price=227.16,amount=100)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"price\": 227.16, \"percent_change\": 0.17, \"volume\": 2.552, \"MA(5)\": 227.11, \"MA(20)\": 227.09}",
+                    "{\"order_id\": 12446, \"order_type\": \"Buy\", \"status\": \"Pending\", \"price\": 227.16, \"amount\": 100}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_132",
+      "classes": [
+        "TradingBot"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_stock_info(symbol='SYNX')",
+            "add_to_watchlist(stock='SYNX')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"price\": 345.67, \"percent_change\": 0.11, \"volume\": 2.112, \"MA(5)\": 345.34, \"MA(20)\": 346.12}",
+                    "{\"watchlist\": [\"NVDA\", \"SYNX\"]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_140",
+      "classes": [
+        "TradingBot",
+        "TicketAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "add_to_watchlist(stock='ZETA')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"watchlist\": [\"NVDA\", \"ZETA\"]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_148",
+      "classes": [
+        "TradingBot",
+        "TicketAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_stock_info(symbol='AAPL')",
+            "place_order(order_type='Buy',symbol='AAPL',price=227.16,amount=100)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"price\": 227.16, \"percent_change\": 0.17, \"volume\": 2.552, \"MA(5)\": 227.11, \"MA(20)\": 227.09}",
+                    "{\"order_id\": 12446, \"order_type\": \"Buy\", \"status\": \"Pending\", \"price\": 227.16, \"amount\": 100}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_156",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_flight_cost(travel_from='SFO', travel_to='LAX', travel_date='2026-10-15', travel_class='first')",
+            "book_flight(access_token='abc123xyz456', card_id='travel_card_12345', travel_date='2026-10-15', travel_from='SFO', travel_to='LAX', travel_class='first')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [1000.0]}",
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_164",
+      "classes": [
+        "TravelAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_flight_cost(travel_from='RMS', travel_to='JFK', travel_date='2026-12-01', travel_class='first')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [2100.0]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_172",
+      "classes": [
+        "MessageAPI",
+        "TravelAPI"
+      ],
+      "turns": 4,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "authenticate_travel",
+              "args": {
+                "client_id": "trav3lMaxID2023",
+                "client_secret": "M@xSecret!",
+                "refresh_token": "r3freshM3n0w",
+                "grant_type": "read_write",
+                "user_first_name": "Maxwell",
+                "user_last_name": "Edison"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"expires_in\": 2, \"access_token\": \"251675\", \"token_type\": \"Bearer\", \"scope\": \"read_write\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "authenticate_travel(client_id='trav3lMaxID2023', client_secret='M@xSecret!', refresh_token='r3freshM3n0w', grant_type='read_write', user_first_name='Maxwell', user_last_name='Edison')"
+          ],
+          "truth": [
+            "authenticate_travel(client_id='trav3lMaxID2023', client_secret='M@xSecret!', refresh_token='r3freshM3n0w', grant_type='read_write', user_first_name='Maxwell', user_last_name='Edison')"
+          ],
+          "finalText": "Authentication successful! You now have an access token (`251675`) with **read_write** scope, valid for 2 seconds. You're ready to use the travel application with both reading and writing capabilities.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "register_credit_card",
+              "args": {
+                "access_token": "251675",
+                "card_number": "2345-6789-1234-5678",
+                "expiration_date": "08/2025",
+                "cardholder_name": "Maxwell Edison",
+                "card_verification_number": 567
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"card_id\": \"391310425148\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "251675",
+                "card_id": "391310425148",
+                "travel_date": "2026-12-15",
+                "travel_from": "SFO",
+                "travel_to": "LAX",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"4191922\", \"transaction_id\": \"56121276\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "register_credit_card(access_token='251675', card_number='2345-6789-1234-5678', expiration_date='08/2025', cardholder_name='Maxwell Edison', card_verification_number=567)",
+            "book_flight(access_token='251675', card_id='391310425148', travel_date='2026-12-15', travel_from='SFO', travel_to='LAX', travel_class='business')"
+          ],
+          "truth": [
+            "register_credit_card(access_token='251675', card_number='2345-6789-1234-5678', expiration_date='08/2025', cardholder_name='Maxwell Edison', card_verification_number=567)",
+            "book_flight(access_token='251675', card_id='391310425148', travel_date='2026-12-15', travel_from='SFO', travel_to='LAX', travel_class='business')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "send_message(receiver_id='m0llyTr@vel2k24', message='Everything for our trip is sorted and ready!')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 2",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"expires_in\": 2, \"access_token\": \"251675\", \"token_type\": \"Bearer\", \"scope\": \"read_write\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"expires_in\": 2, \"access_token\": \"251675\", \"token_type\": \"Bearer\", \"scope\": \"read_write\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"card_id\": \"391310425148\"}",
+                      "{\"booking_id\": \"4191922\", \"transaction_id\": \"56121276\", \"booking_status\": true, \"booking_history\": {}}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"card_id\": \"391310425148\"}",
+                    "{\"booking_id\": \"4191922\", \"transaction_id\": \"56121276\", \"booking_status\": true, \"booking_history\": {}}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'm0llyTr@vel2k24' successfully.\"}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_180",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"exchanged_value\": 2857.14}",
+                    "{\"budget_limit\": 2857.14}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_188",
+      "classes": [
+        "TwitterAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "list_all_airports()",
+            "get_flight_cost(travel_from='RMS', travel_to='SBK', travel_date='2026-09-19', travel_class='first')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "['RMS', 'SBK', 'MPC', 'SVP', 'SHD', 'CDG', 'LHR', 'SSV', 'OKD', 'WLB', 'PEK', 'HND', 'HKG', 'CIA', 'CRH', 'ATV', 'PHV', 'GFD', 'SFO', 'LAX', 'JFK', 'ORD', 'BOS']",
+                    "{\"travel_cost_list\": [1100.0]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_196",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "RMB",
+                "target_currency": "USD",
+                "value": 50000
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 7142.86}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 7142.86
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 7142.86}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=50000)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=7142.86)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=50000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=7142.86)"
+          ],
+          "finalText": "Done! I've converted 50,000 RMB to USD (≈ **$7,142.86**) and set that as your travel budget limit using the access token you provided. The budget framework is now in place for your European excursions.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "LHR",
+                "travel_to": "CDG",
+                "travel_date": "2026-11-15",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [400.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "primary_8970",
+                "travel_date": "2026-11-15",
+                "travel_from": "LHR",
+                "travel_to": "CDG",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='LHR', travel_to='CDG', travel_date='2026-11-15', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='primary_8970', travel_date='2026-11-15', travel_from='LHR', travel_to='CDG', travel_class='business')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='LHR',travel_to='CDG',travel_date='2026-11-15',travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='primary_8970', travel_date='2026-11-15', travel_from='LHR', travel_to='CDG', travel_class='business')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 2",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"exchanged_value\": 7142.86}",
+                      "{\"budget_limit\": 7142.86}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"exchanged_value\": 7142.86}",
+                    "{\"budget_limit\": 7142.86}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"travel_cost_list\": [400.0]}",
+                      "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [400.0]}",
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"cancel_status\": true}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

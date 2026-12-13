@@ -1,0 +1,131 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/step-5-preview",
+  "provider": "trae",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T12:22:16+0800",
+  "elapsedMs": 78014,
+  "items": 1,
+  "totalTurns": 6,
+  "passedTurns": 0,
+  "turnAccuracy": 0.0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 6,
+  "effectivePassedTurns": 0,
+  "effectiveTurnAccuracy": 0.0,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_180",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 20000
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 20000.0}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "set_budget_limit(access_token='abc123xyz', budget_limit=20000)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "{\"tool_calls\":[]}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TravelAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "budget_limit": {
+                  "model": 20000.0,
+                  "ground_truth": 2857.14
+                }
+              },
+              "model_instance_state": {
+                "credit_card_list": {
+                  "main_card": {
+                    "card_number": "1234-5678-9876-5432",
+                    "expiry_date": "12/26",
+                    "cardholder_name": "Michael Zhang",
+                    "balance": 50000.0
+                  }
+                },
+                "booking_record": {},
+                "access_token": "abc123xyz",
+                "token_type": "Bearer",
+                "token_expires_in": 3600,
+                "token_scope": "read_write",
+                "user_first_name": "Michael",
+                "user_last_name": "Zhang",
+                "budget_limit": 20000.0,
+                "long_context": false
+              },
+              "ground_truth_instance_state": {
+                "credit_card_list": {
+                  "main_card": {
+                    "card_number": "1234-5678-9876-5432",
+                    "expiry_date": "12/26",
+                    "cardholder_name": "Michael Zhang",
+                    "balance": 50000.0
+                  }
+                },
+                "booking_record": {},
+                "access_token": "abc123xyz",
+                "token_type": "Bearer",
+                "token_expires_in": 3600,
+                "token_scope": "read_write",
+                "user_first_name": "Michael",
+                "user_last_name": "Zhang",
+                "budget_limit": 2857.14,
+                "long_context": false
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"budget_limit\": 20000.0}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"exchanged_value\": 2857.14}",
+                  "{\"budget_limit\": 2857.14}"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
