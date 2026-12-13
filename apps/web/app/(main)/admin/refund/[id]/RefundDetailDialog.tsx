@@ -72,7 +72,7 @@ export function RefundDetailDialog({
           {refund && (
             <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
               <div className="font-mono text-label">{refund.orderNo}</div>
-              <div className="mt-0.5 text-label text-muted-foreground">
+              <div className="mt-0.5 meta-text">
                 {currencyFmt.format(Number(refund.refundAmount))} ·{' '}
                 {t(STATUS_KEY[refund.status] ?? 'status_unknown')}
               </div>

@@ -146,10 +146,10 @@ export default function RelayPluginsPage() {
           <span>刷新</span>
         </Button>
       </div>
-      {msg && <p className="text-body text-muted-foreground">{msg}</p>}
+      {msg && <p className="body-muted">{msg}</p>}
 
       {/* 安装表单 */}
-      <div className="rounded-lg border bg-card p-3 space-y-2">
+      <div className="card-compact space-y-2">
         <p className="text-body font-medium">安装/覆盖插件</p>
         <div className="grid gap-2 min-[640px]:grid-cols-3">
           <Input
@@ -191,20 +191,20 @@ export default function RelayPluginsPage() {
           加载中...
         </div>
       ) : (q.data ?? []).length === 0 ? (
-        <p className="py-12 text-center text-body text-muted-foreground">暂无插件</p>
+        <p className="py-12 text-center body-muted">暂无插件</p>
       ) : (
         <div className="space-y-3">
           {(q.data ?? []).map((p) => (
-            <div key={p.id} className="rounded-lg border bg-card p-3 space-y-1.5">
+            <div key={p.id} className="card-compact space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-body font-medium">{p.name}</p>
                 <Badge status={p.status} />
                 <span className="rounded-md bg-muted px-2 py-0.5 text-label">
                   {TYPE_LABEL[p.pluginType] ?? p.pluginType}
                 </span>
-                <span className="text-label text-muted-foreground">优先级 {p.priority}</span>
+                <span className="meta-text">优先级 {p.priority}</span>
               </div>
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {p.pluginKey}
                 {p.description ? ` · ${p.description}` : ''}
               </p>

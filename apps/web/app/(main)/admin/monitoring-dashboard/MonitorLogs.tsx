@@ -28,15 +28,15 @@ export function MonitorLogs({ logs, t }: Props) {
       <CardContent>
         <div className="mb-3 grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
           <div className="rounded-md border p-2 text-center">
-            <div className="text-label text-muted-foreground">{t('monitor.logTotal')}</div>
+            <div className="meta-text">{t('monitor.logTotal')}</div>
             <div className="mt-0.5 text-lg font-bold">{formatNumber(logs?.total ?? 0)}</div>
           </div>
           <div className="rounded-md border p-2 text-center">
-            <div className="text-label text-muted-foreground">{t('monitor.logErrors')}</div>
+            <div className="meta-text">{t('monitor.logErrors')}</div>
             <div className="mt-0.5 text-lg font-bold text-red-600">{logs?.errors ?? 0}</div>
           </div>
           <div className="rounded-md border p-2 text-center">
-            <div className="text-label text-muted-foreground">{t('monitor.logWarnings')}</div>
+            <div className="meta-text">{t('monitor.logWarnings')}</div>
             <div className="mt-0.5 text-lg font-bold text-amber-600">{logs?.warnings ?? 0}</div>
           </div>
         </div>

@@ -95,14 +95,14 @@ export default function PageClient() {
         <TabsContent value="config" className="mt-4">
           {isLoadingMeta ? (
             <Card>
-              <CardContent className="flex items-center gap-2 py-10 text-body text-muted-foreground">
+              <CardContent className="flex items-center gap-2 py-10 body-muted">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 加载平台元数据…
               </CardContent>
             </Card>
           ) : platforms.length === 0 ? (
             <Card>
-              <CardContent className="py-10 text-center text-body text-muted-foreground">
+              <CardContent className="py-10 text-center body-muted">
                 暂无平台元数据,请检查后端 /api/im-gateway/platforms 接口
               </CardContent>
             </Card>
@@ -135,7 +135,7 @@ export default function PageClient() {
                   />
                 ) : (
                   <Card>
-                    <CardContent className="py-10 text-center text-body text-muted-foreground">
+                    <CardContent className="py-10 text-center body-muted">
                       请在左侧选择一个平台
                     </CardContent>
                   </Card>

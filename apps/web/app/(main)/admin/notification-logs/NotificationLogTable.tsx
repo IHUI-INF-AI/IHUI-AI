@@ -97,7 +97,7 @@ export function NotificationLogTable({
               const s = item.status ?? ''
               return (
                 <tr key={item.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">{item.id}</td>
+                  <td className="px-4 py-2.5 meta-text">{item.id}</td>
                   <td className="px-4 py-2.5 font-medium">{maskUserId(item.user_id)}</td>
                   <td className="px-4 py-2.5">{item.channel ?? '-'}</td>
                   <td className="px-4 py-2.5">{item.type ?? '-'}</td>
@@ -110,7 +110,7 @@ export function NotificationLogTable({
                       {statusLabel(item.status)}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 meta-text">
                     <TruncatedText value={item.content ?? '-'} className="max-w-48" />
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">{fmt(item.created_at)}</td>

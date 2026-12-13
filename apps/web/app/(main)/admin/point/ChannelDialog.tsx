@@ -105,7 +105,7 @@ export function ChannelDialog({
                   checked={form.status}
                   onCheckedChange={(v) => setForm({ ...form, status: v })}
                 />
-                <span className="text-body text-muted-foreground">
+                <span className="body-muted">
                   {form.status ? t('enabled') : t('disabled')}
                 </span>
               </div>

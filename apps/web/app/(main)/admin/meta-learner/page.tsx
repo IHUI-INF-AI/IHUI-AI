@@ -102,7 +102,7 @@ function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
       {icon}
-      <p className="text-body text-muted-foreground">{label}</p>
+      <p className="body-muted">{label}</p>
       {action ? <div className="pt-1">{action}</div> : null}
     </div>
   )
@@ -185,7 +185,7 @@ export default function MetaLearnerPage() {
             <Brain className="h-7 w-7 text-primary" />
             {t('title')}
           </h1>
-          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+          <p className="meta-text">{t('subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* 控制帧 `refresh_memory`:强制重扫持久化记忆源(与「手动触发」分工:那个跑学习,这个只重读) */}
@@ -392,7 +392,7 @@ export default function MetaLearnerPage() {
               Object.entries(m).map(([k, v]) => (
                 <span
                   key={k}
-                  className="flex items-center gap-1.5 text-label text-muted-foreground"
+                  className="flex items-center gap-1.5 meta-text"
                 >
                   <Badge className={typeBadge[k] ?? typeBadge.unknown}>{k}</Badge>
                   {v}
@@ -436,7 +436,7 @@ export default function MetaLearnerPage() {
                     </CardHeader>
                     <CardContent className="space-y-1 text-body">
                       <p className="text-display font-medium">{f.failedCheckpoints}</p>
-                      <p className="text-label text-muted-foreground">
+                      <p className="meta-text">
                         {t('lessonsExtracted')}: {t('recentFailures')}
                       </p>
                     </CardContent>
@@ -582,7 +582,7 @@ export default function MetaLearnerPage() {
                     <td className="max-w-xs px-3 py-2">
                       <p className="truncate">{lesson.title}</p>
                       {lesson.content && (
-                        <p className="line-clamp-1 text-label text-muted-foreground">
+                        <p className="line-clamp-1 meta-text">
                           {lesson.content}
                         </p>
                       )}

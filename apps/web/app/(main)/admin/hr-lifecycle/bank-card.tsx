@@ -136,7 +136,7 @@ export function BankCard() {
       </div>
 
       {!employeeId ? (
-        <p className="mt-2 text-size-caption text-muted-foreground">{t('bankPickHint')}</p>
+        <p className="mt-2 caption-muted">{t('bankPickHint')}</p>
       ) : !b ? (
         <Empty text={t('loading')} />
       ) : (

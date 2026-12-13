@@ -32,7 +32,7 @@ export function AlertRules({ rules }: Props) {
             >
               <div>
                 <span className="font-medium">{r.name}</span>
-                <span className="ml-2 text-label text-muted-foreground">
+                <span className="ml-2 meta-text">
                   来源 {r.matchSource ?? '全部'} · 抑制 {r.suppressMinutes} 分钟
                 </span>
               </div>

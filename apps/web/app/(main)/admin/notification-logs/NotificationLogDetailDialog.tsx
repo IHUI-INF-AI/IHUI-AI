@@ -19,7 +19,7 @@ interface Props {
 function Field({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <label className="text-label text-muted-foreground">{label}</label>
+      <label className="meta-text">{label}</label>
       <div className="break-all text-body">{value ?? '-'}</div>
     </div>
   )
@@ -85,7 +85,7 @@ export function NotificationLogDetailDialog({ open, log, onClose }: Props) {
           <Field label={t('fieldChannel')} value={log.channel} />
           <Field label={t('fieldType')} value={log.type} />
           <div className="space-y-1">
-            <label className="text-label text-muted-foreground">{t('fieldStatus')}</label>
+            <label className="meta-text">{t('fieldStatus')}</label>
             <div>
               <span
                 className={`inline-flex rounded-md px-2 py-0.5 text-label ${
@@ -99,7 +99,7 @@ export function NotificationLogDetailDialog({ open, log, onClose }: Props) {
           <Field label={t('fieldCreatedAt')} value={fmt(log.created_at)} />
         </div>
         <div className="space-y-1">
-          <label className="text-label text-muted-foreground">{t('fieldContent')}</label>
+          <label className="meta-text">{t('fieldContent')}</label>
           <textarea
             readOnly
             value={formatContent(log.content)}
@@ -107,7 +107,7 @@ export function NotificationLogDetailDialog({ open, log, onClose }: Props) {
           />
         </div>
         <div className="space-y-1">
-          <label className="text-label text-muted-foreground">{t('errorDetail')}</label>
+          <label className="meta-text">{t('errorDetail')}</label>
           <textarea
             readOnly
             value={log.error_message ?? ''}

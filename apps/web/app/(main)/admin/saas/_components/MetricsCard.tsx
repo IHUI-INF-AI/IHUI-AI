@@ -124,7 +124,7 @@ function MetricRow({
 }) {
   return (
     <div>
-      <dt className="flex items-center gap-1.5 text-label text-muted-foreground">
+      <dt className="flex items-center gap-1.5 meta-text">
         {icon}
         <span>{label}</span>
       </dt>

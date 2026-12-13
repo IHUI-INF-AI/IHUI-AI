@@ -56,7 +56,7 @@ export function RoleTable({ list, isLoading, onEdit, onDelete }: Props) {
               <tr key={r.id} className="transition-colors hover:bg-muted/30">
                 <td className="px-4 py-2.5">
                   <div className="font-medium">{r.displayName}</div>
-                  <div className="text-label text-muted-foreground">{r.name}</div>
+                  <div className="meta-text">{r.name}</div>
                 </td>
                 <td className="max-w-[240px] break-words px-4 py-2.5 text-muted-foreground">
                   {r.description || '-'}
@@ -73,10 +73,10 @@ export function RoleTable({ list, isLoading, onEdit, onDelete }: Props) {
                       {t('builtinYes')}
                     </span>
                   ) : (
-                    <span className="text-label text-muted-foreground">{t('builtinNo')}</span>
+                    <span className="meta-text">{t('builtinNo')}</span>
                   )}
                 </td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">
+                <td className="px-4 py-2.5 meta-text">
                   {dateFmt.format(new Date(r.createdAt))}
                 </td>
                 <td className="px-4 py-2.5 text-right">

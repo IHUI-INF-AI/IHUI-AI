@@ -205,7 +205,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
             <option value="">{t('allStatus')}</option>
           </select>
         </label>
-        <span className="font-[weight:inherit] text-label text-muted-foreground">
+        <span className="font-[weight:inherit] meta-text">
           {t('punchTotal', { count: listQuery.data?.total ?? 0 })}
         </span>
       </div>

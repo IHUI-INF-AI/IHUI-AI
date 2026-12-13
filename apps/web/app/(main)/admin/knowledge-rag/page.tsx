@@ -185,7 +185,7 @@ export default function KnowledgeRagPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 card-compact">
           {healthOk ? (
             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
           ) : (
@@ -193,23 +193,23 @@ export default function KnowledgeRagPage() {
           )}
           <div>
             <p className="section-title-sm">{healthOk ? '服务正常' : '检查中...'}</p>
-            <p className="text-label text-muted-foreground">{health?.status ?? '?'}</p>
+            <p className="meta-text">{health?.status ?? '?'}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 card-compact">
           <Database className="h-5 w-5 text-primary" />
           <div>
             <p className="section-title-sm">{docs.length} 文档</p>
-            <p className="text-label text-muted-foreground">我的知识库</p>
+            <p className="meta-text">我的知识库</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 card-compact">
           <FileText className="h-5 w-5 text-sky-600" />
           <div>
             <p className="section-title-sm">
               {docs.reduce((s, d) => s + d.chunkCount, 0)} 切片
             </p>
-            <p className="text-label text-muted-foreground">总块数</p>
+            <p className="meta-text">总块数</p>
           </div>
         </div>
       </div>
@@ -229,11 +229,11 @@ export default function KnowledgeRagPage() {
           )}
         </div>
         {docsQ.isLoading ? (
-          <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
+          <div className="flex items-center justify-center py-10 body-muted">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
           </div>
         ) : docs.length === 0 ? (
-          <div className="py-10 text-center text-body text-muted-foreground">
+          <div className="py-10 text-center body-muted">
             暂无文档,点击「文本入库」开始
           </div>
         ) : (
@@ -249,14 +249,14 @@ export default function KnowledgeRagPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-body font-medium">{d.title}</p>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                    <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
                       {d.sourceType}
                     </span>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                    <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
                       {d.chunkCount} 块
                     </span>
                   </div>
-                  <p className="mt-0.5 text-label text-muted-foreground">
+                  <p className="mt-0.5 meta-text">
                     #{d.id} · {fmtTime(d.createdAt)}
                   </p>
                 </div>
@@ -340,7 +340,7 @@ export default function KnowledgeRagPage() {
               onChange={(e) => setSearch({ ...search, scoreThreshold: Number(e.target.value) })}
               className="flex-1"
             />
-            <span className="w-12 text-right text-label text-muted-foreground">
+            <span className="w-12 text-right meta-text">
               {search.scoreThreshold.toFixed(2)}
             </span>
             <Button type="submit" size="sm" disabled={searchMut.isPending}>
@@ -359,7 +359,7 @@ export default function KnowledgeRagPage() {
             {hits.map((h) => (
               <div key={h.id} className="p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-label text-muted-foreground">
+                  <span className="meta-text">
                     doc #{h.docId} · chunk #{h.chunkIndex}
                   </span>
                   <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-label font-medium text-emerald-600">
@@ -450,16 +450,16 @@ export default function KnowledgeRagPage() {
           </DialogHeader>
           <div className="max-h-[60vh] overflow-auto">
             {chunksLoading ? (
-              <div className="flex items-center justify-center py-8 text-body text-muted-foreground">
+              <div className="flex items-center justify-center py-8 body-muted">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
               </div>
             ) : chunks.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">暂无切片</p>
+              <p className="py-8 text-center body-muted">暂无切片</p>
             ) : (
               <div className="space-y-2">
                 {chunks.map((c) => (
                   <div key={c.id} className="rounded border p-2">
-                    <p className="text-label text-muted-foreground">chunk #{c.chunkIndex}</p>
+                    <p className="meta-text">chunk #{c.chunkIndex}</p>
                     <p className="mt-1 whitespace-pre-wrap text-body">{c.content}</p>
                   </div>
                 ))}

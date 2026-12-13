@@ -226,7 +226,7 @@ export default function PromptAuditPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap gap-3 text-label text-muted-foreground">
+      <div className="flex flex-wrap gap-3 meta-text">
         <span>
           规则{' '}
           <span className="font-medium tabular-nums text-foreground">
@@ -241,7 +241,7 @@ export default function PromptAuditPage() {
 
       {groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
-          <span className="text-label text-muted-foreground">命中排行:</span>
+          <span className="meta-text">命中排行:</span>
           {groups
             .slice()
             .sort((a, b) => b.count - a.count)

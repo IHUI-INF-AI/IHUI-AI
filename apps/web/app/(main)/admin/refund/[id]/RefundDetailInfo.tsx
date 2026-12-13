@@ -27,7 +27,7 @@ function DetailItem({
 }) {
   return (
     <div className={cn('flex flex-col gap-1', full && 'min-[640px]:col-span-2')}>
-      <span className="text-label text-muted-foreground">{label}</span>
+      <span className="meta-text">{label}</span>
       <span
         className={cn(
           'text-body font-medium',
@@ -152,7 +152,7 @@ export function RefundDetailInfo({
       <div className="rounded-lg border p-3">
         <h3 className="mb-3 section-title-sm text-muted-foreground">{t('auditRecords')}</h3>
         {records.length === 0 ? (
-          <p className="py-4 text-center text-body text-muted-foreground">{t('noAuditRecords')}</p>
+          <p className="py-4 text-center body-muted">{t('noAuditRecords')}</p>
         ) : (
           <div className="space-y-3">
             {records.map((rec) => (
@@ -176,7 +176,7 @@ export function RefundDetailInfo({
                   {t(AUDIT_ACTION_KEY[rec.action] ?? rec.action)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     {t('auditor')}: <span className="font-mono">{rec.auditorId}</span> ·{' '}
                     {dateFmt.format(new Date(rec.createdAt))}
                   </div>

@@ -115,7 +115,7 @@ export default function TenantBackupsPage() {
               <Database className="h-6 w-6 text-primary" />
               <CenteredText>{t('title', { slug })}</CenteredText>
             </h1>
-            <p className="mt-1 text-label text-muted-foreground">{t('subtitle')}</p>
+            <p className="mt-1 meta-text">{t('subtitle')}</p>
           </div>
           <Button
             size="sm"
@@ -159,7 +159,7 @@ export default function TenantBackupsPage() {
             ) : isLoading ? (
               <Skeleton variant="list" count={4} />
             ) : backups.length === 0 ? (
-              <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+              <div className="rounded-lg border border-dashed py-8 text-center body-muted">
                 {t('empty')}
               </div>
             ) : (
@@ -315,7 +315,7 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
       </CardHeader>
       <CardContent>
         <div className="text-heading font-semibold">{value}</div>
-        {hint ? <p className="mt-1 text-label text-muted-foreground">{hint}</p> : null}
+        {hint ? <p className="mt-1 meta-text">{hint}</p> : null}
       </CardContent>
     </Card>
   )

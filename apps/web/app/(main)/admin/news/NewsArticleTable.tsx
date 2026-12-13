@@ -85,7 +85,7 @@ export function NewsArticleTable(props: Props) {
             <TruncatedText value={article.title} className="block max-w-xs" />
           </div>
           {article.summary ? (
-            <div className="line-clamp-2 max-w-xs break-words text-label text-muted-foreground">
+            <div className="line-clamp-2 max-w-xs break-words meta-text">
               {article.summary}
             </div>
           ) : null}

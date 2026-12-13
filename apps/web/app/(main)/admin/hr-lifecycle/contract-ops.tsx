@@ -225,7 +225,7 @@ export function ContractOps() {
       <Card
         title={t('contractSummaryTitle')}
         actions={
-          s ? <span className="text-size-caption text-muted-foreground">{s.today}</span> : null
+          s ? <span className="caption-muted">{s.today}</span> : null
         }
       >
         {!s ? (
@@ -258,7 +258,7 @@ export function ContractOps() {
         title={t('contractExpiringTitle')}
         actions={
           <div className="flex items-center gap-1">
-            <span className="text-size-caption text-muted-foreground">{t('expiringDays')}</span>
+            <span className="caption-muted">{t('expiringDays')}</span>
             <input
               className={`${field} w-16`}
               value={days}
@@ -345,7 +345,7 @@ export function ContractOps() {
           <div className="mt-3 space-y-2 pt-1">
             {action.kind === 'renew' ? (
               <div className="flex flex-wrap items-end gap-2">
-                <span className="text-size-caption text-muted-foreground">
+                <span className="caption-muted">
                   {t('renewStartDate')}
                 </span>
                 <input
@@ -354,14 +354,14 @@ export function ContractOps() {
                   value={action.startDate}
                   onChange={(e) => setAction({ ...action, startDate: e.target.value })}
                 />
-                <span className="text-size-caption text-muted-foreground">{t('renewEndDate')}</span>
+                <span className="caption-muted">{t('renewEndDate')}</span>
                 <input
                   type="date"
                   className={field}
                   value={action.endDate}
                   onChange={(e) => setAction({ ...action, endDate: e.target.value })}
                 />
-                <span className="text-size-caption text-muted-foreground">
+                <span className="caption-muted">
                   {t('probationMonths')}
                 </span>
                 <input
@@ -389,7 +389,7 @@ export function ContractOps() {
               </div>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
-                <span className="text-size-caption text-muted-foreground">
+                <span className="caption-muted">
                   {t('terminateReason')}
                 </span>
                 <input

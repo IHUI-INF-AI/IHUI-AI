@@ -53,7 +53,7 @@ export function MenuTable({
       render: (m) => (
         <TruncatedText
           value={m.icon || '-'}
-          className="max-w-[200px] font-mono text-label text-muted-foreground"
+          className="max-w-[200px] font-mono meta-text"
           mono
         />
       ),
@@ -64,7 +64,7 @@ export function MenuTable({
       render: (m) => (
         <TruncatedText
           value={m.path || '-'}
-          className="max-w-[200px] font-mono text-label text-muted-foreground"
+          className="max-w-[200px] font-mono meta-text"
           mono
         />
       ),

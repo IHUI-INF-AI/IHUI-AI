@@ -75,7 +75,7 @@ export default function I18nMissingPage() {
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/admin/i18n-dashboard"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回概览
@@ -88,7 +88,7 @@ export default function I18nMissingPage() {
             缺失 Key 列表
           </h1>
         </div>
-        <p className="text-label text-muted-foreground">共 {data?.total ?? 0} 个 Key 待翻译</p>
+        <p className="meta-text">共 {data?.total ?? 0} 个 Key 待翻译</p>
       </header>
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
@@ -121,7 +121,7 @@ export default function I18nMissingPage() {
       ) : groups.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <AlertCircle className="h-8 w-8 text-emerald-500" />
-          <p className="text-body text-muted-foreground">该语言无缺失 Key</p>
+          <p className="body-muted">该语言无缺失 Key</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -141,7 +141,7 @@ export default function I18nMissingPage() {
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     )}
                     <span className="font-mono text-body font-medium">{ns}</span>
-                    <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                    <span className="rounded-md bg-muted px-2 py-0.5 meta-text">
                       {keys.length}
                     </span>
                   </TapTarget>

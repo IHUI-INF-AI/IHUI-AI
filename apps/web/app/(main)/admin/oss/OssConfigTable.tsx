@@ -54,7 +54,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
                 <td className="px-4 py-2.5">
                   <div className="font-medium">{c.name}</div>
                   {c.description && (
-                    <div className="text-label text-muted-foreground">{c.description}</div>
+                    <div className="meta-text">{c.description}</div>
                   )}
                 </td>
                 <td className="px-4 py-2.5">

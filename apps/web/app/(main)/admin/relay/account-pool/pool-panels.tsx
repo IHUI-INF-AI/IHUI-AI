@@ -266,10 +266,10 @@ export function ProxyPoolPanel() {
                         </Badge>
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{p.failCount ?? 0}</td>
-                      <td className="px-3 py-2 text-label text-muted-foreground">
+                      <td className="px-3 py-2 meta-text">
                         {p.lastPickedAt ? fmt.format(new Date(p.lastPickedAt)) : '-'}
                       </td>
-                      <td className="px-3 py-2 text-label text-muted-foreground">
+                      <td className="px-3 py-2 meta-text">
                         {p.lastCheckedAt ? fmt.format(new Date(p.lastCheckedAt)) : '-'}
                       </td>
                       <td className="px-3 py-2">
@@ -601,7 +601,7 @@ export function ModelCatalogPanel() {
                         {m.enabled === false ? '已停用' : '已启用'}
                       </Badge>
                     </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
+                    <td className="px-3 py-2 meta-text">
                       {m.createdAt ? fmt.format(new Date(m.createdAt)) : '-'}
                     </td>
                     <td className="px-3 py-2">

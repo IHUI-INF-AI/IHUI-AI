@@ -159,7 +159,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
             </CardDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Label htmlFor="adapter-enabled" className="text-label text-muted-foreground">
+            <Label htmlFor="adapter-enabled" className="meta-text">
               启用
             </Label>
             <Switch
@@ -188,7 +188,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
                       {f.required ? <span className="ml-0.5 text-destructive">*</span> : null}
                     </Label>
                     {f.helpText ? (
-                      <p className="text-label text-muted-foreground">{f.helpText}</p>
+                      <p className="meta-text">{f.helpText}</p>
                     ) : null}
                   </div>
                   <Switch
@@ -215,7 +215,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
                   autoComplete="off"
                 />
                 {f.helpText ? (
-                  <p className="text-label text-muted-foreground">{f.helpText}</p>
+                  <p className="meta-text">{f.helpText}</p>
                 ) : null}
               </div>
             )

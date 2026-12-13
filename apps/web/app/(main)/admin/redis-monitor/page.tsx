@@ -43,7 +43,7 @@ const TB: Record<RedisMonitorResponse['topKeys'][number]['type'], string> = {
   stream: 'bg-indigo-500/10 text-indigo-600',
 }
 const Empty = ({ action }: { action?: React.ReactNode }) => (
-  <div className="mt-3 ui-card rounded-lg border border-dashed py-6 text-center text-body text-muted-foreground">
+  <div className="mt-3 ui-card rounded-lg border border-dashed py-6 text-center body-muted">
     暂无数据
     {action ? <div className="mt-2 flex justify-center">{action}</div> : null}
   </div>
@@ -174,7 +174,7 @@ export default function RedisMonitorPage() {
           <div className="overflow-x-auto">
             <table className="mt-3 w-full text-body">
               <thead>
-                <tr className="text-left text-label text-muted-foreground">
+                <tr className="text-left meta-text">
                   <th className="px-3 py-2 font-medium">键</th>
                   <th className="px-3 py-2 font-medium">类型</th>
                   <th className="px-3 py-2 font-medium text-right">大小</th>

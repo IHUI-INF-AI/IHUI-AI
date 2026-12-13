@@ -258,7 +258,7 @@ export default function UserAttributesPage() {
 
       <div className="rounded-lg border p-3">
         <h2 className="text-body font-medium">按属性反查用户(运营筛选)</h2>
-        <p className="mt-1 text-label text-muted-foreground">
+        <p className="mt-1 meta-text">
           例:key = tier、value = vip,查出所有 VIP 用户 id(上限 1000,结果按 id 返回)。
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -296,10 +296,10 @@ export default function UserAttributesPage() {
         </div>
         {findResult !== null && (
           <div className="mt-3 space-y-2">
-            <div className="text-label text-muted-foreground">命中 {findResult.length} 个用户</div>
+            <div className="meta-text">命中 {findResult.length} 个用户</div>
             <div className="flex flex-wrap gap-1.5">
               {findResult.length === 0 ? (
-                <span className="text-label text-muted-foreground">无匹配用户</span>
+                <span className="meta-text">无匹配用户</span>
               ) : (
                 findResult.map((id) => (
                   <Badge key={id} variant="outline">

@@ -116,7 +116,7 @@ export default function AdminMemberCompanyTypesPage() {
         onDelete={handleDelete}
       />
       <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
+        <span className="body-muted">共 {total} 条</span>
         <ListPager
           summary={`第 ${page} / ${totalPages} 页`}
           page={page}

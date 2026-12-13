@@ -173,7 +173,7 @@ export default function NotificationPreferencesPage() {
 
       {isLoading ? (
         <Card>
-          <CardContent className="py-10 text-center text-body text-muted-foreground">
+          <CardContent className="py-10 text-center body-muted">
             {t('loading')}
           </CardContent>
         </Card>

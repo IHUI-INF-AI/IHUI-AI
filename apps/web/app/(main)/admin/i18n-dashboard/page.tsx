@@ -49,7 +49,7 @@ export default function I18nDashboardPage() {
             国际化数据看板
           </h1>
         </div>
-        <p className="text-label text-muted-foreground">
+        <p className="meta-text">
           5 种语言翻译进度概览 · 平均完成度 {avgCompletionText}
         </p>
       </header>
@@ -62,7 +62,7 @@ export default function I18nDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-display font-bold">{d.languages.length}</div>
-            <p className="text-label text-muted-foreground">支持的语言种类</p>
+            <p className="meta-text">支持的语言种类</p>
           </CardContent>
         </Card>
 
@@ -75,7 +75,7 @@ export default function I18nDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-display font-bold text-amber-600">{d.totalMissing}</div>
-            <p className="text-label text-muted-foreground">待翻译 Key 总量</p>
+            <p className="meta-text">待翻译 Key 总量</p>
           </CardContent>
         </Card>
 
@@ -88,7 +88,7 @@ export default function I18nDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-display font-bold text-emerald-600">{avgCompletionText}</div>
-            <p className="text-label text-muted-foreground">所有语言平均</p>
+            <p className="meta-text">所有语言平均</p>
           </CardContent>
         </Card>
       </section>
@@ -110,9 +110,9 @@ export default function I18nDashboardPage() {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{lang.name}</span>
-                    <span className="text-label text-muted-foreground">{lang.locale}</span>
+                    <span className="meta-text">{lang.locale}</span>
                   </div>
-                  <div className="flex items-center gap-3 text-label text-muted-foreground">
+                  <div className="flex items-center gap-3 meta-text">
                     <span>已翻译 {lang.translated}</span>
                     <span>缺失 {lang.missing}</span>
                   </div>
@@ -160,8 +160,8 @@ export default function I18nDashboardPage() {
                   {u.locale}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-mono text-body">{u.key}</span>
-                <span className="shrink-0 text-label text-muted-foreground">{u.namespace}</span>
-                <span className="shrink-0 text-label text-muted-foreground">
+                <span className="shrink-0 meta-text">{u.namespace}</span>
+                <span className="shrink-0 meta-text">
                   {fmtTime(u.updatedAt)}
                 </span>
               </div>

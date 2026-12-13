@@ -162,7 +162,7 @@ export function EditAccountDialog({
               checked={form.tempUnschedulable}
               onCheckedChange={(v) => setForm({ ...form, tempUnschedulable: v })}
             />
-            <Label htmlFor="a-temp" className="text-body text-muted-foreground">
+            <Label htmlFor="a-temp" className="body-muted">
               临时摘除(暂不参与调度)
             </Label>
           </div>
@@ -172,7 +172,7 @@ export function EditAccountDialog({
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <div className="min-w-0">
                   <div className="text-body font-medium leading-none">账号代理</div>
-                  <p className="mt-1 text-size-caption text-muted-foreground">
+                  <p className="mt-1 caption-muted">
                     仅对该账号生效，不进入共享代理池
                   </p>
                 </div>
@@ -181,7 +181,7 @@ export function EditAccountDialog({
                 className={
                   account?.hasProxy
                     ? 'shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
-                    : 'shrink-0 rounded-md border border-border px-2 py-0.5 text-size-caption text-muted-foreground'
+                    : 'shrink-0 rounded-md border border-border px-2 py-0.5 caption-muted'
                 }
               >
                 {account?.hasProxy ? '已配置' : '直连'}
@@ -246,11 +246,11 @@ export function EditAccountDialog({
                   spellCheck={false}
                   className="font-mono text-label"
                 />
-                <p className="text-size-caption text-muted-foreground">
+                <p className="caption-muted">
                   支持 http(s):// 与 socks5://，保存后聊天、换票、巡检都走该出口。
                 </p>
                 {account?.hasProxy ? (
-                  <p className="text-size-caption text-muted-foreground">
+                  <p className="caption-muted">
                     当前：{account.proxyUrlMasked ?? '已配置（脱敏）'}
                   </p>
                 ) : null}

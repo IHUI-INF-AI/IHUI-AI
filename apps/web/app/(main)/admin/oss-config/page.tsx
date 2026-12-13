@@ -107,7 +107,7 @@ export default function AdminOssConfigPage() {
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-body text-muted-foreground">共 {total} 个配置</p>
+        <p className="body-muted">共 {total} 个配置</p>
         <Input
           value={search}
           onChange={(e) => {
@@ -149,7 +149,7 @@ export default function AdminOssConfigPage() {
                 <tr key={c.id} className="hover:bg-muted/30">
                   <td className="px-4 py-2.5 font-medium">{c.name}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{c.provider}</td>
-                  <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 font-mono meta-text">
                     {c.bucket || '—'}
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">{c.region || '—'}</td>
@@ -228,7 +228,7 @@ export default function AdminOssConfigPage() {
             <h3 className="text-base font-semibold">{editing ? '编辑配置' : '新建配置'}</h3>
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
               <div className="space-y-1">
-                <label htmlFor="oss-config-name" className="text-label text-muted-foreground">
+                <label htmlFor="oss-config-name" className="meta-text">
                   名称
                 </label>
                 <Input
@@ -238,7 +238,7 @@ export default function AdminOssConfigPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="oss-config-provider" className="text-label text-muted-foreground">
+                <label htmlFor="oss-config-provider" className="meta-text">
                   提供商
                 </label>
                 <select
@@ -256,7 +256,7 @@ export default function AdminOssConfigPage() {
                 </select>
               </div>
               <div className="space-y-1 min-[640px]:col-span-2">
-                <label htmlFor="oss-config-endpoint" className="text-label text-muted-foreground">
+                <label htmlFor="oss-config-endpoint" className="meta-text">
                   Endpoint
                 </label>
                 <Input
@@ -266,7 +266,7 @@ export default function AdminOssConfigPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="oss-config-bucket" className="text-label text-muted-foreground">
+                <label htmlFor="oss-config-bucket" className="meta-text">
                   Bucket
                 </label>
                 <Input
@@ -276,7 +276,7 @@ export default function AdminOssConfigPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="oss-config-region" className="text-label text-muted-foreground">
+                <label htmlFor="oss-config-region" className="meta-text">
                   Region
                 </label>
                 <Input
@@ -286,7 +286,7 @@ export default function AdminOssConfigPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="oss-config-access-key" className="text-label text-muted-foreground">
+                <label htmlFor="oss-config-access-key" className="meta-text">
                   AccessKey
                 </label>
                 <Input
@@ -296,7 +296,7 @@ export default function AdminOssConfigPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="oss-config-secret-key" className="text-label text-muted-foreground">
+                <label htmlFor="oss-config-secret-key" className="meta-text">
                   SecretKey{editing ? '(留空不修改)' : ''}
                 </label>
                 <PasswordInput
@@ -308,7 +308,7 @@ export default function AdminOssConfigPage() {
               <div className="space-y-1 min-[640px]:col-span-2">
                 <label
                   htmlFor="oss-config-description"
-                  className="text-label text-muted-foreground"
+                  className="meta-text"
                 >
                   描述
                 </label>

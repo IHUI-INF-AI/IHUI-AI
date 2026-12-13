@@ -206,7 +206,7 @@ export function NewsInfoTable(props: Props) {
             ) : (
               infoList.map((info) => (
                 <TableRow key={info.id} className="hover:bg-muted/30">
-                  <TableCell className="px-3 py-2 text-label text-muted-foreground">
+                  <TableCell className="px-3 py-2 meta-text">
                     {info.id}
                   </TableCell>
                   <TableCell className="px-3 py-2">
@@ -235,7 +235,7 @@ export function NewsInfoTable(props: Props) {
                   <TableCell className="px-3 py-2 text-label">
                     {info.sourceCreator ?? <span className="text-muted-foreground">—</span>}
                   </TableCell>
-                  <TableCell className="px-3 py-2 text-label text-muted-foreground">
+                  <TableCell className="px-3 py-2 meta-text">
                     {info.sourceTime ?? '—'}
                   </TableCell>
                   <TableCell className="px-3 py-2 text-label">{info.browse ?? 0}</TableCell>
@@ -273,7 +273,7 @@ export function NewsInfoTable(props: Props) {
       </div>
 
       <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {infoTotal} 条</span>
+        <span className="body-muted">共 {infoTotal} 条</span>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -284,7 +284,7 @@ export function NewsInfoTable(props: Props) {
             <ChevronLeft className="h-4 w-4" />
             上一页
           </Button>
-          <span className="text-body text-muted-foreground">
+          <span className="body-muted">
             第 {infoPage} / {infoTotalPages} 页
           </span>
           <Button

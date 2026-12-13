@@ -89,7 +89,7 @@ export default function OnlineUsersPage() {
     {
       key: 'ip',
       title: 'IP地址',
-      render: (u) => <code className="font-mono text-label text-muted-foreground">{u.ip}</code>,
+      render: (u) => <code className="font-mono meta-text">{u.ip}</code>,
     },
     {
       key: 'loginAt',
@@ -111,14 +111,14 @@ export default function OnlineUsersPage() {
       render: (u) => (
         <div className="flex items-center gap-1.5">
           <DeviceIcon device={u.device} />
-          <span className="text-label text-muted-foreground">{u.device}</span>
+          <span className="meta-text">{u.device}</span>
         </div>
       ),
     },
     {
       key: 'location',
       title: '登录位置',
-      render: (u) => <span className="text-label text-muted-foreground">{u.location ?? '-'}</span>,
+      render: (u) => <span className="meta-text">{u.location ?? '-'}</span>,
     },
     {
       key: 'actions',

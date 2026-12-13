@@ -77,7 +77,7 @@ export default function PlatformList({
 
   if (platforms.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-3 text-center text-body text-muted-foreground">
+      <div className="rounded-lg border border-border bg-card p-3 text-center body-muted">
         暂无平台元数据
       </div>
     )
@@ -108,7 +108,7 @@ export default function PlatformList({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{v.displayName}</span>
-              <span className="flex items-center gap-1 text-label text-muted-foreground">
+              <span className="flex items-center gap-1 meta-text">
                 <MessageSquare className="h-3 w-3" aria-hidden />
                 <span className="tabular-nums">{v.messageCount}</span>
                 <span aria-hidden>·</span>

@@ -61,7 +61,7 @@ export function LogTable({ list, isLoading, error, dateFmt, onSelect }: Props) {
                 onClick={() => onSelect(log)}
                 className="cursor-pointer transition-colors hover:bg-muted/30"
               >
-                <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
+                <td className="whitespace-nowrap px-4 py-2.5 meta-text">
                   {dateFmt.format(new Date(log.createdAt))}
                 </td>
                 <td className="px-4 py-2.5">
@@ -73,11 +73,11 @@ export function LogTable({ list, isLoading, error, dateFmt, onSelect }: Props) {
                 <td className="px-4 py-2.5">
                   <Badge cls={statusClass(log.statusCode)}>{log.statusCode}</Badge>
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
+                <td className="whitespace-nowrap px-4 py-2.5 meta-text">
                   {log.duration}
                   {t('ms')}
                 </td>
-                <td className="max-w-[120px] break-words px-4 py-2.5 text-label text-muted-foreground">
+                <td className="max-w-[120px] break-words px-4 py-2.5 meta-text">
                   {log.userId ? (
                     <span className="font-mono">{log.userId.slice(0, 8)}</span>
                   ) : (

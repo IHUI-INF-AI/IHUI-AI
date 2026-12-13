@@ -372,7 +372,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </Tooltip>
         {navOpen &&
           (!config ? (
-            <div className="px-3 py-2 text-size-caption text-muted-foreground">配置加载中…</div>
+            <div className="px-3 py-2 caption-muted">配置加载中…</div>
           ) : (
             groups.map((group) => {
               const groupBoards = boards.filter((d) => d.group === group)
@@ -506,11 +506,11 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         {/* 面板网格:pn-panels 是网格列的容器查询宿主,列数跟面板区实际宽度走(不跟视口) */}
         <div className="pn-panels flex-1 overflow-y-auto p-3">
           {!dashboard ? (
-            <div className="flex h-full items-center justify-center text-label text-muted-foreground">
+            <div className="flex h-full items-center justify-center meta-text">
               配置加载中…
             </div>
           ) : panels.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-label text-muted-foreground">
+            <div className="flex h-full items-center justify-center meta-text">
               无匹配「{filter}」的面板
             </div>
           ) : (

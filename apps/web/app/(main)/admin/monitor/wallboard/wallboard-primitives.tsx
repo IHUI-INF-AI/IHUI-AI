@@ -222,7 +222,7 @@ export function StatCell({
       >
         {value}
         {unit ? (
-          <span className="ml-0.5 text-size-caption text-muted-foreground">{unit}</span>
+          <span className="ml-0.5 caption-muted">{unit}</span>
         ) : null}
       </div>
       {hint ? (
@@ -252,7 +252,7 @@ export function MeterRow({
   return (
     <div className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1">
       <span className="min-w-0 truncate text-size-badge text-foreground">{label}</span>
-      {note ? <span className="shrink-0 text-size-badge text-muted-foreground">{note}</span> : null}
+      {note ? <span className="shrink-0 badge-muted">{note}</span> : null}
       <span
         className={cn(
           'wb-num ml-auto shrink-0 text-size-badge',
@@ -285,7 +285,7 @@ export function platformPrefixOf(url: string): { prefix: string | null; rest: st
 export function ChartEmpty({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md border border-border bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
+      <span className="rounded-md border border-border bg-card px-2.5 py-1 badge-muted">
         {text}
       </span>
     </div>
@@ -297,7 +297,7 @@ export function SourceGap({ text, className }: { text: string; className?: strin
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 text-size-badge text-muted-foreground',
+        'inline-flex items-center gap-1.5 badge-muted',
         className,
       )}
     >

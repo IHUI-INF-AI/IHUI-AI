@@ -157,7 +157,7 @@ export function ExpenseTab() {
                       <td className={td}>
                         <Badge status={String(r.status)} />
                         {r.voucherNo ? (
-                          <span className="ml-1 text-size-badge text-muted-foreground">
+                          <span className="ml-1 badge-muted">
                             {String(r.voucherNo)}
                           </span>
                         ) : null}
@@ -225,7 +225,7 @@ export function ExpenseTab() {
                       <tr>
                         <td colSpan={7} className={`${td} bg-muted/40`}>
                           <p className="text-size-caption">{`${t('uploadHint')}: ${vouchers.map((v) => v.name ?? '').join(', ') || '-'}`}</p>
-                          <p className="text-size-caption text-muted-foreground">
+                          <p className="caption-muted">
                             {String(r.note ?? '')}
                           </p>
                         </td>
