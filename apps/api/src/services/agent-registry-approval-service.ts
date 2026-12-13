@@ -13,7 +13,7 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, lte, or, sql } from 'drizzle-orm'
 import { agentDefinitionVersions, agentDefinitions, agentManagementApprovals } from '@ihui/database'
 import { httpStatusForErrorCode, type ApprovalStatus, type AgentErrorCode } from '@ihui/shared'
 import { AppError } from '../errors/AppError.js'
@@ -77,11 +77,24 @@ function fail(code: AgentErrorCode, message: string): never {
   throw new AppError(message, httpStatusForErrorCode(code), code)
 }
 
+/**
+ * 读时派生过期状态（2026-12-13）。
+ *
+ * 为什么补：pending 行过了 expiresAt 之后，数据库里仍是 pending，而 approve 会直接
+ * 抛 APPROVAL_EXPIRED。于是「待你确认」页和右栏计数照旧把这几条算作待办，
+ * 用户点进去必然失败 —— 那是在拿假待办催人。这里不改库，只在读出时把已经过期的
+ * pending 落成 expired，三处出口（列表 / 详情 / 计数）自动一致。
+ */
+function effectiveStatus(row: typeof agentManagementApprovals.$inferSelect): ApprovalStatus {
+  if (row.status === 'pending' && row.expiresAt.getTime() <= Date.now()) return 'expired'
+  return row.status
+}
+
 function toApprovalView(row: typeof agentManagementApprovals.$inferSelect): AgentApprovalView {
   return {
     id: row.id,
     action: row.action,
-    status: row.status,
+    status: effectiveStatus(row),
     definitionId: row.definitionId,
     definitionName: row.definitionName,
     definitionVersion: row.definitionVersion,
@@ -302,7 +315,25 @@ export async function listApprovals(
   offset = 0,
 ): Promise<{ items: AgentApprovalView[]; total: number }> {
   const filters = [eq(agentManagementApprovals.actorUserId, actor.userId)]
-  if (status !== undefined) filters.push(eq(agentManagementApprovals.status, status))
+  if (status !== undefined) {
+    // 2026-12-13：pending 与 expired 两个口径都要按 expiresAt 现算。
+    // 库里过期的 pending 行仍停在 pending（approve 时才抛 APPROVAL_EXPIRED），
+    // 若这里照 status 列直查，「待你确认」会把已经点不动的件算成待办并催人。
+    if (status === 'pending') {
+      filters.push(gt(agentManagementApprovals.expiresAt, new Date()))
+    } else if (status === 'expired') {
+      const due = or(
+        eq(agentManagementApprovals.status, 'expired'),
+        and(
+          eq(agentManagementApprovals.status, 'pending'),
+          lte(agentManagementApprovals.expiresAt, new Date()),
+        ),
+      )
+      if (due) filters.push(due)
+    } else {
+      filters.push(eq(agentManagementApprovals.status, status))
+    }
+  }
   const where = and(...filters)
   const [rows, countRows] = await Promise.all([
     db
