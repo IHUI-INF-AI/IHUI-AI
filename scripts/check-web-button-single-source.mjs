@@ -972,6 +972,34 @@ function selfTest() {
     }
   }
 
+  /**
+   * 定向提示探针(2026-12-13 立,正反成对)。
+   *
+   * 起因:仓库当前全量档 0 违规 ⇒ `hint` 分支在真仓里永远走不到,加了代码却没有装车证明。
+   * 所以用同一颗自搓样本分别喂两个路径,成对断言:
+   *   基座包路径 ⇒ 必须带 hint(告诉人"登记 SELF_FILES"还是"改走 Button")
+   *   apps/web 路径 ⇒ 必须不带(提示只对基座包有意义,web 面加提示是噪音)
+   * 任一方向不成立即红 —— 只判"有提示"会让 hint 被无条件塞进所有 violation 也过。
+   */
+  for (const [probeRel, wantHint, label] of [
+    ['packages/ui-react/src/components/probe-root.tsx', true, '基座包判红必须带定向提示'],
+    ['apps/web/src/components/probe-page.tsx', false, 'web 面判红不应带基座包提示'],
+  ]) {
+    const probeSink = []
+    scanTsx(
+      probeRel,
+      'const A = () => <button className="px-2 py-1 rounded-md bg-primary text-sm">保存</button>',
+      probeSink,
+    )
+    const got = probeSink.length === 1 && Boolean(probeSink[0].hint) === wantHint
+    if (!got) {
+      bad += 1
+      console.error(
+        `SELF_TEST=FAIL case=${label} want hint=${wantHint} got=${JSON.stringify(probeSink)}`,
+      )
+    }
+  }
+
   for (const c of crossCases) {
     const got = scanCrossFileConstOutline(c.entries)
     const ok = got.length === c.want && (!c.wantFile || got.every((g) => g.file === c.wantFile))
@@ -984,7 +1012,7 @@ function selfTest() {
   }
   if (bad) process.exit(1)
   console.log(
-    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + ratchet.length + crossCases.length + SELF_FILES.length} cases;含 SELF_FILES 孤儿探针 ${SELF_FILES.length} 条)`,
+    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + ratchet.length + crossCases.length + SELF_FILES.length + 2} cases;含 SELF_FILES 孤儿探针 ${SELF_FILES.length} 条 + 定向提示正反探针 2 条)`,
   )
   process.exit(0)
 }
