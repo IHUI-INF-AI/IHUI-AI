@@ -162,14 +162,6 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'ai-generation',
         fallbackLabel: '短剧剧本',
       },
-
-      {
-        key: 'agentPlanProgress',
-        titleKey: 'webViewPortal.agentPlanProgress',
-        path: '/agent-plan/progress',
-        domain: 'agent-plan',
-        fallbackLabel: '计划进度',
-      },
     ],
   },
   {

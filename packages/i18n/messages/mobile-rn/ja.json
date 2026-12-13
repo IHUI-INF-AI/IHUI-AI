@@ -8401,5 +8401,16 @@
     "cron": "実行規則",
     "lastRun": "前回実行",
     "neverRun": "未実行"
+  },
+  "planProgress": {
+    "title": "計画進捗",
+    "placeholder": "計画 ID を入力",
+    "load": "表示",
+    "empty": "計画 ID を入力して進捗を表示",
+    "error": "読み込み失敗",
+    "status": "状態",
+    "progress": "進捗",
+    "tasks": "タスク",
+    "noTasks": "タスクなし"
   }
 }
