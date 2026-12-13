@@ -16,19 +16,13 @@ import {
   BookOpen,
   Button,
   ChevronLeft,
-  Loader2,
   RotateCcw,
   SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Trash2,
 } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 
 interface Course {
@@ -86,8 +80,87 @@ export default function EduCourseTrashPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  const columns: Column<Course>[] = [
+    {
+      key: 'title',
+      title: t('colTitle'),
+      render: (c) => (
+        <div>
+          <div className="font-medium">{c.title}</div>
+          {c.intro && (
+            <div className="max-w-xs break-words text-label text-muted-foreground">{c.intro}</div>
+          )}
+        </div>
+      ),
+    },
+    { key: 'categoryName', title: t('colCategory'), render: (c) => c.categoryName ?? '-' },
+    { key: 'lecturerName', title: t('colLecturer'), render: (c) => c.lecturerName ?? '-' },
+    {
+      key: 'price',
+      title: t('colPrice'),
+      render: (c) => (
+        <span
+          className={cn(
+            'text-label font-medium',
+            c.isFree ? 'text-sky-600 dark:text-sky-400' : 'text-amber-600 dark:text-amber-400',
+          )}
+        >
+          {c.isFree ? t('free') : c.price}
+        </span>
+      ),
+    },
+    {
+      key: 'deletedAt',
+      title: t('colDeletedAt'),
+      render: (c) => (
+        <span className="text-label text-muted-foreground">
+          {c.deletedAt ? formatDateOnly(c.deletedAt) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: t('colAction'),
+      align: 'right',
+      render: (c) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('restore')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => restoreMut.mutate(c.id)}
+                disabled={restoreMut.isPending}
+              >
+                <RotateCcw className="h-4 w-4" />
+                {t('restore')}
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content={t('destroy')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void confirmDialog({ title: t('confirmDestroy') }).then((ok) => {
+                    if (ok) destroyMut.mutate(c.id)
+                  })
+                }}
+                className="text-destructive hover:text-destructive"
+                disabled={destroyMut.isPending}
+              >
+                <Trash2 className="h-4 w-4" />
+                {t('destroy')}
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -112,118 +185,24 @@ export default function EduCourseTrashPage() {
         />
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colCategory')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colLecturer')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colPrice')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colDeletedAt')}</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">{t('colAction')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <BookOpen className="empty-state-icon" />
-                  {t('empty')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((c) => (
-                <TableRow key={c.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5">
-                    <div className="font-medium">{c.title}</div>
-                    {c.intro && (
-                      <div className="max-w-xs break-words text-label text-muted-foreground">
-                        {c.intro}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{c.categoryName ?? '-'}</TableCell>
-                  <TableCell className="px-4 py-2.5">{c.lecturerName ?? '-'}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'text-label font-medium',
-                        c.isFree
-                          ? 'text-sky-600 dark:text-sky-400'
-                          : 'text-amber-600 dark:text-amber-400',
-                      )}
-                    >
-                      {c.isFree ? t('free') : c.price}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {c.deletedAt ? formatDateOnly(c.deletedAt) : '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Tooltip content={t('restore')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => restoreMut.mutate(c.id)}
-                            disabled={restoreMut.isPending}
-                          >
-                            <RotateCcw className="h-4 w-4" />
-                            {t('restore')}
-                          </Button>
-                        </span>
-                      </Tooltip>
-                      <Tooltip content={t('destroy')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              void confirmDialog({ title: t('confirmDestroy') }).then((ok) => {
-                                if (ok) destroyMut.mutate(c.id)
-                              })
-                            }}
-                            className="text-destructive hover:text-destructive"
-                            disabled={destroyMut.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            {t('destroy')}
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={t('totalItems', { count: total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('pageInfo', { page, totalPages })}
-        prevLabel={t('prevPage')}
-        nextLabel={t('nextPage')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(c) => c.id}
+        loading={isLoading}
+        // 接口报错与"回收站为空"必须分开：报错说明取不到数据，不能让人以为课程已被清空。
+        emptyState={
+          error ? (
+            <span className="text-destructive">{(error as Error).message}</span>
+          ) : (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <BookOpen className="empty-state-icon" />
+              {t('empty')}
+            </span>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )
