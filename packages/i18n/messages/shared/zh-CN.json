@@ -1073,6 +1073,8 @@
       "statusWithdrawn": "已撤回",
       "statusTimeout": "已超时",
       "expiresIn": "{seconds} 秒后失效",
+      "collapse": "收起",
+      "expand": "展开",
       "expiresInMinutes": "约 {minutes} 分钟后失效",
       "questionIndex": "第 {index} / {total} 题",
       "withdraw": "撤回",

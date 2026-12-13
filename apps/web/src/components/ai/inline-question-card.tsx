@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
 import { Button, Input } from '@ihui/ui-react'
-import { Check, Lightbulb, Loader2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Lightbulb, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PendingQuestion, PendingSubQuestion } from '@/stores/chat'
 import type {
@@ -55,11 +55,13 @@ export interface InlineQuestionCardProps {
 /**
  * 聊天流内联提问卡(2026-11-08 立,替代原 QuestionDialog 弹窗)。
  *
- * 位置:消息列表滚动区尾部(MessageList 的 `trailing` 插槽),**不是** fixed/absolute 浮层、
- * 不是 Dialog/Sheet/Portal —— 因此不遮挡对话、不锁焦点、不拦全局快捷键。
+ * 位置(2026-12-13 改):悬浮在 AI 输入框正上方的浮层(`ChatStreamPanel` 的
+ * `floatingAboveInput` 插槽,absolute + bottom-full),**不是**消息流尾部内联卡、
+ * 不是 Dialog/Sheet/Portal —— 不锁焦点、不拦全局快捷键,也不压矮消息区。
  *
  * 交互:Tab 顺序自然;原生 radio/checkbox 提供 Space 选择,Enter 由本组件补齐;
  * 提交按钮原生可 Enter 触发;Esc(焦点在卡内时)等价「撤回」。
+ * 可收起(idle 档):收起后只留一条「模型在等你回答 · 展开」窄条,临时让出消息区。
  *
  * 多题批(2026-12-13):服务端 `questions[]` 非空时逐题渲染,每题独立选项与自定义输入;
  * 提交时 `answers[]` 与 `questions[]` 同序,单题仍走旧的 `selectedOptionIds/customText` 形状。
@@ -74,6 +76,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
   const [answers, setAnswers] = React.useState<Record<string, DraftAnswer>>({})
   const [phase, setPhase] = React.useState<CardPhase>('idle')
   const [submitFailed, setSubmitFailed] = React.useState(false)
+  // 收起态:只在 idle 生效(提交中/终态强制展开,避免用「等回答」窄条盖住已提交/已超时的事实)
+  const [collapsed, setCollapsed] = React.useState(false)
   // 同步锁:React 状态更新是异步的,两次点击落在同一批次时只能靠 ref 拦住第二发
   const submitLockRef = React.useRef(false)
 
@@ -105,6 +109,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
     setAnswers(buildInitialAnswers(subQuestions))
     setPhase('idle')
     setSubmitFailed(false)
+    setCollapsed(false)
     submitLockRef.current = false
     // 只在换题时重置;subQuestions 每次渲染都是新数组,放进依赖会把用户作答反复清空
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,20 +129,58 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       setRemainingSeconds(null)
       return
     }
+    let timer: number | undefined
     const tick = (): void => {
       const left = expiresAtMs - Date.now()
-      setRemainingSeconds(Math.max(0, Math.ceil(left / 1000)))
+      const seconds = Math.max(0, Math.ceil(left / 1000))
+      setRemainingSeconds(seconds)
       if (left <= 0) {
         // 提交中的请求不因倒计时被改成超时——等服务端结果(它自会回 accepted/timeout)
         setPhase((prev) => (prev === 'idle' ? 'timeout' : prev))
+        return
       }
+      // 剩余超过 1 分钟时只按分钟口径显示,没必要每秒重渲染整张卡
+      timer = window.setTimeout(tick, seconds > 60 ? 10_000 : 1_000)
     }
     tick()
-    const timer = window.setInterval(tick, 1000)
-    return () => window.clearInterval(timer)
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
   }, [expiresAtMs, questionId])
 
   if (!question) return null
+
+  // 收起态:一条窄条仍占住输入框上方,保留「模型在等你」的事实与展开入口
+  if (collapsed && phase === 'idle') {
+    const summary = question.header || subQuestions[0]?.prompt || ''
+    return (
+      <section
+        aria-label={t('title')}
+        data-testid="inline-question-card"
+        data-question-collapsed="true"
+        className={cn(
+          'mx-auto flex w-full max-w-3xl items-center gap-2 rounded-lg border border-stroke-strong bg-popover px-3 py-2 text-body shadow-elevation-xl ring-1 ring-stroke-subtle',
+          className,
+        )}
+      >
+        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" aria-hidden />
+        <p className="min-w-0 flex-1 truncate text-size-caption text-muted-foreground">
+          {t('waitingForAnswer')}
+          {summary ? ` · ${summary}` : ''}
+        </p>
+        <Button
+          type="button"
+          size="2xs"
+          variant="ghost"
+          data-question-expand
+          onClick={() => setCollapsed(false)}
+        >
+          <ChevronUp className="mr-1 size-3" aria-hidden />
+          {t('expand')}
+        </Button>
+      </section>
+    )
+  }
 
   const disabled = phase !== 'idle'
   const canAnswer =
@@ -247,27 +290,41 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         className,
       )}
     >
-      <div className="mb-2 flex items-start justify-between gap-3">
+      <div className="mb-2 flex items-start justify-between gap-2">
         <p
           id={titleId}
           className="min-w-0 text-size-caption font-medium uppercase tracking-wide text-muted-foreground"
         >
           {question.header || t('title')}
         </p>
-        {terminalLabel && (
-          <span
-            role="status"
-            data-question-terminal={phase}
-            className={cn(
-              'shrink-0 rounded-full px-2 py-0.5 text-size-caption',
-              phase === 'timeout'
-                ? 'bg-destructive/10 text-destructive'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-            )}
-          >
-            {terminalLabel}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {terminalLabel && (
+            <span
+              role="status"
+              data-question-terminal={phase}
+              className={cn(
+                'rounded-full px-2 py-0.5 text-size-caption',
+                phase === 'timeout'
+                  ? 'bg-destructive/10 text-destructive'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+              )}
+            >
+              {terminalLabel}
+            </span>
+          )}
+          {phase === 'idle' && (
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="ghost"
+              aria-label={t('collapse')}
+              data-question-collapse
+              onClick={() => setCollapsed(true)}
+            >
+              <ChevronDown className="size-3.5" aria-hidden />
+            </Button>
+          )}
+        </div>
       </div>
 
       {phase === 'idle' && (
