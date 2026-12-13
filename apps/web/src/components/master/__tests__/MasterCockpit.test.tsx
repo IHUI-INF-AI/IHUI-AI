@@ -5,6 +5,22 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// MasterCockpit 用 useRouter/usePathname 做「进页归位」与「打开工作台 / 审批」跳转;
+// 单测里没有 App Router 上下文,不 mock 会抛 invariant expected app router to be mounted。
+const { routerPushMock, routerReplaceMock } = vi.hoisted(() => ({
+  routerPushMock: vi.fn(),
+  routerReplaceMock: vi.fn(),
+}))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/master',
+  useRouter: () => ({
+    push: routerPushMock,
+    replace: routerReplaceMock,
+    back: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+}))
+
 vi.mock('../MasterCreatedAgentsPanel', () => ({
   MasterCreatedAgentsPanel: () => <div data-testid="master-agents">智能体库</div>,
 }))
@@ -55,11 +71,18 @@ describe('MasterCockpit', () => {
     expect(screen.getByText('AI 总管')).toBeTruthy()
   })
 
-  it('大屏进页即把全局面板切到总管形态（对话唯一入口）', () => {
-    setViewportWidth(1440)
+  it('大屏(≥1536)进页即把全局面板切到总管形态（对话唯一入口）', () => {
+    setViewportWidth(1600)
     render(<MasterCockpit />)
 
     expect(useAiPanelStore.getState().masterMode).toBe(true)
+  })
+
+  it('停靠档但不足 1536 不自动开：1280/1440 屏的停靠列会把主区压到边缘', () => {
+    setViewportWidth(1440)
+    render(<MasterCockpit />)
+
+    expect(useAiPanelStore.getState().masterMode).toBe(false)
   })
 
   it('手机宽度不自动打开面板：全屏抽屉会把驾驶舱整页盖死', () => {
@@ -81,15 +104,12 @@ describe('MasterCockpit', () => {
     expect(useAiPanelStore.getState().masterMode).toBe(true)
   })
 
-  it('工作区抽屉最多一层：点开显示面板，点关闭收起', () => {
+  it('页头「工作台」跳 /workspace（工作区抽屉已收敛为独立页）', () => {
+    routerPushMock.mockClear()
     render(<MasterCockpit />)
 
-    fireEvent.click(screen.getByRole('button', { name: /工作区/ }))
-    expect(screen.getByText('总管工作区')).toBeTruthy()
-    expect(screen.getByTestId('master-workspace')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: '收起工作区' }))
-    expect(screen.queryByText('总管工作区')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /工作台/ }))
+    expect(routerPushMock).toHaveBeenCalledWith('/workspace')
   })
 
   it('偏好按钮打开沟通偏好弹层，关闭即收起', () => {
