@@ -4092,9 +4092,7 @@ class AgentLoopV2:
             return True
         if inner.get("ok") is False:
             return True
-        if inner.get("success") is False:
-            return True
-        return False
+        return inner.get("success") is False
 
     # ── 写操作幂等台账(2026-12-11)────────────────────────────────────────────
     _IDEMPOTENCY_MAX_ENTRIES = 256
