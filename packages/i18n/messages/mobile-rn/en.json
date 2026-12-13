@@ -3958,9 +3958,9 @@
   "auth": {
     "account": "Account",
     "accountPlaceholder": "Enter your account",
-    "agreePrefix": "I have read and agree to the",
+    "agreePrefix": "I have read and agree to the ",
     "agreeRequired": "Please agree to the terms",
-    "and": "and",
+    "and": " and ",
     "autoLoginFailed": "Auto-login failed",
     "code": "Verification code",
     "codePlaceholder": "Enter verification code",

@@ -12,6 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { I18nManager } from 'react-native'
 import { LOCALE_STORAGE_KEY } from '@ihui/shared/constants'
 import { mergeMessages, translate, getValueByPath } from '@ihui/i18n/loader'
 import { DEFAULT_LOCALE, type Locale, type Messages } from '@ihui/i18n/types'
@@ -46,6 +47,43 @@ const messages: Record<Locale, Messages> = {
 }
 
 export { messages, getValueByPath }
+
+/**
+ * 设备/App 语言标签 → 本端支持的 Locale。
+ *
+ * 2026-12-13 立:此前 Provider 只读 AsyncStorage,没存过语言偏好就一律中文 ——
+ * 国外设备首次安装、或用户把系统/单应用语言切成英文,登录页仍是中文。
+ * 这里只做纯字符串映射,真实取值在 detectDeviceLocale(),测试可直接钉映射表。
+ */
+export function resolveLocaleTag(raw: unknown): Locale {
+  const tag = typeof raw === 'string' ? raw.replace(/_/g, '-').toLowerCase() : ''
+  if (tag.startsWith('zh')) {
+    // 繁体三地 + Hant 脚本都归 zh-TW;其余中文(含 zh、zh-CN、zh-Hans)归简体
+    const traditional =
+      /(?:^|-)tw(?:-|$)/.test(tag) ||
+      /(?:^|-)hk(?:-|$)/.test(tag) ||
+      /(?:^|-)mo(?:-|$)/.test(tag) ||
+      tag.includes('hant')
+    return traditional ? 'zh-TW' : 'zh-CN'
+  }
+  if (tag.startsWith('ja')) return 'ja'
+  if (tag.startsWith('ko')) return 'ko'
+  if (tag.startsWith('en')) return 'en'
+  return DEFAULT_LOCALE
+}
+
+/**
+ * 取当前生效的 App 语言(Android 13+ 单应用语言 / iOS 系统语言都会经
+ * I18nManager.localeIdentifier 反映出来)。取不到时回落默认中文。
+ */
+export function detectDeviceLocale(): Locale {
+  try {
+    const constants = I18nManager.getConstants() as { localeIdentifier?: unknown } | undefined
+    return resolveLocaleTag(constants?.localeIdentifier)
+  } catch {
+    return DEFAULT_LOCALE
+  }
+}
 
 interface I18nContextValue {
   locale: Locale
@@ -102,8 +140,15 @@ export function tGlobal(key: string, params?: Record<string, string | number>): 
   })
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE)
+export function I18nProvider({
+  children,
+  initialLocale = DEFAULT_LOCALE,
+}: {
+  children: ReactNode
+  /** 冷启动首帧语言:App 入口传入 detectDeviceLocale();不传维持旧行为(中文)。 */
+  initialLocale?: Locale
+}) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale)
 
   useEffect(() => {
     void (async () => {

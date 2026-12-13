@@ -527,6 +527,16 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
         ) : null
       }
       beforeInput={<AiSidePanelTools />}
+      // 提问卡浮在输入区上方(2026-12-13):原来放在消息流 trailing,会话短时卡片离输入框
+      // 隔着整个空消息区,且占位把消息区压矮。改走 floatingAboveInput —— 不占布局、
+      // 底边贴住输入区上沿、投影落在消息内容上,才是"贴着悬浮"的形态。
+      floatingAboveInput={
+        <InlineQuestionCard
+          question={pendingQuestion}
+          onSubmit={submitQuestionResponse}
+          className="animate-in fade-in-0 slide-in-from-bottom-2 w-full duration-(--duration-unified) ease-unified"
+        />
+      }
       afterInput={
         importProvenance ? (
           <ImportAnalysisDialog
@@ -564,13 +574,6 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
                 total: 60,
               }
             : undefined,
-        trailing: (
-          <InlineQuestionCard
-            question={pendingQuestion}
-            onSubmit={submitQuestionResponse}
-            className="mb-2 px-1"
-          />
-        ),
       }}
     />
   )

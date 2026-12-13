@@ -31,7 +31,7 @@ import {
 } from '@react-navigation/native'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { ThemeProvider, useTheme } from './src/context/ThemeContext'
-import { I18nProvider } from './src/i18n'
+import { I18nProvider, detectDeviceLocale } from './src/i18n'
 import { NetworkProvider, useNetwork } from './src/context/NetworkContext'
 import { OfflineBanner } from './src/components/OfflineBanner'
 import { LaunchScreen } from './src/components/LaunchScreen'
@@ -726,7 +726,7 @@ function AppContent({
           只在该皮肤生效时挂载,其它主题不渲染(零成本);pointerEvents="none",不吃点击。 */}
       <InkBackdrop active={skin === 'ink'} dark={resolvedTheme === 'dark'} />
       <SafeAreaProvider>
-        <I18nProvider>
+        <I18nProvider initialLocale={detectDeviceLocale()}>
           <AuthProvider>
             <NetworkProvider>
               <AppInner privacyResolved={privacyResolved} onAppReady={onAppReady} />

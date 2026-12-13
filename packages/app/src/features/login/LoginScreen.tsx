@@ -123,7 +123,7 @@ function tabShortLabelKey(tab: LoginTab): string {
     case 'email':
       return 'auth.email'
     case 'phone':
-      return 'auth.code'
+      return 'auth.phone'
     case 'password':
       return 'auth.password'
     case 'qr':
@@ -1285,7 +1285,9 @@ export function LoginScreen(props: LoginScreenProps) {
   const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
   // 2× 字号下 3 等分 tab 每格约 106dp,"验证码登录" 需要 140dp 会折行;
   // 只换短标签保单行,完整文案交给 TalkBack,不使用 maxFontSizeMultiplier 截字号。
-  const compactTabLabels = PixelRatio.getFontScale() >= 1.8
+  // 英文/日文/韩文的完整标签在 3 等分页签里会截断成「Verificati…」:
+  // 非中文(标签长度 > 6)直接走短标签,完整文案仍由 accessibilityLabel 播报。
+  const compactTabLabels = PixelRatio.getFontScale() >= 1.8 || t('auth.emailLogin').length > 6
 
   const tabsList = useMemo<readonly LoginTab[]>(() => tabs ?? ['password'], [tabs])
   const [activeTab, setActiveTab] = useState<LoginTab>(defaultTab ?? tabsList[0] ?? 'password')

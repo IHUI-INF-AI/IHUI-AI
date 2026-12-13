@@ -106,6 +106,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
     setPhase('idle')
     setSubmitFailed(false)
     submitLockRef.current = false
+    // 只在换题时重置;subQuestions 每次渲染都是新数组,放进依赖会把用户作答反复清空
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [questionId])
 
   // expiresAt(ISO 字符串或毫秒时间戳)存在时走 1s 倒计时;归零 → 超时只读并禁用提交
@@ -236,7 +238,12 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       // Esc 只拦卡内按键,不注册全局快捷键
       onKeyDownCapture={handleCardKeyDown}
       className={cn(
-        'font-[weight:inherit] mx-auto w-full max-w-3xl rounded-lg border border-stroke-default bg-card p-3 text-body shadow-elevation-sm',
+        // 悬浮层形态(2026-12-13):挂在输入框上方,用项目浮层同一套视觉
+        // (bg-popover + stroke-strong 描边 + ring-subtle 紧边 + elevation-xl 投影)。
+        // 投影取 xl(项目最高档,与 AI 悬浮球 hover 同档):本卡紧贴输入框、背景同为页底,
+        // 只有抬到顶档才有离地感;ring 补足贴边处的细边界,让卡片轮廓从背景里"切"出来。
+        // 题多/面板窄时在卡内滚动,不把输入框挤出视野。
+        'font-[weight:inherit] mx-auto max-h-[min(60vh,32rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-lg border border-stroke-strong bg-popover p-3 text-body shadow-elevation-xl ring-1 ring-stroke-subtle',
         className,
       )}
     >
