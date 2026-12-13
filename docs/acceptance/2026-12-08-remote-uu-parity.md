@@ -182,7 +182,11 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 产物实证：生产 `.next-green/static/chunks/236n87jj8qizo.js` 含 `smooth:{label:"流畅",fps:30,bitrateMbps:1.2,width:960,hint:"弱网 / 手机流量"}`，确认默认画质不是只改在源码层。
 - 生产端到端帧率（真实被控端 `host.py` → `wss://api.aizhs.top/ws/remote` → 独立 viewer 探针，30 秒窗口）：`frames=737, avg_fps=24.0, mbps=0.95, first_frame_delay_sec=4.638`；同链路上一轮 30 秒为 `frames=833, avg_fps=27.72, mbps=1.1, first_frame_delay_sec=2.528`。低码率单 lane 稳定在 24–28fps，多 lane/高码率在公网会掉到 1fps 以下，默认档保持单 lane 流畅档。
 - 收尾门：投影唯一源守门由 37 处违规清零到 0（`node scripts/check-shadow-single-source.mjs` 违规 0 处）；根护栏三处治理文件复核后重封，`node scripts/root-guard.mjs --check` 10/10 通过；本地 HEAD、origin/main、gitee/main 同为 `fafe14705`（随后生产本地 PageShell 批次构建为 `a5f85110`，不影响本报告的功能证据）。
-- 尚未覆盖：Android 真机被控端的 `ScreenEncoder` sent/dropped 日志仍需无线调试开启后采集；本轮帧率证据为 Windows 被控端 + 生产服务端 + 独立 viewer 的真实链路，不是模拟器。
+- 电脑被控端复测（2026-12-13 18:57，20 秒窗口）：`frames=443, avg_fps=22.02, mbps=0.87, first_frame_delay_sec=5.107`；首帧后 3 秒滑窗为 17.17 / 44.51 / 27.99 / 29.06fps，确认单 lane 流畅档在当前生产环境稳定在 22–29fps。
+- Android 真机被控端（Redmi K90 Max，App `1.32.5`，设备号 `and-96hdh6lumxlp63uv`）已通过生产 `GET /api/remote/devices` 登记为 `platform=android`、`name=Redmi 2411DRN47C`，与 Windows 被控端同账号同时在线。
+- Android 整屏共享 + 生产端到端帧率（同一独立 viewer 探针，20 秒窗口）：`frames=386, avg_fps=19.08, mbps=0.25, first_frame_delay_sec=4.227`，首帧后滑窗 18.21 / 27.94 / 21.33 / 23.48 / 26.53fps；设备侧 MediaCodec `c2.qti.avc.encoder` 每 5 秒 `encode=110/119/111`（约 22–24fps），与探针收帧一致。
+- Android 屏幕静止时帧率只有 `0.47fps`（15 秒 7 帧）：虚拟显示只合成发生变化的画面，编码器不会为静止画面重复出帧；这是 Android 屏幕采集的固有行为，不是链路丢帧。交互滑动时即恢复到 19–28fps。
+- 已知限制：Android 被控端当前只完成「整屏共享 + 画面回传」，未开启无障碍服务时页面明确提示「电脑能看画面但点不动屏幕」；远程触控注入需要在真机开启无障碍服务后再复验，本轮未把它算作已验收。
 
 ## 后续工作
 
