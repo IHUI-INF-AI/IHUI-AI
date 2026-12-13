@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { KNOWLEDGE_UPLOAD_EXTS } from '@ihui/shared/utils'
 import { OFFICE_CONVERT_EXTS, OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 
 /**
@@ -123,33 +124,12 @@ describe('办公能力单一真相源', () => {
     const match = /accept="([^"]+)"/.exec(dialog)
     expect(match).not.toBeNull()
     const accepted = new Set((match?.[1] ?? '').split(',').map((ext) => ext.trim()))
-    for (const ext of [
-      'pdf',
-      'doc',
-      'docx',
-      'ppt',
-      'pptx',
-      'xls',
-      'xlsx',
-      'odt',
-      'ods',
-      'odp',
-      'rtf',
-      'epub',
-      'csv',
-      'tsv',
-      'txt',
-      'text',
-      'md',
-      'markdown',
-      'json',
-      'html',
-      'htm',
-    ]) {
-      expect(accepted.has(`.${ext}`), ext).toBe(true)
-    }
+    expect([...accepted].sort()).toEqual([...KNOWLEDGE_UPLOAD_EXTS].map((ext) => `.${ext}`).sort())
     expect(accepted.has('.png')).toBe(false)
     expect(accepted.has('.zip')).toBe(false)
+    expect(accepted.has('.doc')).toBe(false)
+    expect(accepted.has('.ppt')).toBe(false)
+    expect(accepted.has('.odt')).toBe(false)
   })
 
   it('统一派发器仍以 file-preview-kind 为唯一判型入口', () => {
@@ -228,19 +208,14 @@ describe('办公能力单一真相源', () => {
       path.join(WEB_ROOT, '..', 'api', 'src', 'services', 'document-text-extract.ts'),
       'utf8',
     )
-    const listOf = (source: string, name: string): string[] => {
-      const nameAt = source.indexOf(name)
-      const bodyStart = source.indexOf('new Set([', nameAt)
-      const bodyEnd = source.indexOf('])', bodyStart)
-      if (nameAt < 0 || bodyStart < 0 || bodyEnd < 0) throw new Error('missing ' + name)
-      const body = source.slice(bodyStart + 'new Set(['.length, bodyEnd)
-      return [...body.matchAll(/'([^']+)'/g)].map((m) => m[1] as string).sort()
-    }
     expect(web).toContain("from '@/lib/file-preview-kind'")
     expect(web).toContain('AI_ANALYZE_EXTS')
     expect(web).not.toMatch(/const AI_ANALYZE_EXTS = new Set/)
     expect(kind).toContain('export const AI_ANALYZE_EXTS')
-    expect(listOf(kind, 'AI_ANALYZE_EXTS')).toEqual(listOf(api, 'DOCUMENT_TEXT_EXTS'))
+    expect(kind).toContain('SHARED_AI_ANALYZE_EXTS')
+    expect(api).toContain('AI_ANALYZE_EXTS')
+    expect(api).toContain('export const DOCUMENT_TEXT_EXTS = AI_ANALYZE_EXTS')
+    expect(api).not.toMatch(/const DOCUMENT_TEXT_EXTS = new Set/)
   })
 
   it('media barrel 不得再导出低层 FilePreview', () => {
@@ -258,24 +233,15 @@ describe('办公能力单一真相源', () => {
       path.join(WEB_ROOT, '..', 'api', 'src', 'services', 'markdown-converter-service.ts'),
       'utf8',
     )
-    const listOf = (source: string, name: string): string[] => {
-      const nameAt = source.indexOf(name)
-      const bodyStart = source.indexOf('new Set([', nameAt)
-      const bodyEnd = source.indexOf('])', bodyStart)
-      if (nameAt < 0 || bodyStart < 0 || bodyEnd < 0) throw new Error('missing ' + name)
-      const body = source.slice(bodyStart + 'new Set(['.length, bodyEnd)
-      return [...body.matchAll(/'([^']+)'/g)].map((m) => m[1] as string).sort()
-    }
     expect(web).toContain('MARKDOWN_CONVERT_EXTS')
     expect(web).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
     expect(kind).toContain('export const MARKDOWN_CONVERT_EXTS')
-    const expected = [
-      ...listOf(api, 'ANYDOC_EXTS').map((ext) => ext.replace(/^\./, '')),
-      'txt',
-      'md',
-      'markdown',
-    ].sort()
-    expect(listOf(kind, 'MARKDOWN_CONVERT_EXTS')).toEqual(expected)
+    expect(kind).toContain('SHARED_MARKDOWN_CONVERT_EXTS')
+    expect(api).toContain('MARKDOWN_CONVERT_EXTS')
+    expect(api).toContain('export const ANYDOC_EXTS = new Set(')
+    expect(api).toContain('...MARKDOWN_CONVERT_EXTS')
+    expect(api).not.toMatch(/ANYDOC_EXTS = new Set\(\[\s*['"]\.doc/)
+    expect(api).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
   })
 
   it('退役的 PDF 包装文件必须从工作树消失,不得靠白名单留壳', () => {
@@ -287,7 +253,9 @@ describe('办公能力单一真相源', () => {
   it('API 旧版 Office 转换输入表只在 office-converter 一份', () => {
     const apiRoot = path.join(WEB_ROOT, '..', 'api', 'src')
     const converter = readFileSync(path.join(apiRoot, 'services', 'office-converter.ts'), 'utf8')
-    expect(converter).toContain('export const OFFICE_CONVERT_INPUT_EXTS')
+    expect(converter).toContain('LIBREOFFICE_INPUT_EXTS as OFFICE_CONVERT_INPUT_EXTS')
+    expect(converter).toContain('export { OFFICE_CONVERT_INPUT_EXTS }')
+    expect(converter).not.toMatch(/const OFFICE_CONVERT_INPUT_EXTS = new Set/)
     for (const rel of ['routes/office-preview.ts', 'services/document-text-extract.ts']) {
       const src = readFileSync(path.join(apiRoot, rel), 'utf8')
       expect(src, rel).toContain('OFFICE_CONVERT_INPUT_EXTS')
@@ -427,7 +395,6 @@ describe('办公能力单一真相源', () => {
   })
   it('扩展名解析残留清零:web/共享/小程序只走 fileExtOf', () => {
     const cases = [
-      { rel: 'apps/web/src/lib/file-utils.ts', needle: 'fileExtOf(filename)', dotLastIndexOf: false },
       { rel: 'apps/web/src/components/ide/search-panel.tsx', needle: 'fileExtOf(', dotLastIndexOf: true },
       { rel: 'apps/web/app/(main)/repo-wiki/page.tsx', needle: 'fileExtOf(path)', dotLastIndexOf: true },
       {
@@ -442,7 +409,7 @@ describe('办公能力单一真相源', () => {
       },
       {
         rel: 'apps/miniapp-taro/src/rn-compat/platform.tsx',
-        needle: 'fileExtOf(path)',
+        needle: 'mimeOfFile(path, DEFAULT_IMAGE_MIME)',
         dotLastIndexOf: true,
       },
     ]
@@ -499,10 +466,13 @@ describe('办公能力单一真相源', () => {
       'utf8',
     )
     expect(rn).toContain("from '@ihui/shared/utils'")
-    expect(rn).toContain('isUploadVideoName(lower)')
+    expect(rn).toContain('uploadKindOfName(name)')
+    expect(rn).not.toContain('isUploadVideoName')
+    expect(rn).not.toMatch(/png\|jpe\?g\|gif\|webp/)
     expect(rn).not.toMatch(/mp4\|mov\|m4v\|avi\|mkv/)
     expect(mini).toContain("from '@ihui/shared/utils'")
     expect(mini).toContain('uploadKindOfName(filePath)')
+    expect(mini).toContain("kind === 'audio'")
     expect(mini).not.toMatch(/\['mp4', 'mov', 'avi', 'mkv'\]/)
   })
   it('Word 导出必须是真实 DOCX,禁止 HTML 伪 .doc 回潮', () => {

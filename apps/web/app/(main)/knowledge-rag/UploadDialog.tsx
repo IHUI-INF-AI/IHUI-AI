@@ -167,7 +167,7 @@ export function UploadDialog({
                   新增格式先改后端，再改这里，禁止只在前端加承诺。 */}
               <input
                 type="file"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.text,.md,.markdown,.json"
+                accept=".pdf,.docx,.xls,.xlsx,.xlsm,.csv,.txt,.md,.markdown,.log,.html,.htm"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 className="w-full text-body text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-cta-foreground hover:file:bg-cta/90"
               />

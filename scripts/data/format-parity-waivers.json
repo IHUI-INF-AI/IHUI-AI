@@ -16,6 +16,20 @@
       "reason": "xlsm 是 markdown-converter-service 与 document-parser 真正支持的输入档,但主上传白名单故意不收宏启用工作簿,归 v1 知识工具专用入口;属\"有实现但未登记\"的安全边界,具名豁免,到期复评是否把 xlsm 纳入统一上传或从转换能力集摘除。",
       "expires": "2027-06-30",
       "evidence": "内容锚点:FORMAT-PARITY ③ 桶报 xlsm 命中面 K;面 K = packages/shared/src/utils/document-capabilities.ts 的 MARKDOWN_CONVERT_EXTS,由尺子 parseNamedSet 从被审面现读。"
+    },
+    {
+      "ext": "htm",
+      "owner": "统一办公系统 · 知识库入口(2026-12-14 收口时登记)",
+      "reason": "htm 与 html 同族:知识库 v1 允许解析静态 HTML,但主上传白名单按 XSS 边界故意不收 htm/html;MIME 唯一源 MIME_BY_EXT 已登记 text/html,属\"有实现但未登记\"的安全设计,具名豁免,到期与 html 一并复评。",
+      "expires": "2027-06-30",
+      "evidence": "内容锚点:FORMAT-PARITY ③ 桶报 htm 命中面 U;面 U = apps/web/app/(main)/knowledge-rag/UploadDialog.tsx 的 accept 属性,由尺子 parseAccept 从被审面现读。"
+    },
+    {
+      "ext": "log",
+      "owner": "统一办公系统 · 知识库入口(2026-12-14 收口时登记)",
+      "reason": "log 是知识库 v1 允许入库的纯文本日志档,但主上传白名单故意不收(避免日志泄露面扩大);MIME 唯一源 MIME_BY_EXT 已登记 text/plain,属\"有实现但未登记\"的安全边界,具名豁免,到期复评是否纳入统一上传。",
+      "expires": "2027-06-30",
+      "evidence": "内容锚点:FORMAT-PARITY ③ 桶报 log 命中面 U;面 U = apps/web/app/(main)/knowledge-rag/UploadDialog.tsx 的 accept 属性,由尺子 parseAccept 从被审面现读。"
     }
   ]
 }

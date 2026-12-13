@@ -224,6 +224,20 @@ export function parseMimeByExt(text) {
   return { exts }
 }
 
+/** 通用对象键解析:`const NAME = { m4a: 'audio/mp4', ... }` —— 媒体 MIME 档族用。 */
+export function parseObjectKeys(text, name) {
+  const block = new RegExp(
+    `\\b(?:const|let|var)\\s+${name}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`,
+  ).exec(text)
+  if (!block) return { exts: [], unparseable: [`${name} 块解析不出`] }
+  const exts = []
+  for (const line of block[1].split('\n')) {
+    const m = /^\s*([a-z0-9]+)\s*:\s*['"][^'"]+['"]/.exec(line)
+    if (m) exts.push(m[1])
+  }
+  return { exts }
+}
+
 /**
  * 十面登记表:输入文件与解析器一一对应;新增面只许在此登记,禁止第二份清单(§0.6)。
  * family:该面能**接住**哪一族档的下游处理。文档族(doc)=解析/预览/直开;媒体族(media)
@@ -269,7 +283,12 @@ export const FACES = Object.freeze([
     family: 'media',
     file: 'apps/ai-service/app/services/vision_helper.py',
   },
-  { key: 'B', role: 'impl', family: 'media', file: 'apps/api/src/routes/ai-audio.ts' },
+  {
+    key: 'B',
+    role: 'impl',
+    family: 'media',
+    file: 'packages/shared/src/utils/file-mime.ts',
+  },
   {
     key: 'W',
     role: 'impl',
@@ -281,7 +300,7 @@ export const FACES = Object.freeze([
 /** 媒体族面的解析器与常量名(与 FACES 同处登记,§0.6 不另立清单)。 */
 const MEDIA_FACE_PARSERS = Object.freeze({
   V: { parse: parsePyExtensions, constName: '_EXT_TO_MIME' },
-  B: { parse: parseExtStringArray, constName: 'AUDIO_ALLOWED_EXTS' },
+  B: { parse: parseObjectKeys, constName: 'UPLOAD_AUDIO_MIME_BY_EXT' },
   W: { parse: parseNamedSet, constName: 'VIDEO_EXTS' },
 })
 

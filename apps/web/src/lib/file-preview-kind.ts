@@ -24,9 +24,7 @@ import {
   TEXT_REVISION_EXTS as SHARED_TEXT_REVISION_EXTS,
   fileExtOf,
   UPLOADABLE_EXTS,
-  UPLOAD_AUDIO_MIME_BY_EXT,
   UPLOAD_IMAGE_MIME_BY_EXT,
-  UPLOAD_VIDEO_MIME_BY_EXT,
 } from '@ihui/shared/utils'
 
 export { UPLOADABLE_EXTS }
@@ -40,15 +38,22 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
   'svg',
   'avif',
 ])
-/** 视频档:从 shared 视频 MIME 档派生,ogg 作为历史视频容器保留。 */
-const VIDEO_EXTS: ReadonlySet<string> = new Set([
-  ...Object.keys(UPLOAD_VIDEO_MIME_BY_EXT),
+/** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
+export const VIDEO_EXTS: ReadonlySet<string> = new Set([
+  'mp4',
+  'webm',
+  'mov',
+  'm4v',
   'ogg',
 ])
-/** 音频档:从 shared 音频 MIME 档派生;ogg 归视频判据,避免双分支。 */
-const AUDIO_EXTS: ReadonlySet<string> = new Set(
-  Object.keys(UPLOAD_AUDIO_MIME_BY_EXT).filter((ext) => ext !== 'ogg'),
-)
+/** 音频档:全仓唯一“档 → 音频渲染器”判据;ogg 归视频判据,避免双分支。 */
+export const AUDIO_EXTS: ReadonlySet<string> = new Set([
+  'm4a',
+  'mp3',
+  'wav',
+  'aac',
+  'flac',
+])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
 /** 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF 扩展名。 */
