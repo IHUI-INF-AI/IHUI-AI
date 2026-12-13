@@ -3,6 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
+
 /**
  * 全格式预览判型(2026-11-26 立)。
  *
@@ -16,10 +18,6 @@
  *  - FilePreview 画廊的视频判据直接用本表 VIDEO_EXTS。
  * 本表是全仓唯一的"档 → 渲染器"判型/能力表,调用侧不得再写第二张支持表。
  */
-
-import { fileExtOf, UPLOADABLE_EXTS } from '@ihui/shared/utils'
-
-export { UPLOADABLE_EXTS }
 
 export type PreviewKind =
   'image' | 'video' | 'audio' | 'pdf' | 'office' | 'delimited' | 'text' | 'three' | 'download'
@@ -39,6 +37,37 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'ogg', 'mov', 'm4v'])
 /** 音频档(与 EXT_MIME_MAP 的 audio/* 登记面对齐)。 */
 const AUDIO_EXTS: ReadonlySet<string> = new Set(['mp3', 'm4a', 'wav', 'aac', 'flac'])
+/**
+ * 上传准入面(前端预筛;与 apps/api/src/utils/file-type-validator.ts 的 EXT_MIME_MAP 对齐)。
+ * 这不是预览能力表:zip 可上传但不可预览;新增格式先改后端,再改这里。
+ */
+export const UPLOADABLE_EXTS: ReadonlySet<string> = new Set([
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'webp',
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'txt',
+  'csv',
+  'md',
+  'json',
+  'zip',
+  'odt',
+  'rtf',
+  'epub',
+  'mp4',
+  'webm',
+  'mov',
+  // m4v 与 mp4 同 MP4 容器;后端 EXT_MIME_MAP 已收,三端按视频档一致处理。
+  'm4v',
+])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
 /** 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF 扩展名。 */
@@ -178,8 +207,9 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
 /**
  * 从地址取扩展名(去 query/hash,小写无点;无扩展名返回空串)。
  *
- * 唯一实现是 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`;
- * 这里只薄委托,走 `@ihui/shared/utils` 桶导出(不再碰曾被判型页 500 的深路径子入口)。
+ * 唯一实现在 `@ihui/shared/utils/file-ext` 的 `fileExtOf`（2026-12-13 立），
+ * 这里只做薄委托：判型表要用它，但不得再写第二份 `lastIndexOf('.')`（§6 单一真相源）。
+ * 昨天那次整页 500 不是这里写错，而是 shared 侧模块刚建好、Next 的编译缓存还没失效。
  */
 export function previewExtOf(src: string): string {
   return fileExtOf(src)

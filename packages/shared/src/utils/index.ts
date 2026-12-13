@@ -47,13 +47,13 @@ export * from './deep-equal-records'
 export * from './error-attribution'
 export * from './error-messages'
 export * from './file-helpers'
-export * from './file-ext'
-export * from './upload-policy'
 // G-425 截断判定唯一实现(五端共用判据;端内差异只在"提示往哪放")
 export * from './finish-reason'
 export * from './form-styles'
 export * from './format'
 export * from './format-ext'
+// 扩展名唯一解析(2026-12-13 立):`fileExtOf` 全仓只此一份,web 判型只做薄委托,端内禁再写 lastIndexOf('.')
+export * from './file-ext'
 // 移动端/小程序端通用格式工具(2026-07-30 立)
 export * from './format-mobile'
 // 跨端图片处理工具(2026-07-30 立,apps/mobile-rn + apps/miniapp-taro 共用)
