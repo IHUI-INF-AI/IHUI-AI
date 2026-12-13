@@ -18,7 +18,12 @@ import { describe, expect, it } from 'vitest'
  * 早就有 908 行的同源实现(还多编辑/prompt/结构化 rrule/会话深链) —— 两份靠人肉对齐,
  * 端内那份只少不多,已收编为 170 行宿主壳。本测试把「同名屏不许再自写一份」钉住。
  *
- * 基线 = 0:同名屏对 274 个当前全部已接共享;新增同名屏却自写一份即失败。
+ * 判据口径(2026-12-13 收紧):必须取到**同名**共享组件的具名导出,而不是「import 过
+ * `@ihui/rn-app`」。松口径实测漏掉 3 例 —— DevicesScreen(916 行)/ RepoWikiScreen(278 行)/
+ * TeamKnowledgeScreen(551 行)都 import 了 `TextField` 或 `DEVICE_TASK_STATUS_KEY`,
+ * 却仍在自写整屏;三个屏已各自收编为宿主壳。名字确实不同的两处走 ALIAS 显式登记。
+ *
+ * 基线 = 0:同名屏对当前全部已接共享;新增同名屏却自写一份即失败。
  */
 
 const REPO = fs.existsSync(path.join(process.cwd(), 'apps', 'mobile-rn'))
@@ -43,8 +48,37 @@ function sharedScreens(): Map<string, string> {
   return out
 }
 
-/** 根导出与任意子路径都算已接;不认相对路径与第三方同名包 */
-const SHARED_IMPORT_RE = /from\s+'@ihui\/rn-app(\/[^']*)?'/
+/**
+ * 端内屏名 → 共享组件名,仅「名字确实不同」的两处显式登记。
+ * 未登记就按同名判:端内 `XScreen.tsx` 必须从 `@ihui/rn-app` 取到 `XScreen` 本身。
+ * 不登记 = 不算已接 —— 判据要能区分「取了共享屏」与「只顺手 import 了 TextField」。
+ */
+const ALIAS: Record<string, string> = {
+  // 讲师列表:共享侧导出名带 Live 前缀(同一屏,命名沿革)
+  'LecturerListScreen.tsx': 'LiveLecturerListScreen',
+  // 法务文档:端内是「文档浏览」入口,共享侧是「法务文档 Hub」(含分类),同一屏的 Hub 形态
+  'LegalDocScreen.tsx': 'LegalDocsHubScreen',
+}
+
+/**
+ * 具名导入/再导出里必须命中目标组件名。
+ *
+ * 只判 `from '@ihui/rn-app...'` 不够:端内大量壳会顺手 `import { TextField } from '@ihui/rn-app'`,
+ * 那样能骗过「有没有 import 共享包」的松判据,却仍在自写整屏(2026-12-13 实测 3 例:
+ * DevicesScreen / RepoWikiScreen / TeamKnowledgeScreen 都是这种假绿)。
+ */
+function takesSharedScreen(src: string, file: string): boolean {
+  const want = ALIAS[file] ?? file.replace(/\.tsx$/, '')
+  const imported = new RegExp(
+    `import\\s*\\{[^}]*\\b${want}\\b[^}]*\\}\\s*from\\s*'@ihui\\/rn-app(\\/[^']*)?'`,
+    's',
+  )
+  const reexported = new RegExp(
+    `export\\s*\\{[^}]*\\b${want}\\b[^}]*\\}\\s*from\\s*'@ihui\\/rn-app(\\/[^']*)?'`,
+    's',
+  )
+  return imported.test(src) || reexported.test(src)
+}
 
 function unrouted(): { file: string; shared: string }[] {
   const bad: { file: string; shared: string }[] = []
@@ -55,7 +89,7 @@ function unrouted(): { file: string; shared: string }[] {
     const sharedPath = shared.get(f)
     if (!sharedPath) continue
     const src = fs.readFileSync(path.join(RN_SCREENS, f), 'utf8')
-    if (!SHARED_IMPORT_RE.test(src)) bad.push({ file: `screens/${f}`, shared: sharedPath })
+    if (!takesSharedScreen(src, f)) bad.push({ file: `screens/${f}`, shared: sharedPath })
   }
   return bad
 }
