@@ -92,5 +92,22 @@ RN 侧**共享屏层**:`src/features/`(现读 194 个特性目录)装整屏级�
    单选 id),而 `createJsonStorage` 只处理 JSON 对象,**迁不了也不该迁**。真手搓 JSON 的仅
    `use-chat-goal` / `ai-style` / `AskCreateScreen` / `NewsScreen` / `credential-storage`(后者用自定义
    `encodeRememberedAccount`,序列化格式不等价)。**结论:不立项改造;约束是禁新增第二套 JSON 读写形态。**
+8. ~~`src/features/agent-runtime/AgentRuntimePanel.tsx`(419 行)自称"共享层唯一实现、两端真消费"~~
+   **已终(2026-12-13 现读裁定:摘除孤儿)**。四条取证:① **无任何 barrel 出口** —— `src/index.ts`
+   与 `pilot.ts` 全仓 grep `AgentRuntimePanel`/`agent-runtime` **零命中**;② **端内零消费** —— 唯一
+   import 是 `packages/app/tests/agent-runtime-panel.test.tsx`(自己测自己);③ **两端各有真在跑的实现** ——
+   RN 端 `apps/mobile-rn/src/components/AgentRuntimePanel.tsx`(188 行,`ShareScreen.tsx:46` 用,
+   且它消费的是 `@ihui/shared` 的 `useAgentRuntime`/`toolDisplayKey`/`permissionDecisionWord`,
+   架构正确)、web 端 `apps/web/src/components/ai/agent-runtime-panel.tsx`(402 行,
+   `agents/[id]/PageClient.tsx:28` 与 `ai-side-panel-tools.tsx:69` 用),两端各自的测试覆盖;
+   ④ **它连 `maxHeight` 都两头没人跟** —— 其 `ScrollView maxHeight` 取 `runtimePanelScrollMaxHeight`
+   档(320),而 RN/web 两份现役面板**都不写 maxHeight**(各自 grep 零命中)。
+   **随之回收**:`packages/design-tokens` 的 `runtimePanelScrollMaxHeight` 档(该档立的依据就是这份
+   共享实现的 maxHeight,实现没装车 ⇒ 档跟着回收,不留零消费死档),改动落在
+   `geometry.js` / `geometry.d.ts` / `tokens-invariants.test.ts`(十六档 → 十五档)。
+   **共享层真源在哪**:`AgentRuntimePanelLabels`/`AgentRuntimePanelProps` 类型在
+   `packages/types/src/ui-native-components.ts`,RN 端经 `apps/mobile-rn/src/components/agent-runtime-panel-labels.ts`
+   取词;运行时 hook 在 `@ihui/shared`。**裁决:不要在本包重建第三份面板;统一动作应发生在
+   `@ihui/shared` 的 hook 层与两端渲染层,不在 `packages/app` 的 features 里。**
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
