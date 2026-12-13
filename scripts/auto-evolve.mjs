@@ -2307,8 +2307,9 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     ``,
     `完成判定(硬性,防半成品):`,
     `- 完成整票 = 文件已改 + 清单已写(验证与提交由调度器代劳)。做不到就保持未改并如实说明,禁止半成品。`,
-    `- 若判定本票工作量超出单会话预算(maxSessionMinutes=${gates.maxSessionMinutes} 分钟),立即停下:不写任何代码,`,
-    `  在回答里给出工作量评估后正常退出(这是合法退出,但账面仍记为本轮未动手 —— 不会冒充成功)。`,
+    `- **禁止**用“本票工作量超出单会话预算”整班退出:票再大也必须交付**一个最小可落账改动**,`,
+    `  即一个文件的一处真实改动 + 清单,note 里写清剩余;剩余由下一轮接着做。`,
+    `  只有在“目标文件全都不存在 / 必须动判据面”时才允许不写代码,并写明原因。`,
   ].join('\n')
   writeFileSync(promptFile, promptText, 'utf8')
   const filled = fillTemplate(resolved, {
