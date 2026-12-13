@@ -29,7 +29,7 @@ function StatCard({
   return (
     <Card className="transition-colors hover:bg-accent">
       <CardContent className="min-[640px]:p-3 space-y-1.5 p-3">
-        <div className="flex items-center gap-1.5 text-label text-muted-foreground">
+        <div className="flex items-center gap-1.5 meta-text">
           <Icon className={cn('h-3.5 w-3.5 shrink-0', primary && 'text-primary')} />
           <span className="whitespace-nowrap">{label}</span>
         </div>
@@ -78,9 +78,9 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading }: Pr
               {t('title')}
             </h1>
           </div>
-          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+          <p className="meta-text">{t('subtitle')}</p>
           {points?.dailyGranted ? (
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('dailyCreditHint', {
                 remaining: points.dailyRemaining ?? 0,
                 granted: points.dailyGranted,

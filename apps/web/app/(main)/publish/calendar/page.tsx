@@ -109,7 +109,7 @@ export default function CalendarPage() {
     <PageShell className="space-y-3">
       <div>
         <h2 className="text-base font-semibold">{t('calendar.title')}</h2>
-        <p className="text-label text-muted-foreground">{t('calendar.subtitle')}</p>
+        <p className="meta-text">{t('calendar.subtitle')}</p>
       </div>
       {loading ? (
         <div className="flex items-center justify-center py-12">

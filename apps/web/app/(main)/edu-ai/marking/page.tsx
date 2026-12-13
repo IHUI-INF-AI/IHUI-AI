@@ -202,7 +202,7 @@ export default function EduAiMarkingPage() {
           <PenLine className="h-6 w-6 text-primary" />
           {t('photoTitle')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('photoSubtitle')}</p>
+        <p className="meta-text">{t('photoSubtitle')}</p>
       </header>
 
       <Card>
@@ -232,7 +232,7 @@ export default function EduAiMarkingPage() {
           {/* 可选设置默认收起(2026-12-11 简化):普通用户打开就是「拍照 → 开始批改」,
               学科/满分不填也能出结果(后端按整卷 100 分兜底),需要时再展开。 */}
           <details className="group rounded-md border border-stroke-subtle">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-label text-muted-foreground">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 meta-text">
               <span className="truncate">
                 {t('settingsSummary', {
                   subject: subject || t('subjectAny'),
@@ -273,7 +273,7 @@ export default function EduAiMarkingPage() {
             </div>
           </details>
 
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             {t('photoHint', { count: MAX_IMAGES })}
           </p>
 
@@ -298,7 +298,7 @@ export default function EduAiMarkingPage() {
             <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-4 p-3">
               <Sparkles className="h-8 w-8 shrink-0 text-primary" />
               <div>
-                <p className="text-label text-muted-foreground">{t('score')}</p>
+                <p className="meta-text">{t('score')}</p>
                 <p className="text-3xl font-bold tracking-tight">
                   {result.score}
                   <span className="ml-1 text-base font-normal text-muted-foreground">
@@ -307,7 +307,7 @@ export default function EduAiMarkingPage() {
                 </p>
               </div>
               <div className="ml-auto text-right">
-                <p className="text-label text-muted-foreground">{t('modelUsed')}</p>
+                <p className="meta-text">{t('modelUsed')}</p>
                 <p className="max-w-[220px] truncate text-body">{result.model || t('modelAuto')}</p>
                 {result.modelFallback ? (
                   <p className="text-label text-amber-600">{t('modelFallback')}</p>
@@ -339,7 +339,7 @@ export default function EduAiMarkingPage() {
                         className="rounded-md border border-stroke-subtle p-3"
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-label text-muted-foreground">
+                          <span className="meta-text">
                             {t('itemIndex', { index: index + 1 })}
                           </span>
                           <span
@@ -357,13 +357,13 @@ export default function EduAiMarkingPage() {
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-body">{item.question}</p>
                         {item.studentAnswer ? (
-                          <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
+                          <p className="mt-1 whitespace-pre-wrap meta-text">
                             {t('itemStudent')}
                             {item.studentAnswer}
                           </p>
                         ) : null}
                         {item.correctAnswer ? (
-                          <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
+                          <p className="mt-1 whitespace-pre-wrap meta-text">
                             {t('itemCorrect')}
                             {item.correctAnswer}
                           </p>

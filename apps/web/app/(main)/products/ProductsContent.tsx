@@ -65,7 +65,7 @@ export function ProductsContent(): React.JSX.Element {
               <div className="mt-2 text-display font-bold text-primary">
                 {t(`cards.${id}.price`)}
               </div>
-              <p className="mt-2 text-body text-muted-foreground">{t(`cards.${id}.desc`)}</p>
+              <p className="mt-2 body-muted">{t(`cards.${id}.desc`)}</p>
               <ul className="mt-4 space-y-2">
                 {[1, 2, 3].map((n) => (
                   <li key={n} className="flex items-start gap-2 text-body">
@@ -90,7 +90,7 @@ export function ProductsContent(): React.JSX.Element {
         <h2 className="mt-4 page-heading">
           {t('ctaTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
           {t('ctaDesc')}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

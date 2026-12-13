@@ -75,7 +75,7 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned }
                 className="block rounded-md p-1.5 transition-colors hover:bg-accent"
               >
                 <p className="text-body font-medium leading-snug">{item.title}</p>
-                <p className="mt-1 text-label text-muted-foreground">
+                <p className="mt-1 meta-text">
                   {t('publishedAt', { date: fmtDate(item.publishedAt) })}
                 </p>
               </Link>

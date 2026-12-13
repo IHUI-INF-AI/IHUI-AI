@@ -31,7 +31,7 @@ export default async function OpenClawPage() {
     <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('openclaw.title')}</h1>
-        <p className="text-label text-muted-foreground">{t('openclaw.subtitle')}</p>
+        <p className="meta-text">{t('openclaw.subtitle')}</p>
       </header>
 
       {/* Hero */}
@@ -87,7 +87,7 @@ export default async function OpenClawPage() {
                   {s.num}
                 </div>
                 <h3 className="mt-1 section-title-sm">{s.title}</h3>
-                <p className="mt-1 text-label text-muted-foreground">{s.desc}</p>
+                <p className="mt-1 meta-text">{s.desc}</p>
               </div>
             ))}
           </div>

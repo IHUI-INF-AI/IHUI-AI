@@ -22,7 +22,7 @@ export default async function PlaygroundPage() {
     <PageShell className="mx-auto w-full space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">API Playground</h1>
-        <p className="text-label text-muted-foreground">{t('pageDesc')}</p>
+        <p className="meta-text">{t('pageDesc')}</p>
       </header>
       <PlaygroundClient />
     </PageShell>

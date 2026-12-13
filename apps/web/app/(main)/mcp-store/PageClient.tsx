@@ -336,12 +336,12 @@ export default function McpStorePageClient() {
               </Badge>
             )}
           </div>
-          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+          <p className="meta-text">{t('subtitle')}</p>
         </header>
 
         {/* 目录列表(含安装状态) */}
         {isLoading && (
-          <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 py-8 body-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>{t('loading')}</span>
           </div>
@@ -384,7 +384,7 @@ export default function McpStorePageClient() {
             )}
           </div>
           {registeredServers.length === 0 ? (
-            <div className="rounded-lg border bg-card py-6 text-center text-body text-muted-foreground">
+            <div className="rounded-lg border bg-card py-6 text-center body-muted">
               {t('registeredEmpty')}
             </div>
           ) : (
@@ -399,7 +399,7 @@ export default function McpStorePageClient() {
                     <span className="truncate text-body font-medium text-foreground">
                       {srv.name}
                     </span>
-                    <span className="text-label text-muted-foreground">{srv.transport}</span>
+                    <span className="meta-text">{srv.transport}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={srv.connected ? 'success' : 'default'}>
@@ -441,7 +441,7 @@ export default function McpStorePageClient() {
             <div className="space-y-3">
               {envEntry?.env_required.map((key) => (
                 <div key={key} className="space-y-1.5">
-                  <Label className="text-label text-muted-foreground">
+                  <Label className="meta-text">
                     {t('requiredEnv')}: {key}
                   </Label>
                   <Input
@@ -489,7 +489,7 @@ export default function McpStorePageClient() {
             </DialogHeader>
             <div className="space-y-3">
               {riskLoading && (
-                <div className="flex items-center gap-2 text-body text-muted-foreground">
+                <div className="flex items-center gap-2 body-muted">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   {t('loading')}
                 </div>
@@ -508,7 +508,7 @@ export default function McpStorePageClient() {
                 </ul>
               )}
               {riskDetail?.recommendation && (
-                <p className="rounded-md bg-muted px-2.5 py-2 text-label text-muted-foreground">
+                <p className="rounded-md bg-muted px-2.5 py-2 meta-text">
                   {t('riskRecommendation')}: {riskDetail.recommendation}
                 </p>
               )}
@@ -581,7 +581,7 @@ function DirectoryCard({
   const needsEnv = entry.env_required.length > 0
 
   return (
-    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong">
+    <div className="flex flex-col gap-2.5 ui-card card-compact transition-colors hover:border-stroke-strong">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Icon className="h-5 w-5" />
@@ -605,7 +605,7 @@ function DirectoryCard({
             )}
             {entry.review_status && <ReviewBadge status={entry.review_status} />}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 caption-muted">
             <span className="inline-flex items-center gap-0.5">
               <Plug className="h-3 w-3" />
               {t('transport')}: {entry.transport}

@@ -163,7 +163,7 @@ export default function EduAiCertificationPage() {
           <BadgeCheck className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -234,11 +234,11 @@ export default function EduAiCertificationPage() {
                 </div>
                 <div className="space-y-1">
                   <p className="line-clamp-1 font-medium">{item.certName}</p>
-                  <p className="line-clamp-1 text-label text-muted-foreground">
+                  <p className="line-clamp-1 meta-text">
                     {item.issuingAuthority}
                   </p>
                 </div>
-                <div className="mt-auto space-y-1 pt-2 text-label text-muted-foreground">
+                <div className="mt-auto space-y-1 pt-2 meta-text">
                   <span className="flex items-center gap-1">
                     <Users className="h-3.5 w-3.5 shrink-0" />
                     <span className="min-w-0 truncate">{item.targetTeachers || '-'}</span>

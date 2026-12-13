@@ -37,7 +37,7 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
 
   if (rows.length === 0) {
     return (
-      <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+      <p className="font-[weight:inherit] mt-2 body-muted">
         {t('expMyEmpty')}
       </p>
     )
@@ -69,7 +69,7 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
               </p>
             ) : null}
             {r.note ? (
-              <p className="mt-1 text-size-caption text-muted-foreground">{r.note}</p>
+              <p className="mt-1 caption-muted">{r.note}</p>
             ) : null}
           </div>
         )

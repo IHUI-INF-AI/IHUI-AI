@@ -426,7 +426,7 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
       </div>
 
       {/* 结果统计 */}
-      <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <div className="flex flex-wrap items-center gap-2 meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <span>{t('market.resultCount', { count: filtered.length, total: list.length })}</span>
         <span className="text-muted-foreground/60">·</span>
         <span className="inline-flex items-center gap-0.5">
@@ -662,7 +662,7 @@ function ModelCardGrid({
               />
             )}
           </h3>
-          <p className="mt-0.5 truncate text-label text-muted-foreground">{vendorLabel}</p>
+          <p className="mt-0.5 truncate meta-text">{vendorLabel}</p>
         </div>
       </div>
 
@@ -677,10 +677,10 @@ function ModelCardGrid({
         variant="absolute"
       />
 
-      <p className="line-clamp-2 min-h-[2.5rem] text-label text-muted-foreground">{description}</p>
+      <p className="line-clamp-2 min-h-[2.5rem] meta-text">{description}</p>
 
       {/* 上下文长度 — 单独一行,无容器包裹 */}
-      <div className="flex items-center gap-1 text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <div className="flex items-center gap-1 meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Cpu className="h-3 w-3" />
         <span>{t('contextLength')}</span>
         <span className="ml-auto font-medium text-foreground">
@@ -730,7 +730,7 @@ function ModelCardGrid({
 
       {/* 上架时间 — 单独一行,无容器包裹(仅当存在 releasedAt) */}
       {model.releasedAt && (
-        <div className="flex items-center gap-1 text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <div className="flex items-center gap-1 meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <Calendar className="h-3 w-3" />
           <span>{t('market.releasedAt')}</span>
           <span className="ml-auto font-medium text-foreground">
@@ -911,7 +911,7 @@ function ModelCardList({
               aria-label={t('detail.highlight')}
             />
           )}
-          <span className="truncate text-label text-muted-foreground">{vendorLabel}</span>
+          <span className="truncate meta-text">{vendorLabel}</span>
           {/* 配置状态 inline 徽章 */}
           {isConfigured && (
             <Tooltip content={t('quickKey.configured')}>
@@ -926,7 +926,7 @@ function ModelCardList({
             <RelayBadge multiplier={model.relayPriceMultiplier} variant="tag" />
           )}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 caption-muted [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="inline-flex items-center gap-0.5">
             <Cpu className="h-3 w-3" />
             {formatContext(model.contextLength)}
@@ -1147,7 +1147,7 @@ function EmptyState({ onReset }: { onReset: () => void }) {
       <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted text-muted-foreground">
         <Search className="h-5 w-5" />
       </div>
-      <p className="text-body text-muted-foreground">{t('market.empty')}</p>
+      <p className="body-muted">{t('market.empty')}</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button variant="outline" size="sm" className="gap-1.5" onClick={onReset}>
           <RotateCcw className="h-3.5 w-3.5" />
@@ -1282,7 +1282,7 @@ function RelayPriceCompare({ model }: { model: Model }) {
         </span>
       </div>
       {(cacheRead > 0 || cacheWrite > 0) && (
-        <div className="flex items-center justify-between text-size-caption text-muted-foreground">
+        <div className="flex items-center justify-between caption-muted">
           <span>
             {t('relay.cacheRead')} / {t('relay.cacheWrite')}
           </span>
@@ -1339,7 +1339,7 @@ function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] }) {
         <Clock className="h-3 w-3" aria-hidden />
         <span>{t('relay.timeRules')}</span>
       </p>
-      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-size-caption text-muted-foreground">
+      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 caption-muted">
         {windows.map((w) => (
           <span key={w.ruleName} className="inline-flex flex-wrap items-center gap-1">
             <span className="font-medium text-foreground">{w.ruleName}</span>

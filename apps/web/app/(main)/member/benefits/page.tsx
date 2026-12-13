@@ -43,7 +43,7 @@ export default function MemberBenefitsPage() {
           <Award className="h-5 w-5 text-primary" />
           会员权益
         </h1>
-        <p className="mt-0.5 text-body text-muted-foreground">不同等级会员可享受的专属权益</p>
+        <p className="mt-0.5 body-muted">不同等级会员可享受的专属权益</p>
       </div>
 
       {error && (
@@ -62,7 +62,7 @@ export default function MemberBenefitsPage() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Award className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="text-body text-muted-foreground">暂无权益数据</p>
+          <p className="body-muted">暂无权益数据</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'benefits.empty' }} />
         </div>
       ) : (
@@ -99,7 +99,7 @@ export default function MemberBenefitsPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-body text-muted-foreground">暂无具体权益说明</p>
+                    <p className="body-muted">暂无具体权益说明</p>
                   )}
                 </CardContent>
               </Card>

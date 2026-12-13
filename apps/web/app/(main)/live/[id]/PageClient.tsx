@@ -61,7 +61,7 @@ export default function LiveDetailPage() {
     <div className="mx-auto w-full max-w-6xl space-y-3 px-4 py-4">
       <Link
         href="/live"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tLive('detailBack')}
@@ -109,10 +109,10 @@ export default function LiveDetailPage() {
         renderExtraMeta={
           channel ? (
             <>
-              <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label text-muted-foreground">
+              <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 meta-text">
                 {tLive('startTime')}：{fmt(channel.startTime)}
               </span>
-              <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label text-muted-foreground">
+              <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 meta-text">
                 {tLive('endTime')}：{fmt(channel.endTime)}
               </span>
             </>

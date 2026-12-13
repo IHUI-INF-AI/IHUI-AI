@@ -54,7 +54,7 @@ export function FeedbackDetailHeader({ fb }: Props) {
     <>
       <Link
         href="/feedback"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -69,7 +69,7 @@ export function FeedbackDetailHeader({ fb }: Props) {
             {fb.title}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 body-muted">
           <Badge className={TYPE_BADGE[fb.type]}>{t(TYPE_KEY[fb.type] ?? 'typeUnknown')}</Badge>
           <Badge className={STATUS_BADGE[fb.status]}>
             {t(STATUS_KEY[fb.status] ?? 'statusUnknown')}

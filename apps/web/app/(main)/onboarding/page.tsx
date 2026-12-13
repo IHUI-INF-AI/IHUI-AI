@@ -88,7 +88,7 @@ export default function OnboardingPage() {
         <BookOpen className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>
       </div>
-      <p className="mb-6 text-body text-muted-foreground">{t('subtitle')}</p>
+      <p className="mb-6 body-muted">{t('subtitle')}</p>
 
       <ul className="space-y-3">
         {STEPS.map(({ key, href, icon: Icon }) => {
@@ -141,7 +141,7 @@ export default function OnboardingPage() {
       <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border p-3">
         <Network className="h-4 w-4 text-primary" />
         <span className="section-title-sm">{t('mcpTitle')}</span>
-        <span className="text-body text-muted-foreground">{t('mcpDesc')}</span>
+        <span className="body-muted">{t('mcpDesc')}</span>
         <span className="ml-auto inline-flex items-center gap-2 text-body">
           <Link
             href="/mcp-store"
@@ -158,7 +158,7 @@ export default function OnboardingPage() {
         </span>
       </div>
 
-      <p className="mt-6 text-label text-muted-foreground">{t('deployNote')}</p>
+      <p className="mt-6 meta-text">{t('deployNote')}</p>
     </div>
   )
 }

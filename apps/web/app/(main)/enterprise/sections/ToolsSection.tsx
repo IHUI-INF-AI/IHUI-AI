@@ -90,7 +90,7 @@ export function ToolsSection() {
       </div>
       <div className="space-y-2">
         <h2 className="text-heading font-bold tracking-tight">{t('title')}</h2>
-        <p className="text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="body-muted">{t('subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">

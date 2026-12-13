@@ -32,7 +32,7 @@ export function PointsTransactionList({ isLoading, error, data }: Props) {
     <div className="overflow-hidden rounded-lg border">
       <div className="overflow-x-auto">
         <table className="w-full text-body">
-          <thead className="bg-muted/40 text-label text-muted-foreground">
+          <thead className="bg-muted/40 meta-text">
             <tr>
               <th className="px-4 py-2 text-left font-medium">{t('source')}</th>
               <th className="px-4 py-2 text-right font-medium">{t('amount')}</th>

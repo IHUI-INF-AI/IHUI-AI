@@ -128,7 +128,7 @@ export default function PlazaDetailPageClient() {
         </div>
         <Card>
           <CardContent className="flex flex-col items-center gap-3 p-4 min-[640px]:p-8 text-center">
-            <p className="text-body text-muted-foreground">
+            <p className="body-muted">
               {query.error
                 ? toUserFriendlyMessage(query.error) || t('detailNotFound')
                 : t('detailNotFound')}

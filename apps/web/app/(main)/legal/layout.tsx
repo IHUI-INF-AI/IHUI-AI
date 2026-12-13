@@ -33,7 +33,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         </h1>
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{t('backToHome')}</span>

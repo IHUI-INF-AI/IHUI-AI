@@ -45,7 +45,7 @@ export function CoursesSection() {
       </div>
       <div className="space-y-2">
         <h2 className="text-heading font-bold tracking-tight">{t('courses.title')}</h2>
-        <p className="text-body text-muted-foreground">{t('courses.subtitle')}</p>
+        <p className="body-muted">{t('courses.subtitle')}</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -86,7 +86,7 @@ export function CoursesSection() {
                 <div>
                   <span className="text-label font-medium text-muted-foreground">{phase.tag}</span>
                   <h3 className="text-base font-semibold tracking-tight">{phase.title}</h3>
-                  <p className="text-body text-muted-foreground">{phase.description}</p>
+                  <p className="body-muted">{phase.description}</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
@@ -95,7 +95,7 @@ export function CoursesSection() {
                     key={course.name}
                     className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2"
                   >
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                    <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
                       {course.duration}
                     </span>
                     <span className="flex-1 text-body">{course.name}</span>

@@ -213,7 +213,7 @@ export default function PlanDetailPage() {
           </Button>
           <h1 className="page-title">编辑 Plan</h1>
         </div>
-        <div className="rounded-lg border bg-card p-3">
+        <div className="card-compact">
           <PlanForm
             initial={{
               title: plan.title,
@@ -266,7 +266,7 @@ export default function PlanDetailPage() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-lg border bg-card p-3">
+      <div className="space-y-4 card-compact">
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={plan.status}
@@ -283,7 +283,7 @@ export default function PlanDetailPage() {
               </option>
             ))}
           </select>
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             创建于 {formatDate(plan.createdAt)} · 更新于 {formatDate(plan.updatedAt)}
           </span>
         </div>
@@ -298,7 +298,7 @@ export default function PlanDetailPage() {
               {plan.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                  className="rounded-md bg-muted px-1.5 py-0.5 meta-text"
                 >
                   {tag}
                 </span>

@@ -152,7 +152,7 @@ export function ModelDetailDialog({
                 <Building2 className="h-3 w-3" />
                 <span>{vendorLabel}</span>
                 <span className="text-muted-foreground/60">·</span>
-                <code className="font-mono text-size-caption text-muted-foreground">
+                <code className="font-mono caption-muted">
                   {model.id}
                 </code>
               </DialogDescription>
@@ -342,13 +342,13 @@ function DetailStat({
 }) {
   return (
     <div className="rounded-md bg-muted/50 px-2.5 py-2">
-      <div className="flex items-center gap-1 text-size-caption text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <div className="flex items-center gap-1 caption-muted [&>span]:translate-y-[var(--text-vcenter-offset)]">
         {icon}
         <span>{label}</span>
       </div>
       <div className="mt-1 truncate section-title-sm text-foreground">{value}</div>
       {hint && (
-        <div className="mt-0.5 truncate text-size-badge text-muted-foreground/70">{hint}</div>
+        <div className="mt-0.5 truncate badge-muted/70">{hint}</div>
       )}
     </div>
   )

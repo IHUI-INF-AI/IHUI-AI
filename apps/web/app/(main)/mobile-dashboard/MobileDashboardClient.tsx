@@ -81,7 +81,7 @@ export function MobileDashboardClient() {
           <Smartphone className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">
+        <p className="meta-text">
           监控移动端核心运营指标（真实数据，来源数据库聚合）
         </p>
       </header>
@@ -152,7 +152,7 @@ export function MobileDashboardClient() {
             <Card className="min-[1024px]:col-span-2">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">{t('dauTrend.title')}</CardTitle>
-                <p className="text-label text-muted-foreground">{t('dauTrend.subtitle')}</p>
+                <p className="meta-text">{t('dauTrend.subtitle')}</p>
               </CardHeader>
               <CardContent>
                 {data.dauTrend.length > 0 ? (
@@ -163,7 +163,7 @@ export function MobileDashboardClient() {
                     color="var(--primary)"
                   />
                 ) : (
-                  <div className="flex h-[240px] items-center justify-center text-body text-muted-foreground">
+                  <div className="flex h-[240px] items-center justify-center body-muted">
                     {t('noData')}
                   </div>
                 )}
@@ -174,7 +174,7 @@ export function MobileDashboardClient() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">{t('devices.title')}</CardTitle>
-                <p className="text-label text-muted-foreground">{t('devices.subtitle')}</p>
+                <p className="meta-text">{t('devices.subtitle')}</p>
               </CardHeader>
               <CardContent className="space-y-4">
                 {data.deviceDistribution.length > 0 ? (
@@ -195,7 +195,7 @@ export function MobileDashboardClient() {
                         </div>
                       </div>
                     ))}
-                    <div className="flex items-center gap-4 pt-2 text-label text-muted-foreground">
+                    <div className="flex items-center gap-4 pt-2 meta-text">
                       {data.deviceDistribution.map((d) => (
                         <div key={d.name} className="flex items-center gap-1.5">
                           <span
@@ -207,7 +207,7 @@ export function MobileDashboardClient() {
                     </div>
                   </>
                 ) : (
-                  <div className="flex h-[180px] items-center justify-center text-body text-muted-foreground">
+                  <div className="flex h-[180px] items-center justify-center body-muted">
                     {t('noData')}
                   </div>
                 )}
@@ -219,14 +219,14 @@ export function MobileDashboardClient() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{t('topPages.title')}</CardTitle>
-              <p className="text-label text-muted-foreground">{t('topPages.subtitle')}</p>
+              <p className="meta-text">{t('topPages.subtitle')}</p>
             </CardHeader>
             <CardContent className="p-0">
               {data.topPages.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-body">
                     <thead>
-                      <tr className="text-left text-label text-muted-foreground">
+                      <tr className="text-left meta-text">
                         <th className="w-12 px-5 py-2 font-medium">{t('topPages.rankHeader')}</th>
                         <th className="px-5 py-2 font-medium">{t('topPages.pathHeader')}</th>
                         <th className="px-5 py-2 text-right font-medium">
@@ -266,7 +266,7 @@ export function MobileDashboardClient() {
                   </table>
                 </div>
               ) : (
-                <div className="flex h-[120px] items-center justify-center text-body text-muted-foreground">
+                <div className="flex h-[120px] items-center justify-center body-muted">
                   {t('noData')}
                 </div>
               )}
@@ -276,7 +276,7 @@ export function MobileDashboardClient() {
       )}
 
       {isFetching && !isLoading ? (
-        <p className="px-1 text-label text-muted-foreground">更新中…</p>
+        <p className="px-1 meta-text">更新中…</p>
       ) : null}
     </PageShell>
   )
@@ -299,7 +299,7 @@ function StatCard({ labelKey, value, sub, trendUp, Icon }: StatCardProps) {
           <Icon className="h-5 w-5" />
         </div>
         <div className="space-y-0.5">
-          <div className="text-body text-muted-foreground">{t(labelKey)}</div>
+          <div className="body-muted">{t(labelKey)}</div>
           <div className="page-title">{value}</div>
           <div
             className={`text-label ${sub === '—' || sub === t('noData') ? 'text-muted-foreground' : trendUp ? 'text-emerald-600 dark:text-emerald-500' : 'text-rose-600 dark:text-rose-500'}`}

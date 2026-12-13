@@ -106,7 +106,7 @@ export default function KBEditByIdPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4">
         <Link
           href="/knowledge-base"
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -126,12 +126,12 @@ export default function KBEditByIdPage() {
             {t('title')}
           </h1>
         </div>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <Link
         href={`/knowledge-base/${id}`}
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToArticle')}
