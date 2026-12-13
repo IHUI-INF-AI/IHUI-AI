@@ -270,9 +270,27 @@ function Invoke-Cycle {
 }
 
 W '=== 自更新闭环启动 ==='
-if ($Once) { Invoke-Cycle; W '单次模式结束'; exit 0 }
+if ($Once) {
+    Invoke-Cycle
+    # 桌面壁纸自愈（单次模式同样装配一次）：无桌面/非 Windows 自动跳过
+    try {
+        $ensure = Join-Path $Repo 'scripts\desktop\wallboard-wallpaper\ensure-wallpaper.ps1'
+        if (Test-Path -LiteralPath $ensure) {
+            & $Pwsh -NoProfile -ExecutionPolicy Bypass -File $ensure -Quiet 2>&1 | Out-Null
+        }
+    } catch { W ('wallpaper ensure 异常: ' + $_.Exception.Message) }
+    W '单次模式结束'; exit 0
+}
 while ($true) {
     Invoke-Cycle
+    # 桌面壁纸自愈：确保计划任务存在并在用户会话拉起壁纸（无桌面/非 Windows 自动跳过）。
+    # 迁移新电脑后无需任何手动脚本：服务恢复运行即自动装配、登录即自动挂载。
+    try {
+        $ensure = Join-Path $Repo 'scripts\desktop\wallboard-wallpaper\ensure-wallpaper.ps1'
+        if (Test-Path -LiteralPath $ensure) {
+            & $Pwsh -NoProfile -ExecutionPolicy Bypass -File $ensure -Quiet 2>&1 | Out-Null
+        }
+    } catch { W ('wallpaper ensure 异常: ' + $_.Exception.Message) }
     Start-Sleep -Seconds $IntervalSeconds
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

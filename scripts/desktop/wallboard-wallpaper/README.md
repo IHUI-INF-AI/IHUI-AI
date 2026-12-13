@@ -128,3 +128,9 @@ powershell -ExecutionPolicy Bypass -File scripts\desktop\wallboard-wallpaper\set
 - 启动壁纸并挂载到桌面，输出最近日志
 
 可选参数：`-Token <jwt>` 覆盖令牌；`-SkipTaskbar` 不改任务栏；`-NoStart` 只安装不启动；`-Uninstall` 卸载（停壁纸、恢复任务栏、删自启）。
+
+## 2026-12-13：项目自带自动装配（迁移新电脑无需任何手动脚本）
+- IHUI-DEPLOYLOOP 服务每轮（120s）自动调用 `ensure-wallpaper.ps1`：检测桌面会话（无桌面自动跳过）→ 注册计划任务 `IHUI-DesktopWallpaper`（用户登录触发、交互式、最高可用权限）。
+- 计划任务执行 `session-boot.ps1`：补齐 `.admin-token`（内嵌 10 年令牌）、开机自启快捷方式、任务栏纯黑，启动壁纸并做 10 秒健康检查（WebView2 未初始化则自愈重试一次）。
+- 迁移新电脑：clone 仓库 + 恢复 IHUI-DEPLOYLOOP 服务（原有运维流程）即可——壁纸自动装配、登录自动挂载，不需要再单独跑任何脚本。
+- `setup-wallpaper.ps1` 仅作为「立刻在当前会话生效 / 卸载」的可选手动入口。
