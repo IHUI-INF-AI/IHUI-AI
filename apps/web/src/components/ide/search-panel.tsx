@@ -9,6 +9,7 @@ import { toast } from '@/components/common'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { grepFiles } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
+import { fileExtOf } from '@ihui/shared/utils'
 import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
 import {
   Search,
@@ -54,10 +55,6 @@ const FILE_TYPE_FILTERS: {
 ]
 
 const HISTORY_KEY = 'ide:search-history'
-
-function getExt(filename: string): string {
-  return filename.split('.').pop()?.toLowerCase() ?? ''
-}
 
 function groupByFile(results: SearchResult[]): Map<string, SearchResult[]> {
   const map = new Map<string, SearchResult[]>()
@@ -132,7 +129,7 @@ export function SearchPanel() {
 
   if (activeView !== 'search') return null
 
-  const filtered = results.filter((r) => fileType === 'all' || getExt(r.filename) === fileType)
+  const filtered = results.filter((r) => fileType === 'all' || fileExtOf(r.filename) === fileType)
   const grouped = groupByFile(filtered)
   const totalMatches = filtered.length
   const fileCount = grouped.size
@@ -297,9 +294,9 @@ export function SearchPanel() {
             {Array.from(grouped.entries()).map(([filename, items]) => {
               const collapsed = collapsedFiles.has(filename)
               const Icon =
-                getExt(filename) === 'json'
+                fileExtOf(filename) === 'json'
                   ? FileJson
-                  : getExt(filename) === 'css'
+                  : fileExtOf(filename) === 'css'
                     ? Hash
                     : FileCode
               return (

@@ -22,6 +22,8 @@
  * 不允许出现"只有跑起来才知道表长什么样"的形态。
  */
 
+import { fileExtOf } from '@ihui/shared/utils/file-ext';
+
 /** 一次 LSP 请求的种类。能力预检与表内 `capabilities` 共用这一维,不得在别处再写一套名字。 */
 export const LSP_REQUEST_KINDS = [
   'definition',
@@ -306,12 +308,10 @@ export function findLspConfigForFile(filePath: string): LspServerConfig | null {
   return null;
 }
 
-/** 小写扩展名(含点);无扩展名返回空串。 */
+/** 小写扩展名(含点);无扩展名返回空串。唯一解析实现 `fileExtOf`。 */
 export function extensionOf(filePath: string): string {
-  const base = filePath.slice(filePath.lastIndexOf('/') + 1).slice(filePath.lastIndexOf('\\') + 1);
-  const dot = base.lastIndexOf('.');
-  if (dot <= 0) return '';
-  return base.slice(dot).toLowerCase();
+  const ext = fileExtOf(filePath);
+  return ext ? `.${ext}` : '';
 }
 
 /**

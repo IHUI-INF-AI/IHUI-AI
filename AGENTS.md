@@ -87,7 +87,6 @@
 - `pnpm format:check` 只判本次改动文件(差值棘轮 `scripts/check-format-changed.mjs`;CI 用 `FORMAT_BASE_REF`,全量存量审计用 `pnpm format:check:all`)。
 - **共享层优先(强制)**:写新代码前先查 `packages/shared/src/{hooks,utils,stores,constants}`、`packages/types`、`packages/api-client`,端内禁止重新实现共享层已有功能;跨端可用的先提取到 shared(工厂模式 + 平台 adapter 注入,禁止 `Platform.OS==='web'` 分支进共享层);平台特有的在文件头注释 `// 平台特有:依赖 [DOM/RN/Taro] API`。守门:`check-shared-layer-duplication.mjs`。
 ## 4. 前端 UI 约束
-
 ### 办公/文档能力单一真相源(强制,2026-12-13 机主定案)
 - **全项目只允许一条办公链**:文档中心、项目文件、工作区、IDE、对象存储、聊天附件统一走 `FileViewerDialog` → `UniversalFilePreview` → `FilePreview`;业务页面禁止直引 `PDFViewer` / `OfficePreview` / `OfficeConvertPreview`。预览、下载、AI 解读、AI 修订、版本历史都从这条链取,页面不得自带第二套弹窗或取数。
 - **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `UPLOADABLE_EXTS` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])`。取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`,web 的 `previewExtOf` 只是薄委托;上传白名单与扩展名解析都只在这里。
@@ -113,7 +112,6 @@
 - 唯一真相源 `packages/design-tokens/src/radius.js`:`RADIUS_STEPS` = xs 2 / md 6 / lg 8 / xl 12 / 2xl 16(px;2026-11-26 删除 4px 档);角色档 `RADIUS_ROLES` = tiny→xs / control→md / chip→md / card→lg / panel→xl / hero→2xl,新增角色必须同笔有消费方。取用形态:web/Tailwind 用 `rounded-xs..2xl` 与 `var(--radius-*)`;RN 用 `rnRadius.<step>` / `rnRadiusFor.<角色>`;CSS 用 `var(--radius-*)`;**禁止** `rounded-sm`(4px 档已删除)、px/rpx 字面量、`rounded-[任意值]`、字符串形态 `borderRadius:'8px'`、本地 `*_RADIUS` 常量。SVG 内联写 `rx={rnRadius.xs}`;生成式 HTML/CSS 字符串用 `RADIUS_CSS_PX` 插值。**B6 引用 `rnRadius`、`rnRadiusFor`、`RADIUS_CSS_PX` 却未在本文件 import ⇒ 判红**(悬空标识符 typecheck 与 HEAD 门双盲)。真圆/胶囊靠量出来的形状不靠标记:半径一刀切 ≤2xl;胶囊判红三条件 = 盒形只取自身属性区 + 非正方盒 + 短边 ≥16px;细于 16px 的进度条/骨架/指示点只开队列不判。守门:`check-radius-single-source.mjs`(77)三判据 A 档位表对账 / B 端内取用 / C 覆盖面;`check-radius-role-conformance.mjs` 角色档;`check-rounded-full.mjs`(11)容器纯圆。
 ### Button 高度档位守门(强制)
 - `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(**2xs 24** / xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。
-
 - **`2xs`(24px)是「小标签按钮」的唯一落点**(2026-12-13 立):`h-6 + px-2 + 12px 字号 + 400 字重`这一族(操作钮、行内次级动作、工具栏文字钮)一律 `size="2xs"`,不再用 className 拼 `h-6 px-2 text-label`。该档显式带 `font-normal`(基座是 500,而小标签语义是 400,不写会整体粗一号)。
 - **字号差档的按钮不迁 2xs**:`text-size-badge`(10px)与 `text-size-caption`(11px)是密集工具条里有意的层次(徽标/辅助说明),套进 12px 档会放大字号 ⇒ 属真实视觉改动,保持各自 className,由门 361 的 h-5/h-6 豁免口径放行。
 - **图标按钮尺寸只有一张表**(2026-12-13 归一):`packages/design-tokens/src/icon-button.ts` 的 `ICON_BUTTON_SIZES` 五档 = `3xs` 24 / `2xs` 28 / `sm` 32 / `lg` 36 / `xl` 40(px 容器);`<Button size="icon-3xs…icon-xl">` 逐档引用该表的 `box`/`svg` 字段,不再在 `button.tsx` 里另写一份。
@@ -179,7 +177,6 @@
   内含:pnpm 安装唯一入口与 storeDir、pnpm junction 兜底补丁、Rust/MSVC 注入、chcp 65001、
   `--dev` 中断语义、未签名打包豁免、npm 发布不启 2FA、隧道腿哨兵、tmp 体积哨兵、ProxyCommand 正斜杠、
   回收站被沙箱灌爆的治理与 `C:\DevEnv\clean-run.ps1`。动手改这些链路前**先读该文件**,不得凭记忆操作。
-
 ## 6. 验证命令
 ```bash
 pnpm turbo build typecheck lint test          # 全量验证(必须全绿)
@@ -363,3 +360,4 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 查询与执行唯一入口:`node scripts/guardian-runner.mjs --only=<id|script>`;档位与应急跳过变量以 runner 及各门脚本现值为准。
 <!-- 2026-12-11 体积清偿:本节原 357-359 行(品牌 Logo 门 333 / 禁止分割线 / 空态 AI 入口覆盖)与 §114「其他 UI 硬规则」、§318(325 行空态 AI)逐字重复,整三段移入 .ihui-agent/archive/AGENTS_trim-2026-12-11.md;门名与判据以 runner / 门体现值为准,不另立第二份。 -->
 <!-- 2026-12-11 体积清偿:RN 容器底色分层原在本节有第二份(23 例旧版),与 §114 的 26 例新版逐字冲突 ⇒ 删旧留新,以 §114 那份为唯一正文。 -->
+- **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])`。上传白名单与上传分型唯一源 `packages/shared/src/utils/upload-policy.ts` 的 `UPLOADABLE_EXTS` / `UPLOAD_VIDEO_EXTS` / `uploadKindOfName`,web 的 `file-preview-kind` 只薄再导出,RN/小程序不得再写视频正则或文档扩展名数组。取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`,web/共享/RN/小程序/服务端/CLI 源码里不得再出现 `split('.').pop()` 或 `lastIndexOf('.')` 形式的本地判型(去后缀取基名的 `getBaseName`、文件名限长截断除外);`previewExtOf` 只是薄委托。

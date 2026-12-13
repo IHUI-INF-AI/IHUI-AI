@@ -23,6 +23,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { EXT_LANG } from '@/stores/ide-workspace'
 import { toast } from '@/components/common'
+import { fileExtOf } from '@ihui/shared/utils'
 
 /** 从代码块语言标记推断默认文件名(无明确文件名时兜底) */
 const LANG_EXT: Record<string, string> = {
@@ -161,7 +162,7 @@ export async function applyCodeBlockToFile(
     // 成功:在 IDE 打开该文件(复用 LSP 跳转同款 FileNode 构造)
     const ide = useIDEWorkspace.getState()
     const name = rel.split('/').pop() ?? rel
-    const ext = name.includes('.') ? (name.split('.').pop() ?? '') : ''
+    const ext = fileExtOf(name)
     ide.openFile({
       id: rel,
       name,

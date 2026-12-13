@@ -325,14 +325,23 @@ describe('办公能力单一真相源', () => {
     expect(panel).not.toContain("from '@/lib/document-revision'")
   })
 
-  it('上传白名单与扩展名提取只在 file-preview-kind 一份', () => {
+  it('上传白名单只在共享 upload-policy 一份,web 只薄再导出', () => {
     const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
+    const policy = readFileSync(
+      path.resolve(WEB_ROOT, '..', '..', 'packages/shared/src/utils/upload-policy.ts'),
+      'utf8',
+    )
     const refs = readFileSync(path.join(WEB_ROOT, 'src/hooks/use-message-references.ts'), 'utf8')
     const dialog = readFileSync(
       path.join(WEB_ROOT, 'src/components/media/file-viewer-dialog.tsx'),
       'utf8',
     )
-    expect(kind).toContain('export const UPLOADABLE_EXTS')
+    expect(policy).toContain('export const UPLOADABLE_EXTS')
+    expect(policy).toContain('export const UPLOAD_VIDEO_EXTS')
+    expect(policy).toContain('export function uploadKindOfName')
+    expect(kind).toContain("from '@ihui/shared/utils'")
+    expect(kind).toContain('export { UPLOADABLE_EXTS }')
+    expect(kind).not.toMatch(/const UPLOADABLE_EXTS = new Set/)
     expect(refs).toContain('UPLOADABLE_EXTS')
     expect(refs).toContain('previewExtOf(file.name)')
     expect(refs).not.toContain('UPLOADABLE_EXTENSIONS')
@@ -378,6 +387,72 @@ describe('办公能力单一真相源', () => {
     expect(kind).toContain('return fileExtOf(src)')
     expect(kind).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
   })
+  it('web 源码不得再写本地扩展名解析', () => {
+    const allowed = new Set(['src/lib/file-utils.ts']) // getBaseName 是去后缀取名,不是取扩展名
+    const violations = sourceFiles()
+      .filter((file) =>
+        /split\(['"]\.['"]\)\.pop|lastIndexOf\(['"]\.['"]\)/.test(readFileSync(file, 'utf8')),
+      )
+      .map(relativeOf)
+      .filter((file) => !allowed.has(file))
+    expect(violations).toEqual([])
+  })
+  it('扩展名解析残留清零:web/共享/小程序只走 fileExtOf', () => {
+    const cases = [
+      { rel: 'apps/web/src/lib/file-utils.ts', needle: 'fileExtOf(filename)', dotLastIndexOf: false },
+      { rel: 'apps/web/src/components/ide/search-panel.tsx', needle: 'fileExtOf(', dotLastIndexOf: true },
+      { rel: 'apps/web/app/(main)/repo-wiki/page.tsx', needle: 'fileExtOf(path)', dotLastIndexOf: true },
+      {
+        rel: 'packages/shared/src/chat/workspace-context-loader.ts',
+        needle: 'fileExtOf(path)',
+        dotLastIndexOf: true,
+      },
+      {
+        rel: 'apps/miniapp-taro/src/rn-compat/native-document.ts',
+        needle: 'fileExtOf(name)',
+        dotLastIndexOf: true,
+      },
+      {
+        rel: 'apps/miniapp-taro/src/rn-compat/platform.tsx',
+        needle: 'fileExtOf(path)',
+        dotLastIndexOf: true,
+      },
+    ]
+    for (const { rel, needle, dotLastIndexOf } of cases) {
+      const src = readFileSync(path.resolve(WEB_ROOT, '..', '..', rel), 'utf8')
+      expect(src, rel).toContain(needle)
+      expect(src, rel).not.toMatch(/function getExtension|function getExt\(/)
+      expect(src, rel).not.toMatch(/split\(['"]\.['"]\)\.pop|exec\(path\.split/)
+      if (dotLastIndexOf) expect(src, rel).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
+    }
+  })
+  it('服务端与 CLI 扩展名解析必须复用 fileExtOf,不得留第二份实现', () => {
+    const root = path.resolve(WEB_ROOT, '..', '..')
+    const read = (rel: string): string => readFileSync(path.join(root, rel), 'utf8')
+    const fnBody = (src: string, name: string): string => {
+      const at = src.indexOf(`function ${name}`)
+      if (at < 0) throw new Error(`missing ${name}`)
+      const end = src.indexOf('\n}', at)
+      return src.slice(at, end < 0 ? undefined : end)
+    }
+    const scanner = read('apps/api/src/plugins/upload-scanner.ts')
+    expect(fnBody(scanner, 'extractExt')).toContain('fileExtOf(filename)')
+    expect(fnBody(scanner, 'extractExt')).not.toMatch(/split\(['"]\.['"]\)\.pop/)
+    const validator = read('apps/api/src/utils/file-type-validator.ts')
+    expect(fnBody(validator, 'extractExt')).toContain('fileExtOf(filename)')
+    expect(validator).not.toContain("from 'node:path'")
+    for (const rel of [
+      'apps/api/src/routes/feature-center.ts',
+      'apps/api/src/routes/ai-audio.ts',
+      'apps/api/src/routes/hr-import.ts',
+      'apps/api/src/services/cli-import/index.ts',
+      'apps/cli/src/lsp/language-table.ts',
+    ]) {
+      const src = read(rel)
+      expect(src, rel).toContain('fileExtOf(')
+      expect(src, rel).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
+    }
+  })
   it('低层 FilePreview 只允许统一派发器直引', () => {
     const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
     const violations = violationsOf(
@@ -385,6 +460,22 @@ describe('办公能力单一真相源', () => {
       allowed,
     )
     expect(violations, '只允许 ' + [...allowed].join(', ')).toEqual([])
+  })
+  it('RN 与小程序上传分型只认共享 upload-policy', () => {
+    const rn = readFileSync(
+      path.resolve(WEB_ROOT, '..', 'mobile-rn/src/hooks/useChatInput.ts'),
+      'utf8',
+    )
+    const mini = readFileSync(
+      path.resolve(WEB_ROOT, '..', 'miniapp-taro/src/pkg-ai/ai/chat.tsx'),
+      'utf8',
+    )
+    expect(rn).toContain("from '@ihui/shared/utils'")
+    expect(rn).toContain('isUploadVideoName(lower)')
+    expect(rn).not.toMatch(/mp4\|mov\|m4v\|avi\|mkv/)
+    expect(mini).toContain("from '@ihui/shared/utils'")
+    expect(mini).toContain('uploadKindOfName(filePath)')
+    expect(mini).not.toMatch(/\['mp4', 'mov', 'avi', 'mkv'\]/)
   })
   it('Word 导出必须是真实 DOCX,禁止 HTML 伪 .doc 回潮', () => {
     const apiRoot = path.join(WEB_ROOT, '..', 'api', 'src')

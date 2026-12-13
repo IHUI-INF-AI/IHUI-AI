@@ -22,6 +22,7 @@
  *   · `multiple`:expo 侧 RN 代码从未传 true(现读),这里按 count = multiple ? 9 : 1 承住语义。
  */
 import Taro from '@tarojs/taro'
+import { fileExtOf } from '@ihui/shared/utils'
 
 const warned = new Set<string>()
 function warnOnce(id: string, message: string): void {
@@ -56,8 +57,7 @@ const EXT_BY_MIME: Record<string, string> = Object.fromEntries(
 )
 
 function mimeFromName(name: string): string {
-  const ext = String(name).split('.').pop()?.toLowerCase() ?? ''
-  return MIME_BY_EXT[ext] ?? 'application/octet-stream'
+  return MIME_BY_EXT[fileExtOf(name)] ?? 'application/octet-stream'
 }
 
 export type DocumentPickerAsset = {
@@ -126,7 +126,7 @@ export async function getDocumentAsync(
         name,
         mimeType: mimeFromName(name || uri),
         size: Number(file.size ?? 0),
-        extension: name.includes('.') ? name.split('.').pop()!.toLowerCase() : '',
+        extension: fileExtOf(name),
       }
     })
     if (assets.length === 0) return { canceled: true, type: 'cancel', assets: [] }

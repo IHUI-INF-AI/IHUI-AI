@@ -202,7 +202,7 @@ export type ApprovalClass = 'all' | 'safe' | 'none'
 
 /** 轴一:ChatMode → 工具档(与 chat-mode-policy.ts 的 CHAT_MODE_TOOL_POLICY 同语义)。 */
 export const CHAT_MODE_TOOL_AXIS: Readonly<Record<ChatModeId, ToolClass>> = {
-  ask: 'none',
+  ask: 'all',
   build: 'all',
   plan: 'readonly',
   review: 'readonly',
@@ -232,11 +232,11 @@ export const CHAT_PERMISSION_TOOL_MATRIX: Readonly<
   Record<ChatModeId, Readonly<Record<PermissionModeId, ToolClass>>>
 > = {
   ask: {
-    default: 'none',
-    acceptEdits: 'none',
-    bypassPermissions: 'none',
-    plan: 'none',
-    manual: 'none',
+    default: 'all',
+    acceptEdits: 'all',
+    bypassPermissions: 'all',
+    plan: 'readonly',
+    manual: 'all',
   },
   build: {
     default: 'all',
@@ -273,11 +273,11 @@ export const CHAT_PERMISSION_APPROVAL_MATRIX: Readonly<
   Record<ChatModeId, Readonly<Record<PermissionModeId, ApprovalClass>>>
 > = {
   ask: {
-    default: 'none',
-    acceptEdits: 'none',
+    default: 'all',
+    acceptEdits: 'safe',
     bypassPermissions: 'none',
-    plan: 'none',
-    manual: 'none',
+    plan: 'all',
+    manual: 'all',
   },
   build: {
     default: 'all',

@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
 import { db } from '../db/index.js'
 import { agents, docs, sdks, aiModelConfig, users } from '@ihui/database'
 import { success } from '../utils/response.js'
@@ -160,10 +161,9 @@ const DOC_FILE_EXTS: ReadonlySet<string> = new Set([
   'zip',
 ])
 
-/** 小写无点扩展名(文件名无点 ⇒ 空串)。 */
+/** 小写无点扩展名(文件名无点 ⇒ 空串;唯一实现 `fileExtOf`)。 */
 function extOfName(name: string): string {
-  const dot = name.lastIndexOf('.')
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+  return fileExtOf(name)
 }
 
 /** 文件档 Content-Type:已登记档走上表白名单的 canonical MIME,svg/html 单独兜底。 */
@@ -183,8 +183,8 @@ function isDocPublic(relPath: string): boolean {
     const topDir = parts[0]
     return topDir === 'developer' || topDir === 'user' || topDir === 'enterprise-service'
   }
-  const lastDot = relPath.lastIndexOf('.')
-  const slug = lastDot > 0 ? relPath.slice(0, lastDot) : relPath
+  const ext = fileExtOf(relPath)
+  const slug = ext ? relPath.slice(0, -(ext.length + 1)) : relPath
   return PUBLIC_DOC_SLUGS.has(slug)
 }
 

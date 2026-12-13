@@ -519,7 +519,7 @@ export function StudyPlanDetail({
                             </Button>
                           )}
                           {!isStudentMode && (
-                            <Button size="icon-3xs"
+                            <Button size="icon-3xs" aria-label="删除"
                               className="text-destructive"
                               onClick={() => onDeleteChildItem(child.id)}
                              variant="icon-muted">

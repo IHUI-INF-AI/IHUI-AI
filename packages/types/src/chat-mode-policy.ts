@@ -38,14 +38,14 @@ export interface ChatModeToolPolicyEntry {
  * ChatMode → 工具策略矩阵(5 态全覆盖,新增 ChatMode 必须在此显式定档)。
  *
  * 语义依据(与 stores/mode.ts、llm.py _CHAT_MODE_PROMPTS 既有口径一致):
- * - ask:    纯问答禁工具(llm.py 已在入口跳过 tool loop,'none' 为契约兜底)
+ * - ask:    问答:全工具开放(2026-12-13 机主定档「所有模式都应该能跑工具」,审批仍按权限档)
  * - build:  默认执行,全工具开放
  * - plan:   只制定计划,仅只读工具(对齐 AgentLoopV2 plan 档的 tools ∩ READONLY_TOOLS)
  * - review: 只读审查,仅只读工具
  * - spec:   规格生成,产出文档型产物,全工具开放(既有语义未收窄)
  */
 export const CHAT_MODE_TOOL_POLICY: Record<ChatMode, ChatModeToolPolicyEntry> = {
-  ask: { allow: 'none', description: '纯问答:禁用全部工具,不进工具循环' },
+  ask: { allow: 'all', description: '问答:全工具开放,需要时调用工具作答' },
   build: { allow: 'all', description: '构建执行:全工具开放' },
   plan: { allow: 'readonly', description: '计划模式:仅只读工具,写/执行类拦截' },
   review: { allow: 'readonly', description: '只读审查:仅只读工具,写/执行类拦截' },

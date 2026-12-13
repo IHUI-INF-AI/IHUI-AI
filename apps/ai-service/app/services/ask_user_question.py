@@ -85,6 +85,9 @@ class AskUserQuestionItem:
     reason: str = ""
     #: timed 到期转入"可迟到答复"后为 True(条目仍是 pending,不判 timeout)。
     continued: bool = False
+    #: 到期后由服务端**自动采纳推荐项**继续执行时为 True(2026-12-14 机主定案:
+    #: 超过时限未确认不能把整轮卡死,按最优建议先走;用户事后仍可改选/叫停)。
+    auto_selected: bool = False
     #: 转入 continued 的那次工具调用 id;迟到答复据此回填 callId。
     continued_call_id: str = ""
     #: 多题批(Claude-Code 风格 questions[])。非空时 prompt/options 只是第一题的镜像,
@@ -162,6 +165,9 @@ class AskUserQuestionItem:
         }
         if continued:
             payload["continued"] = True
+        if self.auto_selected:
+            # 2026-12-14:到期自动采纳推荐项 —— 界面据此显示「已自动采纳」而不是"用户已选"。
+            payload["autoSelected"] = True
         if self.answers:
             payload["answers"] = [dict(a) for a in self.answers]
         return payload
@@ -742,6 +748,43 @@ def mark_continued(
         return STATUS_CONTINUED
 
 
+def auto_answer_recommended(item: AskUserQuestionItem) -> str:
+    """到期自动采纳推荐项(2026-12-14 机主定案:超时不能把整轮卡死)。
+
+    规矩:
+      - 只在 pending 且未被用户抢先结算时执行(status 已终态则原样返回);
+      - 单题:`recommended_option_id` 必须落在 options 里,否则不自动(返回 PENDING);
+      - 多题批:每个子题都必须带合法推荐项,任一缺 ⇒ 整批不自动(宁可不猜,不提交半截答案);
+      - 采纳结果与人工提交同形(answers / selected_ids),另置 auto_selected=True,
+        供 resolved 帧与工具结果向模型/界面标明"这是自动采纳,不是用户本人确认"。
+    """
+    with _registry_lock:
+        if item.status != STATUS_PENDING:
+            return item.status
+        if item.questions:
+            picks: list[dict[str, Any]] = []
+            for sub in item.questions:
+                rec = str(sub.get("recommendedOptionId") or "").strip()
+                allowed = {opt["id"] for opt in sub["options"]}
+                if not rec or rec not in allowed:
+                    return STATUS_PENDING
+                picks.append({"id": sub["id"], "selectedOptionIds": [rec], "customText": ""})
+            item.answers = picks
+            item.selected_ids = list(picks[0]["selectedOptionIds"])
+        else:
+            rec = str(item.recommended_option_id or "").strip()
+            allowed = {opt["id"] for opt in item.options}
+            if not rec or rec not in allowed:
+                return STATUS_PENDING
+            item.selected_ids = [rec]
+        item.auto_selected = True
+        item.reason = "auto_recommended_timeout"
+        item.status = STATUS_ANSWERED
+        item.event.set()
+        _sync_browser_attention(item.user_id)
+        return STATUS_ANSWERED
+
+
 def drain_continued_answers(session_id: str) -> list[AskUserQuestionItem]:
     """取走该会话已答复的 continued 条目(每条只交付一次)。
 
@@ -816,6 +859,14 @@ def tool_result_payload(
             "labels": labels,
             "customText": item.custom_text,
         }
+        if item.auto_selected:
+            # 2026-12-14:自动采纳必须让模型知道"这不是用户本人确认" —— 继续执行,
+            # 但结论里要说清楚是按推荐走的,便于用户事后改选时对照。
+            payload["autoSelected"] = True
+            payload["message"] = (
+                "用户未在时限内确认,已按推荐项自动继续;话术里请点明是按推荐项继续的,"
+                "并说明若用户要改选,可直接提出"
+            )
         if item.answers:
             # 多题批:逐题答案与题面顺序一致,模型据此组织下一步。
             payload["answers"] = [

@@ -7,6 +7,7 @@
 
 
 
+
 <!-- ai-super-app-acceptance:v1 -->
 # 交付报告：RN 端美化细化收尾 —— 安卓模拟器实拍验收
 
@@ -612,5 +613,76 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 ### 19.4 三端同源
 
 `HEAD == origin/main == gitee/main == c5f31249b3dc38d0f0eb0544cbc46b81f49ed6cc`（origin 走 SSH、gitee 走 HTTPS 关代理，推送区间同为 `d045a9059..c5f31249b`）。
+
+## 20. 公司页去壳上线与双架构 APK 真机双档复拍（2026-12-13 夜）
+
+### 20.1 双架构 APK 与装包
+
+| 架构 | 产物 | 体积 | 结果 |
+| --- | --- | --- | --- |
+| x86_64 | `app-x86_64-release.apk` | 94.70 MB | 模拟器 `emulator-5554` `Success` |
+| arm64-v8a | `app-arm64-v8a-release.apk` | 104.50 MB | 真机 `2411DRN47C` `Success` |
+
+构建 `BUILD SUCCESSFUL in 6m 36s`（1136 tasks：552 executed / 584 up-to-date），日志 `rn-build-100.log`。
+
+### 20.2 真机双档实拍（720×1640 / density 320 / Android 16）
+
+| 档 | 页面 | 证据 |
+| --- | --- | --- |
+| 亮 | 首页 | `v55-phone-03-wake.png` |
+| 亮 | 公司（概览 + 部门 01–08） | `v55-phone-04-gongsi.png` |
+| 亮 | 公司滚到底（05–10 + CTA + 991 条路由脚注） | `v55-phone-05-gongsi-bottom.png` |
+| 亮 | 我的 | `v55-phone-12-wode.png` |
+| 亮 | 设置（语言 + 主题四档，浅色打勾） | `v55-phone-13-settings.png` |
+| 暗 | 首页（顶栏玻璃暗、底栏胶囊暗） | `v55-phone-14-dark-home.png` |
+| 暗 | 公司（概览卡/十张部门卡全暗，无白卡） | `v55-phone-15-dark-gongsi.png` |
+| 暗 | 我的 | `v55-phone-16-dark-wode.png` |
+
+真机切档路径：我的 → 设置 → 主题 → 深色（`uiautomator` 实测「深色」bounds `[44,1300][108,1344]`，点 `(76,1322)`）。
+
+### 20.3 四角 4× 复验（NEAREST 放大）
+
+- 亮档：顶栏左上 `v55-phone-09-corner-TL-4x.png`、底栏左下 `v55-phone-10-corner-LT-4x.png`、底栏右下 `v55-phone-11-corner-RT-4x.png`
+- 暗档：`v55-phone-17-corner-TL-4x.png` / `v55-phone-18-corner-LT-4x.png` / `v55-phone-19-corner-RT-4x.png`
+
+六张全部为**单弧**：玻璃外缘一条弧线、内侧无第二道 1px 内圈、顶边高光条不随圆角折行。GLASS-15 口径在真机双档下成立。
+
+### 20.4 `/company-float` 去壳上线（本轮第一件事闭合）
+
+**症状**（上一轮实测）：`/company-float` 返回 200 且内容完整，但整页外层仍套 `aside "主导航"`（AI总管/新建任务/插件市场/…/更多）与 `aside "AI任务"`（空工作区/开始新的任务/输入框），手机浏览器打开就是「RN 胶囊底栏 + Web 桌面侧栏」双重导航。
+
+**根因**：`apps/web/app/layout.tsx` 把 `<GlobalShell>` 套在**所有路由组**外面（第 724 行），`(float)` 路由组自己的 layout 只能缩内容槽，切不断壳。
+
+**修法**：`GlobalShell` 已有整页裸渲染出口 `AI_ENTRY_EXEMPT_PATHS`（命中即 `return <TooltipProvider>{children}</TooltipProvider>`，连顶栏都不渲染）。把 `/company-float` 并入该数组即可 —— 一篇页面级常量，不动 root layout 结构、不影响其他路由。
+
+- 源码：`apps/web/src/components/layout/GlobalShell.tsx` 的 `AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float']`，注释里写清「RN 公司 Tab 与桌面悬浮窗的纯内容页」这一用途
+- 页面：`apps/web/app/(float)/company-float/page.tsx` 只渲染 `<CompanyOverview />`（与 `/company` 同组件同数据，不产生第二套公司页）
+- 守门：`node scripts/check-ai-entry-coverage.mjs` → `total=904 shell=753 pageLevel=149 exempt=2 missing=0 coverage=100.0% state=ok`
+
+**线上生效路径（生产机是蓝绿双实例 + 旁路构建）**：
+
+1. `IHUI-WEB-BLUE` → `:8851` / `IHUI_BUILD_DIST=.next-blue4`；`IHUI-WEB-GREEN` → `:8852` / `.next-green6`；`IHUI-WEB` 单独 `:8801` / `.next-verify`（服务参数来自 nssm 的 `AppEnvironmentExtra`，`run-web.ps1` 用 `IHUI_BUILD_DIST` 同时决定构建与启动读的目录）
+2. 生产机当前源码树是旧提交（`65044001f`，无 `company-float` 页面），但两份产物里都有该路由 ⇒ 直接改产物里的枚举：`server\chunks\57313.js` 与 `static\chunks\59671-914a0ddf6cc41318.js` 中的 `["/login","/browser-pip"]` → `["/login","/browser-pip","/company-float"]`，每份文件各 1 处、改动前逐文件备份 `*.bak-companyfloat`
+3. `Restart-Service IHUI-WEB-BLUE` / `IHUI-WEB-GREEN`，两实例各自预热后复测
+
+**验收证据（三处同口径，判定用 `<aside` 元素数而不是 i18n 词条 —— 词典里恒有 `"mainNav":"主导航"`，拿词条判定会假红）**：
+
+| 位置 | 结果 |
+| --- | --- |
+| `http://127.0.0.1:8851/company-float` | `aside=0`、`我的公司=True` |
+| `https://www.aizhs.top/company-float?cb=<随机>`（破 CDN 缓存） | `st=200`、`aside=0`、`len=1,044,701` |
+| 真机 Chrome（App 内点「在浏览器打开完整公司页」） | 地址栏 `aizhs.top/company-float`，页面为 OPC 一人公司 / 我的公司 / 10 个部门 / 100 项能力 / 583 个用户页面 / 指挥链 / 部门大厅，**无左侧主导航、无右侧 AI 面板** |
+
+对照：同一构建产物下 `/company` 的 `aside=2`（主导航 + AI任务 俱在），说明差异来自豁免判定本身，不是站点整体改版。
+
+落地链：源码改动 `2076301a5a`，随后被并发会话的合并链带入 `f1ba0d0db`；生产机产物为手改补丁（有效等价），下一次 Web 全量构建会由源码自然覆盖，届时补丁文件 `*.bak-companyfloat` 可删。
+
+### 20.5 已知项（随下次 Web 全量构建一并修）
+
+Chrome 开启「桌面版网站」时，真机 720px 宽下 `company-overview.tsx:78` 的 `grid grid-cols-3`（部门/能力/用户页面三卡）出现横向溢出，「583 个」被右边缘裁切；同一页面在模拟器 1080px 宽与 Chrome 移动模式下正常。修法：该栅格加窄屏断点（如 `grid-cols-1 min-[520px]:grid-cols-3`），页面容器补 `max-w-full overflow-x-hidden`。属排版边界，不影响去壳与内容完整性，不在本轮构建范围。
+
+### 20.6 三端同源
+
+`HEAD == origin/main == gitee/main == f1ba0d0db80ef6b4f0d9fcbf546e7a219c38001e`。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

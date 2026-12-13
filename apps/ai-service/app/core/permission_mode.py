@@ -120,7 +120,8 @@ def permission_mode_error(raw: object) -> str:
 # 合成规矩(唯一一条,写在表里而不是散在 if 里):
 #   tools   = 两轴取**更严**(none < readonly < all)—— 模式承诺不可被权限档放宽,
 #             否则"选了 plan 却仍能写文件"正是本票要根治的那一格;
-#   approval = 权限轴档位;只有 tools == 'none'(ask,根本没有工具可执行)才折成 'none'
+#   approval = 权限轴档位;只有 tools == 'none'(无工具可执行才没有东西可批,今天仅出现在
+#             「未知拼写兜底」这一条路径上)才折成 'none'
 #             —— 没东西可批。readonly 格**不**折(理由见轴三注释:那是可用性闸给的
 #             结论,不是审批门的事实;把这一格折成 none 等于给未来的绕过路径留 fail-open)。
 
@@ -133,9 +134,10 @@ TOOL_CLASSES: Final[tuple[str, ...]] = ("none", "readonly", "all")
 APPROVAL_CLASSES: Final[tuple[str, ...]] = ("none", "safe", "all")
 
 # 轴一:ChatMode → 工具档(与 TS 侧 packages/types/src/chat-mode-policy.ts 的
-# CHAT_MODE_TOOL_POLICY 逐字同;ask=纯问答、plan/review=只读、build/spec=全开)。
+# CHAT_MODE_TOOL_POLICY 逐字同;五种模式**全部**可跑工具 —— 2026-12-13 机主定档:
+# 「所有模式都应该能跑工具」,ask 不再是"纯问答禁工具",plan/review 仅只读、build/spec 全开)。
 CHAT_MODE_TOOL_AXIS: Final[dict[str, ToolClass]] = {
-    "ask": "none",
+    "ask": "all",
     "build": "all",
     "plan": "readonly",
     "review": "readonly",
@@ -190,7 +192,7 @@ def _derive_approval_matrix() -> dict[str, dict[str, ApprovalClass]]:
     for chat in CHAT_MODES:
         row: dict[str, ApprovalClass] = {}
         for perm in PERMISSION_MODES:
-            # 只有"根本没有工具可执行"(ask)才把审批折成 none —— 没东西可批。
+            # 只有"根本没有工具可执行"(tools=='none',今天只来自未知拼写兜底)才把审批折成 none —— 没东西可批。
             row[perm] = "none" if tools_matrix[chat][perm] == "none" else (
                 PERMISSION_MODE_APPROVAL_AXIS[perm]
             )
@@ -201,11 +203,11 @@ def _derive_approval_matrix() -> dict[str, dict[str, ApprovalClass]]:
 # 落库的 25 格(由上面的规矩推导后**显式写出**,便于跨语言逐格对账与人读)。
 CHAT_PERMISSION_TOOL_MATRIX: Final[dict[str, dict[str, ToolClass]]] = {
     "ask": {
-        "default": "none",
-        "acceptEdits": "none",
-        "bypassPermissions": "none",
-        "plan": "none",
-        "manual": "none",
+        "default": "all",
+        "acceptEdits": "all",
+        "bypassPermissions": "all",
+        "plan": "readonly",
+        "manual": "all",
     },
     "build": {
         "default": "all",
@@ -239,11 +241,11 @@ CHAT_PERMISSION_TOOL_MATRIX: Final[dict[str, dict[str, ToolClass]]] = {
 
 CHAT_PERMISSION_APPROVAL_MATRIX: Final[dict[str, dict[str, ApprovalClass]]] = {
     "ask": {
-        "default": "none",
-        "acceptEdits": "none",
+        "default": "all",
+        "acceptEdits": "safe",
         "bypassPermissions": "none",
-        "plan": "none",
-        "manual": "none",
+        "plan": "all",
+        "manual": "all",
     },
     "build": {
         "default": "all",
@@ -361,12 +363,9 @@ def resolve_mode_policy(chat_mode: object, permission_mode: object) -> ModePolic
     两个入参都接受任意拼写,但**「没传」与「传了却谁也不认识」是两件事**:
       · chat 缺席(None / 空串)→ 用产品默认档 'build',与 `_resolve_chat_mode`
         返回 None 的既有默认一致(这一档不改,改了等于改默认产品行为);
-      · chat 是**非空但不认识的拼写** → 取能力最窄档 'ask'。
-        原来这里写的是 `normalize_chat_mode(...) or "build"`,把两件事折成一件事:
-        客户端把 chat_mode 打错一个字母,拿到的就是 `build` —— 现读序里 build 与 spec
-        并列最宽(名次 2),即"没人认识这个值"被读成了"放宽"。守门「枚举兜底不得取宽档」
-        量到的那条判红就是这个形状(它判 `X or 宽档` 这个**形态**,所以修法必须换形态,
-        而不是在旧形态后面补一句注释)。
+      · chat 是**非空但不认识的拼写** → 工具面**直接收死**('none'),审批同折 'none'。
+        2026-12-13 之前这里回落到 'ask'(当时它是最窄档);ask 改为全工具档后,
+        未知拼写不能再借 ask 行充当"最窄",否则"打错一个字母"= 拿到全工具面(放宽)。
       · permission 缺席/认不出都取 'default'(审批轴最严:逐个高危审批,**不是**免批)。
     """
     normalized_chat = normalize_chat_mode(chat_mode)
@@ -375,7 +374,15 @@ def resolve_mode_policy(chat_mode: object, permission_mode: object) -> ModePolic
     elif _is_absent(chat_mode):
         chat = "build"
     else:
-        chat = "ask"
+        # 未知拼写 → 工具面**直接收死**(2026-12-13:ask 已改为全工具档,不再是最窄档,
+        # 若仍回落到 ask 行,"打错一个字母"就会拿到全工具面 = 放宽,见守门「枚举兜底不得取宽档」)。
+        perm = normalize_permission_mode(permission_mode) or "default"
+        return {
+            "chat_mode": "ask",
+            "permission_mode": perm,
+            "tools": "none",
+            "approval": "none",
+        }
     perm = normalize_permission_mode(permission_mode) or "default"
     return {
         "chat_mode": chat,

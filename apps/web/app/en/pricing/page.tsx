@@ -5,6 +5,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button } from '@ihui/ui-react'
+import { COMPANY_LICENSE } from '@ihui/shared/constants/company-license'
 import {
   Check,
   X,
@@ -381,6 +382,40 @@ export default function PricingLandingPage() {
               </Button>
             </div>
           </Card>
+        </section>
+
+        {/* 经营主体与备案公示（《电子商务法》第 15 条）：本页展示套餐与价格，须同步公示经营者与执照信息 */}
+        <section className="mt-8 text-center text-label leading-relaxed text-muted-foreground">
+          <p className="font-medium text-foreground/80">{COMPANY_LICENSE.name}</p>
+          <p className="mt-1">
+            Unified Social Credit Code {COMPANY_LICENSE.creditCode}
+            <span className="mx-1.5 text-border">|</span>
+            Registered Address {COMPANY_LICENSE.address}
+          </p>
+          <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <a
+              href="https://beian.miit.gov.cn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whitespace-nowrap transition-colors hover:text-primary"
+            >
+              吉ICP备2025027274号-2
+            </a>
+            <span className="text-border">·</span>
+            <Link
+              href="/business-license"
+              className="whitespace-nowrap transition-colors hover:text-primary"
+            >
+              Business License
+            </Link>
+            <span className="text-border">·</span>
+            <Link
+              href="/pricing"
+              className="whitespace-nowrap transition-colors hover:text-primary"
+            >
+              Chinese Store
+            </Link>
+          </p>
         </section>
       </div>
     </main>

@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useIDEWorkspace, EXT_LANG } from '@/stores/ide-workspace'
+import { fileExtOf } from '@ihui/shared/utils'
 import { EditorEmptyState } from './editor-empty-state'
 import { EditorTabBar } from './editor-tab-bar'
 import {
@@ -190,7 +191,7 @@ export function CodeEditorPane() {
         return
       }
       const name = path.split('/').pop() ?? path
-      const ext = name.includes('.') ? name.split('.').pop()! : ''
+      const ext = fileExtOf(name)
       openFile({
         id: path,
         name,

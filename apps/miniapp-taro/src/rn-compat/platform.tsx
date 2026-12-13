@@ -12,6 +12,7 @@
  *  expo-blur → 小程序无原生高斯模糊:BlurTargetView 透传容器,BlurView 用 opacity 承载「变淡」这一可见语义。
  */
 import Taro from '@tarojs/taro'
+import { fileExtOf } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -93,8 +94,7 @@ function baseNameOf(path: string): string {
 
 function mimeTypeOf(path: string, declared: string | undefined): string {
   if (declared && declared.includes('/')) return declared
-  const ext = (/\.([a-z0-9]+)$/i.exec(path.split(/[?#]/)[0] ?? '')?.[1] ?? '').toLowerCase()
-  return MIME_BY_EXT[ext] ?? DEFAULT_IMAGE_MIME
+  return MIME_BY_EXT[fileExtOf(path)] ?? DEFAULT_IMAGE_MIME
 }
 
 function toPickerAsset(uri: string, tempFiles: readonly TempFileMeta[], index: number) {

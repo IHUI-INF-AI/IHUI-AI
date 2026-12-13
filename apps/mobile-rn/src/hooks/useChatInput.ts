@@ -29,6 +29,7 @@ import {
   useAudioRecorder,
 } from '@/platform/audio'
 import type { MessageInputAgentVariable, MessageInputFile, MessageInputFileType } from '@ihui/types'
+import { isUploadVideoName } from '@ihui/shared/utils'
 
 let fileIdCounter = 0
 const nextFileId = (): string => `file-${Date.now()}-${++fileIdCounter}`
@@ -61,7 +62,7 @@ function inferTypeFromName(
 ): MessageInputFileType {
   if (!name) return fallback
   const lower = name.toLowerCase()
-  if (/\.(mp4|mov|m4v|avi|mkv|webm|3gp|wmv|flv)$/.test(lower)) return 'video'
+  if (isUploadVideoName(lower)) return 'video'
   if (/\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?)$/.test(lower)) return 'image'
   return fallback
 }

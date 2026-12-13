@@ -5,6 +5,7 @@
 'use client'
 
 import type { FileNode } from '@ihui/types'
+import { fileExtOf } from '@ihui/shared/utils'
 import { EXT_LANG, useIDEWorkspace } from '@/stores/ide-workspace'
 
 /**
@@ -32,7 +33,7 @@ export function openWorkspaceFileInIde(path: string, line?: number, column?: num
     return
   }
   const name = target.split('/').pop() || target
-  const ext = name.includes('.') ? (name.split('.').pop() ?? '') : ''
+  const ext = fileExtOf(name)
   const file: FileNode = {
     id: target,
     name,

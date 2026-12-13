@@ -273,6 +273,66 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - Android 被控端「断线自动重连」的真机复验未完成：验证时执行 `svc wifi disable; svc data disable`，无线 adb 走同一条链路被一起切断，手机停在断网状态，`adb connect 192.168.1.250:37673` 返回 10060，`GET /api/remote/devices` 只剩电脑。需人工开一次手机 Wi‑Fi／移动数据后补测：断网 → 恢复 → 设备自动回到列表 → 不重开共享即可被接管。
 - `auto-build.ps1` 的 dist 重建失败仍会静默（`Out-Null` + 只记 SKIP），本轮修的是「已经坏掉的那份 dist」，没有回答「它的子进程为何退出 1」；下次再有包 dist 落后，可能重现同一型故障。建议把该步输出落构建日志并加一次重试。
 
+## 2026-12-14 生产工作树清零与最新代码上线
+
+### 一、工作树清零（本项目禁止工作树，生产机一并执行）
+
+生产机 `D:\IHUI-AI` 原有 10 个非主工作树，本轮全部清掉：
+
+| 工作树 | 清理前状态 | 处置 |
+| --- | --- | --- |
+| `governance3` | dirty 182 | 先 `git stash create` 封存 `03f6350b3c16…`，再 unlock + remove |
+| `pool-0` | dirty 65 | 封存 `8fee9df53b61…` 后移除 |
+| `pool-1` | dirty 65 | 封存 `dc39e05abbc1…` 后移除 |
+| `pool-2` | dirty 3 | 封存 `dc39e05abbc1…`（与 pool-1 同内容）后移除 |
+| `social-insurance` | dirty 10 | 封存 `fa2aee0ee277…` 后移除 |
+| `governance3/.worktrees/derived-heal` | clean（嵌套） | 直接 unlock + remove |
+| `C:/Users/Administrator/AppData/Local/Temp/ihui-verify` | clean | 删目录 |
+| `gate-foreign-QCNG8W / nk5rb0 / r6us7b` | 路径已不存在 | unlock + `git worktree prune` |
+
+结论：`git worktree list` 只剩 `C:/ProgramData/ihui-recover.git`。**该路径不是副本，是 `D:\IHUI-AI\.git`（文本文件，内容 `gitdir: C:/ProgramData/ihui-recover.git`）指向的真 git 目录** —— 删它等于删光引用与对象库，绝不可动。封存台账 `D:\DevEnv\ihui-jobs\backup\worktree-purge-ledger.txt`（每个工作树一个 40 位 sha，`git show <sha>` 即可取回原内容）。
+
+### 二、生产树对齐远端 + 重建上线
+
+1. 生产工作区原有 567 项未提交改动 → `git stash create` 封存为 `b318d1e98130c0966fa08346fa0166f3b63b7268`（可恢复），再 `reset --hard origin/main`；
+2. **踩坑一**：该仓库 `.git` 是文本文件指向外部 gitdir，`reset --hard` 打印「Updating files 100% done」但工作区实际没刷新，`status` 冒出 9,447 个 `D`；补一条 `git checkout -f HEAD -- .`（10 秒）才真正落盘，`status` 归零；
+3. **踩坑二**：索引里残留 21 个 staged 的 `admin-table` className 改动，`align-worktree-head` 只清工作区、不清索引 ⇒ 每轮 `ALIGN_FAIL rc=27 remain_md=1` ⇒ `build rc=26`，连挂 22 轮；`git reset --mixed HEAD` 重置索引后对齐通过；
+4. 构建与上线证据：
+
+| 项 | 值 |
+| --- | --- |
+| 构建 | `BUILD_OK bid=aWwx2rKNAc8MVGXGkGYKL sec=118` |
+| 上线 | `[2026-12-14 00:45:29] 上线成功 commit=b3c7d86bac432995390a67737846e9d4e31b92ba BUILD_ID=aWwx2rKNAc8MVGXGkGYKL` |
+| 产物验证 | SSR chunk `IHUI-AI_apps_web_app_(main)_remote_page_tsx_0v7ofoa7_xijz._.js` 与 `static/chunks` 各 1 处命中「同账号有多台在线设备」 |
+| 线上探活 | `/api/health` 200 `{"status":"ok","service":"@ihui/api","redis":"up"}`；`/remote` 200，1,057,502 字节 |
+
+### 三、仍然待办（事实，未经手不冒充已解决）
+
+- 生产树仍被并发会话持续提交（`head` 从 `b3c7d86ba` 推进到 `7d5f4e69`），`auto-deploy-loop` 按 30 分钟节流继续自动上线；这是「生产机同时跑开发/智能体会话」的结构性冲突，本轮无法单方面关闭。
+- `HOT_THAWED n=19 restored=16 dirty=0`，3 个 admin 页面 `restore-fail`（`admin/edu/learn/records`、`admin/invoices/titles`、`admin/system/tasks`）。
+- `align-worktree-head` 只备份工作区、不重置索引；索引一旦有 staged 残留就会让构建永远 `ALIGN_FAIL`。建议在该脚本收尾补一条 `git reset --mixed HEAD`。
+
+### 四、蓝绿槽位目录错位（部署链最深一处断点，本轮修好）
+
+排查「部署日志说上线成功、页面内容却一直不变」时挖出来的：
+
+- `deploy-main.ps1` 第 7 行写死 `$dst = Join-Path $web '.next-green'`，robocopy 目标是 **`.next-green`**；
+- 但 `IHUI-WEB-GREEN` 服务注册的 `AppEnvironmentExtra` 是 `IHUI_BUILD_DIST=.next-green6`，`IHUI-WEB-BLUE` 是 `.next-blue4`；
+- `run-web.ps1` 第 56 行 `$webDist = if ($env:IHUI_BUILD_DIST) { $env:IHUI_BUILD_DIST } else { '.next' }` ⇒ 服务只读 env 指向的那个目录。
+
+于是部署把新产物写进 `.next-green`，服务却在读 `.next-green6`（12-14 00:14 的旧版），公网一直是旧代码。此前的「上线成功」只证明复制与切流成功，**没有证明服务换了产物**。
+
+修复与验证读数：
+
+| 项 | 值 |
+| --- | --- |
+| env 修正 | `IHUI-WEB-GREEN` → `IHUI_BUILD_DIST=.next-green`；`IHUI-WEB-BLUE` → `.next-blue` |
+| 绿槽位产物 | `.next-green\BUILD_ID = 2HPh3XrQCiwXrxVfWjwFr`（`deploy-main.ps1` 正常换位，DONE id 同值） |
+| 蓝槽位产物 | `.next-blue\BUILD_ID = 2HPh3XrQCiwXrxVfWjwFr`（robocopy 自 `.next-deploy`，rc=1 正常） |
+| 双槽位探活 | 8852 `/login` 200 len=1,350,210；8851 `/login` 200 len=1,350,210 |
+| **公网换版铁证** | 修复前 `/remote` len=**1,057,502** → 修复后 len=**1,396,764**（同一 URL、同一探针，长度暴涨即内容已换） |
+| 切流状态 | `web-bluegreen.json` active=green，`IHUI-WEB-BLUE/GREEN/ROUTER` 全部 SERVICE_RUNNING |
+
 ## 后续工作
 
 

@@ -16,6 +16,7 @@
  */
 
 import { buildPartialContent, computeHunkDiff, type HunkDiff } from './hunk-diff'
+import { fileExtOf } from '@ihui/shared/utils'
 import { patchDocxParagraphTexts, type DocxPatchReason } from './docx-revision'
 import { TEXT_REVISION_EXTS, previewExtOf } from './file-preview-kind'
 
@@ -116,8 +117,8 @@ function bytesToBlobPart(bytes: Uint8Array): ArrayBuffer {
 
 /** 去掉原扩展名后加 `-修订稿`,避免把 `报告.docx` 变成 `报告.docx-修订稿.md`。 */
 export function revisionFileName(name: string, ext: string): string {
-  const dot = name.lastIndexOf('.')
-  const base = dot > 0 ? name.slice(0, dot) : name
+  const originalExt = fileExtOf(name)
+  const base = originalExt ? name.slice(0, -(originalExt.length + 1)) : name
   return `${base}-修订稿.${ext}`
 }
 

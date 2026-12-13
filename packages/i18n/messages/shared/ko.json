@@ -962,6 +962,9 @@
       "collapse": "접기",
       "expand": "펼치기",
       "expiresInMinutes": "약 {minutes}분 후 만료",
+      "expiresAdoptIn": "{seconds}초 후 추천 항목으로 자동 계속",
+      "expiresAdoptInMinutes": "약 {minutes}분 후 추천 항목으로 자동 계속됩니다",
+      "statusAutoAdopting": "추천 항목으로 계속 중",
       "questionIndex": "질문 {index} / {total}",
       "withdraw": "철회",
       "responseFailed": "제출 실패",
@@ -5234,7 +5237,7 @@
     "label4": "설립일",
     "label5": "영업기간",
     "label6": "등록기관",
-    "scopeValue": "기술 서비스, 기술 개발, 기술 자문, 기술 교류, 기술 이전, 기술 보급; 소프트웨어 개발; 시스템 통합 서비스; 정보 기술 자문; 인터넷 정보 서비스"
+    "scopeValue": "경영 범위 전체는 영업 허가증의 중국어 원문에 기재되어 있습니다. 영업 허가증 스캔본을 참고하세요."
   },
   "appPermission": {
     "intro": "IHUI AI는 전체 기능을 위해 다음 권한이 필요",

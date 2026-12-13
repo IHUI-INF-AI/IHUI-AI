@@ -8,7 +8,7 @@
  * 仅依赖 Node.js 内置 Buffer,不引入第三方依赖。
  */
 
-import { extname } from 'node:path'
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
 
 /** 默认上传大小上限 10MB(无既有限制时使用)。 */
 export const MAX_UPLOAD_SIZE = 10 * 1024 * 1024
@@ -123,18 +123,17 @@ export function canonicalMimeOfExtension(ext: string): string | undefined {
 }
 
 /**
- * 提取小写无点扩展名。
+ * 提取小写无点扩展名;nullish ⇒ 空串。
  *
- * 2026-11-01 改为全函数(nullish ⇒ 空串):此前签名写 `string` 却真会收到 `null/undefined`
- * —— `uploadSessions.fileName` 在库里可为空,而分片合并链把会话行原样交进来
- * (`chunked-upload.ts` 的 `validateUploadHead(head, session.fileName, …)`)。Node 的
- * `path.extname(undefined)` 抛 `ERR_INVALID_ARG_TYPE`,那个 throw 被合并段的
- * `catch` 折成 500 ⇒ **内容类型闸本该 fail-closed(415 + 删产物),却折成了 fail-open
- * 的半成品留盘**。判"没有扩展名"是业务结论,不该是崩溃。
+ * 唯一实现是 `@ihui/shared/utils/file-ext` 的 `fileExtOf`(与 web/RN/小程序同源)。
+ * 2026-11-01 的全函数约束保留:此前 `path.extname(undefined)` 会抛
+ * `ERR_INVALID_ARG_TYPE`,那个 throw 被合并段的 `catch` 折成 500 ⇒ 内容类型闸本该
+ * fail-closed(415 + 删产物),却折成了 fail-open 的半成品留盘。判"没有扩展名"是业务
+ * 结论,不该是崩溃。
  */
 export function extractExt(filename: string | null | undefined): string {
   if (!filename) return ''
-  return extname(filename).toLowerCase().replace(/^\./, '')
+  return fileExtOf(filename)
 }
 
 /** 去掉 MIME 的 charset 等参数后缀(如 text/plain; charset=utf-8)。 */

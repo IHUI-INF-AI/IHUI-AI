@@ -163,7 +163,10 @@ from ..services.agent_events import (
     SSE_USAGE,
 )
 from ..services.ask_user_question import (
+    STATUS_ANSWERED,
     STATUS_CONTINUED,
+    STATUS_PENDING,
+    auto_answer_recommended,
     cancel_session_questions,
     continued_answer_message,
     create_question,
@@ -3096,12 +3099,14 @@ def _inject_plan_mode_prompt(
 
 
 # ChatMode 5 态引导 prompt(2026-09-13 矩阵 A #24):
-# ask=纯问答禁工具;review=只读审查;spec=规格生成。plan 走 _PLAN_MODE_PROMPT;build 不注入。
+# 2026-12-13 机主定档「所有模式都应该能跑工具」:ask 不再禁工具,改为"需要就调、不必调就别调";
+# review=只读审查;spec=规格生成。plan 走 _PLAN_MODE_PROMPT;build 不注入。
 _CHAT_MODE_PROMPTS: dict[str, str] = {
     "ask": (
         "## Ask Mode Active\n"
-        "You are in ASK mode. DO NOT call any tools. Answer the user's question directly "
-        "and concisely based on the conversation context."
+        "You are in ASK mode. Answer the user's question directly and concisely. "
+        "Tools are available when they genuinely help (reading a file the user referenced, "
+        "or asking the user to decide with ask_user_question); do NOT call tools just to look busy."
     ),
     "review": (
         "## Review Mode Active\n"
@@ -3193,7 +3198,7 @@ def _chat_mode_allows_tool(
 
     判定表在 core/permission_mode.py;此处只做出口转发,**不含任何本地 if**:
     - 未知/None mode → 'build' 语义 = 'all'(与 _resolve_chat_mode 返回 None 的默认一致)
-    - ask(任一权限档)= 'none':全拦截
+    - ask = 'all'(2026-12-13 机主定档:所有模式都能跑工具),approval 仍按权限档逐个审批
     - plan / review = 'readonly':仅 plan_mode.READONLY_TOOLS 白名单内放行
       —— 且该格**不随 permission_mode 放宽**:选了 plan 就是只读承诺,
       bypassPermissions 不能把它顶开(V3 #53 判据三的核心一格)。
@@ -3209,9 +3214,8 @@ def _filter_agent_tools_for_chat_mode(
     """按 (模式 × 权限档) 收窄 agent_tools(V3 #53:发给 LLM 的 tools 数组硬过滤)。
 
     在 control_autonomy.augment_agent_tools / filter_unauthorized_page_tools **之后**
-    调用(服务端自主补全的浏览器/电脑控制族同样受本闸约束)。ask 模式上游已置 None,
-    此处保持 None 语义。交集计算只有 core/permission_mode.allowed_tool_names 一处,
-    本函数只负责**保序**(发给 LLM 的数组顺序影响缓存与可读性)。
+    调用(服务端自主补全的浏览器/电脑控制族同样受本闸约束)。2026-12-13 起 ask 也走同一段
+    (不再有"禁工具"档),None 语义仍然透传。
     """
     if agent_tools is None:
         return None
@@ -5480,64 +5484,63 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 except Exception as _del_exc:
                     logger.warning("[conv-delete-all] direct exec error: %s", _del_exc)
             _forced_tool_choice: str | dict[str, Any] = "auto"
-            if chat_mode != "ask":
-                from ..services.control_autonomy import (
-                    augment_agent_tools,
-                    filter_unauthorized_page_tools,
-                )
+            from ..services.control_autonomy import (
+                augment_agent_tools,
+                filter_unauthorized_page_tools,
+            )
 
-                agent_tools = await augment_agent_tools(
-                    req.agent_tools,
-                    _last_user_text(messages),
-                    _resolve_owner_uuid(request),
-                )
-                # 页面句柄族闸(2026-09-25 立):客户端可以带着 browser_page_* 来,但该用户此刻
-                # 没有"申报了 browserPageActions 的扩展端"在线就摘掉 —— 服务端自主注入那四族
-                # 应用内 UI 不覆盖这一族(它读的是任意站点,必须显式授权 + 端申报双条件)。
-                agent_tools = await filter_unauthorized_page_tools(
-                    agent_tools, _resolve_owner_uuid(request)
-                )
-                # V3 #53(2026-09-26 立,2026-09-27 归一到矩阵):ChatMode 工具硬收窄 —— 第一道闸。
-                # 此前 mode 只有提示词软注入("只制定计划不调用工具"),用户选了
-                # plan/review 模型照样拿到写类工具,权限承诺与实际不符。现在在
-                # 发给 LLM 前按 (mode × permission_mode) 矩阵过滤:plan/review 收窄为
-                # READONLY_TOOLS 交集(与 AgentLoopV2 plan 档同源同语义)。
-                # 必须在 augment 之后过滤:服务端自主补全的浏览器/电脑控制族同样受约束。
-                # ask 模式上游 if 已置 None(不进 tool loop),无需再过滤。
-                # D09:专家包工具白名单并入放在**过滤之前** —— auto 档加进来的写类工具
-                # 同样受 (mode × permission_mode) 收窄,不能绕过 plan/review 的只读承诺。
-                # D01:对话内选中的 persona 白名单同理,先并入再统一过滤。
-                if _persona_id:
-                    agent_tools = _merge_persona_tools(_persona_id, agent_tools)
-                agent_tools = _merge_expert_tools(_expert_route, agent_tools)
-                agent_tools = _filter_agent_tools_for_chat_mode(
-                    chat_mode, agent_tools, req.permission_mode
-                )
-                # 2026-11-27:附件正文已由 API 提取并注入最后一条 user 的 <attached_files>。
-                # 此时再让主 Agent 派子代理或去工作区 list_files/read_file，会把“正文已在手”
-                # 重新降级成“只拿到文件名”，实测表现为子代理搜索 apps/ai-service 后回答
-                # “看不到文件正文”。这里在工具清单层做减法，保证附件轮直接消费正文。
-                _has_attached_files = any(
-                    isinstance(_m.get("content"), str)
-                    and "<attached_files>" in _m["content"]
-                    for _m in messages[-4:]
-                )
-                if _has_attached_files and agent_tools:
-                    _attachment_tool_deny = {
-                        "orchestrate_agents",
-                        "dispatch_subagent",
-                        "list_files",
-                        "read_file",
-                        "read_text_file",
-                        "search_files",
-                        "glob",
-                        "grep",
-                    }
-                    agent_tools = [
-                        _tool_name
-                        for _tool_name in agent_tools
-                        if _tool_name not in _attachment_tool_deny
-                    ]
+            agent_tools = await augment_agent_tools(
+                req.agent_tools,
+                _last_user_text(messages),
+                _resolve_owner_uuid(request),
+            )
+            # 页面句柄族闸(2026-09-25 立):客户端可以带着 browser_page_* 来,但该用户此刻
+            # 没有"申报了 browserPageActions 的扩展端"在线就摘掉 —— 服务端自主注入那四族
+            # 应用内 UI 不覆盖这一族(它读的是任意站点,必须显式授权 + 端申报双条件)。
+            agent_tools = await filter_unauthorized_page_tools(
+                agent_tools, _resolve_owner_uuid(request)
+            )
+            # V3 #53(2026-09-26 立,2026-09-27 归一到矩阵):ChatMode 工具硬收窄 —— 第一道闸。
+            # 此前 mode 只有提示词软注入("只制定计划不调用工具"),用户选了
+            # plan/review 模型照样拿到写类工具,权限承诺与实际不符。现在在
+            # 发给 LLM 前按 (mode × permission_mode) 矩阵过滤:plan/review 收窄为
+            # READONLY_TOOLS 交集(与 AgentLoopV2 plan 档同源同语义)。
+            # 必须在 augment 之后过滤:服务端自主补全的浏览器/电脑控制族同样受约束。
+            # 五种模式(含 ask,2026-12-13 起)一律走这张矩阵,ask=全工具、approval 按权限档。
+            # D09:专家包工具白名单并入放在**过滤之前** —— auto 档加进来的写类工具
+            # 同样受 (mode × permission_mode) 收窄,不能绕过 plan/review 的只读承诺。
+            # D01:对话内选中的 persona 白名单同理,先并入再统一过滤。
+            if _persona_id:
+                agent_tools = _merge_persona_tools(_persona_id, agent_tools)
+            agent_tools = _merge_expert_tools(_expert_route, agent_tools)
+            agent_tools = _filter_agent_tools_for_chat_mode(
+                chat_mode, agent_tools, req.permission_mode
+            )
+            # 2026-11-27:附件正文已由 API 提取并注入最后一条 user 的 <attached_files>。
+            # 此时再让主 Agent 派子代理或去工作区 list_files/read_file，会把“正文已在手”
+            # 重新降级成“只拿到文件名”，实测表现为子代理搜索 apps/ai-service 后回答
+            # “看不到文件正文”。这里在工具清单层做减法，保证附件轮直接消费正文。
+            _has_attached_files = any(
+                isinstance(_m.get("content"), str)
+                and "<attached_files>" in _m["content"]
+                for _m in messages[-4:]
+            )
+            if _has_attached_files and agent_tools:
+                _attachment_tool_deny = {
+                    "orchestrate_agents",
+                    "dispatch_subagent",
+                    "list_files",
+                    "read_file",
+                    "read_text_file",
+                    "search_files",
+                    "glob",
+                    "grep",
+                }
+                agent_tools = [
+                    _tool_name
+                    for _tool_name in agent_tools
+                    if _tool_name not in _attachment_tool_deny
+                ]
             if _conv_delete_intent:
                 # 覆盖上面的模式过滤结果:删除意图是用户显式行使的处置权,
                 # 只给 conversation_manage 一枚工具,并要求模型第一轮必须调用它。
@@ -6678,18 +6681,23 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                                 yield ": keep-alive (waiting question response)\n\n"
                                                 continue
                                             break
-                                        _q_status = (
-                                            q_item.status
-                                            if q_item.status != "pending"
-                                            else (
+                                        _q_status = q_item.status
+                                        if _q_status == STATUS_PENDING:
+                                            # 2026-12-14 机主定案:超过时限未确认不能把整轮卡死 ——
+                                            # 先尝试"自动采纳推荐项"(模型给了推荐才算数);
+                                            # 不可自动时才走既有 timed(挂起)/timeout 语义。
+                                            if auto_answer_recommended(q_item) == STATUS_ANSWERED:
+                                                _q_status = STATUS_ANSWERED
+                                            elif _q_timed:
                                                 # 定时继续:timed 到期不判死,转入 continued。
                                                 mark_continued(
                                                     q_item, call_id=str(tc.get("id", ""))
                                                 )
-                                                if _q_timed
-                                                else await wait_for_answer(q_item, timeout_s=0.0)
-                                            )
-                                        )
+                                                _q_status = STATUS_CONTINUED
+                                            else:
+                                                _q_status = await wait_for_answer(
+                                                    q_item, timeout_s=0.0
+                                                )
                                     except asyncio.CancelledError:
                                         # 会话中断/连接取消:先把该会话所有 pending 一律置
                                         # interrupted(别处等待方也一起醒),再沿用既有中断语义。

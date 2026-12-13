@@ -5,6 +5,7 @@
 import { create } from 'zustand'
 import { logger } from '@/lib/logger'
 import { needsFileViewer } from '@/lib/file-preview-kind'
+import { fileExtOf } from '@ihui/shared/utils'
 import {
   browseDirectory,
   getWorkspaceGitBranches,
@@ -49,7 +50,7 @@ export const EXT_LANG: Record<string, string> = {
 
 /** BrowseEntry → FileNode */
 function entryToFileNode(entry: BrowseEntry, parentId: string): FileNode {
-  const ext = entry.name.split('.').pop()?.toLowerCase() ?? ''
+  const ext = fileExtOf(entry.name)
   return {
     id: `${parentId}/${entry.name}`,
     name: entry.name,
@@ -77,7 +78,7 @@ function findNode(nodes: FileNode[], id: string): FileNode | null {
 /** 结构化 diff-stat → DiffFile;状态与统计同源,不再逐文件跑 git。 */
 export function mapGitDiffStatToDiffFiles(files: WorkspaceGitDiffStatFile[]): DiffFile[] {
   return files.map((file) => {
-    const ext = file.path.split('.').pop()?.toLowerCase() ?? ''
+    const ext = fileExtOf(file.path)
     return {
       id: `diff-${file.path}`,
       filename: file.path,
@@ -263,7 +264,7 @@ export const useIDEWorkspace = create<IDEWorkspaceState>((set, get) => ({
 
   openFile: (file) => {
     if (file.type !== 'file') return
-    const ext = file.name.includes('.') ? (file.name.split('.').pop()?.toLowerCase() ?? '') : ''
+    const ext = fileExtOf(file.name)
     // 2026-11-26:图片/PDF/Office/表格/音视频/3D/zip 不再塞进代码编辑器(会显示成乱码),
     // 直接开统一全格式查看器;文本与无后缀档保持原路径。
     if (needsFileViewer(ext)) {

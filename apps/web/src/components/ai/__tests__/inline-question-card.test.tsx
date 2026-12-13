@@ -395,6 +395,52 @@ describe('InlineQuestionCard / 超时', () => {
     fireEvent.click(submitButton(container))
     expect(onSubmit).not.toHaveBeenCalled()
   })
+
+  it('有推荐项 → 超时是「正在按推荐项继续」过渡态,不是报错红', async () => {
+    const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})
+    const { container } = render(
+      <InlineQuestionCard
+        question={makeQuestion({ expiresAt: Date.now() - 1000, recommendedOptionId: 'b' })}
+        onSubmit={onSubmit}
+      />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('[data-question-phase="timeout"]')).not.toBeNull()
+    })
+    const badge = container.querySelector('[data-question-terminal="timeout"]')
+    expect(badge?.textContent).toBe('chat.question.statusAutoAdopting')
+    expect(badge?.className).not.toContain('destructive')
+  })
+
+  it('有推荐项 → 倒计时文案预告"到点自动按推荐项继续"', async () => {
+    const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})
+    const { container } = render(
+      <InlineQuestionCard
+        question={makeQuestion({ expiresAt: Date.now() + 10 * 60 * 1000, recommendedOptionId: 'b' })}
+        onSubmit={onSubmit}
+      />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('[data-question-waiting]')?.textContent).toContain(
+        'chat.question.expiresAdoptInMinutes',
+      )
+    })
+  })
+
+  it('无推荐项 → 倒计时仍是普通失效文案', async () => {
+    const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})
+    const { container } = render(
+      <InlineQuestionCard
+        question={makeQuestion({ expiresAt: Date.now() + 10 * 60 * 1000 })}
+        onSubmit={onSubmit}
+      />,
+    )
+    await waitFor(() => {
+      const waiting = container.querySelector('[data-question-waiting]')?.textContent ?? ''
+      expect(waiting).toContain('chat.question.expiresInMinutes')
+      expect(waiting).not.toContain('expiresAdoptInMinutes')
+    })
+  })
 })
 
 describe('InlineQuestionCard / 键盘可达', () => {

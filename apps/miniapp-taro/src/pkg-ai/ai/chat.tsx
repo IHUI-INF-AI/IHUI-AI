@@ -49,7 +49,7 @@ import {
   // 跨设备接力:设备 A 签发的 token 在设备 B 的聊天页兑换后直接恢复同一会话
   redeemChatSessionHandoff,
 } from '@ihui/api-client'
-import { formatTokenCount } from '@ihui/shared/utils'
+import { formatTokenCount, uploadKindOfName } from '@ihui/shared/utils'
 // D4(2026-11-12 修"逐 token setData 风暴"):打字机合帧泵与 web/RN 同源(三端单一真相源)
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 // 差距①第 ① 腿:准入回执配对的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
@@ -2219,16 +2219,16 @@ export default function ChatPage() {
   const handleUpload = useCallback(
     (files: string[]) => {
       const newItems: InputFileItem[] = files.map((filePath) => {
-        // 根据扩展名判断文件类型
-        const ext = filePath.split('.').pop()?.toLowerCase() || ''
-        if (['mp4', 'mov', 'avi', 'mkv'].includes(ext)) {
+        // 上传分型只认共享 upload-policy,不得在本端再写扩展名数组。
+        const kind = uploadKindOfName(filePath)
+        if (kind === 'video') {
           return { imgUrl: filePath, fileType: 'video', video_url: filePath }
         }
-        if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'].includes(ext)) {
-          const filename = filePath.split('/').pop() || filePath
-          return { imgUrl: filePath, fileType: 'document', filename }
+        if (kind === 'image') {
+          return { imgUrl: filePath, fileType: 'image' }
         }
-        return { imgUrl: filePath, fileType: 'image' }
+        const filename = filePath.split('/').pop() || filePath
+        return { imgUrl: filePath, fileType: 'document', filename }
       })
       setImgsList((prev) => [...prev, ...newItems])
       onToast(t('ai.fileSelected', { count: files.length }), { kind: 'info' })
