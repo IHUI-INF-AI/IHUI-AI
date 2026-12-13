@@ -472,12 +472,13 @@ function ToolArtifactMountBlock({
           {t('toolOutputArtifact')}
           {originalChars ? ` · ${originalChars} chars` : ''}
         </span>
-        <TapTarget
-          type="button"
+        <Button
+          variant="ghost"
+          size="xs"
           data-testid="tool-artifact-preview"
           disabled={busy !== 'idle'}
           onClick={handlePreview}
-          className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-60"
+          className="ml-auto h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
         >
           {busy === 'loading' ? (
             <Loader2 className="h-3 w-3 animate-spin" />
@@ -485,17 +486,18 @@ function ToolArtifactMountBlock({
             <FileText className="h-3 w-3" />
           )}
           {t('toolOutputPreview')}
-        </TapTarget>
-        <TapTarget
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
           data-testid="tool-artifact-open"
           disabled={busy !== 'idle'}
           onClick={handleOpen}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-primary/5 disabled:opacity-60"
+          className="h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground hover:bg-primary/5 hover:text-muted-foreground [&_svg]:size-3"
         >
           <ExternalLink className="h-3 w-3" />
           {t('toolOutputOpen')}
-        </TapTarget>
+        </Button>
       </div>
       {expanded && (
         <pre
@@ -508,16 +510,17 @@ function ToolArtifactMountBlock({
       {(expanded || failed) && (
         <div className="mt-1 flex items-center gap-2">
           {expanded && nextOffset > 0 && (
-            <TapTarget
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               data-testid="tool-artifact-more"
               disabled={busy !== 'idle'}
               onClick={handleMore}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-60"
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
             >
               {busy === 'fetching' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
               {t('toolOutputMore')}
-            </TapTarget>
+            </Button>
           )}
           <p className="text-size-badge text-muted-foreground/70">
             {failed

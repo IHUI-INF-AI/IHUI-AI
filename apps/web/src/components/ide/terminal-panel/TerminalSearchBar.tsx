@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { ChevronUp, ChevronDown, X } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { SearchInput, SelectableChip, TapTarget } from '@ihui/ui-react'
 import type { SearchOptions } from './types'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -119,49 +119,40 @@ export function TerminalSearchBar({
       {/* 搜索选项开关(正则 / 全字 / 大小写) */}
       <div className="flex items-center gap-1 pl-5">
         <Tooltip content={t('terminalPanel.regexModeTitle')}>
-          <TapTarget
-            type="button"
-            className={cn(
-              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
-              searchOpts.regex
-                ? 'bg-accent text-foreground'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
+          <SelectableChip
+            variant="muted"
+            size="sm"
+            selected={searchOpts.regex}
             onClick={() => setSearchOpts((p) => ({ ...p, regex: !p.regex, wholeWord: false }))}
+            className="h-5 shrink-0 gap-1 px-1.5 text-size-badge"
           >
             <span>.*</span>
             <span>{t('terminalPanel.regexMode')}</span>
-          </TapTarget>
+          </SelectableChip>
         </Tooltip>
         <Tooltip content={t('terminalPanel.wholeWordTitle')}>
-          <TapTarget
-            type="button"
-            className={cn(
-              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
-              searchOpts.wholeWord
-                ? 'bg-accent text-foreground'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
+          <SelectableChip
+            variant="muted"
+            size="sm"
+            selected={searchOpts.wholeWord}
             onClick={() => setSearchOpts((p) => ({ ...p, wholeWord: !p.wholeWord, regex: false }))}
+            className="h-5 shrink-0 gap-1 px-1.5 text-size-badge"
           >
             <span>W</span>
             <span>{t('terminalPanel.wholeWord')}</span>
-          </TapTarget>
+          </SelectableChip>
         </Tooltip>
         <Tooltip content={t('terminalPanel.caseSensitiveTitle')}>
-          <TapTarget
-            type="button"
-            className={cn(
-              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
-              searchOpts.caseSensitive
-                ? 'bg-accent text-foreground'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
+          <SelectableChip
+            variant="muted"
+            size="sm"
+            selected={searchOpts.caseSensitive}
             onClick={() => setSearchOpts((p) => ({ ...p, caseSensitive: !p.caseSensitive }))}
+            className="h-5 shrink-0 gap-1 px-1.5 text-size-badge"
           >
             <span>Aa</span>
             <span>{t('terminalPanel.caseSensitive')}</span>
-          </TapTarget>
+          </SelectableChip>
         </Tooltip>
         {searchOpts.regex && (
           <span className="text-size-badge text-amber-600 dark:text-amber-400">

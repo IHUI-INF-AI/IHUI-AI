@@ -48,7 +48,7 @@ import {
   RotateCcw,
   GitMerge,
 } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 
 /**
  * 缓存的 diff 内容条目。G-814423:除了内容本身,必须带上**每侧是否真的读到**的标志 ——
@@ -496,25 +496,21 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
           <span>{t('diffReview.hideGenerated')}</span>
         </label>
         {/* V3 #66:三方合并入口(与 unified/split 档位正交:它换的是"内容来源",不是排版) */}
-        <TapTarget
-          type="button"
+        <SelectableChip
+          variant="muted"
+          size="sm"
+          selected={threeWayOpen}
           onClick={() => {
             setThreeWayOpen(!threeWayOpen)
             setThreeWayNonce((n) => n + 1)
           }}
           disabled={!activeDiff}
-          aria-pressed={threeWayOpen}
-          className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-            threeWayOpen
-              ? 'bg-muted text-foreground'
-              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-          )}
+          className="shrink-0 gap-1 px-1.5 py-0.5 [&_svg]:size-3"
           data-testid="diff-3way-toggle"
         >
           <GitMerge className="h-3 w-3" aria-hidden />
           <span>{t('diffViewer.threeWayView')}</span>
-        </TapTarget>
+        </SelectableChip>
         {threeWayOpen && threeWayContents && (
           <span
             className="shrink-0 text-size-badge text-muted-foreground"
@@ -551,11 +547,12 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             </span>
           </a>
         )}
-        <TapTarget
-          type="button"
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={() => void handleCopyGitApply()}
           disabled={exporting || diffFiles.length === 0}
-          className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="ml-auto h-auto shrink-0 gap-1 px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground [&_svg]:size-3"
           data-testid="diff-copy-git-apply"
         >
           {exporting ? (
@@ -564,7 +561,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             <Copy className="h-3 w-3" aria-hidden />
           )}
           <span>{t('diffReview.copyGitApply')}</span>
-        </TapTarget>
+        </Button>
       </div>
       <div className="flex min-h-0 flex-1">
         {showList && (
@@ -642,15 +639,16 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                   ? t('diffReview.loadFailedAfterRetrying')
                   : t('diffReview.fullContentLoadFailed')}
               </span>
-              <TapTarget
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={handleRetryLoad}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-red-500/15"
+                className="h-auto shrink-0 gap-1 px-1.5 py-0.5 hover:bg-red-500/15 hover:text-current [&_svg]:size-3"
                 data-testid="diff-content-retry"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />
                 <span>{t('diffReview.retry')}</span>
-              </TapTarget>
+              </Button>
             </div>
           )}
           <div className="flex-1 overflow-auto">
