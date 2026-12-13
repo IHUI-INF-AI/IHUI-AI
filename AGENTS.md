@@ -90,9 +90,10 @@
 
 ### 办公/文档能力单一真相源(强制,2026-12-13 机主定案)
 - **全项目只允许一条办公链**:文档中心、项目文件、工作区、IDE、对象存储、聊天附件统一走 `FileViewerDialog` → `UniversalFilePreview` → `FilePreview`;业务页面禁止直引 `PDFViewer` / `OfficePreview` / `OfficeConvertPreview`。预览、下载、AI 解读、AI 修订、版本历史都从这条链取,页面不得自带第二套弹窗或取数。
-- **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])` 或第二份取扩展名函数。
-- **永久禁回潮**:在线 Office iframe(`OfficeViewer` / `officeapps.live.com`)、旧 `message-file-preview` 的 `PdfEmbed` / `CsvPreview`、`PdfFilePreview`、以及 `RichFilePreview` 之外的第二层别名。`rich-file-preview.tsx` 只允许是 `UniversalFilePreview` 的无判型纯别名。
-- **独立实现边界**:课堂工作台等独立文档实现只算受限离线回退;要进项目必须接统一办公链,不得自称或冒充统一办公底层。新增 Office 格式只改 `file-preview-kind` 一张表加对应渲染器,不得在页面里按扩展名分支。
+- **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `UPLOADABLE_EXTS` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])`。取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`,web 的 `previewExtOf` 只是薄委托;上传白名单与扩展名解析都只在这里。
+- **永久禁回潮**:在线 Office iframe(`OfficeViewer` / `officeapps.live.com`)、旧 `message-file-preview` 的 `PdfEmbed` / `CsvPreview`、`PdfFilePreview`、以及 `RichFilePreview` 别名层与 `file-preview/index.ts` barrel;后两者已删除,不得重建。
+- **独立实现边界**:课堂工作台等独立文档实现只算受限离线回退;要进项目必须接统一办公链,不得自称或冒充统一办公底层。新增 Office 格式只改 `file-preview-kind` 一张表加对应渲染器,不得在页面里按扩展名分支;`packages/shared/src/chat/artifact-turn.ts` 的产物分型表必须同批覆盖 Office 全族,漏登由 `office-single-source.test.ts` 拦截。
+- **Word 导出必须真实 OOXML**:Word 只允许 `apps/api/src/utils/docx-builder.ts` 的 `buildDocx` 生成 `.docx`,Content-Type 为 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`;禁止用 HTML/RTF 改后缀冒充 `.doc`/`.docx`,禁止把 `application/msword` 当新导出。守门:`apps/api/src/utils/__tests__/docx-builder.test.ts` 与 `office-single-source.test.ts`。
 - 守门:`apps/web/src/components/media/__tests__/office-single-source.test.ts` 与 `apps/web/tests/preview-stack-unified.test.ts`(blocking)。
 - compact 紧凑、elegant 优雅;hover 用 subtle 颜色变化,不要蓝色发光边框;复用 `packages/ui-react` 的 Card/Button/Input/Dialog;状态徽章 draft 灰/published 绿;积分正绿负红。
 ### 品牌 CTA / 主按钮色同源(强制)
@@ -114,7 +115,7 @@
 
 - **`2xs`(24px)是「小标签按钮」的唯一落点**(2026-12-13 立):`h-6 + px-2 + 12px 字号 + 400 字重`这一族(操作钮、行内次级动作、工具栏文字钮)一律 `size="2xs"`,不再用 className 拼 `h-6 px-2 text-label`。该档显式带 `font-normal`(基座是 500,而小标签语义是 400,不写会整体粗一号)。
 - **字号差档的按钮不迁 2xs**:`text-size-badge`(10px)与 `text-size-caption`(11px)是密集工具条里有意的层次(徽标/辅助说明),套进 12px 档会放大字号 ⇒ 属真实视觉改动,保持各自 className,由门 361 的 h-5/h-6 豁免口径放行。
-- **图标按钮尺寸只有一张表**(2026-12-13 归一):`packages/design-tokens/src/icon-button.ts` 的 `ICON_BUTTON_SIZES` 五档 = `3xs` 24 / `2xs` 28 / `sm` 32 / `lg` 36 / `xl` 40(px 容器);`<Button size="icon-3xs…icon-xl">` 逐档引用该表的 `box`/`svg` 字段,不再在 `button.tsx` 里另写一份。`<IconButton size="default|compact|large">` 是 `sm/3xs/xl` 三个**别名**(映射见 `ICON_BUTTON_SIZE_ALIAS`),不构成第二套刻度。密集工具条此前用 `h-7 w-7` 硬覆盖的,一律改走 `icon-2xs`。
+- **图标按钮尺寸只有一张表**(2026-12-13 归一):`packages/design-tokens/src/icon-button.ts` 的 `ICON_BUTTON_SIZES` 五档 = `3xs` 24 / `2xs` 28 / `sm` 32 / `lg` 36 / `xl` 40(px 容器);`<Button size="icon-3xs…icon-xl">` 逐档引用该表的 `box`/`svg` 字段,不再在 `button.tsx` 里另写一份。
 - **图标按钮唯一写法,`<IconButton>` 零消费**(2026-12-13 定案,门 343 第四组判):全项目图标按钮只写 `<Button size="icon-*" variant="icon-muted">`;`<IconButton>` 组件本身已收编为 Button 的薄壳(焦点环/禁用态/图标尺寸全部由基座承担),在 `apps/web` 与 `packages/ui-react/src` 里**新增一处调用即红**。web 侧曾 77 处(73 处常规 + 4 处尺寸被容器挤压的特殊场景)全部迁完、实测消费 0,回潮一次就要重拆 44 个文件。图标尺寸要偏离档位默认值时用 `[&_svg]:size-*` 补偿(例:`icon-3xs` + `[&_svg]:size-3` = 24px 容器配 12px 图标),不要为改图标尺寸而退回 IconButton。
 ### Web 按钮单一源(强制)
 - `apps/web` 的按钮一律走 `@ihui/ui-react` 的 `<Button>` / `buttonVariants`;裸 `<button>` 既未接基座、className 又命中「内边距 / 圆角 / 底色或描边 / 高度」≥3 类,即判"自搓一套按钮外观"(存量按逐文件锚点差值棘轮,只拦本次新增)。图标按钮写 `<Button size="icon" variant="ghost">`,不得自己 `h-8 w-8 rounded-md hover:bg-*`。行内豁免 `button-exempt: <原因>`。**无外观可点层(纯文字/图标热区)唯一出口 = `TapTarget`**(只注焦点环+禁用语义,不透尺寸/颜色/圆角);域描边薄壳按域自建(如 master 域 `MasterButton`),禁域内再造通用 Button。守门 `check-web-button-single-source.mjs`(判据见脚本头注;`--list` 逐条明细,`--self-test` 固定正反样本)。
