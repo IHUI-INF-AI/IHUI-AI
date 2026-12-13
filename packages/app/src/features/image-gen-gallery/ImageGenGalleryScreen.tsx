@@ -10,6 +10,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -117,10 +118,14 @@ export function ImageGenGalleryScreen({
           </Tappable>
         </View>
       ) : items.length === 0 ? (
-        <View style={styles.emptyBox}>
-          <Images size={32} color={tk.text.secondary} />
-          <Text style={styles.emptyText}>{t('imageGenGallery.empty')}</Text>
-        </View>
+        // 2026-12-14 收编到共享 EmptyState 裸图标档:原「32 图标 + 一行灰字」与 bare 档逐项等形(居中/gap sm/4xl 留白)。
+        <EmptyState
+          bare
+          icon={<Images size={32} color={tk.text.secondary} />}
+          title={t('imageGenGallery.empty')}
+          barePadding="4xl"
+          bareTone="secondary"
+        />
       ) : null}
     </View>
   )
@@ -216,8 +221,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
     },
     retryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    emptyBox: { alignItems: 'center', paddingVertical: rnSpacing['4xl'], gap: rnSpacing.sm },
-    emptyText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    // 空态样式已收编到共享 EmptyState bare 档(2026-12-14),本屏不再自建 emptyBox/emptyText。
     card: {
       flex: 1,
       borderRadius: rnRadius.lg,

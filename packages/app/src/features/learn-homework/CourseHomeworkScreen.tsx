@@ -9,7 +9,7 @@ import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/de
 import type { CourseHomeworkItem, CourseHomeworkScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -109,7 +109,13 @@ export function CourseHomeworkScreen({
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
             <ClipboardList size={28} color={tk.text.secondary} strokeWidth={1.6} />
-            <Text style={styles.emptyText}>{t('learnHomework.empty')}</Text>
+            <EmptyState
+              bare
+              title={t('learnHomework.empty')}
+              barePadding="none"
+              bareSize="label"
+              bareTone="medium"
+            />
           </View>
         ) : (
           items.map((item) => {
@@ -265,10 +271,7 @@ function createStyles(tk: AppThemeTokens) {
       borderStyle: 'dashed',
       borderColor: 'transparent',
     },
-    emptyText: {
-      fontSize: rnType.label.size,
-      color: tk.text.medium,
-    },
+    // emptyText 已收编到共享 EmptyState bare 档(2026-12-14)。
     /* 作业卡 */
     card: {
       borderRadius: rnRadius.lg,
