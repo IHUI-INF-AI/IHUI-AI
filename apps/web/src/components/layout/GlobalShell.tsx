@@ -30,9 +30,13 @@ const MOBILE_MENU_OVERLAY_ID = 'global-shell-mobile-menu'
  * 这些路径刻意不渲染 Sidebar / AISidePanel：
  *   - /login：嵌入式扫码面板要被 iframe 直接加载，整页导航会盖住二维码（2026-08-04 实报）；
  *   - /browser-pip：原生画中画监看窗，只放页面自身内容。
+ *   - /company-float（2026-12-13）：RN 公司 Tab 与桌面悬浮窗的纯内容页。它要的是
+ *     「只要公司内容、不要站点壳」—— 套上左侧二十多个后台菜单 + 480px AI 对话面板，
+ *     在手机浏览器里就是双重导航（RN 自己的胶囊底栏 + Web 侧栏），版式也按桌面算。
+ *     页面本身由 (float) 路由组承载，壳在这一层剥掉才是真正的嵌入版。
  * 守门 scripts/check-ai-entry-coverage.mjs 直接解析本块，不得在别处再抄一份白名单。
  */
-const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip'] as const
+const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float'] as const
 
 /**
  * 轻壳路由(2026-12-11 立,机主反馈「界面这么复杂啊 用户都看懵了」)
