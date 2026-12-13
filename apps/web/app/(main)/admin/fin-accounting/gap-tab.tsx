@@ -230,7 +230,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                     {cashQ.data.reconciled ? '勾稽一致' : '勾稽有差异'}
                   </span>
                   {(cashQ.data.warnings ?? []).map((w) => (
-                    <span key={w} className="text-size-caption text-muted-foreground">
+                    <span key={w} className="caption-muted">
                       {w}
                     </span>
                   ))}
@@ -261,7 +261,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
               </Button>
             }
           >
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               前置:12 月已结账、次年 1 月未结账;年结凭证开在次年 1 月 1 日。
             </p>
           </Card>

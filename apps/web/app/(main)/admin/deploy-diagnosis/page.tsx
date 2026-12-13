@@ -127,7 +127,7 @@ export default function DeployDiagnosisPage() {
       </div>
 
       {/* 浏览器无法读服务器文件,必须手动粘贴 */}
-      <div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-body text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-lg border border-dashed p-3 body-muted">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{t('pasteNote')}</span>
       </div>
@@ -143,7 +143,7 @@ export default function DeployDiagnosisPage() {
                   <Icon className="h-4 w-4 text-primary" />
                   {t(s.labelKey)}
                 </CardTitle>
-                <p className="text-label text-muted-foreground">{t(s.hintKey)}</p>
+                <p className="meta-text">{t(s.hintKey)}</p>
               </CardHeader>
               <CardContent>
                 <Textarea
@@ -187,7 +187,7 @@ export default function DeployDiagnosisPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="section-title">{t('reportTitle')}</h2>
-            <span className="text-label text-muted-foreground">
+            <span className="meta-text">
               {meta?.model ? `${t('model')}: ${meta.model}` : ''}
               {meta?.model && meta.durationMs !== undefined ? ' · ' : ''}
               {meta?.durationMs !== undefined ? `${t('duration')}: ${meta.durationMs}ms` : ''}
@@ -217,7 +217,7 @@ export default function DeployDiagnosisPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {report.fixCommands.length === 0 ? (
-                <span className="text-body text-muted-foreground">-</span>
+                <span className="body-muted">-</span>
               ) : (
                 report.fixCommands.map((cmd, i) => (
                   <div
@@ -254,7 +254,7 @@ export default function DeployDiagnosisPage() {
 
           {!report.parseOk && report.raw && (
             <div className="rounded-lg border border-dashed p-3">
-              <p className="mb-2 text-label text-muted-foreground">{t('rawNote')}</p>
+              <p className="mb-2 meta-text">{t('rawNote')}</p>
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-mono text-label">
                 {report.raw}
               </pre>
@@ -263,7 +263,7 @@ export default function DeployDiagnosisPage() {
         </div>
       ) : (
         !running && (
-          <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+          <div className="rounded-lg border border-dashed py-8 text-center body-muted">
             {t('empty')}
           </div>
         )

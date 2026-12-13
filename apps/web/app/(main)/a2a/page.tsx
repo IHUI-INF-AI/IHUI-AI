@@ -316,7 +316,7 @@ export default function A2APage() {
           <Network className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -338,7 +338,7 @@ export default function A2APage() {
       {tab === 'agents' ? (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-body text-muted-foreground">
+            <p className="body-muted">
               {t('tabAgents')} ({agents.length})
             </p>
             <Button
@@ -366,7 +366,7 @@ export default function A2APage() {
           ) : agents.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
               <Bot className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('noAgents')}</p>
+              <p className="body-muted">{t('noAgents')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -380,7 +380,7 @@ export default function A2APage() {
                       </span>
                     </div>
                     {agent.description && (
-                      <p className="line-clamp-2 text-label text-muted-foreground">
+                      <p className="line-clamp-2 meta-text">
                         {agent.description}
                       </p>
                     )}
@@ -389,7 +389,7 @@ export default function A2APage() {
                         {agent.capabilities.map((cap, i) => (
                           <span
                             key={`${agent.agent_id}-${i}-${cap}`}
-                            className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                            className="rounded bg-muted px-1.5 py-0.5 meta-text"
                           >
                             {cap}
                           </span>
@@ -397,7 +397,7 @@ export default function A2APage() {
                       </div>
                     )}
                     {agent.endpoint && (
-                      <p className="truncate font-mono text-label text-muted-foreground">
+                      <p className="truncate font-mono meta-text">
                         {agent.endpoint}
                       </p>
                     )}
@@ -532,7 +532,7 @@ export default function A2APage() {
                     ))}
                   </select>
                   {agents.length === 0 && (
-                    <p className="text-label text-muted-foreground">{t('noAgents')}</p>
+                    <p className="meta-text">{t('noAgents')}</p>
                   )}
                 </div>
               </div>
@@ -610,13 +610,13 @@ export default function A2APage() {
                 </div>
 
                 {currentTask.assigned_agent_id && (
-                  <p className="text-label text-muted-foreground">
+                  <p className="meta-text">
                     {t('assignAgent')}: {currentTask.assigned_agent_id}
                   </p>
                 )}
 
                 {(currentTask.status === 'pending' || currentTask.status === 'running') && (
-                  <p className="flex items-center gap-1.5 text-label text-muted-foreground">
+                  <p className="flex items-center gap-1.5 meta-text">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     {t('pollHint')}
                   </p>

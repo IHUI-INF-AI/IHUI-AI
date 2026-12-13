@@ -329,7 +329,7 @@ export default function BiDashboardPage() {
                 <div className="text-display font-bold">
                   {unavailable ? '—' : formatNumber(main)}
                 </div>
-                <p className="mt-1 text-label text-muted-foreground">
+                <p className="mt-1 meta-text">
                   {c.sub} {unavailable ? '—' : formatNumber(sub)}
                 </p>
               </CardContent>
@@ -342,7 +342,7 @@ export default function BiDashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">7 天趋势</CardTitle>
-            <p className="text-label text-muted-foreground">营收与订单变化</p>
+            <p className="meta-text">营收与订单变化</p>
           </CardHeader>
           <CardContent>
             <EChart option={trendOption} loading={isLoading} height={280} />
@@ -352,7 +352,7 @@ export default function BiDashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">近 7 日访问趋势</CardTitle>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               每天被打开多少次（PV）与多少人到访（UV）
             </p>
           </CardHeader>
@@ -366,7 +366,7 @@ export default function BiDashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">分类对比</CardTitle>
-            <p className="text-label text-muted-foreground">各业务模块营收</p>
+            <p className="meta-text">各业务模块营收</p>
           </CardHeader>
           <CardContent>
             <EChart option={categoryOption} loading={isLoading} height={280} />
@@ -376,7 +376,7 @@ export default function BiDashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">访问来源</CardTitle>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               近 7 日 referer 主机（无来源记 direct）
             </p>
           </CardHeader>
@@ -389,13 +389,13 @@ export default function BiDashboardPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">页面访问排行</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             近 7 日 · 每个页面被打开了多少次、多少去重访客（后台/登录页另标，未标的即前台）
           </p>
         </CardHeader>
         <CardContent>
           {visitPages.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {isLoading ? '加载中…' : '暂无访问数据'}
             </p>
           ) : (
@@ -435,13 +435,13 @@ export default function BiDashboardPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">页面停留时长 TOP</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             近 7 日 · 平均每次停留秒数（括号内为样本数；开着不动的后台页会顶高自己）
           </p>
         </CardHeader>
         <CardContent>
           {stays.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {isLoading ? '加载中…' : '暂无停留数据'}
             </p>
           ) : (
@@ -481,24 +481,24 @@ export default function BiDashboardPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">访客构成</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             近 7 日 · 新访客与回访（与访客数同一身份口径）
           </p>
         </CardHeader>
         <CardContent>
           {audience === null ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {isLoading ? '加载中…' : '暂无法统计'}
             </p>
           ) : (
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">
                 <span className="text-display font-semibold tabular-nums">{audience.newUv}</span>
-                <span className="text-label text-muted-foreground">新访客</span>
+                <span className="meta-text">新访客</span>
                 <span className="ml-auto text-display font-semibold tabular-nums">
                   {audience.returningUv}
                 </span>
-                <span className="text-label text-muted-foreground">回访</span>
+                <span className="meta-text">回访</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-md bg-muted">
                 <div
@@ -510,7 +510,7 @@ export default function BiDashboardPage() {
                   }}
                 />
               </div>
-              <div className="flex items-center justify-between text-label text-muted-foreground">
+              <div className="flex items-center justify-between meta-text">
                 <span>
                   回访率{' '}
                   <span className="font-mono tabular-nums text-foreground">
@@ -534,17 +534,17 @@ export default function BiDashboardPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">浏览器分布</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             近 7 日 · 仅网站裸路径（各端用量另见访问统计）
           </p>
         </CardHeader>
         <CardContent>
           {browsers === null ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {isLoading ? '加载中…' : '暂无法统计'}
             </p>
           ) : browsers.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">暂无浏览器数据</p>
+            <p className="py-6 text-center body-muted">暂无浏览器数据</p>
           ) : (
             <div className="space-y-1.5">
               {browsers.map((b) => {
@@ -578,13 +578,13 @@ export default function BiDashboardPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">各端使用量</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             近 7 日 · 网站 / 移动端 / 小程序 / 浏览器插件（次数 与 人数）
           </p>
         </CardHeader>
         <CardContent>
           {platforms.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {isLoading ? '加载中…' : '暂无分端数据'}
             </p>
           ) : (
@@ -620,13 +620,13 @@ export default function BiDashboardPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">访问面占比</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             近 7 日 · 前台 / 后台 / 登录页各被打开多少次
           </p>
         </CardHeader>
         <CardContent>
           {faces.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {isLoading ? '加载中…' : '暂无访问面数据'}
             </p>
           ) : (
@@ -662,13 +662,13 @@ export default function BiDashboardPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">地域 TOP</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             近 7 日 · 服务端按 IP 反查（反查不到记为未知）
           </p>
         </CardHeader>
         <CardContent>
           {cities.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {isLoading ? '加载中…' : '暂无地域数据'}
             </p>
           ) : (

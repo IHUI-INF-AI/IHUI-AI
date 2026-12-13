@@ -56,7 +56,7 @@ function RuntimeCell({
 
   if (!metric || metric.calls === 0) {
     return (
-      <span className="text-label text-muted-foreground">
+      <span className="meta-text">
         {ready ? t('telemetry.cellNoCalls', { window }) : t('telemetry.cellUnavailable')}
       </span>
     )
@@ -88,7 +88,7 @@ function RuntimeCell({
             })}
           </span>
         </div>
-        <div className="flex items-center gap-1 whitespace-nowrap text-size-caption text-muted-foreground">
+        <div className="flex items-center gap-1 whitespace-nowrap caption-muted">
           <span>{t('telemetry.cellRates', { qps, tps })}</span>
           {metric.errors > 0 && (
             <span className="text-danger-text">
@@ -102,7 +102,7 @@ function RuntimeCell({
 }
 
 function GradeCell({ metric, ready }: { metric: ConfigTelemetry | undefined; ready: boolean }) {
-  if (!ready) return <span className="text-label text-muted-foreground">—</span>
+  if (!ready) return <span className="meta-text">—</span>
   const grade = metric?.grade ?? { tier: 'insufficient' as const, score: null, sample: 0 }
   return (
     <Tooltip
@@ -209,7 +209,7 @@ export function AiModelsTable({
                       {item.name}
                     </button>
                     {(nameCounts.get(item.name) ?? 0) > 1 && (
-                      <div className="mt-0.5 font-mono text-size-caption text-muted-foreground">
+                      <div className="mt-0.5 font-mono caption-muted">
                         {endpointHost(item.baseUrl)}
                       </div>
                     )}
@@ -272,13 +272,13 @@ export function AiModelsTable({
                       )}
                     </div>
                     {governance?.byConfig[String(item.id)] && (
-                      <div className="mt-0.5 font-sans text-size-badge text-muted-foreground">
+                      <div className="mt-0.5 font-sans badge-muted">
                         模型 {governance.byConfig[String(item.id)]!.modelCount} · 公开{' '}
                         {governance.byConfig[String(item.id)]!.publicModelCount}
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 font-mono text-label text-muted-foreground max-w-[200px] truncate">
+                  <td className="px-3 py-2 font-mono meta-text max-w-[200px] truncate">
                     {item.baseUrl}
                   </td>
                   <td className="px-3 py-2 text-label">{item.apiFormat}</td>
@@ -334,7 +334,7 @@ export function AiModelsTable({
                         </span>
                       </Tooltip>
                     ) : (
-                      <span className="text-label text-muted-foreground">未测试</span>
+                      <span className="meta-text">未测试</span>
                     )}
                   </td>
                   <td className="px-3 py-2">

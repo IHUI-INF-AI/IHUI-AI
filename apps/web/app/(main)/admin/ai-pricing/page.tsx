@@ -241,7 +241,7 @@ export default function AdminAiPricingPage() {
       <div className="flex items-center gap-2">
         <Link
           href="/admin"
-          className="inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> 返回管理后台
         </Link>
@@ -250,7 +250,7 @@ export default function AdminAiPricingPage() {
       <div className="flex flex-wrap items-center gap-3">
         <Coins className="h-5 w-5 text-primary" />
         <h1 className="text-heading font-bold">模型定价管理</h1>
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           token=分/千token · 按次/按张/按视频=分(入库单位),展示按 元/百万token · 元/次|张|秒
         </span>
         <div className="ml-auto flex items-center gap-2">
@@ -318,7 +318,7 @@ export default function AdminAiPricingPage() {
                       {row.modelId}
                     </TableCell>
                     <TableCell>
-                      <span className="inline-block rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                      <span className="inline-block rounded bg-muted px-1.5 py-0.5 meta-text">
                         {MODE_LABEL[row.billingMode ?? 'token']}
                       </span>
                     </TableCell>
@@ -368,7 +368,7 @@ export default function AdminAiPricingPage() {
                 placeholder="如 gpt-image-2"
               />
               {!isNew && (
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   模型 ID 为定价主键,编辑时不可修改
                 </p>
               )}
@@ -457,7 +457,7 @@ export default function AdminAiPricingPage() {
                   inputMode="decimal"
                   placeholder="不填=未配置,不写成本账"
                 />
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   这是上游真实成本，不是用户售价；仅用于 ai_cost_records 毛利核算
                 </p>
               </div>

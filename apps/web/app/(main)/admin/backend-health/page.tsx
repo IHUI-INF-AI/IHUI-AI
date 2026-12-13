@@ -84,7 +84,7 @@ export default function BackendHealthPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="section-title">{t('backendHealth.services')}</h2>
-          <span className="text-body text-muted-foreground">
+          <span className="body-muted">
             {t('backendHealth.healthyCount', { healthy: healthyCount, total: servicesList.length })}
           </span>
         </div>
@@ -134,7 +134,7 @@ export default function BackendHealthPage() {
                             : t('backendHealth.unhealthy')}
                       </span>
                     </div>
-                    <div className="mt-2 flex items-center gap-1 text-label text-muted-foreground">
+                    <div className="mt-2 flex items-center gap-1 meta-text">
                       <Clock className="h-3 w-3" />
                       {s.latency === null ? '—' : `${s.latency}ms`}
                     </div>
@@ -158,7 +158,7 @@ export default function BackendHealthPage() {
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
               {servicesList.map((s) => (
                 <div key={s.name} className="rounded-md border p-3">
-                  <div className="text-label text-muted-foreground">{s.name}</div>
+                  <div className="meta-text">{s.name}</div>
                   {/* 未测得延迟显示占位符，不把 null 渲染成 0ms。 */}
                   <div className="mt-1 text-heading font-bold">
                     {s.latency === null ? '—' : `${s.latency}ms`}

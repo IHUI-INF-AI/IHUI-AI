@@ -146,13 +146,13 @@ export default function GenUiDriftPage() {
         <div>
           <a
             href="/admin/gen-ui"
-            className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
+            className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 meta-text hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回生成式 UI 管理台
           </a>
           <h1 className="text-title font-semibold">表结构巡检</h1>
-          <p className="text-body text-muted-foreground">
+          <p className="body-muted">
             跨页面检查已发布 spec 与来源表的列/主键/只读/类型/默认值/字典是否仍然匹配；只读，不会改
             spec 或表结构。
           </p>
@@ -161,7 +161,7 @@ export default function GenUiDriftPage() {
           type="button"
           onClick={() => void patrolQuery.refetch()}
           disabled={patrolQuery.isFetching}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 body-muted hover:bg-muted disabled:opacity-50"
         >
           {patrolQuery.isFetching ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -198,7 +198,7 @@ export default function GenUiDriftPage() {
                     : '未启用'}
               </span>
             </div>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+            <p className="font-[weight:inherit] mt-1 meta-text">
               服务端定时读取已发布 spec 与来源表真实结构，结果写入 configs；本页只读展示。
             </p>
           </div>
@@ -207,7 +207,7 @@ export default function GenUiDriftPage() {
             data-testid="gen-ui-drift-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 body-muted hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -221,7 +221,7 @@ export default function GenUiDriftPage() {
         {last ? (
           <div
             data-testid="gen-ui-drift-patrol-last"
-            className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-label text-muted-foreground"
+            className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 meta-text"
           >
             <span>上次巡检 {formatTime(last.checkedAt)}</span>
             <span>{last.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -232,7 +232,7 @@ export default function GenUiDriftPage() {
             </span>
           </div>
         ) : (
-          <p className="font-[weight:inherit] mt-3 pt-3 text-label text-muted-foreground">
+          <p className="font-[weight:inherit] mt-3 pt-3 meta-text">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
@@ -312,14 +312,14 @@ export default function GenUiDriftPage() {
         <>
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
-              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
+              <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
                 <Database className="h-3.5 w-3.5" />
                 已发布页面
               </div>
               <p className="mt-2 text-display font-semibold">{last.databasePages}</p>
             </div>
             <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
-              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
+              <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
                 <Table2 className="h-3.5 w-3.5" />
                 适用页面
               </div>
@@ -374,11 +374,11 @@ export default function GenUiDriftPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
                 <h2 className="section-title-sm">页面明细</h2>
-                <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
+                <p className="font-[weight:inherit] mt-0.5 meta-text">
                   生成于 {formatTime(last.checkedAt)} · 共 {last.items.length} 个适用页面
                 </p>
               </div>
-              <label className="font-[weight:inherit] inline-flex items-center gap-2 text-label text-muted-foreground">
+              <label className="font-[weight:inherit] inline-flex items-center gap-2 meta-text">
                 <input
                   type="checkbox"
                   checked={issuesOnly}
@@ -390,7 +390,7 @@ export default function GenUiDriftPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-body">
-                <thead className="font-[weight:inherit] bg-muted/40 text-label text-muted-foreground">
+                <thead className="font-[weight:inherit] bg-muted/40 meta-text">
                   <tr>
                     <th className="px-4 py-2 font-medium">specId</th>
                     <th className="px-4 py-2 font-medium">来源表</th>
@@ -412,7 +412,7 @@ export default function GenUiDriftPage() {
                         <td className="font-[weight:inherit] max-w-[220px] break-all px-4 py-2.5 font-mono text-label">
                           {item.specId}
                         </td>
-                        <td className="font-[weight:inherit] px-4 py-2.5 text-label text-muted-foreground">
+                        <td className="font-[weight:inherit] px-4 py-2.5 meta-text">
                           {item.table ?? '—'}
                         </td>
                         <td className="px-4 py-2.5">
@@ -434,7 +434,7 @@ export default function GenUiDriftPage() {
                             <span className="text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="font-[weight:inherit] px-4 py-2.5 text-label text-muted-foreground">
+                        <td className="font-[weight:inherit] px-4 py-2.5 meta-text">
                           {item.issueCount}
                         </td>
                         <td className="font-[weight:inherit] max-w-[420px] px-4 py-2.5 text-label leading-5 text-muted-foreground">
@@ -452,7 +452,7 @@ export default function GenUiDriftPage() {
               </table>
             </div>
             {items.length === 0 && (
-              <p className="font-[weight:inherit] px-4 py-8 text-center text-body text-muted-foreground">
+              <p className="font-[weight:inherit] px-4 py-8 text-center body-muted">
                 没有符合筛选条件的页面。
               </p>
             )}
@@ -461,7 +461,7 @@ export default function GenUiDriftPage() {
       ) : (
         !patrolQuery.isLoading &&
         !patrolQuery.isError && (
-          <div className="font-[weight:inherit] rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 text-body text-muted-foreground">
+          <div className="font-[weight:inherit] rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 body-muted">
             还没有可展示的巡检结果。已发布页面里没有{' '}
             <code className="font-mono">gen.&lt;table&gt;.list</code> 形态的 spec，或尚未运行巡检。
           </div>

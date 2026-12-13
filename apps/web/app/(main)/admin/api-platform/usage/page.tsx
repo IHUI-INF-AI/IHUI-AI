@@ -140,7 +140,7 @@ export default function AdminApiPlatformUsagePage() {
                   {typeof c.value === 'number' ? formatNumber(c.value) : c.value}
                 </div>
                 {c.key === 'success' && (
-                  <div className="mt-1 text-label text-muted-foreground">
+                  <div className="mt-1 meta-text">
                     {t('successRate')} {successRate.toFixed(1)}%
                   </div>
                 )}
@@ -203,11 +203,11 @@ export default function AdminApiPlatformUsagePage() {
                             style={{ width: `${Math.min(rate, 100)}%` }}
                           />
                         </div>
-                        <span className="text-label text-muted-foreground">
+                        <span className="meta-text">
                           {r.quotaUsed}/{r.quotaTotal} ({rate.toFixed(0)}%)
                         </span>
                       </div>
-                      <div className="mt-0.5 text-label text-muted-foreground">
+                      <div className="mt-0.5 meta-text">
                         {t('successRate')} {rowSuccessRate.toFixed(1)}%
                       </div>
                     </TableCell>

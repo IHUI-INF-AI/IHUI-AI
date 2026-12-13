@@ -50,7 +50,7 @@ export function EventTable({ list, isLoading, onEdit, onDelete }: Props) {
               <span className={cn('mt-0.5 h-2 w-2 shrink-0 rounded-md', TYPE_DOT[ev.type])} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-label text-muted-foreground">
+                  <span className="meta-text">
                     {dtFmt.format(new Date(ev.createdAt))}
                   </span>
                   <span

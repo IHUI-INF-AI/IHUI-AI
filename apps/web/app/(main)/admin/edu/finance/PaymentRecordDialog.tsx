@@ -144,10 +144,10 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
               </SelectContent>
             </Select>
             {rosterQuery.isLoading && (
-              <p className="text-body text-muted-foreground">{t('loading')}</p>
+              <p className="body-muted">{t('loading')}</p>
             )}
             {!rosterQuery.isLoading && roster.length === 0 && (
-              <p className="text-body text-muted-foreground">{t('emptyRoster')}</p>
+              <p className="body-muted">{t('emptyRoster')}</p>
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">

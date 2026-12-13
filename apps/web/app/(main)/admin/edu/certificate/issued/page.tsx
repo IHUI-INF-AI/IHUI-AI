@@ -88,25 +88,25 @@ export default function EduCertificateIssuedPage() {
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-4">
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
-            <div className="text-body text-muted-foreground">{t('issuedTotal')}</div>
+            <div className="body-muted">{t('issuedTotal')}</div>
             <div className="mt-1 text-display font-semibold">{total}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
-            <div className="text-body text-muted-foreground">{t('sourceExam')}</div>
+            <div className="body-muted">{t('sourceExam')}</div>
             <div className="mt-1 text-display font-semibold text-sky-600">{bySource.exam}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
-            <div className="text-body text-muted-foreground">{t('sourceLearn')}</div>
+            <div className="body-muted">{t('sourceLearn')}</div>
             <div className="mt-1 text-display font-semibold text-emerald-600">{bySource.learn}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
-            <div className="text-body text-muted-foreground">{t('sourceManual')}</div>
+            <div className="body-muted">{t('sourceManual')}</div>
             <div className="mt-1 text-display font-semibold text-amber-600">{bySource.manual}</div>
           </CardContent>
         </Card>
@@ -202,10 +202,10 @@ export default function EduCertificateIssuedPage() {
                             : (c.source ?? '-')}
                     </span>
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                  <TableCell className="px-4 py-2.5 meta-text">
                     {c.templateName ?? '-'}
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                  <TableCell className="px-4 py-2.5 meta-text">
                     {c.issuedAt ? formatDateOnly(c.issuedAt) : '-'}
                   </TableCell>
                 </TableRow>

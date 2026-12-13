@@ -279,7 +279,7 @@ export default function BackupJobsPage() {
                 checked={settingsForm.enabled}
                 onCheckedChange={(v) => setSettingsForm((f) => ({ ...f, enabled: v }))}
               />
-              <span className="text-label text-muted-foreground">
+              <span className="meta-text">
                 {settingsForm.enabled ? '已开启' : '已关闭'}
               </span>
             </div>
@@ -293,7 +293,7 @@ export default function BackupJobsPage() {
             <span>保存配置</span>
           </Button>
           {settingsQ.data?.updatedAt && (
-            <span className="text-label text-muted-foreground">
+            <span className="meta-text">
               最后更新 {new Date(settingsQ.data.updatedAt).toLocaleString('zh-CN')}
             </span>
           )}
@@ -375,7 +375,7 @@ export default function BackupJobsPage() {
         </table>
       </div>
 
-      <p className="text-label text-muted-foreground">
+      <p className="meta-text">
         说明:定时备份依赖服务进程常驻(备份配置改动即时重载调度);异地备份需另配备份目录到云盘/对象存储同步。
       </p>
 
@@ -393,11 +393,11 @@ export default function BackupJobsPage() {
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="如 manual-20260917"
               />
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 仅允许字母/数字/下划线/连字符(防路径穿越),1-64 位。
               </p>
             </div>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               备份为同步执行 pg_dump + gzip,大库可能耗时数十秒到数分钟,期间请勿关闭页面。
             </p>
           </div>

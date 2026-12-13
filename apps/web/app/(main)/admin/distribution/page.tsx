@@ -130,7 +130,7 @@ export default function AdminDistributionPage() {
             <Card key={s.label}>
               <CardContent className="min-[640px]:p-3 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-body text-muted-foreground">{s.label}</span>
+                  <span className="body-muted">{s.label}</span>
                   <Icon className={`h-4 w-4 ${s.tone}`} />
                 </div>
                 <div className="mt-2 page-title">
@@ -161,7 +161,7 @@ export default function AdminDistributionPage() {
                       </div>
                       <div>
                         <div className="font-medium">{e.label}</div>
-                        <div className="mt-0.5 text-label text-muted-foreground">{e.desc}</div>
+                        <div className="mt-0.5 meta-text">{e.desc}</div>
                       </div>
                     </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />

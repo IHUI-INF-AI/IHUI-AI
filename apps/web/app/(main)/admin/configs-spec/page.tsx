@@ -24,7 +24,7 @@ export default function AdminConfigsSpecPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6">
-      <div className="font-[weight:inherit] mb-4 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-stroke-field bg-muted/30 px-3 py-2 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] mb-4 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-stroke-field bg-muted/30 px-3 py-2 meta-text">
         <span>POC 测试页：本页没有手写任何表格 / 筛选 / 弹窗代码，全部由 spec 渲染。</span>
         <span className="rounded-full border border-stroke-field px-2 py-0.5">
           {source === 'draft'

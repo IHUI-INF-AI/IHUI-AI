@@ -60,7 +60,7 @@ export function AuthVeriCodeTable({ list, isLoading, onEdit, onDelete }: Props) 
                 <td className="px-4 py-2.5 font-mono text-label">{item.code}</td>
                 <td className="px-4 py-2.5">{item.type ?? '-'}</td>
                 <td className="px-4 py-2.5">{item.platform ?? '-'}</td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">{item.ip ?? '-'}</td>
+                <td className="px-4 py-2.5 meta-text">{item.ip ?? '-'}</td>
                 <td className="px-4 py-2.5 text-muted-foreground">{item.expiresAt ?? '-'}</td>
                 <td className="px-4 py-2.5">
                   {String(item.used ?? '0') === '1' ? (

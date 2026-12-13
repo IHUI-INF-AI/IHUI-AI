@@ -116,7 +116,7 @@ export default function EduStudentDetailPage() {
             {t('backToList')}
           </Link>
         </Button>
-        <p className="text-body text-muted-foreground">{t('enterFromList')}</p>
+        <p className="body-muted">{t('enterFromList')}</p>
       </div>
     )
   }
@@ -199,7 +199,7 @@ export default function EduStudentDetailPage() {
                 {data.status === 1 ? t('statusActive') : t('statusDisabled')}
               </span>
             </p>
-            <p className="mt-1 text-label text-muted-foreground">
+            <p className="mt-1 meta-text">
               {t('levelLabel', { level: levelLabel })} ·{' '}
               {t('registeredAt', {
                 date: formatDateOnly(data.createdAt),
@@ -213,7 +213,7 @@ export default function EduStudentDetailPage() {
           <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
             <BookOpen className="h-8 w-8 text-sky-500" />
             <div>
-              <div className="text-label text-muted-foreground">{t('signupCourses')}</div>
+              <div className="meta-text">{t('signupCourses')}</div>
               <div className="text-heading font-semibold">{data.signupCount}</div>
             </div>
           </CardContent>
@@ -222,7 +222,7 @@ export default function EduStudentDetailPage() {
           <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
             <TrendingUp className="h-8 w-8 text-emerald-500" />
             <div>
-              <div className="text-label text-muted-foreground">{t('learnHours')}</div>
+              <div className="meta-text">{t('learnHours')}</div>
               <div className="text-heading font-semibold">{data.learnHours}h</div>
             </div>
           </CardContent>
@@ -231,7 +231,7 @@ export default function EduStudentDetailPage() {
           <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
             <Award className="h-8 w-8 text-amber-500" />
             <div>
-              <div className="text-label text-muted-foreground">{t('examCount')}</div>
+              <div className="meta-text">{t('examCount')}</div>
               <div className="text-heading font-semibold">{data.examCount}</div>
             </div>
           </CardContent>
@@ -240,7 +240,7 @@ export default function EduStudentDetailPage() {
           <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
             <Award className="h-8 w-8 text-purple-500" />
             <div>
-              <div className="text-label text-muted-foreground">{t('certCount')}</div>
+              <div className="meta-text">{t('certCount')}</div>
               <div className="text-heading font-semibold">{data.certCount}</div>
             </div>
           </CardContent>
@@ -278,7 +278,7 @@ export default function EduStudentDetailPage() {
                             style={{ width: `${l.progress}%` }}
                           />
                         </div>
-                        <span className="text-label text-muted-foreground">{l.progress}%</span>
+                        <span className="meta-text">{l.progress}%</span>
                       </div>
                     </TableCell>
                   </TableRow>

@@ -46,7 +46,7 @@ export function AuthAccountsTable({
     {
       key: 'openId',
       title: t('colOpenId'),
-      render: (item) => <span className="text-label text-muted-foreground">{item.openId}</span>,
+      render: (item) => <span className="meta-text">{item.openId}</span>,
     },
     {
       key: 'platformName',

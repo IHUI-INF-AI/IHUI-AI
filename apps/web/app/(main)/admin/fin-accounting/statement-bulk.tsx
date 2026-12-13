@@ -98,7 +98,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
           value={period}
           onChange={(e) => setPeriod(e.target.value)}
         />
-        <span className="text-size-caption text-muted-foreground">
+        <span className="caption-muted">
           {t('bulkSelected')} {selected.length}
         </span>
       </div>

@@ -126,7 +126,7 @@ export function DeveloperCards({
           </CardHeader>
           <CardContent>
             {keysList.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">
+              <p className="py-8 text-center body-muted">
                 {t('developer.noData')}
               </p>
             ) : (
@@ -136,10 +136,10 @@ export function DeveloperCards({
                     <div className="flex items-start justify-between">
                       <div>
                         <div className="font-medium">{k.name}</div>
-                        <code className="mt-1 block rounded bg-muted/50 px-2 py-1 font-mono text-label text-muted-foreground">
+                        <code className="mt-1 block rounded bg-muted/50 px-2 py-1 font-mono meta-text">
                           {k.key}
                         </code>
-                        <div className="mt-1 text-label text-muted-foreground">
+                        <div className="mt-1 meta-text">
                           {t('developer.createdAt')}: {k.createdAt}
                           {k.lastUsedAt && ` · ${t('developer.lastUsed')}: ${k.lastUsedAt}`}
                         </div>
@@ -199,7 +199,7 @@ export function DeveloperCards({
           </CardHeader>
           <CardContent>
             {webhooksList.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">
+              <p className="py-8 text-center body-muted">
                 {t('developer.noData')}
               </p>
             ) : (
@@ -260,7 +260,7 @@ export function DeveloperCards({
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="font-medium">{s.name}</div>
-                      <div className="mt-1 text-label text-muted-foreground">
+                      <div className="mt-1 meta-text">
                         {s.language} · {s.version}
                       </div>
                     </div>
@@ -290,7 +290,7 @@ export function DeveloperCards({
           <DialogHeader>
             <DialogTitle>重置密钥</DialogTitle>
           </DialogHeader>
-          <p className="text-body text-muted-foreground">
+          <p className="body-muted">
             确定要重置「{resetTarget?.name}
             」的密钥吗？重置后旧密钥立即失效，需更新所有接入方，确认？
           </p>

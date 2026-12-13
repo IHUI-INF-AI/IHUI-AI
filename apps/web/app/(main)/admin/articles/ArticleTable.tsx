@@ -106,7 +106,7 @@ export function ArticleTable(props: ArticleTableProps) {
       key: 'createdAt',
       title: '创建时间',
       render: (a) => (
-        <span className="whitespace-nowrap text-label text-muted-foreground">
+        <span className="whitespace-nowrap meta-text">
           {dateFmt.format(new Date(a.createdAt))}
         </span>
       ),

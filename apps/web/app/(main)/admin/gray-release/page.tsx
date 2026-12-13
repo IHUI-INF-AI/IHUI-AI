@@ -127,7 +127,7 @@ export default function GrayReleasePage() {
                 <tr key={r.id} className="transition-colors hover:bg-muted/30">
                   <td className="px-4 py-2.5">
                     <div className="font-medium">{r.name}</div>
-                    <div className="text-label text-muted-foreground">{r.target}</div>
+                    <div className="meta-text">{r.target}</div>
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">
                     <TruncatedText value={r.description} className="max-w-[280px]" />

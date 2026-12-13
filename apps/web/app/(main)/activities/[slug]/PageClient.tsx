@@ -104,7 +104,7 @@ export default function ActivityDetailPage() {
         <button
           type="button"
           onClick={() => router.push('/activities')}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -125,7 +125,7 @@ export default function ActivityDetailPage() {
       <button
         type="button"
         onClick={() => router.push('/activities')}
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -143,11 +143,11 @@ export default function ActivityDetailPage() {
         )}
       </div>
 
-      <div className="space-y-4 rounded-lg border bg-card p-3">
+      <div className="space-y-4 card-compact">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="page-title">{a.title}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-body text-muted-foreground">
+            <div className="mt-2 flex flex-wrap items-center gap-3 body-muted">
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
                 {fmt(a.startAt)} - {fmt(a.endAt)}
@@ -206,7 +206,7 @@ export default function ActivityDetailPage() {
           )}
           {a.joined ? t('leave') : t('join')}
         </Button>
-        {ended && <span className="text-label text-muted-foreground">{t('endedHint')}</span>}
+        {ended && <span className="meta-text">{t('endedHint')}</span>}
       </div>
 
       {(joinMut.isError || leaveMut.isError) && (

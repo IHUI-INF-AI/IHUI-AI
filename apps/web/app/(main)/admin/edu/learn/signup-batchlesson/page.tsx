@@ -228,7 +228,7 @@ export default function AdminLearnSignupBatchLessonPage() {
                         {sc.label}
                       </span>
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                    <TableCell className="px-4 py-2.5 meta-text">
                       {dateFmt.format(new Date(r.createdAt))}
                     </TableCell>
                     <TableCell className="px-4 py-2.5 text-right">
@@ -242,7 +242,7 @@ export default function AdminLearnSignupBatchLessonPage() {
                           重试
                         </Button>
                       ) : (
-                        <span className="text-label text-muted-foreground">—</span>
+                        <span className="meta-text">—</span>
                       )}
                     </TableCell>
                   </TableRow>
