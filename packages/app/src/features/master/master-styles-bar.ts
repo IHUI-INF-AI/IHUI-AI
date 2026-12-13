@@ -57,7 +57,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       height: rnControlHeight.medium,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
     },

@@ -98,7 +98,7 @@ export function MasterPersonaSheet({
         justifyContent: 'center',
         marginRight: 8,
         marginBottom: 8,
-        borderRadius: rnRadius.md,
+        borderRadius: rnRadius.xl,
         borderWidth: 1,
         borderColor: active ? tk.brand.cta : tk.stroke.field,
         backgroundColor: active ? tk.brand.cta : tk.surface.card,

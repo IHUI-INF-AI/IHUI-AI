@@ -207,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
     statusBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius.md,
     },
     statusText: { fontSize: rnType.caption.size, color: tk.surface.light },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

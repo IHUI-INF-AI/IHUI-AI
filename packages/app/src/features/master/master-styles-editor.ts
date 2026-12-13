@@ -28,7 +28,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       width: '100%',
       maxWidth: 520,
       overflow: 'hidden',
-      borderRadius: rnRadius['2xl'],
+      borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,

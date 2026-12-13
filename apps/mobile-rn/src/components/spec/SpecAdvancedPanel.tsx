@@ -124,7 +124,7 @@ function ActionButton({
     <Tappable
       onPress={onPress}
       disabled={disabled || busy}
-      className={`mb-2 mr-2 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${toneClass} ${
+      className={`mb-2 mr-2 flex-row items-center justify-center rounded-md px-4 py-2.5 ${toneClass} ${
         disabled || busy ? 'opacity-50' : ''
       }`}
     >
@@ -517,7 +517,7 @@ export function SpecAdvancedPanel({
   )
 
   return (
-    <View className="mt-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+    <View className="mt-4 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
       <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
         {t('spec.advancedTitle')}
       </Text>
@@ -552,7 +552,7 @@ export function SpecAdvancedPanel({
             textAlignVertical="top"
             placeholder={t('spec.impactPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-2 min-h-24 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+            className="mt-2 min-h-24 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton
@@ -783,7 +783,7 @@ export function SpecAdvancedPanel({
                   onChangeText={setReviewComment}
                   placeholder={t('spec.reviewCommentPlaceholder')}
                   placeholderTextColor={tokens.text.secondary}
-                  className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                  className="mt-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
                 />
               ) : null}
               {reviewStatus === 'approved' || reviewStatus === 'rejected' ? (
@@ -930,7 +930,7 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchNamePlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+            className="mt-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
           />
           <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
             {t('spec.branchBaseVersion')}
@@ -943,7 +943,7 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchBaseVersionPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+            className="mt-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton

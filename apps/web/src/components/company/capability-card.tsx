@@ -37,7 +37,7 @@ export function CapabilityCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm transition-colors hover:border-stroke-strong',
+        'flex h-full flex-col rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm transition-colors hover:border-stroke-strong',
         className,
       )}
     >

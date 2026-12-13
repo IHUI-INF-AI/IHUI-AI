@@ -493,7 +493,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 style={
                   focusedField === 'statusId' ? { borderColor: tokens.text.primary } : undefined
                 }
-                className="mr-2 flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                className="mr-2 flex-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
               />
               <Tappable
                 onPress={() => void queryStatus()}

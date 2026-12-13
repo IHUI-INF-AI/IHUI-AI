@@ -420,7 +420,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
   return (
     <>
-      <View className="mt-5 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <View className="mt-5 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
         <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
           {t('spec.nativeTitle')}
         </Text>
@@ -443,7 +443,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           onFocus={() => setFocusedField('workspace')}
           onBlur={() => setFocusedField(null)}
           style={focusedField === 'workspace' ? { borderColor: tokens.text.primary } : undefined}
-          className="mt-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+          className="mt-1 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
         />
         {preparing ? (
           <View className="mt-2 flex-row items-center">
@@ -495,7 +495,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             onFocus={() => setFocusedField('scopePath')}
             onBlur={() => setFocusedField(null)}
             style={focusedField === 'scopePath' ? { borderColor: tokens.text.primary } : undefined}
-            className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+            className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
           />
         ) : null}
 
@@ -856,7 +856,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 style={
                   focusedField === 'requirement' ? { borderColor: tokens.text.primary } : undefined
                 }
-                className="mt-1 min-h-28 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                className="mt-1 min-h-28 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
               />
               <Tappable
                 onPress={() => void runRequirement()}

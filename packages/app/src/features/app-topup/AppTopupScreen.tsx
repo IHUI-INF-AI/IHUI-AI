@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     customInput: {
       backgroundColor: tk.surface.inputBg,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing['md-loose'],
@@ -354,7 +354,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
       height: rnControlHeight.touch,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

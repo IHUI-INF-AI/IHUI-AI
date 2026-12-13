@@ -169,7 +169,7 @@ function DataTableImpl<T>({
                 <tr key={`loading-${rowIndex}`}>
                   {selectable && (
                     <td className="w-10 px-3 py-2.5">
-                      <div aria-hidden className="h-4 w-4 animate-pulse rounded bg-muted" />
+                      <div aria-hidden className="h-4 w-4 animate-pulse rounded-md bg-muted" />
                     </td>
                   )}
                   {columns.map((col) => (

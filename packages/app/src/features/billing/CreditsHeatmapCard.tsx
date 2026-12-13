@@ -212,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     legendChip: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.DEFAULT,
+      borderRadius: rnRadius.md,
     },
     legendChipText: { fontSize: rnType.caption.size },
     detail: {

@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
     searchInput: {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.inputBg,

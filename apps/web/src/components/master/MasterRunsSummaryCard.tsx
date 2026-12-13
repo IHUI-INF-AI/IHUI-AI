@@ -122,7 +122,7 @@ export function MasterRunsSummaryCard({
   const settled = succeeded + failed + canceled
 
   return (
-    <div className="mb-3 rounded-xl border border-master-line-2 bg-master-surface p-3">
+    <div className="mb-3 rounded-lg border border-master-line-2 bg-master-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-size-label font-medium text-master-ink">近 {summary.windowDays} 天成绩</p>
         <div className="flex items-center gap-2">

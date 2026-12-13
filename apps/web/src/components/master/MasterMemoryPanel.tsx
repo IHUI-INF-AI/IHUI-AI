@@ -169,7 +169,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
                   <span className="min-w-0 flex-1 break-words">{entry.text}</span>
                   <button
                     type="button"
-                    className="shrink-0 rounded-lg p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
+                    className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
                     aria-label={`忘记这条记忆：${entry.text.slice(0, 24)}`}
                     onClick={() => {
                       setForgetTarget(entry)
@@ -215,7 +215,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
             <div className="mt-3 flex justify-end gap-2">
               <button
                 type="button"
-                className="rounded-lg border border-master-line-2 px-2.5 py-1 text-caption text-master-ink-muted"
+                className="rounded-md border border-master-line-2 px-2.5 py-1 text-caption text-master-ink-muted"
                 disabled={forgetBusy}
                 onClick={() => setForgetTarget(null)}
               >
@@ -223,7 +223,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
               </button>
               <button
                 type="button"
-                className="rounded-lg bg-master-red px-2.5 py-1 text-caption font-medium text-master-red-foreground disabled:opacity-60"
+                className="rounded-md bg-master-red px-2.5 py-1 text-caption font-medium text-master-red-foreground disabled:opacity-60"
                 disabled={forgetBusy}
                 onClick={() => void confirmForget()}
               >

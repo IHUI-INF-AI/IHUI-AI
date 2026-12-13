@@ -223,7 +223,7 @@ export function AiInputBar({
             <DropdownMenu.Content
               align="end"
               sideOffset={6}
-              className="z-popover max-h-80 w-64 overflow-y-auto rounded-lg border border-stroke-default bg-popover p-1 shadow-elevation-md"
+              className="z-popover max-h-80 w-64 overflow-y-auto rounded-md border border-stroke-default bg-popover p-1 shadow-elevation-md"
             >
               <DropdownMenu.Label className="px-2 py-1 text-label text-muted-foreground">
                 {modelLabel}

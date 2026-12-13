@@ -291,7 +291,7 @@ export default function VipEnterprisePage() {
             </label>
             <textarea
               id="lead-needs"
-              className="font-[weight:inherit] min-h-24 w-full rounded-lg border border-stroke-default bg-transparent px-3 py-2 text-body outline-none transition-colors focus:border-stroke-focus"
+              className="font-[weight:inherit] min-h-24 w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none transition-colors focus:border-stroke-focus"
               placeholder="例如：内容团队每天要出 8 条口播，希望批量生成并统一风格"
               value={needs}
               onChange={(e) => setNeeds(e.target.value)}

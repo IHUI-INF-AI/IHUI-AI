@@ -40,7 +40,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
     agentBadge: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
     agentBadgeText: {

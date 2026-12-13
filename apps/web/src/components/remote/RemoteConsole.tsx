@@ -606,14 +606,14 @@ export function RemoteConsole() {
                       <button
                         type="button"
                         onClick={() => void probeHost(h)}
-                        className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         测一下
                       </button>
                       <button
                         type="button"
                         onClick={() => void runTuneup(h)}
-                        className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         体检
                       </button>
@@ -623,7 +623,7 @@ export function RemoteConsole() {
                           setLocalError(null)
                           setDraft({ ...h })
                         }}
-                        className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         编辑
                       </button>
@@ -643,7 +643,7 @@ export function RemoteConsole() {
                           }
                         }}
                         className={cn(
-                          'ml-auto flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100',
+                          'ml-auto flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100',
                           pendingDeleteId === h.id &&
                             'bg-destructive/10 text-destructive opacity-100',
                         )}
