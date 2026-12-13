@@ -8452,5 +8452,14 @@
     "free": "無料",
     "official": "公式",
     "openExternal": "サイトを開く"
+  },
+  "douyinWorkspace": {
+    "videos": "作品",
+    "favorites": "お気に入り",
+    "loginHint": "先にウェブで Douyin にログインしてください",
+    "empty": "作品なし",
+    "likes": "いいね",
+    "comments": "コメント",
+    "openOriginal": "元動画を開く"
   }
 }

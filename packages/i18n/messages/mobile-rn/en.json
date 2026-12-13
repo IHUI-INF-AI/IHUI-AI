@@ -8452,5 +8452,14 @@
     "free": "Free",
     "official": "Official",
     "openExternal": "Open site"
+  },
+  "douyinWorkspace": {
+    "videos": "Videos",
+    "favorites": "Favorites",
+    "loginHint": "Sign in to Douyin on the web first",
+    "empty": "No videos yet",
+    "likes": "Likes",
+    "comments": "Comments",
+    "openOriginal": "Open video"
   }
 }
