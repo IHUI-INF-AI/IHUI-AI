@@ -16,7 +16,7 @@ import {
   DialogTitle,
   Input,
 } from '@ihui/ui-react'
-import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { NESTED_FLOATING_OVERLAY_Z_CLASS, NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 
 // ===== useConfirm =====

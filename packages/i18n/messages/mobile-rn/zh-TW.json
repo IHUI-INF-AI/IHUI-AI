@@ -2692,10 +2692,7 @@
     "diffStatus_deleted": "刪除",
     "noOnlineHint": "現在沒有任何裝置在線。任務派出去會排隊等它上線；如果那臺就是你自己的電腦，請在桌面端「設定 → 裝置管理」點「一鍵啟用」。",
     "offlineHint": "這臺裝置目前離線：派過去的任務會排隊，它上線後自動執行。",
-    "delegateOfflineHint": "它現在不在線，任務會在它上線後自動開始。",
-    "remoteTitle": "遠端控制電腦",
-    "remoteHint": "接管同帳號在線的電腦，手勢、縮放、軟鍵盤都能用",
-    "remoteA11y": "遠端控制電腦"
+    "delegateOfflineHint": "它現在不在線，任務會在它上線後自動開始。"
   },
   "pendingDecisions": {
     "title": "我的待決策",

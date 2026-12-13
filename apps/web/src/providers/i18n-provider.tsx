@@ -28,7 +28,7 @@ import type { AbstractIntlMessages } from 'next-intl'
  * 由 layout 的 suppressHydrationWarning 兜住,并在本 Provider 挂载时把 store 真值镜像回 cookie 收敛。
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { mergeMessages } from '@ihui/i18n/loader'
 import type { Messages } from '@ihui/i18n/types'
@@ -165,39 +165,31 @@ export function I18nProvider({
     }
   }, [locale, loadedLocale])
 
-  // 裁剪词库的空闲补全：先让首屏完成解析与首帧绘制，再拉全量词库。
-  // 3s 内用户开始点击/键盘操作时立刻补全，避免首屏后马上跳页时短暂缺词。
+  // 2026-12-13：只在**真的发生客户端路由切换**时补全整本词库。
+  // 旧实现“空闲 3 秒 / 任意点击或按键”就下载全量：首页静置 3 秒会偷偷拉约 1.5MB
+  // 词库，首屏刚快起来又被网络长尾拖住；用户点一下侧栏也要先等整本词库。
+  // 现在首屏只保留服务端下发的当前路由裁剪集，切页时才按需补全。
+  const initialPathRef = useRef(pathname)
   useEffect(() => {
+    if (pathname === initialPathRef.current) return
     if (messagesComplete || !locale || loadedLocale !== locale) return
     const load = LOADERS[locale]
     if (!load) return
     let cancelled = false
-    let started = false
-    const timer = window.setTimeout(run, 3000)
-    function run() {
-      if (started) return
-      started = true
-      window.clearTimeout(timer)
-      load()
-        .then((m) => {
-          if (!cancelled) {
-            setMessages(m)
-            setLoadedLocale(locale)
-          }
-        })
-        .catch((err: unknown) => {
-          reportI18nError(err instanceof Error ? err : new Error(String(err)))
-        })
-    }
-    window.addEventListener('pointerdown', run, { once: true, capture: true })
-    window.addEventListener('keydown', run, { once: true, capture: true })
+    load()
+      .then((m) => {
+        if (!cancelled) {
+          setMessages(m)
+          setLoadedLocale(locale)
+        }
+      })
+      .catch((err: unknown) => {
+        reportI18nError(err instanceof Error ? err : new Error(String(err)))
+      })
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
-      window.removeEventListener('pointerdown', run, { capture: true })
-      window.removeEventListener('keydown', run, { capture: true })
     }
-  }, [locale, loadedLocale, messagesComplete])
+  }, [pathname, locale, loadedLocale, messagesComplete])
 
   // 2026-12-11 首帧语言守卫收尾：layout 的 bootstrap 脚本对非中文偏好挂了
   // data-i18n-pending（避免先看到中文）。服务端已直出词库时 messages 首帧就是目标语言

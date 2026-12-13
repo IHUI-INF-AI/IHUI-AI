@@ -314,15 +314,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : isSupportedLocale(cookieLocale)
       ? cookieLocale
       : DEFAULT_LOCALE
-  // 2026-12-13 首屏词库裁剪：所有路由只下发全局壳 + 当前路径前缀匹配的命名空间，
-  // 其余命名空间由客户端空闲时补全；避免每个路由的 RSC payload 都带 1.5MB 全量词库。
+  // 2026-12-13 首屏词库裁剪：首页（/ 与 /en）只下发全局壳 + 营销区命名空间，
+  // 客户端切页时再补全；非首页直接下发全量，避免直接打开 /models 等页面时
+  // 因局部命名空间缺失出现「文案暂不可用」（实测 /models 缺 appearanceSettings 等）。
   const fullMessages = isStaticExport ? null : await loadLocaleMessages(locale)
+  const isHomeRoute =
+    !requestPathname || requestPathname === '/' || requestPathname === '/en'
   const routeKeys = fullMessages
-    ? routeMessageKeys(requestPathname || '/', fullMessages)
+    ? isHomeRoute
+      ? routeMessageKeys(requestPathname || '/', fullMessages)
+      : Object.keys(fullMessages)
     : null
   const initialMessages =
     fullMessages && routeKeys ? pickMessages(fullMessages, routeKeys) : fullMessages ?? undefined
-  const messagesComplete = false
+  const messagesComplete = !isHomeRoute
   // 逐请求 CSP nonce 的**消费端**(2026-10-30 立机制,2026-10-31 补消费):proxy.ts 把同一份
   // nonce 同时写进请求头 x-nonce 与响应头 CSP;Next 只给**它自己**生成的脚本打标,本文件里
   // 手写的 bootstrap 与 next-themes 的注入脚本必须自己消费 —— 否则 nonce 分支(按 CSP3 不带

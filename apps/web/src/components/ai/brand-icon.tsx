@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 // 2026-09-30 AI 面板首屏根治:厂商代码清单与 inferVendor 已下沉到零依赖模块
 // vendor-infer.ts(详见其文件头)。本文件只保留图标组件映射,并 re-export inferVendor
@@ -19,119 +20,230 @@ export { inferVendor, resolveModelVendor } from './vendor-infer'
 // 是每个路由冷编译(dev 下 ~3s)与缓存膨胀(~150MB/路由)的主要放大器之一。
 // 改为深路径 default 导入(es/<Name>/index.js 为 `export default Icons`,包无 exports 字段
 // 不阻断深路径),编译期只解析实际用到的 102 个厂商目录。
-import OpenAI from '@lobehub/icons/es/OpenAI'
-import Anthropic from '@lobehub/icons/es/Anthropic'
-import AgentVoice from '@lobehub/icons/es/AgentVoice'
-import Google from '@lobehub/icons/es/Google'
-import DeepSeek from '@lobehub/icons/es/DeepSeek'
-import Qwen from '@lobehub/icons/es/Qwen'
-import Zhipu from '@lobehub/icons/es/Zhipu'
-import Moonshot from '@lobehub/icons/es/Moonshot'
-import Doubao from '@lobehub/icons/es/Doubao'
-import Stepfun from '@lobehub/icons/es/Stepfun'
-import Meta from '@lobehub/icons/es/Meta'
-import Minimax from '@lobehub/icons/es/Minimax'
-import Hunyuan from '@lobehub/icons/es/Hunyuan'
-import Baidu from '@lobehub/icons/es/Baidu'
-import Kimi from '@lobehub/icons/es/Kimi'
-import Baichuan from '@lobehub/icons/es/Baichuan'
-import Spark from '@lobehub/icons/es/Spark'
-import Wenxin from '@lobehub/icons/es/Wenxin'
-import Yi from '@lobehub/icons/es/Yi'
-import ZeroOne from '@lobehub/icons/es/ZeroOne'
-import SenseNova from '@lobehub/icons/es/SenseNova'
-import Tiangong from '@lobehub/icons/es/Tiangong'
-import InternLM from '@lobehub/icons/es/InternLM'
-import ByteDance from '@lobehub/icons/es/ByteDance'
-import Qingyan from '@lobehub/icons/es/Qingyan'
-import ChatGLM from '@lobehub/icons/es/ChatGLM'
-import AgnesAI from '@lobehub/icons/es/AgnesAI' // 2026-08-02 新增:Agnes 安格(国内厂商)
-import Alibaba from '@lobehub/icons/es/Alibaba'
-import Tencent from '@lobehub/icons/es/Tencent'
-import Huawei from '@lobehub/icons/es/Huawei'
-import XiaomiMiMo from '@lobehub/icons/es/XiaomiMiMo'
-import Cursor from '@lobehub/icons/es/Cursor'
+const OpenAI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/OpenAI').then((m) => m.default as VendorIconComponent)
+const Anthropic: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Anthropic').then((m) => m.default as VendorIconComponent)
+const AgentVoice: VendorIconLoader = () =>
+  import('@lobehub/icons/es/AgentVoice').then((m) => m.default as VendorIconComponent)
+const Google: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Google').then((m) => m.default as VendorIconComponent)
+const DeepSeek: VendorIconLoader = () =>
+  import('@lobehub/icons/es/DeepSeek').then((m) => m.default as VendorIconComponent)
+const Qwen: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Qwen').then((m) => m.default as VendorIconComponent)
+const Zhipu: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Zhipu').then((m) => m.default as VendorIconComponent)
+const Moonshot: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Moonshot').then((m) => m.default as VendorIconComponent)
+const Doubao: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Doubao').then((m) => m.default as VendorIconComponent)
+const Stepfun: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Stepfun').then((m) => m.default as VendorIconComponent)
+const Meta: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Meta').then((m) => m.default as VendorIconComponent)
+const Minimax: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Minimax').then((m) => m.default as VendorIconComponent)
+const Hunyuan: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Hunyuan').then((m) => m.default as VendorIconComponent)
+const Baidu: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Baidu').then((m) => m.default as VendorIconComponent)
+const Kimi: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Kimi').then((m) => m.default as VendorIconComponent)
+const Baichuan: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Baichuan').then((m) => m.default as VendorIconComponent)
+const Spark: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Spark').then((m) => m.default as VendorIconComponent)
+const Wenxin: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Wenxin').then((m) => m.default as VendorIconComponent)
+const Yi: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Yi').then((m) => m.default as VendorIconComponent)
+const ZeroOne: VendorIconLoader = () =>
+  import('@lobehub/icons/es/ZeroOne').then((m) => m.default as VendorIconComponent)
+const SenseNova: VendorIconLoader = () =>
+  import('@lobehub/icons/es/SenseNova').then((m) => m.default as VendorIconComponent)
+const Tiangong: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Tiangong').then((m) => m.default as VendorIconComponent)
+const InternLM: VendorIconLoader = () =>
+  import('@lobehub/icons/es/InternLM').then((m) => m.default as VendorIconComponent)
+const ByteDance: VendorIconLoader = () =>
+  import('@lobehub/icons/es/ByteDance').then((m) => m.default as VendorIconComponent)
+const Qingyan: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Qingyan').then((m) => m.default as VendorIconComponent)
+const ChatGLM: VendorIconLoader = () =>
+  import('@lobehub/icons/es/ChatGLM').then((m) => m.default as VendorIconComponent)
+const AgnesAI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/AgnesAI').then((m) => m.default as VendorIconComponent) // Agnes 安格(国内厂商)
+const Alibaba: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Alibaba').then((m) => m.default as VendorIconComponent)
+const Tencent: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Tencent').then((m) => m.default as VendorIconComponent)
+const Huawei: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Huawei').then((m) => m.default as VendorIconComponent)
+const XiaomiMiMo: VendorIconLoader = () =>
+  import('@lobehub/icons/es/XiaomiMiMo').then((m) => m.default as VendorIconComponent)
+const Cursor: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Cursor').then((m) => m.default as VendorIconComponent)
 // 国际原厂
-import Mistral from '@lobehub/icons/es/Mistral'
-import XAI from '@lobehub/icons/es/XAI'
-import Cohere from '@lobehub/icons/es/Cohere'
-import Nvidia from '@lobehub/icons/es/Nvidia'
-import Ai21 from '@lobehub/icons/es/Ai21'
-import Microsoft from '@lobehub/icons/es/Microsoft'
-import Perplexity from '@lobehub/icons/es/Perplexity'
+const Mistral: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Mistral').then((m) => m.default as VendorIconComponent)
+const XAI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/XAI').then((m) => m.default as VendorIconComponent)
+const Cohere: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Cohere').then((m) => m.default as VendorIconComponent)
+const Nvidia: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Nvidia').then((m) => m.default as VendorIconComponent)
+const Ai21: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Ai21').then((m) => m.default as VendorIconComponent)
+const Microsoft: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Microsoft').then((m) => m.default as VendorIconComponent)
+const Perplexity: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Perplexity').then((m) => m.default as VendorIconComponent)
 // 国际推理平台
-import Groq from '@lobehub/icons/es/Groq'
-import Together from '@lobehub/icons/es/Together'
-import Fireworks from '@lobehub/icons/es/Fireworks'
+const Groq: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Groq').then((m) => m.default as VendorIconComponent)
+const Together: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Together').then((m) => m.default as VendorIconComponent)
+const Fireworks: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Fireworks').then((m) => m.default as VendorIconComponent)
 // 国际云/平台/聚合(本次新增)
-import Aws from '@lobehub/icons/es/Aws'
-import Bedrock from '@lobehub/icons/es/Bedrock'
-import Azure from '@lobehub/icons/es/Azure'
-import AzureAI from '@lobehub/icons/es/AzureAI'
-import OpenRouter from '@lobehub/icons/es/OpenRouter'
-import HuggingFace from '@lobehub/icons/es/HuggingFace'
-import Replicate from '@lobehub/icons/es/Replicate'
-import Stability from '@lobehub/icons/es/Stability'
-import Inflection from '@lobehub/icons/es/Inflection'
-import IBM from '@lobehub/icons/es/IBM'
-import Cerebras from '@lobehub/icons/es/Cerebras'
-import SambaNova from '@lobehub/icons/es/SambaNova'
-import Snowflake from '@lobehub/icons/es/Snowflake'
-import DeepInfra from '@lobehub/icons/es/DeepInfra'
-import AlephAlpha from '@lobehub/icons/es/AlephAlpha'
-import NousResearch from '@lobehub/icons/es/NousResearch'
-import Github from '@lobehub/icons/es/Github'
-import GithubCopilot from '@lobehub/icons/es/GithubCopilot'
-import VertexAI from '@lobehub/icons/es/VertexAI'
-import GoogleCloud from '@lobehub/icons/es/GoogleCloud'
-import Gemma from '@lobehub/icons/es/Gemma'
-import PaLM from '@lobehub/icons/es/PaLM'
-import Copilot from '@lobehub/icons/es/Copilot'
-import Bing from '@lobehub/icons/es/Bing'
+const Aws: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Aws').then((m) => m.default as VendorIconComponent)
+const Bedrock: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Bedrock').then((m) => m.default as VendorIconComponent)
+const Azure: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Azure').then((m) => m.default as VendorIconComponent)
+const AzureAI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/AzureAI').then((m) => m.default as VendorIconComponent)
+const OpenRouter: VendorIconLoader = () =>
+  import('@lobehub/icons/es/OpenRouter').then((m) => m.default as VendorIconComponent)
+const HuggingFace: VendorIconLoader = () =>
+  import('@lobehub/icons/es/HuggingFace').then((m) => m.default as VendorIconComponent)
+const Replicate: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Replicate').then((m) => m.default as VendorIconComponent)
+const Stability: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Stability').then((m) => m.default as VendorIconComponent)
+const Inflection: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Inflection').then((m) => m.default as VendorIconComponent)
+const IBM: VendorIconLoader = () =>
+  import('@lobehub/icons/es/IBM').then((m) => m.default as VendorIconComponent)
+const Cerebras: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Cerebras').then((m) => m.default as VendorIconComponent)
+const SambaNova: VendorIconLoader = () =>
+  import('@lobehub/icons/es/SambaNova').then((m) => m.default as VendorIconComponent)
+const Snowflake: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Snowflake').then((m) => m.default as VendorIconComponent)
+const DeepInfra: VendorIconLoader = () =>
+  import('@lobehub/icons/es/DeepInfra').then((m) => m.default as VendorIconComponent)
+const AlephAlpha: VendorIconLoader = () =>
+  import('@lobehub/icons/es/AlephAlpha').then((m) => m.default as VendorIconComponent)
+const NousResearch: VendorIconLoader = () =>
+  import('@lobehub/icons/es/NousResearch').then((m) => m.default as VendorIconComponent)
+const Github: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Github').then((m) => m.default as VendorIconComponent)
+const GithubCopilot: VendorIconLoader = () =>
+  import('@lobehub/icons/es/GithubCopilot').then((m) => m.default as VendorIconComponent)
+const VertexAI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/VertexAI').then((m) => m.default as VendorIconComponent)
+const GoogleCloud: VendorIconLoader = () =>
+  import('@lobehub/icons/es/GoogleCloud').then((m) => m.default as VendorIconComponent)
+const Gemma: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Gemma').then((m) => m.default as VendorIconComponent)
+const PaLM: VendorIconLoader = () =>
+  import('@lobehub/icons/es/PaLM').then((m) => m.default as VendorIconComponent)
+const Copilot: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Copilot').then((m) => m.default as VendorIconComponent)
+const Bing: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Bing').then((m) => m.default as VendorIconComponent)
 // 国际推理/云平台扩展(本次新增)
-import Novita from '@lobehub/icons/es/Novita'
-import Lambda from '@lobehub/icons/es/Lambda'
-import Baseten from '@lobehub/icons/es/Baseten'
-import Crusoe from '@lobehub/icons/es/Crusoe'
-import Targon from '@lobehub/icons/es/Targon'
-import CentML from '@lobehub/icons/es/CentML'
-import Nebius from '@lobehub/icons/es/Nebius'
-import Ollama from '@lobehub/icons/es/Ollama'
-import Upstage from '@lobehub/icons/es/Upstage'
-import LeptonAI from '@lobehub/icons/es/LeptonAI'
-import Hyperbolic from '@lobehub/icons/es/Hyperbolic'
-import Featherless from '@lobehub/icons/es/Featherless'
-import Parasail from '@lobehub/icons/es/Parasail'
-import OpenWebUI from '@lobehub/icons/es/OpenWebUI'
-import LmStudio from '@lobehub/icons/es/LmStudio'
-import Friendli from '@lobehub/icons/es/Friendli'
-import Anyscale from '@lobehub/icons/es/Anyscale'
-import Infermatic from '@lobehub/icons/es/Infermatic'
-import Replit from '@lobehub/icons/es/Replit'
+const Novita: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Novita').then((m) => m.default as VendorIconComponent)
+const Lambda: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Lambda').then((m) => m.default as VendorIconComponent)
+const Baseten: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Baseten').then((m) => m.default as VendorIconComponent)
+const Crusoe: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Crusoe').then((m) => m.default as VendorIconComponent)
+const Targon: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Targon').then((m) => m.default as VendorIconComponent)
+const CentML: VendorIconLoader = () =>
+  import('@lobehub/icons/es/CentML').then((m) => m.default as VendorIconComponent)
+const Nebius: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Nebius').then((m) => m.default as VendorIconComponent)
+const Ollama: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Ollama').then((m) => m.default as VendorIconComponent)
+const Upstage: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Upstage').then((m) => m.default as VendorIconComponent)
+const LeptonAI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/LeptonAI').then((m) => m.default as VendorIconComponent)
+const Hyperbolic: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Hyperbolic').then((m) => m.default as VendorIconComponent)
+const Featherless: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Featherless').then((m) => m.default as VendorIconComponent)
+const Parasail: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Parasail').then((m) => m.default as VendorIconComponent)
+const OpenWebUI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/OpenWebUI').then((m) => m.default as VendorIconComponent)
+const LmStudio: VendorIconLoader = () =>
+  import('@lobehub/icons/es/LmStudio').then((m) => m.default as VendorIconComponent)
+const Friendli: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Friendli').then((m) => m.default as VendorIconComponent)
+const Anyscale: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Anyscale').then((m) => m.default as VendorIconComponent)
+const Infermatic: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Infermatic').then((m) => m.default as VendorIconComponent)
+const Replit: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Replit').then((m) => m.default as VendorIconComponent)
 // 国内推理/云平台扩展
-import SiliconCloud from '@lobehub/icons/es/SiliconCloud'
-import ModelScope from '@lobehub/icons/es/ModelScope'
-import PPIO from '@lobehub/icons/es/PPIO'
-import Volcengine from '@lobehub/icons/es/Volcengine'
-import Bailian from '@lobehub/icons/es/Bailian'
-import BAAI from '@lobehub/icons/es/BAAI'
-import TII from '@lobehub/icons/es/TII'
-import Liquid from '@lobehub/icons/es/Liquid'
-import Ai2 from '@lobehub/icons/es/Ai2'
-import Figma from '@lobehub/icons/es/Figma'
+const SiliconCloud: VendorIconLoader = () =>
+  import('@lobehub/icons/es/SiliconCloud').then((m) => m.default as VendorIconComponent)
+const ModelScope: VendorIconLoader = () =>
+  import('@lobehub/icons/es/ModelScope').then((m) => m.default as VendorIconComponent)
+const PPIO: VendorIconLoader = () =>
+  import('@lobehub/icons/es/PPIO').then((m) => m.default as VendorIconComponent)
+const Volcengine: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Volcengine').then((m) => m.default as VendorIconComponent)
+const Bailian: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Bailian').then((m) => m.default as VendorIconComponent)
+const BAAI: VendorIconLoader = () =>
+  import('@lobehub/icons/es/BAAI').then((m) => m.default as VendorIconComponent)
+const TII: VendorIconLoader = () =>
+  import('@lobehub/icons/es/TII').then((m) => m.default as VendorIconComponent)
+const Liquid: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Liquid').then((m) => m.default as VendorIconComponent)
+const Ai2: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Ai2').then((m) => m.default as VendorIconComponent)
+const Figma: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Figma').then((m) => m.default as VendorIconComponent)
 // 2026-07-31 补全:plugins-data.ts 中已有 vendor 但此前未映射的 7 个真实矢量
-import Vercel from '@lobehub/icons/es/Vercel'
-import Cloudflare from '@lobehub/icons/es/Cloudflare'
-import Notion from '@lobehub/icons/es/Notion'
-import Adobe from '@lobehub/icons/es/Adobe'
-import Brave from '@lobehub/icons/es/Brave'
-import AlibabaCloud from '@lobehub/icons/es/AlibabaCloud'
-import HuaweiCloud from '@lobehub/icons/es/HuaweiCloud'
+const Vercel: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Vercel').then((m) => m.default as VendorIconComponent)
+const Cloudflare: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Cloudflare').then((m) => m.default as VendorIconComponent)
+const Notion: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Notion').then((m) => m.default as VendorIconComponent)
+const Adobe: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Adobe').then((m) => m.default as VendorIconComponent)
+const Brave: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Brave').then((m) => m.default as VendorIconComponent)
+const AlibabaCloud: VendorIconLoader = () =>
+  import('@lobehub/icons/es/AlibabaCloud').then((m) => m.default as VendorIconComponent)
+const HuaweiCloud: VendorIconLoader = () =>
+  import('@lobehub/icons/es/HuaweiCloud').then((m) => m.default as VendorIconComponent)
 // 2026-08-02 补全:ModelsNav PROVIDER_GROUPS 缺失映射的 provider
-import OpenCode from '@lobehub/icons/es/OpenCode' // opencode_zen(OpenCode Zen 开源推理框架)
-import Qoder from '@lobehub/icons/es/Qoder' // qoder/if(Qoder AI 代码平台)
+const OpenCode: VendorIconLoader = () =>
+  import('@lobehub/icons/es/OpenCode').then((m) => m.default as VendorIconComponent) // OpenCode Zen(OpenCode Zen 开源推理框架)
+const Qoder: VendorIconLoader = () =>
+  import('@lobehub/icons/es/Qoder').then((m) => m.default as VendorIconComponent) // qoder/if(Qoder AI 代码平台)
 
 import { AppWindow, Video, Server, Cpu, Globe, Boxes, type LucideIcon } from 'lucide-react'
+
+const L_AppWindow: VendorIconLoader = async () => AppWindow
+const L_Video: VendorIconLoader = async () => Video
+const L_Server: VendorIconLoader = async () => Server
+const L_Cpu: VendorIconLoader = async () => Cpu
+const L_Globe: VendorIconLoader = async () => Globe
+const L_Boxes: VendorIconLoader = async () => Boxes
 
 import { cn } from '@/lib/utils'
 
@@ -169,6 +281,9 @@ type VendorIconComponent = React.ComponentType<{
   size?: number | string
   style?: React.CSSProperties
 }>
+
+/** 厂商图标懒加载器：只在真正渲染该厂商时才下载对应的小 chunk。 */
+type VendorIconLoader = () => Promise<VendorIconComponent>
 
 /** 厂商代码 → @lobehub/icons 组件映射
  *  satisfies Record<VendorCode, ...>:键集合被 vendor-infer.ts 的 VENDOR_CODES 编译期锁死,
@@ -288,10 +403,10 @@ const VENDOR_COMPONENTS = {
   tencent: Tencent,
   huawei: Huawei,
   // 2026-07-31 Codex 10 插件补全:Chrome / Figma(已收录) / Remotion / Hyperframes
-  chrome: AppWindow, // lucide 兜底(@lobehub 无 Chrome 真实矢量;v1 品牌图标移除,Chrome→AppWindow 语义化替代)
+  chrome: L_AppWindow, // lucide 兜底(@lobehub 无 Chrome 真实矢量;v1 品牌图标移除,Chrome→AppWindow 语义化替代)
   figma: Figma, // @lobehub/icons 真实 Figma 矢量
-  remotion: Video, // lucide 兜底(@lobehub 无 Remotion 真实矢量,与 video 共享)
-  hyperframes: Video, // lucide 兜底(@lobehub 无 Hyperframes 真实矢量,与 video 共享)
+  remotion: L_Video, // lucide 兜底(@lobehub 无 Remotion 真实矢量,与 video 共享)
+  hyperframes: L_Video, // lucide 兜底(@lobehub 无 Hyperframes 真实矢量,与 video 共享)
   // 2026-07-31 补全 7 个真实矢量:@lobehub/icons 5.14 已收录,此前遗漏映射
   vercel: Vercel,
   vercel_ai_gateway: Vercel, // 2026-08-02 alias:后端 provider_code 用 vercel_ai_gateway
@@ -309,15 +424,15 @@ const VENDOR_COMPONENTS = {
   if: Qoder, // alias:后端 provider_code 用 if(qoder 内部代号)
   // 无 lobehub 真实矢量的 provider:lucide 语义化兜底(非 logo.png)
   // 语义:Server=云服务 / Cpu=本地算力 / Globe=网络服务 / Boxes=聚合平台
-  modal: Server, // Modal(云函数推理平台)
-  inferencenet: Server, // InferenceNet(推理网络)
-  nlpcloud: Globe, // NLP Cloud(NLP API 服务)
-  scaleway: Server, // Scaleway(欧洲云服务商)
-  local: Cpu, // 本地 LLM 泛指(非特定厂商)
-  ornith: Boxes, // Ornith(国内新势力,无公开 logo,用 Boxes 兜底)
-  codebrain: Boxes, // CodeBrain(国内新势力,无公开 logo)
-  mai: Boxes, // Mai(国内新势力,无公开 logo)
-} satisfies Record<VendorCode, VendorIconComponent>
+  modal: L_Server, // Modal(云函数推理平台)
+  inferencenet: L_Server, // InferenceNet(推理网络)
+  nlpcloud: L_Globe, // NLP Cloud(NLP API 服务)
+  scaleway: L_Server, // Scaleway(欧洲云服务商)
+  local: L_Cpu, // 本地 LLM 泛指(非特定厂商)
+  ornith: L_Boxes, // Ornith(国内新势力,无公开 logo,用 Boxes 兜底)
+  codebrain: L_Boxes, // CodeBrain(国内新势力,无公开 logo)
+  mai: L_Boxes, // Mai(国内新势力,无公开 logo)
+} satisfies Record<VendorCode, VendorIconLoader>
 
 export interface BrandIconProps {
   /** 厂商代码(如 'openai'、'deepseek') */
@@ -338,6 +453,26 @@ export interface BrandIconProps {
   fallbackIcon?: LucideIcon
 }
 
+function LazyVendorIcon({ loader, size }: { loader: VendorIconLoader; size: number }) {
+  const [Icon, setIcon] = useState<VendorIconComponent | null>(null)
+  useEffect(() => {
+    let alive = true
+    loader()
+      .then((mod) => {
+        if (alive) setIcon(() => mod)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [loader])
+  if (!Icon) {
+    // 等尺寸占位：图标下载完成前后不产生布局跳动。
+    return <span style={{ width: size, height: size, display: 'inline-block' }} aria-hidden="true" />
+  }
+  return <Icon size={size} style={{ display: 'flex' }} />
+}
+
 export function BrandIcon({
   vendor,
   iconSvg: _iconSvg,
@@ -347,7 +482,7 @@ export function BrandIcon({
   fallbackIcon: FallbackIcon,
 }: BrandIconProps) {
   const VendorIcon = vendor
-    ? (VENDOR_COMPONENTS as Record<string, VendorIconComponent>)[vendor.toLowerCase()]
+    ? (VENDOR_COMPONENTS as Record<string, VendorIconLoader>)[vendor.toLowerCase()]
     : undefined
 
   if (VendorIcon) {
@@ -357,7 +492,7 @@ export function BrandIcon({
         style={{ width: size, height: size, color: 'currentColor' }}
         aria-hidden="true"
       >
-        <VendorIcon size={size} style={{ display: 'flex' }} />
+        <LazyVendorIcon loader={VendorIcon} size={size} />
       </span>
     )
   }

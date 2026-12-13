@@ -80,7 +80,7 @@ vi.mock('@/components/common', () => ({
   ),
 }))
 
-vi.mock('@/components/feedback/ConfirmDialog', () => ({
+vi.mock('@/components/common/ConfirmDialog', () => ({
   ConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
     open ? (
       <button type="button" onClick={onConfirm}>
