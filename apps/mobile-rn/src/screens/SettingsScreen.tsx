@@ -213,7 +213,9 @@ export default function SettingsScreen() {
     } else {
       setThemeWithSkin(v as 'light' | 'dark' | 'system', null)
     }
-    appAlert(t('settings.themeChanged'))
+    // 2026-12-13 去弹窗:切换本身已立即改色(commitRnTheme 同步应用),
+    // 再弹"主题已切换/确认"等于让用户多点一次才生效,实测被当成"切了没用"。
+    // 反馈交给画面本身;重启只在后台补 86 个 StyleSheet 的取色。
   }
 
   const onToggleNotification = async (key: keyof SharedNotificationToggles, value: boolean) => {
