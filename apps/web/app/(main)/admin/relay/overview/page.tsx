@@ -25,7 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 
@@ -244,13 +244,11 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             实时监控
-          </h1>
-          <p className="page-subtitle">
-            中转站调用 / 消费 / 错误率 / 模型分布(每 30s 自动刷新)
-          </p>
+          </AdminPageTitle>
+          <p className="page-subtitle">中转站调用 / 消费 / 错误率 / 模型分布(每 30s 自动刷新)</p>
         </div>
         <div className="flex items-center gap-1 ui-card rounded-lg border border-border bg-card p-0.5">
           {(['today', '7d', '30d'] as const).map((r) => (
@@ -380,7 +378,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
           ) : (
             <div className="overflow-hidden rounded-md border border-border">
               <div className="overflow-x-auto">
-                <table className="w-full text-body">
+                <AdminTable className="w-full text-body">
                   <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">用户</th>
@@ -410,7 +408,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             </div>
           )}

@@ -41,7 +41,7 @@ import {
 } from '@ihui/api-client'
 import { EMPTY_INGEST, EMPTY_SEARCH, fmtScore, fmtTime } from './helpers'
 import type { IngestForm, KnowledgeChunkPreview, SearchForm } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function KnowledgeRagPage() {
   const qc = useQueryClient()
@@ -160,12 +160,10 @@ export default function KnowledgeRagPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <BookOpen className="h-6 w-6 text-primary" /> RAG 知识库
-          </h1>
-          <p className="page-subtitle">
-            DashScope Embedding + 文本切片 + 语义检索
-          </p>
+          </AdminPageTitle>
+          <p className="page-subtitle">DashScope Embedding + 文本切片 + 语义检索</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -206,9 +204,7 @@ export default function KnowledgeRagPage() {
         <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
           <FileText className="h-5 w-5 text-sky-600" />
           <div>
-            <p className="section-title-sm">
-              {docs.reduce((s, d) => s + d.chunkCount, 0)} 切片
-            </p>
+            <p className="section-title-sm">{docs.reduce((s, d) => s + d.chunkCount, 0)} 切片</p>
             <p className="text-label text-muted-foreground">总块数</p>
           </div>
         </div>

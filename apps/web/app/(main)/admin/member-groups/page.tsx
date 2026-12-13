@@ -21,7 +21,7 @@ import { PAGE_SIZE, EMPTY_FORM, api, fetchGroups, groupToForm } from './helpers'
 import { MemberGroupDialog } from './MemberGroupDialog'
 import { MemberGroupsTable } from './MemberGroupsTable'
 import type { GroupForm, MemberGroup } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminMemberGroupsPage() {
   const qc = useQueryClient()
@@ -103,10 +103,10 @@ export default function AdminMemberGroupsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Users className="h-6 w-6 text-primary" />
           会员分组
-        </h1>
+        </AdminPageTitle>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
           新建分组

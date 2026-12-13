@@ -7,6 +7,7 @@
 import Link from 'next/link'
 import { Plus, ChevronLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   onCreate: () => void
@@ -16,7 +17,7 @@ export function CompanyTypeFilter({ onCreate }: Props) {
   return (
     <>
       <div>
-        <h1 className="page-title">公司类型管理</h1>
+        <AdminPageTitle className="page-title">公司类型管理</AdminPageTitle>
         <p className="page-subtitle">管理会员公司的分类类型</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

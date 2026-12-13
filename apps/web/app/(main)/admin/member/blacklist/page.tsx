@@ -29,7 +29,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { fingerprintVerdict } from '@/lib/fingerprint-verdict'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface BlacklistItem {
@@ -86,10 +86,10 @@ export default function AdminMemberBlacklistPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Ban className="h-6 w-6 text-primary" />
           会员黑名单
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">管理被封禁的用户/IP/设备</p>
       </div>
 

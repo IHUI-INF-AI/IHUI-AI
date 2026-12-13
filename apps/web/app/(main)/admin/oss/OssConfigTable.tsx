@@ -10,6 +10,7 @@ import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { th } from './helpers'
 import type { OssDriver } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: OssDriver[]
@@ -23,7 +24,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
   const t = useTranslations('admin.oss')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colName')}</th>
@@ -106,7 +107,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

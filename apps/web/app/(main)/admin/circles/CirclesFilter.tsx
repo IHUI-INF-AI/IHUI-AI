@@ -7,6 +7,7 @@
 import { Plus, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, SearchInput } from '@ihui/ui-react'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   search: string
@@ -20,10 +21,10 @@ export function CirclesFilter({ search, setSearch, onCreate, mockMode }: Props) 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Users className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex items-center gap-2">

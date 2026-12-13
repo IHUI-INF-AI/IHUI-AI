@@ -24,7 +24,7 @@ import {
   type HomeSchema,
 } from '@/components/marketing/home-schema'
 import { SortableSection } from './SortableSection'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 
 /** admin configs API 返回的配置行 */
@@ -259,10 +259,10 @@ export default function HomeSchemaEditorPage() {
       {/* 标题 + 操作按钮组 */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <LayoutGrid className="h-6 w-6 text-primary" />
             首页布局编辑
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             编辑草稿 → 预览确认 →
             发布生效。改动不会立即影响生产,需点&ldquo;发布&rdquo;才同步到营销页(/)。

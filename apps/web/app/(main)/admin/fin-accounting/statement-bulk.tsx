@@ -18,6 +18,7 @@ import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 const curMonth = () => new Date().toISOString().slice(0, 7)
 
@@ -109,7 +110,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
         <Empty text={t('noUnmatchedStatements')} />
       ) : (
         <div className="max-h-64 overflow-auto">
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th} />
@@ -142,7 +143,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       )}
 

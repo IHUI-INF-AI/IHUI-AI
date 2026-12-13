@@ -6,7 +6,7 @@
 
 import { Loader2, Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { briefConfig, type Item, TYPE_KEY } from './helpers'
 
 interface Props {
@@ -20,7 +20,7 @@ export function ChannelsTable({ list, isLoading, onEdit, onDelete }: Props) {
   const t = useTranslations('adminTools.notificationChannels')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-medium">{t('colId')}</th>
@@ -87,7 +87,7 @@ export function ChannelsTable({ list, isLoading, onEdit, onDelete }: Props) {
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

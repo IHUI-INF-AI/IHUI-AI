@@ -24,7 +24,7 @@ import {
 import { Tooltip } from '@/components/feedback'
 
 import { TitleDialog } from './TitleDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   api,
   EMPTY_FORM,
@@ -137,7 +137,7 @@ export default function AdminInvoiceTitlesPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">发票抬头管理</h1>
+          <AdminPageTitle className="page-title">发票抬头管理</AdminPageTitle>
           <p className="page-subtitle">管理用户与企业发票抬头信息</p>
         </div>
         <Button onClick={openCreate} size="sm">

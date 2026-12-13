@@ -14,6 +14,7 @@ import { Tooltip } from '@/components/feedback'
 import { StateBadge } from './StateBadge'
 import { ContainerStatusCell } from './ContainerStatusCell'
 import type { Tenant } from '../types'
+import { AdminTable } from '@/components/common'
 
 type PendingMap = { [slug: string]: 'pause' | 'resume' | 'backup' | 'delete' | null }
 
@@ -48,7 +49,7 @@ export function TenantTable({
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body" dir={isRtl ? 'rtl' : 'ltr'}>
+      <AdminTable className="w-full text-body" dir={isRtl ? 'rtl' : 'ltr'}>
         <thead className="bg-muted/40 text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-medium">{t('table.slug')}</th>
@@ -146,7 +147,7 @@ export function TenantTable({
             )
           })}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

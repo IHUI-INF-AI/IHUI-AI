@@ -10,6 +10,7 @@ import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { CONTENT_TYPE_LABEL, CONTENT_TYPE_STYLE, th } from './helpers'
 import type { RecommendSlot } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: RecommendSlot[] | undefined
@@ -42,7 +43,7 @@ export function RecConfigTable({ list, isLoading, togglePending, onEdit, onToggl
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('rec.colPosition')}</th>
@@ -109,7 +110,7 @@ export function RecConfigTable({ list, isLoading, togglePending, onEdit, onToggl
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

@@ -20,7 +20,7 @@ import { PlatformLogTable } from './PlatformLogTable'
 import { PlatformLogDialog } from './PlatformLogDialog'
 import { PAGE_SIZE, PERM, EMPTY, EMPTY_SEARCH, EXPORT_COLS, platformLogToForm } from './helpers'
 import type { PlatformLog, CForm, Search } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduCoursePlatformLogPage() {
   const t = useTranslations('admin.edu.course.platformLog')
@@ -129,7 +129,7 @@ export default function EduCoursePlatformLogPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex gap-2">

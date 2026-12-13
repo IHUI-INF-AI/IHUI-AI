@@ -20,7 +20,7 @@ import { ResourceTagDialog } from './ResourceTagDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, fetchTags, EMPTY_FORM, tagToForm } from './helpers'
 import type { TagItem, TagForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminResourceTagsPage() {
   const t = useTranslations('admin.resources')
@@ -128,7 +128,7 @@ export default function AdminResourceTagsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('tagsTitle')}</h1>
+        <AdminPageTitle className="page-title">{t('tagsTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('tagsSubtitle')}</p>
       </div>
 

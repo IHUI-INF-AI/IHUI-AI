@@ -15,6 +15,7 @@ import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
 import { ReconCard } from './recon-card'
+import { AdminTable } from '@/components/common'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface FinInvoice {
@@ -377,7 +378,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noInvoices')} />
             ) : (
               <div className="max-h-72 overflow-auto">
-                <table className="w-full">
+                <AdminTable className="w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('invoiceNo')}</th>
@@ -458,7 +459,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -523,7 +524,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
 
           <Card title={t('bankTitle')}>
             {bankAccounts.length > 0 && (
-              <table className="mb-2 w-full">
+              <AdminTable className="mb-2 w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('bankName')}</th>
@@ -540,7 +541,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             )}
             {bankAccounts.length === 0 ? (
               <Empty text={t('noBankAccounts')} />
@@ -610,7 +611,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noStatements')} />
             ) : (
               <div className="max-h-72 overflow-auto">
-                <table className="w-full">
+                <AdminTable className="w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('txnDate')}</th>
@@ -667,7 +668,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-1">

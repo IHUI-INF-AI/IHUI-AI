@@ -156,16 +156,16 @@ export default function AdminChannelQuotaPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-96 w-full" />
-      </div>
+      </AdminPageContainer>
     )
   }
 
   if (error) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-heading font-semibold">渠道配额管理</h1>
@@ -183,7 +183,7 @@ export default function AdminChannelQuotaPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </AdminPageContainer>
     )
   }
 

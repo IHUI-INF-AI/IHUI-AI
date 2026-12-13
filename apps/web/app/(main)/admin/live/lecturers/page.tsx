@@ -19,7 +19,7 @@ import { LecturerDialog } from './LecturerDialog'
 import { PAGE_SIZE, fetchLecturers, EMPTY_FORM, lecturerToForm } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Lecturer, LecturerForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminLiveLecturersPage() {
   const t = useTranslations('admin.live')
@@ -124,7 +124,7 @@ export default function AdminLiveLecturersPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('lecturersTitle')}</h1>
+        <AdminPageTitle className="page-title">{t('lecturersTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('lecturersSubtitle')}</p>
       </div>
 

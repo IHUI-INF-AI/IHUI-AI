@@ -14,6 +14,7 @@ import { Tag as TagChip } from '@/components/data/Tag'
 
 import { TAG_COLORS, getFontSize } from './helpers'
 import type { TagItem } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   tags: TagItem[]
@@ -84,7 +85,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className={th}>{t('name')}</th>
@@ -140,7 +141,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <div className="text-body text-muted-foreground">{t('total', { total })}</div>

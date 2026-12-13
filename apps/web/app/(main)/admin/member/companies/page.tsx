@@ -19,7 +19,7 @@ import { CompanyDialog } from './CompanyDialog'
 import { PAGE_SIZE, EMPTY_FORM, fetchCompanies } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Company } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminMemberCompaniesPage() {
   const t = useTranslations('admin.member')
@@ -140,7 +140,7 @@ export default function AdminMemberCompaniesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('companiesTitle')}</h1>
+        <AdminPageTitle className="page-title">{t('companiesTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('companiesSubtitle')}</p>
       </div>
 

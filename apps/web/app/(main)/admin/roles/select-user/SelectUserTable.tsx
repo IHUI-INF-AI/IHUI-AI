@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { th } from './helpers'
 import type { UnallocUser } from './types'
 import { formatDate } from '@/lib/date-utils'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: UnallocUser[]
@@ -23,7 +24,7 @@ interface Props {
 export function SelectUserTable({ list, isLoading, selected, onToggleAll, onToggleOne }: Props) {
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="w-10 px-4 py-2.5">
@@ -91,7 +92,7 @@ export function SelectUserTable({ list, isLoading, selected, onToggleAll, onTogg
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

@@ -38,7 +38,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface AuditRule {
@@ -212,10 +212,10 @@ export default function PromptAuditPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <ScanSearch className="h-5 w-5" aria-hidden />
             提示词审计
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             对入站提示词做关键字风险检测(涉敏内容、注入特征),命中后按动作记录 / 告警 / 拦截。
           </p>
@@ -255,7 +255,7 @@ export default function PromptAuditPage() {
       )}
 
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则名</th>
@@ -323,12 +323,12 @@ export default function PromptAuditPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <h2 className="pt-2 text-base font-medium">最近命中记录(最近 50 条)</h2>
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则</th>
@@ -371,7 +371,7 @@ export default function PromptAuditPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

@@ -11,6 +11,7 @@ import { Button } from '@ihui/ui-react'
 import { api } from './helpers'
 import type { Snapshot } from './types'
 import { formatDate } from '@/lib/date-utils'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: Snapshot[]
@@ -28,7 +29,7 @@ export function StatisticsTable({ list }: Props) {
   }
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="px-4 py-2 text-left font-medium">{t('snapshotType')}</th>
@@ -57,7 +58,7 @@ export function StatisticsTable({ list }: Props) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

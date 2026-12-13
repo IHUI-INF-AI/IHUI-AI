@@ -16,6 +16,7 @@ import {
   type BadgeTone,
 } from './helpers'
 import type { SmsStatus } from './types'
+import { AdminTable } from '@/components/common'
 
 function Flag({ ok, label }: { ok: boolean; label: string }) {
   const t = useTranslations('admin.smsOperations')
@@ -183,7 +184,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
           </p>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('field.category')}</th>
@@ -224,7 +225,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
                 )
               })}
             </tbody>
-          </table>
+          </AdminTable>
         </CardContent>
       </Card>
     </div>

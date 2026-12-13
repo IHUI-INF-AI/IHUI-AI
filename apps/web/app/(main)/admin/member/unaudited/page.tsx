@@ -14,7 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 
 interface MemberUser {
@@ -117,9 +117,7 @@ export default function AdminMemberUnauditedPage() {
       key: 'createdAt',
       title: '申请时间',
       render: (u) => (
-        <span className="meta-text">
-          {u.createdAt ? formatDateOnly(u.createdAt) : '-'}
-        </span>
+        <span className="meta-text">{u.createdAt ? formatDateOnly(u.createdAt) : '-'}</span>
       ),
     },
     {
@@ -156,10 +154,10 @@ export default function AdminMemberUnauditedPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Users className="h-6 w-6 text-primary" />
           未审核会员
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">审核待通过的会员注册申请</p>
       </div>
 

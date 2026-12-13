@@ -20,7 +20,7 @@ import { PostDialog } from './PostDialog'
 import { apiOrThrow } from '@/lib/api'
 import { RESOURCE, PAGE_SIZE, EMPTY, EXPORT_COLUMNS } from './helpers'
 import type { Post, ListResp, PostForm, PostSearch } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 const EMPTY_SEARCH: PostSearch = { postCode: '', postName: '', status: '' }
 
@@ -133,10 +133,10 @@ export default function PostPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Briefcase className="h-6 w-6 text-primary" />
           岗位管理
-        </h1>
+        </AdminPageTitle>
         <HasPermi code="system:post:add">
           <Button size="sm" onClick={openCreate}>
             <Plus className="h-4 w-4" />

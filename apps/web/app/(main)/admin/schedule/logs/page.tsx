@@ -24,7 +24,7 @@ import { JobLogsTable } from './JobLogsTable'
 import { JobLogDetailDialog } from './JobLogDetailDialog'
 import { PAGE_SIZE, EMPTY_SEARCH, fetchJobLogs, clearJobLogs, deleteJobLog } from './helpers'
 import type { JobLog, JobLogSearch } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function JobLogsPage() {
   const t = useTranslations('admin.scheduleLogs')
@@ -77,10 +77,10 @@ export default function JobLogsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <FileClock className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <Button variant="outline" size="sm" onClick={() => setClearOpen(true)}>
           <Trash2 className="h-4 w-4" />
           {t('clearLogs')}

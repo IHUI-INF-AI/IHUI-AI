@@ -29,6 +29,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminTable } from '@/components/common'
 
 const BASE = '/api/admin/ai-pricing'
 
@@ -551,8 +552,7 @@ export default function PricingConsolePage() {
   const items = list.data?.items ?? []
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 p-4">
+    <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="section-title">定价管控台</h1>
@@ -568,7 +568,8 @@ export default function PricingConsolePage() {
             <Coins className="size-3" />
             全量价目维护
           </Link>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => backfillCosts.mutate()}
             disabled={backfillCosts.isPending}
@@ -581,7 +582,8 @@ export default function PricingConsolePage() {
             )}
             回填缺成本
           </Button>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => quarantineMissingCosts.mutate()}
             disabled={quarantineMissingCosts.isPending}
@@ -594,7 +596,8 @@ export default function PricingConsolePage() {
             )}
             隔离缺价
           </Button>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => sweep.mutate()}
             disabled={sweep.isPending}
@@ -607,7 +610,8 @@ export default function PricingConsolePage() {
             )}
             巡检零价
           </Button>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => cleanupHolds.mutate()}
             disabled={cleanupHolds.isPending}
@@ -620,7 +624,8 @@ export default function PricingConsolePage() {
             )}
             回收冻结
           </Button>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => syncCatalog.mutate()}
             disabled={syncCatalog.isPending}
@@ -888,7 +893,7 @@ export default function PricingConsolePage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="font-[weight:inherit] w-full text-label">
+                <AdminTable className="font-[weight:inherit] w-full text-label">
                   <thead>
                     <tr className="text-left text-muted-foreground">
                       <th className="px-2 py-1">{profitGroupBy === 'model' ? '模型' : '渠道'}</th>
@@ -924,7 +929,7 @@ export default function PricingConsolePage() {
                       </tr>
                     ) : null}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             </>
           ) : null}
@@ -949,7 +954,8 @@ export default function PricingConsolePage() {
                 {g === 'provider' ? '按上游渠道' : '按上游 Key 池'}
               </SelectableChip>
             ))}
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={() => backfillCalls.mutate()}
               disabled={backfillCalls.isPending}
@@ -962,7 +968,8 @@ export default function PricingConsolePage() {
               )}
               回填历史调用成本
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={() => syncConfigPrices.mutate()}
               disabled={syncConfigPrices.isPending}
@@ -1020,7 +1027,7 @@ export default function PricingConsolePage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="font-[weight:inherit] w-full text-label">
+                <AdminTable className="font-[weight:inherit] w-full text-label">
                   <thead>
                     <tr className="text-left text-muted-foreground">
                       <th className="px-2 py-1">
@@ -1088,7 +1095,7 @@ export default function PricingConsolePage() {
                       </tr>
                     ) : null}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             </>
           ) : null}
@@ -1144,7 +1151,7 @@ export default function PricingConsolePage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="font-[weight:inherit] w-full text-label">
+              <AdminTable className="font-[weight:inherit] w-full text-label">
                 <thead className="text-left text-muted-foreground">
                   <tr className="even:bg-muted/30">
                     <th className="py-2 pr-2">模型</th>
@@ -1225,7 +1232,8 @@ export default function PricingConsolePage() {
                         <td className="py-2 pr-2 text-right">
                           {editing ? (
                             <span className="flex justify-end gap-1">
-                              <Button variant="outline"
+                              <Button
+                                variant="outline"
                                 type="button"
                                 onClick={() => save.mutate(m)}
                                 disabled={save.isPending}
@@ -1233,7 +1241,8 @@ export default function PricingConsolePage() {
                               >
                                 保存
                               </Button>
-                              <Button variant="outline"
+                              <Button
+                                variant="outline"
                                 type="button"
                                 onClick={() => setEditingId(null)}
                                 className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
@@ -1243,7 +1252,8 @@ export default function PricingConsolePage() {
                             </span>
                           ) : (
                             <span className="flex justify-end gap-1">
-                              <Button variant="outline"
+                              <Button
+                                variant="outline"
                                 type="button"
                                 onClick={() => {
                                   setEditingId(m.id)
@@ -1254,7 +1264,8 @@ export default function PricingConsolePage() {
                               >
                                 改价
                               </Button>
-                              <Button variant="outline"
+                              <Button
+                                variant="outline"
                                 type="button"
                                 onClick={() => setAuditModel(m.modelId)}
                                 className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
@@ -1275,7 +1286,7 @@ export default function PricingConsolePage() {
                     </tr>
                   ) : null}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
           )}
         </CardContent>
@@ -1287,7 +1298,8 @@ export default function PricingConsolePage() {
             <CardTitle className="font-[weight:inherit] text-body">
               调价历史 · {auditModel}
             </CardTitle>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={() => setAuditModel(null)}
               className="font-[weight:inherit] rounded-md border border-border px-2 py-0.5 text-label hover:bg-muted"
@@ -1335,7 +1347,6 @@ export default function PricingConsolePage() {
       ) : null}
       {/* useConfirm 的弹窗必须挂载到组件树中(参照 CheckpointRewindPanel),Dialog 走 portal */}
       <ConfirmDialogRenderer />
-    </div>
     </AdminPageContainer>
   )
 }

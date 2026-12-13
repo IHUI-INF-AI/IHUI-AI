@@ -39,13 +39,14 @@ import {
   type SkillSellerAccountsResponse,
 } from '@ihui/shared/skills/market'
 import { apiOrThrow, fetchRaw } from '@/lib/api'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminTable, AdminPageTitle } from '@/components/common'
 
 import { PAGE_SIZE, STATUS_LABEL, shortId } from './skill-market-shared'
 import { SettlementPanel } from './components/settlement-panel'
 import { RefundRequestsPanel } from './components/refund-requests-panel'
 import { SellerAccountsPanel } from './components/seller-accounts-panel'
 import { PayoutManifestPanel } from './components/payout-manifest-panel'
+import { AdminPageContainer } from '@/components/common'
 
 export default function AdminSkillMarketPage() {
   const qc = useQueryClient()
@@ -250,9 +251,9 @@ export default function AdminSkillMarketPage() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-6">
+    <AdminPageContainer>
       <div>
-        <h1 className="page-title">技能市场交易</h1>
+        <AdminPageTitle className="page-title">技能市场交易</AdminPageTitle>
         <p className="page-subtitle">
           查看单次买断流水、作者分成与退款状态；退款会回收买家的安装资格。
         </p>
@@ -461,7 +462,7 @@ export default function AdminSkillMarketPage() {
           </div>
 
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">时间</th>
@@ -547,7 +548,7 @@ export default function AdminSkillMarketPage() {
                   ))
                 )}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
 
           <ListPager
@@ -665,7 +666,7 @@ export default function AdminSkillMarketPage() {
           </div>
         </div>
       )}
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

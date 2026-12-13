@@ -17,7 +17,7 @@ import { MenuDialog } from './MenuDialog'
 import { PAGE_SIZE, EMPTY_FORM, menuToForm } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { MenuItem, MenuForm, ListData } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function MenuPage() {
   const t = useTranslations('admin.menu')
@@ -107,10 +107,10 @@ export default function MenuPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <MenuIcon className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => openCreate()}>

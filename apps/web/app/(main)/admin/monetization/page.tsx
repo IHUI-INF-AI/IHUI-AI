@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatCnyCents } from '@/lib/display-currency'
 
@@ -46,9 +46,7 @@ export default function AdminMonetizationMarginPage() {
   return (
     <AdminPageContainer className="mx-auto w-full max-w-6xl">
       <header className="space-y-1">
-        <h1 className="page-heading">
-          盈利模式毛利看板
-        </h1>
+        <h1 className="page-heading">盈利模式毛利看板</h1>
         <p className="text-label text-muted-foreground">
           按价目源估算点数成本与人工交付成本，低于品类毛利线的商品会标红。
         </p>
@@ -60,9 +58,7 @@ export default function AdminMonetizationMarginPage() {
           加载中
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : data ? (
         <>
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
@@ -103,7 +99,7 @@ export default function AdminMonetizationMarginPage() {
               <CardTitle className="text-base">逐商品毛利</CardTitle>
             </CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-body">
+              <AdminTable className="w-full min-w-[760px] text-left text-body">
                 <thead className="text-label text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-3 font-medium">商品</th>
@@ -136,7 +132,7 @@ export default function AdminMonetizationMarginPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             </CardContent>
           </Card>
         </>

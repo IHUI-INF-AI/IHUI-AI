@@ -20,7 +20,7 @@ import { QuestionTable } from './QuestionTable'
 import { QuestionDialog } from './QuestionDialog'
 import { TYPE_LABEL, TYPE_API, EMPTY, questionToForm, buildBody } from './helpers'
 import type { Paper, Question, QForm } from './types'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 function TypeQuestionsContent() {
   const t = useTranslations('admin.edu.exam.questionsType')
@@ -143,12 +143,10 @@ function TypeQuestionsContent() {
   return (
     <PageShell adminSurface className="space-y-4 py-6">
       <div>
-        <h1 className="page-title">
+        <AdminPageTitle className="page-title">
           {t('titleWithType', { type: label })}
-        </h1>
-        <p className="page-subtitle">
-          {t('subtitleWithType', { type: label })}
-        </p>
+        </AdminPageTitle>
+        <p className="page-subtitle">{t('subtitleWithType', { type: label })}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">

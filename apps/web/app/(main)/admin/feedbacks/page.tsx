@@ -20,7 +20,7 @@ import { FeedbackTable } from './FeedbackTable'
 import { FeedbackEditDialog, FeedbackCreateDialog } from './FeedbackDialog'
 import { PAGE_SIZE, EMPTY_CREATE, EMPTY_SEARCH, EMPTY_EDIT_FORM, EXPORT_COLUMNS } from './helpers'
 import type { AdminFeedbackItem, ListData, SearchState, EditForm, CreateForm } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 export default function AdminFeedbacksPage() {
@@ -169,7 +169,7 @@ export default function AdminFeedbacksPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">

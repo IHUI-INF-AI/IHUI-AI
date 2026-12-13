@@ -20,6 +20,7 @@ import { api } from './types'
 import { BatchDetail, SettleTab, PayrollTab } from './parts'
 import { TodosTab } from './todos-tab'
 import { inputCls } from './parts'
+import { AdminTable } from '@/components/common'
 
 /**
  * 人事数据中心(HR-5 第 6 期)。
@@ -222,7 +223,7 @@ function ImportTab({
       ) : batches.length === 0 ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colKind')}</th>
@@ -263,7 +264,7 @@ function ImportTab({
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {activeBatchId && (

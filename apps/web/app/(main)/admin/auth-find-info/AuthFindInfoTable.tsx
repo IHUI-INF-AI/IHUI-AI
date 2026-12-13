@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { PERM, TABLE_TH_CLASS } from './helpers'
 import type { AuthFindInfo } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: AuthFindInfo[]
@@ -21,7 +22,7 @@ export function AuthFindInfoTable({ list, isLoading, onEdit, onDelete }: Props) 
   const t = useTranslations('adminAuthFindInfo')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={TABLE_TH_CLASS}>ID</th>
@@ -78,7 +79,7 @@ export function AuthFindInfoTable({ list, isLoading, onEdit, onDelete }: Props) 
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

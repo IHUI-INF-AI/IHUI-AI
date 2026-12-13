@@ -23,6 +23,7 @@ import {
   type PayoutSummary,
 } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost, downloadText } from './ui'
+import { AdminTable } from '@/components/common'
 
 export function PayoutTab() {
   const t = useTranslations('hrLifecycle')
@@ -225,7 +226,7 @@ export function PayoutTab() {
         {batches.length === 0 ? (
           <Empty text={t('noBatches')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('periodMonth')}</th>
@@ -281,7 +282,7 @@ export function PayoutTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
@@ -335,7 +336,7 @@ export function PayoutTab() {
           <Empty text={t('noPayslips')} />
         ) : (
           <div className="max-h-64 overflow-auto">
-            <table className="w-full">
+            <AdminTable className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('employeeName')}</th>
@@ -370,7 +371,7 @@ export function PayoutTab() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </Card>
@@ -388,7 +389,7 @@ export function PayoutTab() {
               })}
             </p>
             {(cover.missingList ?? []).length > 0 && (
-              <table className="w-full">
+              <AdminTable className="w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('employeeNo')}</th>
@@ -403,7 +404,7 @@ export function PayoutTab() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             )}
           </div>
         )}

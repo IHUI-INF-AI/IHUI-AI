@@ -17,6 +17,7 @@ import { rowsOf } from '@/lib/api-rows'
 import { Button } from '@ihui/ui-react'
 import { Card, Empty, Badge, field, th, td } from './ui'
 import { api, HR_RESOURCE, type HrOpening } from './types'
+import { AdminTable } from '@/components/common'
 
 interface RecruitSummary {
   openings: { total: number; byStatus: Record<string, number>; openGap: number }
@@ -100,7 +101,7 @@ export function RecruitOps() {
         {openings.length === 0 ? (
           <Empty text={t('noOpenings')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('openingCode')}</th>
@@ -149,7 +150,7 @@ export function RecruitOps() {
                 )
               })}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
     </div>

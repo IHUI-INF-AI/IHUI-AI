@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Mail } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
   Button,
@@ -75,7 +75,7 @@ export default function PrivateLettersPage() {
 
   return (
     <AdminPageContainer>
-      <h1 className="page-title">{t('title')}</h1>
+      <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
       <DataTable
         columns={columns}
         data={list}

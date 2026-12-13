@@ -26,7 +26,7 @@ import {
   buildDictExportRows,
 } from './helpers'
 import type { DictItem, DictType } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function DictPage() {
   const t = useTranslations('adminTools')
@@ -200,10 +200,10 @@ export default function DictPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <BookMarked className="h-6 w-6 text-primary" />
             {t('dict.title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('dict.subtitle')}</p>
         </div>
         <div className="flex gap-2">

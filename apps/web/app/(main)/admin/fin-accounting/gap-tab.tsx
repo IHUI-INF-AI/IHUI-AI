@@ -12,6 +12,7 @@ import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 /**
  * 财务补口页(2026-11-24):账簿四报表 / 年结 / 凭证附件 / 申报取数。
@@ -28,7 +29,7 @@ function SimpleTable({ rows, cols }: { rows: Row[]; cols: Array<[string, string]
   if (rows.length === 0) return <Empty text="暂无数据" />
   return (
     <div className="overflow-auto">
-      <table className="w-full">
+      <AdminTable className="w-full">
         <thead>
           <tr>
             {cols.map(([k, label]) => (
@@ -49,7 +50,7 @@ function SimpleTable({ rows, cols }: { rows: Row[]; cols: Array<[string, string]
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

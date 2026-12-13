@@ -11,7 +11,7 @@ import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
 
 import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Theme {
@@ -65,7 +65,7 @@ export default function ThemeListPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">主题列表</h1>
+          <AdminPageTitle className="page-title">主题列表</AdminPageTitle>
           <p className="page-subtitle">管理站点主题与外观配置</p>
         </div>
         <Button size="sm" asChild>
@@ -133,7 +133,12 @@ export default function ThemeListPage() {
                       <Edit className="h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button aria-label="删除" variant="ghost" size="icon" onClick={() => handleDelete(t)}>
+                  <Button
+                    aria-label="删除"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDelete(t)}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

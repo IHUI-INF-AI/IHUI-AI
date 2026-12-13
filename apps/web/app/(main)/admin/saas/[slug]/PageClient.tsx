@@ -24,7 +24,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { CenteredText, Skeleton } from '@/components/common'
+import { CenteredText, Skeleton, AdminPageTitle } from '@/components/common'
 
 import { StateBadge } from '../_components/StateBadge'
 import { ContainerStatusCell } from '../_components/ContainerStatusCell'
@@ -151,10 +151,10 @@ export default function TenantDetailPage() {
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="flex items-center gap-2 page-title">
+              <AdminPageTitle className="flex items-center gap-2 page-title">
                 <Server className="h-6 w-6 text-primary" />
                 <CenteredText>{tenant.slug}</CenteredText>
-              </h1>
+              </AdminPageTitle>
               <StateBadge state={tenant.state} />
             </div>
             <p className="mt-1 text-label text-muted-foreground">

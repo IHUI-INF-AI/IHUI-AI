@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Edit, Trash2, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { th } from './helpers'
 import type { EduSetting } from './types'
@@ -24,7 +24,7 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
   const t = useTranslations('admin.eduSettings')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colGroup')}</th>
@@ -111,7 +111,7 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

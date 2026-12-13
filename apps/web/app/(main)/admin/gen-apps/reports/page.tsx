@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 
 import { fetchApi } from '@/lib/api'
 import { Button, SelectableChip } from '@ihui/ui-react'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminTable } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 const PAGE_SIZE = 20
@@ -163,7 +163,7 @@ export default function GenAppReportsPage() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="font-[weight:inherit] w-full min-w-[640px] text-left text-body">
+            <AdminTable className="font-[weight:inherit] w-full min-w-[640px] text-left text-body">
               <thead className="font-[weight:inherit] bg-slate-50 text-label text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">应用</th>
@@ -241,7 +241,7 @@ export default function GenAppReportsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
           <ListPager
             summary={`共 ${total} 条`}

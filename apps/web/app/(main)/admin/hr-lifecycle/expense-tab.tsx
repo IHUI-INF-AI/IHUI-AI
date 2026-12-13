@@ -17,6 +17,7 @@ import { RefreshCw, Check, X, Banknote, Link2, CircleSlash, ClipboardList } from
 
 import { api } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
+import { AdminTable } from '@/components/common'
 
 const EXP = '/api/hr-expense'
 
@@ -120,7 +121,7 @@ export function ExpenseTab() {
         {rows.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('expEmployee')}</th>
@@ -235,7 +236,7 @@ export function ExpenseTab() {
                 )
               })}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
     </div>

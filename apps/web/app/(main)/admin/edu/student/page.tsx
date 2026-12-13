@@ -18,7 +18,7 @@ import type { Student, SForm } from './types'
 import { StudentFilter } from './StudentFilter'
 import { StudentTable } from './StudentTable'
 import { StudentDialog } from './StudentDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduStudentPage() {
   const t = useTranslations('admin.edu.student')
@@ -134,7 +134,7 @@ export default function EduStudentPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">

@@ -12,7 +12,7 @@ import { fetchApi, apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 interface AuditStats {
   totalAuth: number
@@ -91,10 +91,10 @@ export default function OauthAuditDashboardPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <ShieldCheck className="h-6 w-6 text-primary" />
           {t('oauthAudit.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('oauthAudit.subtitle')}</p>
       </div>
 
@@ -137,7 +137,7 @@ export default function OauthAuditDashboardPage() {
           </div>
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">{t('oauthAudit.colTime')}</th>
@@ -179,7 +179,7 @@ export default function OauthAuditDashboardPage() {
                   )
                 })}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

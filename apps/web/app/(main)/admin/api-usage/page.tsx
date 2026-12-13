@@ -12,7 +12,7 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 interface UsageStats {
   totalCalls: number
@@ -107,10 +107,10 @@ export default function ApiUsagePage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <BarChart3 className="h-6 w-6 text-primary" />
           {t('apiUsage.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('apiUsage.subtitle')}</p>
       </div>
 
@@ -158,7 +158,7 @@ export default function ApiUsagePage() {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-body">
+                <AdminTable className="w-full text-body">
                   <thead className="text-left text-label uppercase text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">{t('apiUsage.colDate')}</th>
@@ -182,7 +182,7 @@ export default function ApiUsagePage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             )}
           </CardContent>
@@ -198,7 +198,7 @@ export default function ApiUsagePage() {
           </div>
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">#</th>
@@ -241,7 +241,7 @@ export default function ApiUsagePage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

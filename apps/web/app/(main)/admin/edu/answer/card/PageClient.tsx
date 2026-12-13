@@ -22,7 +22,7 @@ import {
 } from '@ihui/ui-react'
 import { getMyRecords, type PageData } from '@ihui/api-client'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ListPager, PageShell } from '@/components/common'
+import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
 
 interface AnswerRecord {
   id: string
@@ -82,7 +82,7 @@ function CardContent2() {
     <PageShell adminSurface className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button asChild variant="ghost" size="sm">

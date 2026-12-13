@@ -22,7 +22,7 @@ import { OssFileDialog } from './OssFileDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, EXPORT_COLUMNS } from './helpers'
 import type { OssFile, FileListData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminOssFilesPage() {
   const t = useTranslations('common')
@@ -109,10 +109,10 @@ export default function AdminOssFilesPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <HardDrive className="h-6 w-6 text-primary" />
             文件管理
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">管理对象存储中的文件</p>
         </div>
         <HasPermi code="system:oss:export">

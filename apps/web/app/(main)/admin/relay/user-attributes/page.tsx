@@ -21,7 +21,7 @@ import { Loader2, Plus, Tags, Trash2, UserSearch } from 'lucide-react'
 
 import { Badge, Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface UserAttribute {
@@ -134,10 +134,10 @@ export default function UserAttributesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Tags className="h-5 w-5" aria-hidden />
           用户自定义属性
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">
           给中转站用户挂 KV 标签,供分组 / 风控 /
           运营筛选使用。同一用户同键只保留一个值,重复保存即覆盖。
@@ -165,7 +165,7 @@ export default function UserAttributesPage() {
         {queryUserId !== '' && (
           <>
             <div className="mt-4 table-shell">
-              <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+              <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
                 <thead className="bg-muted/50 text-left text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 font-medium">属性键</th>
@@ -215,7 +215,7 @@ export default function UserAttributesPage() {
                     ))
                   )}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
 
             <div className="mt-3 flex flex-wrap items-end gap-2">

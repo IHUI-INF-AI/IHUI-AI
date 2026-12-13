@@ -16,6 +16,7 @@ import { RefreshCw, BookOpen, CalendarPlus, Trophy, UserMinus, RotateCcw } from 
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
+import { AdminTable } from '@/components/common'
 
 const TR = '/api/hr-training'
 
@@ -187,7 +188,7 @@ export function TrainingTab() {
         {courses.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('colCode')}</th>
@@ -211,7 +212,7 @@ export function TrainingTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
@@ -247,7 +248,7 @@ export function TrainingTab() {
         {plans.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('perfCycleName')}</th>
@@ -291,7 +292,7 @@ export function TrainingTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
@@ -337,7 +338,7 @@ export function TrainingTab() {
             {enrollments.length === 0 ? (
               <Empty text={t('noData')} />
             ) : (
-              <table className="w-full">
+              <AdminTable className="w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('expEmployee')}</th>
@@ -395,7 +396,7 @@ export function TrainingTab() {
                     )
                   })}
                 </tbody>
-              </table>
+              </AdminTable>
             )}
           </Card>
         </>

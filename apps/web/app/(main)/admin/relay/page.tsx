@@ -39,7 +39,7 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 interface ProviderDist {
   providerCode: string
@@ -186,10 +186,10 @@ export default function AdminRelayOverviewPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Server className="h-6 w-6 text-primary" />
           模型中转站
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">
           统一管理上游厂商模型上架、Key 池调度、动态发现审批与调用日志
         </p>
@@ -285,7 +285,7 @@ export default function AdminRelayOverviewPage() {
           ) : (
             <div className="overflow-hidden rounded-md border border-border">
               <div className="overflow-x-auto">
-                <table className="w-full text-body">
+                <AdminTable className="w-full text-body">
                   <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Provider</th>
@@ -325,7 +325,7 @@ export default function AdminRelayOverviewPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             </div>
           )}

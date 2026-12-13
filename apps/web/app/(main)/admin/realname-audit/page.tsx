@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { Info, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import {
   AUTO_AUDIT_RESOURCE,
@@ -108,10 +108,10 @@ export default function RealnameAuditPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <ShieldCheck className="h-6 w-6 text-primary" />
             实名认证审核
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             审核用户提交的真实姓名与身份证信息。当前只做身份证号格式预审，不等于公安联网核验。
           </p>

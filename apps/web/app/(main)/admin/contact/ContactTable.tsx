@@ -11,6 +11,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { useConfirm } from '@/hooks/use-confirm'
 import { PERM, th, stripHtml } from './helpers'
 import type { ContactItem } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: ContactItem[]
@@ -25,7 +26,7 @@ export function ContactTable({ list, isLoading, delPending, onEdit, onDelete }: 
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colId')}</th>
@@ -91,7 +92,7 @@ export function ContactTable({ list, isLoading, delPending, onEdit, onDelete }: 
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
       <ConfirmDialogRenderer />
     </div>
   )

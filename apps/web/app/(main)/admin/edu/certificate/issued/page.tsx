@@ -29,7 +29,7 @@ import {
   TableRow,
 } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 interface IssuedCert {
   id: string
@@ -82,7 +82,7 @@ export default function EduCertificateIssuedPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('issuedTitle')}</h1>
+        <AdminPageTitle className="page-title">{t('issuedTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('issuedSubtitle')}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-4">

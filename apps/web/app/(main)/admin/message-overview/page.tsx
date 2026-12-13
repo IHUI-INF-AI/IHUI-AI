@@ -13,7 +13,7 @@ import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { LineChart } from '@/components/charts'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 interface NotifItem {
   id: string
@@ -120,7 +120,7 @@ export default function MessageOverviewPage() {
   return (
     <AdminPageContainer>
       <header className="space-y-1">
-        <h1 className="page-title">消息概览</h1>
+        <AdminPageTitle className="page-title">消息概览</AdminPageTitle>
         <p className="text-label text-muted-foreground">通知 / 公告 / 私信总数与近 7 天通知趋势</p>
       </header>
 

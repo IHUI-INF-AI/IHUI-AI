@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, History } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
   Button,
@@ -122,7 +122,7 @@ export default function AdminPointRecordsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('recordsTitle')}</h1>
+        <AdminPageTitle className="page-title">{t('recordsTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('recordsSubtitle')}</p>
       </div>
 

@@ -16,6 +16,7 @@ import { RefreshCw, Share2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
+import { AdminTable } from '@/components/common'
 
 const GRADE = '/api/hr-grade'
 
@@ -82,7 +83,10 @@ export function GradeTab() {
   })
   const retire = useMutation({
     mutationFn: (id: string) =>
-      api(`${GRADE}/grades/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'retired' }) }),
+      api(`${GRADE}/grades/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'retired' }),
+      }),
     onSuccess: () => {
       toast.success(t('done'))
       invalidate()
@@ -102,17 +106,38 @@ export function GradeTab() {
         }
       >
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input className={field} placeholder={t('colCode')} value={code} onChange={(e) => setCode(e.target.value)} />
-          <input className={field} placeholder={t('colName')} value={name} onChange={(e) => setName(e.target.value)} />
-          <input className={`${field} w-20`} type="number" min="1" placeholder={t('gradeLevel')} value={level} onChange={(e) => setLevel(e.target.value)} />
-          <Button size="sm" disabled={!code.trim() || !name.trim() || create.isPending} onClick={() => create.mutate()}>
+          <input
+            className={field}
+            placeholder={t('colCode')}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <input
+            className={field}
+            placeholder={t('colName')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <input
+            className={`${field} w-20`}
+            type="number"
+            min="1"
+            placeholder={t('gradeLevel')}
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+          />
+          <Button
+            size="sm"
+            disabled={!code.trim() || !name.trim() || create.isPending}
+            onClick={() => create.mutate()}
+          >
             {t('create')}
           </Button>
         </div>
         {grades.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('colCode')}</th>
@@ -133,7 +158,11 @@ export function GradeTab() {
                   </td>
                   <td className={td}>
                     {g.status === 'active' ? (
-                      <button className={btnGhost} disabled={retire.isPending} onClick={() => retire.mutate(String(g.id))}>
+                      <button
+                        className={btnGhost}
+                        disabled={retire.isPending}
+                        onClick={() => retire.mutate(String(g.id))}
+                      >
                         {t('perfCloseCycle')}
                       </button>
                     ) : null}
@@ -141,13 +170,17 @@ export function GradeTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
       <Card title={t('gradeGrantTitle')}>
         <div className="mb-2 flex flex-wrap items-end gap-2">
-          <select className={field} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
+          <select
+            className={field}
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+          >
             <option value="">{t('pickEmployee')}</option>
             {employees.map((emp) => (
               <option key={String(emp.id)} value={String(emp.id)}>
@@ -165,7 +198,12 @@ export function GradeTab() {
                 </option>
               ))}
           </select>
-          <input type="date" className={field} value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} />
+          <input
+            type="date"
+            className={field}
+            value={effectiveFrom}
+            onChange={(e) => setEffectiveFrom(e.target.value)}
+          />
           <select className={field} value={reason} onChange={(e) => setReason(e.target.value)}>
             {['hire', 'promotion', 'transfer', 'demotion', 'other'].map((r) => (
               <option key={r} value={r}>
@@ -173,7 +211,11 @@ export function GradeTab() {
               </option>
             ))}
           </select>
-          <Button size="sm" disabled={!employeeId || !gradeId || grant.isPending} onClick={() => grant.mutate()}>
+          <Button
+            size="sm"
+            disabled={!employeeId || !gradeId || grant.isPending}
+            onClick={() => grant.mutate()}
+          >
             <Share2 className="h-3.5 w-3.5" />
             {t('gradeGrantTitle')}
           </Button>
@@ -186,7 +228,10 @@ export function GradeTab() {
         ) : (
           <div className="flex flex-wrap gap-2">
             {dist.map((d) => (
-              <div key={String(d.gradeCode)} className="font-[weight:inherit] rounded-md border border-stroke-subtle px-3 py-1.5 text-label">
+              <div
+                key={String(d.gradeCode)}
+                className="font-[weight:inherit] rounded-md border border-stroke-subtle px-3 py-1.5 text-label"
+              >
                 <b>{d.gradeCode ? String(d.gradeCode) : '-'}</b>
                 <span className="ml-1 tabular-nums text-muted-foreground">{String(d.count)}</span>
               </div>

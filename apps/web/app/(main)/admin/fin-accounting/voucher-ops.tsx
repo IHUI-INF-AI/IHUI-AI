@@ -21,6 +21,7 @@ import { RefreshCw, RotateCcw, Trash2, Rocket, Save } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 interface FinVoucher {
   id: string
@@ -222,7 +223,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
             {vouchers.length === 0 ? (
               <Empty text={t('noVouchers')} />
             ) : (
-              <table className="w-full">
+              <AdminTable className="w-full">
                 <thead>
                   <tr>
                     <th className={th}> </th>
@@ -302,7 +303,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             )}
             {editing && (
               <div className="font-[weight:inherit] mt-3 flex flex-wrap items-end gap-2 rounded-md bg-muted/40 p-2 text-label">

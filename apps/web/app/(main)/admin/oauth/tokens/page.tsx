@@ -29,7 +29,7 @@ import {
   emptySearch,
 } from './helpers'
 import type { FormState, Item } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AuthTokensPage() {
   const qc = useQueryClient()
@@ -125,10 +125,10 @@ export default function AuthTokensPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Key className="h-6 w-6 text-primary" />
           用户令牌
-        </h1>
+        </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={`${PERM}:export`}>
             <Button variant="outline" size="sm" onClick={handleExport}>

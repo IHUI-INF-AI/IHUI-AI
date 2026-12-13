@@ -19,7 +19,7 @@ import type { Course, CForm } from './types'
 import { CourseFilter } from './CourseFilter'
 import { CourseTable } from './CourseTable'
 import { CourseDialog } from './CourseDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduCoursePage() {
   const t = useTranslations('admin.edu.course.index')
@@ -136,7 +136,7 @@ export default function EduCoursePage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <CourseFilter

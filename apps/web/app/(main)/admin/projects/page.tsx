@@ -23,7 +23,7 @@ import { ProjectDialog } from './ProjectDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, EMPTY_FORM, projectToForm, STATUS_KEY } from './helpers'
 import type { AdminProject, ProjectForm, PageData } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminProjectsPage() {
   const t = useTranslations('admin.projects')
@@ -121,10 +121,10 @@ export default function AdminProjectsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <FolderCog className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>
@@ -177,11 +177,7 @@ export default function AdminProjectsPage() {
               </div>
             </div>
           )}
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <DialogFooter>
             <Button
               type="button"

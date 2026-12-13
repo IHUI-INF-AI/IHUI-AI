@@ -35,7 +35,7 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
-import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface AlertRule {
@@ -220,13 +220,11 @@ export default function AlertRulesPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <BellRing className="h-5 w-5" aria-hidden />
             告警规则引擎
-          </h1>
-          <p className="page-subtitle">
-            自定义指标阈值,每 5 分钟自动评估,触发即推送并记录事件流。
-          </p>
+          </AdminPageTitle>
+          <p className="page-subtitle">自定义指标阈值,每 5 分钟自动评估,触发即推送并记录事件流。</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -250,7 +248,7 @@ export default function AlertRulesPage() {
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则名</th>
@@ -314,12 +312,12 @@ export default function AlertRulesPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <h2 className="pt-2 text-base font-medium">最近告警事件</h2>
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则</th>
@@ -354,7 +352,7 @@ export default function AlertRulesPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

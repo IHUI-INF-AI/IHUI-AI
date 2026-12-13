@@ -16,7 +16,7 @@ import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE } from './helpers'
 import { useRefundMachine } from '@/lib/workflows'
 import type { ActionState, EduRefund, PageData } from './types'
-import { ListPager, PageShell } from '@/components/common'
+import { ListPager, PageShell, AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 export default function AdminRefundPage() {
   const t = useTranslations('admin.refund')
@@ -32,15 +32,15 @@ export default function AdminRefundPage() {
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       <RefundStatsCards currencyFmt={currencyFmt} />
       <RefundList dateFmt={dateFmt} currencyFmt={currencyFmt} />
-    </div>
+    </AdminPageContainer>
   )
 }
 

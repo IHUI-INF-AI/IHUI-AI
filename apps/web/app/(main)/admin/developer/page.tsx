@@ -14,7 +14,7 @@ import { fetchApi } from '@/lib/api'
 import { DeveloperCards } from './DeveloperCards'
 import { DeveloperKeyDialog, DeveloperWebhookDialog } from './DeveloperKeyDialog'
 import type { ApiKey, WebhookConfig, SdkItem } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function DeveloperPage() {
   const t = useTranslations('adminTools')
@@ -105,10 +105,10 @@ export default function DeveloperPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Code2 className="h-6 w-6 text-primary" />
             {t('developer.title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('developer.subtitle')}</p>
         </div>
       </div>

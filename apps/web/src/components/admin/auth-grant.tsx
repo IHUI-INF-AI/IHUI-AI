@@ -10,10 +10,20 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Download, Loader2, Plus, Search, type LucideIcon } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+} from '@ihui/ui-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { ListPager, PageShell } from '@/components/common'
+import { ListPager, PageShell, AdminTable, AdminPageTitle } from '@/components/common'
 import { DatePicker } from '@/components/form/DatePicker'
 import { RolePermissionDialog } from '@/components/admin/role-permission-dialog'
 import { apiOrThrow as api } from '@/lib/api'
@@ -87,7 +97,8 @@ export function AuthGrantPage({
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', queryKey, params],
-    queryFn: () => api<{ list: AuthGrantItem[]; total: number }>(`${resource}?${new URLSearchParams(params)}`),
+    queryFn: () =>
+      api<{ list: AuthGrantItem[]; total: number }>(`${resource}?${new URLSearchParams(params)}`),
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
@@ -159,17 +170,21 @@ export function AuthGrantPage({
   }
 
   async function handleExport() {
-    const ok = await exportFromApi(`${resource}?${new URLSearchParams(params)}`, t('exportName'), exportCols)
+    const ok = await exportFromApi(
+      `${resource}?${new URLSearchParams(params)}`,
+      t('exportName'),
+      exportCols,
+    )
     if (!ok) toast.error(t('exportFailed'))
   }
 
   return (
     <PageShell adminSurface className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Icon className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={`${perm}:export`}>
             <Button variant="outline" size="sm" onClick={handleExport}>
@@ -206,7 +221,7 @@ export function AuthGrantPage({
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className={th}>ID</th>
@@ -250,7 +265,10 @@ export function AuthGrantPage({
                         </button>
                       )}
                       <HasPermi code={`${perm}:edit`}>
-                        <button className="text-primary hover:underline" onClick={() => openEdit(item)}>
+                        <button
+                          className="text-primary hover:underline"
+                          onClick={() => openEdit(item)}
+                        >
                           {t('edit')}
                         </button>
                       </HasPermi>
@@ -268,7 +286,7 @@ export function AuthGrantPage({
               })
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       {total > 0 && (
@@ -353,11 +371,13 @@ export function AuthGrantPage({
       </Dialog>
 
       {showPermissionConfig && permRoleId && (
-        <RolePermissionDialog key={permRoleId} roleId={permRoleId} onClose={() => setPermRoleId(null)} />
+        <RolePermissionDialog
+          key={permRoleId}
+          roleId={permRoleId}
+          onClose={() => setPermRoleId(null)}
+        />
       )}
     </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-

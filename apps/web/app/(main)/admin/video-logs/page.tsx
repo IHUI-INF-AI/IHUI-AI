@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Video } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 
 interface VideoLog {
@@ -51,7 +51,7 @@ export default function VideoLogsPage() {
 
   return (
     <AdminPageContainer>
-      <h1 className="page-title">{t('title')}</h1>
+      <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
       <DataTable
         columns={columns}
         data={list}

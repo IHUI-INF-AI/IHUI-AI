@@ -18,7 +18,7 @@ import { PlanTable } from './PlanTable'
 import { PlanDialog } from './PlanDialog'
 import { PAGE_SIZE, EMPTY, planToForm } from './helpers'
 import type { Plan, PForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduLearnPlanPage() {
   const t = useTranslations('admin.edu.learn.plan')
@@ -107,7 +107,7 @@ export default function EduLearnPlanPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <PlanFilter onCreate={openCreate} />

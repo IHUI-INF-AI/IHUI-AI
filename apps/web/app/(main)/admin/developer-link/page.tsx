@@ -21,7 +21,7 @@ import { DeveloperLinkDialog } from './DeveloperLinkDialog'
 import { PAGE_SIZE, EMPTY_FORM, EXPORT_COLUMNS, developerLinkToForm } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { DeveloperLink, DeveloperLinkForm, ListData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function DeveloperLinkPage() {
   const t = useTranslations('adminDeveloperLink')
@@ -122,7 +122,7 @@ export default function DeveloperLinkPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

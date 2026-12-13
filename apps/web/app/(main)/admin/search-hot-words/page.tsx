@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import { Search } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 
 interface HotWord {
@@ -118,7 +118,7 @@ export default function AdminSearchHotWordsPage() {
 
   return (
     <AdminPageContainer>
-      <h1 className="page-title">{t('title')}</h1>
+      <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
 
       <form onSubmit={onAdd} className="flex items-center gap-2">
         <input

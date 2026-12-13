@@ -28,6 +28,7 @@ import {
 import { STORE_PLATFORMS } from '@ihui/shared/constants/store-platforms'
 import { fetchApi } from '@/lib/api'
 import type { StoreProbeReport } from '@/lib/tauri-bridge'
+import { AdminTable } from '@/components/common'
 
 /**
  * 应用上架平台账号的新增弹窗。
@@ -178,7 +179,7 @@ export function StoreProbeDialog({
             ) : null}
           </div>
           <div className="max-h-[50vh] overflow-auto rounded-md border border-border">
-            <table className="w-full text-label">
+            <AdminTable className="w-full text-label">
               <thead className="sticky top-0 bg-muted text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-2 py-1.5 text-left">方法</th>
@@ -225,7 +226,7 @@ export function StoreProbeDialog({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
           <p className="text-label text-muted-foreground">
             请求头值只存在账号窗口的页面内存,展示时敏感值已脱敏;请求体只记录参数名、不记录值。POST

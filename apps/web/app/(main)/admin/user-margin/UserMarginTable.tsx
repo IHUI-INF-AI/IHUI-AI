@@ -8,6 +8,7 @@ import { Loader2, Wallet } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { ALL_KEYS, LABELS, PERM, th, colCount } from './helpers'
 import type { Item } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: Item[]
@@ -19,7 +20,7 @@ interface Props {
 export function UserMarginTable({ list, isLoading, onEdit, onDelete }: Props) {
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>ID</th>
@@ -74,7 +75,7 @@ export function UserMarginTable({ list, isLoading, onEdit, onDelete }: Props) {
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

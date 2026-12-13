@@ -33,6 +33,7 @@ import {
   logStatus,
 } from './helpers'
 import type { SmsDeliveryLog, SmsLogsResponse } from './types'
+import { AdminTable } from '@/components/common'
 
 const PAGE_SIZE = 20
 const EXPORT_LIMIT = 200
@@ -169,7 +170,7 @@ export function LogPanel() {
         </div>
 
         <div className="table-shell">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/50 text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('field.time')}</th>
@@ -244,7 +245,7 @@ export function LogPanel() {
                 })
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
 
         <div className="flex items-center justify-between gap-3 text-body">

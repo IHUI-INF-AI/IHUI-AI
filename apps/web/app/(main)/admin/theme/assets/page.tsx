@@ -11,7 +11,7 @@ import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Asset {
@@ -67,7 +67,7 @@ export default function AssetsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">品牌资产</h1>
+        <AdminPageTitle className="page-title">品牌资产</AdminPageTitle>
         <p className="page-subtitle">管理 Logo / Favicon / 品牌图片</p>
       </div>
 
@@ -175,10 +175,12 @@ export default function AssetsPage() {
                     className="object-cover"
                     unoptimized
                   />
-                  <Button size="icon-3xs"
+                  <Button
+                    size="icon-3xs"
                     onClick={() => remove(a.id)}
                     className="absolute right-1 top-1 bg-background opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-                   variant="icon-muted">
+                    variant="icon-muted"
+                  >
                     <Trash2 />
                   </Button>
                 </div>

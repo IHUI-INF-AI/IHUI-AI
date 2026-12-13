@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 
 import { RESOURCE, api } from './helpers'
 import type { HrEmployee, ListData } from './types'
+import { AdminTable } from '@/components/common'
 
 const DAILY = '/api/hr-daily'
 const field =
@@ -215,7 +216,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       ) : list.length === 0 ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colEmployeeNo')}</th>
@@ -318,7 +319,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
               )
             })}
           </tbody>
-        </table>
+        </AdminTable>
       )}
     </section>
   )

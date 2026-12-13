@@ -16,7 +16,7 @@ import { WorkflowViewDialog, WorkflowDeleteDialog } from './WorkflowDialogs'
 import { createWorkflow, deleteWorkflow, updateWorkflow } from '@ihui/api-client'
 import { fetchWorkflows, EMPTY_FORM, stepsToText, textToSteps } from './helpers'
 import type { WorkflowItem, WorkflowForm } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminWorkflowsPage() {
   const t = useTranslations('admin.workflows')
@@ -109,10 +109,10 @@ export default function AdminWorkflowsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Workflow className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button onClick={openCreate} size="sm">

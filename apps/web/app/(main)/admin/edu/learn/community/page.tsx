@@ -18,7 +18,7 @@ import { CommunityTable } from './CommunityTable'
 import { CommunityDialog } from './CommunityDialog'
 import { PAGE_SIZE, EMPTY, topicToForm } from './helpers'
 import type { Topic, TForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduLearnCommunityPage() {
   const t = useTranslations('admin.edu.learn.community')
@@ -118,7 +118,7 @@ export default function EduLearnCommunityPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <CommunityFilter search={search} onSearchChange={setSearch} onCreate={openCreate} />

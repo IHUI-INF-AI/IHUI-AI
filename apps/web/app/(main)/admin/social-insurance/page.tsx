@@ -34,6 +34,7 @@ import { FeaturePageShell } from '@/components/layout'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { Badge, Card, Empty, btnGhost, field, td, th } from '../hr-lifecycle/ui'
+import { AdminTable } from '@/components/common'
 
 const BASE = '/api/social-insurance'
 const PERM = 'hr:payroll:manage'
@@ -289,7 +290,9 @@ export default function SocialInsurancePage() {
       <HasPermi
         code={PERM}
         fallback={
-          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">没有社保医保查看权限</p>
+          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
+            没有社保医保查看权限
+          </p>
         }
       >
         <div className="space-y-3">
@@ -595,7 +598,7 @@ export default function SocialInsurancePage() {
 
             <div className="mt-4 overflow-x-auto">
               {summary?.payments.length ? (
-                <table className="font-[weight:inherit] w-full text-body">
+                <AdminTable className="font-[weight:inherit] w-full text-body">
                   <thead>
                     <tr>
                       <th className={th}>月份</th>
@@ -629,7 +632,7 @@ export default function SocialInsurancePage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               ) : (
                 <Empty text="还没有缴费记录，先保存参保档案，再把最近一个月落账。" />
               )}

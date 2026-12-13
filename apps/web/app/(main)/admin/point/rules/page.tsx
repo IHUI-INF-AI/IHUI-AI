@@ -18,7 +18,7 @@ import { RuleDialog } from './RuleDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, EMPTY_FORM, ruleToForm } from './helpers'
 import type { Channel, Rule, RuleForm, RulesData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminPointRulesPage() {
   const t = useTranslations('admin.point')
@@ -141,7 +141,7 @@ export default function AdminPointRulesPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">{t('rulesTitle')}</h1>
+          <AdminPageTitle className="page-title">{t('rulesTitle')}</AdminPageTitle>
           <p className="page-subtitle">{t('rulesSubtitle')}</p>
         </div>
         <Button onClick={openCreate} size="sm">

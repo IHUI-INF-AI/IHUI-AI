@@ -5,7 +5,7 @@
 'use client'
 import { ShoppingBag, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
-import { LogPager, AdminPageContainer } from '@/components/common'
+import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 import type { PointsProduct, PointsProductStatus } from './types'
@@ -113,10 +113,20 @@ export default function AdminPointsMallPage() {
       title: '操作',
       render: (row) => (
         <div className="flex items-center gap-1">
-          <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(row)}>
+          <Button
+            aria-label="编辑"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => crud.openEdit(row)}
+          >
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button aria-label="删除" variant="ghost" size="icon-sm" onClick={() => void crud.remove(row.id)}>
+          <Button
+            aria-label="删除"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void crud.remove(row.id)}
+          >
             <Trash2 className="h-4 w-4 text-rose-500" />
           </Button>
         </div>
@@ -126,10 +136,10 @@ export default function AdminPointsMallPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex min-w-0 items-center gap-2 page-title">
+        <AdminPageTitle className="flex min-w-0 items-center gap-2 page-title">
           <ShoppingBag className="h-6 w-6 shrink-0 text-primary" />
           <span className="truncate">积分商城商品</span>
-        </h1>
+        </AdminPageTitle>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <SearchInput
             value={crud.search}

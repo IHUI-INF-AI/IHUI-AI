@@ -30,6 +30,7 @@ import type {
   PayrollBuildResult,
 } from './types'
 import { api } from './types'
+import { AdminTable } from '@/components/common'
 
 export const inputCls =
   'rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
@@ -114,7 +115,7 @@ export function BatchDetail({
           </p>
 
           <div className="max-h-96 overflow-auto">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="sticky top-0 bg-background">
                 <tr className="text-left text-muted-foreground">
                   <th className="px-2 py-1">{t('colRow')}</th>
@@ -135,7 +136,7 @@ export function BatchDetail({
                   />
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
 
           <div className="flex items-center gap-2 pt-2">
@@ -293,7 +294,7 @@ export function SettleTab({
       ) : rows.length === 0 ? (
         <p className="text-muted-foreground">{t('noMonthly')}</p>
       ) : (
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colEmployeeNo')}</th>
@@ -328,7 +329,7 @@ export function SettleTab({
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
     </section>
   )
@@ -420,7 +421,7 @@ export function PayrollTab({
               </strong>
             </span>
           </div>
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="px-2 py-1">{t('colEmployeeNo')}</th>
@@ -455,7 +456,7 @@ export function PayrollTab({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         </>
       )}
     </section>

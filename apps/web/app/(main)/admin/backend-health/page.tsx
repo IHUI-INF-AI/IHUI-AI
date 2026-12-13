@@ -24,7 +24,7 @@ import { fetchApi } from '@/lib/api'
 import { getHealth } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 // RP-35：/api/health 实际返回裸单对象，入口类型保留联合形状，取值前必须归一化。
 import { normalizeHealthPayload } from '@/lib/health-payload'
 
@@ -73,10 +73,10 @@ export default function BackendHealthPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Activity className="h-6 w-6 text-primary" />
           {t('backendHealth.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('backendHealth.subtitle')}</p>
       </div>
 
@@ -196,7 +196,7 @@ export default function BackendHealthPage() {
           </div>
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">{t('backendHealth.colService')}</th>
@@ -228,7 +228,7 @@ export default function BackendHealthPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

@@ -18,7 +18,7 @@ import { TaskLogTable } from './TaskLogTable'
 import { TaskLogDetailDialog } from './TaskLogDetailDialog'
 import { RESOURCE, PAGE_SIZE, EMPTY_SEARCH, getExportColumns, api } from './helpers'
 import type { JobLog, SearchState } from './types'
-import { LogPager, AdminPageContainer } from '@/components/common'
+import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useLogList } from '@/hooks/use-log-list'
 
@@ -59,10 +59,10 @@ export default function JobLogPage() {
 
   return (
     <AdminPageContainer>
-      <h1 className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2 page-title">
         <ScrollText className="h-6 w-6 text-primary" />
         {t('tasksLog.title')}
-      </h1>
+      </AdminPageTitle>
 
       <TaskLogFilter
         search={search}

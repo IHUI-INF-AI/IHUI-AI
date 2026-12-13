@@ -17,7 +17,7 @@ import type { Homework, HForm } from './types'
 import { HomeworkFilter } from './HomeworkFilter'
 import { HomeworkTable } from './HomeworkTable'
 import { HomeworkDialog } from './HomeworkDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduLearnHomeworkPage() {
   const t = useTranslations('admin.edu.learn.homework')
@@ -101,7 +101,7 @@ export default function EduLearnHomeworkPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <HomeworkFilter onCreate={openCreate} />

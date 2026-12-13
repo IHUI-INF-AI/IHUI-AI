@@ -12,7 +12,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Label, SearchInput } from '@ihui/ui-react'
 import { th } from './helpers'
 import type { Item, FormState } from './types'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminTable } from '@/components/common'
 
 interface VipTableProps {
   perm: string
@@ -98,7 +98,7 @@ export function VipTable({
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className={th}>ID</th>
@@ -113,20 +113,14 @@ export function VipTable({
           <tbody>
             {isLoading ? (
               <tr>
-                <td
-                  colSpan={2 + allKeys.length}
-                  className="empty-state"
-                >
+                <td colSpan={2 + allKeys.length} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {t('loading')}
                 </td>
               </tr>
             ) : list.length === 0 ? (
               <tr>
-                <td
-                  colSpan={2 + allKeys.length}
-                  className="empty-state"
-                >
+                <td colSpan={2 + allKeys.length} className="empty-state">
                   {emptyIcon}
                   {t('empty')}
                 </td>
@@ -159,7 +153,7 @@ export function VipTable({
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       {total > 0 && (

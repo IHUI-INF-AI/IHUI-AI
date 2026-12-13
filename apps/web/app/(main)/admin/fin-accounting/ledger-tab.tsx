@@ -13,6 +13,7 @@ import { Plus, RefreshCw, Save } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 /** 科目类别 → 文案键(const 字面量映射;守门 213/235 禁止渲染侧内联拼接 t(`cat_${x}`)) */
 const CAT_KEY = {
@@ -257,7 +258,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noAccounts')} />
             ) : (
               <div className="max-h-64 overflow-auto">
-                <table className="w-full">
+                <AdminTable className="w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('accountCode')}</th>
@@ -284,7 +285,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -344,7 +345,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </p>
               </div>
             )}
-            <table className="w-full">
+            <AdminTable className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('accountCode')}</th>
@@ -398,7 +399,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
             <div className="mt-2 flex items-center gap-1">
               <Button
                 size="sm"

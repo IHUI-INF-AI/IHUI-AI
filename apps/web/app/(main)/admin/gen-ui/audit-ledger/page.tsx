@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminTable } from '@/components/common'
 
 type LedgerStatus = 'ok' | 'missing' | 'corrupt' | 'ahead' | 'behind' | 'mismatch'
 
@@ -364,7 +364,7 @@ export default function GenUiAuditLedgerPage() {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-label">
+                <AdminTable className="font-[weight:inherit] w-full min-w-[860px] text-left text-label">
                   <thead className="text-muted-foreground bg-muted/40">
                     <tr>
                       <th className="px-4 py-2 font-medium">specId</th>
@@ -414,7 +414,7 @@ export default function GenUiAuditLedgerPage() {
                       )
                     })}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             )}
           </section>

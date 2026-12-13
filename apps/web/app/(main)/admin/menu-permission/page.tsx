@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { fetchApi } from '@/lib/api'
 import type { MenuPermissionListData, MenuPermissionStatus } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 const filterSchema = z.object({
   name: z.string().max(64, 'maxLength'),
@@ -86,10 +86,10 @@ export default function AdminMenuPermissionPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex min-w-0 items-center gap-2 page-title">
+        <AdminPageTitle className="flex min-w-0 items-center gap-2 page-title">
           <KeyRound className="h-6 w-6 shrink-0 text-primary" />
           <span className="truncate">{t('title')}</span>
-        </h1>
+        </AdminPageTitle>
         <form onSubmit={form.handleSubmit(() => undefined)}>
           <SearchInput
             {...form.register('name')}
@@ -102,7 +102,7 @@ export default function AdminMenuPermissionPage() {
       </div>
       <div className="rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead>
               <tr className="text-left text-muted-foreground">
                 {head.map((h, i) => (
@@ -177,7 +177,7 @@ export default function AdminMenuPermissionPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
       <ListPager

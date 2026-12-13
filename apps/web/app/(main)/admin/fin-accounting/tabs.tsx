@@ -20,6 +20,7 @@ import {
   type FinVoucher,
   type FinFilingTask,
 } from './types'
+import { AdminTable } from '@/components/common'
 
 export const field =
   'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
@@ -154,7 +155,7 @@ export function ClientsTab() {
         {clients.length === 0 ? (
           <Empty text={t('noClients')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('name')}</th>
@@ -185,7 +186,7 @@ export function ClientsTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
@@ -193,7 +194,7 @@ export function ClientsTab() {
         {ledgers.length === 0 ? (
           <Empty text={t('noLedgers')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('ledgerName')}</th>
@@ -214,7 +215,7 @@ export function ClientsTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
     </div>
@@ -326,7 +327,7 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
             {vouchers.length === 0 ? (
               <Empty text={t('noVouchers')} />
             ) : (
-              <table className="w-full">
+              <AdminTable className="w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('voucherNo')}</th>
@@ -376,7 +377,7 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             )}
           </Card>
         </>
@@ -670,7 +671,7 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
         {tasks.length === 0 ? (
           <Empty text={t('noFiling')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('taxType')}</th>
@@ -706,7 +707,7 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
     </div>

@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-13T14:38:55.945Z",
+  "generatedAt": "2026-12-13T15:20:32.458Z",
   "inputSha256": {
-    "contract": "29f2e4ddc5fc3f84fc2dd993648943f7f43aff25c87b4634f911ae2df2c9f56b",
+    "contract": "98ae979d1fd5d38c581c4477e59528572102962324111ca7580e89d1ea2d10ad",
     "navigator": "28b02fedf16b0ab39a27db201249a8218c0fbdbcf0a108fad38db028b5e5a609",
     "overrides": "e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0"
   },
-  "contractRowsWithRn": 281,
-  "coveredRows": 281,
-  "resolvedRows": 280,
+  "contractRowsWithRn": 276,
+  "coveredRows": 276,
+  "resolvedRows": 275,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 235,
-  "aliasRows": 45,
+  "screenCount": 234,
+  "aliasRows": 41,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -137,12 +137,6 @@
     "EduAiMarking": "edu-ai/marking",
     "EduAiVideoCompose": "edu-ai/video-compose",
     "EduMyAttendance": "edu/attendance",
-    "CertList": {
-      "path": "edu/certificates",
-      "alias": [
-        "student/certificates"
-      ]
-    },
     "CourseChapter": "edu/courses/:courseId/learn",
     "EduDashboard": "edu/dashboard",
     "EduAttendanceQr": "edu/edu-management/attendance",
@@ -190,18 +184,8 @@
         "exam/wrong-questions"
       ]
     },
-    "Favorite": {
-      "path": "favorites",
-      "alias": [
-        "member/favorites"
-      ]
-    },
-    "Feedback": {
-      "path": "feedback",
-      "alias": [
-        "member/feedback"
-      ]
-    },
+    "Favorite": "favorites",
+    "Feedback": "feedback",
     "FeedbackDetail": "feedback/:id",
     "FinanceAi": "finance-ai",
     "Follow": "following",
@@ -209,8 +193,7 @@
     "Help": {
       "path": "help",
       "alias": [
-        "help/:slug",
-        "member/help"
+        "help/:slug"
       ]
     },
     "ImageGenCreate": "image-gen",
@@ -283,7 +266,6 @@
     "MemberDashboard": "member/dashboard",
     "ExamHistory": "member/exam/record",
     "History": "member/history",
-    "MemberSettings": "member/settings",
     "Memory": {
       "path": "memory",
       "alias": [
@@ -376,6 +358,7 @@
     },
     "Status": "status",
     "Student": "student",
+    "CertList": "student/certificates",
     "UserArticles": "student/my-articles",
     "CircleMember": "student/my-circles",
     "MyLessons": "student/my-lessons",

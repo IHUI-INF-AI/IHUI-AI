@@ -37,7 +37,7 @@ import {
   authUserVipToForm,
 } from './helpers'
 import type { AuthUserVip, AuthUserVipForm, AuthUserVipSearch, ListData } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AuthUserVipPage() {
   const t = useTranslations('adminAuthUserVip')
@@ -123,10 +123,10 @@ export default function AuthUserVipPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Crown className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={`${PERM}:export`}>
             <Button variant="outline" size="sm" onClick={handleExport}>
