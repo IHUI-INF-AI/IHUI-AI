@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
@@ -16,7 +17,7 @@ import { pathToFileURL } from 'node:url'
  *
  * 单写者:同一条腿用文件锁,云端 15 分钟与生产 30 分钟同时跑也只一个在改。
  */
-const LOCK_FILE = path.join(process.cwd(), '.ihui-agent', 'state', 'paused-recheck.lock')
+const LOCK_FILE = path.join(os.tmpdir(), 'ihui-paused-recheck.lock')
 const LOG_FILE = path.join(process.cwd(), '.ihui-agent', 'state', 'paused-recheck.jsonl')
 const RECHECK_MS = 30 * 60 * 1000
 const MAX_PER_ROUND = 10
@@ -25,9 +26,22 @@ function acquireLock(): boolean {
   fs.mkdirSync(path.dirname(LOCK_FILE), { recursive: true })
   try {
     const stat = fs.statSync(LOCK_FILE)
-    if (Date.now() - stat.mtimeMs < 10 * 60 * 1000) return false
+    // 旧实现只看 mtime:进程被超时杀掉后锁会留 10 分钟,下一轮只能干等。
+    // 先看锁里的 pid 是否还活着;死者立即收尸,活者才按 10 分钟窗口退避。
+    const pid = Number(fs.readFileSync(LOCK_FILE, 'utf8').trim())
+    let alive = false
+    if (Number.isInteger(pid) && pid > 0) {
+      try {
+        process.kill(pid, 0)
+        alive = true
+      } catch {
+        alive = false
+      }
+    }
+    if (alive && Date.now() - stat.mtimeMs < 10 * 60 * 1000) return false
+    fs.unlinkSync(LOCK_FILE)
   } catch {
-    /* no lock */
+    /* no lock / 已被上一轮释放 */
   }
   try {
     fs.writeFileSync(LOCK_FILE, String(process.pid), { flag: 'wx' })
@@ -134,7 +148,9 @@ async function main() {
       .where(
         and(
           eq(aiRelayAccountPool.isEnabled, true),
-          eq(aiRelayAccountPool.healthStatus, 'paused'),
+          // 不只认 healthStatus='paused':人工/巡检写下的 429 行常是 healthy+temp=true,
+          // 但只要显式登记了 quota/credit 来源,就属于"额度暂停",必须参与复检。
+          eq(aiRelayAccountPool.tempUnschedulable, true),
           sql`${aiRelayAccountPool.extraMetadata}->>'unschedulableSource' in ('quota', 'credit')`,
           or(
             isNull(aiRelayAccountPool.healthCheckedAt),

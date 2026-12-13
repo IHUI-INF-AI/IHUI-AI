@@ -55,6 +55,12 @@ const DOWN = join(STATE_DIR, 'guardian-down.json')
 const SERVICE = 'IHUI-GIT-GUARD'
 const SYNC = join(HERE, 'mainline-sync.mjs')
 const SYNC_HB = join(STATE_DIR, 'mainline-sync.heartbeat.json')
+// 额度暂停号复检:脚本早已存在,但此前没有任何调度器真正调用它 —— 号一旦因
+// 429/额度置 paused 就永久留在暂停池,调度面只能反复撞剩余号。这里由常驻起搏器
+// 每 30 分钟真跑一次(--apply),额度回补即放回 unknown,重新参与选号。
+const PAUSED_RECHECK = join(REPO, 'apps', 'api', 'scripts', 'paused-account-recheck.ts')
+const PAUSED_RECHECK_STAMP = join(STATE_DIR, 'paused-recheck.heartbeat.json')
+const PAUSED_RECHECK_INTERVAL_MS = 30 * 60 * 1000
 // 2026-12-09 互看门:起搏器盯看门狗的台账,看门狗盯起搏器的心跳;任一方死,另一方拉它。
  // 台账 15 分钟一条,30 分钟没新行才算失联,避开任务正在跑/机器短暂休眠的误判。
 const WATCHDOG_LEDGER = join(STATE_DIR, 'pacemaker-watchdog.jsonl')
@@ -435,6 +441,35 @@ function runSync() {
   return { ok: r.status === 0 && good, rc: r.status, status: hb?.status, tail: out(r).slice(-900) }
 }
 
+function runPausedRecheck() {
+  if (!existsSync(PAUSED_RECHECK)) return { ok: false, why: 'paused-account-recheck.ts missing' }
+  try {
+    const prev = JSON.parse(readFileSync(PAUSED_RECHECK_STAMP, 'utf8'))
+    if (Date.now() - Date.parse(prev?.at ?? 0) < PAUSED_RECHECK_INTERVAL_MS) {
+      return { ok: true, skipped: 'fresh', at: prev?.at ?? null }
+    }
+  } catch {
+    /* 无心跳:本轮真跑 */
+  }
+  const r = run(
+    process.execPath,
+    ['--import', 'tsx', PAUSED_RECHECK, '--apply', '--classify-down'],
+    8 * 60_000,
+  )
+  const payload = {
+    at: new Date().toISOString(),
+    rc: r.status,
+    ok: r.status === 0,
+    tail: out(r).slice(-1200),
+  }
+  try {
+    writeFileSync(PAUSED_RECHECK_STAMP, JSON.stringify(payload, null, 2))
+  } catch {
+    /* 心跳写不进去不改变本轮已发生的复检 */
+  }
+  return payload
+}
+
 function readPrev() {
   try {
     return JSON.parse(readFileSync(HEARTBEAT, 'utf8'))
@@ -488,6 +523,13 @@ function tick(staleMin, doSync) {
   }
 
   if (doSync) sync = runSync()
+  // 与 doSync 解耦:当前常驻起搏器以 --no-sync 运行,但额度复检仍必须每 30 分钟发生。
+  const pausedRecheck = runPausedRecheck()
+  actions.push({
+    action: 'paused-account-recheck',
+    ok: pausedRecheck.ok,
+    detail: pausedRecheck.skipped ?? `rc=${pausedRecheck.rc}`,
+  })
 
   const after = serviceState()
   if (!isGuardianUp(after.state)) writeDownState(false, { actions, state: after.state })
@@ -501,6 +543,7 @@ function tick(staleMin, doSync) {
     lastRestartAt,
     guardianDown: !isGuardianUp(after.state),
     sync,
+    pausedRecheck,
   }
   writeFileSync(HEARTBEAT, JSON.stringify(payload, null, 2))
   appendFileSync(LEDGER, JSON.stringify(payload) + '\n')

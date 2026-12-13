@@ -139,6 +139,9 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const WINDOWS_SYSTEM32 = join(process.env.SystemRoot || 'C:\\Windows', 'System32')
 export const CMD_EXE = process.env.ComSpec || join(WINDOWS_SYSTEM32, 'cmd.exe')
 export const CURL_EXE = join(WINDOWS_SYSTEM32, 'curl.exe')
+// 代码面尺子/落账复核要读 git 树:服务身份的最小 PATH 里没有 git,裸名会 ENOENT 并把
+// 整轮判成 undetermined。固定绝对路径,与 cmd/curl 同一口径。
+export const GIT_EXE = process.env.IHUI_GIT_EXE || 'C:\\Program Files\\Git\\cmd\\git.exe'
 /** 调度器接线的锚点(guardian 派发层 import 同一组路径,不另拼第二份 —— §0.6 单一真相源) */
 export const GATES_JSON = join(ROOT, 'scripts', 'data', 'auto-evolve-gates.json')
 /**
@@ -2873,7 +2876,7 @@ export function materializeHeadBaseline({ dest, timeoutMs = 600_000 } = {}) {
     // 私有索引读 HEAD 树 + checkout-index 直接摊到 scratch:不注册工作树、不碰共享索引,
     // 也不落 500MB tar(2026-12-05 实测 archive+tar 解包超过 5 分钟,且中途被杀会留半棵树)。
     const env = { ...process.env, GIT_INDEX_FILE: idxFile }
-    const rt = spawnSync('git', ['-C', ROOT, 'read-tree', 'HEAD'], {
+    const rt = spawnSync(GIT_EXE, ['-C', ROOT, 'read-tree', 'HEAD'], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env,
       windowsHide: true,
@@ -2882,7 +2885,7 @@ export function materializeHeadBaseline({ dest, timeoutMs = 600_000 } = {}) {
     })
     if (rt.error) throw new Error(`read-tree 起不来:${rt.error.message}`)
     if (rt.status !== 0) throw new Error(`read-tree 失败 rc=${rt.status}:${String(rt.stderr ?? '').slice(0, 300)}`)
-    const co = spawnSync('git', ['-C', ROOT, 'checkout-index', '-a', '-f', '--prefix', `${dir.replace(/\\/g, '/')}/`], {
+    const co = spawnSync(GIT_EXE, ['-C', ROOT, 'checkout-index', '-a', '-f', '--prefix', `${dir.replace(/\\/g, '/')}/`], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env,
       windowsHide: true,
@@ -3832,6 +3835,18 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
             /429|rate limit|上游.*繁忙|provider-limited:/i.test(String(r.why ?? ''))) &&
           now - Date.parse(r.ts) < 6 * 3600_000,
       )
+      // 2026-12-14:成功会翻案。一次 429 后只要同一条腿又 probe/session 成功过,
+      // 旧的 provider-limited 就不能再压它 6 小时;否则恢复了的号仍被当成坏腿,
+      // 系统会一路退到 sn-kimi 这种同上游的别名死腿(实测根因)。
+      .filter((r) => {
+        const okAt = rows.reduce((latest, x) => {
+          if (!x || x.model !== r.model) return latest
+          if (!['probe-ok', 'session-ok'].includes(String(x.action))) return latest
+          const t = Date.parse(x.ts)
+          return Number.isFinite(t) && t > latest ? t : latest
+        }, 0)
+        return Date.parse(r.ts) > okAt
+      })
       .map((r) => String(r.model)),
   )
   // 2026-12-13:闸门声明的腿是实测肯动手的那条时,不再让“6h 零写入降权”把它换掉;
@@ -3875,6 +3890,19 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
       )
       .map((r) => String(r.model)),
   )
+  // 真出过话的腿:probe-ok/session-ok 是比 Prometheus quota=0(从未采样)更硬的证据。
+  // 没有这条时,所有 quota=0 的腿同分,排序只按名字,系统会选到 sn-kimi 这种别名死腿。
+  const proven = new Set(
+    rows
+      .filter(
+        (r) =>
+          r &&
+          r.model &&
+          ['probe-ok', 'session-ok'].includes(String(r.action)) &&
+          now - Date.parse(r.ts) < 24 * 3600_000,
+      )
+      .map((r) => String(r.model)),
+  )
   const score = (x) => {
     const name = String(x.model).toLowerCase()
     const cap = name.includes('pro') ? 2 : name.includes('max') ? 1 : 0
@@ -3885,6 +3913,7 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
       // 今日实测 person-qwen4-max(quota=1,ratio=1,刚 probe 判死)算 2000 分,仍高过
       // deepseek-v4-flash 的 1000 分 ⇒ 坏腿继续顶首选。零成本优先只在"腿能用"的前提下成立。
       (limited.has(x.model) ? -25000 : 0) +
+      (proven.has(x.model) ? 5000 : 0) +
       (wrote.has(x.model) ? 3000 : 0) +
       Math.round(Number(x.ratio) * 1000) +
       cap * 10
