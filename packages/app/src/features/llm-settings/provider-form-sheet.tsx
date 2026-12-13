@@ -332,7 +332,7 @@ export function LlmProviderFormSheet({
             <Tappable
               accessibilityRole="button"
               onPress={() => onOpenDocs(currentTpl.docsUrl!)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, marginTop: 6 }}
             >
               <FileText size={13} color={tone.text.primary} />
               <Text style={{ fontSize: rnType.caption.size, color: tone.text.primary }}>
