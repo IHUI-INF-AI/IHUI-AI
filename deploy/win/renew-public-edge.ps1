@@ -1,0 +1,69 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+#
+# 公网直连边缘证书维护：用 Let's Encrypt DNS-01 免费签发/续期 fast.aizhs.top 与 www.aizhs.top，
+# 成功后重启 IHUI-PUBLIC-EDGE。令牌只从环境变量或 deploy/cf-preferred-ip.env 读取，不写入仓库、不回显。
+param(
+  [switch]$Issue,
+  [switch]$InstallTask,
+  [string]$Domain = 'fast.aizhs.top',
+  [string]$WwwDomain = 'www.aizhs.top',
+  [string]$Email = 'admin@aizhs.top',
+  [string]$LegoDir = '',
+  [string]$ServiceName = 'IHUI-PUBLIC-EDGE'
+)
+
+$ErrorActionPreference = 'Stop'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repo = Split-Path -Parent (Split-Path -Parent $here)
+
+function Get-Token {
+  if ($env:CLOUDFLARE_DNS_API_TOKEN) { return $env:CLOUDFLARE_DNS_API_TOKEN.Trim() }
+  $envFile = Join-Path $repo 'deploy\cf-preferred-ip.env'
+  if (-not (Test-Path -LiteralPath $envFile)) { throw '缺少 Cloudflare 令牌：请设置 CLOUDFLARE_DNS_API_TOKEN 或补齐 deploy/cf-preferred-ip.env' }
+  $line = Get-Content -LiteralPath $envFile | Where-Object { $_ -match '^CLOUDFLARE_API_TOKEN=' } | Select-Object -First 1
+  if (-not $line) { throw 'deploy/cf-preferred-ip.env 未找到 CLOUDFLARE_API_TOKEN' }
+  return (($line -split '=', 2)[1]).Trim()
+}
+
+function Resolve-Lego {
+  $bin = Join-Path $here 'public-edge\bin\lego.exe'
+  if (Test-Path -LiteralPath $bin) { return $bin }
+  $zip = Join-Path $here 'public-edge\bin\lego.zip'
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $bin) | Out-Null
+  $url = 'https://github.com/go-acme/lego/releases/download/v5.10.2/lego_v5.10.2_windows_amd64.zip'
+  Invoke-WebRequest -Uri $url -OutFile $zip -TimeoutSec 180
+  Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path -Parent $bin) -Force
+  Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+  if (-not (Test-Path -LiteralPath $bin)) { throw 'lego 下载后仍找不到可执行文件。' }
+  return $bin
+}
+
+$token = Get-Token
+$bin = Resolve-Lego
+if (-not $LegoDir) { $LegoDir = Join-Path $here 'public-edge\lego' }
+New-Item -ItemType Directory -Force -Path $LegoDir | Out-Null
+$domains = @($Domain)
+if ($WwwDomain) { $domains += $WwwDomain }
+
+$env:CLOUDFLARE_DNS_API_TOKEN = $token
+& $bin run --accept-tos --email $Email --dns cloudflare --domains ($domains -join ',') --path $LegoDir
+if ($LASTEXITCODE -ne 0) { throw "lego 签发/续期失败，退出码 $LASTEXITCODE" }
+
+$cert = Join-Path $LegoDir "certificates\$Domain.crt"
+$key = Join-Path $LegoDir "certificates\$Domain.key"
+if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) { throw "证书文件不完整：$cert" }
+
+if (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) {
+  Restart-Service -Name $ServiceName -Force
+  Start-Sleep -Seconds 2
+}
+Write-Host "证书已就绪并应用：$cert"
+
+if ($InstallTask) {
+  $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $args = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+  $action = New-ScheduledTaskAction -Execute $ps -Argument $args
+  $trigger = New-ScheduledTaskTrigger -Daily -At '03:20'
+  Register-ScheduledTask -TaskName 'IHUI-PUBLIC-EDGE-RENEW' -Action $action -Trigger $trigger -RunLevel Highest -Force | Out-Null
+  Write-Host '已登记每日 03:20 自动续期任务：IHUI-PUBLIC-EDGE-RENEW'
+}
