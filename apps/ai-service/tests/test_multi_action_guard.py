@@ -76,6 +76,9 @@ def _air_quality_tool() -> ToolDefinition:
         "先校验公式 =SUM(A1:A3) 是否合法，再算出 1+2*3 的结果",
         "查我这个月的出勤记录，再查我还剩几天年假。",
         "First check Beijing weather, then check Shanghai weather",
+        # 2026-12-13:导航动词也是动作，"go to X and move Y"不能因 go 不在词表
+        # 被当成单动作，否则模型 cd 后只 ls 就收尾。
+        "Go to workspace directory and move one of the 'log.txt' files into a new directory 'archive'.",
         # 2026-12-08 第十轮:并列枚举(无"先…再…"顺序词)同样算显式多动作。
         "打开 https://example.com，截一张图，并看看控制台有没有报错。",
         "读一下 config.yaml，并列出当前目录",
@@ -109,6 +112,17 @@ def test_english_file_write_intent_recognized() -> None:
     assert is_write_intent_goal(
         "After identifying them, ensure the files are safely copied into backup_tests"
     ) is True
+
+
+def test_go_to_directory_then_move_is_multi_action() -> None:
+    """BFCL case1：cd 后只 ls 不收尾，必须补 mv。"""
+    goal = (
+        "Go to workspace directory and move one of the 'log.txt' files "
+        "into a new directory 'archive'."
+    )
+    assert is_multi_action_goal(goal) is True
+    nudge = build_completion_nudge(goal, ["cd", "ls"], write_tools={"mv", "mkdir"})
+    assert nudge is not None and "写操作" in nudge
     assert is_write_intent_goal(
         "Capture 'quantum computing' and jot it down in summary.txt"
     ) is True

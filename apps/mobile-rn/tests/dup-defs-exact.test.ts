@@ -49,16 +49,16 @@ function collectDuplicates(): { name: string; files: string[] }[] {
     if (/\.web\.tsx?$/.test(file)) continue
     const lines = fs.readFileSync(file, 'utf8').split('\n')
     for (let i = 0; i < lines.length; i++) {
-      const head = lines[i]
+      const head = lines[i] ?? ''
       if (!/^(export )?(const|function) /.test(head)) continue
       const matched = head.match(/^(?:export )?(?:const|function)\s+([A-Za-z0-9_]+)/)
-      if (!matched) continue
-      const name = matched[1]
+      const name = matched?.[1] ?? ''
       if (name.length < 4 || name === 'styles' || name === 'StyleSheet') continue
       const body = [head]
       for (let j = i + 1; j < Math.min(lines.length, i + 60); j++) {
-        if (/^\S/.test(lines[j])) break
-        body.push(lines[j])
+        const next = lines[j] ?? ''
+        if (/^\S/.test(next)) break
+        body.push(next)
       }
       const text = body.join('\n').trimEnd()
       if (text.split('\n').length < 2 || /StyleSheet\.create/.test(text)) continue
