@@ -42,6 +42,7 @@ _EN_SEQUENTIAL = re.compile(
 )
 _EN_ACTION_VERB = re.compile(
     r"\b(check|read|list|get|search|compare|summari[sz]e|open|screenshot|fetch|"
+    r"go|navigate|enter|"
     r"calculate|verify|validate|download|upload|parse|extract|delete|remove|move|"
     r"copy|create|make|mkdir|touch|sort|write|rename|rmdir|edit|append|replace|"
     r"patch|save)\b",
