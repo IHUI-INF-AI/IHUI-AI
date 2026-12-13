@@ -35,6 +35,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { maskComments } from './lib/code-mask.mjs'
 import { ticketKeyOf } from './lib/ticket-key.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -234,7 +235,8 @@ export function systemBinCandidate() {
     } catch {
       continue
     }
-    const hits = (text.match(/(?:spawnSync|execFileSync|execSync|spawn)\(\s*['"](?:cmd\.exe|curl\.exe)['"]/g) ?? []).length
+    const masked = maskComments(text)
+    const hits = (masked.match(/(?:spawnSync|execFileSync|execSync|spawn)\(\s*['"](?:cmd\.exe|curl\.exe)['"]/g) ?? []).length
     if (hits > 0) found.push({ file: relative(ROOT, file), hits })
   }
   if (process.env.IHUI_DEBUG_SUPPLY) console.error(`[system-bin] files=${found.length} total=${found.reduce((n, f) => n + f.hits, 0)}`)
