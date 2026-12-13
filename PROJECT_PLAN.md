@@ -10,6 +10,7 @@
 - [ ] Q86 质量: 告警“git-guardian”7 天 7 次未纳入自愈(证据:最近 2026-12-07T14:06:20.935Z;样本主题: [警告] 【git-guardian】生产资产断链:1 条路径不可达 / 证书错误 0;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 - [ ] Q87 质量: 告警“tencent-balance-negative”7 天 7 次未纳入自愈(证据:最近 2026-12-12T15:31:20.984Z;样本主题: [严重] 腾讯云账号欠费，EdgeOne 已被停用;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 - [ ] Q35 质量: 调度任务“IHUI-Security-Audit-Boot”告警治理(证据:调度哨兵最新一轮把它列为 warn:85 条任务健康,1 条警告待确认;验收:要么修到判绿,要么在 scheduler-roster 登记 ignoreFailure/disabledIntent 并说明理由;调度哨兵复跑 0 失效)
+- [ ] Q97 测试: 为 auto-evolve 的「会话非零退出但已写合法清单 ⇒ 按成功交落账」分支补回归测试 scripts/tests/auto-evolve-manifest-on-exit.test.mjs;用例:①清单票键不符/空 files/缺失 ⇒ 仍按 session-failed ②票键相符且 files>0 ⇒ action=session-ok 且不重派 ③原退出码只进 why 告警;验收:测试文件存在、node --test 全绿、不改业务行为
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 - [ ] Q37 质量: 清理 scripts/data/bug29-patch-draft/generate-drafts.mjs 的 4 处 TODO/FIXME(证据:静态扫描:该文件现读 4 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 ## 号段租约登记区(取号器专用,千段租约制)
