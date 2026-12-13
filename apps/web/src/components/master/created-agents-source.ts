@@ -72,7 +72,7 @@ export function useCreatedAgentsSource() {
   const [workspaceEditingId, setWorkspaceEditingId] = useState('')
   /**
    * 新建入口直接长在这一页（总管主路径），不再只藏在不 embedded 的旧控制台里。
-   * 2026-12-06：/master/agents 渲染的是本面板，旧控制台的新建表单这一页根本看不到。
+   * 2026-12-06：/master 渲染的是本面板，旧控制台的新建表单这一页根本看不到。
    */
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -101,7 +101,7 @@ export function useCreatedAgentsSource() {
     return () => window.removeEventListener('master:open-definition', onOpen)
   }, [])
 
-  // 直达链接：/master/agents?edit=<定义 id> 进页就打开只读配置抽屉。
+  // 直达链接：/master?edit=<定义 id> 进页就打开只读配置抽屉。
   useEffect(() => {
     if (typeof window === 'undefined') return
     const id = new URLSearchParams(window.location.search).get('edit')?.trim()

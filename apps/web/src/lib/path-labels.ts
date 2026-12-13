@@ -122,16 +122,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/master', spec: { ns: 'nav', key: 'masterConsole' }, dynamicLabel: 'AI总管' },
   { href: '/remote', spec: { ns: 'nav', key: 'remote' }, dynamicLabel: '远程控制' },
   {
-    href: '/master/agents',
-    spec: { ns: 'nav', key: 'masterConsole' },
-    dynamicLabel: '我的智能体',
-  },
-  {
-    href: '/master/tasks',
-    spec: { ns: 'nav', key: 'masterConsole' },
-    dynamicLabel: '我的任务',
-  },
-  {
     href: '/master/approvals',
     spec: { ns: 'nav', key: 'masterConsole' },
     dynamicLabel: '待你确认',
