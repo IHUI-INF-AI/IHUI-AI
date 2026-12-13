@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import { Search } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { BackButton } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 
 interface HotWord {
@@ -117,8 +117,7 @@ export default function AdminSearchHotWordsPage() {
   ]
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
 
       <form onSubmit={onAdd} className="flex items-center gap-2">
@@ -158,7 +157,7 @@ export default function AdminSearchHotWordsPage() {
           )
         }
       />
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

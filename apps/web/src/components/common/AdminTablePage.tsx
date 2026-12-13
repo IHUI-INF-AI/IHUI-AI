@@ -7,7 +7,8 @@
 import * as React from 'react'
 import type { LucideIcon } from 'lucide-react'
 
-import { BackButton } from './BackButton'
+import { AdminPageContainer } from './AdminPageContainer'
+import { AdminPageHeader } from './AdminPageHeader'
 
 /**
  * 后台纯列表 / 纯报表页的统一骨架。
@@ -36,19 +37,11 @@ export function AdminTablePage({
   children: React.ReactNode
 }) {
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
-      <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          {Icon ? <Icon className="h-6 w-6 text-primary" /> : null}
-          {title}
-        </h1>
-        {subtitle ? <p className="mt-1 text-body text-muted-foreground">{subtitle}</p> : null}
-      </div>
+    <AdminPageContainer>
+      <AdminPageHeader icon={Icon} title={title} subtitle={subtitle} />
       {toolbar}
       {children}
       {footer}
-    </div>
+    </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
