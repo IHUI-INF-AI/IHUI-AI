@@ -122,7 +122,7 @@ function CoverPicker({
           >
             {({ pressed }) => (
               <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <CloseIcon size={16} color={baseTokens.surface.light} />
+                <CloseIcon size={18} color={baseTokens.surface.light} />
               </View>
             )}
           </Pressable>
@@ -180,7 +180,7 @@ function VideoPicker({
           >
             {({ pressed }) => (
               <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <CloseIcon size={16} color={baseTokens.surface.light} />
+                <CloseIcon size={18} color={baseTokens.surface.light} />
               </View>
             )}
           </Pressable>

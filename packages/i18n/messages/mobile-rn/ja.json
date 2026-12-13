@@ -1,4 +1,41 @@
 {
+  "goalCard": {
+    "open": "目標カードを開く",
+    "title": "このセッションの目標",
+    "close": "閉じる",
+    "empty": "目標はまだありません",
+    "emptyHint": "目標を設定すると、AI がそれに向かって進み、カードに進捗を表示します。",
+    "createPlaceholder": "例：この週報を800字以内にまとめる",
+    "create": "目標を設定",
+    "editPlaceholder": "目標を編集",
+    "editSave": "目標を保存",
+    "editCancel": "編集をキャンセル",
+    "editAriaLabel": "目標を編集",
+    "collapse": "詳細を折りたたむ",
+    "expand": "詳細を展開",
+    "achievedInTime": "{totalTime} で達成",
+    "progress": "進捗",
+    "resetProgress": "進捗をリセット",
+    "fullProgress": "進捗は満タンです",
+    "blockers": "ブロッカー",
+    "noBlockers": "ブロッカーなし",
+    "blockerRemove": "このブロッカーを削除",
+    "blockerPlaceholder": "ブロッカーを追加",
+    "blockerAdd": "追加",
+    "continue": "続行",
+    "continuePrompt": "目標「{goal}」を続行します。現在の進捗 {progress}%{blockers}",
+    "resume": "目標を再開",
+    "pause": "目標を一時停止",
+    "done": "完了にする",
+    "clear": "目標をクリア",
+    "resumeServerOk": "目標を再開しました",
+    "resumeAlreadyActive": "目標はすでに実行中です",
+    "resumeTerminal": "目標は終了しているため再開できません",
+    "resumeNoGoal": "サーバーにこの目標がありません。再度設定してください。",
+    "resumeFailed": "再開に失敗しました：{message}",
+    "pauseLocalOnly": "端末側で一時停止しました。後でサーバーに同期します。",
+    "pauseFailed": "一時停止に失敗しました：{message}"
+  },
   "workflows": {
     "title": "ワークフロー",
     "empty": "ワークフローはまだありません",
@@ -672,6 +709,11 @@
     "cannotOpenLink": "リンクを開けません"
   },
   "chat": {
+    "searchMessages": "メッセージを検索",
+    "goalDone": "目標を完了にしました",
+    "goalNone": "目標がありません。先に設定してください。",
+    "goalCleared": "目標をクリアしました",
+    "goalSet": "目標を設定しました",
     "assetCatText": "文本",
     "assetCatImage": "画像",
     "assetCatVideo": "動画",
@@ -1212,6 +1254,7 @@
     "catCopyShort": "コピー"
   },
   "drawer": {
+    "loginRequired": "ログインすると履歴を表示できます",
     "search": "会話を検索",
     "multiSelect": "複数選択切替",
     "filterLabel": "フォルダで絞り込む",
@@ -1343,6 +1386,7 @@
     "probeUnavailable": "ネットワーク状態を確認できません"
   },
   "aiAssistant": {
+    "gatewayRetry": "{attempt}/{max} 回目の再試行、{seconds} 秒後に続行",
     "title": "AIアシスタント",
     "subtitle": "エージェントを選んで対話を開始",
     "searchPlaceholder": "エージェントを検索",

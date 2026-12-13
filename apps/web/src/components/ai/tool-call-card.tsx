@@ -1717,6 +1717,14 @@ export const ToolCallCard = React.memo(function ToolCallCard({
     () => resolveRegistryMutation(toolName, status, result),
     [toolName, status, result],
   )
+  // 智能体类工具的入参/历史快照可能只有英文机器名，回执也没有中文名（失败态）。
+  // 中文界面宁可只留功能名，也不把 `meeting-minutes-assistant` 这种内部标识丢给用户。
+  const rowSubject =
+    (toolName === 'agent_registry' || toolName === 'agent_ops') &&
+    view.subject !== '' &&
+    !/\p{Script=Han}/u.test(view.subject)
+      ? ''
+      : view.subject
   React.useEffect(() => {
     if (!registryMutation) return
     try {
@@ -1766,7 +1774,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
   }
   const rowAriaLabel = [
     rowTitle,
-    view.subject,
+    rowSubject,
     tStatus(
       status === 'running'
         ? 'statusRunning'
@@ -1868,7 +1876,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
         status={streamStatus}
         kind={streamKindForTool(toolName)}
         title={rowTitle}
-        subject={view.subject}
+        subject={rowSubject}
         subjectKind={view.subjectKind}
         metricKind={view.metricKind}
         metricValue={view.metricValue}

@@ -68,7 +68,7 @@ export function AiAssistButton({
         <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
       )}
       <Text style={styles.buttonText}>{label}</Text>
-      <ArrowRight size={12} color={tk.text.secondary} />
+      <ArrowRight size={13} color={tk.text.secondary} />
     </Tappable>
   )
 }

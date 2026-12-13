@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { MessageSquare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AdminTablePage } from '@/components/common/AdminTablePage'
+import { BackButton } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 
 interface CommentLog {
@@ -60,7 +60,9 @@ export default function CommentLogsPage() {
   ]
 
   return (
-    <AdminTablePage icon={MessageSquare} title={t('title')}>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
+      <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
       <DataTable
         columns={columns}
         data={list}
@@ -73,7 +75,7 @@ export default function CommentLogsPage() {
           </div>
         }
       />
-    </AdminTablePage>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

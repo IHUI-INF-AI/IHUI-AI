@@ -83,7 +83,7 @@ export function ChatPanels({
               onPress={onClose}
               accessibilityLabel={t('common.close')}
             >
-              <CloseIcon size={16} color={tk.text.secondary} />
+              <CloseIcon size={18} color={tk.text.secondary} />
             </Tappable>
           </View>
 

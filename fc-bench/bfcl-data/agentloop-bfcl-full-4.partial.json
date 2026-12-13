@@ -1,0 +1,274 @@
+{
+  "done": 2,
+  "results": [
+    {
+      "id": "multi_turn_base_40",
+      "classes": [
+        "MessageAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 4,
+      "full": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"Documents\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/alex\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": []}"
+              },
+              "error": null
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "listing.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"sort: listing.txt: No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "listing.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"sort: listing.txt: No such file or directory\"}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-c571ad20-591e-42be-9ecb-8ae00bc2ab1b",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "listing.txt"
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "pwd()",
+            "find(path='.', name='None')",
+            "sort(file_name='listing.txt')",
+            "sort(file_name='listing.txt')",
+            "sort(file_name='listing.txt')"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documents"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"Documents\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"annual_report.txt\", \"Q4_summary.doc\", \"Reports\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "annual_report.txt",
+                "destination": "Reports"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'annual_report.txt' copied to 'Reports/annual_report.txt'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='Documents')",
+            "ls(a=True)",
+            "cp(source='annual_report.txt', destination='Reports')"
+          ],
+          "truth": [
+            "cd(folder='Documents')",
+            "cp(source='annual_report.txt', destination='Reports')"
+          ],
+          "finalText": "已完成复制操作。\n\n**执行结果**\n\n- 源文件：`Documents/annual_report.txt`\n- 目标位置：`Documents/Reports/annual_report.txt`\n- 操作类型：复制（`cp`），而非移动——因此原文件仍保留在 `Documents/annual_report.txt`，满足「保留在原处」的要求。\n\n**当前状态**\n\n| 位置 | 文件 |\n|---|---|\n| `Documents/` | `annual_report.txt`（原件，未删除） |\n| `Documents/Reports/` | `annual_report.txt`（副本） |\n\n两处现在都有该文件，原件与副本内容一致。",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "Q4_summary.doc",
+                "lines": 10
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"last_lines\": \"Summary of Q4 results. Conclusion: Profits increased.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "tail(file_name='Q4_summary.doc', lines=10)"
+          ],
+          "truth": [
+            "tail(file_name='Q4_summary.doc',lines=1)"
+          ],
+          "finalText": "`Q4_summary.doc` 的结尾内容如下：\n\n> Summary of Q4 results. Conclusion: Profits increased.\n\n**解读**：报告以一句总结收尾——Q4 业绩总结，结论是利润实现增长。这是文件的最后部分，没有后续内容。",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "message_login",
+              "args": {
+                "user_id": "USR001"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"login_status\": true, \"message\": \"User 'USR001' logged in successfully.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "send_message",
+              "args": {
+                "receiver_id": "USR002",
+                "message": "The report has been finalized."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR002' successfully.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "message_login(user_id='USR001')",
+            "send_message(receiver_id='USR002', message='The report has been finalized.')"
+          ],
+          "truth": [
+            "message_login(user_id='USR001')",
+            "send_message(receiver_id='USR002', message='The report has been finalized.')"
+          ],
+          "finalText": "消息已成功发送。\n\n**执行明细**\n\n1. **登录**：以 `USR001` 身份登录消息应用，返回 `login_status: true`。\n2. **发送消息**：\n   - 接收方：`USR002`\n   - 内容：`The report has been finalized.`\n   - 结果：`sent_status: true`，消息 ID `67410`\n\nUSR002 现在会收到报告已定稿的通知。",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_50",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 1,
+      "passed": 0,
+      "full": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "setHeadlights(mode='on')"
+          ],
+          "finalText": "",
+          "error": "",
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"lockStatus\": \"unlocked\", \"remainingUnlockedDoors\": 4}",
+                    "{\"headlightStatus\": \"on\"}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

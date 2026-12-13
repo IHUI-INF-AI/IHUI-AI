@@ -1,17 +1,17 @@
 {
-  "face": "worktree",
-  "webRoutes": 971,
-  "rnScreens": 379,
+  "face": "head",
+  "webRoutes": 975,
+  "rnScreens": 378,
   "miniPages": 352,
   "registryEntries": 266,
   "carrierLedgerRows": 281,
   "categories": {
-    "web-only": 540,
+    "web-only": 543,
     "mini-native": 211,
     "mini-webview": 99,
     "rn-only": 62,
     "mini-native-direct": 10,
-    "gap-judged": 34,
+    "gap-judged": 35,
     "mini-native-own": 15
   },
   "gaps": {
@@ -19,7 +19,7 @@
     "carrierGap": 0,
     "miniRouteMissing": 0,
     "portalPageMissing": 0,
-    "gapJudged": 34,
+    "gapJudged": 35,
     "total": 0
   },
   "gapItems": {
@@ -56,6 +56,7 @@
       "remote-terminal",
       "share",
       "skills",
+      "tools/exchange-rates",
       "tools/pdf/convert",
       "user",
       "vip/credits",
@@ -77,8 +78,8 @@
     "miniNativeDirect": 10,
     "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 52/52 屏已完成逐屏裁决（42 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "6e304bfaabb1bce240689d43cabd2632cf21925fb94a17f5eccdffb771e87142",
-  "contractRows": 971,
+  "contractHash": "55e325f5c521bd76a804afd9c34261bd37f2a2b12b7c0bae32f8c0069aa378b7",
+  "contractRows": 975,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",
     "scripts/data/web-mp-route-carrier-ledger.jsonl",

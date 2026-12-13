@@ -289,7 +289,7 @@ export default function SocialInsurancePage() {
       <HasPermi
         code={PERM}
         fallback={
-          <p className="py-6 text-center text-sm text-muted-foreground">没有社保医保查看权限</p>
+          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">没有社保医保查看权限</p>
         }
       >
         <div className="space-y-3">
@@ -384,7 +384,7 @@ export default function SocialInsurancePage() {
           </Card>
 
           {summary?.unitRate && !summary.unitRate.ready && (
-            <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
+            <div className="font-[weight:inherit] rounded-lg border border-warning/30 bg-warning/10 p-3 text-body">
               <p className="font-medium text-warning">单位费率缺口</p>
               <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
                 {summary.unitRate.issues.map((it) => (
@@ -595,7 +595,7 @@ export default function SocialInsurancePage() {
 
             <div className="mt-4 overflow-x-auto">
               {summary?.payments.length ? (
-                <table className="w-full text-sm">
+                <table className="font-[weight:inherit] w-full text-body">
                   <thead>
                     <tr>
                       <th className={th}>月份</th>

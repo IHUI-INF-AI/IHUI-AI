@@ -593,7 +593,13 @@ async function applyOAuthResult(result: OAuthRedirectResult): Promise<void> {
   await rnAuthStore.getState().setAuth({ token: accessToken, refreshToken, user })
 }
 
-function AppContent({ onAppReady, privacyGateOpen }: { onAppReady: () => void; privacyGateOpen: boolean }) {
+function AppContent({
+  onAppReady,
+  privacyGateOpen,
+}: {
+  onAppReady: () => void
+  privacyGateOpen: boolean
+}) {
   const { resolvedTheme, skin } = useTheme()
 
   // 初始化微信 SDK + OAuth deep link 监听(ihui://oauth/callback?platform=xxx&code=xxx&state=xxx)
@@ -752,7 +758,10 @@ function AppContent({ onAppReady, privacyGateOpen }: { onAppReady: () => void; p
               会盖在品牌屏上面;若等覆盖层卸载再挂,淡出 280ms 会先露出下面的登录页再弹窗
               (录屏 v_036 双曝光帧)。privacyGateOpen 在品牌屏开始淡出的同一刻翻 true,
               弹窗先盖上来,底下只透出正在淡出的品牌屏。 */}
-          <PrivacyPolicyModal visible={privacyVisible && privacyGateOpen} onAgree={handlePrivacyAgree} />
+          <PrivacyPolicyModal
+            visible={privacyVisible && privacyGateOpen}
+            onAgree={handlePrivacyAgree}
+          />
         </I18nProvider>
         {/* 状态栏图标明暗必须跟 App 已解析的主题走,不能用 auto:
             auto 依赖 RN useColorScheme 的异步回填,浅色档首帧会先按深色给白图标,
@@ -785,18 +794,17 @@ const LAUNCH_OVERLAY_STYLE = {
 } as const
 
 /**
- * 启动屏最短展示时长(ms,2026-12-11 真机实测补,2026-12-12 模拟器终验改为从字体就绪起算)。
+ * 启动屏最短展示时长(ms,2026-12-12 模拟器终验改为从挂载起算)。
  *
  * 为什么需要:release 包里字体是内嵌资产,加载常在首帧前后就完成,认证门也在
  * ~100ms 内 ready —— 三道门全过得太快,LaunchScreen 只画出一帧背景就被导航树顶掉,
  * 真机上等于看不见(录屏 10fps 只捕到一帧无 logo 的极光底)。品牌开屏要有存在感。
  *
- * 为什么是 1500ms(2026-12-12 模拟器 + 历史真机录屏合并终验):地板从字体就绪起算,
- * 真机原生开屏约 0.9s、字体约 0.3s 就绪 ⇒ 品牌屏净展示约 0.9s,入场动画全部播完;
- * 模拟器冷启原生开屏 2.5s、字体 2.6s 就绪 ⇒ 品牌屏净展示约 1.5s,不拖沓也不一闪而过。
- * 1000ms 在真机上只剩 0.3s,仍会读成闪屏,故取 1500。
+ * 为什么是 2200ms 且从挂载起算:冷启动 JS 初始化本身就要 1s 左右,若从字体门通过
+ * 起算,模拟器上品牌屏只剩零点几秒(2026-12-12 实测 1.4s 抓帧还是空白、1.7s 已经
+ * 进隐私弹窗)。启动屏不依赖内嵌字体,从挂载起给足 2200ms,保证 logo 真正被看到。
  */
-const MIN_LAUNCH_HOLD_MS = 1500
+const MIN_LAUNCH_HOLD_MS = 2200
 
 /**
  * 字体门(2026-10-28 定,2026-12-11 启动屏重构):
@@ -812,8 +820,8 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     'AlimamaFangYuanTiVF-Thin': fontAsset,
   })
-  // 启动屏地板:从**字体就绪**起至少展示 MIN_LAUNCH_HOLD_MS(2026-12-12 模拟器终验) ——
-  // 从挂载起算时,字体加载慢的冷启动会把地板时间耗在原生开屏背后,品牌屏只剩零点几秒。
+  // 启动屏地板:从**挂载**起至少展示 MIN_LAUNCH_HOLD_MS —— 冷启动 JS 初始化约 1s,
+  // 若从字体门通过起算,品牌屏会被初始化吃掉,实拍只剩一闪而过。
   const [launchHold, setLaunchHold] = useState(Platform.OS !== 'web')
   const [fontGateExpired, setFontGateExpired] = useState(false)
   useEffect(() => {
@@ -840,18 +848,19 @@ export default function App() {
    */
   const fontReady = fontsLoaded || fontError || fontGateExpired || Platform.OS === 'web'
   /**
-   * 地板计时从字体门通过那一刻起算:原生开屏撤下前 JS 已经在跑,但用户真正看到
-   * 品牌屏是在字体就绪之后。若从挂载起算,慢冷启动会把 1s 地板全耗在原生图背后。
+   * 地板从**挂载**起算:冷启动 JS 初始化本身就要 1s 左右,若从字体门通过起算,
+   * 模拟器上品牌屏只剩零点几秒(1.4s 抓帧还是空白、1.7s 已经进隐私弹窗)。
+   * 启动屏不依赖内嵌字体,从挂载起给足 2200ms,保证 logo 真正被看到。
    */
   useEffect(() => {
     if (Platform.OS === 'web') {
       setLaunchHold(false)
       return
     }
-    if (!fontReady || !launchHold) return
+    if (!launchHold) return
     const timer = setTimeout(() => setLaunchHold(false), MIN_LAUNCH_HOLD_MS)
     return () => clearTimeout(timer)
-  }, [fontReady, launchHold])
+  }, [launchHold])
   const [appReady, setAppReady] = useState(false)
   const [launchVisible, setLaunchVisible] = useState(Platform.OS !== 'web')
   const launchOpacity = useRef(new Animated.Value(1)).current

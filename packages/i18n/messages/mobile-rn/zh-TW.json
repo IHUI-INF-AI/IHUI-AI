@@ -1,4 +1,41 @@
 {
+  "goalCard": {
+    "open": "打開目標卡",
+    "title": "本次對話目標",
+    "close": "關閉",
+    "empty": "還沒設定目標",
+    "emptyHint": "設一個目標，AI 會朝它推進，並在卡上顯示進度。",
+    "createPlaceholder": "例如：把這份週報改成 800 字以內",
+    "create": "設定目標",
+    "editPlaceholder": "修改目標描述",
+    "editSave": "儲存目標",
+    "editCancel": "取消編輯",
+    "editAriaLabel": "編輯目標",
+    "collapse": "收合詳情",
+    "expand": "展開詳情",
+    "achievedInTime": "已在 {totalTime} 內達成",
+    "progress": "進度",
+    "resetProgress": "重設進度",
+    "fullProgress": "進度已滿",
+    "blockers": "卡點",
+    "noBlockers": "暫無卡點",
+    "blockerRemove": "移除這個卡點",
+    "blockerPlaceholder": "新增一個卡點",
+    "blockerAdd": "新增",
+    "continue": "繼續推進",
+    "continuePrompt": "繼續推進目標「{goal}」，目前進度 {progress}%{blockers}",
+    "resume": "恢復目標",
+    "pause": "暫停目標",
+    "done": "標記完成",
+    "clear": "清除目標",
+    "resumeServerOk": "目標已恢復",
+    "resumeAlreadyActive": "目標已在執行中",
+    "resumeTerminal": "目標已結束，無法恢復",
+    "resumeNoGoal": "伺服器沒有這個目標，請重新設定",
+    "resumeFailed": "恢復失敗：{message}",
+    "pauseLocalOnly": "已在本機暫停，伺服器稍後同步",
+    "pauseFailed": "暫停失敗：{message}"
+  },
   "workflows": {
     "title": "工作流",
     "empty": "暫無工作流",
@@ -672,6 +709,11 @@
     "cannotOpenLink": "無法開啟連結"
   },
   "chat": {
+    "searchMessages": "搜尋訊息",
+    "goalDone": "目標已標記完成",
+    "goalNone": "目前沒有目標，先設定一個",
+    "goalCleared": "目標已清除",
+    "goalSet": "目標已設定",
     "assetCatText": "文本",
     "assetCatImage": "圖片",
     "assetCatVideo": "視頻",
@@ -1212,6 +1254,7 @@
     "catCopyShort": "文案"
   },
   "drawer": {
+    "loginRequired": "登入後查看歷史對話",
     "search": "搜尋對話",
     "multiSelect": "切換多選模式",
     "filterLabel": "依資料夾篩選",
@@ -1343,6 +1386,7 @@
     "probeUnavailable": "暫時無法確認網路狀態"
   },
   "aiAssistant": {
+    "gatewayRetry": "第 {attempt}/{max} 次重試，{seconds} 秒後繼續",
     "title": "AI 助手",
     "subtitle": "選擇智慧體開始對話",
     "searchPlaceholder": "搜尋智慧體",

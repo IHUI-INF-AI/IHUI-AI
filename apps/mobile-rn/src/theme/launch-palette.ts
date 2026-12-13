@@ -5,10 +5,11 @@
 /**
  * 启动屏调色板(品牌面,不是页面面)。
  *
- * 十三版「克劳德式极简」只保留 8 个值:
+ * 十四版「克劳德式极简」只保留 8 个值:
  *   - canvas / paperTop: 必须与原生开屏图逐值相同,否则原生图撤下接 JS 首帧会闪色差
  *   - paperBottom: 只做一层极轻的纸面过渡,不承担结构
- *   - mark / wordmark: 亮档墨色、暗档暖白,飘带与字标同色
+ *   - mark: 整枚飘带 + 字标的单色;亮档墨黑、暗档暖白
+ *   - wordmark: 画布上的「智汇 AI」字标,与 mark 同色
  *   - tagline / rule: 小字与底部发丝线
  *   - accent: 字标右侧那一颗 4dp 小方点,全屏唯一的彩色
  *
@@ -21,9 +22,6 @@
 const LIGHT_CANVAS = '#F5F5F5'
 /** 暗档画布:与 plugins/withSplash.cjs 的 SPLASH_COLOR_DARK、app.json splash.dark 同值。 */
 const DARK_CANVAS = '#0A0A0C'
-
-/** 品牌飘带渐变:青 → 薰衣草 → 粉。仅在 LaunchMark 不传 color 时作为兜底。 */
-export const RIBBON_GRADIENT = ['#BCE2EC', '#DFD2F1', '#E7DBF9'] as const
 
 export type LaunchPalette = {
   canvas: string

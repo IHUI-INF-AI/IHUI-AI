@@ -1,4 +1,41 @@
 {
+  "goalCard": {
+    "open": "Open goal card",
+    "title": "Session goal",
+    "close": "Close",
+    "empty": "No goal yet",
+    "emptyHint": "Set a goal and the AI will work toward it, showing progress on this card.",
+    "createPlaceholder": "e.g. trim this weekly report to under 800 words",
+    "create": "Set goal",
+    "editPlaceholder": "Edit the goal",
+    "editSave": "Save goal",
+    "editCancel": "Cancel editing",
+    "editAriaLabel": "Edit goal",
+    "collapse": "Collapse details",
+    "expand": "Expand details",
+    "achievedInTime": "Achieved in {totalTime}",
+    "progress": "Progress",
+    "resetProgress": "Reset progress",
+    "fullProgress": "Progress complete",
+    "blockers": "Blockers",
+    "noBlockers": "No blockers",
+    "blockerRemove": "Remove this blocker",
+    "blockerPlaceholder": "Add a blocker",
+    "blockerAdd": "Add",
+    "continue": "Continue",
+    "continuePrompt": "Continue toward the goal \"{goal}\". Current progress {progress}%{blockers}",
+    "resume": "Resume goal",
+    "pause": "Pause goal",
+    "done": "Mark done",
+    "clear": "Clear goal",
+    "resumeServerOk": "Goal resumed",
+    "resumeAlreadyActive": "Goal is already running",
+    "resumeTerminal": "Goal has ended and cannot be resumed",
+    "resumeNoGoal": "No such goal on the server. Set it again.",
+    "resumeFailed": "Resume failed: {message}",
+    "pauseLocalOnly": "Paused on this device. It will sync to the server shortly.",
+    "pauseFailed": "Pause failed: {message}"
+  },
   "workflows": {
     "title": "Workflows",
     "empty": "No workflows yet",
@@ -672,6 +709,11 @@
     "cannotOpenLink": "Unable to open the link"
   },
   "chat": {
+    "searchMessages": "Search messages",
+    "goalDone": "Goal marked as done",
+    "goalNone": "No goal set. Set one first.",
+    "goalCleared": "Goal cleared",
+    "goalSet": "Goal set",
     "assetCatText": "Text",
     "assetCatImage": "Image",
     "assetCatVideo": "Video",
@@ -1212,6 +1254,7 @@
     "catCopyShort": "Copy"
   },
   "drawer": {
+    "loginRequired": "Sign in to see conversation history",
     "search": "Search conversations",
     "multiSelect": "Toggle multi-select",
     "filterLabel": "Filter by folder",
@@ -1343,6 +1386,7 @@
     "probeUnavailable": "We can't check your network status right now."
   },
   "aiAssistant": {
+    "gatewayRetry": "Retry {attempt}/{max}, resuming in {seconds}s",
     "title": "AI Assistant",
     "subtitle": "Select an agent to start",
     "searchPlaceholder": "Search agents",
