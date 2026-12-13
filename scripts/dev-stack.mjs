@@ -470,10 +470,14 @@ const SERVICES = [
     start: () =>
       launchDetached(
         path.join(AI_DIR, '.venv', 'Scripts', 'python.exe'),
-        // 保持 IPv4 0.0.0.0:uvicorn(Windows asyncio)绑 `::` 时 IPV6_V6ONLY=1,
-        // 反而会让 127.0.0.1 打不通(next.config 的 IHUI_AI_PROXY_TARGET 就是 127.0.0.1)。
-        // localhost→::1 的回退延迟改由调用方用 127.0.0.1 规避(见 apps/web/.env.local)。
-        ['-m', 'uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', '8803'],
+        // 2026-12-13 由 0.0.0.0 收紧为 127.0.0.1（与生产契约同形）。
+        // 原注释担心的是「uvicorn 绑 `::` 时 IPV6_V6ONLY=1 反而让 127.0.0.1 打不通」——
+        // 那只在绑 0.0.0.0/`::` 时成立；显式绑 127.0.0.1 不绑 `::`，proxy 打 127.0.0.1 反而更稳。
+        // 更要紧的是与生产互斥：run-ai-prod 的契约是 --host 127.0.0.1，
+        // 生产 ensure 把 0.0.0.0 视作「非契约野形态」收敛掉，而 dev watchdog 又把它拉回来
+        // ⇒ 实测「起→杀→起」循环（21:07/21:27/21:42 各一轮），每轮都新开一个 PG 池。
+        // 0.0.0.0 还会把 8803 暴露到局域网，与本项目「8803 只监听环回」的约定相悖。
+        ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8803'],
         AI_DIR,
         'ai-service',
       ),

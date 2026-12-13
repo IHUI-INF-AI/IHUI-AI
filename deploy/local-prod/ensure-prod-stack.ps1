@@ -124,6 +124,53 @@ try {
 
   Stop-DuplicateListeners 8802 '*src/index.ts*'
 
+  # 野实例收敛（2026-12-13 立，事故驱动）。
+  # 现场：8803 的野形态(0.0.0.0)实例只有一个能绑上端口，其余都卡在 config.load()/lifespan
+  # 阶段长期挂着 ——「活着但不监听」，于是 Get-PortOwnerPids / Stop-DuplicateListeners
+  # 两个去重函数都不在射程内，它们会被永远留下；而每个实例都已建了 PG 连接池。
+  # 实测 42 个实例吃掉 155 条连接，叠加 api 主池把 max_connections=200 打满，
+  # PG 崩进 recovery、整条 API 链路 502（杀连接打不过池重连，只有杀实例才真降）。
+  # 判据 = 命令行含 app.main:app 且含 --port <port>；保留优先级：
+  # 契约形态监听者 > 最新监听者 > 最新启动者；90 秒内启动的不杀（可能正在 bind）。
+  # 父进程被杀时连带它的 python/pythonw 子进程（子进程命令行常被截断，单靠 --port 匹配不到）。
+  function Stop-StrayAiServiceInstances([int]$port) {
+    $pattern = "*--port {0}*" -f $port
+    $stray = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue |
+      Where-Object {
+        $_.CommandLine -and $_.CommandLine -like '*app.main:app*' -and $_.CommandLine -like $pattern
+      })
+    if ($stray.Count -le 1) { return }
+
+    $owners = @(Get-PortOwnerPids $port)
+    $keep = $null
+    $contract = @($stray | Where-Object { $owners -contains $_.ProcessId -and $_.CommandLine -like '*--host 127.0.0.1*' })
+    if ($contract.Count -gt 0) {
+      $keep = @($contract | Sort-Object CreationDate -Descending)[0]
+    } else {
+      $listeners = @($stray | Where-Object { $owners -contains $_.ProcessId })
+      if ($listeners.Count -gt 0) { $keep = @($listeners | Sort-Object CreationDate -Descending)[0] }
+    }
+    if (-not $keep) { $keep = @($stray | Sort-Object CreationDate -Descending)[0] }
+
+    $now = Get-Date
+    $killIds = @()
+    foreach ($p in $stray) {
+      if ($p.ProcessId -eq $keep.ProcessId) { continue }
+      if (($now - $p.CreationDate).TotalSeconds -lt 90) { continue }
+      $killIds += $p.ProcessId
+    }
+    if ($killIds.Count -eq 0) { return }
+    $children = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { $killIds -contains $_.ParentProcessId })
+    foreach ($c in $children) { if ($killIds -notcontains $c.ProcessId -and $c.ProcessId -ne $keep.ProcessId) { $killIds += $c.ProcessId } }
+
+    foreach ($id in $killIds) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} reap 8803: killed {1} 个非监听野实例(保留 pid={2})" -f (Get-Date), $killIds.Count, $keep.ProcessId)
+    Start-Sleep -Milliseconds 300
+  }
+
+  Stop-StrayAiServiceInstances 8803
+
   if (-not (Test-Port 8802)) {
     $apiOut = Join-Path $LogDir 'api-prod.out.log'
     $apiErr = Join-Path $LogDir 'api-prod.err.log'
