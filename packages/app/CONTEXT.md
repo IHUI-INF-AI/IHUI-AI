@@ -58,10 +58,11 @@ RN 侧**共享屏层**:`src/features/`(现读 194 个特性目录)装整屏级�
    `src/components/Selecter.tsx` 已于 2026-10-15 随死载体摘除(注记见 `src/components/index.ts` 与
    `src/index.ts`),全仓零具名消费者;现役实现只剩小程序端 `apps/miniapp-taro/src/components/adapters/Selecter.taro.tsx`
    与 RN 端 `apps/mobile-rn/src/components/ModelConfigDialog.tsx` 自绘的 ModelSelecterDialog 两份,无缺口可收。
-2. **`src/components/UserInfoCard.tsx` 与 `src/features/cards/UserInfoCard.tsx` 同族两份活实现并存**,
-   前者经现读全仓零深导入(只在注释里出现),属 DOM 死副本;按 AGENTS §7 删除安全,不在本文件
-   授权删除,归该包持有者裁决。教训已登记在 O81 票⑮:**同族第三份活实现改了像素不移动任何读数**
-   —— 守门 128 的配对源不含 `packages/app/src/features/**`,这是一格判据缺口。
+2. ~~`src/components/UserInfoCard.tsx` 与 `src/features/cards/UserInfoCard.tsx` 同族两份活实现并存~~ **已终(2026-12-13 持有者裁决:删 DOM 死副本)**:前者经全仓现读零深导入
+   (唯一出口是 `components/index.ts` 的两条 export,而 `src/index.ts` 从未取用过它 —— 对 `./components` 全是具名导出、没有 `export *`),
+   自述 `div/span/img + onClick` 属 DOM 形态,已连出口一起摘除。现役唯一实现 = `src/features/cards/UserInfoCard.tsx`
+   (社交资料卡);RN 同物是 `apps/mobile-rn/src/components/UserInfoCard.tsx` 的会员钱包卡,语义不同不并族。
+   遗留判据缺口仍在:守门 128 的配对源不含 `packages/app/src/features/**`(O81 票⑮教训:同族第三份活实现改了像素不移动任何读数)。
 3. **本包 194 个 features 目录里存在 DOM 形态与 RN 形态混写**(§1 那条"注释提及"链路的成因之一)。
    跨端对账门(128)今天对本包**没有配对面**,不得把它的 exit 0 读成"两端界面已同值"。
 4. `packages/app` 无自有 `build`/`test` 脚本入口登记在本文件 —— 端内测试由 `apps/mobile-rn` 的

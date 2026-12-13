@@ -48,9 +48,6 @@ export type { ScrollJumpButtonProps } from './ScrollJumpButton'
 export { Toolbar } from './Toolbar'
 export type { ToolbarProps, ToolbarItem } from './Toolbar'
 
-export { UserInfoCard } from './UserInfoCard'
-export type { UserInfoCardProps } from './UserInfoCard'
-
 export { SearchInput } from './SearchInput'
 export type { SearchInputProps } from './SearchInput'
 
