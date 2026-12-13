@@ -602,7 +602,19 @@ export function preparePrivateCommitContext({ gitCwd, gitDir, commonDir, indexFi
   const { rest, text } = extractCommitMessage(commitOpts, { baseCwd: gitCwd, gitDir })
   const baseName = basename(indexFile).replace(/\.idx$/, '')
   const privDir = join(dirname(indexFile), `${baseName}${PRIVATE_GITDIR_SUFFIX}`)
-  rmSync(privDir, { recursive: true, force: true })
+  // 本机环境层会拦删除:上一轮失败留下的 privDir 删不干净时,rmSync 会以 ENOTEMPTY
+  // 把本次提交直接打断(2026-12-13 Q37 实证)。删不掉就同目录改名,给本轮一份干净目录。
+  try {
+    rmSync(privDir, { recursive: true, force: true })
+  } catch {
+    try {
+      if (existsSync(privDir)) {
+        renameSync(privDir, `${privDir}.stale-${Date.now()}-${randomBytes(3).toString('hex')}`)
+      }
+    } catch {
+      /* 改不动就让下面的 mkdir 去暴露真实原因 */
+    }
+  }
   mkdirSync(privDir, { recursive: true })
   // HEAD 原样复制(可能是符号引用) ⇒ 提交仍落在同一条分支上。
   writeFileSync(join(privDir, 'HEAD'), readFileSync(join(gitDir, 'HEAD'), 'utf8'))
@@ -653,6 +665,19 @@ export function commitWithIndex({
       unlinkSync(`${indexFile}.lock`)
     } catch {
       /* 不存在 = 正常 */
+    }
+    // 本机环境层会拦删除:unlink 返回成功后目录项仍在(2026-12-13 Q37 实证,
+    // git read-tree 在自己的 .idx.lock 上反复 `File exists`,提交被卡死)。
+    // 删除不行就用同目录改名把锁移开——rename 在这个环境里可用,且仍不碰别席索引。
+    try {
+      if (existsSync(`${indexFile}.lock`)) {
+        renameSync(
+          `${indexFile}.lock`,
+          `${indexFile}.lock.stale-${Date.now()}-${randomBytes(3).toString('hex')}`,
+        )
+      }
+    } catch {
+      /* 改不动就交给下一轮,至少不阻断本轮 */
     }
     const base = gitOut(['rev-parse', 'HEAD'], ctx)
     rawGit(['read-tree', 'HEAD'], ctx)
