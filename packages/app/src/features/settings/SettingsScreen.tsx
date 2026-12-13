@@ -528,7 +528,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderRadius: rnRadius.lg,
       backgroundColor: 'transparent',
       overflow: 'hidden',
-      gap: rnSpacing.xs,
+      // 行间发丝缝 1(底色透出,非描边线):整组连着又是一整块,同时留可辨的行边界。
+      // 不用 border 分隔(AGENTS §4 禁纯分割线);原 4 的缝过宽,视觉上把每组切成一堆小块。
+      gap: 1,
     },
     plainRow: {
       flexDirection: 'row',
