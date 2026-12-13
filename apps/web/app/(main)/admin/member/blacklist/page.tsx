@@ -115,7 +115,7 @@ export default function AdminMemberBlacklistPage() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="text-label uppercase">类型</TableHead>

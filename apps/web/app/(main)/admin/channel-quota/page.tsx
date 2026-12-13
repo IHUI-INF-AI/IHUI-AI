@@ -209,7 +209,7 @@ export default function AdminChannelQuotaPage() {
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="admin-table">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">

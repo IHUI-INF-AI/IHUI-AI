@@ -308,7 +308,7 @@ export default function AiMetricsPage() {
                 <p className="py-4 text-center text-body text-muted-foreground">{t('fimNoData')}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table className="admin-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t('fimModel')}</TableHead>

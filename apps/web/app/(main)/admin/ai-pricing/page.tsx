@@ -279,7 +279,7 @@ export default function AdminAiPricingPage() {
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="admin-table">
             <TableHeader>
               <TableRow>
                 <TableHead>模型 ID</TableHead>

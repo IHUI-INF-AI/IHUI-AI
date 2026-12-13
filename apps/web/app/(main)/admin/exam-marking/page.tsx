@@ -231,7 +231,7 @@ export default function ExamMarkingPage() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader className="bg-muted/50">
             <TableRow>
               {['学生', '试卷', '当前得分', '合格分', '提交时间', '操作'].map((h) => (
