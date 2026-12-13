@@ -211,7 +211,6 @@ export function WebViewScreen({
   const navHistoryRef = useRef<string[]>([url])
   const hasLoadedRef = useRef(false)
   const paymentCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const dark = resolvedTheme === 'dark'
   // 2026-12-11 真机定谳:公司页等 tab 根屏的 WebView 在横屏(820dp 容器)下仍按
   // device-width(360dp)排版 —— 左侧手机图标条常驻、右侧整块黑边,页面只占左半屏。
   // 页面 viewport 声明 width=device-width,但 Android WebView 解析出的 device-width
@@ -435,7 +434,7 @@ export function WebViewScreen({
 
   return (
     <GlassPage
-      style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+      style={{ flex: 1, backgroundColor: tokens.surface.bg }}
       header={immersive ? null : undefined}
       title={headerTitle}
       onBack={handleBack}
@@ -457,7 +456,7 @@ export function WebViewScreen({
           key={`${sourceUri}#${reloadNonce}`}
           ref={webViewRef}
           source={{ uri: sourceUri }}
-          style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+          style={{ flex: 1, backgroundColor: tokens.surface.bg }}
           // 2026-12-10 真机定谳：Android 的 WebView 默认走 SurfaceView(hardware)，
           // 层级在窗口最上层，会把叠在它下方的原生 TabBar 整块盖掉 —— 公司 Tab
           // 因此看不到底栏、也切不了 Tab。当时把固定 URL 的一级入口改成 software。
@@ -482,13 +481,19 @@ export function WebViewScreen({
           injectedJavaScriptBeforeContentLoaded={viewportFixScript}
         />
         {loading ? (
-          <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">
+          <View
+            className="absolute inset-0 items-center justify-center"
+            style={{ backgroundColor: tokens.surface.bg }}
+          >
             <Loading size={36} />
             <Text className="mt-3 text-sm text-gray-500">{t('common.loading')}</Text>
           </View>
         ) : null}
         {failed ? (
-          <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">
+          <View
+            className="absolute inset-0 items-center justify-center"
+            style={{ backgroundColor: tokens.surface.bg }}
+          >
             <Text className="mb-3 text-sm text-gray-500">{t('webView.loadFailed')}</Text>
             <Tappable
               onPress={retry}
