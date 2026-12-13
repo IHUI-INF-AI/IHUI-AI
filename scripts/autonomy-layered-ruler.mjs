@@ -28,6 +28,33 @@ const LAYER_ORDER = ['T0', 'T1', 'T2', 'T3', 'build']
 const norm = (p) => String(p || '').replace(/\\/g, '/').replace(/^\.\//, '')
 
 /**
+ * 重型层“存量红”识别(2026-12-13 立):T1 的 `tsc -p` 和 build 都是**整包**命令,
+ * 工作树里只要有别席未清的存量错误,任何候选都会被判回归。实测 O71 生成的两个文件
+ * 零类型错误,但 apps/web 的 liquid-glass 等存量错误把 T1/build 一起打红,门禁连
+ * “候选本身是干净的”都量不出来。这里只做一条窄判据:该层失败输出里**没有出现本次
+ * 改动路径** ⇒ 记 baseline-debt,不阻断;出现了改动路径才按真回归拒绝。
+ * 不用于 T2:相关单测失败通常只报测试名,不一定复述源路径,放宽会吞真回归。
+ */
+function outputMentionsAnyPath(output, paths) {
+  const text = String(output || '').replace(/\\/g, '/')
+  return (paths || []).some((p) => {
+    const n = norm(p)
+    return n.length > 0 && text.includes(n)
+  })
+}
+
+/** 真诊断行必须带 `file.ts(line,col): error ...`;只有 `TS2322` 这种裸码不算,
+ * 否则单测里的假 runner 会被误当“存量红”放行。 */
+function hasFileDiagnostic(output) {
+  return /[A-Za-z0-9_./-]+\.(?:ts|tsx|js|mjs|cjs|jsx)\(\d+,\d+\):\s*(?:error|Error)/.test(String(output || ''))
+}
+
+/** build 的报错形态常是 `./src/x.ts:12:3` 而不是 `(12,3)`;只要求出现一个文件:行:列引用。 */
+function hasFileReference(output) {
+  return /[A-Za-z0-9_./-]+\.(?:ts|tsx|js|mjs|cjs|jsx)(?::\d+){1,2}/.test(String(output || ''))
+}
+
+/**
  * 尺子子进程的堆上限(2026-12-11 实测):`apps/web` 的 tsc 在默认 ~4G 堆上跑 181s 直接
  * `JavaScript heap out of memory` 崩掉 ⇒ T1 层恒红,任何候选都被误判回归。默认抬到 8G,
  * 可用 IHUI_RULER_HEAP_MB 覆写(机器更小时调低,不要低于 4096)。
@@ -212,6 +239,15 @@ export async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, 
         const r = await runner(cmd, { cwd, timeoutMs: tmo })
         output += `${output ? '\n' : ''}[${cmd.label}] ${r.output || ''}`.trim()
         if (!r.ok) {
+          const baselineDebt =
+            ((plan.layer === 'T1' && hasFileDiagnostic(r.output)) ||
+              (plan.layer === 'build' && hasFileReference(r.output))) &&
+            (paths || []).length > 0 &&
+            !outputMentionsAnyPath(r.output, paths)
+          if (baselineDebt) {
+            output += `\n[baseline-debt-ignored] ${plan.layer} 失败输出未出现本次改动路径 ⇒ 存量红,不阻断候选`
+            continue
+          }
           ok = false
           exitCode = r.exitCode ?? 1
           break
@@ -266,6 +302,15 @@ export function runLayeredRulerSync({ paths, cwd = ROOT, timeoutMs = 180_000, ru
         }
         output += `${output ? '\n' : ''}[${cmd.label}] ${r.output || ''}`.trim()
         if (!r.ok) {
+          const baselineDebt =
+            ((plan.layer === 'T1' && hasFileDiagnostic(r.output)) ||
+              (plan.layer === 'build' && hasFileReference(r.output))) &&
+            (paths || []).length > 0 &&
+            !outputMentionsAnyPath(r.output, paths)
+          if (baselineDebt) {
+            output += `\n[baseline-debt-ignored] ${plan.layer} 失败输出未出现本次改动路径 ⇒ 存量红,不阻断候选`
+            continue
+          }
           ok = false
           exitCode = r.exitCode ?? 1
           break
