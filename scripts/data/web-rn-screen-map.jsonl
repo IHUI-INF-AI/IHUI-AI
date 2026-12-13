@@ -343,15 +343,15 @@
 {"web":"workflows/instances/[id]","rn":"apps/mobile-rn/src/screens/WorkflowInstanceDetailScreen.tsx","status":"aligned","note":"Wave1@2026-10-26: 新建共享屏 WorkflowInstanceDetailScreen.tsx(状态徽章+起止+error、任务可展开行 #step/name/type/status+input/output/error JSON、日志级别过滤 chips,对齐 web instances/[id] InstanceHeader/InstanceTasks/InstanceLogs);端点 getWorkflowInstance/getWorkflowInstanceLogs","at":"2026-10-26","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/WorkflowInstanceDetailScreen.tsx:9"},"verifiedAt":"2026-11-02"}
 {"web":"workspace/[id]","rn":"apps/mobile-rn/src/screens/AiWorkspaceProjectScreen.tsx","status":"aligned","note":"2026-10-28 补屏:GET /api/workspace/projects/:id + /files(列表/上传/删除)+ POST /api/files/:id/convert-markdown;入口=Workspace 项目卡点击。","at":"2026-10-28","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/AiWorkspaceProjectScreen.tsx:8"},"verifiedAt":"2026-11-02"}
 {"web":"workspace/permissions","rn":"apps/mobile-rn/src/screens/WorkspaceScreen.tsx","status":"aligned","note":"子代理判定@2026-10-25: web apps/web/app/(main)/workspace/permissions/page.tsx:51 useAllWorkspacePermissions、:52 useDeleteWorkspacePermission,配 WorkspacePermissionDialog 编辑档位(plan/default/accept-edits/bypass-permissions,:39-44)↔ RN apps/mobile-rn/src/screens/WorkspaceScreen.tsx:100 listAllWorkspacePermissions()、:101 getWorkspacePermissionDefault()、:201 setWorkspacePermission、:231 setWorkspacePermissionDefault、:258 deleteWorkspacePermission(同 packages/api-client/endpoints/workspace 端点组),档位词走同一 permissionTier 真源 ⇒ 同权限列表 + 增删改链路。","at":"2026-10-25","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/WorkspaceScreen.tsx:9"},"verifiedAt":"2026-11-02"}
-{"web":"models/eval","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
+{"web":"models/eval","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
 {"web":"edu-ai/marking","rn":"apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx","status":"aligned","note":"2026-12-10 拍照一键批改原生屏:共享屏 packages/app/src/features/edu-ai/EduAiMarkingScreen.tsx,薄壳管拍照/相册(expo-image-picker)、上传(/api/files/upload/form)、模型清单(/api/ai-marking/models)、批改(/api/ai-marking/grade 走 API 代理);输入条复用 components/InputArea;不提供手工打分(产品定案)","at":"2026-12-10","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx:1"},"verifiedAt":"2026-12-10"}
 {"web":"edu-ai/outbound","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
 {"web":"edu-ai/tbox","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
 {"web":"edu-ai/voice","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
 {"web":"edu/edu-management/procurement","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
-{"web":"api-test","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
-{"web":"capability-market","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
-{"web":"cost-dashboard","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
+{"web":"api-test","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
+{"web":"capability-market","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
+{"web":"cost-dashboard","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
 {"web":"edu/edu-management/homework","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
 {"web":"edu/schedule","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
 {"web":"enterprise","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
@@ -359,10 +359,10 @@
 {"web":"knowledge","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
 {"web":"knowledge-graph","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
 {"web":"lecturers","rn":"apps/mobile-rn/src/screens/LecturerListScreen.tsx","status":"aligned","note":"2026-10-28 从 portal 改为原生:GET /api/live/lecturers(直播讲师域);入口=教育域 Hub「讲师团队」。与教师域 TeacherList(/teacher/list)不是同一物。","at":"2026-10-28","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/LecturerListScreen.tsx:8"},"verifiedAt":"2026-11-02"}
-{"web":"mcp-projects","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
+{"web":"mcp-projects","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
 {"web":"members","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
 {"web":"oauth/my-authorized","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
-{"web":"orchestration","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
+{"web":"orchestration","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
 {"web":"schedule","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
 {"web":"self-media/automation","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
 {"web":"self-media/koubo","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 gap","at":"2026-10-27"}
@@ -406,32 +406,32 @@
 {"web":"e2e-harness/**","status":"excluded","reason":"页自述(HEAD blob 现读)「E2E 隔离测试路由(零后端依赖)」,只供 Playwright 实跑 MarkdownStream 的流式渲染观感(守门见 e2e/streaming-smoothness)⇒ 测试夹具页,不是产品屏,RN 无承载义务","at":"2026-10-29","reviewBy":"2027-04-30"}
 {"web":"shared-pilot","status":"excluded","reason":"(pilot) 组页从 @ihui/rn-app/pilot 直接渲染共享屏(AgreementScreen / AnnouncementDetailScreen / IcpRecordScreen…)⇒ 方向相反:它是共享屏的 web 侧预览载体,不是需要 RN 另造承载的功能域","at":"2026-10-29","reviewBy":"2027-04-30"}
 {"web":"chat/workbench","status":"aligned","at":"2026-10-29","note":"2026-10-29 结清:Rn 承载已落 —— packages/app/src/features/chat-workbench/ChatWorkbenchScreen.tsx(共享屏,自 web workbench-shell 提平台无关面)+ apps/mobile-rn/src/screens/ChatWorkbenchScreen.tsx(薄壳,取数走 GET /api/chat/conversations?pageSize=100,与 web use-workbench-conversations 同出口同档)+ apps/miniapp-taro/src/pkg-user/chat-workbench/index.tsx(壳承载页,经 @rn-shells/ChatWorkbenchScreen)。web 侧的分屏窗格与大屏模式刻意不跨端:前者是 DOM 指针手势 + 端内 zustand,后者是 localStorage 偏好 + documentElement 属性,移动端无承载体 —— 这是形态映射结论,不是漏做。","rn":"apps/mobile-rn/src/screens/ChatWorkbenchScreen.tsx","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/ChatWorkbenchScreen.tsx:8"},"verifiedAt":"2026-11-02"}
-{"web":"admin","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/agents","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/articles","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/configs","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/edu/course","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/edu/exam","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/feedbacks","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/live","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/news","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/orders","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/point","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/refund","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/ticket","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"admin/users","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 admin/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
+{"web":"admin","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/agents","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/articles","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/configs","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/edu/course","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/edu/exam","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/feedbacks","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/live","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/news","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/orders","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/point","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/refund","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/ticket","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
+{"web":"admin/users","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
 {"web":"admin/wallet","status":"excluded","reason":"后台页不参与移动端门户；旧 portal 登记与门户表不一致，按实际承载改为 excluded","at":"2026-12-13"}
 {"web":"admin/withdrawal","status":"excluded","reason":"后台页不参与移动端门户；旧 portal 登记与门户表不一致，按实际承载改为 excluded","at":"2026-12-13"}
-{"web":"docs","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 docs/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"docs/manual/faq","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 docs/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"docs/manual/getting-started","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 docs/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"docs/quickstart","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 docs/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
+{"web":"docs","status":"excluded","reason":"文档站，仅桌面阅读，App 不承载","at":"2026-12-14"}
+{"web":"docs/manual/faq","status":"excluded","reason":"文档站，仅桌面阅读，App 不承载","at":"2026-12-14"}
+{"web":"docs/manual/getting-started","status":"excluded","reason":"文档站，仅桌面阅读，App 不承载","at":"2026-12-14"}
+{"web":"docs/quickstart","status":"excluded","reason":"文档站，仅桌面阅读，App 不承载","at":"2026-12-14"}
 {"web":"docs/[slug]","status":"excluded","reason":"docs 动态文档阅读页(83391fa024 新增 markdown reader):文档阅读走 web/H5,App 不原生承载(与 docs/** 段级理由同源);按「更具体的判定赢」逐条承接,不让 docs/** 段级豁免随文档页增长而扩张(本次 +1 命中的就是这条)","at":"2026-11-03","reviewBy":"2027-04-30"}
-{"web":"developer/api-docs","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 developer/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"developer/billing","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 developer/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"developer/logs","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 developer/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"developer/relay","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 developer/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
-{"web":"developer/webhooks","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 developer/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
+{"web":"developer/api-docs","status":"excluded","reason":"开发者控制台，仅桌面端，App 不承载","at":"2026-12-14"}
+{"web":"developer/billing","status":"excluded","reason":"开发者控制台，仅桌面端，App 不承载","at":"2026-12-14"}
+{"web":"developer/logs","status":"excluded","reason":"开发者控制台，仅桌面端，App 不承载","at":"2026-12-14"}
+{"web":"developer/relay","status":"excluded","reason":"开发者控制台，仅桌面端，App 不承载","at":"2026-12-14"}
+{"web":"developer/webhooks","status":"excluded","reason":"开发者控制台，仅桌面端，App 不承载","at":"2026-12-14"}
 {"web":"feature-center","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-30):此前落在 feature-center/** 段级豁免射程内,而门户表说这条确实由 WebView 承载 ⇒ 逐条承认承载,段级只覆盖其余","at":"2026-10-30"}
 {"web":"settings/devices","rn":"apps/mobile-rn/src/screens/DevicesScreen.tsx","status":"aligned","note":"2026-10-31 登记:web 设备管理页四块(设备列表+撤销 / 配对码 / 会话委派 / 任务列表)↔ RN 端内自包含屏 DevicesScreen.tsx(头注逐条列同一批 api-client 用户面方法 listDevices/revokeDevice/issuePairCode/delegateSession/getDeviceTasks;端点 /api/devices、/api/devices/:id、/api/devices/pair-code、/api/chat/sessions/:id/delegate 与 web 页逐字同源)。","at":"2026-10-31","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/DevicesScreen.tsx:7"},"verifiedAt":"2026-11-02"}
 {"web":"artifacts","status":"portal","reason":"门户承载(web-portal.ts 2026-10-31 登记, webViewPortal.artifacts):产物中心枚举/下载/签名预览是纯 web 数据查看页,WebView 经 sso_code 链路带 httpOnly auth_token cookie 后全功能可用;同 2026-10-27 letters 判例「RN 面判过零承载的功能页进门户,不各端再搓原生屏」;五语言词包 webViewPortal.artifacts 已同批补齐(RN+小程序各五语言)。","at":"2026-10-31","note":"门户承载(web-portal.ts 2026-10-31 登记, webViewPortal.artifacts):产物中心枚举/下载/签名预览是纯 web 数据查看页,WebView 经 sso_code 链路带 httpOnly auth_token cookie 后全功能可用;同 2026-10-27 letters 判例;五语言词包 webViewPortal.artifacts 已同批补齐(RN+小程序各五语言)。〔2026-10-31 补记〕同日另一席已落 RN 原生共享屏增强承载(bc817cbc288:packages/app/src/features/artifacts/ArtifactsScreen.tsx + 薄壳 ArtifactsScreen.tsx + drawer AI 组入口,api-client 端点同批),原「RN 面零承载」前提就此作废——portal 行保留以记门户兜底腿,原生屏与门户入口并存,小程序仍零开发走门户。"}
@@ -501,7 +501,7 @@
 {"web":"plaza/[id]","rn":"apps/mobile-rn/src/screens/PostDetailScreen.tsx","status":"aligned","note":"2026-12-03 新增: Web 需求详情页 GET /api/plaza/:id;RN PostDetailScreen.tsx 同端点同字段(title/description/imgs/价格/周期/联系方式/截止时间)。","at":"2026-12-03","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/PostDetailScreen.tsx:38 getPlazaDetail"},"verifiedAt":"2026-12-03"}
 {"web":"master-float","status":"excluded","reason":"桌面 AI 总管浮窗（master-float）：常驻置顶的窄条浮窗，靠桌面窗口层级与快捷键唤起；移动端无窗口浮层形态，同等能力由 /m/master 单页承载，不镜像浮窗。","at":"2026-12-04","reviewBy":"2027-06-30"}
 {"web":"feature-center/sdks","status":"excluded","reason":"feature-center 是官网能力目录页,SDKs 子页仅展示接入说明与文档链接,无用户数据/无后端取数;RN 与小程序端不承载官网目录","at":"2026-12-05"}
-{"web":"developer/relay/keys","status":"portal","reason":"门户承载(packages/shared/src/constants/web-portal.ts path=/developer/relay/keys 推导@2026-12-09);此前只有段级豁免没有承载行,门 128 判「段级豁免说是不承载、门户表却承载」","at":"2026-12-09","reviewBy":"2027-06-30"}
+{"web":"developer/relay/keys","status":"excluded","reason":"开发者控制台，仅桌面端，App 不承载","at":"2026-12-14","reviewBy":"2027-06-30"}
 {"web":"vip/credits","status":"gap","reason":"上游新增 web 路由(2026-12-09 首现),RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-09","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/vip/credits/page.tsx 现读存在(会员积分/额度页);RN 侧只有 features/billing/CreditsHeatmapCard 片段,无对应整屏 ⇒ 记欠债"}
 {"web":"vip/enterprise","status":"gap","reason":"上游新增 web 路由(2026-12-09 首现),RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-09","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/vip/enterprise/page.tsx 现读存在(企业版询价);RN 侧仅 features/vip/VipEnterpriseEntry.tsx 入口组件,无独立屏 ⇒ 记欠债"}
 {"web":"vip/referral","rn":"apps/mobile-rn/src/screens/ReferralCenterScreen.tsx","status":"aligned","note":"2026-12-14 复核:web 页与 RN 壳屏同取 GET /api/vip/referral/me(code/summary/commissions 三字段一一对应),共享屏 ReferralCenterScreen 已由 RootNavigator 的 ReferralCenter 路由承载。同数据契约可按路由多条承载,此前「另一域已认领」不构成重复。","at":"2026-12-14","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/ReferralCenterScreen.tsx:33","webEvidence":"apps/web/app/(main)/vip/referral/page.tsx:59"},"verifiedAt":"2026-12-14"}
@@ -509,7 +509,7 @@
 {"web":"company/capabilities","status":"gap","reason":"上游新增 web 路由(2026-12-09 首现),RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-09","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/company/capabilities/page.tsx 现读存在(公司能力库,面向官网读者);RN/小程序无公司介绍类屏面 ⇒ 记欠债"}
 {"web":"company/departments/[dept]","status":"gap","reason":"上游新增 web 路由(2026-12-09 首现),RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-09","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/company/departments 下动态段现读存在(部门详情);RN 侧 DistributionCompanyScreen 对的是 distribution/company,不是本页 ⇒ 记欠债"}
 {"web":"remote-terminal","status":"gap","reason":"上游新增 web 路由(2026-12-09 首现),RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-09","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/remote-terminal/page.tsx 现读存在(浏览器内远程终端 RemoteConsole);RN 侧 RemoteScreen 已在 map 对 remote 段,本页是 web 专属控制台 ⇒ 记欠债"}
-{"web":"admin/shop/withdrawals","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-12-11):段级豁免 admin/** 射程内、门户表说承载,补逐条陈述","at":"2026-12-11"}
+{"web":"admin/shop/withdrawals","status":"excluded","reason":"管理后台，仅桌面端运营使用，App 不承载","at":"2026-12-14"}
 {"web":"home","status":"gap","reason":"2026-12-11 跨端路由契约门补齐未映射存量（27 条之一）:RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-11","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/home/page.tsx 现读存在;RN 侧有 packages/app/src/features/home/HomeScreen.tsx 与 home-dashboard/HomeDashboardScreen.tsx ⇒ 需逐字段比对后改判 aligned/excluded"}
 {"web":"member","status":"gap","reason":"2026-12-11 跨端路由契约门补齐未映射存量（27 条之一）:RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-11","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/member/page.tsx 现读存在;RN 侧有 member-dashboard/MemberDashboardScreen.tsx 与 member-settings/MemberSettingsScreen.tsx ⇒ 需逐字段比对后改判 aligned/excluded"}
 {"web":"messages","status":"gap","reason":"2026-12-11 跨端路由契约门补齐未映射存量（27 条之一）:RN/共享屏侧尚未逐字段核实承载 ⇒ 按欠债登记(gap),不伪造对齐","at":"2026-12-11","reviewBy":"2027-03-31","note":"web apps/web/app/(main)/messages/page.tsx 现读存在;RN 侧有 message-center/MessageCenterScreen.tsx 等 6 枚 Message* 屏 ⇒ 需逐字段比对后改判 aligned/excluded"}
