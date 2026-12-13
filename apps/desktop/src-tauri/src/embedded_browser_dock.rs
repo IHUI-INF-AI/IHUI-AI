@@ -1801,11 +1801,13 @@ fn install_dock_permissions(
     let _ = unsafe { core.add_PermissionRequested(&handler, &mut token) };
 }
 
+/// 读取右侧浏览器的下载列表。
 #[tauri::command]
 pub fn embedded_browser_dock_downloads() -> Value {
     json!({ "downloads": downloads_snapshot() })
 }
 
+/// 打开指定的下载文件。
 #[tauri::command]
 pub fn embedded_browser_dock_open_download(path: String) -> Result<(), String> {
     std::process::Command::new("explorer")
@@ -1815,6 +1817,7 @@ pub fn embedded_browser_dock_open_download(path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// 在资源管理器中定位指定的下载文件。
 #[tauri::command]
 pub fn embedded_browser_dock_reveal_download(path: String) -> Result<(), String> {
     std::process::Command::new("explorer")
@@ -1824,6 +1827,7 @@ pub fn embedded_browser_dock_reveal_download(path: String) -> Result<(), String>
     Ok(())
 }
 
+/// 读取各站点的权限记录（摄像头、麦克风、通知等）。
 #[tauri::command]
 pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
     let origin = active_webview(&app)
@@ -1852,6 +1856,7 @@ pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
     json!({ "origin": origin, "permissions": permissions })
 }
 
+/// 设置某个站点的权限（允许或拒绝）。
 #[tauri::command]
 pub fn embedded_browser_dock_permission_set(
     origin: String,
@@ -2649,6 +2654,7 @@ pub fn active_region(app: &AppHandle) -> Result<(tauri::PhysicalPosition<i32>, t
 
 // ==================== 前端命令 ====================
 
+/// 在右侧工作区打开浏览器停靠视图。
 #[tauri::command]
 pub async fn embedded_browser_dock_open(
     app: AppHandle,
@@ -2735,6 +2741,7 @@ fn dock_rect_from_frontend(x: f64, y: f64, width: f64, height: f64, has_radius: 
     }
 }
 
+/// 应用停靠视图的布局边界（位置与大小）。
 #[tauri::command]
 pub fn embedded_browser_dock_bounds(
     app: AppHandle,
@@ -2964,6 +2971,7 @@ pub fn embedded_browser_dock_measured(
     Ok(())
 }
 
+/// 关闭当前活动的浏览器标签页。
 #[tauri::command]
 pub fn embedded_browser_dock_close(app: AppHandle) -> Result<(), String> {
     {
@@ -2976,27 +2984,32 @@ pub fn embedded_browser_dock_close(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// 销毁右侧浏览器实例并清理其资源。
 #[tauri::command]
 pub fn embedded_browser_dock_destroy(app: AppHandle) -> Result<(), String> {
     destroy(&app);
     Ok(())
 }
 
+/// 把当前标签页导航到指定地址。
 #[tauri::command]
 pub async fn embedded_browser_dock_navigate(app: AppHandle, url: String) -> Result<(), String> {
     navigate_active(&app, &url)
 }
 
+/// 当前标签页后退一页。
 #[tauri::command]
 pub fn embedded_browser_dock_back(app: AppHandle) -> Result<(), String> {
     back_active(&app)
 }
 
+/// 当前标签页前进一页。
 #[tauri::command]
 pub fn embedded_browser_dock_forward(app: AppHandle) -> Result<(), String> {
     forward_active(&app)
 }
 
+/// 刷新当前标签页。
 #[tauri::command]
 pub fn embedded_browser_dock_reload(app: AppHandle) -> Result<(), String> {
     reload_active(&app)
@@ -3008,16 +3021,19 @@ pub fn embedded_browser_dock_repair(app: AppHandle) -> Result<(), String> {
     repair_active(&app)
 }
 
+/// 停止加载当前标签页。
 #[tauri::command]
 pub fn embedded_browser_dock_stop(app: AppHandle) -> Result<(), String> {
     eval_active_stop(&app)
 }
 
+/// 回到首页（工作台地址）。
 #[tauri::command]
 pub fn embedded_browser_dock_home(app: AppHandle) -> Result<(), String> {
     home_active(&app)
 }
 
+/// 进入元素抓取模式，把页面元素信息带回工作台。
 #[tauri::command]
 pub fn embedded_browser_dock_pick(app: AppHandle, enabled: bool) -> Result<(), String> {
     let script = if enabled {
@@ -3031,21 +3047,25 @@ pub fn embedded_browser_dock_pick(app: AppHandle, enabled: bool) -> Result<(), S
     Ok(())
 }
 
+/// 读取当前标签页的地址与标题。
 #[tauri::command]
 pub fn embedded_browser_dock_url(app: AppHandle) -> Result<String, String> {
     current_url(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())
 }
 
+/// 新建标签页。
 #[tauri::command]
 pub fn embedded_browser_dock_new_tab(app: AppHandle, url: Option<String>) -> Result<Value, String> {
     new_tab(&app, url)
 }
 
+/// 切换到指定的标签页。
 #[tauri::command]
 pub fn embedded_browser_dock_switch_tab(app: AppHandle, id: u64) -> Result<(), String> {
     switch_tab(&app, id)
 }
 
+/// 关闭指定的标签页。
 #[tauri::command]
 pub fn embedded_browser_dock_close_tab(app: AppHandle, id: u64) -> Result<(), String> {
     close_tab(&app, id)
@@ -3070,6 +3090,7 @@ pub fn embedded_browser_dock_reorder_tabs(app: AppHandle, ids: Vec<u64>) -> Resu
     Ok(())
 }
 
+/// 上报页面可见性，用于后台标签页的渲染节流。
 #[tauri::command]
 pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Result<(), String> {
     let active = { state(&app).active };
@@ -3081,16 +3102,19 @@ pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Resu
     Ok(())
 }
 
+/// 列出右侧浏览器全部标签（供前端标签条渲染）。
 #[tauri::command]
 pub fn embedded_browser_dock_tabs(app: AppHandle) -> Value {
     json!({ "tabs": views(&app) })
 }
 
+/// 读取右侧浏览器的本地快照（收藏、历史等），供页面恢复。
 #[tauri::command]
 pub fn embedded_browser_dock_store(app: AppHandle) -> crate::browser_store::BrowserStoreData {
     crate::browser_store::snapshot(&app)
 }
 
+/// 收藏/取消收藏当前页面，返回最新快照。
 #[tauri::command]
 pub fn embedded_browser_dock_favorite_toggle(app: AppHandle) -> Result<crate::browser_store::BrowserStoreData, String> {
     let (url, title) = {
@@ -3108,18 +3132,21 @@ pub fn embedded_browser_dock_favorite_toggle(app: AppHandle) -> Result<crate::br
     Ok(crate::browser_store::snapshot(&app))
 }
 
+/// 按 URL 删除一条收藏，返回最新快照。
 #[tauri::command]
 pub fn embedded_browser_dock_favorite_remove(app: AppHandle, url: String) -> crate::browser_store::BrowserStoreData {
     crate::browser_store::remove_favorite(&app, &url);
     crate::browser_store::snapshot(&app)
 }
 
+/// 清空浏览历史，返回最新快照。
 #[tauri::command]
 pub fn embedded_browser_dock_history_clear(app: AppHandle) -> crate::browser_store::BrowserStoreData {
     crate::browser_store::clear_history(&app);
     crate::browser_store::snapshot(&app)
 }
 
+/// 把右侧浏览器当前标签弹出为独立窗口。
 #[tauri::command]
 pub async fn embedded_browser_dock_popout(app: AppHandle) -> Result<(), String> {
     let url = current_url(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
@@ -3131,6 +3158,7 @@ pub async fn embedded_browser_dock_popout(app: AppHandle) -> Result<(), String> 
     Ok(())
 }
 
+/// 打开右侧浏览器的开发者工具（仅调试构建可用）。
 #[tauri::command]
 pub fn embedded_browser_dock_devtools(app: AppHandle) -> Result<(), String> {
     let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;

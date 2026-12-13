@@ -95,6 +95,7 @@ pub fn remote_session_start(
     Ok(stats)
 }
 
+/// 停止指定远程会话。
 #[tauri::command]
 pub fn remote_session_stop() -> Result<(), String> {
     let mut guard = active()
@@ -106,6 +107,7 @@ pub fn remote_session_stop() -> Result<(), String> {
     Ok(())
 }
 
+/// 查询远程会话统计（时延、码率等）。
 #[tauri::command]
 pub fn remote_session_stats() -> Option<SessionStats> {
     let guard = active().lock().ok()?;
@@ -125,11 +127,13 @@ pub fn remote_transport_connect(url: String) -> Result<(), String> {
     transport::connect(url)
 }
 
+/// 断开当前远程传输连接。
 #[tauri::command]
 pub fn remote_transport_disconnect() {
     transport::disconnect()
 }
 
+/// 查询远程传输连接状态。
 #[tauri::command]
 pub fn remote_transport_status() -> transport::TransportStatus {
     transport::status()
