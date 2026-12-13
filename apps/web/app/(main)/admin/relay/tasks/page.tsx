@@ -19,7 +19,6 @@ import { toast } from 'sonner'
 import { Loader2, Play, RefreshCw, Zap } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { BackButton } from '@/components/common'
 import {
   Button,
   Card,
@@ -41,6 +40,7 @@ import {
   type WorkbuddyTaskKind,
   type WorkbuddyTaskRunView,
 } from '@/lib/relay-task-center'
+import { PageShell } from '@/components/common'
 
 interface RelayTask {
   id: string
@@ -106,7 +106,7 @@ export default function RelayTasksPage() {
   const tasks = query.data ?? []
 
   return (
-    <div className="space-y-4 p-6">
+    <PageShell adminSurface className="space-y-4 p-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-heading font-semibold">号池任务中心</h1>
@@ -115,7 +115,6 @@ export default function RelayTasksPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <BackButton />
           <Button
             variant="outline"
             size="sm"
@@ -229,7 +228,7 @@ export default function RelayTasksPage() {
       )}
 
       <WorkbuddyAutomation />
-    </div>
+    </PageShell>
   )
 }
 

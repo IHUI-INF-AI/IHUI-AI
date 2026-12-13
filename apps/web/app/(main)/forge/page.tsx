@@ -19,10 +19,10 @@ import {
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback/Alert'
-import { BackButton } from '@/components/common/BackButton'
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 // 未显式配置 ai-service 地址时走同源 /api/forge，由 next.config.ts 白名单反代到 8803；
 // 避免生产 CSP 禁止浏览器直连本机端口，也避免云用户访问到自己设备上的 8803。
@@ -334,9 +334,8 @@ export default function ForgePage() {
   }
 
   return (
-    <div className="space-y-6 px-4">
+    <PageShell className="space-y-6">
       <div className="flex items-center gap-3">
-        <BackButton />
         <div className="flex-1">
           <h1 className="flex items-center gap-2 text-display font-semibold">
             <Workflow className="h-6 w-6 text-sky-500" />
@@ -651,7 +650,7 @@ export default function ForgePage() {
           )}
         </div>
       </div>
-    </div>
+    </PageShell>
   )
 }
 

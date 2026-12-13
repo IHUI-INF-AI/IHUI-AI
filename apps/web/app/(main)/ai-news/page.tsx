@@ -11,10 +11,10 @@ import { LiveChannelsBlock } from './components/LiveChannelsBlock'
 import { FundingSection } from './components/FundingSection'
 import { CtaSection } from './components/CtaSection'
 import { fetchAiLiveChannels, fetchAllLeaderboardEntries, getFundingItems } from '@/lib/ai-news-api'
-import { BackButton } from '@/components/common'
 import { generateArticleSchema, type ArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { readPreferredLocale } from '@/lib/localized-meta'
+import { PageShell } from '@/components/common'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('aiNews')
@@ -94,16 +94,15 @@ export default async function AiNewsPage() {
           }}
         />
       ) : null}
-      <div className="py-4 mx-auto w-full max-w-[1240px] space-y-4 px-4">
+      <PageShell backFallbackHref="/news" className="mx-auto w-full max-w-[1240px] space-y-4">
         <h1 className="sr-only">{t('title')}</h1>
-        <BackButton fallbackHref="/news" />
         <NewsFeed />
         <Leaderboard entries={leaderboardData} />
         <ApiRelaysSection />
         <LiveChannelsBlock channels={channelsData} />
         <FundingSection items={fundingData} />
         <CtaSection />
-      </div>
+      </PageShell>
     </>
   )
 }
