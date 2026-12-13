@@ -56,6 +56,14 @@ describe('后台标题与表格单一实现', () => {
     expect(offenders).toEqual([])
   })
 
+  it('后台共享组件不得绕过 AdminPageTitle 手写标题', () => {
+    const offenders = walk(join(webRoot, 'src', 'components', 'admin')).filter((file) => {
+      const source = readFileSync(file, 'utf8')
+      return /<h1[\s>]/.test(source) || /page-title/.test(source)
+    })
+    expect(offenders.map((file) => relative(webRoot, file))).toEqual([])
+  })
+
   it('后台表格与标题已规模接入共享实现，防止批量回退', () => {
     const tableUsers = files.filter((file) => /<AdminTable[\s>]/.test(readFileSync(file, 'utf8')))
     const titleUsers = files.filter((file) =>
