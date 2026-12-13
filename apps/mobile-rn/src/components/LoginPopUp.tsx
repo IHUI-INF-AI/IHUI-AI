@@ -43,6 +43,7 @@ import {
   LOGIN_POPUP_CHANGE_HINT_FONT_PX,
   LOGIN_POPUP_CHECKBOX_SIZE_PX,
   LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
+  LOGIN_POPUP_CLOSE_ICON_FONT_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
   LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX,
   LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
@@ -266,7 +267,7 @@ export function LoginPopUp({
           hitSlop={8}
           accessibilityLabel={t('common.close')}
         >
-          <CloseIcon size={18} color={tokens.text.secondary} />
+          <CloseIcon size={LOGIN_POPUP_CLOSE_ICON_FONT_PX} color={tokens.text.secondary} />
         </Tappable>
         {showProfile ? (
           <ProfileForm

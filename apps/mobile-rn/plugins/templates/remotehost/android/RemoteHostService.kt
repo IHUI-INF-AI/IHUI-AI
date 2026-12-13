@@ -174,7 +174,7 @@ class RemoteHostService : Service() {
       },
       onInput = { event ->
         if (!TouchInjector.instance.handle(event)) {
-          statusText = "收到暂不支持的输入类型（键盘需要输入法通道）"
+          statusText = "收到暂不支持的输入类型（密码框与组合键做不到）"
         }
       },
       onState = { text -> statusText = text },

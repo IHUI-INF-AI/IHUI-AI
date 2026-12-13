@@ -241,7 +241,7 @@ export function RemoteScreen() {
             {hostRunning ? (
               <>
                 <Text className={faint} style={{ fontSize: rnType.caption.size }}>
-                  推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
+                  推流期间保持屏幕常亮；电脑可远程点按、滑动与输入文字（密码框与组合键除外）
                 </Text>
                 <Tappable onPress={() => void openBatterySettings()}>
                   <Text className={faint} style={{ fontSize: rnType.caption.size }}>
