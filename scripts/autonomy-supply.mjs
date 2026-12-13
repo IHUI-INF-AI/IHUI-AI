@@ -85,6 +85,29 @@ function hasOpen(marker) {
   return openRows().some((t) => t.includes(marker))
 }
 
+/**
+ * 已结案行的近期判重(2026-12-13 立,Q88→Q89/Q38 实证)。
+ * 只判 open 不够:同一条待办结案后,挖掘器仍会看到原缺口(例如契约串 TODO),
+ * 下一轮会把同一件事重新发一张新号。这里对“结案注记带日期”的行做 14 天冷却:
+ * 同一 marker 近期已结案 ⇒ 不再发;超过冷却期仍复发,才算缺口真的又出现。
+ */
+function closedRows() {
+  const text = headText(PLAN) ?? ''
+  return text
+    .split(/\r?\n/)
+    .map((l) => /^-\s*\[x\]\s*(.*)$/.exec(l)?.[1]?.trim())
+    .filter(Boolean)
+}
+
+function hasClosedSince(marker, days = 14) {
+  const cutoff = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  return closedRows().some((t) => {
+    if (!t.includes(marker)) return false
+    const m = /〔(\d{4}-\d{2}-\d{2})/.exec(t) ?? /(\d{4}-\d{2}-\d{2})/.exec(t)
+    return Boolean(m && m[1] >= cutoff)
+  })
+}
+
 function auditTicketText(date) {
   const outPath = `docs/engineering/autonomy/${date}.md`
   return (
@@ -152,7 +175,7 @@ function backlogCandidate() {
   for (const item of data.items ?? []) {
     if (!item?.title || !item?.marker) continue
     if (!Array.isArray(item.classes) || item.classes.length === 0) continue
-    if (hasOpen(item.marker)) continue
+    if (hasOpen(item.marker) || hasClosedSince(item.marker)) continue
     return {
       kind: 'backlog',
       classes: item.classes,
