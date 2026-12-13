@@ -12,6 +12,7 @@
  * 能力并集:编辑、prompt、会话深链、结构化 rrule(频率/时间/周天)+ 原始 rrule 输入
  * 同时保留 —— 不允许为了复用让任何一端丢能力。
  */
+import { TYPE_OPTIONS } from './patrol-types'
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -110,15 +111,6 @@ const TYPE_KEYS: Record<PatrolType, string> = {
   workspace: 'patrol.typeWorkspace',
   custom: 'patrol.typeCustom',
 }
-
-const TYPE_OPTIONS: readonly PatrolType[] = [
-  'ci',
-  'dependency',
-  'log',
-  'deadlink',
-  'workspace',
-  'custom',
-]
 
 const RESULT_KEYS: Record<PatrolRunStatus, string> = {
   ok: 'patrol.resultOk',

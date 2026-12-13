@@ -13,6 +13,7 @@
  * - 删除会 cascade 掉巡检历史 ⇒ 二次确认走 appAlert(AGENTS §4 禁原生弹窗)。
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
+import { TYPE_OPTIONS } from '@ihui/rn-app/features/patrol/patrol-types'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
@@ -48,15 +49,6 @@ const TYPE_LABEL_KEYS: Record<PatrolType, string> = {
   workspace: 'patrol.typeWorkspace',
   custom: 'patrol.typeCustom',
 }
-
-const TYPE_OPTIONS: readonly PatrolType[] = [
-  'ci',
-  'dependency',
-  'log',
-  'deadlink',
-  'workspace',
-  'custom',
-]
 
 /** 单次巡检结论 → i18n 键 */
 const RESULT_LABEL_KEYS: Record<PatrolRunStatus, string> = {
