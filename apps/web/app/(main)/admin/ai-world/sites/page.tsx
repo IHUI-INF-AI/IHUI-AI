@@ -144,7 +144,7 @@ export default function AdminAiWorldSitesPage() {
               ) : (
                 <div className="overflow-hidden rounded-lg border">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-body">
+                    <table className="admin-table w-full text-body">
                       <thead className="bg-muted/40 text-left text-label text-muted-foreground">
                         <tr>
                           <th className="px-3 py-2 font-medium">{t('table.name')}</th>

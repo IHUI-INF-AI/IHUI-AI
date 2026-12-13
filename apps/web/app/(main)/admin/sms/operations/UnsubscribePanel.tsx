@@ -141,7 +141,7 @@ export function UnsubscribePanel() {
           </div>
 
           <div className="table-shell">
-            <table className="w-full text-body">
+            <table className="admin-table w-full text-body">
               <thead className="bg-muted/50 text-left text-label text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">{t('field.number')}</th>

@@ -453,7 +453,7 @@ export default function MetaLearnerPage() {
                     />
                   ) : (
                     <div className="table-shell">
-                      <table className="w-full text-body">
+                      <table className="admin-table w-full text-body">
                         <thead className="bg-muted/50">
                           <tr>
                             <th className="px-3 py-2 text-left font-medium">{t('errorType')}</th>
@@ -561,7 +561,7 @@ export default function MetaLearnerPage() {
           />
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <table className="admin-table w-full text-body">
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">{t('lessonType')}</th>

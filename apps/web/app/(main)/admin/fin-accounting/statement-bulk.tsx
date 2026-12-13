@@ -109,7 +109,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
         <Empty text={t('noUnmatchedStatements')} />
       ) : (
         <div className="max-h-64 overflow-auto">
-          <table className="w-full">
+          <table className="admin-table w-full">
             <thead>
               <tr>
                 <th className={th} />

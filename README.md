@@ -88,6 +88,7 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- 🔧 工程/其他:生成式工作台与 401 页接入统一外壳 (8e5d6a04d5)
 - 🔧 工程/其他:清退全部墓碑跳转页并收口后台外壳 (6776ce65ae)
 - 🐞 修复:后台外壳统一收口并清退旧入口引用 (62cf7a8623)
 - 🐞 修复:收口上传白名单与扩展名提取到唯一判型表 (51620ccb47)
@@ -123,8 +124,8 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - ♻️ 重构:总管旧子路径统一到驾驶舱深链 (705a484621)
 - ♻️ 重构:删除旧监控墙板路由壳 (0582bba99f)
 - ♻️ 重构:监控大屏收敛到 panels?view=wallboard (012bf7323e)
-- 🐞 修复:系统工具绝对路径+已结清票历史回潮不重派,补PATH/O71回归 (09d3992126)
 - 🐞 修复:系统工具绝对路径+已结清票历史回潮不重派,补PATH/O71回归 (7187f42ae4)
+- 🐞 修复:系统工具绝对路径+已结清票历史回潮不重派,补PATH/O71回归 (09d3992126)
 - 🚀 新功能/改进:Android 被控端支持文字与按键注入(无障碍 ACTION_SET_TEXT/退格/回车/返回/主页,只读焦点输入框),关闭位改取统一图标档;版本 1.32.7 (d166fb695)
 - 🚀 新功能/改进:图标按钮两族合一第一处实证 —— Button 立 icon-muted 变体 + icon-3xs 档,收编 ToolbarButton (0b4963c34)
 - 🐞 修复:跨端锁资产回正 —— 恢复被 n8n 提交误删的 waivers(6 族 60 条)、LoginPopUp 关闭图标改取档并删死档、TabBar 光晕档归位小程序、决策词包补 networkApproved 五语言、私有化免点数与月付下架对账 (25a5e9fb7)

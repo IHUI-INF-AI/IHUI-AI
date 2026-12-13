@@ -148,7 +148,7 @@ export default function ModelPricingPage() {
           </div>
 
           <div className="overflow-hidden rounded-xl border">
-            <table className="w-full text-body">
+            <table className="admin-table w-full text-body">
               <thead>
                 <tr className="bg-muted/50 text-left text-label text-muted-foreground">
                   <th className="px-4 py-2 font-medium">{t('name')}</th>

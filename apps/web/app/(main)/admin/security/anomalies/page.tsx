@@ -111,7 +111,7 @@ export default function AnomaliesPage() {
           </form>
 
           <div className="table-shell border-border bg-card">
-            <table className="w-full text-body">
+            <table className="admin-table w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 whitespace-nowrap">{t('colTime')}</th>

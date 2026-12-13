@@ -137,7 +137,7 @@ export default function RelayTasksPage() {
         </div>
       ) : (
         <div className="rounded-lg border">
-          <table className="w-full text-body">
+          <table className="admin-table w-full text-body">
             <thead>
               <tr className="text-muted-foreground text-left even:bg-muted/30">
                 <th className="px-3 py-2 font-medium">任务</th>
@@ -349,7 +349,7 @@ function WorkbuddyAutomation() {
           <p className="text-muted-foreground text-body">{t('wbNoTasks')}</p>
         ) : (
           <div className="rounded-lg border">
-            <table className="w-full text-body">
+            <table className="admin-table w-full text-body">
               <thead>
                 <tr className="text-muted-foreground text-left even:bg-muted/30">
                   <th className="px-3 py-2 font-medium">{t('wbColTask')}</th>

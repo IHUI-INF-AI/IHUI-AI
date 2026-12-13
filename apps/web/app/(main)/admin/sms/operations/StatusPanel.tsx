@@ -183,7 +183,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
           </p>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-body">
+          <table className="admin-table w-full text-body">
             <thead className="text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('field.category')}</th>

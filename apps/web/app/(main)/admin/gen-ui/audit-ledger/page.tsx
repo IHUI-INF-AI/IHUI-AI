@@ -364,7 +364,7 @@ export default function GenUiAuditLedgerPage() {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-label">
+                <table className="admin-table font-[weight:inherit] w-full min-w-[860px] text-left text-label">
                   <thead className="text-muted-foreground bg-muted/40">
                     <tr>
                       <th className="px-4 py-2 font-medium">specId</th>

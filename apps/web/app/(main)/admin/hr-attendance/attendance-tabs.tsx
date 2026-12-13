@@ -163,7 +163,7 @@ export function RecordsTab({
       ) : list.length === 0 ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <table className="font-[weight:inherit] w-full text-body">
+        <table className="admin-table font-[weight:inherit] w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colDate')}</th>

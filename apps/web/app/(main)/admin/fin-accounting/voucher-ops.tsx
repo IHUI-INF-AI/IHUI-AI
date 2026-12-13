@@ -222,7 +222,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
             {vouchers.length === 0 ? (
               <Empty text={t('noVouchers')} />
             ) : (
-              <table className="w-full">
+              <table className="admin-table w-full">
                 <thead>
                   <tr>
                     <th className={th}> </th>

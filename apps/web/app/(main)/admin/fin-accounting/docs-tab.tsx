@@ -377,7 +377,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noInvoices')} />
             ) : (
               <div className="max-h-72 overflow-auto">
-                <table className="w-full">
+                <table className="admin-table w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('invoiceNo')}</th>
@@ -523,7 +523,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
 
           <Card title={t('bankTitle')}>
             {bankAccounts.length > 0 && (
-              <table className="mb-2 w-full">
+              <table className="admin-table mb-2 w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('bankName')}</th>
@@ -610,7 +610,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noStatements')} />
             ) : (
               <div className="max-h-72 overflow-auto">
-                <table className="w-full">
+                <table className="admin-table w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('txnDate')}</th>

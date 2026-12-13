@@ -172,7 +172,7 @@ export default function RedisMonitorPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="mt-3 w-full text-body">
+            <table className="admin-table mt-3 w-full text-body">
               <thead>
                 <tr className="text-left text-label text-muted-foreground">
                   <th className="px-3 py-2 font-medium">键</th>
