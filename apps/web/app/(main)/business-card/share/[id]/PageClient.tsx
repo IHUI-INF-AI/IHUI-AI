@@ -120,7 +120,7 @@ export default function CardSharePage() {
       <div className="mx-auto w-full max-w-4xl space-y-4">
         <Link
           href="/business-card"
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -137,7 +137,7 @@ export default function CardSharePage() {
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
       <Link
         href="/business-card"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -212,7 +212,7 @@ export default function CardSharePage() {
                 unoptimized
               />
             </div>
-            <span className="inline-flex items-center gap-1 meta-text">
+            <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
               <QrCode className="h-3 w-3" />
               {t('scanTip')}
             </span>

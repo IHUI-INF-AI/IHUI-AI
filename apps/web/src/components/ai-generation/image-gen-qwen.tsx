@@ -102,7 +102,7 @@ export const ImageGenQwen = React.memo(function ImageGenQwen() {
     <Card>
       <CardHeader>
         <CardTitle>{t('qwenImageTitle')}</CardTitle>
-        <p className="body-muted">{t('qwenImageSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('qwenImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -155,11 +155,11 @@ export const ImageGenQwen = React.memo(function ImageGenQwen() {
 
         {taskId && (
           <div className="space-y-3">
-            <div className="body-muted">
+            <div className="text-body text-muted-foreground">
               {t('taskId')}: {taskId} · {t('status')}: {statusLabel(task?.status)}
             </div>
             {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 body-muted">
+              <div className="flex items-center gap-2 text-body text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('polling')}
               </div>
@@ -177,7 +177,7 @@ export const ImageGenQwen = React.memo(function ImageGenQwen() {
               </div>
             ) : null}
             {task?.status === 'succeeded' && images.length === 0 ? (
-              <p className="body-muted">{t('noResult')}</p>
+              <p className="text-body text-muted-foreground">{t('noResult')}</p>
             ) : null}
             <div className="grid grid-cols-2 gap-3">
               {images.map((url) => (

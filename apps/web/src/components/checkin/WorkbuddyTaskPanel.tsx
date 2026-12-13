@@ -259,7 +259,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           <ListChecks className="h-4 w-4 text-primary" />
           {t('taskPanelTitle')}
         </h2>
-        <p className="mt-1 meta-text">{t('taskPanelNoAccount')}</p>
+        <p className="mt-1 text-label text-muted-foreground">{t('taskPanelNoAccount')}</p>
       </section>
     )
   }
@@ -281,7 +281,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
 
       {open && (
         <div className="px-4 py-3">
-          <p className="meta-text">
+          <p className="text-label text-muted-foreground">
             {isDoubao ? t('taskPanelDescDoubao') : t('taskPanelDesc')}
           </p>
 
@@ -290,7 +290,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               不冒充未启用。配色按档位查表(七档穷举,漏一档即编译期红)。 */}
           {isDoubao ? (
             <div
-              className="mt-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 caption-muted"
+              className="mt-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground"
               data-testid="doubao-task-sweep-status"
               data-tone={
                 sweep === undefined ? 'loading' : sweep?.doubao_tasks?.enabled ? 'on' : 'off'
@@ -375,7 +375,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
 
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <div className="min-w-[12rem]">
-              <Label htmlFor="wb-task-account" className="meta-text">
+              <Label htmlFor="wb-task-account" className="text-label text-muted-foreground">
                 {t('taskPanelPick')}
               </Label>
               <select
@@ -440,7 +440,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           {tasks !== null && (
             <div className="mt-3">
               {tasks.length === 0 ? (
-                <p className="meta-text">{t('taskPanelEmpty')}</p>
+                <p className="text-label text-muted-foreground">{t('taskPanelEmpty')}</p>
               ) : (
                 <ul className="rounded-md border border-border space-y-2">
                   {tasks.map((task) => (
@@ -450,7 +450,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
                     >
                       <span className="min-w-0">
                         <span className="font-medium">{task.title ?? task.task_code}</span>
-                        <span className="ml-1.5 font-mono caption-muted">
+                        <span className="ml-1.5 font-mono text-size-caption text-muted-foreground">
                           {task.task_code}
                         </span>
                       </span>
@@ -480,7 +480,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           {result && (
             <div className="mt-3 rounded-md border border-border px-2 py-1.5 text-label">
               <p className="font-semibold">{t('taskPanelResult')}</p>
-              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono caption-muted">
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-size-caption text-muted-foreground">
                 <span>ok={String(result.ok)}</span>
                 <span>accepted={result.accepted.length}</span>
                 <span>claimed={result.claimed.length}</span>
@@ -488,7 +488,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
                 <span>unjudged={String(result.unjudged)}</span>
               </p>
               {result.accepted.length > 0 && (
-                <p className="mt-1 break-all caption-muted">
+                <p className="mt-1 break-all text-size-caption text-muted-foreground">
                   +{result.accepted.join(', ')}
                 </p>
               )}
@@ -498,7 +498,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
                 </p>
               )}
               {result.reason && (
-                <p className="mt-1 break-all caption-muted">
+                <p className="mt-1 break-all text-size-caption text-muted-foreground">
                   {result.reason}
                 </p>
               )}
@@ -506,7 +506,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           )}
 
           {!isDoubao && (
-            <p className="mt-2 caption-muted">
+            <p className="mt-2 text-size-caption text-muted-foreground">
               {Object.values(KIND_LABEL).join(' · ')}
             </p>
           )}

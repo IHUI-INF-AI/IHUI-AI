@@ -74,14 +74,14 @@ export function McpViewFailure({
                 {t(entry.titleKey)}
               </span>
               {context && (
-                <span className="break-all font-mono meta-text">
+                <span className="break-all font-mono text-label text-muted-foreground">
                   {context}
                 </span>
               )}
             </div>
 
             {resolution.errorCodeText && (
-              <div className="break-all font-mono caption-muted tabular-nums">
+              <div className="break-all font-mono text-size-caption text-muted-foreground tabular-nums">
                 {t('errorCodeLabel', { errorCode: resolution.errorCodeText })}
               </div>
             )}

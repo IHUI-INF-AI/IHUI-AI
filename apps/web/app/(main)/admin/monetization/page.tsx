@@ -49,7 +49,7 @@ export default function AdminMonetizationMarginPage() {
         <h1 className="page-heading">
           盈利模式毛利看板
         </h1>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           按价目源估算点数成本与人工交付成本，低于品类毛利线的商品会标红。
         </p>
       </header>
@@ -68,7 +68,7 @@ export default function AdminMonetizationMarginPage() {
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
             <Card>
               <CardHeader className="p-3 pb-1">
-                <CardTitle className="meta-text">在售商品</CardTitle>
+                <CardTitle className="text-label text-muted-foreground">在售商品</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0 text-heading font-bold">
                 {data.summary.paidProductCount} 个
@@ -76,7 +76,7 @@ export default function AdminMonetizationMarginPage() {
             </Card>
             <Card>
               <CardHeader className="p-3 pb-1">
-                <CardTitle className="meta-text">价目表年化收入</CardTitle>
+                <CardTitle className="text-label text-muted-foreground">价目表年化收入</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0 text-heading font-bold">
                 {formatCnyCents(data.summary.catalogRevenueCents, { digits: 2 })}
@@ -84,7 +84,7 @@ export default function AdminMonetizationMarginPage() {
             </Card>
             <Card>
               <CardHeader className="p-3 pb-1">
-                <CardTitle className="meta-text">综合毛利率</CardTitle>
+                <CardTitle className="text-label text-muted-foreground">综合毛利率</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0 text-heading font-bold">
                 {percent(data.summary.catalogGrossMarginBps)}
@@ -104,7 +104,7 @@ export default function AdminMonetizationMarginPage() {
             </CardHeader>
             <CardContent className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-body">
-                <thead className="meta-text">
+                <thead className="text-label text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-3 font-medium">商品</th>
                     <th className="py-2 pr-3 font-medium">售价</th>

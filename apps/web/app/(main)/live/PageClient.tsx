@@ -141,7 +141,7 @@ export default function LivePage() {
 
       {/* 分类筛选 chips */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="meta-text">{t('category')}</span>
+        <span className="text-label text-muted-foreground">{t('category')}</span>
         <Button
           size="sm"
           variant={category === null ? 'default' : 'outline'}
@@ -189,7 +189,7 @@ export default function LivePage() {
       ) : channels.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <PlayCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         // 2× 字号下媒体查询里的 rem 仍按初始 16px 解析，断点不会随根字号放大；
@@ -230,16 +230,16 @@ export default function LivePage() {
               <CardContent className="min-[640px]:p-3 flex min-w-0 flex-1 flex-col gap-2 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="line-clamp-2 font-medium">{channel.title}</p>
-                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 meta-text">
+                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                     {categoryName(channel.categoryId)}
                   </span>
                 </div>
-                <p className="flex items-center gap-1 meta-text">
+                <p className="flex items-center gap-1 text-label text-muted-foreground">
                   <Calendar className="h-3.5 w-3.5 shrink-0" />
                   {t('startTime')}: {formatTime(channel.startTime, locale)}
                 </p>
                 {channel.intro && (
-                  <p className="line-clamp-2 flex-1 body-muted">
+                  <p className="line-clamp-2 flex-1 text-body text-muted-foreground">
                     {channel.intro}
                   </p>
                 )}
@@ -326,7 +326,7 @@ export default function LivePage() {
               ) : (
                 <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
                   <PlayCircle className="h-10 w-10 text-muted-foreground" />
-                  <p className="body-muted">{t('noStream')}</p>
+                  <p className="text-body text-muted-foreground">{t('noStream')}</p>
                 </div>
               )}
 

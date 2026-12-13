@@ -894,11 +894,11 @@ export function PptxOutline({ data }: { data: ArrayBuffer }) {
   }, [data])
 
   if (failed) {
-    return <p className="p-3 meta-text">{t('officeFailed')}</p>
+    return <p className="p-3 text-label text-muted-foreground">{t('officeFailed')}</p>
   }
   if (!slides) {
     return (
-      <p className="flex items-center gap-1.5 p-3 meta-text">
+      <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" />
         {t('officeLoading')}
       </p>
@@ -910,7 +910,7 @@ export function PptxOutline({ data }: { data: ArrayBuffer }) {
         <li key={i} data-testid="pptx-slide" className="mb-2">
           <p className="font-medium">{`#${i + 1} ${s.text || '—'}`}</p>
           {s.notes && (
-            <p className="mt-0.5 meta-text" data-testid="pptx-notes">
+            <p className="mt-0.5 text-label text-muted-foreground" data-testid="pptx-notes">
               {t('pptxNotes')}: {s.notes}
             </p>
           )}
@@ -1217,12 +1217,12 @@ function VisualSlideView({
           )
         })}
         {slide.shapes.length === 0 ? (
-          <p className="absolute inset-0 flex items-center justify-center meta-text">
+          <p className="absolute inset-0 flex items-center justify-center text-label text-muted-foreground">
             —
           </p>
         ) : null}
       </div>
-      <div className="mt-1 flex items-center justify-between px-0.5 badge-muted">
+      <div className="mt-1 flex items-center justify-between px-0.5 text-size-badge text-muted-foreground">
         <span>第 {slide.index} 张</span>
         {onAiReview ? (
           <Button
@@ -1243,7 +1243,7 @@ function VisualSlideView({
         ) : null}
       </div>
       {(slide.notes || slide.index > 0) && (
-        <figcaption className="mt-1 flex items-start gap-2 px-1 meta-text">
+        <figcaption className="mt-1 flex items-start gap-2 px-1 text-label text-muted-foreground">
           <span className="shrink-0 tabular-nums">#{slide.index}</span>
           {slide.notes ? <span className="line-clamp-2">{slide.notes}</span> : null}
         </figcaption>
@@ -1441,13 +1441,13 @@ export function PptxPreview({
     if (failed) {
       return (
         <div>
-          <p className="p-3 meta-text">{t('officeFailed')}</p>
+          <p className="p-3 text-label text-muted-foreground">{t('officeFailed')}</p>
           <PptxOutline data={data} />
         </div>
       )
     }
     return (
-      <p className="flex items-center gap-1.5 p-3 meta-text">
+      <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" />
         {t('officeLoading')}
       </p>
@@ -1500,7 +1500,7 @@ export function PptxPreview({
           />
         ))}
       </div>
-      <details className="bg-background px-3 py-2 meta-text">
+      <details className="bg-background px-3 py-2 text-label text-muted-foreground">
         <summary className="cursor-pointer select-none">{t('pptxOutline')}</summary>
         <div className="mt-2">
           <PptxOutline data={data} />

@@ -143,7 +143,7 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
                     </td>
                     <td className="px-3 py-2 font-medium">{u.username}</td>
                     <td className="px-3 py-2 text-muted-foreground">{u.nickname}</td>
-                    <td className="px-3 py-2 meta-text">{u.phone || '-'}</td>
+                    <td className="px-3 py-2 text-label text-muted-foreground">{u.phone || '-'}</td>
                   </tr>
                 ))
               )}

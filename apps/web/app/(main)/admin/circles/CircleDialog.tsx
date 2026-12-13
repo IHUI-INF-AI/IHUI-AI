@@ -105,7 +105,7 @@ export function CircleDialog({
               onChange={(e) => setForm({ ...form, cidList: e.target.value })}
               placeholder={t('cidListPlaceholder')}
             />
-            <p className="meta-text">{t('cidListHint')}</p>
+            <p className="text-label text-muted-foreground">{t('cidListHint')}</p>
           </div>
           <div className="flex items-center gap-2">
             <Switch
@@ -114,7 +114,7 @@ export function CircleDialog({
               onCheckedChange={(v) => setForm({ ...form, isPublished: v })}
             />
             <Label htmlFor="c-published">{t('fieldPublished')}</Label>
-            <span className="body-muted">
+            <span className="text-body text-muted-foreground">
               {form.isPublished ? t('published') : t('draft')}
             </span>
           </div>

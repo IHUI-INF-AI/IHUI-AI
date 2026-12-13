@@ -97,7 +97,7 @@ export default function SandboxPage() {
           <FlaskConical className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       <Card>
@@ -204,7 +204,7 @@ export default function SandboxPage() {
               >
                 {resp.status}
               </span>
-              <span className="meta-text">{resp.duration}ms</span>
+              <span className="text-label text-muted-foreground">{resp.duration}ms</span>
             </div>
             <div>
               <p className="mb-1.5 section-title-sm">{t('responseBody')}</p>

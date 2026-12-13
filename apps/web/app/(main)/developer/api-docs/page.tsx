@@ -185,7 +185,7 @@ export default function ApiDocsPage() {
           <Code className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       {error && (
@@ -197,7 +197,7 @@ export default function ApiDocsPage() {
       )}
 
       <Section icon={Rocket} title={t('sections.quickStart')}>
-        <ol className="space-y-1 meta-text">
+        <ol className="space-y-1 text-label text-muted-foreground">
           <li>
             <span className="font-medium text-foreground">{t('steps.step1Title')}</span>{' '}
             {t('steps.step1Desc')}
@@ -221,7 +221,7 @@ export default function ApiDocsPage() {
       </Section>
 
       <Section icon={KeyRound} title={t('sections.auth')}>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {t('auth.descPrefix')}
           <code className="mx-1 rounded bg-muted px-1 py-0.5 font-mono">
             Authorization: Bearer ihui_xxx
@@ -264,7 +264,7 @@ export default function ApiDocsPage() {
             {t('loading')}
           </div>
         ) : filtered.length === 0 ? (
-          <p className="py-6 text-center body-muted">{t('noDocs')}</p>
+          <p className="py-6 text-center text-body text-muted-foreground">{t('noDocs')}</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-[240px_1fr]">
             <aside className="space-y-2 min-[1024px]:max-h-[60vh] min-[1024px]:overflow-y-auto min-[1024px]:pr-1">
@@ -319,7 +319,7 @@ export default function ApiDocsPage() {
                     <Copy className="h-3.5 w-3.5" />
                   </TapTarget>
                 </div>
-                <p className="body-muted">{selected.summary}</p>
+                <p className="text-body text-muted-foreground">{selected.summary}</p>
                 {selected.params && selected.params.length > 0 && (
                   <div className="space-y-1.5">
                     <p className="section-title-sm">{t('requestParams')}</p>
@@ -373,7 +373,7 @@ export default function ApiDocsPage() {
       </Section>
 
       <Section icon={Coins} title={t('sections.billing')}>
-        <ul className="space-y-1 meta-text">
+        <ul className="space-y-1 text-label text-muted-foreground">
           <li>
             · <span className="font-medium text-foreground">{t('billing.promptCacheTerm')}</span>
             {t('billing.promptCacheDesc')}

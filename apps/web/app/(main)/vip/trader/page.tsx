@@ -23,7 +23,7 @@ export default function VipTraderPage() {
     <div className="mx-auto w-full max-w-md space-y-4 px-4 py-10 text-center">
       <Crown className="mx-auto h-10 w-10 text-amber-500" />
       <h1 className="text-heading font-bold tracking-tight">{t('traderPlan')}</h1>
-      <p className="body-muted">{t('traderBody')}</p>
+      <p className="text-body text-muted-foreground">{t('traderBody')}</p>
       <div className="flex flex-col items-center gap-2">
         <Button asChild>
           <Link href="/vip/enterprise">{t('viewEnterprise')}</Link>

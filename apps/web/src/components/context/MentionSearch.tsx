@@ -100,13 +100,13 @@ export function MentionSearch({
         ))}
       </div>
 
-      <div className="flex items-center justify-between px-1 meta-text">
+      <div className="flex items-center justify-between px-1 text-label text-muted-foreground">
         <span>{tc('resultCount', { count: total ?? results.length })}</span>
       </div>
 
       <div className="max-h-[420px] space-y-1 overflow-y-auto rounded-lg border bg-card p-1.5">
         {results.length === 0 ? (
-          <div className="py-6 text-center body-muted">
+          <div className="py-6 text-center text-body text-muted-foreground">
             {isLoading ? tc('searching') : tc('noResultHint')}
           </div>
         ) : (
@@ -131,10 +131,10 @@ export function MentionSearch({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium">{m.label}</p>
                 {m.detail && (
-                  <p className="truncate meta-text">{m.detail}</p>
+                  <p className="truncate text-label text-muted-foreground">{m.detail}</p>
                 )}
                 {m.insertText && (
-                  <code className="mt-1 inline-block max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 badge-muted">
+                  <code className="mt-1 inline-block max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {m.insertText}
                   </code>
                 )}

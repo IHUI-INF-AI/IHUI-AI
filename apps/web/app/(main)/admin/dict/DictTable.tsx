@@ -80,7 +80,7 @@ export function DictTable({
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 )}
                 <span className="font-medium">{d.name}</span>
-                <code className="rounded bg-muted px-2 py-0.5 font-mono meta-text">
+                <code className="rounded bg-muted px-2 py-0.5 font-mono text-label text-muted-foreground">
                   {d.code}
                 </code>
                 <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
@@ -121,7 +121,7 @@ export function DictTable({
               </div>
             </div>
             {d.description && (
-              <div className="px-4 py-2 meta-text">{d.description}</div>
+              <div className="px-4 py-2 text-label text-muted-foreground">{d.description}</div>
             )}
             {isOpen && (
               <div className="overflow-x-auto">

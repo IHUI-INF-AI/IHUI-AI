@@ -102,7 +102,7 @@ export default function TokenWalletPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/distribution"
-        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -120,7 +120,7 @@ export default function TokenWalletPage() {
         <>
           <Card>
             <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-              <div className="body-muted">{t('tokenBalance')}</div>
+              <div className="text-body text-muted-foreground">{t('tokenBalance')}</div>
               {balanceQ.isLoading ? (
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               ) : balanceQ.error ? (

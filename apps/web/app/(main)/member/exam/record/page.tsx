@@ -80,7 +80,7 @@ export default function MemberExamRecordPage() {
           <Award className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       {error && (
@@ -99,12 +99,12 @@ export default function MemberExamRecordPage() {
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Award className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border">
           <table className="w-full text-body">
-            <thead className="bg-muted/50 text-left meta-text">
+            <thead className="bg-muted/50 text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('table.examName')}</th>
                 <th className="px-3 py-2 font-medium">{t('table.examTime')}</th>
@@ -119,7 +119,7 @@ export default function MemberExamRecordPage() {
                 return (
                   <tr key={r.id} className="transition-colors hover:bg-muted/30">
                     <td className="px-3 py-2 font-medium">{r.examTitle ?? r.examId.slice(0, 8)}</td>
-                    <td className="px-3 py-2 meta-text">
+                    <td className="px-3 py-2 text-label text-muted-foreground">
                       {r.submittedAt ? dateFmt.format(new Date(r.submittedAt)) : '-'}
                     </td>
                     <td className="px-3 py-2 text-right font-semibold">
@@ -193,7 +193,7 @@ export default function MemberExamRecordPage() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4 gap-3">
                 <div className="rounded-md bg-muted/40 px-3 py-2">
-                  <div className="meta-text">{t('detail.score')}</div>
+                  <div className="text-label text-muted-foreground">{t('detail.score')}</div>
                   <div className="mt-0.5 section-title">
                     {detail.score}
                     <span className="text-label font-normal text-muted-foreground">
@@ -203,25 +203,25 @@ export default function MemberExamRecordPage() {
                   </div>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2">
-                  <div className="meta-text">{t('detail.correct')}</div>
+                  <div className="text-label text-muted-foreground">{t('detail.correct')}</div>
                   <div className="mt-0.5 section-title text-emerald-600">
                     {detail.correctCount}
                   </div>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2">
-                  <div className="meta-text">{t('detail.wrong')}</div>
+                  <div className="text-label text-muted-foreground">{t('detail.wrong')}</div>
                   <div className="mt-0.5 section-title text-red-600">
                     {detail.wrongCount}
                   </div>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2">
-                  <div className="meta-text">{t('detail.unanswered')}</div>
+                  <div className="text-label text-muted-foreground">{t('detail.unanswered')}</div>
                   <div className="mt-0.5 section-title">{detail.unansweredCount}</div>
                 </div>
               </div>
               <div className="max-h-[40vh] overflow-y-auto rounded-lg border">
                 <table className="w-full text-body">
-                  <thead className="sticky top-0 z-10 bg-muted/50 text-left meta-text">
+                  <thead className="sticky top-0 z-10 bg-muted/50 text-left text-label text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">{t('detail.question')}</th>
                       <th className="px-3 py-2 font-medium">{t('detail.score')}</th>

@@ -80,7 +80,7 @@ export default function KnowledgeRagChunksPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4 px-4">
         <Link
           href={`/knowledge-rag/${id}`}
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
@@ -98,7 +98,7 @@ export default function KnowledgeRagChunksPage() {
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href={`/knowledge-rag/${id}`}
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToDetail')}
@@ -108,13 +108,13 @@ export default function KnowledgeRagChunksPage() {
         <h1 className="page-heading">
           {doc.title}
         </h1>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {t('totalCount', { count: doc.chunkCount })}
         </p>
       </header>
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center body-muted">
+        <div className="rounded-lg border border-dashed p-12 text-center text-body text-muted-foreground">
           {t('empty')}
         </div>
       ) : (
@@ -132,7 +132,7 @@ export default function KnowledgeRagChunksPage() {
                       <Hash className="h-4 w-4 text-muted-foreground" />
                       {t('chunkIndex', { index: c.chunkIndex + 1 })}
                     </div>
-                    <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                       {t('charCount', { count: c.content.length })}
                     </span>
                   </div>

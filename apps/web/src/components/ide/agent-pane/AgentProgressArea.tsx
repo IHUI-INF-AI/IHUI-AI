@@ -46,7 +46,7 @@ export function AgentProgressArea({
       {!hasProgress && (
         <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
           <Bot className="h-8 w-8 text-muted-foreground/30" aria-hidden />
-          <div className="meta-text/70">{t('agentPane.emptyHint')}</div>
+          <div className="text-label text-muted-foreground/70">{t('agentPane.emptyHint')}</div>
         </div>
       )}
       {hasProgress && (

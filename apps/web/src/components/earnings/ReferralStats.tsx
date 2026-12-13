@@ -40,7 +40,7 @@ export function ReferralStats({ data, loading }: Props) {
         <div className="flex items-center justify-between">
           <div>
             <p className="section-title-sm">{t('referralStats')}</p>
-            <p className="meta-text">{t('referralStatsDesc')}</p>
+            <p className="text-label text-muted-foreground">{t('referralStatsDesc')}</p>
           </div>
           <p className="text-body font-bold">{total}</p>
         </div>

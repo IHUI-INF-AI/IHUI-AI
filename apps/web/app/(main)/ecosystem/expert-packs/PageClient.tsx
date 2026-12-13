@@ -30,7 +30,7 @@ export default function ExpertPacksPageClient() {
           <h1 className="section-title">{t('bundlesSection')}</h1>
           <ViewMoreLink label={more('more')} href={ecosystemHubHref} className="ms-auto" />
         </div>
-        <p className="mt-1 meta-text">{t('bundlesHint')}</p>
+        <p className="mt-1 text-label text-muted-foreground">{t('bundlesHint')}</p>
       </header>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -51,13 +51,13 @@ export default function ExpertPacksPageClient() {
                   {t(`bundles.${pack.titleKey}.desc`)}
                 </span>
                 <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="badge-muted">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('packMembers', { count: pack.members.length })}
                   </span>
                   {pack.members.map((key) => (
                     <span
                       key={key}
-                      className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 meta-text"
+                      className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-label text-muted-foreground"
                     >
                       <span>{t(`cards.${key}.title`)}</span>
                       <CountBadge count={counts[key]} />
@@ -70,7 +70,7 @@ export default function ExpertPacksPageClient() {
         })}
       </div>
 
-      <p className="mt-4 meta-text">{t('expertPackFooterHint')}</p>
+      <p className="mt-4 text-label text-muted-foreground">{t('expertPackFooterHint')}</p>
     </div>
   )
 }

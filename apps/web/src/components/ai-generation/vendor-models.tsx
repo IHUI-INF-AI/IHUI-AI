@@ -115,7 +115,7 @@ export function ModelSelect({
         <Label>{t('model')}</Label>
         {isLoading ? <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" /> : null}
         {isDynamic ? (
-          <span className="meta-text">{t('officialModels')}</span>
+          <span className="text-label text-muted-foreground">{t('officialModels')}</span>
         ) : null}
       </div>
       <Select value={value} onValueChange={onChange}>

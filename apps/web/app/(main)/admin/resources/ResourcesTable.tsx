@@ -77,7 +77,7 @@ export function ResourcesTable({
         <div>
           <div className="font-medium">{res.title}</div>
           {res.intro ? (
-            <div className="max-w-xs break-words meta-text">{res.intro}</div>
+            <div className="max-w-xs break-words text-label text-muted-foreground">{res.intro}</div>
           ) : null}
         </div>
       ),
@@ -92,7 +92,7 @@ export function ResourcesTable({
       title: t('colFile'),
       render: (res) =>
         res.fileType ? (
-          <span className="meta-text">{res.fileType}</span>
+          <span className="text-label text-muted-foreground">{res.fileType}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),

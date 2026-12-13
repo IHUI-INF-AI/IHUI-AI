@@ -203,7 +203,7 @@ export default function EduFinanceInvoicesPage() {
                         {t(STATUS_KEY[inv.status] ?? 'status.unknown')}
                       </span>
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 meta-text">
+                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                       {inv.appliedAt}
                     </TableCell>
                     <TableCell className="px-4 py-2.5 text-right">

@@ -133,7 +133,7 @@ export default function AgentStepRecorderPage() {
         <Activity className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>
       </div>
-      <p className="mb-4 body-muted">{t('subtitle')}</p>
+      <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
 
       <div className="mb-6 flex items-center gap-2">
         <input
@@ -165,7 +165,7 @@ export default function AgentStepRecorderPage() {
       )}
 
       {!loading && !metrics && !error && !needLogin && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 body-muted">
+        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
           <Activity className="h-5 w-5" /> {t('loadMsg')}
         </div>
       )}
@@ -175,7 +175,7 @@ export default function AgentStepRecorderPage() {
           {/* 运行元信息 */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 meta-text">
+              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
                 <Cpu className="h-3.5 w-3.5" /> {t('stepCount')}
               </div>
               <div className="text-heading font-bold">{metrics.step_count}</div>
@@ -189,29 +189,29 @@ export default function AgentStepRecorderPage() {
               </div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 meta-text">
+              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
                 <Cpu className="h-3.5 w-3.5" /> {t('totalToken')}
               </div>
               <div className="text-heading font-bold">{metrics.total_tokens}</div>
-              <div className="mt-1 meta-text">
+              <div className="mt-1 text-label text-muted-foreground">
                 in {metrics.total_tokens_in} / out {metrics.total_tokens_out}
               </div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 meta-text">
+              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
                 <Timer className="h-3.5 w-3.5" /> {t('totalDuration')}
               </div>
               <div className="text-heading font-bold">{fmtDuration(metrics.total_duration_ms)}</div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 meta-text">
+              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
                 <Coins className="h-3.5 w-3.5" /> {t('totalCost')}
               </div>
               <div className="text-heading font-bold">{fmtCost(metrics.total_cost)}</div>
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 meta-text">
+          <div className="mt-4 flex items-center gap-2 text-label text-muted-foreground">
             <Clock className="h-3 w-3" /> run_id:
             <code className="rounded bg-muted px-1">{metrics.run_id}</code>
             <span className="ml-auto">
@@ -225,7 +225,7 @@ export default function AgentStepRecorderPage() {
               <Activity className="h-4 w-4" /> {t('timeline', { count: timeline.length })}
             </h2>
             {timeline.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-10 body-muted">
+              <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
                 <Activity className="h-5 w-5" /> {t('noSteps')}
               </div>
             ) : (
@@ -244,7 +244,7 @@ export default function AgentStepRecorderPage() {
                       }`}
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 meta-text">
+                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                           #{step.step_index}
                         </span>
                         <span className="shrink-0 rounded bg-cta/10 px-1.5 py-0.5 text-label font-medium text-primary">
@@ -279,7 +279,7 @@ export default function AgentStepRecorderPage() {
                           />
                           {step.status === 'error' ? 'error' : 'ok'}
                         </span>
-                        <span className="ml-auto inline-flex shrink-0 items-center gap-3 meta-text">
+                        <span className="ml-auto inline-flex shrink-0 items-center gap-3 text-label text-muted-foreground">
                           <span className="inline-flex items-center gap-1">
                             <Timer className="h-3 w-3" /> {fmtDuration(step.duration_ms)}
                           </span>
@@ -301,12 +301,12 @@ export default function AgentStepRecorderPage() {
                         </span>
                       </div>
                       {step.result_summary && (
-                        <p className="mt-1 line-clamp-1 body-muted">
+                        <p className="mt-1 line-clamp-1 text-body text-muted-foreground">
                           {step.result_summary}
                         </p>
                       )}
                       {step.at && (
-                        <p className="mt-0.5 meta-text/70">{step.at}</p>
+                        <p className="mt-0.5 text-label text-muted-foreground/70">{step.at}</p>
                       )}
                     </Button>
 
@@ -323,7 +323,7 @@ export default function AgentStepRecorderPage() {
                                 {step.decision}
                               </code>
                               {step.reason && (
-                                <span className="meta-text">
+                                <span className="text-label text-muted-foreground">
                                   {step.reason}
                                 </span>
                               )}
@@ -410,7 +410,7 @@ export default function AgentStepRecorderPage() {
                             <code className="rounded bg-muted px-1.5 py-0.5 text-label">
                               {step.rollback.checkpoint_id}
                             </code>
-                            <span className="meta-text">
+                            <span className="text-label text-muted-foreground">
                               {step.rollback.path}
                             </span>
                           </div>

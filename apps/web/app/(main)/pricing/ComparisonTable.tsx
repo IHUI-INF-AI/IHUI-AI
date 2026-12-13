@@ -37,7 +37,7 @@ export function ComparisonTable(): React.JSX.Element {
         <h2 className="page-heading">
           {t('comparison.title')}
         </h2>
-        <p className="mx-auto mt-2 max-w-2xl body-muted min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
           {t('comparison.subtitle')}
         </p>
       </div>

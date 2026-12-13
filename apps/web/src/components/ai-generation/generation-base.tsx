@@ -156,7 +156,7 @@ export function OptionSelect<T extends string>({
   const labelId = React.useId()
   return (
     <div className="flex items-center gap-2">
-      <span id={labelId} className="meta-text">
+      <span id={labelId} className="text-label text-muted-foreground">
         {label}
       </span>
       <select

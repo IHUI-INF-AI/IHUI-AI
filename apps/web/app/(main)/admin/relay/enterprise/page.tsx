@@ -108,12 +108,12 @@ function Badge({ status }: { status: string }) {
 }
 
 function Row({ children }: { children: React.ReactNode }) {
-  return <div className="card-compact space-y-1.5">{children}</div>
+  return <div className="rounded-lg border bg-card p-3 space-y-1.5">{children}</div>
 }
 
 function Meta({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <p className="meta-text">
+    <p className="text-label text-muted-foreground">
       <span className="font-medium text-foreground">{label}:</span> {value ?? '-'}
     </p>
   )
@@ -250,7 +250,7 @@ export default function EnterprisePage() {
           </Button>
         </div>
       )}
-      {msg && <p className="body-muted">{msg}</p>}
+      {msg && <p className="text-body text-muted-foreground">{msg}</p>}
 
       {q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -258,7 +258,7 @@ export default function EnterprisePage() {
           加载中...
         </div>
       ) : rows.length === 0 ? (
-        <p className="py-12 text-center body-muted">暂无记录</p>
+        <p className="py-12 text-center text-body text-muted-foreground">暂无记录</p>
       ) : (
         <div className="space-y-3">
           {tab === 'profiles' &&

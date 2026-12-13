@@ -49,7 +49,7 @@ export default function ModelsPage() {
       badge={(item) => resolveVendorDisplayName(item.provider, tChat)}
       footer={(item) => (
         <div className="space-y-2">
-          <div className="flex items-center justify-between meta-text">
+          <div className="flex items-center justify-between text-label text-muted-foreground">
             <span className="flex items-center gap-1">
               <Cpu className="h-3.5 w-3.5" />
               {t('contextLabel')} {formatNumber(item.contextLength)}
@@ -63,7 +63,7 @@ export default function ModelsPage() {
             {item.capabilities.map((cap) => (
               <span
                 key={cap}
-                className="rounded bg-muted px-1.5 py-0.5 meta-text"
+                className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
               >
                 {cap}
               </span>

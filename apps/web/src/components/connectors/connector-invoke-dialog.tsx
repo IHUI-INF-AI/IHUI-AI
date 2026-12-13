@@ -120,11 +120,11 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
         </DialogHeader>
 
         {operations.length === 0 ? (
-          <p className="meta-text">{t('noOperations')}</p>
+          <p className="text-label text-muted-foreground">{t('noOperations')}</p>
         ) : (
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="meta-text">{t('operationLabel')}</Label>
+              <Label className="text-label text-muted-foreground">{t('operationLabel')}</Label>
               <Select value={operation?.id ?? ''} onValueChange={setOperationId}>
                 <SelectTrigger className="h-9">
                   <SelectValue />
@@ -138,7 +138,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
                 </SelectContent>
               </Select>
               {operation && (
-                <div className="flex flex-wrap items-center gap-2 caption-muted">
+                <div className="flex flex-wrap items-center gap-2 text-size-caption text-muted-foreground">
                   <Badge variant={isWrite ? 'destructive' : 'secondary'}>
                     {t(CAPABILITY_LABEL_KEY[operation.capability])}
                   </Badge>
@@ -154,14 +154,14 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="meta-text">{t('paramsLabel')}</Label>
+              <Label className="text-label text-muted-foreground">{t('paramsLabel')}</Label>
               <textarea
                 value={paramsText}
                 onChange={(e) => setParamsText(e.target.value)}
                 spellCheck={false}
                 className="h-28 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
               />
-              <p className="caption-muted">{t.raw('paramsHint')}</p>
+              <p className="text-size-caption text-muted-foreground">{t.raw('paramsHint')}</p>
             </div>
 
             {isWrite && (
@@ -185,7 +185,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
 
             {result && (
               <div className="space-y-1.5">
-                <Label className="meta-text">{t('resultTitle')}</Label>
+                <Label className="text-label text-muted-foreground">{t('resultTitle')}</Label>
                 <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-2 text-size-caption leading-relaxed">
                   {result.content || JSON.stringify(result.data, null, 2)}
                 </pre>

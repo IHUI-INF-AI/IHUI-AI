@@ -79,7 +79,7 @@ export default function MemberCouponsPage() {
           <Ticket className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       <div className="flex flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
@@ -117,7 +117,7 @@ export default function MemberCouponsPage() {
       ) : coupons.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Ticket className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'coupons.empty' }} />
         </div>
       ) : (
@@ -135,14 +135,14 @@ export default function MemberCouponsPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium">{c.name}</p>
-                <p className="truncate meta-text">
+                <p className="truncate text-label text-muted-foreground">
                   {t('minSpend', { amount: currencyFmt.format(c.minSpend) })}
                 </p>
-                <p className="mt-1 whitespace-nowrap tabular-nums meta-text">
+                <p className="mt-1 whitespace-nowrap tabular-nums text-label text-muted-foreground">
                   {t('validUntil', { date: dateFmt.format(new Date(c.expiresAt)) })}
                 </p>
                 <Tooltip content={c.code}>
-                  <p className="truncate font-mono meta-text">
+                  <p className="truncate font-mono text-label text-muted-foreground">
                     CODE: {c.code}
                   </p>
                 </Tooltip>

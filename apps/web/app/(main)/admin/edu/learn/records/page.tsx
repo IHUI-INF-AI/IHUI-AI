@@ -164,13 +164,13 @@ export default function EduLearnRecordsPage() {
                   <TableCell className="px-4 py-2.5">
                     <div className="font-medium">{r.title}</div>
                     {r.description && (
-                      <div className="max-w-xs break-words meta-text">
+                      <div className="max-w-xs break-words text-label text-muted-foreground">
                         {r.description}
                       </div>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-2.5">{t('hours', { count: r.hours })}</TableCell>
-                  <TableCell className="px-4 py-2.5 meta-text">
+                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                     {r.occurredAt}
                   </TableCell>
                 </TableRow>

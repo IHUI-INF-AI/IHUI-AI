@@ -195,7 +195,7 @@ export function ProvidersHealthTab() {
       </div>
       {/* H4 Phase B:最后检测时间(checked_at) */}
       {data?.checked_at && (
-        <div className="flex items-center gap-1.5 caption-muted">
+        <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
           <Clock className="h-3 w-3" />
           <span>最后检测:{timeFmt.format(new Date(data.checked_at))}</span>
         </div>
@@ -234,7 +234,7 @@ export function ProvidersHealthTab() {
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-body font-medium">{tm('title')}</p>
-              <p className="truncate caption-muted">
+              <p className="truncate text-size-caption text-muted-foreground">
                 {syncStatus?.last_sync_at ? (
                   <>
                     {tm('lastSync')}: {timeFmt.format(new Date(syncStatus.last_sync_at))} ·{' '}
@@ -289,7 +289,7 @@ export function ProvidersHealthTab() {
           {/* F4.9 同步进度条(同步中展示,indeterminate pulse;后端 results 非逐 provider 实时更新,故不显示假百分比) */}
           {syncStatus?.is_syncing && (
             <div className="space-y-1">
-              <div className="flex items-center justify-between caption-muted">
+              <div className="flex items-center justify-between text-size-caption text-muted-foreground">
                 <span>{tm('syncing')}</span>
                 <span>
                   {syncStatus.total_providers} {tm('providers')}
@@ -367,7 +367,7 @@ export function ProvidersHealthTab() {
             />
           ))}
           {providers.length === 0 && (
-            <p className="py-6 text-center meta-text">—</p>
+            <p className="py-6 text-center text-label text-muted-foreground">—</p>
           )}
         </div>
       )}
@@ -465,7 +465,7 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
               )}
             </>
           ) : (
-            <p className="badge-muted">{tm('noDiff')}</p>
+            <p className="text-size-badge text-muted-foreground">{tm('noDiff')}</p>
           )}
         </div>
       )}
@@ -494,7 +494,7 @@ function ProviderRow({
       <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-2 p-3">
         <div className="min-w-[140px] flex-1">
           <p className="text-body font-medium">{provider.display_name || provider.provider}</p>
-          <p className="caption-muted">{provider.provider}</p>
+          <p className="text-size-caption text-muted-foreground">{provider.provider}</p>
         </div>
         {/* H4 Phase B:ProviderStatusBadge(圆点 + 状态文字 + tooltip 延迟/模型数) */}
         <ProviderStatusBadge
@@ -504,7 +504,7 @@ function ProviderRow({
           compact
         />
         {typeof provider.latency_ms === 'number' && (
-          <span className="caption-muted">{provider.latency_ms}ms</span>
+          <span className="text-size-caption text-muted-foreground">{provider.latency_ms}ms</span>
         )}
         {typeof provider.model_count === 'number' && (
           <Badge variant="secondary" className="text-size-caption">
@@ -517,7 +517,7 @@ function ProviderRow({
           </Badge>
         )}
         {provider.free_quota && (
-          <span className="caption-muted">{provider.free_quota}</span>
+          <span className="text-size-caption text-muted-foreground">{provider.free_quota}</span>
         )}
         {provider.is_in_cooldown && (
           <Badge className="border-transparent bg-red-500/15 text-size-caption text-red-600 dark:text-red-500">
@@ -609,7 +609,7 @@ function SyncDiffCard({ preview }: { preview: DryRunPreview }) {
       </div>
       <div className="max-h-64 space-y-1 overflow-y-auto rounded bg-muted/40 p-2">
         {items.length === 0 ? (
-          <p className="py-4 text-center meta-text">{tm('noChanges')}</p>
+          <p className="py-4 text-center text-label text-muted-foreground">{tm('noChanges')}</p>
         ) : (
           items.map((it) => (
             <div
@@ -671,7 +671,7 @@ function DryRunDialog({
             <SyncDiffCard preview={preview} />
           </div>
         ) : (
-          <p className="body-muted">{tm('noData')}</p>
+          <p className="text-body text-muted-foreground">{tm('noData')}</p>
         )}
         <DialogFooter>
           <Button
@@ -725,12 +725,12 @@ function SyncHealthPanel() {
       <CardContent className="min-[640px]:p-3 space-y-2 p-3">
         <div className="flex items-center justify-between">
           <p className="text-body font-medium">{tm('health')}</p>
-          <span className="caption-muted">
+          <span className="text-size-caption text-muted-foreground">
             {tm('threshold')}: {threshold}
           </span>
         </div>
         {entries.length === 0 && disabledExtra.length === 0 ? (
-          <p className="caption-muted">{tm('noProvidersDisabled')}</p>
+          <p className="text-size-caption text-muted-foreground">{tm('noProvidersDisabled')}</p>
         ) : (
           <div className="space-y-1">
             {entries.map(([code, count]) => {
@@ -746,7 +746,7 @@ function SyncHealthPanel() {
                   </span>
                   <div className="ml-auto flex shrink-0 items-center gap-1">
                     {isDisabled && (
-                      <Badge className="border-transparent bg-muted badge-muted">
+                      <Badge className="border-transparent bg-muted text-size-badge text-muted-foreground">
                         {tm('disabled')}
                       </Badge>
                     )}
@@ -759,7 +759,7 @@ function SyncHealthPanel() {
               <div key={`d-${code}`} className="flex items-center gap-2 text-size-caption">
                 <span className="font-medium">{code}</span>
                 <div className="ml-auto flex items-center gap-1">
-                  <Badge className="border-transparent bg-muted badge-muted">
+                  <Badge className="border-transparent bg-muted text-size-badge text-muted-foreground">
                     {tm('disabled')}
                   </Badge>
                   <ResetProviderButton provider={code} disabled={isSyncing} />
@@ -801,7 +801,7 @@ function SyncHistoryTimeline() {
       <TapTarget
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-md px-1 py-1 meta-text transition-colors hover:text-foreground"
+        className="flex items-center gap-1.5 rounded-md px-1 py-1 text-label text-muted-foreground transition-colors hover:text-foreground"
         aria-expanded={open}
       >
         <History className="h-3.5 w-3.5" />
@@ -813,7 +813,7 @@ function SyncHistoryTimeline() {
           {/* 时间轴线(absolute span,非单边 border) */}
           <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-border/60" />
           {isLoading ? (
-            <div className="flex items-center gap-2 py-2 meta-text">
+            <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
               {tm('loading')}
             </div>
@@ -824,7 +824,7 @@ function SyncHistoryTimeline() {
           ) : data && data.length > 0 ? (
             data.map((rec) => <SyncHistoryItem key={rec.id} rec={rec} timeFmt={timeFmt} />)
           ) : (
-            <p className="py-2 meta-text">{tm('noHistory')}</p>
+            <p className="py-2 text-label text-muted-foreground">{tm('noHistory')}</p>
           )}
           {/* v4:清理旧日志按钮(展开时显示在底部) */}
           <CleanupHistoryButton />
@@ -904,7 +904,7 @@ function SummaryCard({
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
-        <p className="caption-muted">{label}</p>
+        <p className="text-size-caption text-muted-foreground">{label}</p>
         <p className={`text-heading font-bold tabular-nums ${toneClass}`}>{value}</p>
       </CardContent>
     </Card>
@@ -1014,7 +1014,7 @@ function SyncConfigPanel() {
         <p className="text-body font-medium">{tm('config')}</p>
         <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
           <div className="space-y-1">
-            <label className="caption-muted">{tm('interval')}</label>
+            <label className="text-size-caption text-muted-foreground">{tm('interval')}</label>
             <Input
               type="number"
               value={intervalInput}
@@ -1024,10 +1024,10 @@ function SyncConfigPanel() {
               className="h-7 text-label"
               disabled={configMutation.isPending}
             />
-            <p className="badge-muted">{tm('intervalHint')}</p>
+            <p className="text-size-badge text-muted-foreground">{tm('intervalHint')}</p>
           </div>
           <div className="space-y-1">
-            <label className="caption-muted">{tm('concurrency')}</label>
+            <label className="text-size-caption text-muted-foreground">{tm('concurrency')}</label>
             <Input
               type="number"
               value={concurrencyInput}
@@ -1037,7 +1037,7 @@ function SyncConfigPanel() {
               className="h-7 text-label"
               disabled={configMutation.isPending}
             />
-            <p className="badge-muted">{tm('concurrencyHint')}</p>
+            <p className="text-size-badge text-muted-foreground">{tm('concurrencyHint')}</p>
           </div>
         </div>
         {validationError && (
@@ -1113,7 +1113,7 @@ function SyncStatsCard() {
           </div>
         </div>
         {isLoading ? (
-          <div className="flex items-center gap-2 py-4 meta-text">
+          <div className="flex items-center gap-2 py-4 text-label text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" />
             {tm('loading')}
           </div>
@@ -1160,7 +1160,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
       <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded bg-muted/40 p-2">
-            <p className="badge-muted">{s.label}</p>
+            <p className="text-size-badge text-muted-foreground">{s.label}</p>
             <p
               className={`section-title-sm tabular-nums ${
                 s.tone === 'emerald'
@@ -1180,7 +1180,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
       {data.by_provider.length > 0 && (
         <div className="overflow-x-auto rounded bg-muted/30 p-2">
           <div className="min-w-0 min-[768px]:min-w-[400px] space-y-0.5">
-            <div className="grid grid-cols-2 gap-2 pb-1 badge-muted min-[640px]:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 pb-1 text-size-badge text-muted-foreground min-[640px]:grid-cols-5">
               <span>{tm('provider')}</span>
               <span>{tm('totalSyncs')}</span>
               <span>{tm('successRate')}</span>
@@ -1248,7 +1248,7 @@ function CleanupHistoryButton() {
           size="sm"
           variant="ghost"
           onClick={() => setOpen(true)}
-          className="h-6 px-2 badge-muted"
+          className="h-6 px-2 text-size-badge text-muted-foreground"
         >
           <Trash2 className="mr-1 h-3 w-3" />
           {tm('cleanup')}
@@ -1261,7 +1261,7 @@ function CleanupHistoryButton() {
           </DialogHeader>
           <div className="space-y-2">
             <div className="space-y-1">
-              <label className="caption-muted">{tm('cleanupDays')}</label>
+              <label className="text-size-caption text-muted-foreground">{tm('cleanupDays')}</label>
               <Input
                 type="number"
                 value={days}

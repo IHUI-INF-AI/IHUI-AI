@@ -158,13 +158,13 @@ export default function SecurityLogPage() {
             {!allow ? (
               <AuthGatePrompt message={tGate('loginRequired')} />
             ) : loading ? (
-              <p className="py-8 text-center body-muted">
+              <p className="py-8 text-center text-body text-muted-foreground">
                 {t('activityLoading')}
               </p>
             ) : error ? (
               <p className="py-8 text-center text-body text-destructive">{error}</p>
             ) : filteredLogs.length === 0 ? (
-              <p className="py-8 text-center body-muted">
+              <p className="py-8 text-center text-body text-muted-foreground">
                 {t('activityEmpty')}
               </p>
             ) : (

@@ -87,7 +87,7 @@ export default function MyPerfPage() {
 
   if (ready === null) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-2 p-6 body-muted">
+      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -98,7 +98,7 @@ export default function MyPerfPage() {
   return (
     <FeaturePageShell title={t('myPerfTitle')}>
       {rows.length === 0 ? (
-        <p className="font-[weight:inherit] body-muted">{t('noData')}</p>
+        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noData')}</p>
       ) : (
         <div className="space-y-2">
           {rows.map((r) => (
@@ -162,7 +162,7 @@ export default function MyPerfPage() {
                 </div>
               ) : null}
               {r.status === 'self_done' ? (
-                <p className="mt-1 caption-muted">{t('reviewWaiting')}</p>
+                <p className="mt-1 text-size-caption text-muted-foreground">{t('reviewWaiting')}</p>
               ) : null}
             </div>
           ))}

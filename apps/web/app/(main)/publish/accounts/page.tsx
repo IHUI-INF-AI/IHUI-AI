@@ -238,7 +238,7 @@ export default function AccountsPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold">{t('accounts.title')}</h2>
-          <p className="meta-text">{t('accounts.subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('accounts.subtitle')}</p>
           {/* 2026-09-29:Cookie 自动保活状态一行(守护跑在 ai-service,这里只读 stats) */}
           <CookieAutoRefreshChip />
         </div>
@@ -383,7 +383,7 @@ export default function AccountsPage() {
       ) : accounts.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <AlertCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('accounts.noAccounts')}</p>
+          <p className="text-body text-muted-foreground">{t('accounts.noAccounts')}</p>
           <Button size="sm" variant="outline" onClick={() => openScanLogin()}>
             <Plus className="h-4 w-4" />
             {t('accounts.add')}
@@ -439,7 +439,7 @@ export default function AccountsPage() {
                                 {nameParts.name || a.displayName}
                               </span>
                               {subtitle ? (
-                                <span className="truncate meta-text">
+                                <span className="truncate text-label text-muted-foreground">
                                   {subtitle}
                                 </span>
                               ) : null}
@@ -656,7 +656,7 @@ export default function AccountsPage() {
           <DialogHeader>
             <DialogTitle>{t('accounts.delete')}</DialogTitle>
           </DialogHeader>
-          <p className="body-muted">{t('accounts.deleteConfirm')}</p>
+          <p className="text-body text-muted-foreground">{t('accounts.deleteConfirm')}</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteOpen(false)}>
               {tc('cancel')}

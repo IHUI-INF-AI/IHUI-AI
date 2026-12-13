@@ -185,7 +185,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
   if (overviewQuery.isLoading && !overview) {
     return (
       <Card>
-        <CardContent className="font-[weight:inherit] flex items-center gap-2 py-2 body-muted">
+        <CardContent className="font-[weight:inherit] flex items-center gap-2 py-2 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           <span>读取新朋友申请…</span>
         </CardContent>
@@ -201,11 +201,11 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             <UserPlus className="h-4 w-4" />
             <p className="text-body font-medium">新朋友</p>
             {policy?.enabled ? (
-              <span className="font-[weight:inherit] meta-text">
+              <span className="font-[weight:inherit] text-label text-muted-foreground">
                 已开启，每小时最多 {policy.maxAcceptsPerHour} 个
               </span>
             ) : (
-              <span className="font-[weight:inherit] meta-text">
+              <span className="font-[weight:inherit] text-label text-muted-foreground">
                 已关闭，开启后才会点客户端
               </span>
             )}
@@ -257,7 +257,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                 <div className="space-y-1">
                   <Label
                     htmlFor="wechat-friends-max-per-hour"
-                    className="font-[weight:inherit] meta-text"
+                    className="font-[weight:inherit] text-label text-muted-foreground"
                   >
                     每小时上限
                   </Label>
@@ -294,13 +294,13 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                   每小时上限需为 {MIN_LIMIT}–{MAX_LIMIT} 的整数
                 </span>
               ) : null}
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 另有两道固定闸：每 24 小时最多 {policy.maxAcceptsPerDay ?? 10} 个、两次通过至少间隔{' '}
                 {policy.minGapSeconds ?? 60} 秒，防止连点触发风控。
               </p>
             </>
           ) : (
-            <p className="font-[weight:inherit] body-muted">
+            <p className="font-[weight:inherit] text-body text-muted-foreground">
               写动作默认关闭，开启后仍受每小时 {policy?.maxAcceptsPerHour ?? MAX_LIMIT} 个上限约束。
             </p>
           )}
@@ -335,7 +335,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
               </p>
             ) : null}
             {scan.requests.length === 0 ? (
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 暂无待处理申请（本次扫描枚举 {scan.rawCount} 个界面元素，入口与历史行已排除）。
               </p>
             ) : (
@@ -357,15 +357,15 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                           <span className="font-[weight:inherit] truncate text-body">
                             {request.nickname || '（昵称未读到）'}
                           </span>
-                          <span className="font-[weight:inherit] meta-text">
+                          <span className="font-[weight:inherit] text-label text-muted-foreground">
                             {KIND_LABELS[request.kind]}
                           </span>
-                          <span className="font-[weight:inherit] meta-text">
+                          <span className="font-[weight:inherit] text-label text-muted-foreground">
                             {formatAt(request.seenAt)}
                           </span>
                         </div>
                         {request.source ? (
-                          <p className="font-[weight:inherit] meta-text">
+                          <p className="font-[weight:inherit] text-label text-muted-foreground">
                             来源：{request.source}
                           </p>
                         ) : null}
@@ -393,7 +393,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             )}
           </div>
         ) : (
-          <p className="font-[weight:inherit] meta-text">暂无扫描结果。</p>
+          <p className="font-[weight:inherit] text-label text-muted-foreground">暂无扫描结果。</p>
         )}
 
         {acceptError ? (
@@ -415,7 +415,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
         ) : null}
 
         {lastQuota ? (
-          <p className="font-[weight:inherit] meta-text">
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
             刚才那次通过之后：本小时还能通过 {lastQuota.hour} 个，24 小时内还能通过{' '}
             {lastQuota.today} 个。
           </p>
@@ -424,12 +424,12 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-body font-medium">最近操作</span>
-            <span className="font-[weight:inherit] meta-text">
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
               最近 5 条
             </span>
           </div>
           {auditEntries.length === 0 ? (
-            <p className="font-[weight:inherit] meta-text">暂无操作记录</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">暂无操作记录</p>
           ) : (
             <ul className="font-[weight:inherit] space-y-0.5 text-label">
               {auditEntries.map((entry, index) => (

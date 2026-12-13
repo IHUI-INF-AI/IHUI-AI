@@ -213,7 +213,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
         <DialogHeader>
           <DialogTitle>{t('cropTitle')}</DialogTitle>
         </DialogHeader>
-        <p className="meta-text">{t('cropDesc')}</p>
+        <p className="text-label text-muted-foreground">{t('cropDesc')}</p>
         {err && <div className="text-body text-destructive">{err}</div>}
         <div className="flex flex-col items-center gap-3">
           <canvas
@@ -240,7 +240,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
                 </Button>
               </span>
             </Tooltip>
-            <span className="meta-text">{t('cropScale')}</span>
+            <span className="text-label text-muted-foreground">{t('cropScale')}</span>
             <input
               type="range"
               min={MIN_SCALE}
@@ -271,7 +271,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
             </Tooltip>
           </div>
           <div className="flex items-center gap-2">
-            <span className="meta-text">{t('cropPreview')}</span>
+            <span className="text-label text-muted-foreground">{t('cropPreview')}</span>
             <canvas
               ref={previewRef}
               width={PREVIEW_SIZE}
@@ -279,7 +279,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
               className="rounded-md border bg-muted"
             />
           </div>
-          <p className="meta-text">{t('cropHint')}</p>
+          <p className="text-label text-muted-foreground">{t('cropHint')}</p>
         </div>
         <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
           <Button type="button" variant="outline" onClick={onCancel} className="shrink-0">

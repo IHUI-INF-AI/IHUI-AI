@@ -349,7 +349,7 @@ export default async function StatusPage() {
           <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-2 p-3 text-center">
             <AlertTriangle className="h-8 w-8 text-rose-500" />
             <p className="text-body font-medium">{result.error}</p>
-            <p className="meta-text">页面将每 60 秒自动刷新重试</p>
+            <p className="text-label text-muted-foreground">页面将每 60 秒自动刷新重试</p>
           </CardContent>
         </Card>
       </div>
@@ -381,7 +381,7 @@ export default async function StatusPage() {
           <Activity className="h-5 w-5 text-primary" />
           系统状态
         </h1>
-        <p className="mt-0.5 body-muted">
+        <p className="mt-0.5 text-body text-muted-foreground">
           {overview.platform}
           {overview.version ? ` · v${overview.version}` : ''} · 每 60 秒自动刷新
         </p>
@@ -399,7 +399,7 @@ export default async function StatusPage() {
                   : '部分服务中断'}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 meta-text">
+          <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">
             <span className="flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
               运行 {formatUptime(overview.uptime)}
@@ -429,7 +429,7 @@ export default async function StatusPage() {
         {incidentsDegraded ? (
           <IncidentsUnavailableNotice label={copy('incidentsUnavailable')} />
         ) : incidents.length === 0 ? (
-          <p className="py-4 text-center body-muted">最近 30 天无事件记录</p>
+          <p className="py-4 text-center text-body text-muted-foreground">最近 30 天无事件记录</p>
         ) : (
           <div className="space-y-3">
             {incidents.map((i, index) => (
@@ -444,10 +444,10 @@ export default async function StatusPage() {
                   <span className="text-body font-medium">
                     {resolveVendorDisplayName(i.providerCode, tChat)}
                   </span>
-                  <span className="meta-text">{i.modelId ?? '—'}</span>
+                  <span className="text-label text-muted-foreground">{i.modelId ?? '—'}</span>
                 </div>
-                <p className="meta-text">{i.description}</p>
-                <p className="meta-text">
+                <p className="text-label text-muted-foreground">{i.description}</p>
+                <p className="text-label text-muted-foreground">
                   开始 {formatDateTime(i.startedAt)}
                   {i.resolvedAt ? ` · 解决 ${formatDateTime(i.resolvedAt)}` : ' · 进行中'}
                 </p>

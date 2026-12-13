@@ -45,7 +45,7 @@ export default function GeneratedSpecPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
-      <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 meta-text">
+      <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
         <a className="underline" href="/admin/gen-ui">
           ← 生成式 UI 管理台
         </a>
@@ -56,15 +56,15 @@ export default function GeneratedSpecPage() {
       </div>
 
       {state.loading ? (
-        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center body-muted">
+        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
           正在读取页面配置…
         </div>
       ) : state.spec === null ? (
         <div className="space-y-2 rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center">
-          <p className="font-[weight:inherit] body-muted">
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
             这个页面还没有发布版本。
           </p>
-          <p className="font-[weight:inherit] meta-text">
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
             在管理台里生成并存草稿 → 预览确认 → 发布后，这个地址即可访问。
           </p>
           {state.errors.length > 0 && (
@@ -124,7 +124,7 @@ export default function GeneratedSpecPage() {
       )}
 
       {specId && (
-        <details className="caption-muted">
+        <details className="text-size-caption text-muted-foreground">
           <summary className="cursor-pointer select-none">技术信息（给开发看）</summary>
           <div className="mt-1 space-y-1">
             <p>

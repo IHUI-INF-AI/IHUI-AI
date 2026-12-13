@@ -112,7 +112,7 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
           {RAW_STATE_LABEL[readout.state]}
         </span>
         {readout.storedChars !== null && (
-          <span className="whitespace-nowrap badge-muted tabular-nums">
+          <span className="whitespace-nowrap text-size-badge text-muted-foreground tabular-nums">
             库中 {numFmt.format(readout.storedChars)} 字符
             {readout.returnedChars !== null
               ? ` / 回显 ${numFmt.format(readout.returnedChars)}`
@@ -146,7 +146,7 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
           {readout.text}
         </pre>
       ) : (
-        <p className="rounded-md bg-muted/50 px-3 py-2 meta-text">
+        <p className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
           无可显示正文
         </p>
       )}
@@ -186,7 +186,7 @@ export function LogDetailDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex items-center gap-2 py-6 meta-text">
+          <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             正在读取详情…
           </div>
@@ -274,7 +274,7 @@ export function LogDetailDialog({
                     未判定:后端未取到该列
                   </span>
                 )}
-                <span className="whitespace-nowrap badge-muted">
+                <span className="whitespace-nowrap text-size-badge text-muted-foreground">
                   凭据类键已整值剥除
                 </span>
               </div>

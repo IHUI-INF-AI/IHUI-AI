@@ -121,7 +121,7 @@ export function CompanyDialog({
                   checked={form.status}
                   onCheckedChange={(v) => onFormChange({ ...form, status: v })}
                 />
-                <span className="body-muted">
+                <span className="text-body text-muted-foreground">
                   {form.status ? t('enabled') : t('disabled')}
                 </span>
               </div>

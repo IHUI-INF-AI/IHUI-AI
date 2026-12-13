@@ -79,7 +79,7 @@ export function SettlementTable({ list, isLoading, error, settlePending, onSettl
                 <TableCell className="px-4 py-2.5 font-mono text-label">
                   {r.orderNo || '-'}
                 </TableCell>
-                <TableCell className="px-4 py-2.5 font-mono meta-text">
+                <TableCell className="px-4 py-2.5 font-mono text-label text-muted-foreground">
                   {r.agentId ? r.agentId.slice(0, 8) : '-'}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 font-medium">{fmtAmount(r.amount)}</TableCell>
@@ -93,10 +93,10 @@ export function SettlementTable({ list, isLoading, error, settlePending, onSettl
                     {t(STATUS_KEY[r.status] ?? 'statusUnknown')}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-2.5 meta-text">
+                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                   {r.settledAt ? dateFmt.format(new Date(r.settledAt)) : '-'}
                 </TableCell>
-                <TableCell className="px-4 py-2.5 meta-text">
+                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                   {dateFmt.format(new Date(r.createdAt))}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-right">
@@ -110,7 +110,7 @@ export function SettlementTable({ list, isLoading, error, settlePending, onSettl
                       {t('settle')}
                     </Button>
                   ) : (
-                    <span className="meta-text">-</span>
+                    <span className="text-label text-muted-foreground">-</span>
                   )}
                 </TableCell>
               </TableRow>

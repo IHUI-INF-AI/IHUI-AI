@@ -93,7 +93,7 @@ export default function SkillsMarketPage() {
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-heading font-semibold">{t('title')}</h1>
-            <p className="body-muted">{t('subtitle')}</p>
+            <p className="text-body text-muted-foreground">{t('subtitle')}</p>
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -157,7 +157,7 @@ export default function SkillsMarketPage() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-12 text-center">
           <Star className="h-10 w-10 text-muted-foreground/40" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -288,7 +288,7 @@ function SkillCard({
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-medium leading-tight">{skill.name}</h3>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="rounded-md bg-muted px-1.5 py-0.5 meta-text">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
               v{skill.version}
             </span>
             <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-semibold text-amber-600">
@@ -298,26 +298,26 @@ function SkillCard({
             </span>
           </div>
         </div>
-        <p className="flex-1 body-muted">{skill.description || '—'}</p>
+        <p className="flex-1 text-body text-muted-foreground">{skill.description || '—'}</p>
         {skill.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {skill.tags.map((tg) => (
               <span
                 key={tg}
-                className="rounded-md bg-muted px-1.5 py-0.5 meta-text"
+                className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
               >
                 {tg}
               </span>
             ))}
           </div>
         )}
-        <div className="flex items-center justify-between meta-text">
+        <div className="flex items-center justify-between text-label text-muted-foreground">
           <span>{skill.author}</span>
           <span>{t('subscribers', { count: subscriberCount })}</span>
         </div>
         <div className="flex items-center gap-1">
           <Stars value={skill.rating} />
-          <span className="meta-text">
+          <span className="text-label text-muted-foreground">
             {skill.rating.toFixed(1)} ({skill.ratingCount})
           </span>
         </div>
@@ -575,7 +575,7 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
               onChange={(e) => setPriceYuan(e.target.value)}
               placeholder="0"
             />
-            <p className="meta-text">{t('publishPriceHint')}</p>
+            <p className="text-label text-muted-foreground">{t('publishPriceHint')}</p>
           </div>
           <div className="space-y-1">
             <label className="text-body font-medium">{t('publishContent')}</label>
@@ -629,9 +629,9 @@ function NotificationsDialog({ open, onClose }: { open: boolean; onClose: () => 
         </DialogHeader>
         <div className="max-h-80 space-y-2 overflow-y-auto">
           {isLoading ? (
-            <div className="py-8 text-center body-muted">{t('loading')}</div>
+            <div className="py-8 text-center text-body text-muted-foreground">{t('loading')}</div>
           ) : !items || items.length === 0 ? (
-            <div className="py-8 text-center body-muted">
+            <div className="py-8 text-center text-body text-muted-foreground">
               {t('noNotifications')}
             </div>
           ) : (
@@ -640,7 +640,7 @@ function NotificationsDialog({ open, onClose }: { open: boolean; onClose: () => 
                 <div className="flex items-center gap-2">
                   <BellRing className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="font-medium">{n.skillName}</span>
-                  <span className="ml-auto meta-text">
+                  <span className="ml-auto text-label text-muted-foreground">
                     {new Intl.DateTimeFormat('zh-CN', {
                       month: '2-digit',
                       day: '2-digit',

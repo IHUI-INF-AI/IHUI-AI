@@ -196,7 +196,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                     <SeverityIcon severity={todo.severity} />
                     <span className="font-medium">{todo.title}</span>
                     {todo.status !== 'open' && (
-                      <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                         {todo.status === 'resolved'
                           ? t('todoStatusResolved')
                           : t('todoStatusIgnored')}
@@ -205,12 +205,12 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                   </div>
 
                   {todo.detail && (
-                    <p className="whitespace-pre-line meta-text">
+                    <p className="whitespace-pre-line text-label text-muted-foreground">
                       {todo.detail}
                     </p>
                   )}
 
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 meta-text">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
                     {todo.sourceRef && (
                       <span>
                         {t('todoPeriod')}: {todo.sourceRef}
@@ -225,7 +225,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                   </div>
 
                   {todo.resolutionNote && (
-                    <p className="meta-text">
+                    <p className="text-label text-muted-foreground">
                       {t('todoResolutionNote')}: {todo.resolutionNote}
                     </p>
                   )}
@@ -246,7 +246,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                     <>
                       <HasPermi code={IMPORT_PERM}>
                         <button
-                          className="meta-text underline"
+                          className="text-label text-muted-foreground underline"
                           onClick={() => claimMut.mutate({ id: todo.id, assign: true })}
                         >
                           <Hand className="mr-0.5 inline h-3 w-3" />
@@ -310,7 +310,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                       {t('todoSubmitResolve')}
                     </Button>
                     <button
-                      className="meta-text underline"
+                      className="text-label text-muted-foreground underline"
                       onClick={() => {
                         setResolving(null)
                         setNote('')

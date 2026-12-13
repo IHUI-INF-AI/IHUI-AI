@@ -90,7 +90,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
 
   if (failed) {
     return (
-      <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-10 body-muted">
+      <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-10 text-body text-muted-foreground">
         <span>{t('versionLoadFailed')}</span>
         <Button
           variant="bare"
@@ -111,7 +111,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
 
   if (rows === null) {
     return (
-      <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-10 body-muted">
+      <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -120,7 +120,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
 
   if (rows.length === 0) {
     return (
-      <p className="font-[weight:inherit] py-10 text-center body-muted">
+      <p className="font-[weight:inherit] py-10 text-center text-body text-muted-foreground">
         {t('versionEmpty')}
       </p>
     )
@@ -138,7 +138,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate">{row.changeLog || '—'}</p>
-            <p className="font-[weight:inherit] mt-0.5 meta-text">
+            <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
               {formatBytes(row.size)} · {new Date(row.createdAt).toLocaleString()}
             </p>
           </div>

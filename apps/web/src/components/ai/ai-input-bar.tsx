@@ -198,7 +198,7 @@ export function AiInputBar({
           <ImagePlus className="h-4 w-4" />
         </Button>
 
-        <span className="mx-1 meta-text tabular-nums">
+        <span className="mx-1 text-label text-muted-foreground tabular-nums">
           {`${images.length}/${maxImages}`}
         </span>
 
@@ -228,7 +228,7 @@ export function AiInputBar({
               sideOffset={6}
               className="z-popover max-h-80 w-64 overflow-y-auto rounded-md border border-stroke-default bg-popover p-1 shadow-elevation-md"
             >
-              <DropdownMenu.Label className="px-2 py-1 meta-text">
+              <DropdownMenu.Label className="px-2 py-1 text-label text-muted-foreground">
                 {modelLabel}
               </DropdownMenu.Label>
               <DropdownMenu.Item

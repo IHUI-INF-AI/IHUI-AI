@@ -19,7 +19,7 @@ export function CountBadge({ count }: { count: MarketCount }) {
   const t = useTranslations('ecosystem')
   if (count.status !== 'ready') {
     return (
-      <span className="badge-muted">
+      <span className="text-size-badge text-muted-foreground">
         {count.status === 'pending' ? t('countPending') : t('countFailed')}
       </span>
     )

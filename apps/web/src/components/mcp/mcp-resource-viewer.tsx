@@ -20,7 +20,7 @@ import { toMediaImageUrl } from '@/lib/media-proxy'
 // MermaidDiagram 仅在客户端加载,不影响首屏 bundle
 const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram'), {
   ssr: false,
-  loading: () => <div className="animate-pulse meta-text">…</div>,
+  loading: () => <div className="animate-pulse text-label text-muted-foreground">…</div>,
 })
 
 export interface McpResource {
@@ -67,14 +67,14 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2">
-        <span className="meta-text">{t('resourceUri')}:</span>
+        <span className="text-label text-muted-foreground">{t('resourceUri')}:</span>
         <span className="break-all font-mono text-label">{uri}</span>
-        <span className="meta-text">·</span>
+        <span className="text-label text-muted-foreground">·</span>
         <span className="text-label font-medium">{name}</span>
         {mimeType && (
           <>
-            <span className="meta-text">·</span>
-            <span className="meta-text">{mimeType}</span>
+            <span className="text-label text-muted-foreground">·</span>
+            <span className="text-label text-muted-foreground">{mimeType}</span>
           </>
         )}
       </div>
@@ -140,7 +140,7 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
           </a>
         </div>
       ) : (
-        <div className="rounded-lg border border-dashed p-3 text-center body-muted">
+        <div className="rounded-lg border border-dashed p-3 text-center text-body text-muted-foreground">
           {t('noContent')}
         </div>
       )}

@@ -260,7 +260,7 @@ export function McpPane() {
             aria-label={t('mcpPane.searchPlaceholder')}
             wrapperClassName="min-w-0 flex-1"
           />
-          <span className="shrink-0 badge-muted">
+          <span className="shrink-0 text-size-badge text-muted-foreground">
             {filtered.length}/{items.length}
           </span>
         </div>
@@ -279,7 +279,7 @@ export function McpPane() {
                 <span>{error}</span>
               </div>
             ) : filtered.length === 0 ? (
-              <div className="px-3 py-4 text-center meta-text">
+              <div className="px-3 py-4 text-center text-label text-muted-foreground">
                 {t('mcpPane.empty')}
               </div>
             ) : (
@@ -297,7 +297,7 @@ export function McpPane() {
                 >
                   <span className="truncate font-medium">{it.name}</span>
                   {it.description && (
-                    <span className="truncate badge-muted">
+                    <span className="truncate text-size-badge text-muted-foreground">
                       {it.description}
                     </span>
                   )}
@@ -327,7 +327,7 @@ export function McpPane() {
                 }}
               />
             ) : (
-              <div className="flex h-full items-center justify-center meta-text">
+              <div className="flex h-full items-center justify-center text-label text-muted-foreground">
                 {t('mcpPane.selectHint')}
               </div>
             )}
@@ -514,7 +514,7 @@ function DetailPanel({
           ) : (
             schemaFields.map((f) => (
               <label key={f.name} className="flex flex-col gap-0.5">
-                <span className="badge-muted">
+                <span className="text-size-badge text-muted-foreground">
                   {f.name}
                   {f.required && <span className="text-destructive"> *</span>}
                   {f.type && <span className="ml-1 opacity-60">({f.type})</span>}

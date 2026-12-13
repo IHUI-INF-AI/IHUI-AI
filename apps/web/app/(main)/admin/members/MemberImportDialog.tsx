@@ -104,9 +104,9 @@ export function MemberImportDialog({
           <DialogHeader>
             <DialogTitle>{t('title')}</DialogTitle>
           </DialogHeader>
-          <p className="body-muted">{t('desc')}</p>
+          <p className="text-body text-muted-foreground">{t('desc')}</p>
 
-          <div className="rounded-md border bg-muted/30 p-3 meta-text">
+          <div className="rounded-md border bg-muted/30 p-3 text-label text-muted-foreground">
             <div className="mb-1 font-medium text-foreground">{t('formatTitle')}</div>
             <code className="block whitespace-pre-wrap">{t('formatExample')}</code>
           </div>
@@ -134,7 +134,7 @@ export function MemberImportDialog({
                 disabled={uploadMut.isPending}
               />
               {file && (
-                <span className="inline-flex items-center gap-1 body-muted">
+                <span className="inline-flex items-center gap-1 text-body text-muted-foreground">
                   <FileText className="h-4 w-4" />
                   {file.name}
                 </span>
@@ -201,7 +201,7 @@ export function MemberImportDialog({
                   </Table>
                 </div>
               ) : (
-                <p className="meta-text">{t('noDetails')}</p>
+                <p className="text-label text-muted-foreground">{t('noDetails')}</p>
               )}
             </div>
           )}

@@ -161,7 +161,7 @@ export default function EduLearnPage() {
               <BookOpen className="h-7 w-7" />
             </div>
             <div>
-              <div className="body-muted">{t('totalCourses')}</div>
+              <div className="text-body text-muted-foreground">{t('totalCourses')}</div>
               <div className="mt-1 text-display font-semibold">{total}</div>
             </div>
           </CardContent>
@@ -172,7 +172,7 @@ export default function EduLearnPage() {
               <FolderTree className="h-7 w-7" />
             </div>
             <div>
-              <div className="body-muted">{t('totalCategories')}</div>
+              <div className="text-body text-muted-foreground">{t('totalCategories')}</div>
               <div className="mt-1 text-display font-semibold">{categories.length}</div>
             </div>
           </CardContent>
@@ -183,7 +183,7 @@ export default function EduLearnPage() {
               <GraduationCap className="h-7 w-7" />
             </div>
             <div>
-              <div className="body-muted">{t('totalSignups')}</div>
+              <div className="text-body text-muted-foreground">{t('totalSignups')}</div>
               <div className="mt-1 text-display font-semibold">
                 {lessons.reduce((a, l) => a + l.signupCount, 0)}
               </div>

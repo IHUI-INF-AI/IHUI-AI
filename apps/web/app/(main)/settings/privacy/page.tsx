@@ -277,14 +277,14 @@ export default function PrivacyPage() {
         {!ready ? (
           // 登录态确认中 ≠ 未登录:bootstrap 静默刷新还没跑完时就显「请先登录」,
           // 已登录用户会误判被踢出(与签到助手 HEAD 三态同型,2026-10-15 改判)。
-          <div className="flex items-center justify-center gap-2 py-8 body-muted">
+          <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             {tc('loading')}
           </div>
         ) : !allow ? (
           <AuthGatePrompt message={tGate('loginRequired')} />
         ) : loading ? (
-          <div className="flex items-center justify-center gap-2 py-8 body-muted">
+          <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             {tc('loading')}
           </div>
@@ -303,7 +303,7 @@ export default function PrivacyPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 flex-1 body-muted">
+                    <span className="min-w-0 flex-1 text-body text-muted-foreground">
                       {item.desc}
                     </span>
                     <Switch

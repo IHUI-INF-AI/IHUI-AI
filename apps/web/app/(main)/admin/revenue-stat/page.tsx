@@ -133,7 +133,7 @@ export default function RevenueStatPage() {
             ))}
           </div>
         ) : stats.trend.length === 0 ? (
-          <div className="rounded-md border border-dashed py-10 text-center body-muted">
+          <div className="rounded-md border border-dashed py-10 text-center text-body text-muted-foreground">
             暂无数据
           </div>
         ) : (
@@ -148,7 +148,7 @@ export default function RevenueStatPage() {
                     />
                   </Tooltip>
                 </div>
-                <span className="meta-text tabular-nums">
+                <span className="text-label text-muted-foreground tabular-nums">
                   {p.date.slice(5)}
                 </span>
                 <span className="text-label font-semibold tabular-nums">
@@ -163,7 +163,7 @@ export default function RevenueStatPage() {
       <section className="space-y-3 rounded-lg border p-3">
         <h2 className="text-base font-semibold">渠道营收占比</h2>
         {stats.byChannel.length === 0 ? (
-          <div className="rounded-md border border-dashed py-8 text-center body-muted">
+          <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
             暂无数据
           </div>
         ) : (

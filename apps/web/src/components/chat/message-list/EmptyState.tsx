@@ -142,11 +142,11 @@ export function EmptyState({
         {!compact && <Xiaofang variant="wave" size={144} alt="" />}
         {isLoading && <Loader2 className="h-7 w-7 animate-spin" />}
         {isLoading ? (
-          <p className="body-muted">{loadingLabel}</p>
+          <p className="text-body text-muted-foreground">{loadingLabel}</p>
         ) : (
           <div className="space-y-1">
             <p className={cn('font-medium', compact ? 'text-body' : 'text-base')}>{emptyTitle}</p>
-            <p className="max-w-xs body-muted">{emptyHint}</p>
+            <p className="max-w-xs text-body text-muted-foreground">{emptyHint}</p>
           </div>
         )}
         {!isLoading && !compact && brandSlogan && (

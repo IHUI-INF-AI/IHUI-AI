@@ -90,7 +90,7 @@ export default function MySkillPurchasesPage() {
             <Receipt className="h-6 w-6 text-primary" />
             <h1 className="page-title">我的购买</h1>
           </div>
-          <p className="meta-text">
+          <p className="text-label text-muted-foreground">
             查看已购 Skill 与退款进度；提交申请后由运营审核，通过后原路退回钱包。
           </p>
         </div>
@@ -120,7 +120,7 @@ export default function MySkillPurchasesPage() {
       {!allow ? (
         <AuthGatePrompt message="登录后查看你的购买记录" />
       ) : query.isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border py-12 body-muted">
+        <div className="flex items-center justify-center gap-2 rounded-lg border py-12 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           加载中…
         </div>
@@ -132,7 +132,7 @@ export default function MySkillPurchasesPage() {
         <div className="rounded-lg border border-dashed p-10 text-center">
           <ShoppingBag className="mx-auto mb-2 h-10 w-10 opacity-30" />
           <p className="text-body font-medium">还没有购买记录</p>
-          <p className="mt-1 meta-text">
+          <p className="mt-1 text-label text-muted-foreground">
             在 Skill 市场购买付费技能后，这里会显示订单与退款入口。
           </p>
           <Link
@@ -148,7 +148,7 @@ export default function MySkillPurchasesPage() {
       ) : (
         <div className="table-shell">
           <table className="w-full text-body">
-            <thead className="bg-muted/50 text-left meta-text">
+            <thead className="bg-muted/50 text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">技能</th>
                 <th className="px-4 py-2.5 font-medium">成交价</th>
@@ -168,7 +168,7 @@ export default function MySkillPurchasesPage() {
                     <td className="px-4 py-3">
                       <div className="font-medium">{item.skillName}</div>
                       {request && (
-                        <div className="mt-1 meta-text">
+                        <div className="mt-1 text-label text-muted-foreground">
                           {REQUEST_STATUS_LABEL[request.status] ?? request.status}
                           {request.reason ? ` · ${request.reason}` : ''}
                         </div>
@@ -188,7 +188,7 @@ export default function MySkillPurchasesPage() {
                             已退款 {formatPrice(item.refundAmountCents)}
                           </span>
                           {item.refundedAt && (
-                            <div className="mt-1 meta-text">
+                            <div className="mt-1 text-label text-muted-foreground">
                               {dateFmt.format(new Date(item.refundedAt))}
                             </div>
                           )}
@@ -205,7 +205,7 @@ export default function MySkillPurchasesPage() {
                             申请被拒绝
                           </span>
                           {request.reviewNote && (
-                            <div className="mt-1 meta-text">
+                            <div className="mt-1 text-label text-muted-foreground">
                               审核说明：{request.reviewNote}
                             </div>
                           )}
@@ -228,7 +228,7 @@ export default function MySkillPurchasesPage() {
                           {request?.status === 'rejected' ? '重新申请' : '申请退款'}
                         </Button>
                       ) : (
-                        <span className="meta-text">
+                        <span className="text-label text-muted-foreground">
                           {request?.status === 'pending'
                             ? '等待审核'
                             : item.status === 'refunded'
@@ -265,7 +265,7 @@ export default function MySkillPurchasesPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-title font-semibold">申请退款</h2>
-            <p className="mt-2 body-muted">
+            <p className="mt-2 text-body text-muted-foreground">
               技能「{target.skillName}」成交价 {formatPrice(target.priceCents)}
               。提交后进入运营审核，审核通过才退款，不是立即到账。
             </p>

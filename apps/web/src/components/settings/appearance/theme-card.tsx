@@ -136,10 +136,10 @@ export function ThemeCard() {
           ))}
         </div>
         {activeChoice === 'pink' ? (
-          <p className="meta-text">{t('presetBuiltinPinkDesc')}</p>
+          <p className="text-label text-muted-foreground">{t('presetBuiltinPinkDesc')}</p>
         ) : null}
         {activeChoice === 'ink' ? (
-          <p className="meta-text">{t('presetBuiltinInkDesc')}</p>
+          <p className="text-label text-muted-foreground">{t('presetBuiltinInkDesc')}</p>
         ) : null}
       </div>
 

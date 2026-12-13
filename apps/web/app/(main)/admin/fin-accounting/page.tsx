@@ -79,7 +79,7 @@ export default function FinAccountingPage() {
       <HasPermi
         code={FIN_VIEW_PERM}
         fallback={
-          <p className="font-[weight:inherit] body-muted">{t('noPerm')}</p>
+          <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noPerm')}</p>
         }
       >
         <div className="mb-3 flex flex-wrap gap-1">

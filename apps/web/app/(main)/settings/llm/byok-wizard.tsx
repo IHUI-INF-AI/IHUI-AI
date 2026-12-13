@@ -216,7 +216,7 @@ export function ByokWizard() {
                 >
                   {s < step ? <Check className="h-3.5 w-3.5" /> : s + 1}
                 </div>
-                <span className="truncate badge-muted">
+                <span className="truncate text-size-badge text-muted-foreground">
                   {stepTitles[s]}
                 </span>
               </div>
@@ -228,7 +228,7 @@ export function ByokWizard() {
             {/* 步骤 1:选厂商 */}
             {step === 0 && (
               <div className="space-y-3">
-                <p className="meta-text">{t('step1Desc')}</p>
+                <p className="text-label text-muted-foreground">{t('step1Desc')}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {PROVIDERS.map((p) => (
                     <Button
@@ -262,7 +262,7 @@ export function ByokWizard() {
             {/* 步骤 2:填 API Key */}
             {step === 1 && selected && (
               <div className="space-y-3">
-                <p className="meta-text">{t('step2Desc')}</p>
+                <p className="text-label text-muted-foreground">{t('step2Desc')}</p>
                 {selected.free ? (
                   <div className="rounded-md bg-emerald-50/60 p-3 text-label text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
                     <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />
@@ -319,7 +319,7 @@ export function ByokWizard() {
             {/* 步骤 3:自动验证 */}
             {step === 2 && (
               <div className="space-y-3">
-                <p className="meta-text">{t('step3Desc')}</p>
+                <p className="text-label text-muted-foreground">{t('step3Desc')}</p>
                 {verifyState === 'idle' && (
                   <div className="flex flex-col items-center gap-3 py-6">
                     <ShieldCheck className="h-8 w-8 text-muted-foreground" />
@@ -331,7 +331,7 @@ export function ByokWizard() {
                 {verifyState === 'verifying' && (
                   <div className="flex flex-col items-center gap-2 py-6">
                     <Loader2 className="h-8 w-8 animate-spin text-emerald-600 dark:text-emerald-400" />
-                    <p className="meta-text">{t('verifying')}</p>
+                    <p className="text-label text-muted-foreground">{t('verifying')}</p>
                   </div>
                 )}
                 {verifyState === 'success' && (
@@ -352,7 +352,7 @@ export function ByokWizard() {
                     <p className="text-body font-medium text-red-600 dark:text-red-400">
                       {t('verifyFailed')}
                     </p>
-                    {verifyMsg && <p className="meta-text">{verifyMsg}</p>}
+                    {verifyMsg && <p className="text-label text-muted-foreground">{verifyMsg}</p>}
                     <Button onClick={handleVerify} size="sm" variant="outline">
                       {t('verifyRetry')}
                     </Button>
@@ -366,7 +366,7 @@ export function ByokWizard() {
                     <p className="text-body font-medium text-amber-600 dark:text-amber-400">
                       {t('verifyUnavailable')}
                     </p>
-                    <p className="meta-text">{t('verifyUnavailableDesc')}</p>
+                    <p className="text-label text-muted-foreground">{t('verifyUnavailableDesc')}</p>
                   </div>
                 )}
               </div>
@@ -375,7 +375,7 @@ export function ByokWizard() {
             {/* 步骤 4:激活抽成 */}
             {step === 3 && (
               <div className="space-y-3">
-                <p className="meta-text">{t('step4Desc')}</p>
+                <p className="text-label text-muted-foreground">{t('step4Desc')}</p>
                 <div className="rounded-md border p-3 text-label">
                   <div className="flex items-center justify-between gap-3 py-1">
                     <span className="min-w-0 flex-1 text-muted-foreground">
@@ -395,7 +395,7 @@ export function ByokWizard() {
                   <p>{t('commissionNote')}</p>
                 </div>
                 {activateMut.isPending && (
-                  <div className="flex items-center justify-center gap-2 py-2 meta-text">
+                  <div className="flex items-center justify-center gap-2 py-2 text-label text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     {t('activating')}
                   </div>

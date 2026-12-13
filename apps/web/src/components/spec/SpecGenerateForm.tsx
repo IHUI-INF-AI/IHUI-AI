@@ -151,7 +151,7 @@ export function SpecGenerateForm({
               <Label htmlFor="spec-deps" className="font-[weight:inherit] text-body">
                 包含依赖关系
               </Label>
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 提取模块间的依赖调用
               </p>
             </div>
@@ -169,7 +169,7 @@ export function SpecGenerateForm({
               {languageOptions.map((lang) => (
                 <label
                   key={lang}
-                  className="font-[weight:inherit] flex cursor-pointer items-center gap-1.5 body-muted"
+                  className="font-[weight:inherit] flex cursor-pointer items-center gap-1.5 text-body text-muted-foreground"
                 >
                   <Checkbox
                     checked={languages.includes(lang)}
@@ -200,14 +200,14 @@ export function SpecGenerateForm({
                   )}
                 >
                   <div className="text-body font-medium text-foreground">{tpl.name}</div>
-                  <div className="font-[weight:inherit] meta-text">
+                  <div className="font-[weight:inherit] text-label text-muted-foreground">
                     {tpl.description}
                   </div>
                 </SelectableCard>
               ))}
             </div>
             {selectedTemplate && (
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 已选择「{selectedTemplate.name}」模板(模板选择仅作参考,生成结果由后端决定)
               </p>
             )}

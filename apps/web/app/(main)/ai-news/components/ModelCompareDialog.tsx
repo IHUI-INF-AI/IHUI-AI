@@ -219,7 +219,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
         {/* 头部 */}
         <div className="flex items-center gap-2 bg-muted/30 px-5 py-3">
           <h3 className="section-title-sm">{t('compare.label')}</h3>
-          <span className="badge-muted">
+          <span className="text-size-badge text-muted-foreground">
             {t('compare.selected', { count: entries.length })}
           </span>
           <CloseButton aria-label={t('close')} onClick={onClose} className="ml-auto" />
@@ -236,7 +236,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
                 {entries.map((e) => (
                   <th key={e.id} className="min-w-[120px] px-2 py-2 text-left">
                     <div className="text-label font-semibold leading-tight">{e.modelName}</div>
-                    <div className="badge-muted">{e.vendor}</div>
+                    <div className="text-size-badge text-muted-foreground">{e.vendor}</div>
                   </th>
                 ))}
               </tr>
@@ -269,7 +269,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
           <h4 className="mb-1 text-label font-semibold text-muted-foreground">
             {t('compare.priceChartTitle')}
           </h4>
-          <p className="mb-2 badge-muted">
+          <p className="mb-2 text-size-badge text-muted-foreground">
             {t('compare.priceChartHint')}
           </p>
           <PriceChart entries={entries} />

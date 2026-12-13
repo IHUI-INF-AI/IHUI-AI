@@ -391,7 +391,7 @@ export default function GenUiConsolePage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-title font-semibold">生成式 UI 管理台（POC）</h1>
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             spec 存在 system_configs：
             <code className="font-[weight:inherit] font-mono text-label">
               admin_page_spec.&lt;id&gt;
@@ -448,16 +448,16 @@ export default function GenUiConsolePage() {
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="rounded-lg border border-stroke-field">
-          <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 meta-text">
+          <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 text-label text-muted-foreground">
             已入库页面（{ids.length}）
           </div>
           {listQuery.isLoading ? (
-            <div className="font-[weight:inherit] px-3 py-6 text-center meta-text">
+            <div className="font-[weight:inherit] px-3 py-6 text-center text-label text-muted-foreground">
               <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
               读取中
             </div>
           ) : ids.length === 0 ? (
-            <div className="font-[weight:inherit] px-3 py-6 meta-text">
+            <div className="font-[weight:inherit] px-3 py-6 text-label text-muted-foreground">
               还没有任何页面 spec。可先用脚本或接口写入{' '}
               <code className="font-mono">admin_page_spec.*</code>。
             </div>
@@ -493,13 +493,13 @@ export default function GenUiConsolePage() {
 
         <div className="space-y-3">
           {!selected ? (
-            <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center body-muted">
+            <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
               左侧选一个页面开始编辑
             </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-[weight:inherit] font-mono meta-text">
+                <span className="font-[weight:inherit] font-mono text-label text-muted-foreground">
                   {pageSpecKey(selected)}
                 </span>
                 {draftRow && (
@@ -508,7 +508,7 @@ export default function GenUiConsolePage() {
                   </span>
                 )}
                 {!publishedRow && (
-                  <span className="rounded-full border border-stroke-field px-2 py-0.5 badge-muted">
+                  <span className="rounded-full border border-stroke-field px-2 py-0.5 text-size-badge text-muted-foreground">
                     尚未发布
                   </span>
                 )}
@@ -578,7 +578,7 @@ export default function GenUiConsolePage() {
                 </Button>
               </div>
 
-              <p className="caption-muted">
+              <p className="text-size-caption text-muted-foreground">
                 固定地址：<code className="font-mono">{specPagePath(selected)}</code>
                 {publishedRow ? '（已发布）' : '（尚未发布，打开会显示空态）'}
               </p>
@@ -637,7 +637,7 @@ export default function GenUiConsolePage() {
               {drift.isLoading ? (
                 <div
                   data-testid="gen-ui-drift-panel"
-                  className="font-[weight:inherit] flex items-center rounded-lg border border-stroke-field px-3 py-2 meta-text"
+                  className="font-[weight:inherit] flex items-center rounded-lg border border-stroke-field px-3 py-2 text-label text-muted-foreground"
                 >
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />
                   正在核对来源表结构…

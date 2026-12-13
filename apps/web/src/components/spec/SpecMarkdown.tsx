@@ -23,7 +23,7 @@ export function SpecMarkdown({ sections, markdown }: SpecMarkdownProps) {
   const [active, setActive] = React.useState<number | null>(null)
 
   if (sections.length === 0 && !markdown) {
-    return <p className="font-[weight:inherit] body-muted">暂无 spec 内容</p>
+    return <p className="font-[weight:inherit] text-body text-muted-foreground">暂无 spec 内容</p>
   }
 
   return (

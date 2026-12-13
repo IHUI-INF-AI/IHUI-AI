@@ -117,10 +117,10 @@ export function InquiryForm(): React.JSX.Element {
 
   if (submitted) {
     return (
-      <div className="ui-card card-compact text-center space-y-3">
+      <div className="ui-card rounded-lg border bg-card p-3 text-center space-y-3">
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
         <h3 className="section-title">{t('inquiry.success.title')}</h3>
-        <p className="body-muted">{t('inquiry.success.message')}</p>
+        <p className="text-body text-muted-foreground">{t('inquiry.success.message')}</p>
         <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-body">
           <span className="inline-flex items-center gap-1.5">
             <Mail className="h-4 w-4 text-muted-foreground" />

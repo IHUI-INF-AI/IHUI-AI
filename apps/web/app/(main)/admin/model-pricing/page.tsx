@@ -60,7 +60,7 @@ export default function ModelPricingPage() {
       <div className="flex items-center gap-2">
         <Link
           href="/admin/ai-cost"
-          className="inline-flex items-center gap-1 body-muted hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> {t('backToCost')}
         </Link>
@@ -79,16 +79,16 @@ export default function ModelPricingPage() {
           </span>
         )}
       </div>
-      <p className="body-muted">{data?.meta.note ?? t('subtitle')}</p>
+      <p className="text-body text-muted-foreground">{data?.meta.note ?? t('subtitle')}</p>
 
       {isLoading && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 body-muted">
+        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
         </div>
       )}
 
       {isError && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border py-16 body-muted">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border py-16 text-body text-muted-foreground">
           <p>{tc('loadFailed')}，价目暂不可用，请稍后重试</p>
           <Button
             variant="bare"
@@ -148,7 +148,7 @@ export default function ModelPricingPage() {
           <div className="overflow-hidden rounded-xl border">
             <table className="w-full text-body">
               <thead>
-                <tr className="bg-muted/50 text-left meta-text">
+                <tr className="bg-muted/50 text-left text-label text-muted-foreground">
                   <th className="px-4 py-2 font-medium">{t('name')}</th>
                   <th className="px-4 py-2 text-right font-medium">{t('inputPrice')}</th>
                   <th className="px-4 py-2 text-right font-medium">{t('outputPrice')}</th>
@@ -172,7 +172,7 @@ export default function ModelPricingPage() {
               </tbody>
             </table>
           </div>
-          <p className="meta-text">{t('unitNote')}</p>
+          <p className="text-label text-muted-foreground">{t('unitNote')}</p>
         </>
       )}
     </div>

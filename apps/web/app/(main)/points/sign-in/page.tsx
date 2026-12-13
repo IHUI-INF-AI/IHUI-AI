@@ -127,11 +127,11 @@ export default function SignInPage() {
               {t('title')}
             </h1>
           </div>
-          <p className="meta-text">{t('subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Link
           href="/points"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 body-muted transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           {t('backToPoints')}
@@ -169,14 +169,14 @@ export default function SignInPage() {
                 <p className="truncate text-base font-semibold">
                   {signedIn ? t('signedIn') : t('notSignedIn')}
                 </p>
-                <div className="flex items-center gap-1 whitespace-nowrap body-muted">
+                <div className="flex items-center gap-1 whitespace-nowrap text-body text-muted-foreground">
                   <Flame className="h-4 w-4 shrink-0 text-orange-500" />
                   {t('consecutiveDays', { days: consecutive })}
                 </div>
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-center gap-2 min-[640px]:items-end">
-              <div className="flex items-center gap-1 whitespace-nowrap body-muted">
+              <div className="flex items-center gap-1 whitespace-nowrap text-body text-muted-foreground">
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('todayReward')}:{' '}
                 <span className="font-semibold tabular-nums text-foreground">
@@ -230,7 +230,7 @@ export default function SignInPage() {
                   isSigned ? 'border-stroke-selected bg-primary/5' : 'hover:bg-accent/50',
                 )}
               >
-                <span className="whitespace-nowrap meta-text">
+                <span className="whitespace-nowrap text-label text-muted-foreground">
                   {t(WEEKDAY_KEY[d] ?? 'dayUnknown')}
                 </span>
                 <span
@@ -274,7 +274,7 @@ export default function SignInPage() {
           <div className="overflow-hidden rounded-lg border">
             <div className="overflow-x-auto">
               <table className="w-full text-body">
-                <thead className="bg-muted/40 meta-text">
+                <thead className="bg-muted/40 text-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 text-left font-medium">{t('dateLabel')}</th>
                     <th className="px-4 py-2 text-right font-medium">{t('rewardLabel')}</th>
@@ -304,7 +304,7 @@ export default function SignInPage() {
         ) : (
           <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
             <Calendar className="h-8 w-8 shrink-0 text-muted-foreground" />
-            <p className="body-muted">{t('empty')}</p>
+            <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
         )}
       </section>

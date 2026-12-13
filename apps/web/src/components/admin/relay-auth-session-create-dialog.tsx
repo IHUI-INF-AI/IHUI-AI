@@ -158,7 +158,7 @@ export function RelayAuthSessionCreateDialog({
                   </Button>
                 ))}
               {caps.filter((c) => c.providerCode === provider).length === 0 && (
-                <p className="body-muted">
+                <p className="text-body text-muted-foreground">
                   这个平台还没有登记的授权面。现有通道:本机提取或 JSON / tokens 导入。
                 </p>
               )}
@@ -166,7 +166,7 @@ export function RelayAuthSessionCreateDialog({
           </div>
 
           {selected && !selected.verified && (
-            <p className="meta-text">{selected.note}</p>
+            <p className="text-label text-muted-foreground">{selected.note}</p>
           )}
 
           {kind === 'pat' && (
@@ -189,7 +189,7 @@ export function RelayAuthSessionCreateDialog({
                   去上游生成 PAT
                 </a>
               )}
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 入池默认停用:通路被确认前不会进转发选路,也不会在任何界面回显票面。
               </p>
             </div>

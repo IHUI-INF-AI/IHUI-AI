@@ -93,7 +93,7 @@ export function InlineEditDialog() {
       <div className="flex items-center gap-1.5">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         {turns.length > 0 && (
-          <span className="shrink-0 rounded-md bg-muted/60 px-1.5 py-0.5 badge-muted">
+          <span className="shrink-0 rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground">
             {t('turnBadge', { n: turns.length + 1 })}
           </span>
         )}
@@ -127,7 +127,7 @@ export function InlineEditDialog() {
           <span className="shrink-0 text-size-badge uppercase tracking-wide text-muted-foreground/70">
             {selection.language}
           </span>
-          <code className="min-w-0 flex-1 truncate font-mono meta-text">
+          <code className="min-w-0 flex-1 truncate font-mono text-label text-muted-foreground">
             {preview || t('emptySelection')}
           </code>
         </div>
@@ -151,11 +151,11 @@ export function InlineEditDialog() {
       {/* 底部操作栏:仅 done 态显示 Accept/Reject(可继续输入指令迭代,1-6) */}
       {isDone && (
         <div className="flex items-center justify-between gap-2">
-          <span className="badge-muted/70">{t('followUpHint')}</span>
+          <span className="text-size-badge text-muted-foreground/70">{t('followUpHint')}</span>
           <div className="flex items-center gap-1">
             <Button variant="outline"
               onClick={rejectPatch}
-              className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 meta-text hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-3 w-3" />
               <span>{t('reject')}</span>
@@ -173,7 +173,7 @@ export function InlineEditDialog() {
 
       {/* 空闲态:键盘提示 */}
       {!isStreaming && !isDone && !isError && (
-        <div className="badge-muted/70">
+        <div className="text-size-badge text-muted-foreground/70">
           <kbd className="rounded-md border border-border bg-background px-1">Enter</kbd>
           <span> {t('hintSubmit')} · </span>
           <kbd className="rounded-md border border-border bg-background px-1">Esc</kbd>

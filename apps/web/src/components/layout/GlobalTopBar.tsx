@@ -803,7 +803,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                 />
               </div>
               {flatItems.length === 0 ? (
-                <div className="px-3 py-4 text-center meta-text">
+                <div className="px-3 py-4 text-center text-label text-muted-foreground">
                   {t('viewSwitcher.noMatch')}
                 </div>
               ) : (
@@ -852,11 +852,11 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                 type="button"
                 onClick={openCommandPalette}
                 data-testid="global-topbar-command-palette-entry"
-                className="font-[weight:inherit] mt-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left meta-text transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:bg-muted/50 focus-visible:text-foreground focus-visible:outline-none"
+                className="font-[weight:inherit] mt-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:bg-muted/50 focus-visible:text-foreground focus-visible:outline-none"
               >
                 <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 truncate">{t('topBar.commandPalette')}</span>
-                <span className="ml-auto shrink-0 whitespace-nowrap badge-muted/60">
+                <span className="ml-auto shrink-0 whitespace-nowrap text-size-badge text-muted-foreground/60">
                   {plusShortcut}
                 </span>
               </TapTarget>
@@ -864,7 +864,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                   无 border-t(§4 禁止分割线),用 mt-1 间距 + 低对比度文字视觉分隔
                   2026-07-30 升级:加入 Ctrl+Shift+P 全局打开提示,让用户知道命令面板入口
                   (VS Code 用户最熟悉的快捷键,接入 useGlobalShortcuts 后被 Ctrl+/ 帮助面板自动收录) */}
-              <div className="mt-1 flex items-center gap-3 px-3 py-1.5 badge-muted/70">
+              <div className="mt-1 flex items-center gap-3 px-3 py-1.5 text-size-badge text-muted-foreground/70">
                 <span>↑↓←→ 导航</span>
                 <span>↵ 确认</span>
                 <span>Esc 关闭</span>

@@ -96,7 +96,7 @@ export default function LearnPage() {
       domain="edu"
     >
       <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2">
-        <p className="body-muted">{tEdu('subtitle')}</p>
+        <p className="text-body text-muted-foreground">{tEdu('subtitle')}</p>
         <Button asChild variant="outline" size="sm" className="shrink-0">
           <a href="/edu/courses">{tEdu('title')}</a>
         </Button>
@@ -146,7 +146,7 @@ export default function LearnPage() {
       ) : lessons.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <PlayCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

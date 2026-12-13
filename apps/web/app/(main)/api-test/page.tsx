@@ -59,7 +59,7 @@ export default function ApiTestPage() {
           <Terminal className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       <Card>

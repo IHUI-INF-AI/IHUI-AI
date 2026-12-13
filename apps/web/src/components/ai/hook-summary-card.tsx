@@ -74,7 +74,7 @@ export function HookSummaryCard({ running = false }: { running?: boolean }) {
         </span>
       ) : null}
       {view.hasSourceData ? (
-        <span className="ml-auto flex min-w-0 items-center gap-1 truncate meta-text">
+        <span className="ml-auto flex min-w-0 items-center gap-1 truncate text-label text-muted-foreground">
           <Webhook className="h-3 w-3 shrink-0" aria-hidden />
           <span className="shrink-0">{t('hookSummary.sourceLabel')}</span>
           <span className="min-w-0 truncate">

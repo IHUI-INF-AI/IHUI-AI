@@ -120,7 +120,7 @@ export function CheckinTabs({
       <TabsContent value="records" className="mt-3">
         <div className="mb-3">{renderAccountFilter('record-filter', recordFilter, onRecordFilterChange)}</div>
         {records.length === 0 ? (
-          <div className="rounded-xl border p-10 text-center body-muted">
+          <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
             {t('emptyRecords')}
           </div>
         ) : (
@@ -194,11 +194,11 @@ export function CheckinTabs({
 
       <TabsContent value="credits" className="mt-3">
         <div className="mb-3">{renderAccountFilter('credit-filter', creditFilter, onCreditFilterChange)}</div>
-        <p className="mb-3 body-muted">
+        <p className="mb-3 text-body text-muted-foreground">
           {t('totalCreditsDelta', { delta: creditsTotal })}
         </p>
         {credits.length === 0 ? (
-          <div className="rounded-xl border p-10 text-center body-muted">
+          <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
             {t('emptyCredits')}
           </div>
         ) : (
@@ -252,7 +252,7 @@ export function CheckinTabs({
 
       <TabsContent value="board" className="mt-3">
         {!board.hasData ? (
-          <div className="rounded-xl border p-10 text-center body-muted">
+          <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
             {t('boardEmpty')}
           </div>
         ) : (

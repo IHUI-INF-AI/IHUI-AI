@@ -121,7 +121,7 @@ export function PlatformDialog({
                   checked={form.status}
                   onCheckedChange={(v) => onFormChange({ status: v })}
                 />
-                <span className="body-muted">
+                <span className="text-body text-muted-foreground">
                   {form.status ? t('statusEnabled') : t('statusDisabled')}
                 </span>
               </div>

@@ -166,7 +166,7 @@ export function DesktopSettingsCard() {
           {desktopPrefsSupported ? (
             <DesktopPrefsSection prefs={desktopPrefs} disabled={busy} onPatch={onPatch} />
           ) : (
-            <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 body-muted">
+            <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 text-body text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{t('desktopPrefsUnsupported')}</span>
             </div>
@@ -261,7 +261,7 @@ export function DesktopSettingsCard() {
             </div>
             {/* 同一句话有三种说法,按**有效**档位说 —— 宿主把 hide 纠正成 quit 后这里跟着变,
                 否则设置页会替宿主撒一个它已经不做了的谎 */}
-            <p className="line-clamp-2 caption-muted">{closeNote}</p>
+            <p className="line-clamp-2 text-size-caption text-muted-foreground">{closeNote}</p>
           </div>
 
           {/* 高级操作 */}

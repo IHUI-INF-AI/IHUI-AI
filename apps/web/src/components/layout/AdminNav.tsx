@@ -483,7 +483,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                     </div>
                   ))}
                   {visibleMoreFlatItems.length === 0 && (
-                    <p className="px-2 py-1.5 meta-text">
+                    <p className="px-2 py-1.5 text-label text-muted-foreground">
                       {t('common.empty')}
                     </p>
                   )}

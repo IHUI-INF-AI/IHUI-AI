@@ -179,7 +179,7 @@ export function DeviceExecutorCard() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        <p className="meta-text">{t('devices.executorHint')}</p>
+        <p className="text-label text-muted-foreground">{t('devices.executorHint')}</p>
         {error ? (
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.settings.error' }}
@@ -189,7 +189,7 @@ export function DeviceExecutorCard() {
           />
         ) : null}
         {status && !status.supported ? (
-          <p className="meta-text">{t('devices.executorUnsupported')}</p>
+          <p className="text-label text-muted-foreground">{t('devices.executorUnsupported')}</p>
         ) : null}
         {status && status.supported ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
@@ -221,7 +221,7 @@ export function DeviceExecutorCard() {
           </div>
         ) : null}
         {status && status.supported && !status.paired ? (
-          <p className="meta-text">{t('devices.executorUnpaired')}</p>
+          <p className="text-label text-muted-foreground">{t('devices.executorUnpaired')}</p>
         ) : null}
         {status && status.supported && status.paired ? (
           <Button

@@ -52,7 +52,7 @@ export default function PublishLayout({ children }: { children: React.ReactNode 
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('title')}</h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
       <nav
         ref={navRef}

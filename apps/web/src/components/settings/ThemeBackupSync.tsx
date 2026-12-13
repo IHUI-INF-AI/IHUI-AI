@@ -104,7 +104,7 @@ export function ThemeBackupSync() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="font-[weight:inherit] body-muted">
+        <p className="font-[weight:inherit] text-body text-muted-foreground">
           {t('themeBackup.desc')}
         </p>
 

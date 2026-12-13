@@ -36,7 +36,7 @@ export function EcosystemHub() {
     <div className="mx-auto w-full max-w-5xl px-4 py-6">
       <header className="mb-6">
         <h1 className="section-title">{t('title')}</h1>
-        <p className="mt-1 meta-text">{t('description')}</p>
+        <p className="mt-1 text-label text-muted-foreground">{t('description')}</p>
       </header>
 
       <section aria-labelledby="ecosystem-packs" className="mb-8">
@@ -46,7 +46,7 @@ export function EcosystemHub() {
           </h2>
           <ViewMoreLink label={more('more')} href={expertPackListHref()} />
         </div>
-        <p className="mb-2 meta-text">{t('bundlesHint')}</p>
+        <p className="mb-2 text-label text-muted-foreground">{t('bundlesHint')}</p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {EXPERT_PACKS.map((pack) => {
             const Icon = pack.icon
@@ -66,13 +66,13 @@ export function EcosystemHub() {
                   {t(`bundles.${pack.titleKey}.desc`)}
                 </span>
                 <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="badge-muted">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('packMembers', { count: pack.members.length })}
                   </span>
                   {pack.members.map((marketKey) => (
                     <span
                       key={marketKey}
-                      className="rounded-md bg-muted px-2 py-1 meta-text"
+                      className="rounded-md bg-muted px-2 py-1 text-label text-muted-foreground"
                     >
                       {t(`cards.${marketKey}.title`)}
                     </span>
@@ -96,9 +96,9 @@ export function EcosystemHub() {
           // 取数失败时正文区不得完全空白:整段没有一行文字,用户读到的是"这个市场没有东西",
           // 而不是"取不到"。文案复用本分区头徽章已有的 `countFailed`(=「统计暂不可用」),
           // 不新增第二份口径,也不新立键(§19 流水线成本与"一处语义一处文案")。
-          <p className="meta-text">{t('countFailed')}</p>
+          <p className="text-label text-muted-foreground">{t('countFailed')}</p>
         ) : skills.status === 'ready' && skills.items.length === 0 ? (
-          <p className="meta-text">{t('emptySkills')}</p>
+          <p className="text-label text-muted-foreground">{t('emptySkills')}</p>
         ) : (
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {skills.items.map((item) => (
@@ -106,11 +106,11 @@ export function EcosystemHub() {
                 <Link href={skillDetailHref(item.name)} className={CARD_CLASS}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{item.name}</span>
-                    <span className="mt-0.5 block truncate meta-text">
+                    <span className="mt-0.5 block truncate text-label text-muted-foreground">
                       {item.description}
                     </span>
                   </span>
-                  <span className="badge-muted tabular-nums">
+                  <span className="text-size-badge text-muted-foreground tabular-nums">
                     {t('skillInstalls', { count: item.installCount })}
                   </span>
                 </Link>
@@ -128,11 +128,11 @@ export function EcosystemHub() {
           <CountBadge count={counts.connectors} />
           <ViewMoreLink label={more('more')} href={MARKETS.connectors.href} className="ms-auto" />
         </div>
-        <p className="mb-2 meta-text">{t('connectorsHint')}</p>
+        <p className="mb-2 text-label text-muted-foreground">{t('connectorsHint')}</p>
         {connectors.status === 'failed' ? (
-          <p className="meta-text">{t('countFailed')}</p>
+          <p className="text-label text-muted-foreground">{t('countFailed')}</p>
         ) : connectors.status === 'ready' && connectors.entries.length === 0 ? (
-          <p className="meta-text">{t('emptyConnectors')}</p>
+          <p className="text-label text-muted-foreground">{t('emptyConnectors')}</p>
         ) : (
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {connectors.entries.map((entry) => (
@@ -140,11 +140,11 @@ export function EcosystemHub() {
                 <Link href={connectorAuthDetailHref(entry.key)} className={CARD_CLASS}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{entry.name}</span>
-                    <span className="mt-0.5 block meta-text">
+                    <span className="mt-0.5 block text-label text-muted-foreground">
                       {tc(entry.configured ? 'configured' : 'notConfigured')}
                     </span>
                   </span>
-                  <span className="badge-muted">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('connectorAuthDetail')}
                   </span>
                 </Link>

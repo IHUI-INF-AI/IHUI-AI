@@ -78,7 +78,7 @@ export function PostTable({
                     onCheckedChange={() => onToggleOne(p.id)}
                   />
                 </td>
-                <td className="px-4 py-2.5 meta-text">{p.id}</td>
+                <td className="px-4 py-2.5 text-label text-muted-foreground">{p.id}</td>
                 <td className="px-4 py-2.5 font-mono text-label">{p.postCode}</td>
                 <td className="px-4 py-2.5 font-medium">{p.postName}</td>
                 <td className="px-4 py-2.5 text-muted-foreground">{p.postSort}</td>
@@ -94,10 +94,10 @@ export function PostTable({
                     {p.status === 0 ? '正常' : '停用'}
                   </span>
                 </td>
-                <td className="px-4 py-2.5 meta-text">
+                <td className="px-4 py-2.5 text-label text-muted-foreground">
                   <TruncatedText value={p.remark || '-'} className="max-w-[160px]" />
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5 meta-text">
+                <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
                   {p.createdAt ? formatDate(p.createdAt) : '-'}
                 </td>
                 <td className="px-4 py-2.5">

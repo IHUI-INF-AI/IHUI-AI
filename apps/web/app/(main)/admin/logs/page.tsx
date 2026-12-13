@@ -155,7 +155,7 @@ export default function AdminLogsPage() {
         </div>
 
         {statsLoading ? (
-          <div className="flex items-center py-6 body-muted">
+          <div className="flex items-center py-6 text-body text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {t('loading')}
           </div>

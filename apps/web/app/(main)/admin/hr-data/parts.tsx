@@ -93,7 +93,7 @@ export function BatchDetail({
     <div className="space-y-3 rounded-lg border p-3">
       <div className="flex items-center justify-between">
         <h3 className="section-title">{t('detailTitle')}</h3>
-        <button className="meta-text underline" onClick={onClose}>
+        <button className="text-label text-muted-foreground underline" onClick={onClose}>
           {t('close')}
         </button>
       </div>
@@ -104,7 +104,7 @@ export function BatchDetail({
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
         <>
-          <p className="meta-text">
+          <p className="text-label text-muted-foreground">
             {t('rowSummary', {
               total: rows.length,
               conflict: rows.filter((r) => r.matchStatus === 'conflict').length,
@@ -286,7 +286,7 @@ export function SettleTab({
           </Button>
         </HasPermi>
       </div>
-      <p className="meta-text">{t('settleHint')}</p>
+      <p className="text-label text-muted-foreground">{t('settleHint')}</p>
 
       {monthlyQuery.isLoading ? (
         <p className="text-muted-foreground">{t('loading')}</p>
@@ -398,7 +398,7 @@ export function PayrollTab({
           </Button>
         </HasPermi>
       </div>
-      <p className="meta-text">{t('payrollHint')}</p>
+      <p className="text-label text-muted-foreground">{t('payrollHint')}</p>
 
       {itemsQuery.isLoading ? (
         <p className="text-muted-foreground">{t('loading')}</p>

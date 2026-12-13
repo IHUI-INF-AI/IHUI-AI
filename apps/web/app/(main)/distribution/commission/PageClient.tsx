@@ -124,7 +124,7 @@ export default function MyCommissionPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/distribution"
-        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -146,7 +146,7 @@ export default function MyCommissionPage() {
             {stats.map((s) => (
               <Card key={s.label}>
                 <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-                  <div className="meta-text">{s.label}</div>
+                  <div className="text-label text-muted-foreground">{s.label}</div>
                   {summaryQ.isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   ) : (

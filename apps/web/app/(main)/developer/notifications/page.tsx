@@ -127,7 +127,7 @@ export default function NotificationsPage() {
           <Bell className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       <Card>
@@ -143,7 +143,7 @@ export default function NotificationsPage() {
                   <Label className="text-body font-medium">
                     {t(PREF_LABEL_KEY[item.key] ?? `${item.key}Label`)}
                   </Label>
-                  <p className="meta-text">
+                  <p className="text-label text-muted-foreground">
                     {t(PREF_DESC_KEY[item.key] ?? `${item.key}Desc`)}
                   </p>
                 </div>

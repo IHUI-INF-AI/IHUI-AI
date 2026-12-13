@@ -292,7 +292,7 @@ export default function WechatPage() {
                 className="thin-scroll min-h-[180px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-label leading-relaxed"
               />
               {mdPath && (
-                <p className="meta-text">
+                <p className="text-label text-muted-foreground">
                   已用 md 路径: <code className="rounded bg-muted px-1">{mdPath}</code>
                 </p>
               )}
@@ -431,7 +431,7 @@ export default function WechatPage() {
         </CardHeader>
         <CardContent className="min-[640px]:p-2 p-2">
           {history.length === 0 ? (
-            <p className="px-2 py-4 meta-text">{t('historyEmpty')}</p>
+            <p className="px-2 py-4 text-label text-muted-foreground">{t('historyEmpty')}</p>
           ) : (
             <div role="list" className="space-y-1">
               {history.map((h) => (

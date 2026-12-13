@@ -131,7 +131,7 @@ export default function AdminMonitorDashboardPage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               </div>
             ) : services.length === 0 ? (
-              <p className="py-6 text-center body-muted">暂无服务数据</p>
+              <p className="py-6 text-center text-body text-muted-foreground">暂无服务数据</p>
             ) : (
               <div className="grid grid-cols-1 gap-2 min-[768px]:grid-cols-2">
                 {services.map((s) => {
@@ -183,7 +183,7 @@ export default function AdminMonitorDashboardPage() {
             <div className="grid grid-cols-2 gap-3">
               {perfCards.map((c) => (
                 <div key={c.label} className="rounded-md border p-3">
-                  <div className="meta-text">{c.label}</div>
+                  <div className="text-label text-muted-foreground">{c.label}</div>
                   <div className={cn('mt-1 text-heading font-bold', c.cls)}>
                     {c.value === null ? (
                       <span className="text-base font-medium text-muted-foreground">未判定</span>
@@ -224,7 +224,7 @@ export default function AdminMonitorDashboardPage() {
               后端至今没有 QPS 时序数据源 ⇒ 这里显式「未判定」,不画假曲线。 */}
           <div className="py-6 text-center" data-qps-unjudged>
             <div className="text-display font-bold text-muted-foreground">未判定</div>
-            <p className="mt-1 meta-text">
+            <p className="mt-1 text-label text-muted-foreground">
               后端暂无 QPS 时序数据源,此处不冒充读数(旧实现为随机生成的假曲线)。
             </p>
           </div>

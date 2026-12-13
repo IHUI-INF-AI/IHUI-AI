@@ -534,7 +534,7 @@ export function VoiceNote({
               </div>
             )}
             {phase === 'completed' && emptyResult && (
-              <div className="mb-2 meta-text" data-testid="voice-note-empty">
+              <div className="mb-2 text-label text-muted-foreground" data-testid="voice-note-empty">
                 {t('errors.emptyTranscript')}
               </div>
             )}
@@ -542,7 +542,7 @@ export function VoiceNote({
             {/* 降级文案:waitingTranscript 停留 pending(端点缺失) */}
             {isVoiceNoteTranscriptPending(phase) && !sttEnabled && (
               <div
-                className="mb-2 meta-text"
+                className="mb-2 text-label text-muted-foreground"
                 data-testid="voice-note-stt-pending"
               >
                 {t('errors.sttPending')}

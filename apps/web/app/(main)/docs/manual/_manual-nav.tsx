@@ -27,7 +27,7 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
       {prev ? (
         <Link
           href={prev.href}
-          className="group card-compact transition-colors hover:bg-accent"
+          className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
         >
           <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
             ← {t('common.chapterBadge', { num: prev.num })}
@@ -45,7 +45,7 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
       {next ? (
         <Link
           href={next.href}
-          className="group card-compact text-right transition-colors hover:bg-accent"
+          className="group rounded-lg border bg-card p-3 text-right transition-colors hover:bg-accent"
         >
           <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
             {t('common.chapterBadge', { num: next.num })} →

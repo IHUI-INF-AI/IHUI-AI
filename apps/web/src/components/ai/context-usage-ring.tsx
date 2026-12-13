@@ -355,7 +355,7 @@ function PanelRing({ ratio, usedTokens, maxTokens }: PanelRingProps) {
       >
         {t(style.label)}
       </span>
-      <div className="text-center meta-text">
+      <div className="text-center text-label text-muted-foreground">
         <span className="tabular-nums text-foreground">{formatTokenCount(usedTokens)}</span>
         <span className="mx-1">/</span>
         <span className="tabular-nums">{formatTokenCount(maxTokens)}</span>
@@ -750,7 +750,7 @@ export function ContextUsageRing({
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
                 <span className="text-label font-medium">{t('breakdownTitle')}</span>
                 {attribution.topKey && (
-                  <span className="min-w-0 truncate badge-muted">
+                  <span className="min-w-0 truncate text-size-badge text-muted-foreground">
                     {t('topContributor', {
                       name: t(SEGMENT_META[attribution.topKey].labelKey),
                       share: formatShare(
@@ -819,7 +819,7 @@ export function ContextUsageRing({
                             占掉的,不该要先点开才知道(失败结果的原因尤其如此)。
                             展开后这行让位给完整明细,不重复占位。 */}
                         {!open && topDetail ? (
-                          <span className="min-w-0 flex-1 truncate badge-muted/80">
+                          <span className="min-w-0 flex-1 truncate text-size-badge text-muted-foreground/80">
                             {translateDetail(topDetail)}
                           </span>
                         ) : null}
@@ -860,7 +860,7 @@ export function ContextUsageRing({
                             ))}
                           </div>
                           {seg.truncated > 0 && (
-                            <p className="mt-1 badge-muted">
+                            <p className="mt-1 text-size-badge text-muted-foreground">
                               {t('detailsTruncated', { count: String(seg.truncated) })}
                             </p>
                           )}
@@ -933,7 +933,7 @@ export function ContextUsageRing({
                 <span>{t('compressTitle')}</span>
               </div>
               {!conversationId ? (
-                <p className="caption-muted">{t('noConversation')}</p>
+                <p className="text-size-caption text-muted-foreground">{t('noConversation')}</p>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
                   <Button

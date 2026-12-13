@@ -94,7 +94,7 @@ export function CertificateTable({
                   <TableCell className="px-4 py-2.5">
                     <div className="font-medium">{c.title}</div>
                     {c.templateName && (
-                      <div className="meta-text">{c.templateName}</div>
+                      <div className="text-label text-muted-foreground">{c.templateName}</div>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-2.5">
@@ -105,7 +105,7 @@ export function CertificateTable({
                       ? t(SOURCE_LABEL_KEY[c.source ?? ''] ?? 'sourceLabel.unknown')
                       : (c.source ?? '-')}
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 meta-text">
+                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                     {c.issuedAt ? formatDateOnly(c.issuedAt) : '-'}
                   </TableCell>
                   <TableCell className="px-4 py-2.5">

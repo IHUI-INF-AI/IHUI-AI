@@ -249,7 +249,7 @@ function NewPublishPage() {
     <form onSubmit={submit} className="space-y-4">
       <div>
         <h2 className="text-base font-semibold">{t('new.title')}</h2>
-        <p className="meta-text">{t('new.subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('new.subtitle')}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-3">
         <div className="space-y-4 min-[1024px]:col-span-2">
@@ -274,7 +274,7 @@ function NewPublishPage() {
                 <Button
                   key={tag}
                   variant="ghost"
-                  className="h-auto bg-muted px-2 py-0.5 meta-text hover:bg-muted hover:text-foreground"
+                  className="h-auto bg-muted px-2 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
                 >
                   #{tag} ×
@@ -294,7 +294,7 @@ function NewPublishPage() {
               <Label htmlFor="publish-use-pool" className="text-body font-medium">
                 {t('new.usePool')}
               </Label>
-              <p className="meta-text">{t('new.usePoolHint')}</p>
+              <p className="text-label text-muted-foreground">{t('new.usePoolHint')}</p>
             </div>
             <Switch id="publish-use-pool" checked={usePool} onCheckedChange={setUsePool} />
           </div>

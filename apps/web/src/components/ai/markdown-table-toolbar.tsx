@@ -256,7 +256,7 @@ export function MarkdownTableToolbar({ tableRef }: MarkdownTableToolbarProps) {
         <span
           role="status"
           data-testid="markdown-table-notice"
-          className="mr-1 badge-muted"
+          className="mr-1 text-size-badge text-muted-foreground"
         >
           {noticeText}
         </span>

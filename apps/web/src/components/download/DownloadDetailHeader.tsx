@@ -45,7 +45,7 @@ export function DownloadDetailHeader({
                 </span>
               )}
             </h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 meta-text">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
               {meta.releaseDate && (
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="h-3 w-3" />

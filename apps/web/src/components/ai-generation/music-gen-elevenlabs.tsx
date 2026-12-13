@@ -70,7 +70,7 @@ export function MusicGenElevenlabs() {
     <Card>
       <CardHeader>
         <CardTitle>{t('elevenlabsMusicTitle')}</CardTitle>
-        <p className="body-muted">{t('elevenlabsMusicSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('elevenlabsMusicSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

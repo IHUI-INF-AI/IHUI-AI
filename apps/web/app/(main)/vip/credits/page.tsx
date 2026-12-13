@@ -150,7 +150,7 @@ export default function VipCreditsPage() {
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
         <h1 className="page-title">{t('creditsArrived')}</h1>
-        <p className="body-muted">{t('creditsArrivedHint')}</p>
+        <p className="text-body text-muted-foreground">{t('creditsArrivedHint')}</p>
         <Button asChild>
           <Link href="/vip">{t('backToVip')}</Link>
         </Button>
@@ -166,21 +166,21 @@ export default function VipCreditsPage() {
         <h1 className="page-title">
           {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
         </h1>
-        <p className="body-muted">
+        <p className="text-body text-muted-foreground">
           {t('amountLabel')}
           <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
         </p>
         <div className="flex justify-center rounded-lg border border-stroke-subtle bg-white p-3">
           <QRCodeCanvas value={qrValue} size={240} level="M" />
         </div>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {isAlipay ? t('scanHintAlipay') : t('scanHintWechat')}
         </p>
-        <p className="flex items-center justify-center gap-1 meta-text">
+        <p className="flex items-center justify-center gap-1 text-label text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
           {t('waitingPay')}
         </p>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {tc('orderNoLabel')}: {order.orderNo}
         </p>
         <Button variant="outline" onClick={() => setOrder(null)}>
@@ -225,7 +225,7 @@ export default function VipCreditsPage() {
           <Sparkles className="h-6 w-6 text-amber-500" />
           {t('creditsTitle')}
         </h1>
-        <p className="meta-text">{t('creditsSubtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('creditsSubtitle')}</p>
       </header>
 
       {isLoading ? (
@@ -245,7 +245,7 @@ export default function VipCreditsPage() {
           {(error as Error).message}
         </div>
       ) : !product ? (
-        <div className="rounded-lg border border-dashed p-6 text-center body-muted">
+        <div className="rounded-lg border border-dashed p-6 text-center text-body text-muted-foreground">
           {t('creditsNotListed')}
         </div>
       ) : (
@@ -263,7 +263,7 @@ export default function VipCreditsPage() {
                     onClick={() => setSelectedId(p.id)}
                     className="text-left"
                   >
-                    <div className="meta-text">
+                    <div className="text-label text-muted-foreground">
                       {isZh ? p.name : t('creditsPackName', { points: pointsText })}
                     </div>
                     <div className="mt-1 text-heading font-bold">{formatCNY(p.priceCents)}</div>
@@ -300,14 +300,14 @@ export default function VipCreditsPage() {
                     <span className="text-display font-bold min-[768px]:text-3xl">
                       {formatCNY(product.priceCents)}
                     </span>
-                    <span className="body-muted">{t('creditsOneTime')}</span>
+                    <span className="text-body text-muted-foreground">{t('creditsOneTime')}</span>
                   </div>
                   <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
                     {t('creditsPointsIncluded', {
                       points: new Intl.NumberFormat().format(product.pointsIncluded ?? 0),
                     })}
                   </div>
-                  <p className="body-muted">
+                  <p className="text-body text-muted-foreground">
                     {isZh ? product.promise : t('creditsPromise')}
                   </p>
                   {deliverables.length > 0 ? (

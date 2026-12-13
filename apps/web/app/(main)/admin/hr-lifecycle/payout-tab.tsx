@@ -157,7 +157,7 @@ export function PayoutTab() {
         title={t('payoutSummaryTitle')}
         actions={
           summary ? (
-            <span className="caption-muted">{summary.periodMonth}</span>
+            <span className="text-size-caption text-muted-foreground">{summary.periodMonth}</span>
           ) : null
         }
       >
@@ -287,7 +287,7 @@ export function PayoutTab() {
 
       {exported && (
         <Card title={t('exportResult')}>
-          <p className="font-[weight:inherit] meta-text">
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
             {exported.fileName} · {t('headCount')} {exported.rows} ·{' '}
             {fmtMoney(exported.totalAmount)} · sha256 {exported.fileHash.slice(0, 12)}
           </p>
@@ -310,7 +310,7 @@ export function PayoutTab() {
         title={t('payslipsTitle')}
         actions={
           <div className="flex items-center gap-1">
-            <span className="caption-muted">{slips.length}</span>
+            <span className="text-size-caption text-muted-foreground">{slips.length}</span>
             <Button
               size="sm"
               variant="outline"

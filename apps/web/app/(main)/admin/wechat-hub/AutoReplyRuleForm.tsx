@@ -115,7 +115,7 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
       </CardHeader>
       <CardContent className="space-y-3">
         {!visible ? (
-          <p className="font-[weight:inherit] body-muted">
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
             从左侧选择规则，或点「新建规则」。
           </p>
         ) : (
@@ -183,7 +183,7 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                 }
               />
               {form.matchType === 'agent' ? (
-                <p className="font-[weight:inherit] meta-text">
+                <p className="font-[weight:inherit] text-label text-muted-foreground">
                   AI 模式会带上最近 30 条会话上下文，并自动检索该账号的知识库，再调用 IHUI 的 LLM
                   网关；仍走白名单、敏感词、限流与审计。群聊建议配合关键词和冷却秒数，避免刷屏。
                 </p>

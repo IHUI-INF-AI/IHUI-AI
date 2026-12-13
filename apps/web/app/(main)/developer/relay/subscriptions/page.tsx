@@ -95,7 +95,7 @@ export default function RelaySubscriptionsPage() {
               </span>
               <span className="text-body font-medium">{activePlan.name}</span>
             </div>
-            <div className="body-muted">
+            <div className="text-body text-muted-foreground">
               剩余{' '}
               <span className="font-semibold tabular-nums">
                 {formatTokens(status?.remainingTokens ?? 0)}
@@ -112,7 +112,7 @@ export default function RelaySubscriptionsPage() {
           加载中...
         </div>
       ) : plans.length === 0 ? (
-        <p className="py-12 text-center body-muted">暂无可订阅方案</p>
+        <p className="py-12 text-center text-body text-muted-foreground">暂无可订阅方案</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
           {plans.map((plan) => {
@@ -130,7 +130,7 @@ export default function RelaySubscriptionsPage() {
                     <div className="rounded-md bg-muted p-1.5">{planIcon(plan.name)}</div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate section-title-sm">{plan.name}</p>
-                      <p className="meta-text">
+                      <p className="text-label text-muted-foreground">
                         {plan.billingPeriod === 'month' ? '月付' : plan.billingPeriod}
                       </p>
                     </div>
@@ -140,11 +140,11 @@ export default function RelaySubscriptionsPage() {
                     <span className="text-display font-bold tabular-nums">
                       {formatPrice(plan.price)}
                     </span>
-                    <span className="meta-text">/月</span>
+                    <span className="text-label text-muted-foreground">/月</span>
                   </div>
 
                   {plan.description && (
-                    <p className="meta-text">{plan.description}</p>
+                    <p className="text-label text-muted-foreground">{plan.description}</p>
                   )}
 
                   <ul className="flex-1 min-w-0 space-y-1.5">

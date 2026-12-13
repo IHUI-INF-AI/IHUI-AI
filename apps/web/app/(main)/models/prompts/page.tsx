@@ -356,12 +356,12 @@ export default function PromptsPage() {
             ) : loading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                <span className="ml-2 body-muted">{t('prompts.loading')}</span>
+                <span className="ml-2 text-body text-muted-foreground">{t('prompts.loading')}</span>
               </div>
             ) : error ? (
               <div className="flex flex-col items-center gap-2 py-12">
                 <p className="text-body text-destructive">{t('prompts.messages.loadFailed')}</p>
-                <p className="meta-text">{error}</p>
+                <p className="text-label text-muted-foreground">{error}</p>
                 <Button variant="outline" size="sm" onClick={loadPrompts}>
                   {t('retry')}
                 </Button>
@@ -369,13 +369,13 @@ export default function PromptsPage() {
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-12">
                 <FileText className="h-8 w-8 text-muted-foreground/40" />
-                <p className="body-muted">{t('prompts.empty')}</p>
+                <p className="text-body text-muted-foreground">{t('prompts.empty')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-body">
                   <thead>
-                    <tr className="text-left meta-text">
+                    <tr className="text-left text-label text-muted-foreground">
                       <th className="px-4 py-2 font-medium">{t('prompts.table.name')}</th>
                       <th className="px-4 py-2 font-medium">{t('prompts.table.description')}</th>
                       <th className="px-4 py-2 font-medium">{t('prompts.table.latestVersion')}</th>
@@ -531,7 +531,7 @@ export default function PromptsPage() {
               <span className="text-body font-medium">{viewName}</span>
               {viewVersions.length > 0 && (
                 <div className="flex items-center gap-2">
-                  <span className="meta-text">
+                  <span className="text-label text-muted-foreground">
                     {t('prompts.detail.version', { version: viewVersion })}
                   </span>
                   <select
@@ -585,7 +585,7 @@ export default function PromptsPage() {
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : historyVersions.length === 0 ? (
-              <p className="py-8 text-center body-muted">
+              <p className="py-8 text-center text-body text-muted-foreground">
                 {t('prompts.empty')}
               </p>
             ) : (
@@ -607,9 +607,9 @@ export default function PromptsPage() {
                             )}
                           </div>
                           {v.description && (
-                            <p className="mt-1 meta-text">{v.description}</p>
+                            <p className="mt-1 text-label text-muted-foreground">{v.description}</p>
                           )}
-                          <p className="mt-1 font-mono badge-muted">
+                          <p className="mt-1 font-mono text-size-badge text-muted-foreground">
                             {new Date(v.created_at).toLocaleString()}
                           </p>
                         </div>
@@ -650,7 +650,7 @@ export default function PromptsPage() {
           <DialogHeader>
             <DialogTitle>{t('prompts.history.title')}</DialogTitle>
           </DialogHeader>
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             {t('prompts.history.rollbackConfirm', { version: rollbackTarget ?? '' })}
           </p>
           <DialogFooter>
@@ -678,7 +678,7 @@ export default function PromptsPage() {
           <DialogHeader>
             <DialogTitle>{t('prompts.delete')}</DialogTitle>
           </DialogHeader>
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             {t('prompts.messages.deleteConfirm', { name: deleteTarget ?? '' })}
           </p>
           <DialogFooter>

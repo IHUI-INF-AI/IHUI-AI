@@ -43,7 +43,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
       {p.impactResult && (
         <div className="max-h-[45vh] space-y-2 overflow-auto rounded-md border border-border bg-background p-2">
           <div className="flex items-center gap-2">
-            <span className="meta-text">风险评分:</span>
+            <span className="text-label text-muted-foreground">风险评分:</span>
             <span
               className={cn(
                 'rounded px-2 py-0.5 text-label font-bold',
@@ -53,13 +53,13 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {t(RISK_LABEL[p.impactResult.riskLevel] ?? p.impactResult.riskLevel)}
             </span>
             {p.impactResult.llmAnalysis?.summary && (
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 {p.impactResult.llmAnalysis.summary}
               </span>
             )}
           </div>
           {p.impactResult.llmAnalysis?.riskReason && (
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               {p.impactResult.llmAnalysis.riskReason}
             </p>
           )}
@@ -71,13 +71,13 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.affectedFiles.slice(0, 20).map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 badge-muted"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
               ))}
               {p.impactResult.affectedFiles.length > 20 && (
-                <span className="badge-muted">
+                <span className="text-size-badge text-muted-foreground">
                   +{p.impactResult.affectedFiles.length - 20}
                 </span>
               )}
@@ -91,13 +91,13 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.affectedTests.slice(0, 10).map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 badge-muted"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
               ))}
               {p.impactResult.affectedTests.length > 10 && (
-                <span className="badge-muted">
+                <span className="text-size-badge text-muted-foreground">
                   +{p.impactResult.affectedTests.length - 10}
                 </span>
               )}
@@ -111,7 +111,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.downstreamSpecs.map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 badge-muted"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
@@ -123,7 +123,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               <p className="text-label font-medium text-foreground">建议措施</p>
               <ul className="mt-1 space-y-0.5">
                 {p.impactResult.recommendations.map((r, i) => (
-                  <li key={i} className="meta-text">
+                  <li key={i} className="text-label text-muted-foreground">
                     <span className="text-foreground">•</span> {r}
                   </li>
                 ))}
@@ -138,7 +138,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
         </div>
       )}
       {!p.impactResult && !p.impactLoading && (
-        <p className="meta-text p-2">
+        <p className="text-label text-muted-foreground p-2">
           填写拟修改内容后点击「分析影响」,LLM + 静态扫描预测影响范围 + 风险评分
         </p>
       )}

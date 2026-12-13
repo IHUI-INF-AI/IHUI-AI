@@ -155,7 +155,7 @@ export default function PageClient() {
       <header className="flex items-center justify-between">
         <div className="space-y-1">
           <h1 className="page-title">{t('channels.title')}</h1>
-          <p className="meta-text">{t('channels.subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('channels.subtitle')}</p>
         </div>
         <Button size="sm" className="gap-1.5" onClick={openCreate}>
           <Plus className="h-3.5 w-3.5" />
@@ -235,7 +235,7 @@ export default function PageClient() {
           ) : list.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
               <Cable className="h-8 w-8 text-muted-foreground/40" />
-              <p className="body-muted">暂无渠道,点击右上角新建</p>
+              <p className="text-body text-muted-foreground">暂无渠道,点击右上角新建</p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.channels_empty' }} />
               <Button variant="outline" size="sm" onClick={openCreate}>
                 <Plus className="mr-1 h-3.5 w-3.5" />
@@ -246,7 +246,7 @@ export default function PageClient() {
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead>
-                  <tr className="text-left meta-text">
+                  <tr className="text-left text-label text-muted-foreground">
                     <th className="px-4 py-2 font-medium">{t('channels.table.provider')}</th>
                     <th className="px-4 py-2 font-medium">{t('channels.table.name')}</th>
                     <th className="px-4 py-2 font-medium">Key 前缀</th>
@@ -279,7 +279,7 @@ export default function PageClient() {
                               {h.label}
                             </span>
                           </Tooltip>
-                          <span className="ml-1 badge-muted">
+                          <span className="ml-1 text-size-badge text-muted-foreground">
                             {timeFmt(item.healthCheckedAt)}
                           </span>
                         </td>

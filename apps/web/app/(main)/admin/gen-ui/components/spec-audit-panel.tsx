@@ -94,7 +94,7 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export"
-            className="rounded-md border border-stroke-field px-2 py-1 caption-muted hover:bg-muted disabled:opacity-50"
+            className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
             disabled={!audit}
             onClick={onExport}
           >
@@ -104,12 +104,12 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export-all"
-            className="rounded-md border border-stroke-field px-2 py-1 caption-muted hover:bg-muted"
+            className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
             onClick={onExportAll}
           >
             导出全部
           </Button>
-          <label className="cursor-pointer rounded border border-stroke-field px-2 py-1 caption-muted hover:bg-muted">
+          <label className="cursor-pointer rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
             <input
               data-testid="gen-ui-audit-verify-import"
               type="file"
@@ -128,7 +128,7 @@ export function SpecAuditPanel({
             href="/gen-ui-audit-verify"
             target="_blank"
             rel="noreferrer"
-            className="rounded border border-stroke-field px-2 py-1 caption-muted hover:bg-muted"
+            className="rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
           >
             公开验签页
           </a>
@@ -147,7 +147,7 @@ export function SpecAuditPanel({
               {verify.message}
             </span>
           )}
-          <span className="caption-muted">
+          <span className="text-size-caption text-muted-foreground">
             服务端追加 · 操作者取登录会话 · 与生产内容 sha256 绑定 · HMAC 签名
           </span>
         </div>
@@ -193,7 +193,7 @@ export function SpecAuditPanel({
       ) : null}
 
       {isLoading ? (
-        <p className="caption-muted">读取审计事件…</p>
+        <p className="text-size-caption text-muted-foreground">读取审计事件…</p>
       ) : isError ? (
         <p className="text-size-caption text-destructive">审计读取失败：{errorMessage}</p>
       ) : audit ? (
@@ -214,7 +214,7 @@ export function SpecAuditPanel({
                         ? '补记'
                         : '发布'}
                   </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 badge-muted">
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {SPEC_SOURCE_LABEL[event.source]}
                   </span>
                   <span
@@ -239,17 +239,17 @@ export function SpecAuditPanel({
                     {event.instruction || event.note}
                   </div>
                 )}
-                <div className="mt-0.5 font-mono badge-muted">
+                <div className="mt-0.5 font-mono text-size-badge text-muted-foreground">
                   内容哈希 {event.specHash.slice(0, 12)}… · {event.specBytes} B
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="caption-muted">没有匹配的审计事件。</p>
+          <p className="text-size-caption text-muted-foreground">没有匹配的审计事件。</p>
         )
       ) : (
-        <p className="caption-muted">
+        <p className="text-size-caption text-muted-foreground">
           还没有服务端事件；下一次发布/回滚会写入。
         </p>
       )}

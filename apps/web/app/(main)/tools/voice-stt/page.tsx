@@ -135,7 +135,7 @@ export default function VoiceSttPage() {
           <Mic className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       <Card>
@@ -157,7 +157,7 @@ export default function VoiceSttPage() {
                   <FileAudio className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <div className="min-w-0">
                     <p className="truncate text-body font-medium">{file.name}</p>
-                    <p className="meta-text">{formatFileSize(file.size)}</p>
+                    <p className="text-label text-muted-foreground">{formatFileSize(file.size)}</p>
                   </div>
                 </div>
                 <Button
@@ -186,7 +186,7 @@ export default function VoiceSttPage() {
             >
               <Upload className="h-8 w-8 text-muted-foreground" />
               <span className="text-body font-medium">{t('selectFile')}</span>
-              <span className="meta-text">{t('supported')}</span>
+              <span className="text-label text-muted-foreground">{t('supported')}</span>
             </Button>
           )}
 
@@ -252,7 +252,7 @@ export default function VoiceSttPage() {
               />
             </div>
             {result.model && (
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('model')}: {result.model}
               </p>
             )}

@@ -109,7 +109,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
   }, [result, candidates, selectedId])
 
   if (!result || candidates.length === 0) {
-    return <p className="py-8 text-center body-muted">{t('empty')}</p>
+    return <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
   }
 
   const handleAdopt = () => {
@@ -121,7 +121,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
   return (
     <div className="space-y-3" data-testid="best-of-compare">
       {/* 运行概览 */}
-      <div className="flex flex-wrap items-center gap-2 meta-text">
+      <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <Trophy className="h-3.5 w-3.5 text-amber-500" />
         <span>
           {t('meta', {
@@ -160,12 +160,12 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
         </TapTarget>
       </div>
       {displayTask && (
-        <p className="line-clamp-2 meta-text">
+        <p className="line-clamp-2 text-label text-muted-foreground">
           {t('task', { task: displayTask })}
         </p>
       )}
       {result.rationale && (
-        <p className="rounded-md bg-muted/40 px-2.5 py-1.5 meta-text">
+        <p className="rounded-md bg-muted/40 px-2.5 py-1.5 text-label text-muted-foreground">
           📌 {t('rationale')}: {result.rationale}
         </p>
       )}
@@ -209,7 +209,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                   </span>
                 )}
                 <span className="flex-1" />
-                <span className="badge-muted">
+                <span className="text-size-badge text-muted-foreground">
                   {c.model || '—'} · {c.latency_ms}ms
                 </span>
               </div>
@@ -266,7 +266,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
               t('adopt')
             )}
           </Button>
-          <span className="meta-text">{t('adoptHint')}</span>
+          <span className="text-label text-muted-foreground">{t('adoptHint')}</span>
         </div>
       )}
     </div>

@@ -351,21 +351,21 @@ function DetailsContent() {
         <h1 className="page-title">
           {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
         </h1>
-        <p className="body-muted">
+        <p className="text-body text-muted-foreground">
           {tp('amount')}:{' '}
           <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
         </p>
         <div className="flex justify-center rounded-lg border border-border bg-white p-3">
           <QRCodeCanvas value={qrValue} size={240} level="M" />
         </div>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {isAlipay ? t('scanHintAlipay') : t('scanHintWechat')}
         </p>
-        <p className="flex items-center justify-center gap-1 meta-text">
+        <p className="flex items-center justify-center gap-1 text-label text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
           {t('waitingPay')}
         </p>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {tp('orderNo')}: {order.orderNo}
         </p>
         <Button variant="outline" onClick={() => setOrder(null)}>
@@ -409,7 +409,7 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <Crown className="mx-auto h-10 w-10 text-muted-foreground" />
-        <p className="body-muted">{t('empty')}</p>
+        <p className="text-body text-muted-foreground">{t('empty')}</p>
         <Button asChild variant="outline">
           <Link href="/vip">{tc('back')}</Link>
         </Button>
@@ -425,7 +425,7 @@ function DetailsContent() {
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <Link
         href="/vip"
-        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -446,7 +446,7 @@ function DetailsContent() {
                 <span className="text-display min-[768px]:text-3xl font-bold">
                   {formatCNY(level.price)}
                 </span>
-                <span className="body-muted">
+                <span className="text-body text-muted-foreground">
                   {isPermanentVipDuration(level.durationDays)
                     ? t('permanentOnce')
                     : t('durationDays', { days: level.durationDays })}
@@ -485,7 +485,7 @@ function DetailsContent() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="body-muted">{t('empty')}</p>
+                  <p className="text-body text-muted-foreground">{t('empty')}</p>
                 )}
               </div>
             </CardContent>
@@ -527,7 +527,7 @@ function DetailsContent() {
               {/* 应付金额：付款前一眼看清要付多少；选余额支付时同步给出现余额与是否够付 */}
               <div className="mt-3 rounded-lg bg-muted/40 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="body-muted">{t('payableAmount')}</span>
+                  <span className="text-body text-muted-foreground">{t('payableAmount')}</span>
                   <span className="text-heading font-bold text-foreground">
                     {formatCNY(level.price)}
                   </span>
@@ -549,7 +549,7 @@ function DetailsContent() {
               <div className="pt-3">
                 <label
                   htmlFor="referral-code"
-                  className="font-[weight:inherit] body-muted"
+                  className="font-[weight:inherit] text-body text-muted-foreground"
                 >
                   {t('referralLabel')}
                 </label>

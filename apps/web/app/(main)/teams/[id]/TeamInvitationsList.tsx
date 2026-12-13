@@ -36,7 +36,7 @@ export function TeamInvitationsList({ isLoading, invitations, onCancel, cancelPe
   }
   if (!invitations?.length) {
     return (
-      <div className="rounded-lg border border-dashed py-8 text-center body-muted">
+      <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
         {t('noInvitations')}
       </div>
     )
@@ -50,7 +50,7 @@ export function TeamInvitationsList({ isLoading, invitations, onCancel, cancelPe
           </div>
           <div className="min-w-0 flex-1">
             <div className="break-words text-body font-medium">{inv.invitee}</div>
-            <div className="mt-0.5 meta-text">
+            <div className="mt-0.5 text-label text-muted-foreground">
               {t('expiresAt')}: {fmt(inv.expiresAt)}
             </div>
           </div>

@@ -370,7 +370,7 @@ export function InlineDiffCard({
                 type="button"
                 onClick={unstageFileHunks}
                 disabled={isApplying || partialBusy || stagedHunks.size === 0}
-                className="shrink-0 rounded-md px-1.5 py-0.5 badge-muted transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-unstage-file"
               >
                 {t('diffHunk.unstageFile')}
@@ -503,7 +503,7 @@ export function InlineDiffCard({
         <div className="mx-3 mb-2 rounded-md bg-muted/30 p-2" data-testid="diff-comment-dock">
           <div className="mb-1.5 flex items-center gap-1.5">
             <MessageSquarePlus className="h-3 w-3 shrink-0 text-muted-foreground/70" />
-            <span className="flex-1 badge-muted">
+            <span className="flex-1 text-size-badge text-muted-foreground">
               {typeof commentTarget.line === 'number'
                 ? t('diffComment.targetLine', { line: commentTarget.line })
                 : t('diffComment.targetFile')}
@@ -511,7 +511,7 @@ export function InlineDiffCard({
             <TapTarget
               type="button"
               onClick={() => setCommentTarget(null)}
-              className="shrink-0 rounded-md px-1 py-0.5 badge-muted/70 transition-colors hover:bg-accent/40 hover:text-foreground"
+              className="shrink-0 rounded-md px-1 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/40 hover:text-foreground"
               data-testid="diff-comment-close"
             >
               {t('diffComment.close')}
@@ -529,7 +529,7 @@ export function InlineDiffCard({
 
       <CardFooter className="flex items-center gap-2 p-3">
         {isTerminal ? (
-          <span className="meta-text">
+          <span className="text-label text-muted-foreground">
             {applyStatus === 'applied' ? t('diffAppliedHint') : t('diffRejectedHint')}
           </span>
         ) : (

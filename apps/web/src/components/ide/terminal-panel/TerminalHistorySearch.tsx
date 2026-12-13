@@ -76,7 +76,7 @@ export function TerminalHistorySearch({
           aria-label={t('terminalPanel.historySearchAria')}
           wrapperClassName="min-w-0 flex-1"
         />
-        <span className="shrink-0 badge-muted">
+        <span className="shrink-0 text-size-badge text-muted-foreground">
           {entries.length > 0 ? `${index + 1}/${entries.length}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
@@ -92,7 +92,7 @@ export function TerminalHistorySearch({
       </div>
       <div className="max-h-60 overflow-y-auto">
         {entries.length === 0 ? (
-          <div className="px-2.5 py-3 text-center meta-text">
+          <div className="px-2.5 py-3 text-center text-label text-muted-foreground">
             {allEntries.length === 0
               ? t('terminalPanel.noHistoryHint')
               : t('terminalPanel.noMatchHistory')}
@@ -116,12 +116,12 @@ export function TerminalHistorySearch({
                 </span>
               )}
               {entry.frequency > 1 && (
-                <span className="shrink-0 badge-muted">
+                <span className="shrink-0 text-size-badge text-muted-foreground">
                   ×{entry.frequency}
                 </span>
               )}
               {entry.gitBranch && (
-                <span className="shrink-0 badge-muted">
+                <span className="shrink-0 text-size-badge text-muted-foreground">
                   {entry.gitBranch}
                 </span>
               )}

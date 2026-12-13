@@ -141,7 +141,7 @@ export default function DataManagementPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3 meta-text">
+      <div className="flex flex-wrap gap-3 text-label text-muted-foreground">
         <span>
           可清理表 {tables.length} 张,合计行数{' '}
           <span className="font-medium tabular-nums text-foreground">{totalRows}</span>
@@ -238,7 +238,7 @@ export default function DataManagementPage() {
         </div>
       )}
 
-      <div className="space-y-1 meta-text">
+      <div className="space-y-1 text-label text-muted-foreground">
         <Label className="text-label font-normal">注意事项</Label>
         <p>单批删除上限 50000 行,超量请重复执行;清理按 created_at 判定,不可撤销。</p>
         <p>llm_call_logs 是计费与对账依据,请确认保留期符合对账周期后再清理。</p>

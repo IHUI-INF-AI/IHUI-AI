@@ -498,7 +498,7 @@ export function RemoteConsole() {
               <div className="flex items-center gap-2">
                 <Server className="h-4 w-4 text-muted-foreground" />
                 <span className="text-body font-medium text-foreground">主机</span>
-                <span className="font-[weight:inherit] meta-text">
+                <span className="font-[weight:inherit] text-label text-muted-foreground">
                   {hosts.length}
                 </span>
               </div>
@@ -569,7 +569,7 @@ export function RemoteConsole() {
                         <span className="font-[weight:inherit] block w-full truncate text-body text-foreground">
                           {h.name || `${h.username}@${h.host}`}
                         </span>
-                        <span className="font-[weight:inherit] block w-full truncate meta-text">
+                        <span className="font-[weight:inherit] block w-full truncate text-label text-muted-foreground">
                           {h.username}@{h.host}:{h.port}
                           {probe?.ok && typeof probe.latencyMs === 'number'
                             ? ` · ${probe.latencyMs}ms`
@@ -673,12 +673,12 @@ export function RemoteConsole() {
                       {activeHost?.name || activeHost?.host}
                     </span>
                     {activeProbe?.ok && activeProbe.hostname && (
-                      <span className="font-[weight:inherit] truncate meta-text">
+                      <span className="font-[weight:inherit] truncate text-label text-muted-foreground">
                         {activeProbe.hostname}
                       </span>
                     )}
                     {activeProbe?.ok && typeof activeProbe.latencyMs === 'number' && (
-                      <span className="font-[weight:inherit] meta-text">
+                      <span className="font-[weight:inherit] text-label text-muted-foreground">
                         {activeProbe.latencyMs}ms
                       </span>
                     )}
@@ -687,7 +687,7 @@ export function RemoteConsole() {
                     <button
                       type="button"
                       onClick={() => (activeHost ? void runTuneup(activeHost) : undefined)}
-                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 meta-text hover:bg-accent hover:text-foreground"
+                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
                       aria-label="被控端体检"
                     >
                       <Shield className="h-3.5 w-3.5" />
@@ -696,7 +696,7 @@ export function RemoteConsole() {
                     <button
                       type="button"
                       onClick={() => void reconnect()}
-                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 meta-text hover:bg-accent hover:text-foreground"
+                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       重连
@@ -704,7 +704,7 @@ export function RemoteConsole() {
                     <button
                       type="button"
                       onClick={disconnect}
-                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 meta-text hover:bg-accent hover:text-foreground"
+                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Unplug className="h-3.5 w-3.5" />
                       断开

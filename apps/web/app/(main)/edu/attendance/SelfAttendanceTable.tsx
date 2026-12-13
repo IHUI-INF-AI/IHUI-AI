@@ -104,7 +104,7 @@ export function SelfAttendanceTable({
                       {statusLabel(r.status)}
                     </Badge>
                   </td>
-                  <td className="font-[weight:inherit] max-w-[160px] truncate px-4 py-3 meta-text">
+                  <td className="font-[weight:inherit] max-w-[160px] truncate px-4 py-3 text-label text-muted-foreground">
                     {r.remark ?? '-'}
                   </td>
                 </tr>

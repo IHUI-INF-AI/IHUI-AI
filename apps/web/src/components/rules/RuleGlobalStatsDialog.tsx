@@ -114,17 +114,17 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
             </div>
 
             <div className="space-y-1.5">
-              <p className="badge-muted">
+              <p className="text-size-badge text-muted-foreground">
                 {t('topRulesTitle', { n: stats.topRules.length })}
               </p>
               <TopRulesChart topRules={stats.topRules} />
             </div>
 
             <div className="space-y-1">
-              <p className="badge-muted">{t('ruleList')}</p>
+              <p className="text-size-badge text-muted-foreground">{t('ruleList')}</p>
               <div className="thin-scroll max-h-48 space-y-1 overflow-y-auto">
                 {stats.topRules.length === 0 ? (
-                  <p className="py-2 text-center badge-muted">
+                  <p className="py-2 text-center text-size-badge text-muted-foreground">
                     {t('noHitRecords')}
                   </p>
                 ) : (
@@ -133,7 +133,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
                       key={r.id}
                       className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1"
                     >
-                      <span className="w-4 text-right badge-muted">
+                      <span className="w-4 text-right text-size-badge text-muted-foreground">
                         {idx + 1}
                       </span>
                       <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-label">

@@ -138,7 +138,7 @@ export default function DataExportPage() {
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
-            <span className="body-muted">{t('exportJsonDesc')}</span>
+            <span className="text-body text-muted-foreground">{t('exportJsonDesc')}</span>
             <Button
               size="sm"
               onClick={() => handleExport('json')}
@@ -164,7 +164,7 @@ export default function DataExportPage() {
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
-            <span className="body-muted">{t('exportCsvDesc')}</span>
+            <span className="text-body text-muted-foreground">{t('exportCsvDesc')}</span>
             <Button
               size="sm"
               onClick={() => handleExport('csv')}
@@ -184,7 +184,7 @@ export default function DataExportPage() {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : loading ? (
-        <p className="py-4 text-center body-muted">{t('activityLoading')}</p>
+        <p className="py-4 text-center text-body text-muted-foreground">{t('activityLoading')}</p>
       ) : error ? (
         <p className="py-4 text-center text-body text-destructive">{error}</p>
       ) : hasExport ? (
@@ -226,7 +226,7 @@ export default function DataExportPage() {
           </CardContent>
         </Card>
       ) : (
-        <p className="py-4 text-center body-muted">{t('exportNoHistory')}</p>
+        <p className="py-4 text-center text-body text-muted-foreground">{t('exportNoHistory')}</p>
       )}
 
       {toast && (

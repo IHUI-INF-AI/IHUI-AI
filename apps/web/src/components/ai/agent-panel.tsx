@@ -352,14 +352,14 @@ export function AgentPanel() {
           </div>
           <div className="max-h-32 overflow-y-auto rounded-md border border-border">
             {loadingAgents ? (
-              <div className="flex items-center gap-2 px-3 py-3 meta-text">
+              <div className="flex items-center gap-2 px-3 py-3 text-label text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 {t('loading')}
               </div>
             ) : loadError ? (
               <p className="px-3 py-3 text-label text-destructive">{loadError}</p>
             ) : filteredAgents.length === 0 ? (
-              <p className="px-3 py-3 meta-text">{t('empty')}</p>
+              <p className="px-3 py-3 text-label text-muted-foreground">{t('empty')}</p>
             ) : (
               filteredAgents.map((agent) => (
                 <TapTarget

@@ -35,7 +35,7 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
           </div>
         ) : list.length === 0 ? (
           <div className="flex flex-col items-center gap-2">
-            <p className="py-8 text-center body-muted">暂无团队成员</p>
+            <p className="py-8 text-center text-body text-muted-foreground">暂无团队成员</p>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.team_empty' }} />
           </div>
         ) : (
@@ -52,7 +52,7 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
                         {cfg.label}
                       </span>
                     </div>
-                    <p className="flex items-center gap-1 meta-text">
+                    <p className="flex items-center gap-1 text-label text-muted-foreground">
                       <TruncatedText value={m.email} className="min-w-0 flex-1" />
                       <span className="shrink-0 whitespace-nowrap tabular-nums">
                         · 加入于 {dateFmt.format(new Date(m.joinedAt))}

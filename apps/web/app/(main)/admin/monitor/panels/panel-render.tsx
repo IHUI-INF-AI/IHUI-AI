@@ -266,7 +266,7 @@ function PanelCard({
 
 function PanelPlaceholder({ text }: { text: string }) {
   return (
-    <div className="flex h-[180px] flex-col items-center justify-center gap-2 rounded-md bg-muted/30 caption-muted">
+    <div className="flex h-[180px] flex-col items-center justify-center gap-2 rounded-md bg-muted/30 text-size-caption text-muted-foreground">
       <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
       {text}
     </div>
@@ -369,7 +369,7 @@ function StatBody({
       <div className={cn('grid gap-2', cols)}>
         {shown.map((s, i) => (
           <div key={i} className="rounded-lg bg-muted/60 px-3 py-2">
-            <div className="truncate caption-muted">{s.name}</div>
+            <div className="truncate text-size-caption text-muted-foreground">{s.name}</div>
             <div className="mt-0.5 font-mono text-display font-semibold tabular-nums text-info-text">
               {fmtValue(s.value, unit)}
             </div>
@@ -377,7 +377,7 @@ function StatBody({
         ))}
       </div>
       {stats.length > 6 && (
-        <div className="badge-muted">
+        <div className="text-size-badge text-muted-foreground">
           共 {stats.length} 项，仅显示前 6 项
         </div>
       )}

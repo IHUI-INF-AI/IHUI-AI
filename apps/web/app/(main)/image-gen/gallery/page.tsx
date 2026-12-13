@@ -65,7 +65,7 @@ export default function ImageGenGalleryPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/image-gen"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回
@@ -116,7 +116,7 @@ export default function ImageGenGalleryPage() {
                   </div>
                   <CardContent className="min-[640px]:p-3 space-y-1 p-3">
                     <p className="line-clamp-2 text-label font-medium">{item.prompt}</p>
-                    <div className="flex items-center justify-between meta-text">
+                    <div className="flex items-center justify-between text-label text-muted-foreground">
                       <span className="truncate">{item.authorName ?? '匿名'}</span>
                       <span>{fmt(item.createdAt)}</span>
                     </div>

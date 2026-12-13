@@ -199,7 +199,7 @@ export function ApplicationsPanel() {
               <Icon className={cn('h-3.5 w-3.5 shrink-0', meta.color)} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-label font-medium">{config.name}</div>
-                <div className="truncate meta-text">{config.command}</div>
+                <div className="truncate text-label text-muted-foreground">{config.command}</div>
               </div>
               <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                 <TapTarget

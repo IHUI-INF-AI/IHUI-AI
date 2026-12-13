@@ -91,7 +91,7 @@ export function MemberResetPwdDialog({
           <DialogHeader>
             <DialogTitle>{t('resetTitle')}</DialogTitle>
           </DialogHeader>
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             {t('resetDesc')}
             {resetTarget?.username ? `：${resetTarget.username}` : ''}
           </p>
@@ -112,7 +112,7 @@ export function MemberResetPwdDialog({
               pattern={'^[^<>"\'|\\\\]+$'}
               autoComplete="new-password"
             />
-            <p className="meta-text">{t('passwordHint')}</p>
+            <p className="text-label text-muted-foreground">{t('passwordHint')}</p>
           </div>
           <DialogFooter>
             <Button

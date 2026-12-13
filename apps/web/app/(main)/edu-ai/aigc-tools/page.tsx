@@ -194,7 +194,7 @@ export default function EduAiAigcToolsPage() {
           <Wrench className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       <div className="space-y-2">
@@ -209,7 +209,7 @@ export default function EduAiAigcToolsPage() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="meta-text">{t('category')}</span>
+          <span className="text-label text-muted-foreground">{t('category')}</span>
           {CATEGORIES.map((cat) => (
             <Button
               key={cat.value}
@@ -240,7 +240,7 @@ export default function EduAiAigcToolsPage() {
       ) : tools.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Sparkles className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{tc('empty')}</p>
+          <p className="text-body text-muted-foreground">{tc('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -255,7 +255,7 @@ export default function EduAiAigcToolsPage() {
                   <div className="min-w-0">
                     <p className="line-clamp-1 font-medium">{tool.name}</p>
                     {tool.nameCn && (
-                      <p className="line-clamp-1 meta-text">{tool.nameCn}</p>
+                      <p className="line-clamp-1 text-label text-muted-foreground">{tool.nameCn}</p>
                     )}
                   </div>
                   <span
@@ -269,7 +269,7 @@ export default function EduAiAigcToolsPage() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 meta-text">
+                  <span className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
                     <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary/60" />
                     <span className="line-clamp-1">{tool.provider}</span>
                   </span>
@@ -277,7 +277,7 @@ export default function EduAiAigcToolsPage() {
                 </div>
 
                 {tool.description && (
-                  <p className="line-clamp-2 flex-1 body-muted">
+                  <p className="line-clamp-2 flex-1 text-body text-muted-foreground">
                     {tool.description}
                   </p>
                 )}
@@ -365,12 +365,12 @@ export default function EduAiAigcToolsPage() {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                 <span className="flex items-center gap-1.5">
                   <RatingStars rating={detail.rating} />
-                  <span className="meta-text">
+                  <span className="text-label text-muted-foreground">
                     {t('rating')}: {detail.rating ?? '-'}
                   </span>
                 </span>
                 {typeof detail.userCount === 'number' && detail.userCount > 0 && (
-                  <span className="flex items-center gap-1 meta-text">
+                  <span className="flex items-center gap-1 text-label text-muted-foreground">
                     <Users className="h-3.5 w-3.5" />
                     {detail.userCount}
                   </span>

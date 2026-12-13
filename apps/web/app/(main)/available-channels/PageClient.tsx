@@ -94,7 +94,7 @@ export default function AvailableChannelsClient() {
           <span>{t('loading')}</span>
         </div>
       ) : channels.length === 0 ? (
-        <p className="py-12 text-center body-muted">{t('empty')}</p>
+        <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           {channels.map((c) => (
@@ -106,7 +106,7 @@ export default function AvailableChannelsClient() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-medium">{c.channelName}</p>
-                    <p className="truncate meta-text">
+                    <p className="truncate text-label text-muted-foreground">
                       {resolveVendorDisplayName(c.providerCode, tChat)}
                     </p>
                   </div>
@@ -140,13 +140,13 @@ export default function AvailableChannelsClient() {
                   {c.models.slice(0, 8).map((m) => (
                     <span
                       key={m}
-                      className="rounded-md bg-muted px-1.5 py-0.5 caption-muted"
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground"
                     >
                       {m}
                     </span>
                   ))}
                   {(c.modelsTruncated || c.models.length > 8) && (
-                    <span className="rounded-md bg-muted px-1.5 py-0.5 caption-muted">
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground">
                       {t('moreModels', { count: c.modelCount - Math.min(8, c.models.length) })}
                     </span>
                   )}

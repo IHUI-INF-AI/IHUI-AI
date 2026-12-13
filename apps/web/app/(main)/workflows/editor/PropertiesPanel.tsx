@@ -43,7 +43,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
         <div className="bg-muted/40 px-3 py-2 text-label font-semibold uppercase text-muted-foreground">
           {t('editor.properties')}
         </div>
-        <div className="p-3 text-center meta-text">
+        <div className="p-3 text-center text-label text-muted-foreground">
           {t('editor.selectNode')}
         </div>
       </div>
@@ -149,7 +149,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
               className="h-8 text-label font-mono"
               placeholder='例如: status == "success"'
             />
-            <p className="badge-muted">
+            <p className="text-size-badge text-muted-foreground">
               支持: true / false / field==value
             </p>
           </div>

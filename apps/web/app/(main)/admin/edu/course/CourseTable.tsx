@@ -103,7 +103,7 @@ export function CourseTable({
                     onCheckedChange={() => onToggleOne(r.id)}
                   />
                 </TableCell>
-                <TableCell className="px-4 py-2.5 meta-text">
+                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                   {r.id}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 font-medium">{r.title}</TableCell>
@@ -111,13 +111,13 @@ export function CourseTable({
                 <TableCell className="px-4 py-2.5">
                   <TruncatedText
                     value={r.content ?? '-'}
-                    className="max-w-[120px] meta-text"
+                    className="max-w-[120px] text-label text-muted-foreground"
                   />
                 </TableCell>
                 <TableCell className="px-4 py-2.5">
                   <TruncatedText
                     value={r.remark ?? '-'}
-                    className="max-w-[120px] meta-text"
+                    className="max-w-[120px] text-label text-muted-foreground"
                   />
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-label">{r.remarkFile ?? '-'}</TableCell>

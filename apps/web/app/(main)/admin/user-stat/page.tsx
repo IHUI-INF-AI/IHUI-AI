@@ -126,7 +126,7 @@ export default function UserStatPage() {
             ))}
           </div>
         ) : stats.growth.length === 0 ? (
-          <div className="rounded-md border border-dashed py-10 text-center body-muted">
+          <div className="rounded-md border border-dashed py-10 text-center text-body text-muted-foreground">
             暂无数据
           </div>
         ) : (
@@ -139,7 +139,7 @@ export default function UserStatPage() {
                     style={{ height: `${(p.newUsers / peak) * 100}%` }}
                   />
                 </div>
-                <span className="meta-text tabular-nums">
+                <span className="text-label text-muted-foreground tabular-nums">
                   {p.date.slice(5)}
                 </span>
                 <span className="text-label font-semibold tabular-nums">
@@ -158,7 +158,7 @@ export default function UserStatPage() {
             角色分布
           </h2>
           {stats.byRole.length === 0 ? (
-            <div className="rounded-md border border-dashed py-8 text-center body-muted">
+            <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
               暂无数据
             </div>
           ) : (
@@ -190,7 +190,7 @@ export default function UserStatPage() {
             地域分布 Top
           </h2>
           {stats.byRegion.length === 0 ? (
-            <div className="rounded-md border border-dashed py-8 text-center body-muted">
+            <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
               暂无数据
             </div>
           ) : (

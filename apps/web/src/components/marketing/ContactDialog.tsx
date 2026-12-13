@@ -42,7 +42,7 @@ export function ContactDialog({
             <MapPin className="mt-px h-4 w-4 shrink-0 text-primary" />
             <div>
               <div className="font-medium">{t('companyName')}</div>
-              <div className="meta-text">
+              <div className="text-label text-muted-foreground">
                 {t('addressLine1')}
                 <br />
                 {t('addressLine2')}
@@ -59,7 +59,7 @@ export function ContactDialog({
 
           <div className="flex items-start gap-2">
             <Mail className="mt-px h-4 w-4 shrink-0 text-primary" />
-            <div className="meta-text">{t('companyEmail')}</div>
+            <div className="text-label text-muted-foreground">{t('companyEmail')}</div>
           </div>
 
           <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-3">
@@ -72,7 +72,7 @@ export function ContactDialog({
               loading="lazy"
               decoding="async"
             />
-            <div className="meta-text">{t('contactWechatHint')}</div>
+            <div className="text-label text-muted-foreground">{t('contactWechatHint')}</div>
           </div>
         </div>
       </DialogContent>

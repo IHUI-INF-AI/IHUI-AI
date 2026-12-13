@@ -135,7 +135,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
       <CardContent className="space-y-1">
         {customMode ? (
           <div className="space-y-2 py-2">
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               {t('customHint', {
                 defaultValue: '该表达式无法由可视化编辑器无损表达,以下原文逐字保留:',
               })}
@@ -163,7 +163,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
             const fieldLabel = t(FIELD_KEY[cfg.key] ?? 'field.unknown')
             return (
               <div key={cfg.key} className="flex items-center gap-3 py-1.5">
-                <Label className="w-9 shrink-0 meta-text">
+                <Label className="w-9 shrink-0 text-label text-muted-foreground">
                   {fieldLabel}
                 </Label>
                 <div className="flex gap-1">
@@ -182,7 +182,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                     </Button>
                   ))}
                 </div>
-                <div className="flex flex-1 min-w-0 items-center gap-2 meta-text">
+                <div className="flex flex-1 min-w-0 items-center gap-2 text-label text-muted-foreground">
                   {f.mode === 'every' && <span>{t('everyField', { field: fieldLabel })}</span>}
                   {f.mode === 'step' && (
                     <>
@@ -258,11 +258,11 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
         <div className="mt-3 rounded-md border bg-muted/30 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <code className="font-mono text-base font-semibold">{output}</code>
-            <span className="meta-text">{describeCron(output)}</span>
+            <span className="text-label text-muted-foreground">{describeCron(output)}</span>
           </div>
           {runs.length > 0 && (
             <div className="mt-2">
-              <p className="mb-1 meta-text">{t('recentRuns')}</p>
+              <p className="mb-1 text-label text-muted-foreground">{t('recentRuns')}</p>
               <ul className="grid grid-cols-1 gap-0.5 text-label min-[640px]:grid-cols-2">
                 {runs.map((d, i) => (
                   <li key={i} className="inline-flex items-center gap-1">

@@ -228,7 +228,7 @@ export function DictItemDialog({
                     form.setValue('status', checked ? 1 : 0, { shouldDirty: true })
                   }
                 />
-                <span className="body-muted">
+                <span className="text-body text-muted-foreground">
                   {form.watch('status') === 1 ? t('dict.statusEnabled') : t('dict.statusDisabled')}
                 </span>
               </div>

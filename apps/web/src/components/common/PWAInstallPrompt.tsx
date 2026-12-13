@@ -65,7 +65,7 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
       <Download className="h-4 w-4 shrink-0 text-primary" />
       <div className="flex-1 min-w-0">
         <p className="text-label font-medium leading-tight">{t('title')}</p>
-        <p className="font-[weight:inherit] truncate meta-text">
+        <p className="font-[weight:inherit] truncate text-label text-muted-foreground">
           {t('body')}
         </p>
       </div>

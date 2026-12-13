@@ -227,7 +227,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
               <label className="flex cursor-pointer flex-col items-center gap-2 ui-control rounded-md border border-dashed border-input bg-muted/20 p-3 hover:bg-muted/40">
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="text-body font-medium">{t('batchImport.selectFile')}</span>
-                <span className="meta-text">CSV 格式,支持 36 平台</span>
+                <span className="text-label text-muted-foreground">CSV 格式,支持 36 平台</span>
                 <input
                   type="file"
                   accept=".csv,text/csv"
@@ -268,7 +268,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                   </tbody>
                 </table>
                 {rows.length > 20 && (
-                  <p className="mt-1 text-center meta-text">
+                  <p className="mt-1 text-center text-label text-muted-foreground">
                     {t('batchImport.moreRows', { count: rows.length - 20 })}
                   </p>
                 )}
@@ -279,7 +279,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
           {phase === 'importing' && (
             <div className="flex flex-col items-center gap-2 py-6">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="body-muted">{t('batchImport.importing')}</p>
+              <p className="text-body text-muted-foreground">{t('batchImport.importing')}</p>
             </div>
           )}
 

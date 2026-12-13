@@ -57,7 +57,7 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
             加载中...
           </div>
         ) : sorted.length === 0 ? (
-          <p className="font-[weight:inherit] py-6 text-center body-muted">
+          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
             队列空闲
           </p>
         ) : (
@@ -92,7 +92,7 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
                 <span className="font-[weight:inherit] flex-1 truncate text-body">
                   {entry.goal}
                 </span>
-                <span className="font-[weight:inherit] shrink-0 meta-text">
+                <span className="font-[weight:inherit] shrink-0 text-label text-muted-foreground">
                   {dateFmt.format(new Date(entry.createdAt))}
                 </span>
               </li>

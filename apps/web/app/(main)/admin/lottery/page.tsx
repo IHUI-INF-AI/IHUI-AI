@@ -89,7 +89,7 @@ export default function AdminLotteryPage() {
       key: 'time',
       title: '时间',
       render: (l) => (
-        <span className="meta-text">
+        <span className="text-label text-muted-foreground">
           {fmt(l.startTime)} ~ {fmt(l.endTime)}
         </span>
       ),

@@ -62,10 +62,10 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
                 <td className="px-4 py-2.5">
                   <div className="font-medium">{c.key}</div>
                   {c.description && (
-                    <div className="meta-text">{c.description}</div>
+                    <div className="text-label text-muted-foreground">{c.description}</div>
                   )}
                 </td>
-                <td className="px-4 py-2.5 meta-text">
+                <td className="px-4 py-2.5 text-label text-muted-foreground">
                   <TruncatedText value={c.value || '-'} className="max-w-[240px]" mono />
                 </td>
                 <td className="px-4 py-2.5">

@@ -170,7 +170,7 @@ export default function AdminProjectsPage() {
           {delTarget && (
             <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
               <div className="font-medium">{delTarget.name}</div>
-              <div className="mt-0.5 meta-text">
+              <div className="mt-0.5 text-label text-muted-foreground">
                 {t('owner')}:{' '}
                 {delTarget.ownerNickname ?? delTarget.ownerPhone ?? delTarget.ownerEmail ?? '-'} ·{' '}
                 {t(STATUS_KEY[delTarget.status] ?? 'status_unknown')}

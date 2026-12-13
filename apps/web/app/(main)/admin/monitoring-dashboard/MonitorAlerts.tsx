@@ -32,7 +32,7 @@ export function MonitorAlerts({ alerts, t }: Props) {
       </CardHeader>
       <CardContent>
         {alerts.length === 0 ? (
-          <p className="py-6 text-center body-muted">
+          <p className="py-6 text-center text-body text-muted-foreground">
             {t('monitor.noAlerts')}
           </p>
         ) : (

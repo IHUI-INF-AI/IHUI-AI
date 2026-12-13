@@ -66,7 +66,7 @@ export function Modal({
                 </DialogPrimitive.Title>
               )}
               {description && (
-                <DialogPrimitive.Description className="body-muted">
+                <DialogPrimitive.Description className="text-body text-muted-foreground">
                   {description}
                 </DialogPrimitive.Description>
               )}

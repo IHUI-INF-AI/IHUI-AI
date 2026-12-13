@@ -199,7 +199,7 @@ export function TemplateDialog({
             </div>
 
             {templateNames.length === 0 ? (
-              <p className="py-4 text-center body-muted">
+              <p className="py-4 text-center text-body text-muted-foreground">
                 {t('template.empty')}
               </p>
             ) : (

@@ -136,7 +136,7 @@ export function CapabilityLibrary() {
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
       <Link
         href="/company"
-        className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
         <span>返回我的公司</span>
@@ -251,7 +251,7 @@ export function CapabilityLibrary() {
               </div>
               <Link
                 href={`/company/departments/${group.dept.id}`}
-                className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
+                className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span>进入部门</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -277,7 +277,7 @@ export function CapabilityLibrary() {
           <h2 className="mt-3 text-heading font-bold text-foreground">
             {activeDept ? `「${activeDept.name}」没有匹配的能力` : '没有匹配的能力'}
           </h2>
-          <p className="mx-auto mt-1 max-w-md meta-text">
+          <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
             {activeDept
               ? `当前筛选在「${activeDept.name}」内。可以切回全部部门，或换个关键词再搜。`
               : '换个关键词，或让 AI 按你的目标反查该去哪个部门、用哪项能力。'}
@@ -313,7 +313,7 @@ export function CapabilityLibrary() {
         </p>
         <Link
           href="/all"
-          className="mt-2 inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
+          className="mt-2 inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
         >
           <span>到全站功能索引继续找</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />

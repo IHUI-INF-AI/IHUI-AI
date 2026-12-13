@@ -226,7 +226,7 @@ export default function AdminDocsPage() {
                       )}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 font-mono meta-text">
+                  <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
                     {d.slug}
                   </td>
                   <td className="px-4 py-2.5">
@@ -394,7 +394,7 @@ export default function AdminDocsPage() {
                   {form.content.trim() ? (
                     <MarkdownBody content={form.content} />
                   ) : (
-                    <p className="body-muted">{t('noData')}</p>
+                    <p className="text-body text-muted-foreground">{t('noData')}</p>
                   )}
                 </div>
               )}

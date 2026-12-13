@@ -348,19 +348,19 @@ export default function AdminRelayLogsPage() {
               ) : (
                 list.map((l) => (
                   <tr key={l.id}>
-                    <td className="px-3 py-2 meta-text">
+                    <td className="px-3 py-2 text-label text-muted-foreground">
                       {fmt.format(new Date(l.createdAt))}
                     </td>
                     <td className="px-3 py-2">
                       <div className="text-label">{l.username ?? l.userId.slice(0, 8)}</div>
                       {l.email && (
-                        <div className="badge-muted">{l.email}</div>
+                        <div className="text-size-badge text-muted-foreground">{l.email}</div>
                       )}
                     </td>
                     <td className="px-3 py-2 text-label">{l.model}</td>
                     <td className="px-3 py-2 text-right text-label tabular-nums">
                       {numFmt.format(l.totalTokens)}
-                      <div className="badge-muted">
+                      <div className="text-size-badge text-muted-foreground">
                         {l.promptTokens}/{l.completionTokens}
                       </div>
                     </td>

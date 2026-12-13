@@ -52,7 +52,7 @@ export function GradeBadge({
   ready?: boolean
 }) {
   const t = useTranslations('adminAiModels')
-  if (!ready) return <span className="meta-text">—</span>
+  if (!ready) return <span className="text-label text-muted-foreground">—</span>
 
   return (
     <span

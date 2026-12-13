@@ -36,7 +36,7 @@ export default function Error({
       <div className="space-y-1">
         <h1 className="text-heading font-semibold">{t('errorTitle')}</h1>
         {/* 2026-08-01 错误中文化:不直接渲染 error.message(可能英文),始终显示中文兜底 */}
-        <p className="body-muted">{t('errorDescription')}</p>
+        <p className="text-body text-muted-foreground">{t('errorDescription')}</p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button onClick={reset}>

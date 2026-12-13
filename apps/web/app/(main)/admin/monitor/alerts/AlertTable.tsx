@@ -87,11 +87,11 @@ export function AlertTable({
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">{a.name}</div>
-                    <div className="max-w-[300px] break-words meta-text">
+                    <div className="max-w-[300px] break-words text-label text-muted-foreground">
                       {a.message ?? ''}
                     </div>
                   </TableCell>
-                  <TableCell className="meta-text">{a.source}</TableCell>
+                  <TableCell className="text-label text-muted-foreground">{a.source}</TableCell>
                   <TableCell>
                     <span
                       className={cn(
@@ -104,7 +104,7 @@ export function AlertTable({
                       {st.label}
                     </span>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap meta-text">
+                  <TableCell className="whitespace-nowrap text-label text-muted-foreground">
                     {formatDate(a.firedAt)}
                   </TableCell>
                   <TableCell className="text-right">

@@ -190,13 +190,13 @@ export default function AuthorizationsPage() {
           {!allow ? (
             <AuthGatePrompt message={tGate('loginRequired')} />
           ) : loading ? (
-            <p className="py-8 text-center body-muted">
+            <p className="py-8 text-center text-body text-muted-foreground">
               {t('activityLoading')}
             </p>
           ) : error ? (
             <p className="py-8 text-center text-body text-destructive">{error}</p>
           ) : sessions.length === 0 ? (
-            <p className="py-8 text-center body-muted">
+            <p className="py-8 text-center text-body text-muted-foreground">
               {t('noAuthorizations')}
             </p>
           ) : (
@@ -228,7 +228,7 @@ export default function AuthorizationsPage() {
                               {t('sessionCurrent')}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center meta-text">
+                            <span className="inline-flex items-center text-label text-muted-foreground">
                               <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
                             </span>
                           )}
@@ -270,7 +270,7 @@ export default function AuthorizationsPage() {
           <DialogHeader>
             <DialogTitle>{t('revokeAuth')}</DialogTitle>
           </DialogHeader>
-          <p className="body-muted">{t('sessionRevokeConfirm')}</p>
+          <p className="text-body text-muted-foreground">{t('sessionRevokeConfirm')}</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmId(null)} disabled={revoking}>
               {tc('cancel')}
@@ -292,7 +292,7 @@ export default function AuthorizationsPage() {
           <DialogHeader>
             <DialogTitle>{t('sessionLogoutAll')}</DialogTitle>
           </DialogHeader>
-          <p className="body-muted">{t('sessionLogoutAllDesc')}</p>
+          <p className="text-body text-muted-foreground">{t('sessionLogoutAllDesc')}</p>
           <DialogFooter>
             <Button
               variant="outline"

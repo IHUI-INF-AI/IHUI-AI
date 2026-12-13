@@ -62,13 +62,13 @@ export default function ContextMentionsPage() {
       <div>
         <Link
           href="/context"
-          className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3 w-3" />
           {t('backToOverview')}
         </Link>
         <h1 className="mt-1 text-heading font-bold tracking-tight">{t('mentionsTitle')}</h1>
-        <p className="mt-0.5 body-muted">{t('mentionsSubtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('mentionsSubtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[1fr_360px]">
@@ -94,7 +94,7 @@ export default function ContextMentionsPage() {
             {activeType === 'symbol' && (
               <div className="mt-3 max-h-[420px] space-y-1.5 overflow-y-auto">
                 {symbols.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 py-10 text-center body-muted">
+                  <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
                     <span>
                       {isLoading
                         ? t('searching')
@@ -141,7 +141,7 @@ export default function ContextMentionsPage() {
           </CardHeader>
           <CardContent className="pt-0">
             {!selected ? (
-              <div className="py-8 text-center body-muted">
+              <div className="py-8 text-center text-body text-muted-foreground">
                 {t('detailHint')}
               </div>
             ) : (
@@ -184,7 +184,7 @@ function DetailPanel({
         </span>
         <p className="mt-1.5 text-body font-medium">{mention.label}</p>
         {mention.detail && (
-          <p className="mt-0.5 meta-text break-all">{mention.detail}</p>
+          <p className="mt-0.5 text-label text-muted-foreground break-all">{mention.detail}</p>
         )}
       </div>
 
@@ -207,7 +207,7 @@ function DetailPanel({
 
       {mention.type === 'database' &&
         (isLoadingSchema ? (
-          <div className="flex items-center gap-2 meta-text">
+          <div className="flex items-center gap-2 text-label text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" />
             {t('loadingSchema')}
           </div>
@@ -242,7 +242,7 @@ function DetailPanel({
             </div>
           </div>
         ) : (
-          <p className="meta-text">{t('schemaFailed')}</p>
+          <p className="text-label text-muted-foreground">{t('schemaFailed')}</p>
         ))}
     </div>
   )

@@ -122,7 +122,7 @@ export default function AdminProductCategoriesPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-card px-4 py-2.5 body-muted">
+      <div className="rounded-lg border bg-card px-4 py-2.5 text-body text-muted-foreground">
         {t('total', { total })}
       </div>
 

@@ -311,19 +311,19 @@ export default function KnowledgeCardsPage() {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate font-medium">{card.title}</span>
-          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 badge-muted">
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
             {kindLabel(card.kind)}
           </span>
           {card.source === 'agent' && (
-            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 badge-muted">
+            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
               {t('sourceAgent')}
             </span>
           )}
         </div>
         {card.content && (
-          <p className="mt-1 line-clamp-2 meta-text">{card.content}</p>
+          <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{card.content}</p>
         )}
-        <p className="mt-1 meta-text">
+        <p className="mt-1 text-label text-muted-foreground">
           {t('useCount', { count: card.useCount })}
           {card.tags.length > 0 && ` · ${card.tags.map((tag) => `#${tag}`).join(' ')}`}
           {card.createdAt ? ` · ${formatDate(card.createdAt)}` : ''}
@@ -543,7 +543,7 @@ export default function KnowledgeCardsPage() {
           </CardHeader>
           <CardContent>
             {loadingDetail || detailContent === null ? (
-              <div className="flex items-center gap-2 py-8 body-muted">
+              <div className="flex items-center gap-2 py-8 text-body text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 {t('loadingDetail')}
               </div>
@@ -601,17 +601,17 @@ export default function KnowledgeCardsPage() {
         <CardContent>
           {searchResults !== null ? (
             searchResults.length === 0 ? (
-              <p className="py-6 body-muted">{t('searchEmpty')}</p>
+              <p className="py-6 text-body text-muted-foreground">{t('searchEmpty')}</p>
             ) : (
               <ul className="flex flex-col gap-3">{searchResults.map(renderCardRow)}</ul>
             )
           ) : loadingList ? (
-            <div className="flex items-center gap-2 py-6 body-muted">
+            <div className="flex items-center gap-2 py-6 text-body text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               {t('loadingList')}
             </div>
           ) : cards.length === 0 ? (
-            <p className="py-6 body-muted">{t('emptyList')}</p>
+            <p className="py-6 text-body text-muted-foreground">{t('emptyList')}</p>
           ) : (
             <ul className="flex flex-col gap-3">{cards.map(renderCardRow)}</ul>
           )}

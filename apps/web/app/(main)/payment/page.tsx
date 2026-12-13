@@ -53,7 +53,7 @@ export default async function PaymentPage() {
         <h1 className="page-heading">
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-3 min-[1024px]:items-start">
@@ -90,7 +90,7 @@ export default async function PaymentPage() {
                     {priceLabel}
                   </span>
                   {!isEnterprise && (
-                    <span className="body-muted">{t('perMonth')}</span>
+                    <span className="text-body text-muted-foreground">{t('perMonth')}</span>
                   )}
                 </div>
               </CardHeader>

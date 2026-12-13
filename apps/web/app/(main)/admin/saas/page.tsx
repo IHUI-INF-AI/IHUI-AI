@@ -202,7 +202,7 @@ export default function AdminSaasPage() {
         )}
 
         <div className="flex items-center justify-between">
-          <span className="body-muted">
+          <span className="text-body text-muted-foreground">
             {t('total', { total: filteredTenants.length })}
           </span>
         </div>

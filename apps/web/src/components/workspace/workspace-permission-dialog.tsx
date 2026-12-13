@@ -204,7 +204,7 @@ export function WorkspacePermissionDialog({
                       )}
                       {isSel && <Check className="h-3.5 w-3.5 text-primary" />}
                     </div>
-                    <p className="font-[weight:inherit] meta-text">
+                    <p className="font-[weight:inherit] text-label text-muted-foreground">
                       {tierText.desc}
                     </p>
                   </div>
@@ -216,12 +216,12 @@ export function WorkspacePermissionDialog({
 
         {/* 白名单规则管理入口(仅 accept-edits 模式) */}
         {selectedMode === 'accept-edits' && (
-          <div className="card-compact">
+          <div className="rounded-lg border bg-card p-3">
             <div className="flex items-center justify-between">
               <div className="font-[weight:inherit] flex items-center gap-2 text-body">
                 <ShieldCheck className="h-4 w-4 text-emerald-500" />
                 <span className="font-medium">{t('whitelistRules')}</span>
-                <span className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 meta-text">
+                <span className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                   {rulesData?.rules.length ?? 0}
                 </span>
               </div>
@@ -394,12 +394,12 @@ function RulesEditor({
 
       {/* 规则列表 */}
       {loading ? (
-        <div className="font-[weight:inherit] flex items-center justify-center py-4 meta-text">
+        <div className="font-[weight:inherit] flex items-center justify-center py-4 text-label text-muted-foreground">
           <Loader2 className="mr-2 h-3 w-3 animate-spin" />
           {t('loadingRules')}
         </div>
       ) : rules.length === 0 ? (
-        <div className="font-[weight:inherit] py-4 text-center meta-text">
+        <div className="font-[weight:inherit] py-4 text-center text-label text-muted-foreground">
           {t('noRules')}
         </div>
       ) : (
@@ -419,12 +419,12 @@ function RulesEditor({
               >
                 {rule.decision === 'allow' ? t('decision.allow') : t('decision.deny')}
               </span>
-              <span className="rounded-md bg-muted px-1.5 py-0.5 badge-muted">
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                 {t(RULE_TYPE_KEY[rule.ruleType] ?? 'ruleType.unknown')}
               </span>
               <span className="min-w-0 flex-1 truncate font-mono">{rule.pattern}</span>
               {rule.builtin && (
-                <span className="rounded-md bg-muted px-1.5 py-0.5 badge-muted">
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                   {t('builtin')}
                 </span>
               )}

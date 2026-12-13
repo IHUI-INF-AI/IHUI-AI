@@ -147,7 +147,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       title={t('filingReviewTitle')}
       actions={
         summary ? (
-          <span className="flex flex-wrap items-center gap-1 caption-muted">
+          <span className="flex flex-wrap items-center gap-1 text-size-caption text-muted-foreground">
             <span>{t('filingReviewTotal', { count: summary.total })}</span>
             <span>· {t('filingPendingReview', { count: summary.pendingReview })}</span>
             <span>· {t('filingApprovedCount', { count: summary.approved })}</span>
@@ -164,7 +164,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       }
     >
       <div className="mb-2 flex flex-wrap items-end gap-2">
-        <label className="font-[weight:inherit] meta-text">
+        <label className="font-[weight:inherit] text-label text-muted-foreground">
           {t('colClient')}
           <select
             className={`${field} block`}
@@ -184,7 +184,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
         </label>
         {clientId && (
           <>
-            <label className="font-[weight:inherit] meta-text">
+            <label className="font-[weight:inherit] text-label text-muted-foreground">
               {t('filingTask')}
               <select
                 className={`${field} block`}
@@ -199,7 +199,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
                 ))}
               </select>
             </label>
-            <label className="font-[weight:inherit] meta-text">
+            <label className="font-[weight:inherit] text-label text-muted-foreground">
               {t('filingFormCode')}
               <input
                 className={`${field} block`}

@@ -69,7 +69,7 @@ export function SecretDisplayDialog({ open, secret, title = '密钥已创建', o
             <p>此密钥仅显示一次,请立即复制保存,关闭后无法再次查看。妥善保管,切勿泄露给他人。</p>
           </div>
           <div className="space-y-1.5">
-            <p className="meta-text">Secret</p>
+            <p className="text-label text-muted-foreground">Secret</p>
             <div className="flex items-center gap-2 rounded-md border bg-muted/30 p-2">
               <code className="flex-1 break-all font-mono text-label">{secret}</code>
               <Button size="sm" variant="outline" onClick={copy} className="shrink-0">

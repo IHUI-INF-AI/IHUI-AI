@@ -44,7 +44,7 @@ export default function ApiGroupsPage() {
         <p className="page-subtitle">{t('apiGroups.subtitle')}</p>
       </div>
 
-      <div className="rounded-lg border bg-muted/30 px-4 py-2.5 body-muted">
+      <div className="rounded-lg border bg-muted/30 px-4 py-2.5 text-body text-muted-foreground">
         API分组由API Key名称自动聚合生成,如需管理请前往API Key管理页面
       </div>
 

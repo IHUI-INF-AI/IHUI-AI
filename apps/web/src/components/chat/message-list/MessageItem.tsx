@@ -769,7 +769,7 @@ const MessageItem = React.memo(function MessageItem({
   if (isSystem) {
     return (
       <div
-        className="mx-auto my-1 max-w-[80%] rounded-md bg-muted/60 px-3 py-1.5 text-center meta-text"
+        className="mx-auto my-1 max-w-[80%] rounded-md bg-muted/60 px-3 py-1.5 text-center text-label text-muted-foreground"
         data-message-id={m.id}
         data-role="system"
         data-testid={`message-system-${m.id}`}
@@ -1014,7 +1014,7 @@ const MessageItem = React.memo(function MessageItem({
                     (`@ihui/shared/utils/view-failure-taxonomy`,与 MCP 面板同一张表,不另起)。 */}
                 {errorCodeText && (
                   <div
-                    className="break-all px-3 pb-1 font-mono caption-muted tabular-nums"
+                    className="break-all px-3 pb-1 font-mono text-size-caption text-muted-foreground tabular-nums"
                     data-testid={`message-error-code-${m.id}`}
                   >
                     {tFailure(VIEW_FAILURE_ERROR_CODE_KEY, { errorCode: errorCodeText })}
@@ -1165,7 +1165,7 @@ const MessageItem = React.memo(function MessageItem({
             {!isUser && m.interrupted && (
               <p
                 data-testid={`message-interrupted-${m.id}`}
-                className="flex items-center gap-1 px-3 pb-1 meta-text"
+                className="flex items-center gap-1 px-3 pb-1 text-label text-muted-foreground"
               >
                 <Ban className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {m.interruptReason === 'user_cancelled'
@@ -1272,7 +1272,7 @@ const MessageItem = React.memo(function MessageItem({
               const toolCallCount = m.meta?.toolCallCount as number | undefined
               return (
                 <span
-                  className="meta-text shrink-0 mr-auto flex items-center gap-1"
+                  className="text-label text-muted-foreground shrink-0 mr-auto flex items-center gap-1"
                   data-testid={`message-timestamp-${m.id}`}
                 >
                   {showTimestamps && <span>{label}</span>}

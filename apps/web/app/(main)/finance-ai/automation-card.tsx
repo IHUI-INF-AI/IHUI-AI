@@ -164,7 +164,7 @@ export function AutomationCard({ busy, onLaunch }: Props) {
           <MessageSquare className="h-4 w-4" />
           <span>{busy ? t('starting') : t('automationCta')}</span>
         </Button>
-        <p className="font-[weight:inherit] meta-text">
+        <p className="font-[weight:inherit] text-label text-muted-foreground">
           {t('browserPrereq')}
         </p>
       </CardContent>

@@ -99,7 +99,7 @@ export default function ChatSharePage() {
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
       <Link
         href="/chat"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('back')}
@@ -152,7 +152,7 @@ export default function ChatSharePage() {
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2 meta-text">
+                    <div className="flex items-center gap-2 text-label text-muted-foreground">
                       <span className="font-medium">{isUser ? t('user') : t('assistant')}</span>
                       <span>{fmt(msg.createdAt)}</span>
                     </div>

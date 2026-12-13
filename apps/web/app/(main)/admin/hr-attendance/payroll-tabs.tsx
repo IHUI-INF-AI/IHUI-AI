@@ -83,7 +83,7 @@ export function MonthlyTab({ t }: { t: TFunc }) {
         <Play className="h-4 w-4 text-primary" />
         {t('tabMonthly')}
       </h2>
-      <p className="body-muted">{t('monthlyHint')}</p>
+      <p className="text-body text-muted-foreground">{t('monthlyHint')}</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="font-[weight:inherit] text-body">
           {t('colMonth')}
@@ -1007,7 +1007,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
               {exporting ? t('handoffExporting') : t('handoffExportExcel')}
             </Button>
           </div>
-          <p className="font-[weight:inherit] meta-text">
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
             {t('handoffHeadcount', { count: handoff.headcount })} · {t('handoffDisclaimer')}
           </p>
           <table className="font-[weight:inherit] w-full text-body">
@@ -1030,7 +1030,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
               ))}
             </tbody>
           </table>
-          <div className="font-[weight:inherit] flex gap-4 pt-2 meta-text">
+          <div className="font-[weight:inherit] flex gap-4 pt-2 text-label text-muted-foreground">
             <span>
               {t('colTotalGross')}: ¥{handoff.totals.grossPay}
             </span>

@@ -98,7 +98,7 @@ export default function BillingPage() {
           <Receipt className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       {error && (
@@ -130,7 +130,7 @@ export default function BillingPage() {
                 </Button>
               </div>
               {paymentMethods.length === 0 ? (
-                <p className="py-3 text-center meta-text">
+                <p className="py-3 text-center text-label text-muted-foreground">
                   {t('noPaymentMethods')}
                 </p>
               ) : (
@@ -168,7 +168,7 @@ export default function BillingPage() {
                   {t('loading')}
                 </div>
               ) : bills.length === 0 ? (
-                <p className="py-8 text-center body-muted">{t('noBills')}</p>
+                <p className="py-8 text-center text-body text-muted-foreground">{t('noBills')}</p>
               ) : (
                 <div className="space-y-2">
                   {bills.map((b) => {
@@ -184,7 +184,7 @@ export default function BillingPage() {
                               {t(BILL_STATUS_KEYS[b.status]!)}
                             </span>
                           </div>
-                          <p className="meta-text">
+                          <p className="text-label text-muted-foreground">
                             {b.period} · {dateFmt.format(new Date(b.createdAt))}
                           </p>
                         </div>

@@ -65,7 +65,7 @@ export function FieldControl({ field, value, disabled, onChange }: ControlProps)
             disabled={disabled}
             onCheckedChange={(checked) => onChange(checked)}
           />
-          <span className="font-[weight:inherit] body-muted">
+          <span className="font-[weight:inherit] text-body text-muted-foreground">
             {field.placeholder ?? field.label}
           </span>
         </div>

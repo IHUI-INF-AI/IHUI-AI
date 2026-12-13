@@ -117,7 +117,7 @@ export function CheckInQrPanel({
       </CardHeader>
       <CardContent className="flex flex-wrap items-start gap-4">
         {!selectedClassId ? (
-          <p className="font-[weight:inherit] meta-text">
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
             {t('ruleClassHint')}
           </p>
         ) : qrQuery.isLoading ? (
@@ -137,7 +137,7 @@ export function CheckInQrPanel({
               <p className="font-[weight:inherit] whitespace-nowrap text-label tabular-nums text-muted-foreground">
                 {remainSec > 0 ? t('qrExpiresIn', { seconds: String(remainSec) }) : t('qrExpired')}
               </p>
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 {t('qrSecretNote')}
               </p>
               {fingerprint && (

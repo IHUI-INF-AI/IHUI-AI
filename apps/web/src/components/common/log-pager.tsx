@@ -57,7 +57,7 @@ export function LogPager({
       </div>
       <div className="flex items-center gap-2">
         {extraRight}
-        {pageLabel ? <span className="body-muted">{pageLabel}</span> : null}
+        {pageLabel ? <span className="text-body text-muted-foreground">{pageLabel}</span> : null}
         <Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={onPrev}>
           <ChevronLeft className="h-4 w-4" />
           {prevLabel}

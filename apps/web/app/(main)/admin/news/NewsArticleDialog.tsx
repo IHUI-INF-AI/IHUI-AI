@@ -148,7 +148,7 @@ export function NewsArticleDialog(props: Props) {
               onCheckedChange={(v) => setForm({ ...form, status: v })}
             />
             <Label htmlFor="art-status">{t('fieldStatus')}</Label>
-            <span className="body-muted">
+            <span className="text-body text-muted-foreground">
               {form.status ? t('enabled') : t('disabled')}
             </span>
           </div>

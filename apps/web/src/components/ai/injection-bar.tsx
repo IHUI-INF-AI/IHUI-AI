@@ -140,7 +140,7 @@ export function ContextAssemblyBar({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         data-testid="context-assembly-toggle"
-        className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 meta-text transition-colors hover:bg-accent/40"
+        className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-label text-muted-foreground transition-colors hover:bg-accent/40"
       >
         <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-left">
@@ -167,21 +167,21 @@ export function ContextAssemblyBar({
           ))}
           {hasSources ? (
             <div className="mt-1 pt-1" data-testid="context-assembly-sources">
-              <div className="px-1 pb-0.5 caption-muted/80">
+              <div className="px-1 pb-0.5 text-size-caption text-muted-foreground/80">
                 {t('injectionAssemblySourcesTitle')}
               </div>
               {citations && citations.length > 0 ? (
-                <div className="px-1 py-0.5 meta-text">
+                <div className="px-1 py-0.5 text-label text-muted-foreground">
                   {t('injectionAssemblySourceCitations', { count: citations.length })}
                 </div>
               ) : null}
               {steerNotices && steerNotices.length > 0 ? (
-                <div className="px-1 py-0.5 meta-text">
+                <div className="px-1 py-0.5 text-label text-muted-foreground">
                   {t('injectionAssemblySourceSteer', { count: steerNotices.length })}
                 </div>
               ) : null}
               {retryNotice ? (
-                <div className="px-1 py-0.5 meta-text">
+                <div className="px-1 py-0.5 text-label text-muted-foreground">
                   {t('injectionAssemblyRetry', {
                     attempt: retryNotice.attempt,
                     max: retryNotice.maxRetries,

@@ -222,7 +222,7 @@ export function StatsTab({
           {Object.entries(data?.stats.byStatus ?? {}).map(([k, v]) => (
             <div key={k} className="rounded-lg border px-3 py-2 text-center">
               <div className="text-lg font-bold">{v}</div>
-              <div className="font-[weight:inherit] meta-text">
+              <div className="font-[weight:inherit] text-label text-muted-foreground">
                 {t(`status${k.charAt(0).toUpperCase()}${k.slice(1)}` as 'statusPresent')}
               </div>
             </div>

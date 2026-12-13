@@ -212,7 +212,7 @@ function ImportTab({
         />
       </div>
 
-      <p className="meta-text">{t('importHint')}</p>
+      <p className="text-label text-muted-foreground">{t('importHint')}</p>
 
       {batchesQuery.isLoading ? (
         <p className="text-muted-foreground">{t('loading')}</p>

@@ -96,12 +96,12 @@ function StatCard({ icon, label, value, sublabel }: StatCardProps) {
           {icon}
         </div>
         <div className="flex flex-col">
-          <span className="meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <span className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <span>{label}</span>
           </span>
           <span className="text-heading font-semibold tabular-nums">{formatNumber(value)}</span>
           {sublabel && (
-            <span className="badge-muted/70 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+            <span className="text-size-badge text-muted-foreground/70 [&>span]:translate-y-[var(--text-vcenter-offset)]">
               <span>{sublabel}</span>
             </span>
           )}
@@ -174,7 +174,7 @@ export default function PluginStatsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-heading font-semibold">插件市场监测</h1>
-          <p className="mt-1 meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <p className="mt-1 text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <span>实时追踪插件热度、安装量、点击量,辅助运营决策</span>
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function PluginStatsPage() {
               <TrendingUp className="h-4 w-4" />
               热度榜单 Top 20
             </CardTitle>
-            <span className="badge-muted">
+            <span className="text-size-badge text-muted-foreground">
               热度 = 安装×10 + 点击×1 + 收藏×20 - 卸载×5
             </span>
           </CardHeader>
@@ -264,7 +264,7 @@ export default function PluginStatsPage() {
                   <TableRow>
                     <TableCell
                       colSpan={7}
-                      className="py-8 text-center meta-text"
+                      className="py-8 text-center text-label text-muted-foreground"
                     >
                       暂无数据(可能 plugin_events 表未创建,请运行 drizzle-kit push)
                     </TableCell>
@@ -272,7 +272,7 @@ export default function PluginStatsPage() {
                 )}
                 {topRows.map((row, idx) => (
                   <TableRow key={row.pluginId}>
-                    <TableCell className="text-center meta-text tabular-nums">
+                    <TableCell className="text-center text-label text-muted-foreground tabular-nums">
                       {idx + 1}
                     </TableCell>
                     <TableCell className="font-medium">{getPluginName(row.pluginId)}</TableCell>
@@ -299,7 +299,7 @@ export default function PluginStatsPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {trendRows.length === 0 && (
-              <div className="py-8 text-center meta-text">暂无趋势数据</div>
+              <div className="py-8 text-center text-label text-muted-foreground">暂无趋势数据</div>
             )}
             {trendRows
               .slice()
@@ -313,7 +313,7 @@ export default function PluginStatsPage() {
                 />
               ))}
             {/* 图例 */}
-            <div className="flex items-center gap-4 pt-2 badge-muted [&>span]:translate-y-[var(--text-vcenter-offset)]">
+            <div className="flex items-center gap-4 pt-2 text-size-badge text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-md bg-primary/80" />
                 <span>安装</span>

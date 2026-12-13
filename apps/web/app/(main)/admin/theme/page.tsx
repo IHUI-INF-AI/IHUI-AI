@@ -87,7 +87,7 @@ export default function ThemeListPage() {
 
       {!loading && !error && themes.length === 0 && (
         <Card>
-          <CardContent className="py-8 text-center body-muted">
+          <CardContent className="py-8 text-center text-body text-muted-foreground">
             暂无主题,点击右上角&quot;创建主题&quot;开始
           </CardContent>
         </Card>
@@ -112,7 +112,7 @@ export default function ThemeListPage() {
                 <div className="min-w-0">
                   <p className="line-clamp-2 section-title-sm">{t.name}</p>
                   {t.description && (
-                    <p className="truncate meta-text">{t.description}</p>
+                    <p className="truncate text-label text-muted-foreground">{t.description}</p>
                   )}
                 </div>
                 <Switch checked={t.isActive} onCheckedChange={() => toggleActive(t)} />

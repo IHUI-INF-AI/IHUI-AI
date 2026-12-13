@@ -166,7 +166,7 @@ function AuthorizeContent() {
           {info && (
             <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
               <span className="font-medium">{info.app.name}</span>
-              <span className="ml-2 meta-text">{info.app.clientId}</span>
+              <span className="ml-2 text-label text-muted-foreground">{info.app.clientId}</span>
             </div>
           )}
 
@@ -179,7 +179,7 @@ function AuthorizeContent() {
                   <div className="min-w-0">
                     <div className="text-body font-medium">{s.name}</div>
                     {s.description && (
-                      <div className="meta-text">{s.description}</div>
+                      <div className="text-label text-muted-foreground">{s.description}</div>
                     )}
                   </div>
                 </li>

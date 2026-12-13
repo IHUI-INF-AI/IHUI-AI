@@ -131,7 +131,7 @@ export default function AiSkillDetailPage() {
   if (isLoading) {
     return (
       <div className="mx-auto w-full max-w-3xl py-8">
-        <div className="flex items-center justify-center gap-2 body-muted">
+        <div className="flex items-center justify-center gap-2 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           <span>{tp('loading')}</span>
         </div>
@@ -215,7 +215,7 @@ export default function AiSkillDetailPage() {
               </Link>
             )}
           </div>
-          <div className="meta-text">
+          <div className="text-label text-muted-foreground">
             {tp(
               `category${skill.category === 'ai-top' ? 'AiTop' : skill.category === 'code' ? 'Code' : 'Media'}` as 'categoryCode',
             )}
@@ -226,7 +226,7 @@ export default function AiSkillDetailPage() {
       </header>
 
       {/* 元数据区 */}
-      <section className="space-y-2 card-compact">
+      <section className="space-y-2 rounded-lg border bg-card p-3">
         <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('sectionMeta')}
         </h2>
@@ -236,7 +236,7 @@ export default function AiSkillDetailPage() {
             {skill.tags.map((tag: string) => (
               <span
                 key={tag}
-                className="rounded-md bg-muted px-1.5 py-0.5 caption-muted"
+                className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground"
               >
                 {tag}
               </span>
@@ -288,7 +288,7 @@ export default function AiSkillDetailPage() {
         {/* 版本信息 */}
         {(skill as unknown as Record<string, unknown>).version ||
         (skill as unknown as Record<string, unknown>).updatedAt ? (
-          <p className="meta-text">
+          <p className="text-label text-muted-foreground">
             {(skill as unknown as Record<string, unknown>).version ? (
               <>
                 {t('versionLabel')}: v
@@ -311,7 +311,7 @@ export default function AiSkillDetailPage() {
 
       {/* 调用区(available=true) */}
       {skill.available ? (
-        <section className="space-y-3 card-compact">
+        <section className="space-y-3 rounded-lg border bg-card p-3">
           <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
             {t('sectionInvoke')}
           </h2>
@@ -443,13 +443,13 @@ export default function AiSkillDetailPage() {
 
       {/* 结果区 */}
       {result && (
-        <section className="space-y-2 card-compact">
+        <section className="space-y-2 rounded-lg border bg-card p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-wide text-muted-foreground">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
               {t('result')}
             </div>
-            <div className="flex items-center gap-1.5 caption-muted">
+            <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
               {result.model && (
                 <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono">{result.model}</span>
               )}
@@ -484,7 +484,7 @@ function BackLink() {
   return (
     <Link
       href="/ai-skills"
-      className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+      className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
     >
       <ArrowLeft className="h-4 w-4" />
       {t('backToList')}
@@ -570,7 +570,7 @@ function FeedbackSection({
   }
 
   return (
-    <section className="space-y-3 card-compact">
+    <section className="space-y-3 rounded-lg border bg-card p-3">
       <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
         {t('feedbackTitle')}
       </h2>
@@ -664,20 +664,20 @@ function RecommendationsSection({
   const recommendations = result?.success ? result.data : []
 
   return (
-    <section className="space-y-3 card-compact">
+    <section className="space-y-3 rounded-lg border bg-card p-3">
       <div className="space-y-0.5">
         <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('relatedTitle')}
         </h2>
-        <p className="caption-muted/70">{t('relatedHint')}</p>
+        <p className="text-size-caption text-muted-foreground/70">{t('relatedHint')}</p>
       </div>
       {isLoading ? (
-        <div className="flex items-center gap-2 body-muted">
+        <div className="flex items-center gap-2 text-body text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>{t('relatedLoading')}</span>
         </div>
       ) : recommendations.length === 0 ? (
-        <p className="body-muted">{t('relatedEmpty')}</p>
+        <p className="text-body text-muted-foreground">{t('relatedEmpty')}</p>
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-1">
           {recommendations.map((rec) => (
@@ -692,13 +692,13 @@ function RecommendationsSection({
                 </div>
                 <span className="truncate text-body font-medium">{rec.name}</span>
               </div>
-              <p className="line-clamp-1 meta-text">{rec.description}</p>
+              <p className="line-clamp-1 text-label text-muted-foreground">{rec.description}</p>
               {rec.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {rec.tags.slice(0, 3).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-muted px-1.5 py-0.5 badge-muted"
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                     >
                       {tag}
                     </span>

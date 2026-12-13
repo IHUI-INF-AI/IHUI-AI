@@ -93,7 +93,7 @@ export function PresetCard() {
       <div className="space-y-2 pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-body font-medium">{t('presetsCustomTitle')}</span>
-          <span className="caption-muted">
+          <span className="text-size-caption text-muted-foreground">
             {t('presetsLimitHint', { count: CUSTOM_PRESET_LIMIT })}
           </span>
         </div>

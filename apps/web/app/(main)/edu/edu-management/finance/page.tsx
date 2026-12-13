@@ -678,7 +678,7 @@ export default function FinancePage() {
                 添加学费标准
               </Button>
               {tuitionQuery.isLoading && (
-                <div className="ml-auto flex items-center meta-text">
+                <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   加载中...
                 </div>
@@ -701,7 +701,7 @@ export default function FinancePage() {
             </Card>
           ) : tuitions.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 暂无学费标准
               </CardContent>
             </Card>
@@ -742,12 +742,12 @@ export default function FinancePage() {
                       {tuitions.map((t) => (
                         <tr key={t.id} className="hover:bg-muted/30">
                           <td className="px-4 py-3 text-label">{t.className}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {t.termName}
                           </td>
                           <td className="px-4 py-3 text-label font-medium">{t.feeName}</td>
                           <td className="px-4 py-3 text-label">{t.amount.toLocaleString()}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {BILLING_CYCLE_MAP.get(t.billingCycle) ?? t.billingCycle}
                           </td>
                           <td className="px-4 py-3 text-label">{t.effectiveDate}</td>

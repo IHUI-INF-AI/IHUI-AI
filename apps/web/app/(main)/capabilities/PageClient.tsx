@@ -75,7 +75,7 @@ export default function IhuiCapabilitiesPageClient() {
           <h1 className="page-title">IHUI 能力矩阵</h1>
           <Badge variant="default">{items.length} 项</Badge>
         </div>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           按 IHUI 落位路径整理的能力清单，成熟度按 A/B/C 标注。
         </p>
       </header>
@@ -133,12 +133,12 @@ export default function IhuiCapabilitiesPageClient() {
                   </div>
 
                   {/* 摘要 */}
-                  <p className="font-[weight:inherit] body-muted">
+                  <p className="font-[weight:inherit] text-body text-muted-foreground">
                     {c.summary}
                   </p>
 
                   {/* 落位 */}
-                  <div className="font-[weight:inherit] space-y-1 meta-text">
+                  <div className="font-[weight:inherit] space-y-1 text-label text-muted-foreground">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Code className="h-3 w-3 shrink-0" />
                       <code className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 font-mono text-label">
@@ -181,13 +181,13 @@ export default function IhuiCapabilitiesPageClient() {
           )
         })}
         {items.length === 0 && (
-          <li className="font-[weight:inherit] rounded-md border border-dashed p-8 text-center body-muted">
+          <li className="font-[weight:inherit] rounded-md border border-dashed p-8 text-center text-body text-muted-foreground">
             无匹配能力,请调整筛选条件。
           </li>
         )}
       </ul>
 
-      <footer className="font-[weight:inherit] pt-2 meta-text">
+      <footer className="font-[weight:inherit] pt-2 text-label text-muted-foreground">
         <p>
           本目录是 IHUI 能力落位的静态展示,不含运行时代码;每条能力的实际实现进度以
           <code className="mx-1 font-mono">PROJECT_PLAN.md</code>

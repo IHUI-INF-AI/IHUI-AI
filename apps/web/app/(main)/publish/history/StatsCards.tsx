@@ -69,7 +69,7 @@ export function StatsCards({ stats, failureKinds }: StatsCardsProps) {
         <div className="rounded-md border p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-body font-medium">失败原因分布</span>
-            <span className="font-[weight:inherit] meta-text tabular-nums">
+            <span className="font-[weight:inherit] text-label text-muted-foreground tabular-nums">
               共 {kindTotal} 次失败 · 其中 {retryableTotal} 次属于环境类、可自动重试
             </span>
           </div>
@@ -97,7 +97,7 @@ export function StatsCards({ stats, failureKinds }: StatsCardsProps) {
                   </span>
                   <span className="w-12 shrink-0 text-right">
                     {row.retryable > 0 ? (
-                      <span className="rounded-md bg-muted px-1 py-0.5 badge-muted">
+                      <span className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
                         可重试
                       </span>
                     ) : null}

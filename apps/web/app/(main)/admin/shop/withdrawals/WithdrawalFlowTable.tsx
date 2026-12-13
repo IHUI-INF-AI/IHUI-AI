@@ -89,7 +89,7 @@ export function WithdrawalFlowTable(props: Props) {
       key: 'createdAt',
       title: t('withdrawals.flow.table.createdAt'),
       render: (w) => (
-        <span className="meta-text">
+        <span className="text-label text-muted-foreground">
           {w.createdAt ? formatDate(w.createdAt) : '-'}
         </span>
       ),
@@ -98,7 +98,7 @@ export function WithdrawalFlowTable(props: Props) {
       key: 'updatedAt',
       title: t('withdrawals.flow.table.updatedAt'),
       render: (w) => (
-        <span className="meta-text">
+        <span className="text-label text-muted-foreground">
           {w.updatedAt ? formatDate(w.updatedAt) : '-'}
         </span>
       ),

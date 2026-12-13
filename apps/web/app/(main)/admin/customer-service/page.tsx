@@ -135,7 +135,7 @@ export default function AdminCustomerServicePage() {
           </div>
           <div className="flex-1 overflow-y-auto">
             {sessions.length === 0 ? (
-              <div className="flex h-full items-center justify-center body-muted">
+              <div className="flex h-full items-center justify-center text-body text-muted-foreground">
                 暂无会话
               </div>
             ) : (
@@ -165,12 +165,12 @@ export default function AdminCustomerServicePage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-body font-medium">{s.userName}</p>
-                      <span className="shrink-0 meta-text">
+                      <span className="shrink-0 text-label text-muted-foreground">
                         {s.lastTime ? timeFmt.format(new Date(s.lastTime)) : ''}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate meta-text">
+                      <p className="truncate text-label text-muted-foreground">
                         {s.lastMessage || '暂无消息'}
                       </p>
                       {s.unread > 0 && (
@@ -195,7 +195,7 @@ export default function AdminCustomerServicePage() {
               </div>
               <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-3">
                 {(selected.messages ?? []).length === 0 ? (
-                  <div className="flex h-full items-center justify-center body-muted">
+                  <div className="flex h-full items-center justify-center text-body text-muted-foreground">
                     暂无消息
                   </div>
                 ) : (
@@ -228,7 +228,7 @@ export default function AdminCustomerServicePage() {
               </div>
             </>
           ) : (
-            <div className="flex flex-1 items-center justify-center body-muted">
+            <div className="flex flex-1 items-center justify-center text-body text-muted-foreground">
               选择左侧会话查看详情
             </div>
           )}

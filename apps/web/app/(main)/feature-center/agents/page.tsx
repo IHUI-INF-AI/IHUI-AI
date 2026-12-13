@@ -44,7 +44,7 @@ export default function AgentsPage() {
           {item.capabilities.map((cap) => (
             <span
               key={cap}
-              className="rounded bg-muted px-1.5 py-0.5 meta-text"
+              className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
             >
               {cap}
             </span>

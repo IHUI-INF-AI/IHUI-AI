@@ -40,13 +40,13 @@ export function StudyPlanTimelineDialog({
               <div className="flex items-center justify-between rounded-md border p-3">
                 <div>
                   <p className="text-body font-medium">{query.data.plan.title}</p>
-                  <p className="meta-text">
+                  <p className="text-label text-muted-foreground">
                     {query.data.plan.startDate} ~ {query.data.plan.endDate}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-lg font-bold text-primary">{query.data.completionRate}%</p>
-                  <p className="meta-text">
+                  <p className="text-label text-muted-foreground">
                     {query.data.completedItems}/{query.data.totalItems}
                   </p>
                 </div>
@@ -54,7 +54,7 @@ export function StudyPlanTimelineDialog({
 
               {/* Timeline */}
               {query.data.timeline.length === 0 ? (
-                <p className="py-4 text-center body-muted">
+                <p className="py-4 text-center text-body text-muted-foreground">
                   {t('noCompletionRecords')}
                 </p>
               ) : (
@@ -64,7 +64,7 @@ export function StudyPlanTimelineDialog({
                       <div className="mb-2 flex items-center gap-2 text-body font-medium">
                         <CheckCircle2 className="h-4 w-4 text-green-600" />
                         <span>{day.date}</span>
-                        <span className="meta-text">
+                        <span className="text-label text-muted-foreground">
                           {t('itemCount', { count: day.items.length })}
                         </span>
                       </div>
@@ -76,7 +76,7 @@ export function StudyPlanTimelineDialog({
                           >
                             <p>{item.content}</p>
                             {item.completedAt && (
-                              <p className="mt-0.5 meta-text">
+                              <p className="mt-0.5 text-label text-muted-foreground">
                                 {t('completedAtPrefix', { value: item.completedAt })}
                               </p>
                             )}
@@ -89,7 +89,7 @@ export function StudyPlanTimelineDialog({
               )}
             </>
           ) : (
-            <p className="py-4 text-center body-muted">
+            <p className="py-4 text-center text-body text-muted-foreground">
               {t('noTimelineData')}
             </p>
           )}

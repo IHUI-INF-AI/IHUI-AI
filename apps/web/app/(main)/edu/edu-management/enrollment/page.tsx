@@ -323,7 +323,7 @@ export default function EnrollmentPage() {
                 添加线索
               </Button>
               {leadQuery.isLoading && (
-                <div className="ml-auto flex items-center meta-text">
+                <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   加载中...
                 </div>
@@ -346,7 +346,7 @@ export default function EnrollmentPage() {
             </Card>
           ) : leads.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 暂无线索数据
               </CardContent>
             </Card>
@@ -390,14 +390,14 @@ export default function EnrollmentPage() {
                       {leads.map((lead) => (
                         <tr key={lead.id} className="hover:bg-muted/30">
                           <td className="px-4 py-3 text-label font-medium">{lead.name}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {lead.phone}
                           </td>
                           <td className="px-4 py-3 text-label">{lead.studentName}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {lead.studentAge}
                           </td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {LEAD_SOURCE_MAP.get(lead.source) ?? lead.source}
                           </td>
                           <td className="px-4 py-3">
@@ -411,10 +411,10 @@ export default function EnrollmentPage() {
                               {LEAD_STATUS_MAP.get(lead.status) ?? lead.status}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {lead.follower}
                           </td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {lead.nextFollowUp ?? '-'}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -451,7 +451,7 @@ export default function EnrollmentPage() {
                 添加预约
               </Button>
               {trialQuery.isLoading && (
-                <div className="ml-auto flex items-center meta-text">
+                <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   加载中...
                 </div>
@@ -474,7 +474,7 @@ export default function EnrollmentPage() {
             </Card>
           ) : trials.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 暂无试听预约
               </CardContent>
             </Card>
@@ -519,15 +519,15 @@ export default function EnrollmentPage() {
                         <tr key={t.id} className="hover:bg-muted/30">
                           <td className="px-4 py-3 text-label font-medium">{t.studentName}</td>
                           <td className="px-4 py-3 text-label">{t.parentName}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {t.parentPhone}
                           </td>
                           <td className="px-4 py-3 text-label">{t.trialDate}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {t.trialTime}
                           </td>
                           <td className="px-4 py-3 text-label">{t.subject}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {t.teacher}
                           </td>
                           <td className="px-4 py-3">
@@ -648,7 +648,7 @@ export default function EnrollmentPage() {
                 添加报名
               </Button>
               {enrollQuery.isLoading && (
-                <div className="ml-auto flex items-center meta-text">
+                <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   加载中...
                 </div>
@@ -671,7 +671,7 @@ export default function EnrollmentPage() {
             </Card>
           ) : enrollments.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 暂无报名记录
               </CardContent>
             </Card>
@@ -710,7 +710,7 @@ export default function EnrollmentPage() {
                         <tr key={e.id} className="hover:bg-muted/30">
                           <td className="px-4 py-3 text-label font-medium">{e.studentName}</td>
                           <td className="px-4 py-3 text-label">{e.className}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {e.termName}
                           </td>
                           <td className="px-4 py-3 text-label">{e.enrollDate}</td>
@@ -820,7 +820,7 @@ export default function EnrollmentPage() {
                 仅看欠费
               </Button>
               {rosterQuery.isLoading && (
-                <div className="ml-auto flex items-center meta-text">
+                <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   加载中...
                 </div>
@@ -843,7 +843,7 @@ export default function EnrollmentPage() {
             </Card>
           ) : roster.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 暂无学生数据
               </CardContent>
             </Card>
@@ -887,7 +887,7 @@ export default function EnrollmentPage() {
                       {roster.map((r) => (
                         <tr key={r.enrollmentId} className="hover:bg-muted/30">
                           <td className="px-4 py-3 text-label font-medium">{r.studentName}</td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             {r.studentPhone ?? '-'}
                           </td>
                           <td className="px-4 py-3 text-label">
@@ -921,7 +921,7 @@ export default function EnrollmentPage() {
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center justify-between px-4 py-3 meta-text">
+                <div className="flex items-center justify-between px-4 py-3 text-label text-muted-foreground">
                   <span>共 {rosterQuery.data?.total ?? 0} 条</span>
                   <div className="flex items-center gap-2">
                     <Button

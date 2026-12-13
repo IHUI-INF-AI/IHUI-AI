@@ -112,9 +112,9 @@ export default function AgentTeamsPage() {
       {/* 全局统计 */}
       <div className="mb-4 grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
         {statChips.map((chip) => (
-          <div key={chip.label} className="card-compact">
+          <div key={chip.label} className="rounded-lg border bg-card p-3">
             <div className="section-title tabular-nums">{chip.value}</div>
-            <div className="meta-text">{chip.label}</div>
+            <div className="text-label text-muted-foreground">{chip.label}</div>
           </div>
         ))}
       </div>
@@ -146,11 +146,11 @@ export default function AgentTeamsPage() {
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="w-full shrink-0 rounded-xl border p-3 lg:w-96">
           {loading && dispatches.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 py-10 body-muted">
+            <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
               <RefreshCw className="h-4 w-4 animate-spin" />
             </div>
           ) : filtered.length === 0 ? (
-            <p className="py-10 text-center body-muted">{t('empty')}</p>
+            <p className="py-10 text-center text-body text-muted-foreground">{t('empty')}</p>
           ) : (
             <ul className="max-h-[32rem] space-y-1 overflow-y-auto thin-scroll">
               {filtered.map((d) => (
@@ -175,7 +175,7 @@ export default function AgentTeamsPage() {
                         {d.goal || d.id}
                       </span>
                     </div>
-                    <div className="mt-0.5 pl-4 badge-muted">
+                    <div className="mt-0.5 pl-4 text-size-badge text-muted-foreground">
                       {[d.agentRole, d.orchestration, d.updatedAt].filter(Boolean).join(' · ')}
                     </div>
                   </TapTarget>
@@ -188,7 +188,7 @@ export default function AgentTeamsPage() {
         {selected ? (
           <RunDetail dispatch={selected} />
         ) : (
-          <div className="flex min-w-0 flex-1 items-center justify-center rounded-xl border p-10 body-muted">
+          <div className="flex min-w-0 flex-1 items-center justify-center rounded-xl border p-10 text-body text-muted-foreground">
             {t('selectHint')}
           </div>
         )}

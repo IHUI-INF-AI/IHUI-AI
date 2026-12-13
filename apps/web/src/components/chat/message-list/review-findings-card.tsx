@@ -205,7 +205,7 @@ export function ReviewFindingsCard({
                         className={cn(
                           'h-auto',
                           'mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5',
-                          'badge-muted/80 transition-colors',
+                          'text-size-badge text-muted-foreground/80 transition-colors',
                           'hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:outline-none',
                         )}
                       >

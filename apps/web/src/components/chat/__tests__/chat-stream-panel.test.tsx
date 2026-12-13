@@ -112,9 +112,12 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
     )
 
     const floating = screen.getByTestId('chat-stream-floating')
-    expect(floating.parentElement?.className).toContain('absolute')
-    expect(floating.parentElement?.className).toContain('bottom-full')
-    // 浮层在输入区外壳内、输入框之前 —— 顺序错了会盖住输入框或跑到消息区
+    const layer = screen.getByTestId('chat-stream-floating-layer')
+    expect(layer.className).toContain('absolute')
+    expect(layer.className).toContain('bottom-full')
+    // 浮层紧贴输入框:相对 MessageInput 所在外壳定位,而不是相对整块输入区(工具条会撑开死区)
+    expect(layer.className).toContain('pointer-events-none')
+    expect(layer.contains(screen.getByTestId('chat-stream-before-input'))).toBe(false)
     const shell = floating.closest('div.relative')
     expect(shell?.contains(screen.getByTestId('chat-stream-message-input'))).toBe(true)
     expect(screen.getByTestId('chat-stream-before-input')).toBeTruthy()

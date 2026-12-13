@@ -90,7 +90,7 @@ function LayerCard({ data }: { data: LayerData }) {
                   style={{ width: `${e.importance}%` }}
                 />
               </div>
-              <span className="shrink-0 badge-muted">
+              <span className="shrink-0 text-size-badge text-muted-foreground">
                 {timeFmt.format(new Date(e.createdAt))}
               </span>
             </div>
@@ -98,7 +98,7 @@ function LayerCard({ data }: { data: LayerData }) {
         ))}
         {data.entries.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-2 text-center">
-            <p className="meta-text">{t('noEntries')}</p>
+            <p className="text-label text-muted-foreground">{t('noEntries')}</p>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.entries_empty' }} />
           </div>
         )}
@@ -169,7 +169,7 @@ export function MemoryPanel({ agentId, timeRange, refreshKey }: MemoryPanelProps
               ))}
             </div>
             {error && layers.length === 0 && (
-              <p className="mt-3 text-center meta-text">
+              <p className="mt-3 text-center text-label text-muted-foreground">
                 {t('memUnavailable')}
               </p>
             )}

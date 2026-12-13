@@ -130,7 +130,7 @@ export function AttendanceRulePanel({
       </CardHeader>
       <CardContent className="space-y-3">
         {!selectedClassId && (
-          <p className="font-[weight:inherit] meta-text">
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
             {t('ruleClassHint')}
           </p>
         )}
@@ -150,7 +150,7 @@ export function AttendanceRulePanel({
             <div key={field} className="space-y-1">
               <Label
                 htmlFor={`att-rule-${field}`}
-                className="font-[weight:inherit] meta-text"
+                className="font-[weight:inherit] text-label text-muted-foreground"
               >
                 {t(labelKey)}
               </Label>
@@ -192,11 +192,11 @@ export function AttendanceRulePanel({
             )}
             {t('ruleSave')}
           </Button>
-          <span className="font-[weight:inherit] whitespace-nowrap meta-text">
+          <span className="font-[weight:inherit] whitespace-nowrap text-label text-muted-foreground">
             {t('ruleTimeHint')}
           </span>
           {rule && (
-            <span className="font-[weight:inherit] whitespace-nowrap meta-text">
+            <span className="font-[weight:inherit] whitespace-nowrap text-label text-muted-foreground">
               {t('ruleQrSecretState')}
               {rule.qrSecretConfigured ? t('ruleQrSecretOn') : t('ruleQrSecretOff')}
             </span>

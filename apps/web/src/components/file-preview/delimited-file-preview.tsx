@@ -172,7 +172,7 @@ export function DelimitedFilePreview({
             <button
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="inline-flex shrink-0 items-center gap-1 badge-muted transition-colors hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
               data-testid="delimited-expand-toggle"
             >
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -190,7 +190,7 @@ export function DelimitedFilePreview({
           testId="delimited-source-text"
         />
       ) : rows === null ? (
-        <p className="p-3 meta-text">{t('csvLoading')}</p>
+        <p className="p-3 text-label text-muted-foreground">{t('csvLoading')}</p>
       ) : (
         <div className="max-h-[360px] overflow-auto">
           <table

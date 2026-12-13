@@ -136,7 +136,7 @@ export function SecurityScore() {
                 <span className="text-display font-bold" style={{ color }}>
                   {total}
                 </span>
-                <span className="font-[weight:inherit] meta-text">
+                <span className="font-[weight:inherit] text-label text-muted-foreground">
                   /{maxScore}
                 </span>
               </div>
@@ -173,7 +173,7 @@ export function SecurityScore() {
             </div>
           </div>
         ) : (
-          <p className="font-[weight:inherit] py-6 text-center body-muted">
+          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
             {t('score.empty')}
           </p>
         )}

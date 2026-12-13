@@ -46,7 +46,7 @@ export function Card({
 
 export function Empty({ text }: { text: string }) {
   return (
-    <p className="font-[weight:inherit] py-3 text-center meta-text">
+    <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">
       {text}
     </p>
   )
@@ -525,7 +525,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <div className="font-[weight:inherit] space-y-2 text-label">
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                   <div>
-                    <p className="mb-1 caption-muted">{t('assets')}</p>
+                    <p className="mb-1 text-size-caption text-muted-foreground">{t('assets')}</p>
                     {(bsQ.data.assets ?? []).map((r) => (
                       <div key={r.label} className="flex justify-between gap-4">
                         <span>{r.label}</span>
@@ -538,7 +538,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
                     </div>
                   </div>
                   <div>
-                    <p className="mb-1 caption-muted">
+                    <p className="mb-1 text-size-caption text-muted-foreground">
                       {t('liabilities')}
                     </p>
                     {(bsQ.data.liabilities ?? []).map((r) => (
@@ -551,7 +551,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
                       <span>{t('totalLiabilities')}</span>
                       <b>{bsQ.data.totalLiabilities}</b>
                     </div>
-                    <p className="mb-1 mt-3 caption-muted">
+                    <p className="mb-1 mt-3 text-size-caption text-muted-foreground">
                       {t('equity')}
                     </p>
                     {(bsQ.data.equity ?? []).map((r) => (

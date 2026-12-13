@@ -196,7 +196,7 @@ export default function AdminInvoiceTitlesPage() {
                       {t.titleType === 'company' ? '企业' : '个人'}
                     </span>
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 font-mono meta-text">
+                  <TableCell className="px-4 py-2.5 font-mono text-label text-muted-foreground">
                     {t.taxNo || '—'}
                   </TableCell>
                   <TableCell className="px-4 py-2.5">
@@ -205,10 +205,10 @@ export default function AdminInvoiceTitlesPage() {
                         默认
                       </span>
                     ) : (
-                      <span className="meta-text">—</span>
+                      <span className="text-label text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 meta-text">
+                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                     {dateFmt.format(new Date(t.createdAt))}
                   </TableCell>
                   <TableCell className="px-4 py-2.5 text-right">

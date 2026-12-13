@@ -113,7 +113,7 @@ export function EditResendRollbackConfirm({
           {!failure && phase === 'executing' && (
             <p
               data-edit-resend-progress="executing"
-              className="mt-2 flex items-center gap-2 meta-text"
+              className="mt-2 flex items-center gap-2 text-label text-muted-foreground"
             >
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
               <span>{t(editResendPhaseKey(phase))}</span>
@@ -165,14 +165,14 @@ export function EditResendRollbackConfirm({
               </div>
             ))}
             {prepared?.truncated && (
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('previewFilesMore', { count: prepared.remaining })}
               </p>
             )}
             <Button
               variant="ghost"
               size="xs"
-              className="px-2 meta-text hover:text-primary"
+              className="px-2 text-label text-muted-foreground hover:text-primary"
               onClick={() => setDetailOpen(true)}
               data-action="viewDiff"
             >

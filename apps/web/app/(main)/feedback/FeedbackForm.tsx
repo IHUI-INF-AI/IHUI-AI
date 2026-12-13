@@ -138,7 +138,7 @@ export function FeedbackForm({
               accept={ACCEPTED_IMAGE_TYPES}
               placeholder={t('imagesPlaceholder')}
             />
-            <p className="meta-text">{t('unsupportedImage')}</p>
+            <p className="text-label text-muted-foreground">{t('unsupportedImage')}</p>
           </div>
 
           {formError && (

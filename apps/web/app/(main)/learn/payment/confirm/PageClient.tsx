@@ -128,7 +128,7 @@ function PaymentConfirmContent() {
         </div>
         <Link
           href="/learn"
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {tCommon('back')}
@@ -153,7 +153,7 @@ function PaymentConfirmContent() {
     <div className="px-4 py-4 mx-auto w-full max-w-2xl space-y-5">
       <Link
         href="/learn"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tCommon('back')}
@@ -188,7 +188,7 @@ function PaymentConfirmContent() {
                   ? t('statusCancelled')
                   : t('statusPending')}
           </CardTitle>
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             {isPaid ? t('descPaid') : isPending ? t('descPending') : t('descFailed')}
           </p>
         </CardHeader>
@@ -226,7 +226,7 @@ function PaymentConfirmContent() {
       </Card>
 
       {pollExhausted && isPending && (
-        <p className="text-center meta-text">
+        <p className="text-center text-label text-muted-foreground">
           自动刷新已停止，请稍后手动刷新本页查看支付结果。
         </p>
       )}

@@ -97,7 +97,7 @@ export default function EduReportsMemberStudyPage() {
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <div className="body-muted">本页报名课程</div>
+              <div className="text-body text-muted-foreground">本页报名课程</div>
               <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
             </div>
           </CardContent>
@@ -108,7 +108,7 @@ export default function EduReportsMemberStudyPage() {
               <CheckCircle className="h-5 w-5" />
             </div>
             <div>
-              <div className="body-muted">已完成</div>
+              <div className="text-body text-muted-foreground">已完成</div>
               <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
             </div>
           </CardContent>
@@ -119,7 +119,7 @@ export default function EduReportsMemberStudyPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <div className="body-muted">本页平均进度</div>
+              <div className="text-body text-muted-foreground">本页平均进度</div>
               <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
             </div>
           </CardContent>

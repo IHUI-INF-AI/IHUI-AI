@@ -71,7 +71,7 @@ export function RemoteTuneupPanel({
             <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
             被控端体检
             {hostname ? (
-              <span className="font-[weight:inherit] truncate meta-text">
+              <span className="font-[weight:inherit] truncate text-label text-muted-foreground">
                 {hostname}
               </span>
             ) : null}

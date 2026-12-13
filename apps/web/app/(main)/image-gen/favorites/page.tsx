@@ -59,7 +59,7 @@ export default function ImageGenFavoritesPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <Link
         href="/image-gen"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回
@@ -99,7 +99,7 @@ export default function ImageGenFavoritesPage() {
               </div>
               <CardContent className="min-[640px]:p-3 space-y-1 p-3">
                 <p className="line-clamp-2 text-label font-medium">{item.prompt}</p>
-                <p className="meta-text">{fmt(item.createdAt)}</p>
+                <p className="text-label text-muted-foreground">{fmt(item.createdAt)}</p>
               </CardContent>
             </Card>
           ))}

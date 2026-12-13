@@ -25,7 +25,7 @@ const BADGE: Record<string, string> = {
 function Field({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <label className="meta-text">{label}</label>
+      <label className="text-label text-muted-foreground">{label}</label>
       <div className="text-body">{value ?? '-'}</div>
     </div>
   )
@@ -75,7 +75,7 @@ export function JobLogDetailDialog({ open, log, onClose }: Props) {
           <Field label={t('fieldInvokeTarget')} value={log.invokeTarget} />
           <Field label={t('fieldJobMessage')} value={log.jobMessage} />
           <div className="space-y-1">
-            <label className="meta-text">{t('fieldStatus')}</label>
+            <label className="text-label text-muted-foreground">{t('fieldStatus')}</label>
             <div>
               <span className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
                 {s === 'success'
@@ -95,7 +95,7 @@ export function JobLogDetailDialog({ open, log, onClose }: Props) {
           />
         </div>
         <div className="space-y-1">
-          <label className="meta-text">{t('fieldExceptionInfo')}</label>
+          <label className="text-label text-muted-foreground">{t('fieldExceptionInfo')}</label>
           <textarea
             readOnly
             value={log.exceptionInfo ?? ''}

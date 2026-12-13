@@ -187,7 +187,7 @@ export function BusinessFormSection({ messageId, className }: BusinessFormSectio
           {entry.status === 'pending' ? (
             <div className="flex flex-col gap-1" data-form-reject-reason-field={entry.requestId}>
               <Label
-                className="meta-text"
+                className="text-label text-muted-foreground"
                 htmlFor={`reject-reason-${entry.requestId}`}
               >
                 {t('inputNotices.queue.reasonTitle')}

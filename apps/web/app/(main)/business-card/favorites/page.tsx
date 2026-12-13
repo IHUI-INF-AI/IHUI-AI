@@ -75,7 +75,7 @@ export default function CardFavoritesPage() {
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href="/business-card"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回列表
@@ -88,7 +88,7 @@ export default function CardFavoritesPage() {
             收藏的名片
           </h1>
         </div>
-        <p className="meta-text">共收藏 {items.length} 张名片</p>
+        <p className="text-label text-muted-foreground">共收藏 {items.length} 张名片</p>
       </header>
 
       {!allow ? (
@@ -105,7 +105,7 @@ export default function CardFavoritesPage() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Star className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">暂无收藏名片</p>
+          <p className="text-body text-muted-foreground">暂无收藏名片</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'business_card.favorites_empty' }} />
         </div>
       ) : (
@@ -139,10 +139,10 @@ export default function CardFavoritesPage() {
                         </span>
                       </Link>
                       {card.title && (
-                        <p className="truncate body-muted">{card.title}</p>
+                        <p className="truncate text-body text-muted-foreground">{card.title}</p>
                       )}
                       {card.company && (
-                        <p className="truncate body-muted">{card.company}</p>
+                        <p className="truncate text-body text-muted-foreground">{card.company}</p>
                       )}
                       <div className="flex items-center gap-2 pt-1.5 text-label">
                         <span className="text-muted-foreground">收藏于 {fmt(entry.createdAt)}</span>

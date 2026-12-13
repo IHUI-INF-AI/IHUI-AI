@@ -184,9 +184,9 @@ export default function IpReputationPage() {
               </span>
             </div>
             <div className="space-y-2">
-              <p className="body-muted">{t('reasons')}</p>
+              <p className="text-body text-muted-foreground">{t('reasons')}</p>
               {data.reasons.length === 0 ? (
-                <p className="body-muted">{t('noReasons')}</p>
+                <p className="text-body text-muted-foreground">{t('noReasons')}</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {data.reasons.map((r) => (

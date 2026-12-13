@@ -141,7 +141,7 @@ export default function DatabaseOptimizationPage() {
             {slowQueriesList.map((q) => (
               <div key={q.id} className="rounded-lg border p-3">
                 <div className="flex items-start justify-between gap-3">
-                  <code className="flex-1 break-all rounded bg-muted/50 px-2 py-1 font-mono meta-text">
+                  <code className="flex-1 break-all rounded bg-muted/50 px-2 py-1 font-mono text-label text-muted-foreground">
                     {q.query}
                   </code>
                   <div className="flex shrink-0 items-center gap-3 text-label">
@@ -195,7 +195,7 @@ export default function DatabaseOptimizationPage() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <p className="meta-text">{s.description}</p>
+                    <p className="text-label text-muted-foreground">{s.description}</p>
                   </CardContent>
                 </Card>
               )

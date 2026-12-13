@@ -358,7 +358,7 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
       >
         {isEmpty ? (
           <span
-            className="select-none meta-text"
+            className="select-none text-label text-muted-foreground"
             data-pane-empty-placeholder=""
           >
             {t('emptyPlaceholder')}

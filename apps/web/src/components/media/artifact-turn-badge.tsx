@@ -276,7 +276,7 @@ export function ArtifactKindBadge({ nameOrPath, className }: ArtifactKindBadgePr
       data-testid="artifact-kind-badge"
       data-kind={kind}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/40 px-1.5 py-0.5 badge-muted',
+        'inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/40 px-1.5 py-0.5 text-size-badge text-muted-foreground',
         className,
       )}
     >

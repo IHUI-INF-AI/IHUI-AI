@@ -127,7 +127,7 @@ export default function AnalyticsPage() {
     <PageShell className="space-y-3">
       <div>
         <h2 className="text-base font-semibold">{t('analytics.title')}</h2>
-        <p className="meta-text">{t('analytics.subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('analytics.subtitle')}</p>
       </div>
       {loading ? (
         <div className="flex items-center justify-center py-12">

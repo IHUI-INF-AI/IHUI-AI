@@ -24,12 +24,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Brain, Loader2, RefreshCw, Search, Trash2, X } from 'lucide-react'
+import { Brain, FlaskConical, Loader2, MessageSquare, RefreshCw, Search, Trash2, X } from 'lucide-react'
 import {
   deleteMemoryEntry,
   deleteMemoryLayerItem,
   getMemoryLayers,
   listMemoryEntries,
+  purgeInternalMemories,
   type MemoryEntry,
   type MemoryLayerItem,
   type MemoryLayerKey,
@@ -94,9 +95,51 @@ export interface MasterMemoryPanelProps {
   perGroupLimit?: number
 }
 
+/**
+ * 一条记忆的「来自哪次对话」入口（2026-12-13 立）。
+ *
+ * 为什么值得做：总管说「我记得你偏好中文」，用户第一反应是「我什么时候说的」。
+ * 能看到原对话，记忆才可信；看不到就只是黑箱。
+ *
+ * 跳转用 /chat?conversationId=（该页有深链支持），新标签打开，不砸掉驾驶舱现场。
+ * 拿不到对话 id 就只显示文字，不臆造链接（点了没反应比没有更糟）。
+ */
+function MemorySourceLink({
+  conversationId,
+  title,
+}: {
+  conversationId?: string
+  title?: string
+}) {
+  const label = title ? `来自《${title}》` : '来自那次对话'
+  const base = 'ml-1 inline-flex items-center gap-0.5 text-master-ink-subtle'
+  if (!conversationId) {
+    return (
+      <span className={base}>
+        <MessageSquare className="h-2.5 w-2.5" aria-hidden />
+        {label}
+      </span>
+    )
+  }
+  return (
+    <a
+      href={`/chat?conversationId=${encodeURIComponent(conversationId)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`打开记忆来源对话：${title ?? conversationId}`}
+      className={`${base} underline-offset-2 hover:text-master-ink hover:underline`}
+    >
+      <MessageSquare className="h-2.5 w-2.5" aria-hidden />
+      {label}
+    </a>
+  )
+}
+
 export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: MasterMemoryPanelProps) {
   const [groups, setGroups] = useState<PanelGroup[]>([])
   const [noiseCount, setNoiseCount] = useState(0)
+  // 评测来源是全量口径（后端算好的）：面板据此提示「这些不是你的记忆」。
+  const [internalCount, setInternalCount] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // 忘记的单条：null=没在确认；有值=确认框打开，删除期间 forgetBusy 防连点。
@@ -107,6 +150,10 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
   const [sweepOpen, setSweepOpen] = useState(false)
   const [sweepBusy, setSweepBusy] = useState(false)
   const [sweepError, setSweepError] = useState<string | null>(null)
+  // 评测来源清理（2026-12-13）：库里这批是跑分脚本写进来的，和用户真记忆必须分得开。
+  const [purgeOpen, setPurgeOpen] = useState(false)
+  const [purgeBusy, setPurgeBusy] = useState(false)
+  const [purgeError, setPurgeError] = useState<string | null>(null)
   // 2026-12-13：记忆原子化后条目从一百出头涨到近两百，「前 8 条 + 一句『还有 N 条未展开』」
   // 成了死胡同——用户看得到数字、点不开内容。加关键词搜索 + 逐组展开。
   const [query, setQuery] = useState('')
@@ -143,6 +190,11 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       setGroups([...pgGroups, ...legacyGroupsOf(Array.isArray(legacyEntries) ? legacyEntries : [])])
       setNoiseCount(
         pgRes.success && typeof pgRes.data?.noiseCount === 'number' ? pgRes.data.noiseCount : 0,
+      )
+      setInternalCount(
+        pgRes.success && typeof pgRes.data?.internalSourceCount === 'number'
+          ? pgRes.data.internalSourceCount
+          : 0,
       )
 
       if (!pgRes.success) setError(pgRes.error || '读取记忆失败')
@@ -236,6 +288,25 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
   const total = groups.reduce((sum, group) => sum + group.total, 0)
   const loaded = groups.reduce((sum, group) => sum + group.items.length, 0)
 
+  /** 清理确认：只删来源命中内部前缀的条目，删完整表重拉（层总数变了）。 */
+  const confirmPurge = useCallback(async () => {
+    setPurgeBusy(true)
+    setPurgeError(null)
+    try {
+      const res = await purgeInternalMemories()
+      if (!res.success) {
+        setPurgeError(res.error || '清理失败')
+        return
+      }
+      setPurgeOpen(false)
+      await load()
+    } catch (reason) {
+      setPurgeError(reason instanceof Error ? reason.message : '清理失败')
+    } finally {
+      setPurgeBusy(false)
+    }
+  }, [load])
+
   // 空话排到该层末尾：真记忆优先露头。stable sort（同 noise 值保持后端时间序）。
   // 搜索在客户端做：命中的记忆往往散在几十条里，等一次接口往返不如即时过滤。
   const sortedGroups = useMemo(() => {
@@ -317,6 +388,28 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
         <p className="mb-2 px-1 text-size-caption text-master-red">{sweepError}</p>
       ) : null}
 
+      {purgeError ? (
+        <p className="mb-2 px-1 text-size-caption text-master-red">{purgeError}</p>
+      ) : null}
+
+      {internalCount > 0 ? (
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-master-line-2 bg-master-soft/60 px-2 py-1.5">
+          <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
+            有 {internalCount} 条是跑分/自检脚本写进来的，不是你说过的话，会干扰对你的判断
+          </span>
+          <TapTarget
+            type="button"
+            className="shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
+            onClick={() => {
+              setPurgeError(null)
+              setPurgeOpen(true)
+            }}
+          >
+            清掉
+          </TapTarget>
+        </div>
+      ) : null}
+
       {noiseCount > 0 ? (
         <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-master-line-2 bg-master-soft/60 px-2 py-1.5">
           <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
@@ -387,6 +480,18 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                           空话
                         </span>
                       ) : null}
+                      {item.source?.kind === 'internal' ? (
+                        <span className="ml-1 inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1 text-[10px] leading-4 text-master-ink-subtle">
+                          <FlaskConical className="h-2.5 w-2.5" aria-hidden />
+                          评测自检
+                        </span>
+                      ) : null}
+                      {item.source?.kind === 'conversation' ? (
+                        <MemorySourceLink
+                          conversationId={item.source.conversationId}
+                          title={item.source.title}
+                        />
+                      ) : null}
                     </span>
                     <TapTarget
                       type="button"
@@ -454,6 +559,48 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                 onClick={() => void confirmForget()}
               >
                 {forgetBusy ? '忘记中…' : '确认忘记'}
+              </TapTarget>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 评测来源清理确认（只删跑分/自检条目，真记忆不动） */}
+      {purgeOpen ? (
+        <div
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/35 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="master-memory-purge-title"
+        >
+          <div className="w-full max-w-sm rounded-xl border border-master-line-3 bg-master-card p-4 text-master-ink shadow-elevation-xl">
+            <p
+              id="master-memory-purge-title"
+              className="text-compact font-semibold text-master-ink"
+            >
+              清掉 {internalCount} 条跑分写进来的记忆？
+            </p>
+            <p className="mt-2 text-caption leading-relaxed text-master-ink-muted">
+              这些是自动化测试与自检脚本跑出来的对话被误当成你的记忆存下来的，内容不是你说过的话。
+              删掉只影响这些测试条目，你自己对话里产生的记忆一条不动。
+            </p>
+            {purgeError ? <p className="mt-2 text-caption text-master-red">{purgeError}</p> : null}
+            <div className="mt-3 flex justify-end gap-2">
+              <TapTarget
+                type="button"
+                className="rounded-md border border-master-line-2 px-2.5 py-1 text-caption text-master-ink-muted"
+                disabled={purgeBusy}
+                onClick={() => setPurgeOpen(false)}
+              >
+                算了
+              </TapTarget>
+              <TapTarget
+                type="button"
+                className="rounded-md bg-master-red px-2.5 py-1 text-caption font-medium text-master-red-foreground"
+                disabled={purgeBusy}
+                onClick={() => void confirmPurge()}
+              >
+                {purgeBusy ? '清理中…' : '确认清掉'}
               </TapTarget>
             </div>
           </div>

@@ -335,13 +335,13 @@ export default function CompareIndexPage() {
             <Link
               key={slug}
               href={`/compare/${slug}`}
-              className="group card-compact shadow-elevation-sm"
+              className="group rounded-lg border bg-card p-3 shadow-elevation-sm"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-heading font-semibold">IHUI AI vs {competitor}</h2>
                 <ArrowRight className="h-5 w-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
               </div>
-              <p className="mt-2 body-muted">{tagline}</p>
+              <p className="mt-2 text-body text-muted-foreground">{tagline}</p>
               <ul className="mt-4 space-y-1.5 text-body">
                 {keyPoints.map((point) => (
                   <li key={point} className="flex items-center gap-2 text-muted-foreground">
@@ -440,7 +440,7 @@ export default function CompareIndexPage() {
           <h2 className="mt-4 page-heading">
             立即开始使用 IHUI-AI
           </h2>
-          <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
+          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
             开源、免费、8 端同源,176 模型 + LangGraph + MCP + A2A 三栈合一。
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

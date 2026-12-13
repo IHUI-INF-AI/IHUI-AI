@@ -58,7 +58,7 @@ export function CodeExamples(): React.JSX.Element {
           <p className="section-title-sm">{t('examplesTitle')}</p>
         </div>
 
-        <p className="meta-text">{t('examplesSubtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('examplesSubtitle')}</p>
 
         <div className="flex flex-wrap gap-1.5">
           {LANGS.map((l) => {
@@ -102,7 +102,7 @@ export function CodeExamples(): React.JSX.Element {
           </IconButton>
         </div>
 
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {/* D04① 词包腿可点击载体:句中本来就报的站内路由包进 <link>,内文以 "/" 过 SAFE_HREF ⇒ 产出真 <a href> */}
           {t.rich('examplesTip', { link: richAnchorRenderer('link') })}
         </p>

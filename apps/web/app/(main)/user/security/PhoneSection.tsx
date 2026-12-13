@@ -46,11 +46,11 @@ export function PhoneSection({
         <h2 className="section-title-sm">{t('phone')}</h2>
       </div>
       {phone ? (
-        <p className="body-muted">
+        <p className="text-body text-muted-foreground">
           {t('phoneBound', { phone: maskPhone(phone) })}
         </p>
       ) : (
-        <p className="body-muted">{t('changePhoneDesc')}</p>
+        <p className="text-body text-muted-foreground">{t('changePhoneDesc')}</p>
       )}
       <div className="space-y-3">
         <div className="space-y-1.5">

@@ -73,7 +73,7 @@ export function WechatClawbotSection() {
   }
 
   return (
-    <section className="space-y-2.5 card-surface">
+    <section className="space-y-2.5 rounded-lg border bg-card p-4">
       <div className="flex items-start gap-2">
         <PlatformIcon type="wechat" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
@@ -81,7 +81,7 @@ export function WechatClawbotSection() {
             <p className="section-title-sm">{t('wechatClawbotTitle')}</p>
             <Badge variant="default">{t('wechatClawbotBadge')}</Badge>
           </div>
-          <p className="meta-text">{t('wechatClawbotHint')}</p>
+          <p className="text-label text-muted-foreground">{t('wechatClawbotHint')}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
           <RefreshCw className="h-3.5 w-3.5" />
@@ -89,12 +89,12 @@ export function WechatClawbotSection() {
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-2 meta-text">
+        <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {t('wechatClawbotLoading')}
         </div>
       ) : channels.length === 0 ? (
-        <p className="py-2 meta-text">{t('wechatClawbotEmpty')}</p>
+        <p className="py-2 text-label text-muted-foreground">{t('wechatClawbotEmpty')}</p>
       ) : (
         <ul className="space-y-2">
           {channels.map((ch) => (
@@ -107,7 +107,7 @@ export function WechatClawbotSection() {
               />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-label font-medium">{ch.name}</p>
-                <p className="break-words caption-muted">{ch.type}</p>
+                <p className="break-words text-size-caption text-muted-foreground">{ch.type}</p>
               </div>
               <Badge variant={ch.connected ? 'success' : 'default'}>
                 {ch.connected ? t('wechatClawbotConnected') : t('wechatClawbotDisconnected')}
@@ -129,7 +129,7 @@ export function WechatClawbotSection() {
       {error ? <p className="text-size-caption text-destructive">{error}</p> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <p className="caption-muted">{t('wechatClawbotNote')}</p>
+        <p className="text-size-caption text-muted-foreground">{t('wechatClawbotNote')}</p>
         <Button variant="outline" size="sm" asChild>
           <Link href="/openclaw">
             <ExternalLink className="mr-1.5 h-3.5 w-3.5" />

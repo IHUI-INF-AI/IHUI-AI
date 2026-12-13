@@ -92,7 +92,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
       return (
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-12 text-center">
           <LogIn className="h-10 w-10 text-muted-foreground/40" />
-          <p className="body-muted">{t('loginRequired')}</p>
+          <p className="text-body text-muted-foreground">{t('loginRequired')}</p>
           <Button size="sm" onClick={() => openLoginDialogOnce('/agents')}>
             {t('loginNow')}
           </Button>
@@ -110,7 +110,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-12 text-center">
         <Bot className="h-10 w-10 text-muted-foreground/40" />
-        <p className="body-muted">{t('empty')}</p>
+        <p className="text-body text-muted-foreground">{t('empty')}</p>
       </div>
     )
   }

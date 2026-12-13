@@ -93,7 +93,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-8">
         <TriangleAlert className="h-8 w-8 text-muted-foreground" />
-        <p className="max-w-md text-center body-muted">
+        <p className="max-w-md text-center text-body text-muted-foreground">
           {hint ?? t('noEmployeeHint')}
         </p>
       </div>
@@ -106,7 +106,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
         <div className="space-y-1">
           <h2 className="section-title-sm">{t('linkPendingTitle')}</h2>
-          <p className="meta-text">{t('linkPendingDesc')}</p>
+          <p className="text-label text-muted-foreground">{t('linkPendingDesc')}</p>
         </div>
       </div>
       {pending.map((p) => (
@@ -115,9 +115,9 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="text-heading font-semibold">{p.name}</span>
-                <span className="meta-text">{p.employeeNo}</span>
+                <span className="text-label text-muted-foreground">{p.employeeNo}</span>
               </div>
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('colDepartment')}: {p.departmentName ?? '—'}
                 {p.position ? ` · ${p.position}` : ''}
               </p>

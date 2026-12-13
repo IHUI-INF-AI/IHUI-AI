@@ -136,13 +136,13 @@ export default function FavoritesPage() {
                 className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
               >
                 <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 meta-text">
+                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                   {item.resourceType}
                 </span>
                 <span className="min-w-0 flex-1 break-words text-body font-medium">
                   {item.title || item.resourceId}
                 </span>
-                <span className="shrink-0 meta-text">
+                <span className="shrink-0 text-label text-muted-foreground">
                   {dateFmt.format(new Date(item.createdAt))}
                 </span>
                 <Tooltip content={t('remove')}>

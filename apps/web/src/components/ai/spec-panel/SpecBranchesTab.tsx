@@ -148,11 +148,11 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                   {t(BRANCH_STATUS_LABEL[b.status] ?? b.status)}
                 </span>
                 <Tooltip content={b.specId}>
-                  <span className="rounded bg-muted px-1.5 py-0.5 badge-muted">
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     spec: {b.specId.slice(0, 8)}
                   </span>
                 </Tooltip>
-                <span className="badge-muted">
+                <span className="text-size-badge text-muted-foreground">
                   base: {b.baseVersion === 'latest' ? '最新' : b.baseVersion.slice(0, 8)}
                 </span>
                 <div className="ml-auto flex items-center gap-1">
@@ -198,7 +198,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           ))}
         </div>
       ) : (
-        <p className="meta-text p-2">
+        <p className="text-label text-muted-foreground p-2">
           点击「创建分支」从当前 spec 派生新分支,支持 3-way merge + LLM 冲突解决
         </p>
       )}

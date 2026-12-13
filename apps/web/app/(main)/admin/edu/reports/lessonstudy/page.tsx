@@ -91,7 +91,7 @@ export default function EduReportsLessonStudyPage() {
               style={{ width: `${Math.min(100, r.avgProgress)}%` }}
             />
           </div>
-          <span className="meta-text">{r.avgProgress}%</span>
+          <span className="text-label text-muted-foreground">{r.avgProgress}%</span>
         </div>
       ),
     },
@@ -113,7 +113,7 @@ export default function EduReportsLessonStudyPage() {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <div className="body-muted">本页报名人数</div>
+              <div className="text-body text-muted-foreground">本页报名人数</div>
               <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
             </div>
           </CardContent>
@@ -124,7 +124,7 @@ export default function EduReportsLessonStudyPage() {
               <CheckCircle className="h-5 w-5" />
             </div>
             <div>
-              <div className="body-muted">本页已完成</div>
+              <div className="text-body text-muted-foreground">本页已完成</div>
               <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
             </div>
           </CardContent>
@@ -135,7 +135,7 @@ export default function EduReportsLessonStudyPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <div className="body-muted">本页平均进度</div>
+              <div className="text-body text-muted-foreground">本页平均进度</div>
               <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
             </div>
           </CardContent>

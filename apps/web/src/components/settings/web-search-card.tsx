@@ -37,7 +37,7 @@ export function WebSearchCard() {
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-3">
-          <span className="font-[weight:inherit] min-w-0 flex-1 body-muted">
+          <span className="font-[weight:inherit] min-w-0 flex-1 text-body text-muted-foreground">
             {t('webSearchDesc')}
           </span>
           <Switch

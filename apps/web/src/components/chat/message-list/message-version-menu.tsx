@@ -98,7 +98,7 @@ export function MessageVersionMenu({ versions, activeId, onSelect }: MessageVers
             <span className="w-8 shrink-0 text-size-badge tabular-nums text-muted-foreground">
               {`${v.ordinal}/${versions.length}`}
             </span>
-            <span className="min-w-0 flex-1 truncate badge-muted/70">
+            <span className="min-w-0 flex-1 truncate text-size-badge text-muted-foreground/70">
               {v.summary || '—'}
             </span>
             <Check

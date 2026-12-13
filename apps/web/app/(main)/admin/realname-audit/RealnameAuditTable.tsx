@@ -75,7 +75,7 @@ export function RealnameAuditTable({
           ) : (
             list.map((item) => (
               <tr key={item.userUuid} className="transition-colors hover:bg-muted/30">
-                <td className="px-4 py-2.5 font-mono meta-text">
+                <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
                   {shortUserUuid(item.userUuid)}
                 </td>
                 <td className="px-4 py-2.5 font-medium">{item.realName || '-'}</td>
@@ -90,17 +90,17 @@ export function RealnameAuditTable({
                     {STATUS_LABEL[item.authStatus] ?? item.authStatus}
                   </span>
                   {item.authStatus === 'rejected' && item.rejectReason ? (
-                    <div className="mt-1 max-w-48 meta-text">
+                    <div className="mt-1 max-w-48 text-label text-muted-foreground">
                       {item.rejectReason}
                     </div>
                   ) : null}
                 </td>
-                <td className="px-4 py-2.5 meta-text">
+                <td className="px-4 py-2.5 text-label text-muted-foreground">
                   {item.authStatus === 'approved'
                     ? verificationLabel(item.authSource)
                     : sourceLabel(item.authSource)}
                 </td>
-                <td className="px-4 py-2.5 meta-text">
+                <td className="px-4 py-2.5 text-label text-muted-foreground">
                   {formatShortDateTime(item.createdAt)}
                 </td>
                 <td className="px-4 py-2.5 text-right">
@@ -130,7 +130,7 @@ export function RealnameAuditTable({
                       </div>
                     </HasPermi>
                   ) : (
-                    <span className="meta-text">已处理</span>
+                    <span className="text-label text-muted-foreground">已处理</span>
                   )}
                 </td>
               </tr>

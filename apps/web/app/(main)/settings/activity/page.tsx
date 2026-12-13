@@ -103,13 +103,13 @@ export default function ActivityPage() {
           {!allow ? (
             <AuthGatePrompt message={tGate('loginRequired')} />
           ) : loading ? (
-            <p className="py-8 text-center body-muted">
+            <p className="py-8 text-center text-body text-muted-foreground">
               {t('activityLoading')}
             </p>
           ) : error ? (
             <p className="py-8 text-center text-body text-destructive">{error}</p>
           ) : logs.length === 0 ? (
-            <p className="py-8 text-center body-muted">{t('activityEmpty')}</p>
+            <p className="py-8 text-center text-body text-muted-foreground">{t('activityEmpty')}</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>

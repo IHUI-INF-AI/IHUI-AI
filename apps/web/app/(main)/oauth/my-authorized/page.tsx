@@ -93,7 +93,7 @@ export default function MyAuthorizedPage() {
         </div>
       ) : items.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center body-muted">
+          <CardContent className="py-8 text-center text-body text-muted-foreground">
             {t('noAuthorizations')}
           </CardContent>
         </Card>
@@ -122,7 +122,7 @@ export default function MyAuthorizedPage() {
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-1 meta-text">
+              <CardContent className="space-y-1 text-label text-muted-foreground">
                 {it.scope && (
                   <div>
                     <span className="font-medium text-foreground">{t('scopes')}:</span> {it.scope}

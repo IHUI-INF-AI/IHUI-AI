@@ -157,7 +157,7 @@ function SearchContent() {
       {allow ? (
         <>
           {data && total > 0 && (
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               {t('resultsCount', {
                 total,
                 users: users.length,

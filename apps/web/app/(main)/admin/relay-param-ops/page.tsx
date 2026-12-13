@@ -249,7 +249,7 @@ export default function AdminRelayParamOpsPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <AlertCircle className="h-8 w-8 text-destructive" />
-            <div className="body-muted">
+            <div className="text-body text-muted-foreground">
               {(error as Error).message || t('loadFailed')}
             </div>
           </CardContent>
@@ -263,7 +263,7 @@ export default function AdminRelayParamOpsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-heading font-semibold">{t('title')}</h1>
-          <p className="body-muted">{t('subtitle')}</p>
+          <p className="text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => refetch()}>
@@ -313,7 +313,7 @@ export default function AdminRelayParamOpsPage() {
                           {r.enabled ? t('enabled') : t('disabled')}
                         </Badge>
                       </TableCell>
-                      <TableCell className="meta-text">
+                      <TableCell className="text-label text-muted-foreground">
                         {fmtTime(r.updatedAt ?? r.createdAt)}
                       </TableCell>
                       <TableCell className="text-right">
@@ -419,7 +419,7 @@ export default function AdminRelayParamOpsPage() {
                     onChange={(e) => setForm((f) => ({ ...f, global: e.target.checked }))}
                     className="h-4 w-4"
                   />
-                  <span className="meta-text">{t('globalHint')}</span>
+                  <span className="text-label text-muted-foreground">{t('globalHint')}</span>
                 </label>
               </div>
             </div>
@@ -432,7 +432,7 @@ export default function AdminRelayParamOpsPage() {
                   onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
                   className="h-4 w-4"
                 />
-                <span className="meta-text">{t('enabledHint')}</span>
+                <span className="text-label text-muted-foreground">{t('enabledHint')}</span>
               </label>
             </div>
             <div className="space-y-1">

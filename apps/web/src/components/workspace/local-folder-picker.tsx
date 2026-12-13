@@ -391,7 +391,7 @@ function PathNav({
       )}
 
       {isAtRoot && (
-        <span className="font-[weight:inherit] min-w-0 flex-1 truncate meta-text/80">
+        <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-label text-muted-foreground/80">
           {t('rootHint')}
         </span>
       )}
@@ -1010,14 +1010,14 @@ export function LocalFolderPicker({
               >
                 {browsing ? (
                   <li>
-                    <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-12 body-muted">
+                    <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-12 text-body text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       {t('loading')}
                     </div>
                   </li>
                 ) : filteredDirs.length === 0 ? (
                   <li>
-                    <div className="font-[weight:inherit] flex flex-col items-center justify-center gap-2 px-3 py-8 text-center body-muted">
+                    <div className="font-[weight:inherit] flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-body text-muted-foreground">
                       <Folder className="h-8 w-8 opacity-30" />
                       <span>{filter ? t('noMatch') : t('noDirectories')}</span>
                       {filter && (
@@ -1132,14 +1132,14 @@ export function LocalFolderPicker({
                   {openTarget && (
                     <TruncatedText
                       value={openTarget}
-                      className="font-mono caption-muted"
+                      className="font-mono text-size-caption text-muted-foreground"
                     />
                   )}
                 </div>
               </div>
 
               {/* 计数 */}
-              <div className="shrink-0 caption-muted/70">
+              <div className="shrink-0 text-size-caption text-muted-foreground/70">
                 {filter
                   ? t('itemCountFiltered', {
                       filtered: filteredDirs.length,

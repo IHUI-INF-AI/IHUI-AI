@@ -845,7 +845,7 @@ export default function DocumentsPage() {
             {filePreviewSrc ? (
               <div className="flex-1 overflow-auto rounded-md border p-2">
                 {filePreviewFailed ? (
-                  <p className="py-8 text-center body-muted">
+                  <p className="py-8 text-center text-body text-muted-foreground">
                     {t('previewFailed')}
                   </p>
                 ) : filePreviewUrl ? (

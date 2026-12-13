@@ -162,7 +162,7 @@ export function AutoTopupSettings({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           <span className="text-label font-medium">{t('title')}</span>
-          <span className="caption-muted">{t('description')}</span>
+          <span className="text-size-caption text-muted-foreground">{t('description')}</span>
         </div>
         <button
           type="button"
@@ -204,7 +204,7 @@ export function AutoTopupSettings({
           data-target-input="true"
           className="rounded-md border border-input bg-background px-2 py-1 text-label"
         />
-        <p className="caption-muted" data-target-helper="true">
+        <p className="text-size-caption text-muted-foreground" data-target-helper="true">
           {t('target.helper')}
         </p>
         {targetValidation.errorKey ? (
@@ -216,7 +216,7 @@ export function AutoTopupSettings({
             {renderTargetError(t, targetValidation.errorKey, targetValidation.values)}
           </span>
         ) : null}
-        <p className="caption-muted" data-equivalent={equivalentInfo.key}>
+        <p className="text-size-caption text-muted-foreground" data-equivalent={equivalentInfo.key}>
           {renderEquivalent(t, equivalentInfo)}
         </p>
       </div>
@@ -236,7 +236,7 @@ export function AutoTopupSettings({
           data-threshold-input="true"
           className="rounded-md border border-input bg-background px-2 py-1 text-label"
         />
-        <p className="caption-muted" data-threshold-helper="true">
+        <p className="text-size-caption text-muted-foreground" data-threshold-helper="true">
           {t('threshold.helper')}
         </p>
         {thresholdValidation.errorKey ? (
@@ -305,7 +305,7 @@ export function AutoTopupSettings({
           className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-background p-3"
         >
           <span className="text-label font-medium">{t('dialog.title')}</span>
-          <p className="caption-muted">{t('dialog.description')}</p>
+          <p className="text-size-caption text-muted-foreground">{t('dialog.description')}</p>
           <div className="flex flex-wrap items-center gap-1">
             <Button
               variant="bare"

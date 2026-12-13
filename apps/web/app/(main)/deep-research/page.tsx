@@ -120,7 +120,7 @@ export default function DeepResearchPage() {
           className="w-full resize-y rounded-md border bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 body-muted">
+          <label className="flex items-center gap-2 text-body text-muted-foreground">
             {t('maxIterations')}
             <input
               type="number"
@@ -167,7 +167,7 @@ export default function DeepResearchPage() {
           <h2 className="mb-2 section-title-sm">
             {t('evidenceTitle', { count: state.evidence.length })}
           </h2>
-          <ul className="space-y-2 meta-text">
+          <ul className="space-y-2 text-label text-muted-foreground">
             {state.evidence.slice(0, 20).map((e, i) => (
               <li key={i}>
                 <span className="font-semibold text-foreground">[{e.question}]</span>
@@ -185,7 +185,7 @@ export default function DeepResearchPage() {
         <div className="mb-6 rounded-xl border bg-background">
           <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
             <h2 className="section-title-sm">{t('reportTitle')}</h2>
-            <span className="inline-flex items-center gap-1 meta-text">
+            <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
               {t('sourceCount', { count: state.sources?.length ?? 0 })}
             </span>
           </div>
@@ -194,7 +194,7 @@ export default function DeepResearchPage() {
           </div>
         </div>
       ) : state?.running ? (
-        <div className="mb-6 flex items-center justify-center gap-2 py-12 body-muted">
+        <div className="mb-6 flex items-center justify-center gap-2 py-12 text-body text-muted-foreground">
           <RefreshCw className="h-4 w-4 animate-spin" /> {t('generating')}
         </div>
       ) : null}

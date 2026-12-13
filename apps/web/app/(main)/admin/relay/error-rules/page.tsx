@@ -201,7 +201,7 @@ export default function ErrorRulesPage() {
 
       {coverage.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
-          <span className="meta-text">覆盖度(按上游状态码):</span>
+          <span className="text-label text-muted-foreground">覆盖度(按上游状态码):</span>
           {coverage.map((g) => (
             <Badge key={g.upstreamStatus} variant="outline">
               {g.upstreamStatus} · {g.count} 条
@@ -357,7 +357,7 @@ export default function ErrorRulesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <Label htmlFor="err-expose">透传上游原文</Label>
-                <p className="meta-text">
+                <p className="text-label text-muted-foreground">
                   开启后调用方能看到上游原始报错(可能含上游身份信息)
                 </p>
               </div>

@@ -122,7 +122,7 @@ export default function MyAttendancePageClient() {
   if (!isAuthenticated || !studentId) {
     return (
       <Card>
-        <CardContent className="font-[weight:inherit] py-12 text-center body-muted">
+        <CardContent className="font-[weight:inherit] py-12 text-center text-body text-muted-foreground">
           {t('notLoggedIn')}
         </CardContent>
       </Card>
@@ -170,7 +170,7 @@ export default function MyAttendancePageClient() {
           {showsToday && (
             <>
               <div className="flex items-center gap-2">
-                <Label className="font-[weight:inherit] meta-text">
+                <Label className="font-[weight:inherit] text-label text-muted-foreground">
                   {t('remark')}
                 </Label>
                 <Input
@@ -211,7 +211,7 @@ export default function MyAttendancePageClient() {
             </>
           )}
           {recordsQuery.isLoading && (
-            <div className="font-[weight:inherit] ml-auto flex items-center meta-text">
+            <div className="font-[weight:inherit] ml-auto flex items-center text-label text-muted-foreground">
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
               {t('loading')}
             </div>
@@ -244,7 +244,7 @@ export default function MyAttendancePageClient() {
         />
       ) : records.length === 0 && !recordsQuery.isLoading ? (
         <Card>
-          <CardContent className="font-[weight:inherit] py-12 text-center body-muted">
+          <CardContent className="font-[weight:inherit] py-12 text-center text-body text-muted-foreground">
             {t('emptyRecords')}
           </CardContent>
         </Card>

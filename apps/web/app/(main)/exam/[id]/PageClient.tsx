@@ -117,7 +117,7 @@ export default function ExamTakePage() {
         <button
           type="button"
           onClick={() => router.push('/exam')}
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('back')}

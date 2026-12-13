@@ -77,7 +77,7 @@ export function FeedbackSurveyCard({
   if (done) {
     return (
       <p
-        className={cn('caption-muted', className)}
+        className={cn('text-size-caption text-muted-foreground', className)}
         data-testid={testId}
         data-feedback-survey="submitted"
       >
@@ -153,7 +153,7 @@ export function FeedbackSurveyCard({
           type="button"
           onClick={() => submit(true)}
           data-feedback-action="dismiss"
-          className="rounded-md px-1.5 py-0.5 caption-muted/70 transition-colors hover:bg-muted hover:text-foreground"
+          className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
         >
           {t(FEEDBACK_SURVEY_STATE.dismissKey)}
         </TapTarget>

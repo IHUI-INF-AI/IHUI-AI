@@ -61,7 +61,7 @@ export function CompressionStatsTable({ stats, className }: CompressionStatsTabl
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-8 text-center body-muted">
+              <TableCell colSpan={6} className="py-8 text-center text-body text-muted-foreground">
                 {t('noCompressRecords')}
               </TableCell>
             </TableRow>
@@ -74,7 +74,7 @@ export function CompressionStatsTable({ stats, className }: CompressionStatsTabl
                   <TableCell className="font-mono text-label" title={cid}>
                     {short}
                   </TableCell>
-                  <TableCell className="meta-text">
+                  <TableCell className="text-label text-muted-foreground">
                     {fmtTime(r.timestamp, locale)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">

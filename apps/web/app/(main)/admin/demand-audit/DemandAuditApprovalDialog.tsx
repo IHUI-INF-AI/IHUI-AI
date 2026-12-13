@@ -102,7 +102,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
         </DialogHeader>
         <div className="grid grid-cols-2 gap-4 overflow-y-auto" style={{ maxHeight: '60vh' }}>
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-1 meta-text">
+            <div className="flex items-center gap-1 text-label text-muted-foreground">
               <span
                 className={cn(
                   'h-2 w-2 rounded-md',
@@ -116,7 +116,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
               style={{ minHeight: '200px', maxHeight: '300px' }}
             >
               {chatMsgs.length === 0 ? (
-                <p className="py-8 text-center meta-text">
+                <p className="py-8 text-center text-label text-muted-foreground">
                   {t('chatEmpty')}
                 </p>
               ) : (
@@ -195,7 +195,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
                   {t('reject')}
                 </Button>
               </div>
-              <p className="text-center badge-muted">
+              <p className="text-center text-size-badge text-muted-foreground">
                 state: {approvalState}
               </p>
             </div>

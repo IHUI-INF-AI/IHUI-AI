@@ -63,7 +63,7 @@ export function ProjectTable({
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
         <FolderCog className="h-8 w-8 text-muted-foreground" />
-        <p className="body-muted">{t('noData')}</p>
+        <p className="text-body text-muted-foreground">{t('noData')}</p>
       </div>
     )
   }
@@ -99,7 +99,7 @@ export function ProjectTable({
               </div>
               <div className="mt-2 flex items-center justify-between pt-2">
                 <span className="text-muted-foreground">{t('createdAt')}</span>
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   {dateFmt.format(new Date(p.createdAt))}
                 </span>
               </div>

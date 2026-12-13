@@ -65,7 +65,7 @@ export function IntegrationTable({
                 </div>
                 <div>
                   <div className="font-medium">{i.name}</div>
-                  <div className="meta-text">
+                  <div className="text-label text-muted-foreground">
                     {t(PROVIDER_KEY[i.provider] ?? 'providers.unknown')}
                   </div>
                 </div>

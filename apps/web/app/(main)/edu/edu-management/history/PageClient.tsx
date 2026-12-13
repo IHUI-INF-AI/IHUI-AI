@@ -231,10 +231,10 @@ function StatCard({
     <Card>
       <CardContent className="flex items-start justify-between p-4">
         <div>
-          <p className="font-[weight:inherit] body-muted">{label}</p>
+          <p className="font-[weight:inherit] text-body text-muted-foreground">{label}</p>
           <p className="mt-1 text-display font-semibold tabular-nums">{value}</p>
           {hint ? (
-            <p className="font-[weight:inherit] mt-1 meta-text">{hint}</p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">{hint}</p>
           ) : null}
         </div>
         <div className="rounded-lg bg-muted p-2">
@@ -526,7 +526,7 @@ export default function PageClient() {
               <CardContent className="grid gap-3 md:grid-cols-2">
                 <div className="rounded-lg border p-3">
                   <p className="text-body font-medium">最近归一化批次</p>
-                  <p className="font-[weight:inherit] mt-1 meta-text">
+                  <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                     {overview?.latestBatch
                       ? `${overview.latestBatch.status} · ${dateText(overview.latestBatch.finished_at)}`
                       : '暂无批次'}
@@ -539,7 +539,7 @@ export default function PageClient() {
                 </div>
                 <div className="rounded-lg border p-3">
                   <p className="text-body font-medium">金额口径</p>
-                  <p className="font-[weight:inherit] mt-1 meta-text">
+                  <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                     已确认 ¥{money(overview?.acceptedAmount)}；待复核 ¥
                     {money(overview?.pendingAmount)}。 未确认日期的金额不会写进日结/月结。
                   </p>
@@ -592,7 +592,7 @@ export default function PageClient() {
                     <p className="text-body font-medium">
                       {CATEGORY_NAMES[c.category] ?? c.category}
                     </p>
-                    <p className="font-[weight:inherit] mt-1 meta-text">
+                    <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                       {c.sources} 张表 · {c.nonempty_rows} 行非空
                     </p>
                   </div>
@@ -639,7 +639,7 @@ export default function PageClient() {
                 </div>
 
                 {studentsQuery.isLoading ? (
-                  <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+                  <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" /> 加载中
                   </div>
                 ) : (
@@ -660,7 +660,7 @@ export default function PageClient() {
                           <tr key={s.enrollment_id} className="even:bg-muted/30">
                             <td className="px-3 py-2">
                               <div className="font-medium">{s.student_name}</div>
-                              <div className="font-[weight:inherit] meta-text">
+                              <div className="font-[weight:inherit] text-label text-muted-foreground">
                                 {s.phone ? '已登记手机号' : '未登记手机号'}
                               </div>
                             </td>
@@ -678,7 +678,7 @@ export default function PageClient() {
                               {s.attendanceRate === null || s.attendanceRate === undefined
                                 ? '—'
                                 : `${s.attendanceRate}%`}
-                              <span className="font-[weight:inherit] ml-1 meta-text">
+                              <span className="font-[weight:inherit] ml-1 text-label text-muted-foreground">
                                 ({s.attendance_present}/{s.attendance_total})
                               </span>
                             </td>
@@ -724,13 +724,13 @@ export default function PageClient() {
                       <SelectItem value="needs_review">待复核</SelectItem>
                     </SelectContent>
                   </Select>
-                  <span className="font-[weight:inherit] self-center body-muted">
+                  <span className="font-[weight:inherit] self-center text-body text-muted-foreground">
                     合计 ¥{money(paymentsQuery.data?.sumAmount)} · {paymentsQuery.data?.total ?? 0}{' '}
                     条
                   </span>
                 </div>
                 {paymentsQuery.isLoading ? (
-                  <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+                  <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" /> 加载中
                   </div>
                 ) : (
@@ -754,7 +754,7 @@ export default function PageClient() {
                             <td className="px-3 py-2">{p.class_name}</td>
                             <td className="px-3 py-2">
                               <div>{p.fee_item}</div>
-                              <div className="font-[weight:inherit] meta-text">
+                              <div className="font-[weight:inherit] text-label text-muted-foreground">
                                 {p.fee_category}
                               </div>
                             </td>
@@ -769,7 +769,7 @@ export default function PageClient() {
                             <td className="px-3 py-2">
                               <StatusBadge status={p.review_status} />
                             </td>
-                            <td className="font-[weight:inherit] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {p.source_sheet} #{p.source_row_no}
                             </td>
                           </tr>
@@ -833,7 +833,7 @@ export default function PageClient() {
                       setAttendancePage(1)
                     }}
                   />
-                  <span className="font-[weight:inherit] self-center body-muted">
+                  <span className="font-[weight:inherit] self-center text-body text-muted-foreground">
                     {attendanceQuery.data?.total ?? 0} 条
                   </span>
                 </div>
@@ -845,7 +845,7 @@ export default function PageClient() {
                   ))}
                 </div>
                 {attendanceQuery.isLoading ? (
-                  <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+                  <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" /> 加载中
                   </div>
                 ) : (
@@ -872,10 +872,10 @@ export default function PageClient() {
                             <td className="px-3 py-2">
                               <AttendanceBadge status={a.status} />
                             </td>
-                            <td className="font-[weight:inherit] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {a.raw_status}
                             </td>
-                            <td className="font-[weight:inherit] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {a.source_sheet} #{a.source_row_no}
                             </td>
                           </tr>
@@ -904,7 +904,7 @@ export default function PageClient() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {mealsQuery.isLoading ? (
-                  <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+                  <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" /> 加载中
                   </div>
                 ) : (
@@ -958,7 +958,7 @@ export default function PageClient() {
               </CardHeader>
               <CardContent>
                 {sourcesQuery.isLoading ? (
-                  <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+                  <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" /> 加载中
                   </div>
                 ) : (
@@ -983,11 +983,11 @@ export default function PageClient() {
                             </td>
                             <td className="px-3 py-2">
                               <div className="font-medium">{s.sheet_name}</div>
-                              <div className="font-[weight:inherit] meta-text">
+                              <div className="font-[weight:inherit] text-label text-muted-foreground">
                                 {s.workbook_title}
                               </div>
                             </td>
-                            <td className="font-[weight:inherit] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {s.actual_range}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">{s.physical_rows}</td>
@@ -1004,7 +1004,7 @@ export default function PageClient() {
                                   打开
                                 </a>
                               ) : (
-                                <span className="font-[weight:inherit] meta-text">
+                                <span className="font-[weight:inherit] text-label text-muted-foreground">
                                   —
                                 </span>
                               )}
@@ -1029,7 +1029,7 @@ export default function PageClient() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {issuesQuery.isLoading ? (
-                  <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+                  <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" /> 加载中
                   </div>
                 ) : (issuesQuery.data?.list ?? []).length === 0 ? (
@@ -1050,16 +1050,16 @@ export default function PageClient() {
                       <tbody>
                         {(issuesQuery.data?.list ?? []).map((i) => (
                           <tr key={i.id} className="align-top even:bg-muted/30">
-                            <td className="font-[weight:inherit] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {i.source_sheet} {i.source_row_no ? `#${i.source_row_no}` : ''}
                             </td>
                             <td className="px-3 py-2">
                               <div className="font-medium">{i.message}</div>
-                              <div className="font-[weight:inherit] meta-text">
+                              <div className="font-[weight:inherit] text-label text-muted-foreground">
                                 {i.code}
                               </div>
                             </td>
-                            <td className="font-[weight:inherit] max-w-[360px] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] max-w-[360px] px-3 py-2 text-label text-muted-foreground">
                               <div className="line-clamp-2 break-all">
                                 {JSON.stringify(i.payload)}
                               </div>
@@ -1109,11 +1109,11 @@ export default function PageClient() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {ignoredIssuesQuery.isLoading ? (
-                  <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+                  <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" /> 加载中
                   </div>
                 ) : (ignoredIssuesQuery.data?.list ?? []).length === 0 ? (
-                  <div className="font-[weight:inherit] body-muted">
+                  <div className="font-[weight:inherit] text-body text-muted-foreground">
                     没有仅归档的忽略项
                   </div>
                 ) : (
@@ -1130,16 +1130,16 @@ export default function PageClient() {
                       <tbody>
                         {(ignoredIssuesQuery.data?.list ?? []).map((i) => (
                           <tr key={i.id} className="align-top even:bg-muted/30">
-                            <td className="font-[weight:inherit] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
                               {i.source_sheet} {i.source_row_no ? `#${i.source_row_no}` : ''}
                             </td>
                             <td className="px-3 py-2">
                               <div className="font-medium">{i.message}</div>
-                              <div className="font-[weight:inherit] meta-text">
+                              <div className="font-[weight:inherit] text-label text-muted-foreground">
                                 {i.code}
                               </div>
                             </td>
-                            <td className="font-[weight:inherit] max-w-[360px] px-3 py-2 meta-text">
+                            <td className="font-[weight:inherit] max-w-[360px] px-3 py-2 text-label text-muted-foreground">
                               <div className="line-clamp-2 break-all">
                                 {JSON.stringify(i.payload)}
                               </div>

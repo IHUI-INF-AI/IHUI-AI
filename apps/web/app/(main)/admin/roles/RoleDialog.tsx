@@ -153,7 +153,7 @@ export function RoleDialog({
           )}
           <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
             <span className="font-medium">{delTarget?.displayName}</span>
-            <span className="ml-2 meta-text">{delTarget?.name}</span>
+            <span className="ml-2 text-label text-muted-foreground">{delTarget?.name}</span>
           </div>
           <DialogFooter>
             <Button

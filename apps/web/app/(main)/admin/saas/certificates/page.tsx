@@ -147,7 +147,7 @@ export default function CertificatesPage() {
             <Lock className="h-6 w-6 text-primary" />
             <CenteredText>{t('title')}</CenteredText>
           </h1>
-          <p className="mt-1 meta-text">
+          <p className="mt-1 text-label text-muted-foreground">
             <CenteredText>{t('subtitle')}</CenteredText>
           </p>
         </div>
@@ -200,7 +200,7 @@ export default function CertificatesPage() {
       {/* 证书列表 */}
       {certificates.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center body-muted">
+          <CardContent className="py-8 text-center text-body text-muted-foreground">
             <CenteredText>{t('empty')}</CenteredText>
           </CardContent>
         </Card>
@@ -213,7 +213,7 @@ export default function CertificatesPage() {
       )}
 
       {/* 底部扫描元信息 */}
-      <p className="meta-text">
+      <p className="text-label text-muted-foreground">
         <Clock className="mr-1 inline h-3 w-3" />
         {t('generatedAt', { time: dateFmt.format(new Date(generatedAt)) })}
       </p>
@@ -239,7 +239,7 @@ function CertCard({ cert, dateFmt }: { cert: Certificate; dateFmt: Intl.DateTime
           <div className="min-w-0 flex-1">
             <CardTitle className="break-all font-mono text-base">{cert.domain}</CardTitle>
             {cert.sans.length > 0 ? (
-              <p className="mt-1 break-all meta-text">
+              <p className="mt-1 break-all text-label text-muted-foreground">
                 {t('sans', { sans: cert.sans.join(', ') })}
               </p>
             ) : null}

@@ -363,7 +363,7 @@ export function FreeTokenRadar() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2.5 py-1.5 meta-text transition-colors hover:text-foreground disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -379,13 +379,13 @@ export function FreeTokenRadar() {
       {summary && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border bg-background p-2.5">
-            <div className="badge-muted">{t('radarToday')}</div>
+            <div className="text-size-badge text-muted-foreground">{t('radarToday')}</div>
             <div className="mt-0.5 section-title-sm text-amber-300">
               ¥{fmtYuan(summary.todayCents)}
             </div>
           </div>
           <div className="rounded-lg border bg-background p-2.5">
-            <div className="badge-muted">{t('radarActive')}</div>
+            <div className="text-size-badge text-muted-foreground">{t('radarActive')}</div>
             <div className="mt-0.5 section-title-sm">
               {summary.activeCount}
               <span className="ml-1 text-size-badge font-normal text-muted-foreground">
@@ -394,7 +394,7 @@ export function FreeTokenRadar() {
             </div>
           </div>
           <div className="rounded-lg border bg-background p-2.5">
-            <div className="badge-muted">{t('radarUnpriced')}</div>
+            <div className="text-size-badge text-muted-foreground">{t('radarUnpriced')}</div>
             <div className="mt-0.5 section-title-sm">
               {summary.unpricedCount}
               <span className="ml-1 text-size-badge font-normal text-muted-foreground">
@@ -403,7 +403,7 @@ export function FreeTokenRadar() {
             </div>
           </div>
           <div className="rounded-lg border bg-background p-2.5">
-            <div className="badge-muted">{t('radarMonth')}</div>
+            <div className="text-size-badge text-muted-foreground">{t('radarMonth')}</div>
             <div className="mt-0.5 section-title-sm text-emerald-300">
               ¥{fmtYuan(summary.myMonthCents)}
             </div>
@@ -431,7 +431,7 @@ export function FreeTokenRadar() {
           </Button>
         ))}
         {summary?.nextRefreshAt && (
-          <span className="ml-auto inline-flex items-center gap-1 badge-muted">
+          <span className="ml-auto inline-flex items-center gap-1 text-size-badge text-muted-foreground">
             <Gauge className="h-3 w-3" />
             {t('radarRefreshAt')} {untilLabel(summary.nextRefreshAt)}
           </span>
@@ -449,7 +449,7 @@ export function FreeTokenRadar() {
           data-testid="free-token-report-form"
         >
           <div className="text-label font-medium">{t('radarReportTitle')}</div>
-          <p className="mt-0.5 badge-muted">{t('radarReportDesc')}</p>
+          <p className="mt-0.5 text-size-badge text-muted-foreground">{t('radarReportDesc')}</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_14rem]">
             <input
               value={reportUrl}
@@ -489,7 +489,7 @@ export function FreeTokenRadar() {
               {t('radarReportSubmit')}
             </Button>
             {reportMsg && (
-              <span className="badge-muted">{reportMsg}</span>
+              <span className="text-size-badge text-muted-foreground">{reportMsg}</span>
             )}
           </div>
         </form>
@@ -514,7 +514,7 @@ export function FreeTokenRadar() {
 
       {/* 加载 */}
       {loading && !data && (
-        <div className="mt-4 flex items-center justify-center gap-2 py-8 meta-text">
+        <div className="mt-4 flex items-center justify-center gap-2 py-8 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('radarRetry')}
         </div>
@@ -525,7 +525,7 @@ export function FreeTokenRadar() {
         <div className="mt-4 rounded-lg border border-dashed p-6 text-center">
           <Gift className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
           <div className="text-body font-medium">{t('radarEmptyTitle')}</div>
-          <p className="mx-auto mt-1 max-w-md meta-text">
+          <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
             {t('radarEmptyDesc')}
           </p>
         </div>
@@ -539,7 +539,7 @@ export function FreeTokenRadar() {
               {cadenceLabel(group.cadence)}
             </span>
             <span className="flex-1" />
-            <span className="badge-muted">
+            <span className="text-size-badge text-muted-foreground">
               {group.items.length}
               {t('radarUnitItem')}
             </span>
@@ -560,7 +560,7 @@ export function FreeTokenRadar() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="truncate badge-muted">
+                    <div className="truncate text-size-badge text-muted-foreground">
                       {offer.provider}
                     </div>
                     <h3 className="truncate text-label font-semibold" title={offer.title}>
@@ -575,7 +575,7 @@ export function FreeTokenRadar() {
                     </div>
                     {offer.amountText && (
                       <div
-                        className="max-w-[9rem] truncate badge-muted"
+                        className="max-w-[9rem] truncate text-size-badge text-muted-foreground"
                         title={offer.amountText}
                       >
                         {offer.amountText}
@@ -609,12 +609,12 @@ export function FreeTokenRadar() {
                     )}
                   </span>
                   {offer.threshold && (
-                    <span className="rounded border border-border px-1.5 py-0.5 badge-muted">
+                    <span className="rounded border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground">
                       {t('radarThreshold')}：{offer.threshold}
                     </span>
                   )}
                   {offer.deadline && (
-                    <span className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 badge-muted">
+                    <span className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground">
                       <CalendarClock className="h-2.5 w-2.5" />
                       {t('radarDeadline')} {fmtDay(offer.deadline)}
                     </span>
@@ -639,7 +639,7 @@ export function FreeTokenRadar() {
                     <button
                       type="button"
                       onClick={() => setExpanded(expanded === offer.id ? null : offer.id)}
-                      className="inline-flex items-center gap-1 badge-muted hover:text-foreground"
+                      className="inline-flex items-center gap-1 text-size-badge text-muted-foreground hover:text-foreground"
                     >
                       <ChevronDown
                         className={cn(
@@ -755,7 +755,7 @@ export function FreeTokenRadar() {
               {t('radarEndedGroup')}
             </span>
             <span className="flex-1" />
-            <span className="badge-muted">
+            <span className="text-size-badge text-muted-foreground">
               {endedOffers.length}
               {t('radarUnitItem')}
             </span>
@@ -768,7 +768,7 @@ export function FreeTokenRadar() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="truncate badge-muted">
+                    <div className="truncate text-size-badge text-muted-foreground">
                       {offer.provider}
                     </div>
                     <h3
@@ -778,11 +778,11 @@ export function FreeTokenRadar() {
                       {offer.title}
                     </h3>
                   </div>
-                  <span className="shrink-0 rounded border border-border px-1.5 py-0.5 badge-muted">
+                  <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {t('radarEndedTag')}
                   </span>
                 </div>
-                <div className="mt-1.5 badge-muted">
+                <div className="mt-1.5 text-size-badge text-muted-foreground">
                   {offer.amountCents > 0
                     ? `${t('radarApprox')}¥${fmtYuan(offer.amountCents)}`
                     : t('radarAmountUnpriced')}
@@ -794,7 +794,7 @@ export function FreeTokenRadar() {
                       href={offer.claimUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 badge-muted hover:text-foreground"
+                      className="inline-flex items-center gap-1 text-size-badge text-muted-foreground hover:text-foreground"
                     >
                       {t('radarGoClaim')}
                       <ExternalLink className="h-2.5 w-2.5" />

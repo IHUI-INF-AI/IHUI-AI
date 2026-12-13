@@ -523,8 +523,8 @@ export default function LoginSecurityPage() {
         <CardContent>
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
-              <p className="body-muted">{t('loginSecurity.autoLoginDesc')}</p>
-              <p className="meta-text">
+              <p className="text-body text-muted-foreground">{t('loginSecurity.autoLoginDesc')}</p>
+              <p className="text-label text-muted-foreground">
                 {t('loginSecurity.rememberDays', { days: REMEMBER_DAYS })}
               </p>
             </div>
@@ -553,8 +553,8 @@ export default function LoginSecurityPage() {
         <CardContent>
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
-              <p className="body-muted">{t('loginSecurity.autoRenewDesc')}</p>
-              <p className="meta-text">
+              <p className="text-body text-muted-foreground">{t('loginSecurity.autoRenewDesc')}</p>
+              <p className="text-label text-muted-foreground">
                 {prefs.autoRenew ? t('loginSecurity.autoRenewOn') : t('loginSecurity.autoRenewOff')}
               </p>
             </div>
@@ -581,7 +581,7 @@ export default function LoginSecurityPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="body-muted">{s('mfaDesc')}</p>
+          <p className="text-body text-muted-foreground">{s('mfaDesc')}</p>
 
           {mfaLoading ? (
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -596,11 +596,11 @@ export default function LoginSecurityPage() {
                   {s('mfaEnabled')}
                 </Badge>
                 {mfaStatus.enabledAt && (
-                  <span className="meta-text">
+                  <span className="text-label text-muted-foreground">
                     {s('enabledAt')}: {formatDateTime(mfaStatus.enabledAt)}
                   </span>
                 )}
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   {s('backupCodesRemaining')}: {mfaStatus.backupCodesRemaining}
                 </span>
               </div>
@@ -645,7 +645,7 @@ export default function LoginSecurityPage() {
                   />
                 )}
                 <div className="flex-1 space-y-2">
-                  <p className="meta-text">{s('scanQr')}</p>
+                  <p className="text-label text-muted-foreground">{s('scanQr')}</p>
                   <div className="flex items-center gap-2 rounded-md border bg-muted/30 p-2">
                     <code className="flex-1 break-all font-mono text-label">{mfaSetup.secret}</code>
                     <Button
@@ -720,8 +720,8 @@ export default function LoginSecurityPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="body-muted">{s('savedPasswordDesc')}</p>
-          <p className="meta-text">
+          <p className="text-body text-muted-foreground">{s('savedPasswordDesc')}</p>
+          <p className="text-label text-muted-foreground">
             {savedPasswordPresent ? s('savedPasswordStatusOn') : s('savedPasswordStatusOff')}
           </p>
           {savedPasswordPresent && (
@@ -750,14 +750,14 @@ export default function LoginSecurityPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="body-muted">{s('passkeyDesc')}</p>
+          <p className="text-body text-muted-foreground">{s('passkeyDesc')}</p>
 
           <div className="space-y-2">
             <p className="text-label font-medium">{s('passkeyListTitle')}</p>
             {passkeysLoading ? (
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             ) : passkeys.length === 0 ? (
-              <p className="meta-text">{s('passkeyEmpty')}</p>
+              <p className="text-label text-muted-foreground">{s('passkeyEmpty')}</p>
             ) : (
               <ul className="space-y-2">
                 {passkeys.map((pk) => (
@@ -767,7 +767,7 @@ export default function LoginSecurityPage() {
                   >
                     <div className="min-w-0">
                       <p className="text-label font-medium">{pk.name || s('passkeyUnnamed')}</p>
-                      <p className="meta-text">
+                      <p className="text-label text-muted-foreground">
                         {s('passkeyAddedAt', { date: formatDateTime(pk.createdAt) })}
                         {' · '}
                         {pk.lastUsedAt
@@ -834,7 +834,7 @@ export default function LoginSecurityPage() {
             <DialogTitle>{s('passkeyPasswordTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="body-muted">{s('passkeyPasswordDesc')}</p>
+            <p className="text-body text-muted-foreground">{s('passkeyPasswordDesc')}</p>
             <Input
               type="password"
               autoComplete="current-password"

@@ -106,7 +106,7 @@ export default function MyCommentsPage() {
           <MessageSquare className="h-7 w-7 text-primary" />
           {t('myCommentsTitle')}
         </h1>
-        <p className="meta-text">{t('myCommentsSubtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('myCommentsSubtitle')}</p>
       </header>
 
       {!allow ? (
@@ -123,7 +123,7 @@ export default function MyCommentsPage() {
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <MessageSquare className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <>

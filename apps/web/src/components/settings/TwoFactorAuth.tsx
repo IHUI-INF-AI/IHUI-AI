@@ -243,7 +243,7 @@ export function TwoFactorAuth() {
 
         {step === 'qr' && setup && (
           <div className="space-y-3">
-            <p className="font-[weight:inherit] body-muted">
+            <p className="font-[weight:inherit] text-body text-muted-foreground">
               {t('twofa.scanQR')}
             </p>
             <div className="flex justify-center">
@@ -263,7 +263,7 @@ export function TwoFactorAuth() {
               </Button>
             </div>
             {previewCode && (
-              <p className="font-[weight:inherit] text-center meta-text">
+              <p className="font-[weight:inherit] text-center text-label text-muted-foreground">
                 {t('twofa.previewCode')}:{' '}
                 <code className="font-mono font-bold text-primary">{previewCode}</code>
               </p>
@@ -293,7 +293,7 @@ export function TwoFactorAuth() {
 
         {step === 'backup' && setup && (
           <div className="space-y-3">
-            <p className="font-[weight:inherit] body-muted">
+            <p className="font-[weight:inherit] text-body text-muted-foreground">
               {t('twofa.backupDesc')}
             </p>
             <div className="grid grid-cols-2 gap-2 rounded-lg border p-3">

@@ -115,7 +115,7 @@ export function VideoGenPixverse() {
     <Card>
       <CardHeader>
         <CardTitle>{t('pixverseVideoTitle')}</CardTitle>
-        <p className="body-muted">{t('pixverseVideoSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('pixverseVideoSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -207,11 +207,11 @@ export function VideoGenPixverse() {
 
         {taskId && (
           <div className="space-y-3">
-            <div className="body-muted">
+            <div className="text-body text-muted-foreground">
               {t('taskId')}: {taskId} · {t('status')}: {statusLabel(task?.status)}
             </div>
             {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 body-muted">
+              <div className="flex items-center gap-2 text-body text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('polling')}
               </div>
@@ -229,7 +229,7 @@ export function VideoGenPixverse() {
               </div>
             ) : null}
             {task?.status === 'succeeded' && videos.length === 0 ? (
-              <p className="body-muted">{t('noResult')}</p>
+              <p className="text-body text-muted-foreground">{t('noResult')}</p>
             ) : null}
             {videos.map((url) => (
               <video

@@ -88,7 +88,7 @@ export default function ArticleDetailPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <Link
           href="/articles"
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -124,7 +124,7 @@ export default function ArticleDetailPage() {
       />
       <Link
         href="/articles"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -134,8 +134,8 @@ export default function ArticleDetailPage() {
         <h1 className="page-heading">
           {article.title}
         </h1>
-        {article.summary && <p className="meta-text">{article.summary}</p>}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 body-muted">
+        {article.summary && <p className="text-label text-muted-foreground">{article.summary}</p>}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
           {article.authorName && <span>{article.authorName}</span>}
           {article.categoryName && <span>{article.categoryName}</span>}
           <span>{t('publishedAt', { date: fmtDate(article.publishedAt) })}</span>

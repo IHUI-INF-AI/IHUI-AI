@@ -140,7 +140,7 @@ export default function AdminWalletPage() {
                         {t(STATUS_KEY[w.status] ?? 'status.unknown')}
                       </span>
                     </td>
-                    <td className="px-3 py-2 meta-text">
+                    <td className="px-3 py-2 text-label text-muted-foreground">
                       {fmt.format(new Date(w.updatedAt))}
                     </td>
                   </tr>

@@ -59,7 +59,7 @@ export default function InvoicesPage() {
     <PageShell backFallbackHref="/settings/billing" className="mx-auto w-full max-w-3xl space-y-4">
       <header className="space-y-1">
         <h1 className="text-heading font-semibold">{ti('title')}</h1>
-        <p className="body-muted">{ti('subtitle')}</p>
+        <p className="text-body text-muted-foreground">{ti('subtitle')}</p>
       </header>
       {allow ? (
         <InvoicesTab
@@ -77,7 +77,7 @@ export default function InvoicesPage() {
       ) : (
         <AuthGatePrompt message="请先登录后查看发票申请" />
       )}
-      <div className="flex items-center gap-1 body-muted">
+      <div className="flex items-center gap-1 text-body text-muted-foreground">
         <Link
           href="/settings/billing"
           className="inline-flex items-center gap-1 text-primary hover:underline"

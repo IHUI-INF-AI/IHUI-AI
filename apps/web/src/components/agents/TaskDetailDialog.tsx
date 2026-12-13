@@ -277,10 +277,10 @@ export function TaskDetailDialog({
               >
                 {t(task.status)}
               </span>
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 {t('priority')}: {t(level)}
               </span>
-              <span className="meta-text">P{task.priority}</span>
+              <span className="text-label text-muted-foreground">P{task.priority}</span>
             </div>
 
             {/* 描述 */}
@@ -448,7 +448,7 @@ export function TaskDetailDialog({
               </span>
             </div>
             {mergedChanges.length === 0 ? (
-              <div className="rounded-md border border-dashed py-3 text-center meta-text">
+              <div className="rounded-md border border-dashed py-3 text-center text-label text-muted-foreground">
                 {deliverablesLoading ? td('loading') : td('filesEmpty')}
               </div>
             ) : (

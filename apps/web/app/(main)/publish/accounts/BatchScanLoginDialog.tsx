@@ -719,7 +719,7 @@ export function BatchScanLoginDialog({
                 <Button variant="outline"
                   type="button"
                   onClick={toggleReuseSession}
-                  className="flex w-full items-center justify-between rounded-md border border-input px-3 py-2 meta-text transition-colors hover:bg-accent/40"
+                  className="flex w-full items-center justify-between rounded-md border border-input px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
                 >
                   <span>{t('accounts.scanLoginReuseLabel')}</span>
                   <span className={reuseSession ? 'font-medium text-foreground' : ''}>
@@ -745,7 +745,7 @@ export function BatchScanLoginDialog({
                     className="h-60 w-60 bg-white object-contain"
                     data-testid="batch-qr-image"
                   />
-                  <p className="text-center meta-text">
+                  <p className="text-center text-label text-muted-foreground">
                     {t('accounts.scanWithPhoneHint')}
                   </p>
                 </>
@@ -761,7 +761,7 @@ export function BatchScanLoginDialog({
                       name: activeItem.name,
                     })}
               </p>
-              <p className="text-center meta-text">
+              <p className="text-center text-label text-muted-foreground">
                 {mode === 'external'
                   ? profileAvailable === false
                     ? t('accounts.batchScanWaitingHintExternal')
@@ -774,7 +774,7 @@ export function BatchScanLoginDialog({
           {done && (
             <div className="rounded-lg border bg-muted/30 p-3 text-center">
               <p className="text-body font-medium">{t('accounts.batchScanDone')}</p>
-              <p className="mt-1 meta-text">
+              <p className="mt-1 text-label text-muted-foreground">
                 {t('accounts.batchScanSummary', {
                   success: successCount,
                   timeout: timeoutCount,
@@ -786,7 +786,7 @@ export function BatchScanLoginDialog({
           )}
 
           {!items.length && !platMapReady && (
-            <div className="flex items-center justify-center gap-2 py-6 body-muted">
+            <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {t('accounts.batchScanLoading')}
             </div>

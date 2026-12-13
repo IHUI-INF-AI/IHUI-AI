@@ -158,7 +158,7 @@ export default function RelayAuthSessionsPage() {
             <RadioTower aria-hidden="true" />
             自助授权入池
           </h1>
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             免客户端把上游账号捞进号池:设备授权(扫码/输码)或个人访问令牌直贴。凭证不外显,终局全部留审计。
           </p>
         </div>
@@ -193,7 +193,7 @@ export default function RelayAuthSessionsPage() {
               {c.providerCode} · {c.kind}
             </Badge>
           ))}
-          <p className="w-full meta-text">
+          <p className="w-full text-label text-muted-foreground">
             灰底档位 = 上游端点尚未本机取证,发起会被拒绝并给出出路(不建会话、不让人白扫)。
           </p>
         </div>
@@ -215,7 +215,7 @@ export default function RelayAuthSessionsPage() {
                   <p className="text-title font-semibold tabular-nums tracking-widest">
                     {s.userCode}
                   </p>
-                  <p className="meta-text">
+                  <p className="text-label text-muted-foreground">
                     在手机或另一台设备打开下面的地址并输入上面这段码;完成后点「检查一次」。
                   </p>
                   {s.verificationUri && (
@@ -231,7 +231,7 @@ export default function RelayAuthSessionsPage() {
 
       <section className="space-y-2">
         <h2 className="text-subtitle font-semibold">会话列表</h2>
-        {sessions.length === 0 && <p className="body-muted">还没有会话。</p>}
+        {sessions.length === 0 && <p className="text-body text-muted-foreground">还没有会话。</p>}
         <ul className="space-y-2">
           {sessions.map((s) => (
             <li key={s.id} className="rounded-lg border p-3">
@@ -241,11 +241,11 @@ export default function RelayAuthSessionsPage() {
                   {s.providerCode} · {s.kind}
                 </span>
                 {s.userCode && <span className="text-label tabular-nums">{s.userCode}</span>}
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   轮询 {s.pollAttempts} 次 · 到期 {new Date(s.expiresAt).toLocaleString()}
                 </span>
                 {s.credFingerprint && (
-                  <span className="meta-text">指纹 {s.credFingerprint}</span>
+                  <span className="text-label text-muted-foreground">指纹 {s.credFingerprint}</span>
                 )}
                 {s.accountId && (
                   <button
@@ -295,12 +295,12 @@ export default function RelayAuthSessionsPage() {
                 </div>
               </div>
               {s.failureMessage && (
-                <p className="mt-2 meta-text">
+                <p className="mt-2 text-label text-muted-foreground">
                   {s.failureCode}: {s.failureMessage}
                 </p>
               )}
               {s.capabilityNote && s.status !== 'imported' && (
-                <p className="mt-1 meta-text">{s.capabilityNote}</p>
+                <p className="mt-1 text-label text-muted-foreground">{s.capabilityNote}</p>
               )}
             </li>
           ))}

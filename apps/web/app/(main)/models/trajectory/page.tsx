@@ -137,7 +137,7 @@ function TraceCard({
                   : t('trajectory.statusError')}
               </Badge>
             </div>
-            <div className="mt-0.5 flex items-center gap-3 meta-text">
+            <div className="mt-0.5 flex items-center gap-3 text-label text-muted-foreground">
               <span className="truncate">{trace.goal}</span>
               <span className="shrink-0">
                 {t('trajectory.steps')}: {trace.steps}
@@ -145,7 +145,7 @@ function TraceCard({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden meta-text min-[480px]:inline">
+            <span className="hidden text-label text-muted-foreground min-[480px]:inline">
               {formatTimestamp(trace.timestamp)}
             </span>
             {expanded ? (
@@ -283,7 +283,7 @@ function ErrorState({
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <AlertCircle className="mb-3 h-10 w-10 text-destructive" />
         <p className="mb-1 text-body font-medium">{error}</p>
-        <p className="mb-4 meta-text">{t('trajectory.error')}</p>
+        <p className="mb-4 text-label text-muted-foreground">{t('trajectory.error')}</p>
         <Button variant="outline" size="sm" onClick={onRetry}>
           <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
           {t('trajectory.retry')}
@@ -304,7 +304,7 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) 
       </div>
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <Activity className="mb-3 h-10 w-10 text-muted-foreground/40" />
-        <p className="body-muted">{t('trajectory.noData')}</p>
+        <p className="text-body text-muted-foreground">{t('trajectory.noData')}</p>
         {/* 无轨迹记录不再只有一行说明:让 AI 解释轨迹是什么、怎么产生第一条(§0b) */}
         <div className="mt-3">
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.trajectory_empty' }} />
@@ -430,7 +430,7 @@ export default function TrajectoryPage() {
                         ) : (
                           <div className="flex flex-col items-center justify-center py-8 text-center">
                             <AlertCircle className="mb-2 h-6 w-6 text-destructive" />
-                            <p className="mb-2 meta-text">
+                            <p className="mb-2 text-label text-muted-foreground">
                               {t('trajectory.error')}
                             </p>
                             <Button variant="outline" size="sm" onClick={() => refetchDetail()}>

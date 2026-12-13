@@ -79,7 +79,7 @@ export function WecomRobotSection() {
   }
 
   return (
-    <section className="space-y-2.5 card-surface">
+    <section className="space-y-2.5 rounded-lg border bg-card p-4">
       <div className="flex items-start gap-2">
         <PlatformIcon type="wecom" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
@@ -91,7 +91,7 @@ export function WecomRobotSection() {
               <Badge variant="danger">{t('wecomRobotExpired')}</Badge>
             ) : null}
           </div>
-          <p className="meta-text">{t('wecomRobotHint')}</p>
+          <p className="text-label text-muted-foreground">{t('wecomRobotHint')}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
           <RefreshCw className="h-3.5 w-3.5" />
@@ -124,7 +124,7 @@ export function WecomRobotSection() {
 
       {error ? <p className="text-size-caption text-destructive">{error}</p> : null}
       {tools.length ? (
-        <p className="caption-muted">{tools.join(' · ')}</p>
+        <p className="text-size-caption text-muted-foreground">{tools.join(' · ')}</p>
       ) : null}
     </section>
   )

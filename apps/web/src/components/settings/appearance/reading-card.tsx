@@ -70,7 +70,7 @@ export function ReadingCard() {
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-body font-medium">{t('verbosity')}</span>
           {activePreset === 'custom' ? (
-            <span className="meta-text">{t('verbosityCustom')}</span>
+            <span className="text-label text-muted-foreground">{t('verbosityCustom')}</span>
           ) : null}
         </div>
         <OptionGrid

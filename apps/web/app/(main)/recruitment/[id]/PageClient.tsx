@@ -77,7 +77,7 @@ export default function RecruitmentDetailPage() {
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <Link
           href="/recruitment"
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
@@ -99,7 +99,7 @@ export default function RecruitmentDetailPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <Link
         href="/recruitment"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('back')}
@@ -113,7 +113,7 @@ export default function RecruitmentDetailPage() {
         <h1 className="page-heading">
           {data.title}
         </h1>
-        <p className="meta-text min-[768px]:text-base">{data.description}</p>
+        <p className="text-label text-muted-foreground min-[768px]:text-base">{data.description}</p>
       </header>
 
       {stats.length > 0 && (
@@ -134,7 +134,7 @@ export default function RecruitmentDetailPage() {
                   </div>
                   <div>
                     <div className="text-lg font-bold">{s.value}</div>
-                    <div className="meta-text">{s.label}</div>
+                    <div className="text-label text-muted-foreground">{s.label}</div>
                   </div>
                 </CardContent>
               </Card>
@@ -173,7 +173,7 @@ export default function RecruitmentDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="body-muted">{t('emptyRequirements')}</p>
+              <p className="text-body text-muted-foreground">{t('emptyRequirements')}</p>
             )}
           </CardContent>
         </Card>
@@ -199,7 +199,7 @@ export default function RecruitmentDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="body-muted">{t('emptyBenefits')}</p>
+              <p className="text-body text-muted-foreground">{t('emptyBenefits')}</p>
             )}
           </CardContent>
         </Card>
@@ -215,12 +215,12 @@ export default function RecruitmentDetailPage() {
         <CardContent>
           <div className="flex flex-col items-center justify-center gap-2 py-10">
             <Users className="h-8 w-8 text-muted-foreground/40" />
-            <p className="body-muted">{t('emptyApplicants')}</p>
+            <p className="text-body text-muted-foreground">{t('emptyApplicants')}</p>
           </div>
         </CardContent>
       </Card>
 
-      <div className="text-center meta-text">
+      <div className="text-center text-label text-muted-foreground">
         {t('publishTime', { date: dateFmt.format(new Date()) })}
       </div>
     </div>

@@ -317,7 +317,7 @@ export function SessionUsageBadge({
           {/* D56④ 企业用量四分账视图(hover 展开,每账一行用量条) */}
           {enterpriseSlices.length > 0 && (
             <div data-testid="session-usage-enterprise" className="mt-1 flex w-44 flex-col gap-1">
-              <span className="flex items-center gap-1 badge-muted">
+              <span className="flex items-center gap-1 text-size-badge text-muted-foreground">
                 <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{enterpriseTitle}</span>
               </span>

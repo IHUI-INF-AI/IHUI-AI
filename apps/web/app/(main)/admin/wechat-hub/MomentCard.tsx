@@ -133,7 +133,7 @@ export default function MomentCard({
                 className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
                 placeholder="这条会发到账号朋友圈。"
               />
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 {text.length} / 5000
               </p>
             </div>
@@ -152,13 +152,13 @@ export default function MomentCard({
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-body font-medium">遍历朋友圈</p>
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 OCR 后台滚屏，默认 10 页，最多 30 页；wcfhttp 刷新最新页并等回调。
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <Label
                   htmlFor="wechat-moment-pages"
-                  className="font-[weight:inherit] meta-text"
+                  className="font-[weight:inherit] text-label text-muted-foreground"
                 >
                   页数
                 </Label>
@@ -207,12 +207,12 @@ export default function MomentCard({
             />
           ) : null}
           {fetchResult && fetchResult.fields ? (
-            <p className="font-[weight:inherit] meta-text">
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
               {formatMomentFields(fetchResult.fields)}
             </p>
           ) : null}
           {mediaStats ? (
-            <p className="font-[weight:inherit] meta-text">{mediaStats}</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">{mediaStats}</p>
           ) : null}
           {fetchResult && fetchResult.moments.length > 0 ? (
             <div className="max-h-64 space-y-2 overflow-auto pr-1">
@@ -229,7 +229,7 @@ export default function MomentCard({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{moment.authorName}</span>
-                      <span className="font-[weight:inherit] meta-text">
+                      <span className="font-[weight:inherit] text-label text-muted-foreground">
                         {momentTime(moment.createdAt)}
                       </span>
                     </div>
@@ -238,20 +238,20 @@ export default function MomentCard({
                       <button
                         type="button"
                         onClick={() => toggleMomentBody(moment.id)}
-                        className="font-[weight:inherit] mt-0.5 meta-text underline-offset-2 hover:underline"
+                        className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground underline-offset-2 hover:underline"
                       >
                         {expanded ? '收起' : '展开全文'}
                       </button>
                     ) : null}
                     {moment.mediaUrls.length > 0 ? (
-                      <p className="font-[weight:inherit] mt-1 meta-text">
+                      <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                         {moment.mediaUrls.length} 个媒体
                         {moment.imageCount ? ` · ${moment.imageCount} 张图片` : ''}
                         {moment.videoCount ? ` · ${moment.videoCount} 段视频` : ''}
                       </p>
                     ) : null}
                     {moment.mediaLocalDir ? (
-                      <p className="font-[weight:inherit] mt-1 break-all meta-text">
+                      <p className="font-[weight:inherit] mt-1 break-all text-label text-muted-foreground">
                         本地媒体：{moment.mediaLocalDir}
                       </p>
                     ) : null}
@@ -259,18 +259,18 @@ export default function MomentCard({
                       <MomentLocalMedia accountId={accountId} momentId={moment.id} />
                     ) : null}
                     {moment.mediaDownloadError ? (
-                      <p className="font-[weight:inherit] mt-1 meta-text">
+                      <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                         图片未落盘：{moment.mediaDownloadError}
                       </p>
                     ) : null}
                     {moment.likeUsers && moment.likeUsers.length > 0 ? (
-                      <p className="font-[weight:inherit] mt-1 meta-text">
+                      <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                         点赞：{moment.likeUsers.slice(0, 6).join('、')}
                         {moment.likeUsers.length > 6 ? ` 等 ${moment.likeUsers.length} 人` : ''}
                       </p>
                     ) : null}
                     {commentView.total > 0 ? (
-                      <div className="font-[weight:inherit] mt-1 space-y-0.5 meta-text">
+                      <div className="font-[weight:inherit] mt-1 space-y-0.5 text-label text-muted-foreground">
                         {commentView.lines.map((line, index) => (
                           <p key={index} className="whitespace-pre-wrap break-words">
                             {index === 0 ? '评论：' : ''}
@@ -283,7 +283,7 @@ export default function MomentCard({
                       </div>
                     ) : null}
                     {extra ? (
-                      <p className="font-[weight:inherit] mt-1 meta-text">
+                      <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                         {extra}
                       </p>
                     ) : null}

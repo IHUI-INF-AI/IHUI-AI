@@ -160,13 +160,13 @@ export function CommandPalette({
             onKeyDown={onKeyDown}
             wrapperClassName="p-1.5 flex-1 min-w-0"
           />
-          <kbd className="mr-2 shrink-0 rounded border bg-muted px-1.5 py-0.5 meta-text">
+          <kbd className="mr-2 shrink-0 rounded border bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
             ESC
           </kbd>
         </div>
         <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-1">
           {flatItems.length === 0 ? (
-            <div className="py-8 text-center body-muted">{t('noResults')}</div>
+            <div className="py-8 text-center text-body text-muted-foreground">{t('noResults')}</div>
           ) : (
             sections.map((section, sIdx) => {
               // 计算该 section 在 flatItems 中的起始偏移
@@ -206,12 +206,12 @@ export function CommandPalette({
                           <div className="truncate text-body font-medium">
                             {text.getLabel(item.id)}
                           </div>
-                          <div className="truncate meta-text">
+                          <div className="truncate text-label text-muted-foreground">
                             {text.getDescription(item.id)}
                           </div>
                         </div>
                         {item.shortcut && (
-                          <kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 badge-muted">
+                          <kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                             {item.shortcut}
                           </kbd>
                         )}
@@ -223,7 +223,7 @@ export function CommandPalette({
             })
           )}
         </div>
-        <div className="flex items-center justify-between bg-muted/30 px-4 py-2 meta-text">
+        <div className="flex items-center justify-between bg-muted/30 px-4 py-2 text-label text-muted-foreground">
           <span>{t('keyboardHint')}</span>
           <span>{t('resultCount', { count: flatItems.length })}</span>
         </div>

@@ -103,7 +103,7 @@ export default function EduPointsPage() {
           <Award className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       {/* 概览卡片 — /edu-points/channels 只返回启用渠道,「渠道总数」卡与启用数同值冒充
@@ -146,7 +146,7 @@ export default function EduPointsPage() {
         ) : list.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
             <Award className="h-8 w-8 text-muted-foreground" />
-            <p className="body-muted">{t('empty')}</p>
+            <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -157,7 +157,7 @@ export default function EduPointsPage() {
                 </CardHeader>
                 <CardContent className="min-[640px]:p-3 space-y-1.5 p-3 pt-0 text-body">
                   {channel.code && (
-                    <p className="meta-text">{channel.code}</p>
+                    <p className="text-label text-muted-foreground">{channel.code}</p>
                   )}
                   {channel.description && (
                     <p className="text-muted-foreground">{channel.description}</p>
@@ -197,7 +197,7 @@ export default function EduPointsPage() {
             ) : goods.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
                 <Gift className="h-8 w-8 text-muted-foreground" />
-                <p className="body-muted">{t('empty')}</p>
+                <p className="text-body text-muted-foreground">{t('empty')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

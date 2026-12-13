@@ -125,7 +125,7 @@ function McpStatusRow({ entry }: { entry: McpStatusEntry }): React.JSX.Element {
         type="button"
         onClick={() => router.push(MCP_SETTINGS_PATH)}
         data-testid="mcp-status-open-settings"
-        className="shrink-0 rounded-md px-1.5 py-0.5 caption-muted transition-colors hover:bg-muted hover:text-foreground"
+        className="shrink-0 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <span>{t('mcp.action.openSettings')}</span>
       </TapTarget>

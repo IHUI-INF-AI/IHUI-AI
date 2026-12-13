@@ -302,7 +302,7 @@ export function AiWritingAssistant({
                       {state.error}
                     </p>
                   ) : state.loading && !hasResult ? (
-                    <p className="caption-muted">{t('ai.thinking')}</p>
+                    <p className="text-size-caption text-muted-foreground">{t('ai.thinking')}</p>
                   ) : (
                     <>
                       {isStream ? (
@@ -357,7 +357,7 @@ export function AiWritingAssistant({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-6 px-2 badge-muted"
+                            className="h-6 px-2 text-size-badge text-muted-foreground"
                             onClick={() => triggerFn(fn, false)}
                           >
                             {t('ai.retry')}
@@ -373,7 +373,7 @@ export function AiWritingAssistant({
         )
       })}
       {!content.trim() && (
-        <p className="px-1 badge-muted">{t('ai.emptyContent')}</p>
+        <p className="px-1 text-size-badge text-muted-foreground">{t('ai.emptyContent')}</p>
       )}
     </div>
   )
@@ -391,7 +391,7 @@ function EndpointResult({
 }) {
   const t = useTranslations('publish')
   if (loading || !data) {
-    return <p className="caption-muted">{t('ai.thinking')}</p>
+    return <p className="text-size-caption text-muted-foreground">{t('ai.thinking')}</p>
   }
 
   if (fn === 'seo') {
@@ -418,7 +418,7 @@ function EndpointResult({
           </div>
         )}
         {seo.suggestions.length > 0 && (
-          <ul className="space-y-0.5 pl-4 badge-muted">
+          <ul className="space-y-0.5 pl-4 text-size-badge text-muted-foreground">
             {seo.suggestions.slice(0, 5).map((s, i) => (
               <li key={i} className="list-disc">
                 {s}
@@ -470,7 +470,7 @@ function EndpointResult({
           ))}
         </div>
       )}
-      {all.summary && <p className="badge-muted">{all.summary}</p>}
+      {all.summary && <p className="text-size-badge text-muted-foreground">{all.summary}</p>}
       {all.seo && (
         <div className="flex items-center gap-1.5 text-size-badge">
           <span className="text-muted-foreground">{t('ai.seoScore')}</span>

@@ -61,7 +61,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
           <Card key={it.key} className="p-3">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="font-[weight:inherit] meta-text">{it.label}</p>
+                <p className="font-[weight:inherit] text-label text-muted-foreground">{it.label}</p>
                 <p className="text-display font-semibold tabular-nums">
                   {isLoading ? '—' : it.value}
                 </p>

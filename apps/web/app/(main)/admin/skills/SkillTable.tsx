@@ -97,7 +97,7 @@ export function SkillTable({
                   <div className="min-w-0">
                     <p className="truncate font-medium">{skill.name}</p>
                     {skill.description ? (
-                      <p className="truncate meta-text">
+                      <p className="truncate text-label text-muted-foreground">
                         {skill.description}
                       </p>
                     ) : null}
@@ -105,7 +105,7 @@ export function SkillTable({
                 </div>
               </td>
               <td className="px-4 py-2.5">
-                <code className="rounded bg-muted px-1.5 py-0.5 font-mono meta-text">
+                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
                   {skill.version ?? '-'}
                 </code>
               </td>
@@ -115,13 +115,13 @@ export function SkillTable({
                     skill.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 meta-text"
+                        className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
                       >
                         {tag}
                       </span>
                     ))
                   ) : (
-                    <span className="meta-text">-</span>
+                    <span className="text-label text-muted-foreground">-</span>
                   )}
                 </div>
               </td>
@@ -149,7 +149,7 @@ export function SkillTable({
           ))}
         </tbody>
       </table>
-      <div className="flex items-center justify-between px-4 py-2.5 body-muted">
+      <div className="flex items-center justify-between px-4 py-2.5 text-body text-muted-foreground">
         <span>{t('total', { total })}</span>
       </div>
     </div>

@@ -237,14 +237,14 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
         <div className="space-y-4 px-5 pb-4">
           {/* 无预置模板提示 */}
           {isMissingTemplate ? (
-            <div className="rounded-md border border-dashed bg-muted/30 p-3 meta-text">
+            <div className="rounded-md border border-dashed bg-muted/30 p-3 text-label text-muted-foreground">
               {t('quickKey.noTemplate')}
             </div>
           ) : (
             <>
               {/* 平台信息条 */}
               {tpl && (
-                <div className="rounded-md bg-muted/40 px-3 py-2 caption-muted">
+                <div className="rounded-md bg-muted/40 px-3 py-2 text-size-caption text-muted-foreground">
                   <div className="flex items-center gap-1 [&>span]:translate-y-[var(--text-vcenter-offset)]">
                     <Sparkles className="h-3 w-3 text-primary" />
                     <span className="font-medium text-foreground">{tpl.name}</span>
@@ -296,7 +296,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
 
               {/* 自定义平台提示 */}
               {isCustom && (
-                <div className="rounded-md border border-dashed bg-muted/30 p-2 caption-muted">
+                <div className="rounded-md border border-dashed bg-muted/30 p-2 text-size-caption text-muted-foreground">
                   {t('quickKey.customBaseUrl')} →
                   <a
                     href="/settings/llm"
@@ -311,7 +311,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
 
               {/* 完整配置深链:仅在用户已点过 Save & Enable 之后显示为可操作(避免在表单填到一半时跳转丢数据) */}
               {existingConfig && (
-                <div className="rounded-md bg-muted/30 px-3 py-2 caption-muted">
+                <div className="rounded-md bg-muted/30 px-3 py-2 text-size-caption text-muted-foreground">
                   <span>{t('quickKey.fullConfigHint')}</span>
                   <a
                     href="/settings/llm"

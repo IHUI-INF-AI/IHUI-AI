@@ -167,7 +167,7 @@ export default function CrewSessionDetailPage() {
             <h1 className="text-heading font-bold tracking-tight">
               {session?.title || '未命名会话'}
             </h1>
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               ID: {sessionId} · {session?.userId}
             </p>
           </div>
@@ -190,7 +190,7 @@ export default function CrewSessionDetailPage() {
         </div>
       </div>
 
-      <div className="card-compact">
+      <div className="rounded-lg border bg-card p-3">
         <p className="text-label font-medium text-muted-foreground">输入</p>
         <p className="mt-1 whitespace-pre-wrap text-body">{session?.inputMessage}</p>
         {session?.outputMessage && (
@@ -199,7 +199,7 @@ export default function CrewSessionDetailPage() {
             <p className="mt-1 whitespace-pre-wrap text-body">{session.outputMessage}</p>
           </>
         )}
-        <p className="mt-3 meta-text">
+        <p className="mt-3 text-label text-muted-foreground">
           创建: {fmtTime(session?.createdAt)} · 完成: {fmtTime(session?.completedAt)}
         </p>
       </div>
@@ -215,14 +215,14 @@ export default function CrewSessionDetailPage() {
         <TabsContent value="tasks" className="mt-3 space-y-3">
           <div className="rounded-lg border bg-card">
             {tasks.length === 0 ? (
-              <div className="py-8 text-center body-muted">暂无任务</div>
+              <div className="py-8 text-center text-body text-muted-foreground">暂无任务</div>
             ) : (
               <div className="space-y-2">
                 {tasks.map((t) => (
                   <div key={t.id} className="p-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="meta-text">#{t.taskIndex}</span>
+                        <span className="text-label text-muted-foreground">#{t.taskIndex}</span>
                         <span className="text-body font-medium">{t.agentRole}</span>
                         <span
                           className={`rounded px-1.5 py-0.5 text-label ${statusBadgeClass(t.status)}`}
@@ -230,7 +230,7 @@ export default function CrewSessionDetailPage() {
                           {t.status}
                         </span>
                       </div>
-                      <span className="meta-text">
+                      <span className="text-label text-muted-foreground">
                         {fmtTime(t.startedAt)} → {fmtTime(t.completedAt)}
                       </span>
                     </div>
@@ -253,7 +253,7 @@ export default function CrewSessionDetailPage() {
         <TabsContent value="messages" className="mt-3 space-y-3">
           <div className="rounded-lg border bg-card">
             {messages.length === 0 ? (
-              <div className="py-8 text-center body-muted">暂无消息</div>
+              <div className="py-8 text-center text-body text-muted-foreground">暂无消息</div>
             ) : (
               <div className="space-y-2">
                 {messages.map((m) => (
@@ -262,9 +262,9 @@ export default function CrewSessionDetailPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="text-label font-medium">{m.fromRole}</span>
-                        <span className="meta-text">→</span>
+                        <span className="text-label text-muted-foreground">→</span>
                         <span className="text-label font-medium">{m.toRole}</span>
-                        <span className="ml-auto meta-text">
+                        <span className="ml-auto text-label text-muted-foreground">
                           {fmtTime(m.createdAt)}
                         </span>
                       </div>
@@ -280,7 +280,7 @@ export default function CrewSessionDetailPage() {
         <TabsContent value="artifacts" className="mt-3 space-y-3">
           <div className="rounded-lg border bg-card">
             {artifacts.length === 0 ? (
-              <div className="py-8 text-center body-muted">暂无产物</div>
+              <div className="py-8 text-center text-body text-muted-foreground">暂无产物</div>
             ) : (
               <div className="space-y-2">
                 {artifacts.map((a) => (
@@ -288,10 +288,10 @@ export default function CrewSessionDetailPage() {
                     <div className="flex items-center gap-2">
                       <FileText className="h-4 w-4 text-primary" />
                       <span className="text-body font-medium">{a.name}</span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                         {a.type}
                       </span>
-                      <span className="ml-auto meta-text">
+                      <span className="ml-auto text-label text-muted-foreground">
                         {fmtTime(a.createdAt)}
                       </span>
                     </div>
@@ -311,7 +311,7 @@ export default function CrewSessionDetailPage() {
               <span className="flex items-center gap-1.5 text-label font-medium">
                 <Terminal className="h-4 w-4" /> 实时日志
               </span>
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 {streaming ? '运行中...' : '空闲'}
               </span>
             </div>

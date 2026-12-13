@@ -155,7 +155,7 @@ export function ToolCallTree({ agentId, timeRange, refreshKey }: ToolCallTreePro
             {t('loading')}
           </div>
         ) : data.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center body-muted">
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
             <p>{error ? t('apiUnavailable') : t('noToolCalls')}</p>
             <AiAssistButton
               ctx={{

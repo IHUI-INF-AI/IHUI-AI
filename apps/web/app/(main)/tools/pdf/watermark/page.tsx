@@ -70,10 +70,10 @@ export default function PdfWatermarkPage() {
           label={t('uploadLabel')}
         />
       ) : (
-        <div className="flex items-center gap-3 card-compact text-body">
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-3 text-body">
           <FileText className="h-4 w-4 shrink-0 text-primary" />
           <span className="flex-1 truncate">{file.name}</span>
-          <span className="meta-text">
+          <span className="text-label text-muted-foreground">
             {(file.size / 1024).toFixed(1)} {t('fileSizeUnit')}
           </span>
           <Button
@@ -158,7 +158,7 @@ export default function PdfWatermarkPage() {
       </div>
       <div className="space-y-2">
         <Label>{t('preview')}</Label>
-        <div className="flex h-40 card-compact">
+        <div className="flex h-40 rounded-lg border bg-card p-3">
           <div className={cn('flex w-full', posClass)}>
             <span
               className="font-medium"
@@ -183,7 +183,7 @@ export default function PdfWatermarkPage() {
       {(loading || progress > 0) && <ProgressBar value={progress} />}
       {error && <ProcessingFailedAlert />}
       {result && (
-        <div className="card-compact">
+        <div className="rounded-lg border bg-card p-3">
           <DownloadLink url={result.url} filename={result.filename} />
         </div>
       )}

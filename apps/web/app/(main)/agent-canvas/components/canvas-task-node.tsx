@@ -85,7 +85,7 @@ export function CanvasTaskNode({ data, selected }: NodeProps<Node<CanvasNodeData
           {meta.title}
         </span>
         {lastLog && (
-          <span className="max-w-[120px] truncate badge-muted">
+          <span className="max-w-[120px] truncate text-size-badge text-muted-foreground">
             {lastLog.message}
           </span>
         )}

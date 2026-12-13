@@ -118,7 +118,7 @@ export default function TaskReceiverPageClient() {
             variant="bare"
             type="button"
             onClick={onCopyDeviceId}
-            className="h-auto rounded-md border border-border bg-card px-2 py-1 font-mono meta-text transition-colors hover:bg-muted"
+            className="h-auto rounded-md border border-border bg-card px-2 py-1 font-mono text-label text-muted-foreground transition-colors hover:bg-muted"
           >
             {t('deviceLabel')} {deviceId.slice(0, 8)}…
           </Button>
@@ -128,19 +128,19 @@ export default function TaskReceiverPageClient() {
         </div>
       </header>
 
-      {msg && <p className="mb-2 meta-text">{msg}</p>}
+      {msg && <p className="mb-2 text-label text-muted-foreground">{msg}</p>}
 
       {/* 待我拍板的委派(审批跟人:只有提问方与执行方两台设备看得到这一区) */}
       {pendingApprovals.length > 0 && (
         <div className="mb-3 flex flex-col gap-2">
-          <p className="meta-text">{t('approval.hint')}</p>
+          <p className="text-label text-muted-foreground">{t('approval.hint')}</p>
           {pendingApprovals.map((task) => (
             <div
               key={task.id}
               className="flex flex-col gap-1.5 rounded-lg border border-amber-500/50 bg-card p-3"
             >
               <code className="break-all text-size-body-sm">{task.command}</code>
-              <div className="flex flex-wrap gap-x-3 meta-text">
+              <div className="flex flex-wrap gap-x-3 text-label text-muted-foreground">
                 <span>
                   {t('approval.origin')}: {task.fromDevice}
                 </span>
@@ -196,12 +196,12 @@ export default function TaskReceiverPageClient() {
                     {t(TASK_STATUS_KEYS[task.status]!)}
                   </span>
                   {task.approval && (
-                    <span className="shrink-0 meta-text">
+                    <span className="shrink-0 text-label text-muted-foreground">
                       {t(APPROVAL_STATE_KEYS[task.approval.state] ?? task.approval.state)}
                     </span>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-x-3 meta-text">
+                <div className="flex flex-wrap gap-x-3 text-label text-muted-foreground">
                   <span>
                     {t('source')}: {task.fromDevice}
                   </span>
@@ -211,7 +211,7 @@ export default function TaskReceiverPageClient() {
                   <span>{timeFmt.format(new Date(task.createdAt))}</span>
                 </div>
                 {task.result?.output && (
-                  <div className="rounded-md bg-muted p-1.5 meta-text">
+                  <div className="rounded-md bg-muted p-1.5 text-label text-muted-foreground">
                     {task.result.output}
                   </div>
                 )}

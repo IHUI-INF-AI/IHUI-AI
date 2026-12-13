@@ -111,20 +111,20 @@ export function InputNoticeBanner({
           {/* 重排锁定时给拒绝提示,可重排时挂读屏操作提示(不误导) */}
           {perms.canReorder ? (
             <span
-              className="caption-muted/70"
+              className="text-size-caption text-muted-foreground/70"
               aria-label={t(`queue.${queueReorderAria()}`)}
               data-queue-reorder-aria={queueReorderAria()}
             >
               {t(`queue.${queueReorderAria()}`)}
             </span>
           ) : (
-            <span className="caption-muted/70" data-queue-reorder-locked>
+            <span className="text-size-caption text-muted-foreground/70" data-queue-reorder-locked>
               {t(`queue.denied.reorder`)}
             </span>
           )}
           {!perms.canInterject ? (
             <span
-              className="caption-muted/70"
+              className="text-size-caption text-muted-foreground/70"
               data-queue-interject-denied
             >
               {t('queue.denied.interject')}

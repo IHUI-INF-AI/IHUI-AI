@@ -93,12 +93,12 @@ export default function ChannelStatusClient() {
           <span>{t('loading')}</span>
         </div>
       ) : channels.length === 0 ? (
-        <p className="py-12 text-center body-muted">{t('empty')}</p>
+        <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
             {(['operational', 'degraded', 'down', 'maintenance'] as const).map((s) => (
-              <div key={s} className="card-compact text-center">
+              <div key={s} className="rounded-lg border bg-card p-3 text-center">
                 <p className="text-display font-medium tabular-nums">{count(s)}</p>
                 <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', STATUS_STYLE[s])}>
                   {t(s)}
@@ -140,7 +140,7 @@ export default function ChannelStatusClient() {
                       <dd className="tabular-nums">{c.modelCount}</dd>
                     </div>
                   </dl>
-                  <p className="caption-muted">
+                  <p className="text-size-caption text-muted-foreground">
                     {t('lastChecked')} {relativeTime(c.lastCheckedAt)}
                   </p>
                 </CardContent>

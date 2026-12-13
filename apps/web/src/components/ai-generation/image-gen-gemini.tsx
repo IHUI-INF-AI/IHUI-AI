@@ -79,7 +79,7 @@ export function ImageGenGemini() {
     <Card>
       <CardHeader>
         <CardTitle>{t('geminiImageTitle')}</CardTitle>
-        <p className="body-muted">{t('geminiImageSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('geminiImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

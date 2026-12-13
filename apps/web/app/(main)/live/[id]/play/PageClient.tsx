@@ -87,7 +87,7 @@ export default function LivePlayPage() {
   const backLink = (
     <Link
       href={`/live/${id}`}
-      className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+      className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
     >
       <ArrowLeft className="h-4 w-4" />
       {t('detailBack')}
@@ -111,7 +111,7 @@ export default function LivePlayPage() {
         {backLink}
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Radio className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('notFound')}</p>
+          <p className="text-body text-muted-foreground">{t('notFound')}</p>
         </div>
       </div>
     )
@@ -143,7 +143,7 @@ export default function LivePlayPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <h1 className="section-title">{channel.title}</h1>
-                  <div className="mt-1 flex items-center gap-2 body-muted">
+                  <div className="mt-1 flex items-center gap-2 text-body text-muted-foreground">
                     <span>{channel.lecturerName || '—'}</span>
                     <span>·</span>
                     <span>{t('viewCount', { n: channel.viewCount })}</span>

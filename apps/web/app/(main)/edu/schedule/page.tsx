@@ -83,7 +83,7 @@ export default function EduSchedulePage() {
       ) : (data ?? []).length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <CalendarDays className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4 min-[1280px]:grid-cols-7">
@@ -106,7 +106,7 @@ export default function EduSchedulePage() {
               </CardHeader>
               <CardContent className="min-[640px]:p-3 space-y-2 p-3 pt-0">
                 {(byDay[idx] ?? []).length === 0 ? (
-                  <p className="py-2 text-center meta-text">
+                  <p className="py-2 text-center text-label text-muted-foreground">
                     {t('noClass')}
                   </p>
                 ) : (

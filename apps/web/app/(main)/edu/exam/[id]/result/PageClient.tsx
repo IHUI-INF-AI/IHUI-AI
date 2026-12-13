@@ -107,7 +107,7 @@ export default function EduExamResultPage() {
         <button
           type="button"
           onClick={() => router.push('/edu/exam')}
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -122,7 +122,7 @@ export default function EduExamResultPage() {
         <button
           type="button"
           onClick={() => router.push('/edu/exam')}
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -145,7 +145,7 @@ export default function EduExamResultPage() {
         <button
           type="button"
           onClick={() => router.push('/edu/exam')}
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -166,7 +166,7 @@ export default function EduExamResultPage() {
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <Link
         href="/edu/exam"
-        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -215,7 +215,7 @@ export default function EduExamResultPage() {
               <p className="text-lg font-bold">{t('minutes', { n: result.duration })}</p>
             </div>
           </div>
-          <p className="text-center meta-text">
+          <p className="text-center text-label text-muted-foreground">
             {t('submittedAt', { time: fmt(result.submittedAt) })}
           </p>
         </CardContent>
@@ -240,7 +240,7 @@ export default function EduExamResultPage() {
                     {i + 1}. {r.title}
                   </span>
                 </span>
-                <span className="shrink-0 meta-text">
+                <span className="shrink-0 text-label text-muted-foreground">
                   {t('score', { n: r.score })}
                 </span>
               </div>

@@ -93,7 +93,7 @@ export default function AdminCommentsPage() {
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <Label className="meta-text">{t('keywordLabel')}</Label>
+          <Label className="text-label text-muted-foreground">{t('keywordLabel')}</Label>
           <Input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -102,7 +102,7 @@ export default function AdminCommentsPage() {
           />
         </div>
         <div className="space-y-1">
-          <Label className="meta-text">{t('topicTypeLabel')}</Label>
+          <Label className="text-label text-muted-foreground">{t('topicTypeLabel')}</Label>
           <select
             value={topicType}
             onChange={(e) => {
@@ -121,7 +121,7 @@ export default function AdminCommentsPage() {
           </select>
         </div>
         <div className="space-y-1">
-          <Label className="meta-text">{t('statusLabel')}</Label>
+          <Label className="text-label text-muted-foreground">{t('statusLabel')}</Label>
           <select
             value={status}
             onChange={(e) => {

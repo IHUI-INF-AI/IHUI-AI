@@ -113,7 +113,7 @@ export default function AdminPromotionRulePage() {
       key: 'time',
       title: '时间',
       render: (row) => (
-        <span className="meta-text">
+        <span className="text-label text-muted-foreground">
           {fmt(row.startTime)} ~ {fmt(row.endTime)}
         </span>
       ),

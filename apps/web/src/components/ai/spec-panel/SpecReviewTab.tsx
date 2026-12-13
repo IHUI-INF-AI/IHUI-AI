@@ -14,7 +14,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <span className="meta-text">当前状态:</span>
+        <span className="text-label text-muted-foreground">当前状态:</span>
         <span
           className={cn(
             'rounded-md px-2 py-0.5 text-label font-medium',
@@ -74,7 +74,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
           </>
         )}
         {(p.currentStatus === 'approved' || p.currentStatus === 'rejected') && (
-          <p className="meta-text">
+          <p className="text-label text-muted-foreground">
             评审已结束,如需重新评审请先修改 spec 并重新生成
           </p>
         )}

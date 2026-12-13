@@ -108,7 +108,7 @@ export default function SkillEarningsPage() {
   const settlementFlagLabel = (flag: string): string =>
     flag === 'capped_by_withdrawable' ? t('settlementFlagCapped') : t('settlementFlagNegative')
   const settlementCard = (
-    <div className="card-surface">
+    <div className="rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -116,13 +116,13 @@ export default function SkillEarningsPage() {
           </div>
           <div>
             <div className="text-title font-semibold">{t('settlementTitle')}</div>
-            <div className="meta-text">
+            <div className="text-label text-muted-foreground">
               {settlementQuery.data?.period.month ?? t('settlementAllPeriods')}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <label className="meta-text" htmlFor="settlement-month">
+          <label className="text-label text-muted-foreground" htmlFor="settlement-month">
             {t('settlementMonth')}
           </label>
           <input
@@ -146,7 +146,7 @@ export default function SkillEarningsPage() {
       </div>
 
       {settlementQuery.isLoading ? (
-        <div className="mt-4 flex items-center gap-2 body-muted">
+        <div className="mt-4 flex items-center gap-2 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
@@ -155,41 +155,41 @@ export default function SkillEarningsPage() {
           {(settlementQuery.error as Error).message || t('loadFailed')}
         </div>
       ) : !settlementRow ? (
-        <div className="mt-4 rounded-md border border-dashed px-3 py-4 body-muted">
+        <div className="mt-4 rounded-md border border-dashed px-3 py-4 text-body text-muted-foreground">
           {t('settlementNoActivity')}
         </div>
       ) : (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <div className="rounded-md border bg-muted/30 p-3">
-              <div className="meta-text">{t('earningsNet')}</div>
+              <div className="text-label text-muted-foreground">{t('earningsNet')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 {formatPrice(settlementRow.monthAuthorNetCents)}
               </div>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
-              <div className="meta-text">{t('settlementWithdrawn')}</div>
+              <div className="text-label text-muted-foreground">{t('settlementWithdrawn')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 {formatPrice(settlementRow.monthWithdrawnCents)}
               </div>
-              <div className="mt-0.5 meta-text">
+              <div className="mt-0.5 text-label text-muted-foreground">
                 {t('settlementRemaining')} {formatPrice(settlementRow.remainingMonthNetCents)}
               </div>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
-              <div className="meta-text">{tWallet('availableAmount')}</div>
+              <div className="text-label text-muted-foreground">{tWallet('availableAmount')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 {formatPrice(settlementRow.withdrawableCents)}
               </div>
             </div>
             <div className="rounded-md border bg-primary/5 p-3">
-              <div className="meta-text">{t('settlementSuggested')}</div>
+              <div className="text-label text-muted-foreground">{t('settlementSuggested')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums text-primary">
                 {formatPrice(settlementRow.suggestedPayoutCents)}
               </div>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
-              <div className="meta-text">{t('settlementStatus')}</div>
+              <div className="text-label text-muted-foreground">{t('settlementStatus')}</div>
               <div className="mt-1 text-body font-medium">{settlementStatusLabel}</div>
             </div>
           </div>
@@ -205,7 +205,7 @@ export default function SkillEarningsPage() {
               ))}
             </div>
           )}
-          <p className="mt-3 meta-text">
+          <p className="mt-3 text-label text-muted-foreground">
             {settlementQuery.data?.disclaimer}
           </p>
         </>
@@ -221,7 +221,7 @@ export default function SkillEarningsPage() {
             <Receipt className="h-6 w-6 text-primary" />
             <h1 className="page-title">{t('earningsTitle')}</h1>
           </div>
-          <p className="meta-text">{t('earningsSubtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('earningsSubtitle')}</p>
         </div>
         <Link
           href="/skills/market"
@@ -235,7 +235,7 @@ export default function SkillEarningsPage() {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : query.isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border py-12 body-muted">
+        <div className="flex items-center justify-center gap-2 rounded-lg border py-12 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
@@ -248,7 +248,7 @@ export default function SkillEarningsPage() {
           <div className="rounded-lg border border-dashed p-10 text-center">
             <Receipt className="mx-auto mb-2 h-10 w-10 opacity-30" />
             <p className="text-body font-medium">{t('earningsEmpty')}</p>
-            <p className="mt-1 meta-text">{t('earningsEmptyHint')}</p>
+            <p className="mt-1 text-label text-muted-foreground">{t('earningsEmptyHint')}</p>
             <Link
               href="/skills/market"
               className="mt-4 inline-flex items-center gap-1 text-label text-primary hover:underline"
@@ -287,13 +287,13 @@ export default function SkillEarningsPage() {
 
           {settlementCard}
 
-          <div className="flex flex-wrap items-center justify-between gap-4 card-surface">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <Wallet className="h-5 w-5" />
               </div>
               <div>
-                <div className="meta-text">{tWallet('availableAmount')}</div>
+                <div className="text-label text-muted-foreground">{tWallet('availableAmount')}</div>
                 <div className="text-title font-semibold tabular-nums">
                   {availableQuery.isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -322,7 +322,7 @@ export default function SkillEarningsPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border bg-muted/30 px-4 py-3 meta-text">
+          <div className="rounded-lg border bg-muted/30 px-4 py-3 text-label text-muted-foreground">
             {t('earningsNote')}
           </div>
 
@@ -349,7 +349,7 @@ export default function SkillEarningsPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <div className="font-medium">{formatPrice(item.netAuthorShareCents)}</div>
-                      <div className="meta-text">
+                      <div className="text-label text-muted-foreground">
                         {t('earningsTableAuthor')} {formatPrice(item.authorShareCents)}
                       </div>
                     </td>
@@ -362,7 +362,7 @@ export default function SkillEarningsPage() {
                             <Undo2 className="h-3 w-3" />
                             {t('earningsStatusRefunded')}
                           </Badge>
-                          <div className="meta-text">
+                          <div className="text-label text-muted-foreground">
                             {item.sellerClawbackCents === null
                               ? t('earningsClawbackMissing')
                               : t('earningsRefundDetail', {
@@ -396,7 +396,7 @@ function SummaryCard({
   tone?: 'primary'
 }) {
   return (
-    <div className="card-surface">
+    <div className="rounded-lg border bg-card p-4">
       <div className="text-label uppercase text-muted-foreground">{label}</div>
       <div
         className={
@@ -407,7 +407,7 @@ function SummaryCard({
       >
         {value}
       </div>
-      <div className="mt-1 truncate meta-text">{detail}</div>
+      <div className="mt-1 truncate text-label text-muted-foreground">{detail}</div>
     </div>
   )
 }

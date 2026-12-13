@@ -99,7 +99,7 @@ export function CombosTab() {
           )}
 
           {!isLoading && combos.length === 0 && (
-            <p className="py-8 text-center meta-text">{t('empty')}</p>
+            <p className="py-8 text-center text-label text-muted-foreground">{t('empty')}</p>
           )}
 
           <div className="space-y-2">
@@ -120,18 +120,18 @@ export function CombosTab() {
                         ))}
                       </div>
                       {c.strategy === 'fusion' && c.judge && (
-                        <p className="caption-muted">
+                        <p className="text-size-caption text-muted-foreground">
                           judge: <span className="text-foreground">{c.judge}</span>
                         </p>
                       )}
                       {c.description && (
-                        <p className="caption-muted">{c.description}</p>
+                        <p className="text-size-caption text-muted-foreground">{c.description}</p>
                       )}
                     </div>
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="shrink-0 px-2 meta-text hover:text-red-600"
+                      className="shrink-0 px-2 text-label text-muted-foreground hover:text-red-600"
                       onClick={() => setDeleteTarget(c)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />

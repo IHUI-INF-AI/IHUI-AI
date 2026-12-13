@@ -34,7 +34,7 @@ export default function NewMemoryPage() {
         </div>
       </header>
 
-      <div className="card-compact">
+      <div className="rounded-lg border bg-card p-3">
         <MemoryForm onSubmit={handleSubmit} submitLabel="创建记忆" />
       </div>
     </div>

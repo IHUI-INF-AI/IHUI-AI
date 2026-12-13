@@ -520,7 +520,7 @@ export function PermissionModePopover({
             <div className="flex flex-col">
               <span className="section-title-sm text-foreground">{t('popoverTitle')}</span>
               {!hasWorkspace && (
-                <span className="caption-muted">
+                <span className="text-size-caption text-muted-foreground">
                   {t('popoverHintNoWorkspace')}
                 </span>
               )}
@@ -548,7 +548,7 @@ export function PermissionModePopover({
                     window.open('/docs/SECURITY', '_blank', 'noopener,noreferrer')
                   }
                 }}
-                className="inline-flex items-center gap-0.5 meta-text transition-colors hover:text-foreground"
+                className="inline-flex items-center gap-0.5 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span className="underline-offset-2 hover:underline">{t('learnMore')}</span>
                 <ExternalLink className="h-3 w-3" />
@@ -681,7 +681,7 @@ export function PermissionModePopover({
                 }}
                 disabled={setDefault.isPending || activeWorkspace?.mode === currentMode}
                 data-testid="permission-set-default"
-                className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left caption-muted transition-colors hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {setDefault.isPending ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -694,7 +694,7 @@ export function PermissionModePopover({
           </Tooltip>
 
           {/* 键盘提示(2026-07-25 深化):底部小字,提醒用户可用 ↑/↓/Enter/1-3 键盘操作 */}
-          <div className="flex items-center gap-1.5 px-1 pt-0.5 badge-muted">
+          <div className="flex items-center gap-1.5 px-1 pt-0.5 text-size-badge text-muted-foreground">
             <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
               ↑
             </kbd>

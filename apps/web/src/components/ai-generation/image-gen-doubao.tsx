@@ -107,7 +107,7 @@ export const ImageGenDoubao = React.memo(function ImageGenDoubao() {
     <Card>
       <CardHeader>
         <CardTitle>{t('doubaoImageTitle')}</CardTitle>
-        <p className="body-muted">{t('doubaoImageSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('doubaoImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

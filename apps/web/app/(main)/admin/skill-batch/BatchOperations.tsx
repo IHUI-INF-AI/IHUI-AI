@@ -281,7 +281,7 @@ export function BatchOperations() {
 
       {batchRunning && (
         <div className="space-y-2 rounded-md border bg-muted/30 px-3 py-2">
-          <div className="flex items-center gap-2 body-muted">
+          <div className="flex items-center gap-2 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             {t('progress', { current: progress.current, total: progress.total })}
           </div>
@@ -339,12 +339,12 @@ export function BatchOperations() {
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="flex items-center justify-center py-8 body-muted">
+            <div className="flex items-center justify-center py-8 text-body text-muted-foreground">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               {t('loading')}
             </div>
           ) : currentItems.length === 0 ? (
-            <div className="py-8 text-center body-muted">
+            <div className="py-8 text-center text-body text-muted-foreground">
               {tab === 'market' ? t('noMarketSkills') : t('noUserSkills')}
             </div>
           ) : (
@@ -398,21 +398,21 @@ export function BatchOperations() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell body-muted max-w-[240px] truncate">
+                      <TableCell className="hidden sm:table-cell text-body text-muted-foreground max-w-[240px] truncate">
                         {'description' in item
                           ? (item as SkillMarketEntry).description
                           : (item as UserSkill).description}
                       </TableCell>
-                      <TableCell className="hidden md:table-cell body-muted">
+                      <TableCell className="hidden md:table-cell text-body text-muted-foreground">
                         {item.version}
                       </TableCell>
                       {tab === 'market' && (
-                        <TableCell className="hidden md:table-cell body-muted">
+                        <TableCell className="hidden md:table-cell text-body text-muted-foreground">
                           {(item as SkillMarketEntry).installCount}
                         </TableCell>
                       )}
                       {tab === 'user' && (
-                        <TableCell className="hidden md:table-cell body-muted">
+                        <TableCell className="hidden md:table-cell text-body text-muted-foreground">
                           {(item as UserSkill).source}
                         </TableCell>
                       )}

@@ -35,7 +35,7 @@ export function HookReadout({ sessionStats, auditStats, t }: HookReadoutProps) {
   if (sessionStats.total > 0) {
     return (
       <div
-        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 badge-muted"
+        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 text-size-badge text-muted-foreground"
         data-testid="pane-runtime-hook-stats"
       >
         <span className="shrink-0 font-medium">{t('runtimeHookStatsTitle')}</span>
@@ -46,7 +46,7 @@ export function HookReadout({ sessionStats, auditStats, t }: HookReadoutProps) {
   if (auditStats && auditStats.total > 0) {
     return (
       <div
-        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 badge-muted"
+        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 text-size-badge text-muted-foreground"
         data-testid="pane-runtime-hook-audit"
       >
         <span className="shrink-0 font-medium">{t('runtimeHookAuditTitle')}</span>

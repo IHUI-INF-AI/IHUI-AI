@@ -313,7 +313,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
     return (
       <div
         className={cn(
-          'font-[weight:inherit] rounded-xl border bg-muted/30 p-4 body-muted',
+          'font-[weight:inherit] rounded-xl border bg-muted/30 p-4 text-body text-muted-foreground',
           className,
         )}
       >
@@ -343,7 +343,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
           </span>
           <div className="min-w-0">
             <h3 className="section-title-sm leading-5">{t('aiTitle')}</h3>
-            <p className="truncate caption-muted">{name}</p>
+            <p className="truncate text-size-caption text-muted-foreground">{name}</p>
           </div>
         </div>
         {onClose ? (
@@ -384,7 +384,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
-          <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-dashed p-3 meta-text">
+          <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             {t('aiReading')}
           </div>
@@ -412,7 +412,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
                 className="font-[weight:inherit] prose-sm max-w-none text-label leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2 caption-muted">
+            <div className="flex flex-wrap items-center gap-2 text-size-caption text-muted-foreground">
               <span>{t('aiSource', { chars: answer.extractedChars })}</span>
               {answer.truncated ? <span>{t('aiTruncated')}</span> : null}
               {answer.model ? <span className="truncate">{answer.model}</span> : null}
@@ -430,7 +430,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
 
         {!loading && !answer && !error ? (
-          <div className="font-[weight:inherit] space-y-2 rounded-lg border border-dashed p-3 meta-text">
+          <div className="font-[weight:inherit] space-y-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
             <p>{t('aiHint')}</p>
             <Button
               variant="brand-ai"

@@ -216,7 +216,7 @@ export function UsageBreakdown({ usage, model }: { usage: unknown; model?: strin
           {t('sessionUsage.completionTokens')}:{' '}
           <span className="font-medium text-foreground">{completion}</span>
           {estimated && (
-            <span className="ml-1 badge-muted">
+            <span className="ml-1 text-size-badge text-muted-foreground">
               {t('usageEstimated')}
             </span>
           )}
@@ -386,7 +386,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   return (
     <Tooltip content={detail}>
       <span
-        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 meta-text/90"
+        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
         data-testid="message-live-usage"
         aria-label={t('messageUsage.ariaLabel')}
       >
@@ -526,7 +526,7 @@ export function MessageUsageMetrics({ messageId, model }: { messageId: string; m
   return (
     <Tooltip content={detail}>
       <span
-        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 meta-text"
+        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-label text-muted-foreground"
         data-testid={`message-usage-metrics-${messageId}`}
         aria-label={tc('messageUsage.ariaLabel')}
       >

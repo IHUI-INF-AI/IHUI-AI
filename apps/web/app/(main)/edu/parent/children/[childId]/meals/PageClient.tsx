@@ -74,7 +74,7 @@ export default function ChildMealsPage() {
     <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('child.meals')}</h1>
-        <p className="meta-text">{t('child.mealsHint')}</p>
+        <p className="text-label text-muted-foreground">{t('child.mealsHint')}</p>
       </header>
 
       {!allow ? (
@@ -93,7 +93,7 @@ export default function ChildMealsPage() {
       ) : meals.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <UtensilsCrossed className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('child.empty')}</p>
+          <p className="text-body text-muted-foreground">{t('child.empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
@@ -112,7 +112,7 @@ export default function ChildMealsPage() {
                     <div key={m.id} className="rounded-lg border bg-card px-3 py-2">
                       <p className="text-body font-medium">{m.dishName}</p>
                       {m.ingredients && (
-                        <p className="mt-1 meta-text">{m.ingredients}</p>
+                        <p className="mt-1 text-label text-muted-foreground">{m.ingredients}</p>
                       )}
                       {m.nutrition && (
                         <p className="mt-0.5 text-label text-emerald-600">{m.nutrition}</p>

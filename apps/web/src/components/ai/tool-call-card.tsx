@@ -59,13 +59,12 @@ import { JsonCode } from '@/components/chat/stream/json-code'
 import { InlineDiffCard } from './inline-diff-card'
 import { ToolDiffJumpButton } from './open-tool-diff'
 import { streamKindForTool } from './progress-sections/tool-category'
-// 2026-10-21 首屏瘦身:值导入走**子路径**而不是 @/components/media 的 barrel。
+// 2026-10-21 首屏瘦身:走**子路径**而不是 @/components/media 的 barrel。
 // barrel 会把 ImageViewer / VideoPlayer / LivePlayer / CodeViewer / MarkdownViewer 一并
 // 拖进本文件所在的那枚 chunk(本文件在营销页的静态链上:根 layout → GlobalShell →
-// AISidePanel → chat-pane-body → MessageList → MessageItem → 本文件)。
-// 渲染统一交 UniversalFilePreview,不再直引低层 FilePreview;类型导入只取自 barrel,编译期擦除。
-import { type ImagePreviewItem } from '@/components/media'
-import { UniversalFilePreview } from '@/components/media/universal-file-preview'
+// AISidePanel → chat-pane-body → MessageList → MessageItem → 本文件),而工具卡只需要
+// FilePreview 一个符号(FilePreview.tsx 自己按需引 OfficePreview / PDFViewer / ThreeDViewer)。
+import { FilePreview, type ImagePreviewItem } from '@/components/media/FilePreview'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -523,7 +522,7 @@ function ToolArtifactMountBlock({
               {t('toolOutputMore')}
             </Button>
           )}
-          <p className="badge-muted/70">
+          <p className="text-size-badge text-muted-foreground/70">
             {failed
               ? t('toolOutputOpenFailed')
               : nextOffset > 0
@@ -619,13 +618,13 @@ function ArtifactPathCard({
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 badge-muted transition-colors hover:bg-muted/40 hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
           >
             {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
             <span>{copied ? t('pathCopied') : t('copyPath')}</span>
           </Button>
         </div>
-        <p className="mt-1 truncate font-mono badge-muted/70">
+        <p className="mt-1 truncate font-mono text-size-badge text-muted-foreground/70">
           <span className="mr-1 text-muted-foreground/50">{t('filePathLabel')}:</span>
           {filePath}
         </p>
@@ -875,7 +874,7 @@ function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) {
                 {fileMentionBasename(file.path)}
               </span>
               {file.description ? (
-                <span className="block truncate badge-muted">
+                <span className="block truncate text-size-badge text-muted-foreground">
                   {file.description}
                 </span>
               ) : null}
@@ -1027,11 +1026,9 @@ function ImageResultBlock({
       {prompt && <p className="mb-1 font-medium text-muted-foreground">{t('prompt')}</p>}
       {prompt && <p className="text-label italic text-muted-foreground">{prompt}</p>}
       {activeGallery ? (
-        <UniversalFilePreview
-          src={imageUrl}
-          // 工具图片结果已由 imageUrl 确认是图片;URL 常无后缀,显式给图片档。
-          ext="png"
-          name={imageUrl.split('?')[0]?.split('/').pop() || 'image.png'}
+        <FilePreview
+          url={imageUrl}
+          type="image"
           gallery={activeGallery}
           galleryIndex={activeGalleryIndex}
           onGalleryIndexChange={onGalleryIndexChange}
@@ -1441,16 +1438,16 @@ function PendingTaskBlock({
         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
         <span className="font-medium text-muted-foreground">{t('pendingTaskTitle')}</span>
         {checkedAt && (
-          <span className="caption-muted/50">
+          <span className="text-size-caption text-muted-foreground/50">
             {checking ? t('pendingAutoChecking') : t('pendingAutoChecked')}
           </span>
         )}
       </div>
-      <p className="meta-text">
+      <p className="text-label text-muted-foreground">
         {t('pendingTaskSubmitted', { tool: toolLabel })}
       </p>
       <div className="flex items-center gap-1.5">
-        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono caption-muted">
+        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
           {taskId}
         </code>
         <Button
@@ -1471,7 +1468,7 @@ function PendingTaskBlock({
         </Button>
       </div>
       {pollStatus === 'stopped' && (
-        <p className="caption-muted/60">{t('pendingStopped')}</p>
+        <p className="text-size-caption text-muted-foreground/60">{t('pendingStopped')}</p>
       )}
       {pollStatus === 'failed' && (
         <p className="text-size-caption text-amber-600">{t('pendingFailed')}</p>
@@ -1521,7 +1518,7 @@ function SummaryResultBlock({ data }: { data: NonNullable<ToolCallCardProps['sum
               </li>
             ))}
             {data.sources.length > 5 && (
-              <li className="caption-muted">
+              <li className="text-size-caption text-muted-foreground">
                 {t('moreItems', { count: data.sources.length - 5 })}
               </li>
             )}

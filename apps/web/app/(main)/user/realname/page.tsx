@@ -128,9 +128,9 @@ export default function RealnamePage() {
               <ShieldCheck className="h-6 w-6 text-emerald-600 dark:text-emerald-500" />
             </div>
             <div className="space-y-1">
-              <p className="body-muted">{t('realname.approvedTitle')}</p>
+              <p className="text-body text-muted-foreground">{t('realname.approvedTitle')}</p>
               <p className="section-title">{info?.realName ?? '-'}</p>
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('realname.auditTime')}：{info?.authAt ? formatDate(info.authAt) : '-'}
               </p>
             </div>
@@ -144,7 +144,7 @@ export default function RealnamePage() {
             </div>
             <div className="space-y-1">
               <p className="section-title">{t('realname.pendingTitle')}</p>
-              <p className="body-muted">{t('realname.pendingHint')}</p>
+              <p className="text-body text-muted-foreground">{t('realname.pendingHint')}</p>
             </div>
           </CardContent>
         </Card>

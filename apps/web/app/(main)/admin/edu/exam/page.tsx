@@ -44,7 +44,7 @@ function StatCard({
           <Icon className="h-7 w-7" />
         </div>
         <div className="min-w-0">
-          <div className="body-muted">{label}</div>
+          <div className="text-body text-muted-foreground">{label}</div>
           <div className="mt-1 text-display font-semibold tracking-tight">{value}</div>
         </div>
       </CardContent>

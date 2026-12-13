@@ -110,7 +110,7 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
         </div>
       ) : list.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center body-muted">
+          <CardContent className="py-8 text-center text-body text-muted-foreground">
             {t('noMatch')}
           </CardContent>
         </Card>

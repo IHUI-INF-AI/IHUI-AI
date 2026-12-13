@@ -101,7 +101,7 @@ export default function DistributionTeamPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/distribution"
-        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -124,7 +124,7 @@ export default function DistributionTeamPage() {
                 <Card key={s.label}>
                   <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                     <div className="flex items-center justify-between">
-                      <span className="meta-text">{s.label}</span>
+                      <span className="text-label text-muted-foreground">{s.label}</span>
                       <Icon className="h-4 w-4 text-primary" />
                     </div>
                     {teamQ.isLoading ? (

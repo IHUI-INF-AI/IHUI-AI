@@ -231,7 +231,7 @@ export function GenAppsPanel() {
           {items.map((app) => (
             <article
               key={app.id}
-              className="flex flex-col card-surface shadow-elevation-sm"
+              className="flex flex-col rounded-lg border bg-card p-4 shadow-elevation-sm"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

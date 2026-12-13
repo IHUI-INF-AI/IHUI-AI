@@ -42,7 +42,7 @@ export default async function ContactPage() {
     <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('contact.title')}</h1>
-        <p className="meta-text">{t('contact.subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('contact.subtitle')}</p>
       </header>
 
       {/* 联系方式 */}
@@ -55,9 +55,9 @@ export default async function ContactPage() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon className="h-4 w-4" />
                 </div>
-                <div className="mt-3 meta-text">{c.label}</div>
+                <div className="mt-3 text-label text-muted-foreground">{c.label}</div>
                 <div className="mt-0.5 section-title-sm">{c.value}</div>
-                <div className="mt-1 caption-muted">{c.desc}</div>
+                <div className="mt-1 text-size-caption text-muted-foreground">{c.desc}</div>
               </CardContent>
             </Card>
           )
@@ -109,7 +109,7 @@ export default async function ContactPage() {
       <Card>
         <CardContent className="min-[640px]:p-3 p-3">
           <h3 className="section-title-sm">{t('contact.hours.title')}</h3>
-          <div className="mt-2 space-y-1 meta-text">
+          <div className="mt-2 space-y-1 text-label text-muted-foreground">
             <div className="flex justify-between">
               <span>{t('contact.hours.weekday')}</span>
               <span className="font-mono text-foreground">09:00 - 22:00</span>

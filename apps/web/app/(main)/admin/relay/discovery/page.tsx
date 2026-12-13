@@ -279,7 +279,7 @@ export default function AdminRelayDiscoveryPage() {
                   <tr key={d.id}>
                     <td className="px-3 py-2">
                       <div className="font-medium">{d.modelName ?? d.modelId}</div>
-                      <div className="meta-text">{d.modelId}</div>
+                      <div className="text-label text-muted-foreground">{d.modelId}</div>
                     </td>
                     <td className="px-3 py-2 text-label">{d.providerCode}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
@@ -290,13 +290,13 @@ export default function AdminRelayDiscoveryPage() {
                         {(d.capabilities ?? []).slice(0, 3).map((c) => (
                           <span
                             key={c}
-                            className="rounded-md bg-muted px-1.5 py-0.5 badge-muted"
+                            className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                           >
                             {c}
                           </span>
                         ))}
                         {(d.capabilities?.length ?? 0) > 3 && (
-                          <span className="badge-muted">
+                          <span className="text-size-badge text-muted-foreground">
                             +{d.capabilities!.length - 3}
                           </span>
                         )}
@@ -309,7 +309,7 @@ export default function AdminRelayDiscoveryPage() {
                         {STATUS_LABEL[d.status]}
                       </span>
                     </td>
-                    <td className="px-3 py-2 meta-text">
+                    <td className="px-3 py-2 text-label text-muted-foreground">
                       {fmt.format(new Date(d.discoveredAt))}
                     </td>
                     <td className="px-3 py-2">
@@ -402,7 +402,7 @@ export default function AdminRelayDiscoveryPage() {
                 />
               </div>
             </div>
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               将从 ai-service 拉取上游模型清单,写入 ai_relay_discovery 表(已存在的不会重复)。
             </p>
             <DialogFooter>
@@ -425,7 +425,7 @@ export default function AdminRelayDiscoveryPage() {
               <DialogTitle>驳回发现模型</DialogTitle>
             </DialogHeader>
             {rejectTarget && (
-              <div className="rounded-md bg-muted/50 px-3 py-2 meta-text">
+              <div className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
                 {rejectTarget.modelId} · {rejectTarget.providerCode}
               </div>
             )}

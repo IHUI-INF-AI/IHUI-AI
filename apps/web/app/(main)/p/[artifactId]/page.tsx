@@ -75,7 +75,7 @@ export default function ArtifactProjectPage() {
         padded={false}
         className="fixed inset-0 z-[80] flex items-center justify-center bg-background p-6"
       >
-        <p className="body-muted">页面地址不完整</p>
+        <p className="text-body text-muted-foreground">页面地址不完整</p>
       </PageContainer>
     )
   }
@@ -87,7 +87,7 @@ export default function ArtifactProjectPage() {
         className="fixed inset-0 z-[80] flex items-center justify-center gap-2 bg-background"
       >
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
-        <span className="body-muted">页面加载中…</span>
+        <span className="text-body text-muted-foreground">页面加载中…</span>
       </PageContainer>
     )
   }
@@ -120,7 +120,7 @@ export default function ArtifactProjectPage() {
 
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-body font-medium">{title}</p>
-          <p className="hidden truncate badge-muted sm:block">
+          <p className="hidden truncate text-size-badge text-muted-foreground sm:block">
             AI 生成的独立页面 · 沙箱运行
           </p>
         </div>

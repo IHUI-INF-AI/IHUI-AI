@@ -97,7 +97,7 @@ export function HomePage4Pricing() {
         <h3 className="font-edix mt-0.5 text-size-badge uppercase tracking-wider text-muted-foreground">
           {t('titleEn')}
         </h3>
-        <p className="mt-1 meta-text min-[640px]:text-body">
+        <p className="mt-1 text-label text-muted-foreground min-[640px]:text-body">
           {t('subtitle')}
         </p>
       </RevealOnView>
@@ -130,7 +130,7 @@ export function HomePage4Pricing() {
                   <h3 className="text-base font-bold leading-tight tracking-tight">
                     {t(plan.nameKey)}
                   </h3>
-                  <p className="mt-0.5 caption-muted">
+                  <p className="mt-0.5 text-size-caption text-muted-foreground">
                     {t(plan.descKey)}
                   </p>
                 </div>
@@ -145,7 +145,7 @@ export function HomePage4Pricing() {
                   >
                     {formatCny(plan.price, { digits: 0 })}
                   </span>
-                  <span className="meta-text">{t('period')}</span>
+                  <span className="text-label text-muted-foreground">{t('period')}</span>
                 </div>
 
                 <ul className="mb-3 flex-1 min-w-0 space-y-1.5">

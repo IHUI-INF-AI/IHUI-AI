@@ -155,7 +155,7 @@ export function TopupTab() {
           <div
             className={cn(
               'flex items-start gap-2 rounded-md border border-stroke-subtle bg-muted/40 p-3',
-              'meta-text',
+              'text-label text-muted-foreground',
             )}
           >
             <Wallet className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

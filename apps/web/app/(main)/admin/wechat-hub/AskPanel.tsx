@@ -247,7 +247,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
             <div className="space-y-2">
               <div className="rounded-md border border-stroke-subtle bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="caption-muted">
+                  <span className="text-size-caption text-muted-foreground">
                     {sqlResult.rowCount > 0 ? `查询返回 ${sqlResult.rowCount} 行` : '查询无结果'}
                   </span>
                 </div>
@@ -259,7 +259,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
               {sqlResult.sql ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="caption-muted">
+                    <p className="text-size-caption text-muted-foreground">
                       模型写的查询（已由服务端加上本账号隔离与行数上限后执行）
                     </p>
                     <Button
@@ -274,7 +274,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                     {sqlResult.sql}
                   </p>
                   {copyError?.key === 'sql' ? (
-                    <p className="caption-muted">{copyError.message}</p>
+                    <p className="text-size-caption text-muted-foreground">{copyError.message}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -294,13 +294,13 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                           {copiedKey === 'csv' ? '已复制' : '复制结果 CSV'}
                         </Button>
                         {copyError?.key === 'csv' ? (
-                          <p className="caption-muted">
+                          <p className="text-size-caption text-muted-foreground">
                             {copyError.message}
                           </p>
                         ) : null}
                       </div>
                       {sqlResult.rowCount >= 50 ? (
-                        <p className="caption-muted">
+                        <p className="text-size-caption text-muted-foreground">
                           已达 50 行上限，结果已截断
                         </p>
                       ) : null}
@@ -335,7 +335,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                         </table>
                       </div>
                       {sqlRows.length > 10 ? (
-                        <p className="caption-muted">
+                        <p className="text-size-caption text-muted-foreground">
                           表格仅展示前 10 行
                         </p>
                       ) : null}
@@ -352,16 +352,16 @@ export default function AskPanel({ accountId }: { accountId: string }) {
             <div className="space-y-3">
               <div className="rounded-md border border-stroke-subtle bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="caption-muted">
+                  <span className="text-size-caption text-muted-foreground">
                     {result.generatedBy === 'llm' ? '模型归纳' : '本地检索（模型不可用）'}
                   </span>
                   {result.plan.keywords.length > 0 ? (
-                    <span className="caption-muted">
+                    <span className="text-size-caption text-muted-foreground">
                       关键词：{result.plan.keywords.join('、')}
                     </span>
                   ) : null}
                   {result.plan.senderName ? (
-                    <span className="caption-muted">
+                    <span className="text-size-caption text-muted-foreground">
                       发送人：{result.plan.senderName}
                     </span>
                   ) : null}
@@ -371,7 +371,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
 
               {result.citations.length > 0 ? (
                 <div className="space-y-1">
-                  <p className="caption-muted">
+                  <p className="text-size-caption text-muted-foreground">
                     参考了 {result.citations.length} 条消息
                   </p>
                   <ul className="max-h-[280px] space-y-1 overflow-auto rounded-md border border-stroke-subtle p-2">

@@ -68,7 +68,7 @@ export function ModuleSection({
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
         ) : items.length === 0 ? (
-          <div className="flex h-32 items-center justify-center body-muted">
+          <div className="flex h-32 items-center justify-center text-body text-muted-foreground">
             {t('noData')}
           </div>
         ) : variant === 'list' ? (
@@ -82,7 +82,7 @@ export function ModuleSection({
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary/40" />
                   <span className="line-clamp-1 flex-1 text-body">{item.title}</span>
                   {item.meta && (
-                    <span className="shrink-0 meta-text/60">
+                    <span className="shrink-0 text-label text-muted-foreground/60">
                       {item.meta}
                     </span>
                   )}
@@ -126,7 +126,7 @@ function ModuleItemCard({ item }: { item: HomeItem }) {
       </div>
       <div className="space-y-1 p-2.5">
         <h3 className="line-clamp-1 text-body font-medium">{item.title}</h3>
-        {item.meta && <p className="line-clamp-1 meta-text">{item.meta}</p>}
+        {item.meta && <p className="line-clamp-1 text-label text-muted-foreground">{item.meta}</p>}
         {item.price && <span className="section-title-sm text-primary">{item.price}</span>}
       </div>
     </Link>

@@ -222,7 +222,7 @@ export default function AgentDetailPage() {
       ) : !agent ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-12 text-center">
           <Sparkles className="h-10 w-10 text-muted-foreground/40" />
-          <p className="body-muted">{t('notFound')}</p>
+          <p className="text-body text-muted-foreground">{t('notFound')}</p>
         </div>
       ) : (
         <>
@@ -265,7 +265,7 @@ export default function AgentDetailPage() {
                     </span>
                     {agent.isVipExclusive && <VipBadge size="md" />}
                     {agent.categoryId && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 meta-text">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                         <Tag className="h-3 w-3" />
                         {t('category')}
                       </span>
@@ -281,7 +281,7 @@ export default function AgentDetailPage() {
                   </div>
                   {/* VIP 权限校验状态（调用 getAgentPermission 实时显示） */}
                   {permLoading ? (
-                    <div className="flex items-center gap-1.5 meta-text">
+                    <div className="flex items-center gap-1.5 text-label text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       {t('permissionLoading')}
                     </div>

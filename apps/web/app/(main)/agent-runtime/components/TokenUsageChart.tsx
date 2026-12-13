@@ -92,7 +92,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
             {t('loading')}
           </div>
         ) : data.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center body-muted">
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
             <p>{error ? t('apiUnavailable') : t('noTokenUsage')}</p>
             <AiAssistButton
               ctx={{
@@ -106,15 +106,15 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
           <div className="space-y-4">
             <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="badge-muted">{t('totalConsumption')}</div>
+                <div className="text-size-badge text-muted-foreground">{t('totalConsumption')}</div>
                 <div className="text-body font-bold">{formatToken(total)}</div>
               </div>
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="badge-muted">{t('avg')}</div>
+                <div className="text-size-badge text-muted-foreground">{t('avg')}</div>
                 <div className="text-body font-bold">{formatToken(avg)}</div>
               </div>
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="badge-muted">{t('peak')}</div>
+                <div className="text-size-badge text-muted-foreground">{t('peak')}</div>
                 <div className="text-body font-bold">{formatToken(totals.peak)}</div>
               </div>
             </div>
@@ -151,7 +151,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
               })}
             </div>
 
-            <div className="flex items-center gap-4 badge-muted">
+            <div className="flex items-center gap-4 text-size-badge text-muted-foreground">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-md bg-primary" />
                 Prompt

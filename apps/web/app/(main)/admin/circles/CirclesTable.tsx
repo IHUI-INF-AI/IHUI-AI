@@ -91,7 +91,7 @@ export function CirclesTable({
                       <span className="max-w-xs truncate">{item.name}</span>
                     </div>
                     {item.description && (
-                      <div className="max-w-xs truncate meta-text">
+                      <div className="max-w-xs truncate text-label text-muted-foreground">
                         {item.description}
                       </div>
                     )}

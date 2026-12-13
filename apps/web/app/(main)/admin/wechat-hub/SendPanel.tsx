@@ -165,7 +165,7 @@ export default function SendPanel({ accountId }: { accountId: string }) {
               className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
               placeholder="支持多行；iLink 会剥离 Markdown 标记后按纯文本发送。"
             />
-            <p className="font-[weight:inherit] meta-text">
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
               {text.length} / 5000
             </p>
           </div>
@@ -219,7 +219,7 @@ export default function SendPanel({ accountId }: { accountId: string }) {
             )}
             {dryRun ? '预演' : '发送'}
           </Button>
-          <span className="font-[weight:inherit] meta-text">
+          <span className="font-[weight:inherit] text-label text-muted-foreground">
             账号状态：{statusQuery.data?.status ?? '未知'}
           </span>
         </div>

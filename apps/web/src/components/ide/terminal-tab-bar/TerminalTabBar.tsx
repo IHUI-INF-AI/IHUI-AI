@@ -130,7 +130,7 @@ export function TerminalTabBar({
       <NewSessionMenu loading={loading} onNew={onNew} />
 
       {loading && (
-        <span className="ml-1 badge-muted/60">
+        <span className="ml-1 text-size-badge text-muted-foreground/60">
           {t('terminalTabBar.creating')}
         </span>
       )}

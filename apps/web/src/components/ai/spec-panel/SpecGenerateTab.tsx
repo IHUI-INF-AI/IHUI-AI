@@ -68,7 +68,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
               {p.genResult.sections.map((s, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 badge-muted"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {s.title}
                 </span>
@@ -78,7 +78,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
           <MarkdownViewer content={p.genResult.spec} />
         </div>
       ) : (
-        <p className="meta-text p-2">
+        <p className="text-label text-muted-foreground p-2">
           填写需求后点击「生成 spec 草稿」,LLM 生成包含 概述 / 模块结构 / API 契约 / 数据模型 /
           测试用例 的 5 章节 spec
         </p>

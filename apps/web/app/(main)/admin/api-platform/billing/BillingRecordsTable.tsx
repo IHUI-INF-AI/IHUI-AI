@@ -107,7 +107,7 @@ export function BillingRecordsTable({ list, isLoading, isError = false, onRetry 
                     {t(STATUS_LABEL_KEY[r.status])}
                   </span>
                 </TableCell>
-                <TableCell className="meta-text">
+                <TableCell className="text-label text-muted-foreground">
                   {new Intl.DateTimeFormat(locale).format(new Date(r.createdAt))}
                 </TableCell>
               </TableRow>

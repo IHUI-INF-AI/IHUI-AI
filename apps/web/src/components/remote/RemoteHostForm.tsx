@@ -25,7 +25,7 @@ export const INPUT_CLS =
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="font-[weight:inherit] meta-text">{label}</span>
+      <span className="font-[weight:inherit] text-label text-muted-foreground">{label}</span>
       {children}
     </label>
   )
@@ -232,7 +232,7 @@ export function RemoteHostForm({
         <TapTarget
           type="button"
           onClick={onClose}
-          className="font-[weight:inherit] rounded-md px-3 py-2 meta-text hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md px-3 py-2 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           取消
         </TapTarget>

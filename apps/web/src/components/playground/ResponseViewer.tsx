@@ -110,7 +110,7 @@ export function ResponseViewer({
                 )}
               </div>
             ) : (
-              <div className="flex h-full items-center justify-center py-12 body-muted">
+              <div className="flex h-full items-center justify-center py-12 text-body text-muted-foreground">
                 {isStreaming ? t('waitingResponse') : t('clickSendHint')}
               </div>
             )}
@@ -160,7 +160,7 @@ export function ResponseViewer({
                   </Button>
                 ))}
               </div>
-              <p className="caption-muted">
+              <p className="text-size-caption text-muted-foreground">
                 {t('apiKeyShownAs')}{' '}
                 <code className="rounded bg-muted px-1 py-0.5">{maskedKey}</code>
               </p>
@@ -176,7 +176,7 @@ export function ResponseViewer({
           {/* 历史 Tab */}
           <TabsContent value="history" className="mt-3 flex-1 overflow-y-auto">
             {history.length === 0 ? (
-              <div className="flex h-full items-center justify-center py-12 body-muted">
+              <div className="flex h-full items-center justify-center py-12 text-body text-muted-foreground">
                 <History className="mr-2 h-4 w-4" />
                 {t('noHistory')}
               </div>
@@ -187,7 +187,7 @@ export function ResponseViewer({
                     variant="ghost"
                     size="xs"
                     onClick={onClearHistory}
-                    className="meta-text hover:text-destructive"
+                    className="text-label text-muted-foreground hover:text-destructive"
                   >
                     <Trash2 className="h-3 w-3" />
                     {tc('clear')}
@@ -222,10 +222,10 @@ export function ResponseViewer({
                         </Button>
                       </div>
                     </div>
-                    <p className="line-clamp-2 caption-muted">
+                    <p className="line-clamp-2 text-size-caption text-muted-foreground">
                       {item.response.content.slice(0, 120) || t('emptyResponse')}
                     </p>
-                    <div className="flex items-center gap-3 caption-muted">
+                    <div className="flex items-center gap-3 text-size-caption text-muted-foreground">
                       <span>{item.response.totalTokens} tokens</span>
                       <span>{item.response.latencyMs}ms</span>
                       <span>

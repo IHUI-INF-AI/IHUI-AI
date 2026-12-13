@@ -171,7 +171,7 @@ export default function PreferencesPage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 flex-1 body-muted">
+              <span className="min-w-0 flex-1 text-body text-muted-foreground">
                 {collapsed ? t('sidebarCollapsed') : t('sidebarExpanded')}
               </span>
               <Switch checked={collapsed} onCheckedChange={toggleCollapsed} className="shrink-0" />
@@ -210,7 +210,7 @@ export default function PreferencesPage() {
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between gap-4">
-                <span className="min-w-0 flex-1 body-muted">
+                <span className="min-w-0 flex-1 text-body text-muted-foreground">
                   {t('cacheCleanDesc')}
                 </span>
                 <Button

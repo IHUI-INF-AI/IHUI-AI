@@ -41,7 +41,7 @@ export function ProgrammingQuestion({
         ) : (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 {t('questionInfo', {
                   current: qIdx + 1,
                   total: questions.length,

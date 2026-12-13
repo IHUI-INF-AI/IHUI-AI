@@ -95,7 +95,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
           </div>
         ) : (
           <div className="thin-scroll space-y-2 overflow-y-auto">
-            <p className="font-[weight:inherit] meta-text">
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
               {t('templateCountHint', { n: templates.length })}
             </p>
             {templates.map((template) => (
@@ -105,7 +105,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
               >
                 <div className="flex items-center gap-2">
                   <span className="truncate text-body font-medium">{template.name}</span>
-                  <span className="shrink-0 rounded-md bg-muted px-2 py-1 badge-muted">
+                  <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-size-badge text-muted-foreground">
                     {matchTypeLabel(template.matchType)}
                   </span>
                   <Badge
@@ -123,11 +123,11 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
                     P{template.priority}
                   </Badge>
                 </div>
-                <p className="font-[weight:inherit] meta-text">
+                <p className="font-[weight:inherit] text-label text-muted-foreground">
                   {template.description}
                 </p>
                 <div className="flex items-center justify-between gap-2">
-                  <code className="truncate rounded-md bg-muted px-1.5 py-0.5 badge-muted">
+                  <code className="truncate rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {template.pattern}
                   </code>
                   <Button

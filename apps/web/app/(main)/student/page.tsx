@@ -89,7 +89,7 @@ export default function StudentCenterPage() {
             <BarChart3 className="h-7 w-7 text-primary" />
             {t('title')}
           </h1>
-          <p className="meta-text">{t('subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

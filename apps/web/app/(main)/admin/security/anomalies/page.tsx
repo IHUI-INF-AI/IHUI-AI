@@ -145,14 +145,14 @@ export default function AnomaliesPage() {
                     return (
                       <React.Fragment key={rowId}>
                         <tr className="hover:bg-muted/30">
-                          <td className="px-3 py-2 whitespace-nowrap meta-text">
+                          <td className="px-3 py-2 whitespace-nowrap text-label text-muted-foreground">
                             {formatTime(ev.timestamp)}
                           </td>
                           <td className="px-3 py-2 font-mono text-label">{ev.ip}</td>
                           <td className="px-3 py-2 text-label">
                             {ev.userId ? ev.userId.slice(0, 8) : '-'}
                           </td>
-                          <td className="px-3 py-2 meta-text">
+                          <td className="px-3 py-2 text-label text-muted-foreground">
                             <Tooltip content={ev.url}>
                               <span className="block truncate">
                                 {ev.url.length > 50 ? ev.url.slice(0, 50) + '…' : ev.url}
@@ -191,7 +191,7 @@ export default function AnomaliesPage() {
                           <tr className="bg-muted/20">
                             <td colSpan={7} className="px-3 py-2">
                               {ev.dimensions.length === 0 ? (
-                                <span className="meta-text">
+                                <span className="text-label text-muted-foreground">
                                   {t('noDimensions')}
                                 </span>
                               ) : (

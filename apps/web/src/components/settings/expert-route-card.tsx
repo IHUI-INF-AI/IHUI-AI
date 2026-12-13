@@ -77,7 +77,7 @@ export function ExpertRouteCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="font-[weight:inherit] body-muted">{t('desc')}</p>
+        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('desc')}</p>
         <div className="mt-3 grid grid-cols-1 gap-2 min-[640px]:grid-cols-3">
           {EXPERT_ROUTE_MODES.map((m) => {
             const isActive = active === m

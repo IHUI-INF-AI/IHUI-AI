@@ -52,14 +52,14 @@ export function GradesDialog({
           <DialogTitle>{t('dialogTitle')}</DialogTitle>
         </DialogHeader>
         {subjectiveQs.length === 0 ? (
-          <div className="py-6 text-center body-muted">
+          <div className="py-6 text-center text-body text-muted-foreground">
             {t('noSubjective')}
           </div>
         ) : (
           <div className="space-y-3">
             {subjectiveQs.map((q, idx) => (
               <div key={q.id} className="rounded-md border p-3">
-                <div className="meta-text">
+                <div className="text-label text-muted-foreground">
                   {t('subjectiveInfo', { index: idx + 1, score: Number(q.score) })}
                 </div>
                 <div className="mt-1 text-body font-medium">{q.title}</div>

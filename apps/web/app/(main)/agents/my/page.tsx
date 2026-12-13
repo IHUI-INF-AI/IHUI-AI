@@ -93,7 +93,7 @@ export default function MyAgentsPage() {
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href="/agents"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('back')}
@@ -104,7 +104,7 @@ export default function MyAgentsPage() {
           <h1 className="page-heading">
             {t('title')}
           </h1>
-          <p className="mt-0.5 meta-text">{t('subtitle')}</p>
+          <p className="mt-0.5 text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button size="sm" asChild>
           <Link href="/agents/create">
@@ -181,10 +181,10 @@ export default function MyAgentsPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="line-clamp-2 meta-text">
+                  <p className="line-clamp-2 text-label text-muted-foreground">
                     {agent.description ?? t('noDescription')}
                   </p>
-                  <div className="flex items-center justify-between meta-text">
+                  <div className="flex items-center justify-between text-label text-muted-foreground">
                     <span
                       className={cn(
                         'font-semibold',

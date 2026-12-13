@@ -85,7 +85,7 @@ export const ChatGenAgnes = React.memo(function ChatGenAgnes() {
     <Card>
       <CardHeader>
         <CardTitle>{t('agnesChatTitle')}</CardTitle>
-        <p className="body-muted">{t('agnesChatSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('agnesChatSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

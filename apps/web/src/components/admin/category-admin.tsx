@@ -314,7 +314,7 @@ export function AdminCategoryDialog({
                   checked={form.status}
                   onCheckedChange={(v) => setForm({ ...form, status: v })}
                 />
-                <span className="body-muted">
+                <span className="text-body text-muted-foreground">
                   {form.status ? labels.enabled : labels.disabled}
                 </span>
               </div>

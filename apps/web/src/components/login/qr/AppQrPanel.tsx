@@ -219,7 +219,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
     return (
       <div className={`${QR_PANEL_STATE_BOX} gap-2`}>
         <CheckCircle2 className="h-12 w-12 text-green-500" />
-        <p className="body-muted">{t('loginSuccess')}</p>
+        <p className="text-body text-muted-foreground">{t('loginSuccess')}</p>
       </div>
     )
   }
@@ -229,7 +229,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
       <div className={`ui-card ${QR_PANEL_STATE_BOX} gap-2 border-destructive/30 bg-destructive/5`}>
         <XCircle className="h-8 w-8 text-destructive" />
         <p className="text-body text-destructive">{t('appQrFailed')}</p>
-        {errorMsg && <p className="meta-text">{errorMsg}</p>}
+        {errorMsg && <p className="text-label text-muted-foreground">{errorMsg}</p>}
         <Button variant="outline"
           type="button"
           onClick={handleRetry}
@@ -266,7 +266,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
           {t('appQrExpired')}
         </Button>
       ) : (
-        <p className="body-muted">{t('appQrWaiting')}</p>
+        <p className="text-body text-muted-foreground">{t('appQrWaiting')}</p>
       )}
     </div>
   )

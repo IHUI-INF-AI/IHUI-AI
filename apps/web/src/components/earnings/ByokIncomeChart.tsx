@@ -33,7 +33,7 @@ export function ByokIncomeChart({ data, loading }: Props) {
         <div className="flex items-center justify-between">
           <div>
             <p className="section-title-sm">{t('byokTrend')}</p>
-            <p className="meta-text">{t('byokTrendDesc')}</p>
+            <p className="text-label text-muted-foreground">{t('byokTrendDesc')}</p>
           </div>
           <p className="text-body font-bold text-emerald-600 dark:text-emerald-400">
             {formatCny(total, { digits: 2 })}
@@ -86,7 +86,7 @@ export function ByokIncomeChart({ data, loading }: Props) {
             </div>
           )}
         </div>
-        <p className="mt-2 meta-text">{t('last30Days')}</p>
+        <p className="mt-2 text-label text-muted-foreground">{t('last30Days')}</p>
       </CardContent>
     </Card>
   )

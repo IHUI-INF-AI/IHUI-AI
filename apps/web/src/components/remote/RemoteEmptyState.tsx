@@ -63,12 +63,12 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             一键添加并连接
           </Button>
           {busy || loading ? (
-            <p className="font-[weight:inherit] meta-text">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
           ) : null}
           <button
             type="button"
             onClick={onManual}
-            className="font-[weight:inherit] meta-text underline-offset-2 hover:underline"
+            className="font-[weight:inherit] text-label text-muted-foreground underline-offset-2 hover:underline"
           >
             我想自己填参数
           </button>
@@ -84,7 +84,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             <p className="font-[weight:inherit] max-w-sm text-label leading-5 text-muted-foreground">{suggest.hint}</p>
           )}
           {busy || loading ? (
-            <p className="font-[weight:inherit] meta-text">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
           ) : null}
           <Button
             type="button"

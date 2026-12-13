@@ -249,9 +249,9 @@ export default function WalletPage() {
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-[160px] min-[640px]:min-w-[200px] flex-1 card-compact text-card-foreground shadow-elevation-md">
+          <div className="min-w-[160px] min-[640px]:min-w-[200px] flex-1 rounded-lg border bg-card p-3 text-card-foreground shadow-elevation-md">
             <div className="flex items-center justify-between">
-              <span className="body-muted">{t('balance')}</span>
+              <span className="text-body text-muted-foreground">{t('balance')}</span>
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
                 <Image
                   src="/images/common/wallet.svg"
@@ -298,7 +298,7 @@ export default function WalletPage() {
       )}
 
       {allow && overview ? (
-        <section className="card-compact text-card-foreground shadow-elevation-md">
+        <section className="rounded-lg border bg-card p-3 text-card-foreground shadow-elevation-md">
           <h2 className="section-title-sm">{t('overviewTitle')}</h2>
           <div className="mt-3 grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
             {[
@@ -308,7 +308,7 @@ export default function WalletPage() {
               { label: t('withdrawn'), value: overview.withdrawnCents },
             ].map((row) => (
               <div key={row.label} className="rounded-md bg-muted/50 p-2">
-                <div className="meta-text">{row.label}</div>
+                <div className="text-label text-muted-foreground">{row.label}</div>
                 <div className={cn('mt-1 section-title-sm', row.primary && 'text-primary')}>
                   {formatCnyCents(row.value, { digits: 2 })}
                 </div>
@@ -319,13 +319,13 @@ export default function WalletPage() {
       ) : null}
 
       {allow && (
-        <div className="card-compact text-card-foreground shadow-elevation-md">
+        <div className="rounded-lg border bg-card p-3 text-card-foreground shadow-elevation-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ArrowRightLeft className="h-4 w-4 text-primary" />
               <span className="section-title-sm">{t('convertTitle')}</span>
             </div>
-            <span className="meta-text">{t('convertRule')}</span>
+            <span className="text-label text-muted-foreground">{t('convertRule')}</span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Input
@@ -341,10 +341,10 @@ export default function WalletPage() {
               {converting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               兑换
             </Button>
-            <span className="meta-text">{t('convertMinHint')}</span>
+            <span className="text-label text-muted-foreground">{t('convertMinHint')}</span>
           </div>
           {convertMessage ? (
-            <p className="mt-2 meta-text">{convertMessage}</p>
+            <p className="mt-2 text-label text-muted-foreground">{convertMessage}</p>
           ) : null}
         </div>
       )}

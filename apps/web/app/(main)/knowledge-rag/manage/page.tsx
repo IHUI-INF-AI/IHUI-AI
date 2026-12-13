@@ -131,7 +131,7 @@ export default function KnowledgeRagManagePage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/knowledge-rag"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tCommon('back')}
@@ -143,7 +143,7 @@ export default function KnowledgeRagManagePage() {
             {t('title')}
           </h1>
         </div>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
       {feedback && (
         <div
@@ -198,7 +198,7 @@ export default function KnowledgeRagManagePage() {
               {(error as Error).message}
             </div>
           ) : docs.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-12 text-center body-muted">
+            <div className="rounded-lg border border-dashed p-12 text-center text-body text-muted-foreground">
               {t('empty')}
             </div>
           ) : (

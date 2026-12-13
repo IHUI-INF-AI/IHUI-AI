@@ -144,13 +144,13 @@ export default function GenUiAuditLedgerPage() {
         <div>
           <a
             href="/admin/gen-ui"
-            className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 meta-text hover:text-foreground"
+            className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回生成式 UI 管理台
           </a>
           <h1 className="text-title font-semibold">审计账本总览</h1>
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             跨页面汇总数据库事件与 API 主机本地 JSONL 账本；只读，不会清账本或修改事件。
           </p>
         </div>
@@ -158,7 +158,7 @@ export default function GenUiAuditLedgerPage() {
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 body-muted hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {query.isFetching ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -191,7 +191,7 @@ export default function GenUiAuditLedgerPage() {
                     : '未启用'}
               </span>
             </div>
-            <p className="font-[weight:inherit] mt-1 meta-text">
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               服务端定时重跑跨页账本校验，结果写入 configs；本页只读展示，不清理账本。
             </p>
           </div>
@@ -200,7 +200,7 @@ export default function GenUiAuditLedgerPage() {
             data-testid="gen-ui-ledger-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 body-muted hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -214,7 +214,7 @@ export default function GenUiAuditLedgerPage() {
         {lastPatrol ? (
           <div
             data-testid="gen-ui-ledger-patrol-last"
-            className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 meta-text"
+            className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-label text-muted-foreground"
           >
             <span>上次巡检 {formatTime(lastPatrol.checkedAt)}</span>
             <span>{lastPatrol.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -225,7 +225,7 @@ export default function GenUiAuditLedgerPage() {
             </span>
           </div>
         ) : (
-          <p className="font-[weight:inherit] mt-3 pt-3 meta-text">
+          <p className="font-[weight:inherit] mt-3 pt-3 text-label text-muted-foreground">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
@@ -265,7 +265,7 @@ export default function GenUiAuditLedgerPage() {
       </section>
 
       {query.isLoading && (
-        <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 body-muted">
+        <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           正在读取本地账本…
         </div>
@@ -281,14 +281,14 @@ export default function GenUiAuditLedgerPage() {
         <>
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
-              <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
+              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Database className="h-3.5 w-3.5" />
                 数据库页面
               </div>
               <p className="mt-2 text-display font-semibold">{query.data.databasePages}</p>
             </div>
             <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
-              <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
+              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <BookOpen className="h-3.5 w-3.5" />
                 账本文件
               </div>
@@ -335,11 +335,11 @@ export default function GenUiAuditLedgerPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div>
                 <h2 className="section-title-sm">页面账本明细</h2>
-                <p className="font-[weight:inherit] mt-0.5 meta-text">
+                <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
                   生成于 {formatTime(query.data.generatedAt)} · 共 {query.data.total} 个页面
                 </p>
               </div>
-              <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-2 meta-text">
+              <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-2 text-label text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={issuesOnly}
@@ -351,7 +351,7 @@ export default function GenUiAuditLedgerPage() {
             </div>
 
             {items.length === 0 ? (
-              <p className="font-[weight:inherit] px-4 py-10 text-center body-muted">
+              <p className="font-[weight:inherit] px-4 py-10 text-center text-body text-muted-foreground">
                 {query.data.total === 0 ? '还没有任何审计事件或账本文件。' : '没有异常账本。'}
               </p>
             ) : (

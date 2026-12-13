@@ -51,14 +51,14 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
           <div className="flex items-center gap-2">
             <span className={`inline-block h-2 w-2 rounded-full ${dotClass(view)}`} />
             <span className="text-body font-medium">桥体检</span>
-            <span className="font-[weight:inherit] meta-text">{verdict(view)}</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground">{verdict(view)}</span>
           </div>
           <Button variant="ghost" size="sm" disabled={query.isFetching} onClick={() => void query.refetch()}>
             {query.isFetching ? '探测中…' : '重新探测'}
           </Button>
         </div>
         {view ? (
-          <div className="font-[weight:inherit] grid grid-cols-2 gap-x-4 gap-y-1 meta-text">
+          <div className="font-[weight:inherit] grid grid-cols-2 gap-x-4 gap-y-1 text-label text-muted-foreground">
             <span>地址</span>
             <span className="truncate">{view.baseUrl || '—'}</span>
             <span>驱动</span>

@@ -221,8 +221,8 @@ export function BackgroundAgentsPanel({
       {agents.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-1 py-8 text-center">
           <Cpu className="h-8 w-8 text-muted-foreground/40" />
-          <p className="body-muted">{t('empty')}</p>
-          <p className="meta-text/70">{t('emptyHint')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="text-label text-muted-foreground/70">{t('emptyHint')}</p>
         </div>
       ) : (
         <ul className="space-y-1">
@@ -241,7 +241,7 @@ export function BackgroundAgentsPanel({
                   <span className="mt-0.5 shrink-0">{TASK_STATE_ICON[taskState]}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="break-words font-mono meta-text">
+                      <span className="break-words font-mono text-label text-muted-foreground">
                         {agent.agent_id}
                       </span>
                       <span
@@ -256,7 +256,7 @@ export function BackgroundAgentsPanel({
                       </span>
                       {agent.progress?.tool_calls !== null &&
                         agent.progress?.tool_calls !== undefined && (
-                          <span className="meta-text">
+                          <span className="text-label text-muted-foreground">
                             {t('calls', { count: agent.progress.tool_calls })}
                           </span>
                         )}
@@ -269,7 +269,7 @@ export function BackgroundAgentsPanel({
                     </Tooltip>
 
                     {agent.status === 'running' && agent.progress?.text_preview && (
-                      <p className="mt-0.5 break-words meta-text">
+                      <p className="mt-0.5 break-words text-label text-muted-foreground">
                         {truncate(agent.progress.text_preview, 100, (n) =>
                           t('omittedChars', { count: n }),
                         )}
@@ -296,14 +296,14 @@ export function BackgroundAgentsPanel({
                     )}
 
                     <div className="mt-1 flex items-center gap-2">
-                      <span className="meta-text">
+                      <span className="text-label text-muted-foreground">
                         {formatTimeOnly(agent.updated_at || agent.created_at)}
                       </span>
                       {/* D08 ③:Fleet 跨会话行的逐 agent token;字段缺席=未判定,不渲染、不拿 0 顶替 */}
                       {agent.tokens !== undefined && (
                         <span
                           data-testid={`bg-task-tokens-${agent.agent_id}`}
-                          className="meta-text tabular-nums"
+                          className="text-label text-muted-foreground tabular-nums"
                         >
                           {t('tokens')} {agent.tokens}
                         </span>
@@ -384,7 +384,7 @@ export function BackgroundAgentsPanel({
       )}
 
       {agents.length > 0 && (
-        <div className="flex items-center gap-3 px-3 py-1.5 meta-text">
+        <div className="flex items-center gap-3 px-3 py-1.5 text-label text-muted-foreground">
           <span>{t('total', { count: agents.length })}</span>
           {stats.completed > 0 && <span>{t('completedCount', { count: stats.completed })}</span>}
           {stats.failed > 0 && <span>{t('failedCount', { count: stats.failed })}</span>}

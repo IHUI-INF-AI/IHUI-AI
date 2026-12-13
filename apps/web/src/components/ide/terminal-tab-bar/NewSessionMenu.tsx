@@ -179,7 +179,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         {connectKind === 'ssh' && (
           <div className="flex flex-col gap-1.5 px-2 py-1.5">
             <label className="flex flex-col gap-0.5">
-              <span className="badge-muted">
+              <span className="text-size-badge text-muted-foreground">
                 {t('terminalTabBar.host')}
               </span>
               <input
@@ -191,7 +191,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="badge-muted">
+              <span className="text-size-badge text-muted-foreground">
                 {t('terminalTabBar.port')}
               </span>
               <input
@@ -204,7 +204,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="badge-muted">
+              <span className="text-size-badge text-muted-foreground">
                 {t('terminalTabBar.username')}
               </span>
               <input
@@ -238,7 +238,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
             </div>
             {sshForm.authMethod === 'password' ? (
               <label className="flex flex-col gap-0.5">
-                <span className="badge-muted">
+                <span className="text-size-badge text-muted-foreground">
                   {t('terminalTabBar.password')}
                 </span>
                 <PasswordInput
@@ -249,7 +249,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               </label>
             ) : (
               <label className="flex flex-col gap-0.5">
-                <span className="badge-muted">
+                <span className="text-size-badge text-muted-foreground">
                   {t('terminalTabBar.privateKeyPem')}
                 </span>
                 <textarea
@@ -262,7 +262,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 <Button
                   variant="outline"
                   type="button"
-                  className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 badge-muted transition-colors hover:bg-accent hover:text-foreground"
+                  className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   onClick={() => privateKeyFileRef.current?.click()}
                 >
                   <FileText className="h-3 w-3" />
@@ -276,7 +276,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   className="hidden"
                 />
                 <label className="flex flex-col gap-0.5">
-                  <span className="badge-muted">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('terminalTabBar.privateKeyPassphrase')}
                   </span>
                   <PasswordInput

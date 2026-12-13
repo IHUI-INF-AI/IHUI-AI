@@ -148,12 +148,12 @@ export function LogPanel() {
             )}
             {tc('export')}
           </Button>
-          <span className="ml-auto meta-text">
+          <span className="ml-auto text-label text-muted-foreground">
             {t('log.exportLimitHint', { limit: EXPORT_LIMIT })}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 meta-text">
+        <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
           <span>{t('log.totalCount', { count: isError ? '—' : total })}</span>
           {Object.keys(LOG_STATUS)
             .filter((k) => (counts[k] ?? 0) > 0)
@@ -170,7 +170,7 @@ export function LogPanel() {
 
         <div className="table-shell">
           <table className="w-full text-body">
-            <thead className="bg-muted/50 text-left meta-text">
+            <thead className="bg-muted/50 text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('field.time')}</th>
                 <th className="px-3 py-2 font-medium">{t('field.channel')}</th>

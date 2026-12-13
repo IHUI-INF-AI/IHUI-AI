@@ -70,7 +70,7 @@ export function FeedbackEditDialog({
           {editing && (
             <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
               <div className="font-medium">{editing.title}</div>
-              <div className="mt-0.5 meta-text">
+              <div className="mt-0.5 text-label text-muted-foreground">
                 {editing.user ?? '-'} · {tf(`type_${editing.type}`)}
               </div>
             </div>

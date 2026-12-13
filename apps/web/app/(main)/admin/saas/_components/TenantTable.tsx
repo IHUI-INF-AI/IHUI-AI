@@ -40,7 +40,7 @@ export function TenantTable({
 
   if (tenants.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed py-8 text-center body-muted">
+      <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
         {t('empty')}
       </div>
     )

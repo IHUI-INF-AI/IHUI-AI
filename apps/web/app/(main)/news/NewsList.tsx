@@ -48,7 +48,7 @@ export function NewsList({
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -89,7 +89,7 @@ export function NewsList({
                     {item.summary && (
                       <p className="page-subtitle">{item.summary}</p>
                     )}
-                    <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 meta-text">
+                    <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-label text-muted-foreground">
                       {item.authorName && <span>{item.authorName}</span>}
                       <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
                       <span className="inline-flex items-center gap-1">

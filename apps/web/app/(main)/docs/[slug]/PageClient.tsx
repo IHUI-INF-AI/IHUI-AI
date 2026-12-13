@@ -48,7 +48,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href="/docs"
-        className="font-[weight:inherit] inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <BookOpen className="h-4 w-4" />
         {td('navOverview')}
@@ -57,7 +57,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
       <header className="space-y-2">
         <h1 className="page-title">{headingText}</h1>
         {doc && (
-          <div className="flex items-center gap-2 meta-text">
+          <div className="flex items-center gap-2 text-label text-muted-foreground">
             <span className="inline-flex rounded-md bg-muted px-2 py-0.5 font-medium">
               {doc.category}
             </span>
@@ -67,7 +67,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
       </header>
 
       {isLoading ? (
-        <p className="font-[weight:inherit] rounded-lg border border-border px-3 py-6 text-center body-muted">
+        <p className="font-[weight:inherit] rounded-lg border border-border px-3 py-6 text-center text-body text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {tc('loading')}
         </p>
@@ -76,7 +76,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
           <MarkdownBody content={doc.content} />
         </article>
       ) : (
-        <p className="font-[weight:inherit] rounded-lg border border-border px-3 py-6 text-center body-muted">
+        <p className="font-[weight:inherit] rounded-lg border border-border px-3 py-6 text-center text-body text-muted-foreground">
           {tc('noData')}
         </p>
       )}

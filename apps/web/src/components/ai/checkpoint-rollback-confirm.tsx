@@ -114,7 +114,7 @@ export function CheckpointRollbackConfirm({
 
         <div className="min-h-0 flex-1 overflow-auto">
           {loading && (
-            <div className="flex items-center gap-2 py-8 body-muted">
+            <div className="flex items-center gap-2 py-8 text-body text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               <span>{t('rollbackConfirmLoading')}</span>
             </div>
@@ -131,7 +131,7 @@ export function CheckpointRollbackConfirm({
                 {t('rollbackUnavailableTitle')}
               </p>
               <p className="text-label text-destructive">{t('rollbackUnavailableDesc')}</p>
-              <p className="caption-muted">{error}</p>
+              <p className="text-size-caption text-muted-foreground">{error}</p>
               <Button
                 variant="outline"
                 size="sm"
@@ -146,7 +146,7 @@ export function CheckpointRollbackConfirm({
             <div className="space-y-2">
               {prepared && prepared.display.length > 0 ? (
                 <>
-                  <p className="meta-text">{t('rollbackConfirmDesc')}</p>
+                  <p className="text-label text-muted-foreground">{t('rollbackConfirmDesc')}</p>
                   {prepared.display.map((f) => {
                     const isOpen = expanded.has(f.path)
                     return (
@@ -164,7 +164,7 @@ export function CheckpointRollbackConfirm({
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="px-2 meta-text hover:text-primary"
+                            className="px-2 text-label text-muted-foreground hover:text-primary"
                             onClick={() => toggle(f.path)}
                           >
                             <ChevronDown
@@ -187,7 +187,7 @@ export function CheckpointRollbackConfirm({
                         ) : (
                           <>
                             {f.contentTruncated && (
-                              <p className="mt-1 caption-muted">
+                              <p className="mt-1 text-size-caption text-muted-foreground">
                                 {t('rollbackConfirmContentTruncated')}
                               </p>
                             )}
@@ -206,13 +206,13 @@ export function CheckpointRollbackConfirm({
                     )
                   })}
                   {prepared.truncated && (
-                    <p className="meta-text">
+                    <p className="text-label text-muted-foreground">
                       {t('rollbackConfirmMoreFiles', { count: prepared.remaining })}
                     </p>
                   )}
                 </>
               ) : (
-                <p className="rounded-md border bg-muted/30 px-3 py-2 meta-text">
+                <p className="rounded-md border bg-muted/30 px-3 py-2 text-label text-muted-foreground">
                   {t('rollbackConfirmNoFiles', { count: impact.restored_message_count })}
                 </p>
               )}

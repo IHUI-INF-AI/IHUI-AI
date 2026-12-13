@@ -177,14 +177,14 @@ export function AtomicRollbackPanel() {
           <p className="text-label text-destructive">{t('availabilityUnavailable')}</p>
         )}
         {availability.entry?.state === 'available' && (
-          <p className="meta-text">
+          <p className="text-label text-muted-foreground">
             {t('availabilityAvailable', { id: availability.entry.checkpointId ?? '' })}
           </p>
         )}
       </div>
 
       {snapshots.length === 0 ? (
-        <div className="rounded-md bg-muted/40 px-3 py-6 text-center meta-text">
+        <div className="rounded-md bg-muted/40 px-3 py-6 text-center text-label text-muted-foreground">
           {t('empty')}
         </div>
       ) : (
@@ -195,10 +195,10 @@ export function AtomicRollbackPanel() {
                 <Badge variant="outline" className="font-mono text-size-badge">
                   {s.id}
                 </Badge>
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   {new Date(s.createdAt).toLocaleString()}
                 </span>
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   {t('fileCount', { count: s.fileCount })}
                 </span>
                 <Button
@@ -216,7 +216,7 @@ export function AtomicRollbackPanel() {
                   {t('plan')}
                 </Button>
               </div>
-              <p className="mt-1 truncate meta-text">{s.description}</p>
+              <p className="mt-1 truncate text-label text-muted-foreground">{s.description}</p>
             </div>
           ))}
         </div>
@@ -242,7 +242,7 @@ export function AtomicRollbackPanel() {
             </p>
           )}
           {plan.uncovered.length > 0 && (
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               {t('uncoveredWarn', { count: plan.uncovered.length })}
             </p>
           )}
@@ -255,7 +255,7 @@ export function AtomicRollbackPanel() {
               onChange={(e) => setConfirmed(e.target.checked)}
               className="h-3.5 w-3.5"
             />
-            <label htmlFor="atomic-confirm" className="meta-text">
+            <label htmlFor="atomic-confirm" className="text-label text-muted-foreground">
               {t('confirmLabel')}
             </label>
             <Button
@@ -287,7 +287,7 @@ export function AtomicRollbackPanel() {
             >
               {result.ok ? t('runOk') : t('runFail')}
             </Badge>
-            <span className="meta-text">
+            <span className="text-label text-muted-foreground">
               {t('stepCount', { count: result.steps.length })}
             </span>
           </div>

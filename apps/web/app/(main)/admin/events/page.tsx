@@ -187,7 +187,7 @@ export default function AdminEventsPage() {
                   {t(LEVEL_KEY[delTarget.level] ?? 'levels.unknown')}
                 </span>
               </div>
-              <p className="mt-1 break-words meta-text">
+              <p className="mt-1 break-words text-label text-muted-foreground">
                 {delTarget.message}
               </p>
             </div>

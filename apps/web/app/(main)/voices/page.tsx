@@ -211,7 +211,7 @@ export default function VoicesPage() {
             <Mic className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="meta-text">{t('subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <input
@@ -241,7 +241,7 @@ export default function VoicesPage() {
         </div>
       </header>
 
-      <p className="meta-text">{t('uploadHint')}</p>
+      <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
 
       {error && (
         <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
@@ -307,11 +307,11 @@ export default function VoicesPage() {
                           ? t('statusFailed')
                           : t('statusProcessing')}
                     </span>
-                    <span className="caption-muted/60">
+                    <span className="text-size-caption text-muted-foreground/60">
                       {fmt(v.created_at)}
                     </span>
                     {v.model ? (
-                      <span className="font-mono caption-muted/70">
+                      <span className="font-mono text-size-caption text-muted-foreground/70">
                         {String(v.model)}
                       </span>
                     ) : null}
@@ -331,7 +331,7 @@ export default function VoicesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 px-1.5 badge-muted"
+                        className="h-6 px-1.5 text-size-badge text-muted-foreground"
                         onClick={() => toggleExpand(id)}
                         aria-label={t('voiceId')}
                       >
@@ -346,7 +346,7 @@ export default function VoicesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-1.5 badge-muted hover:text-destructive"
+                          className="h-6 px-1.5 text-size-badge text-muted-foreground hover:text-destructive"
                           disabled={deleting === id}
                           onClick={() => deleteVoice(id)}
                           aria-label={t('delete')}
@@ -381,7 +381,7 @@ export default function VoicesPage() {
       </div>
 
       {!listQuery.isLoading && !listQuery.error && voices.length > 0 && (
-        <p className="meta-text">{t('count', { count: voices.length })}</p>
+        <p className="text-label text-muted-foreground">{t('count', { count: voices.length })}</p>
       )}
       <ConfirmDialogRenderer />
     </div>
@@ -401,7 +401,7 @@ function VoiceDetailPanel({ voiceId: vid }: { voiceId: string }) {
 
   if (detailQuery.isLoading) {
     return (
-      <div className="flex items-center gap-2 py-2 meta-text">
+      <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" />
         {t('loading')}
       </div>

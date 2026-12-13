@@ -47,7 +47,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
           </span>
         ) : null}
         {capabilities.defaultUserInputType ? (
-          <span className="rounded bg-muted px-2 py-0.5 meta-text">
+          <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
             {capabilities.defaultUserInputType}
           </span>
         ) : null}
@@ -55,7 +55,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
 
       {capabilities.prologue ? (
         <div className="space-y-1">
-          <p className="flex items-center gap-1 meta-text">
+          <p className="flex items-center gap-1 text-label text-muted-foreground">
             <MessageSquare className="h-3.5 w-3.5" />
             {t('prologue')}
           </p>
@@ -67,7 +67,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
 
       {suggested.length > 0 ? (
         <div className="space-y-1">
-          <p className="meta-text">{t('suggested')}</p>
+          <p className="text-label text-muted-foreground">{t('suggested')}</p>
           <div className="flex flex-wrap gap-1.5">
             {suggested.map((q) => (
               <span key={q} className="rounded-md border bg-background px-2 py-1 text-label">
@@ -135,7 +135,7 @@ function CapabilityList({
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center gap-1 meta-text">
+      <p className="flex items-center gap-1 text-label text-muted-foreground">
         {icon}
         {title}
       </p>

@@ -236,7 +236,7 @@ export default function MediaTasksPage() {
             <Clapperboard className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="meta-text">{t('subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -330,7 +330,7 @@ export default function MediaTasksPage() {
                 onClick={() => switchFilter(setStatusFilter)(c.filter)}
                 className="bg-card"
               >
-                <p className="caption-muted">{c.label}</p>
+                <p className="text-size-caption text-muted-foreground">{c.label}</p>
                 <p
                   className={cn(
                     'mt-1 flex items-center gap-1 text-heading font-bold tabular-nums',
@@ -481,10 +481,10 @@ export default function MediaTasksPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <MediaKindBadge kind={task.kind} t={t} />
                           <MediaTaskStatusBadge status={task.status} t={t} />
-                          <span className="font-mono caption-muted">
+                          <span className="font-mono text-size-caption text-muted-foreground">
                             {task.tool}
                           </span>
-                          <span className="caption-muted/60">
+                          <span className="text-size-caption text-muted-foreground/60">
                             {fmt(task.created_at)}
                           </span>
                           <div className="ml-auto flex items-center gap-1.5">
@@ -527,7 +527,7 @@ export default function MediaTasksPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-1.5 badge-muted hover:text-destructive"
+                                className="h-6 px-1.5 text-size-badge text-muted-foreground hover:text-destructive"
                                 disabled={deleting === task.task_id}
                                 onClick={() => deleteTask(task.task_id)}
                                 aria-label={t('delete')}
@@ -543,12 +543,12 @@ export default function MediaTasksPage() {
                           </div>
                         </div>
                         {task.message && (
-                          <p className="line-clamp-2 break-words meta-text">
+                          <p className="line-clamp-2 break-words text-label text-muted-foreground">
                             {task.message}
                           </p>
                         )}
                         {task.task_id && (
-                          <code className="block truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono badge-muted">
+                          <code className="block truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
                             {t('taskId')}: {task.task_id}
                           </code>
                         )}

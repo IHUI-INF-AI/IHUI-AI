@@ -231,7 +231,7 @@ export default function AiDraftPage() {
                           <span
                             className={
                               needsOauth
-                                ? 'badge-muted'
+                                ? 'text-size-badge text-muted-foreground'
                                 : 'text-size-badge text-primary'
                             }
                           >
@@ -295,7 +295,7 @@ export default function AiDraftPage() {
 
       {generating && (
         <Card>
-          <CardContent className="flex items-center gap-3 p-4 body-muted">
+          <CardContent className="flex items-center gap-3 p-4 text-body text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
             正在生成、自检、落库；通常需要几十秒，别重复点。
           </CardContent>
@@ -309,7 +309,7 @@ export default function AiDraftPage() {
               <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
               {failureTitle(result)}
             </div>
-            {result.message && <p className="body-muted">{result.message}</p>}
+            {result.message && <p className="text-body text-muted-foreground">{result.message}</p>}
             {result.errorCode === 'NO_ACCOUNT' && (
               <div className="space-y-2 text-caption text-muted-foreground">
                 {result.missingPlatforms && result.missingPlatforms.length > 0 && (

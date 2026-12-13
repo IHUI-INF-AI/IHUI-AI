@@ -149,7 +149,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="meta-text">{t('deviceMapProxyHint')}</p>
+            <p className="text-label text-muted-foreground">{t('deviceMapProxyHint')}</p>
             <div className="space-y-1.5">
               <Label htmlFor="checkin-device-map-update">{t('deviceMap')}</Label>
               <textarea

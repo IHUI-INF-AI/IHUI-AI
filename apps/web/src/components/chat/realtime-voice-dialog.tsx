@@ -368,7 +368,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
         <button
           type="button"
-          className="caption-muted/60 underline-offset-4 transition-colors hover:text-muted-foreground hover:underline disabled:opacity-40"
+          className="text-size-caption text-muted-foreground/60 underline-offset-4 transition-colors hover:text-muted-foreground hover:underline disabled:opacity-40"
           disabled={!active || busy}
           onClick={() => fileRef.current?.click()}
         >

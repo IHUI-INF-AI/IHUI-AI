@@ -41,7 +41,7 @@ export function SessionDiffDialog() {
           </DialogTitle>
         </DialogHeader>
         {changes.length === 0 ? (
-          <p className="py-6 text-center body-muted">{t('empty')}</p>
+          <p className="py-6 text-center text-body text-muted-foreground">{t('empty')}</p>
         ) : (
           <ul className="-mx-1 flex max-h-[60vh] flex-col gap-1 overflow-y-auto px-1">
             {changes.map((c) => {
@@ -79,7 +79,7 @@ export function SessionDiffDialog() {
                   </TapTarget>
                   {isOpen && (
                     <div className="flex flex-col gap-2 px-3 pb-2">
-                      <p className="meta-text">
+                      <p className="text-label text-muted-foreground">
                         {t('editedBy', { tool: c.toolName })}
                         {c.applyStatus ? ` · ${t(`applyStatus_${c.applyStatus}`)}` : ''}
                       </p>

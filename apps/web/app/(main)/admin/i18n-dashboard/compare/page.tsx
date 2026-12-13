@@ -56,7 +56,7 @@ export default function I18nComparePage() {
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/admin/i18n-dashboard"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回概览
@@ -69,13 +69,13 @@ export default function I18nComparePage() {
             语言对比
           </h1>
         </div>
-        <p className="meta-text">选择两种语言并排查看 Key-Value 翻译</p>
+        <p className="text-label text-muted-foreground">选择两种语言并排查看 Key-Value 翻译</p>
       </header>
 
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
           <div className="flex items-center gap-2">
-            <span className="body-muted">语言 A</span>
+            <span className="text-body text-muted-foreground">语言 A</span>
             <select value={left} onChange={(e) => setLeft(e.target.value)} className={selectClass}>
               {LOCALES.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -86,7 +86,7 @@ export default function I18nComparePage() {
           </div>
           <GitCompare className="h-4 w-4 text-muted-foreground" />
           <div className="flex items-center gap-2">
-            <span className="body-muted">语言 B</span>
+            <span className="text-body text-muted-foreground">语言 B</span>
             <select
               value={right}
               onChange={(e) => setRight(e.target.value)}
@@ -149,7 +149,7 @@ export default function I18nComparePage() {
                           )}
                         >
                           <td className="px-4 py-2">
-                            <div className="font-mono meta-text">
+                            <div className="font-mono text-label text-muted-foreground">
                               {e.namespace}
                             </div>
                             <div className="font-mono text-body">{e.key}</div>

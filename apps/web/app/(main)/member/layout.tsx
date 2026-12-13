@@ -16,11 +16,11 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
-      <header className="flex items-center gap-3 card-compact">
+      <header className="flex items-center gap-3 rounded-lg border bg-card p-3">
         <Avatar src={user?.avatar ?? undefined} name={user?.nickname ?? 'U'} size="md" />
         <div className="min-w-0 flex-1">
           <p className="truncate section-title-sm">{user?.nickname ?? '会员'}</p>
-          <p className="truncate meta-text">
+          <p className="truncate text-label text-muted-foreground">
             {user?.phone ?? user?.id ?? '-'}
           </p>
         </div>

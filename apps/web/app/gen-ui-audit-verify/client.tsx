@@ -135,7 +135,7 @@ export function VerifyClient() {
             <span className="text-body font-medium text-foreground">
               {busy ? '正在验签…' : '点击选择 JSON 导出包'}
             </span>
-            <span className="font-[weight:inherit] mt-1 meta-text">
+            <span className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               {fileName ? `已选择：${fileName}` : '文件只发送到当前站点的公开验签 API'}
             </span>
           </Button>
@@ -172,7 +172,7 @@ export function VerifyClient() {
           )}
 
           {busy && (
-            <div className="font-[weight:inherit] mt-6 rounded-lg border border-stroke-field bg-muted/40 px-4 py-6 body-muted">
+            <div className="font-[weight:inherit] mt-6 rounded-lg border border-stroke-field bg-muted/40 px-4 py-6 text-body text-muted-foreground">
               正在读取文件并调用公开验签接口…
             </div>
           )}

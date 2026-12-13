@@ -1131,7 +1131,7 @@ export function WebWorkPanel() {
           className={
             t.active
               ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] cursor-grab items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm active:cursor-grabbing'
-              : 'font-[weight:inherit] flex min-w-0 max-w-[180px] cursor-grab items-center gap-1 rounded-md px-2 py-1 meta-text hover:bg-background/60 active:cursor-grabbing'
+              : 'font-[weight:inherit] flex min-w-0 max-w-[180px] cursor-grab items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60 active:cursor-grabbing'
           }
         >
           <Tooltip content={t.title || t.url}>
@@ -1209,7 +1209,7 @@ export function WebWorkPanel() {
             type="button"
             aria-label="缩小页面"
             onClick={() => void applyZoom('out')}
-            className="inline-flex h-6 w-5 items-center justify-center rounded-md meta-text hover:bg-background/60"
+            className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             −
           </TapTarget>
@@ -1230,7 +1230,7 @@ export function WebWorkPanel() {
             type="button"
             aria-label="放大页面"
             onClick={() => void applyZoom('in')}
-            className="inline-flex h-6 w-5 items-center justify-center rounded-md meta-text hover:bg-background/60"
+            className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             +
           </TapTarget>
@@ -1617,7 +1617,7 @@ export function WebWorkPanel() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {downloads.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 px-4 py-12 text-center meta-text">
+                <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-label text-muted-foreground">
                   <Download className="h-8 w-8 opacity-40" />
                   还没有下载记录
                 </div>
@@ -1744,7 +1744,7 @@ export function WebWorkPanel() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <div
-                className="mb-3 truncate meta-text"
+                className="mb-3 truncate text-label text-muted-foreground"
                 title={permissionData?.origin}
               >
                 {permissionData?.origin || '当前页面'}
@@ -1797,7 +1797,7 @@ export function WebWorkPanel() {
                   )}
                 </div>
               ) : (
-                <div className="py-8 text-center meta-text">
+                <div className="py-8 text-center text-label text-muted-foreground">
                   正在读取站点权限…
                 </div>
               )}

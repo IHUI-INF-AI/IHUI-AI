@@ -100,7 +100,7 @@ export default function BehaviorPage() {
           <Eye className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       {/* 统计卡片 */}
@@ -141,7 +141,7 @@ export default function BehaviorPage() {
           emptyState={
             <div className="flex flex-col items-center justify-center gap-2 py-3">
               <Eye className="h-8 w-8 text-muted-foreground" />
-              <p className="body-muted">{t('noRecords')}</p>
+              <p className="text-body text-muted-foreground">{t('noRecords')}</p>
             </div>
           }
           pagination={{ page, pageSize, total }}

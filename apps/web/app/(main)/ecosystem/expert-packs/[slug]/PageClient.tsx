@@ -71,7 +71,7 @@ export default function ExpertPackDetailPageClient() {
   if (!pack) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-10 text-center">
-        <p className="body-muted">{t('packNotFound')}</p>
+        <p className="text-body text-muted-foreground">{t('packNotFound')}</p>
         <Link
           href={expertPackListHref()}
           className="mt-3 inline-flex items-center rounded-md bg-muted px-3 py-1.5 text-label transition-colors hover:bg-accent"
@@ -95,7 +95,7 @@ export default function ExpertPackDetailPageClient() {
         <p className="mt-1 text-label leading-relaxed text-muted-foreground">
           {t(`bundles.${pack.titleKey}.desc`)}
         </p>
-        <p className="mt-1 meta-text">{t('packStepsHint')}</p>
+        <p className="mt-1 text-label text-muted-foreground">{t('packStepsHint')}</p>
       </header>
 
       <ol className="flex flex-col gap-2">
@@ -126,7 +126,7 @@ export default function ExpertPackDetailPageClient() {
                   </p>
                   {sample ? (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="badge-muted">
+                      <span className="text-size-badge text-muted-foreground">
                         {t('entrySample')}
                       </span>
                       <Link

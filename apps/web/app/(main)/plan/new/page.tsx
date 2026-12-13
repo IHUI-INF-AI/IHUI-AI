@@ -44,7 +44,7 @@ export default function NewPlanPage() {
         <h1 className="page-title">新建 Plan</h1>
       </div>
 
-      <div className="card-compact">
+      <div className="rounded-lg border bg-card p-3">
         <PlanForm
           submitLabel="创建 Plan"
           onSubmit={handleSubmit}

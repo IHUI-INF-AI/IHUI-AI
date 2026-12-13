@@ -253,7 +253,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                 inputMode="numeric"
                 placeholder="20"
               />
-              <p className="font-[weight:inherit] meta-text">
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
                 只转写 content 为空或桥接占位（如「[语音]」）的语音；STT 未就绪时回 stub，不写库。
               </p>
             </div>
@@ -328,11 +328,11 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
         </CardHeader>
         <CardContent className="space-y-2">
           {jobsQuery.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
+            <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> 加载中…
             </div>
           ) : jobs.length === 0 ? (
-            <div className="font-[weight:inherit] body-muted">
+            <div className="font-[weight:inherit] text-body text-muted-foreground">
               还没有定时任务。
             </div>
           ) : (
@@ -344,11 +344,11 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                 <div className="min-w-0">
                   <div className="text-body font-medium">
                     {job.kind === 'report' ? '定时报告' : '定时群发'}
-                    <span className="font-[weight:inherit] ml-2 meta-text">
+                    <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">
                       {describe(job)}
                     </span>
                   </div>
-                  <div className="font-[weight:inherit] meta-text">
+                  <div className="font-[weight:inherit] text-label text-muted-foreground">
                     最近执行{' '}
                     {job.lastRunAt ? new Date(job.lastRunAt).toLocaleString('zh-CN') : '尚未执行'}
                   </div>

@@ -138,7 +138,7 @@ export function AnnotationStylePanel({
         <button
           type="button"
           onClick={onDismiss}
-          className="shrink-0 badge-muted hover:text-foreground"
+          className="shrink-0 text-size-badge text-muted-foreground hover:text-foreground"
           aria-label={t('close')}
           data-action="dismiss"
         >
@@ -156,7 +156,7 @@ export function AnnotationStylePanel({
         </div>
       )}
 
-      <div className="truncate font-mono badge-muted">
+      <div className="truncate font-mono text-size-badge text-muted-foreground">
         {element.selector}
       </div>
       {element.textExcerpt ? (
@@ -173,7 +173,7 @@ export function AnnotationStylePanel({
           const value = styles[field] ?? ''
           return (
             <label key={field} className="flex flex-col gap-0.5">
-              <span className="badge-muted">{t(field)}</span>
+              <span className="text-size-badge text-muted-foreground">{t(field)}</span>
               <input
                 value={value}
                 onChange={(e) => setStyles((prev) => ({ ...prev, [field]: e.target.value }))}

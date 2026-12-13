@@ -61,7 +61,7 @@ export function AccountStatusCard({
   if (statusLoading) {
     return (
       <div className="rounded-lg bg-card p-3 shadow-elevation-sm">
-        <p className="flex items-center gap-2 meta-text">
+        <p className="flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loginWaiting')}
         </p>
@@ -79,7 +79,7 @@ export function AccountStatusCard({
         )}
         <span>{loggedIn ? t('statusLoggedIn') : t('statusLoggedOut')}</span>
         {status?.expiresAt && (
-          <span className="meta-text">
+          <span className="text-label text-muted-foreground">
             {t('expiresAtLabel')} {new Date(status.expiresAt).toLocaleString()}
           </span>
         )}
@@ -121,8 +121,8 @@ export function AccountStatusCard({
         </div>
       </div>
 
-      {!loggedIn && <p className="meta-text">{t('expiresHint')}</p>}
-      {loggedIn && <p className="meta-text">{t('isolatedHint')}</p>}
+      {!loggedIn && <p className="text-label text-muted-foreground">{t('expiresHint')}</p>}
+      {loggedIn && <p className="text-label text-muted-foreground">{t('isolatedHint')}</p>}
       {expiresSoon && <p className="text-label text-amber-600">{t('expiresSoon')}</p>}
 
       {showQr && (
@@ -134,7 +134,7 @@ export function AccountStatusCard({
           ) : (
             <div className="h-44 w-44 animate-pulse rounded-md bg-muted" />
           )}
-          <span className="meta-text">
+          <span className="text-label text-muted-foreground">
             {loginPhase === 'expired' ? t('loginExpired') : t('loginWaiting')}
           </span>
           {loginPhase === 'expired' && (

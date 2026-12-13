@@ -72,7 +72,7 @@ export function ImageGenFal() {
     <Card>
       <CardHeader>
         <CardTitle>{t('falImageTitle')}</CardTitle>
-        <p className="body-muted">{t('falImageSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('falImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

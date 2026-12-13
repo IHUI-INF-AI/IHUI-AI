@@ -84,7 +84,7 @@ export function CommentsTable({
       key: 'resourceId',
       title: t('colResourceId'),
       render: (item) => (
-        <span className="block max-w-[120px] truncate meta-text">
+        <span className="block max-w-[120px] truncate text-label text-muted-foreground">
           {item.resourceId}
         </span>
       ),
@@ -109,7 +109,7 @@ export function CommentsTable({
       key: 'createdAt',
       title: t('colTime'),
       render: (item) => (
-        <span className="meta-text">{formatTime(item.createdAt)}</span>
+        <span className="text-label text-muted-foreground">{formatTime(item.createdAt)}</span>
       ),
     },
     {
@@ -203,7 +203,7 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
         ) : (
           <div className="space-y-4">
             <div className="rounded-md border bg-muted/30 p-3">
-              <div className="mb-2 flex items-center justify-between meta-text">
+              <div className="mb-2 flex items-center justify-between text-label text-muted-foreground">
                 <span>
                   <code className="rounded bg-muted px-1.5 py-0.5">{comment.resourceType}</code>
                   <span className="ml-2">resourceId: {comment.resourceId}</span>
@@ -229,19 +229,19 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h4 className="text-body font-medium">{t('repliesTitle')}</h4>
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   {t('repliesCount', { count: replies.length })}
                 </span>
               </div>
               {replies.length === 0 ? (
-                <div className="rounded-md border border-dashed py-6 text-center meta-text">
+                <div className="rounded-md border border-dashed py-6 text-center text-label text-muted-foreground">
                   {t('noReplies')}
                 </div>
               ) : (
                 <div className="max-h-64 space-y-2 overflow-auto">
                   {replies.map((r) => (
                     <div key={r.id} className="rounded-lg border bg-card p-2 text-body">
-                      <div className="mb-1 flex items-center justify-between meta-text">
+                      <div className="mb-1 flex items-center justify-between text-label text-muted-foreground">
                         <span>{r.userNickname ?? '-'}</span>
                         <span>{formatTime(r.createdAt)}</span>
                       </div>

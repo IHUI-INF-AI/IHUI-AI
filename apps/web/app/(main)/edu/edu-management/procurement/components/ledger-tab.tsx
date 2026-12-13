@@ -191,7 +191,7 @@ export function LedgerTab({ focusId }: { focusId: string | null }) {
         <span className="tabular-nums">
           {t('unit.rounds', { rounds: String(r.aiRounds) })}
           {r.aiConfidence !== null && r.aiConfidence !== undefined && (
-            <span className="ml-1 meta-text">
+            <span className="ml-1 text-label text-muted-foreground">
               {Math.round(r.aiConfidence)}%
             </span>
           )}

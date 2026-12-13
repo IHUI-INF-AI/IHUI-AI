@@ -94,7 +94,7 @@ function HeroSection({ pageIndex }: SectionProps) {
         <RevealOnView
           delay={0.4}
           as="div"
-          className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 caption-muted min-[768px]:text-label"
+          className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 text-size-caption text-muted-foreground min-[768px]:text-label"
         >
           <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
             <ShieldCheck className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
@@ -188,7 +188,7 @@ function PricingSection({ pageIndex }: SectionProps) {
                     </>
                   )}
                 </span>
-                <span className="line-clamp-2 badge-muted min-[768px]:text-label">
+                <span className="line-clamp-2 text-size-badge text-muted-foreground min-[768px]:text-label">
                   {s.label}
                 </span>
               </RevealOnView>

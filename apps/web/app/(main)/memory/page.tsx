@@ -156,7 +156,7 @@ export default function MemoryListPage() {
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between gap-3">
-            <span className="min-w-0 flex-1 body-muted">
+            <span className="min-w-0 flex-1 text-body text-muted-foreground">
               {t('memory.autoMemoryDesc')}
             </span>
             <Switch

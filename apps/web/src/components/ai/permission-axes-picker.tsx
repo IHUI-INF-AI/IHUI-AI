@@ -187,7 +187,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
 
       <div className="space-y-1">
         <div className="flex items-center gap-1.5">
-          <span className="w-8 shrink-0 badge-muted">
+          <span className="w-8 shrink-0 text-size-badge text-muted-foreground">
             {t('axesSandboxLabel')}
           </span>
           <div
@@ -209,7 +209,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-8 shrink-0 badge-muted">
+          <span className="w-8 shrink-0 text-size-badge text-muted-foreground">
             {t('axesApprovalLabel')}
           </span>
           <div

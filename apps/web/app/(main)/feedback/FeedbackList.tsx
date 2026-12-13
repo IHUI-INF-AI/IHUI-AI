@@ -50,7 +50,7 @@ export function FeedbackList({ list, isLoading, error }: Props) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
         <MessageSquare className="h-8 w-8 text-muted-foreground/40" />
-        <p className="body-muted">{t('empty')}</p>
+        <p className="text-body text-muted-foreground">{t('empty')}</p>
       </div>
     )
   }
@@ -63,14 +63,14 @@ export function FeedbackList({ list, isLoading, error }: Props) {
           <Link
             key={fb.id}
             href={`/feedback/${fb.id}`}
-            className="flex items-center gap-3 card-compact transition-colors hover:bg-accent/50"
+            className="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-accent/50"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
               <TypeIcon className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="break-words text-body font-medium">{fb.title}</p>
-              <p className="mt-0.5 meta-text">
+              <p className="mt-0.5 text-label text-muted-foreground">
                 {dateFmt.format(new Date(fb.createdAt))}
               </p>
             </div>

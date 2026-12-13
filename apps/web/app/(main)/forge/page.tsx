@@ -475,7 +475,7 @@ export default function ForgePage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {runs.length === 0 ? (
-                <p className="font-[weight:inherit] body-muted">
+                <p className="font-[weight:inherit] text-body text-muted-foreground">
                   {loading ? t('loading') : t('noRuns')}
                 </p>
               ) : (
@@ -500,7 +500,7 @@ export default function ForgePage() {
                         {t((RUN_STATUS_KEY[run.status] ?? 'statusPending') as never)}
                       </span>
                     </div>
-                    <div className="font-[weight:inherit] mt-2 flex items-center gap-3 meta-text">
+                    <div className="font-[weight:inherit] mt-2 flex items-center gap-3 text-label text-muted-foreground">
                       <span>
                         {run.progress.done}/{run.progress.total} · {run.progress.percent}%
                       </span>
@@ -543,12 +543,12 @@ export default function ForgePage() {
                     ) : null}
                   </div>
                 </div>
-                <p className="font-[weight:inherit] mt-2 body-muted">
+                <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
                   {detail.objective}
                 </p>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="font-[weight:inherit] grid gap-3 meta-text sm:grid-cols-3">
+                <div className="font-[weight:inherit] grid gap-3 text-label text-muted-foreground sm:grid-cols-3">
                   <span>
                     {t('currentStage')}:
                     {detail.current_stage ? stageLabel(detail.current_stage) : '-'}
@@ -583,7 +583,7 @@ export default function ForgePage() {
                             {stage.name || stageLabel(stage.key)} · {agentLabel(stage.agent)}
                           </span>
                         </div>
-                        <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
+                        <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                           <span
                             className={cn(
                               'rounded-full px-2 py-0.5',
@@ -600,7 +600,7 @@ export default function ForgePage() {
                           <span>{formatDuration(stage.duration_ms)}</span>
                         </div>
                       </div>
-                      <p className="font-[weight:inherit] mt-1 meta-text">
+                      <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                         {stage.instruction}
                       </p>
                       {stage.output ? (
@@ -620,7 +620,7 @@ export default function ForgePage() {
                 {detail.events.length > 0 ? (
                   <div>
                     <h3 className="mb-2 text-body font-medium">{t('events')}</h3>
-                    <div className="font-[weight:inherit] space-y-1 meta-text">
+                    <div className="font-[weight:inherit] space-y-1 text-label text-muted-foreground">
                       {detail.events.slice(-10).map((event, index) => (
                         <div key={`${event.at}-${index}`} className="flex flex-wrap gap-2">
                           <span className="font-medium text-foreground">
@@ -642,7 +642,7 @@ export default function ForgePage() {
             </Card>
           ) : (
             <Card>
-              <CardContent className="font-[weight:inherit] flex min-h-48 flex-col items-center justify-center gap-2 body-muted">
+              <CardContent className="font-[weight:inherit] flex min-h-48 flex-col items-center justify-center gap-2 text-body text-muted-foreground">
                 <Workflow className="h-8 w-8" />
                 {t('selectRun')}
               </CardContent>
@@ -670,10 +670,10 @@ function MetricCard({
       <CardContent className="flex items-center gap-3 py-4">
         {icon}
         <div className="min-w-0">
-          <div className="font-[weight:inherit] meta-text">{label}</div>
+          <div className="font-[weight:inherit] text-label text-muted-foreground">{label}</div>
           <div className="truncate text-heading font-semibold">{value}</div>
           {hint ? (
-            <div className="font-[weight:inherit] truncate meta-text">
+            <div className="font-[weight:inherit] truncate text-label text-muted-foreground">
               {hint}
             </div>
           ) : null}

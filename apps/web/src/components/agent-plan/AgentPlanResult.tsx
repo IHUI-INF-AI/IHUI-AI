@@ -35,7 +35,7 @@ export function AgentPlanResult({ detail, onReset }: Props) {
       <div className="flex flex-wrap items-center gap-3">
         <StatusBadge status={detail.status} />
         <Tooltip content={detail.plan_id}>
-          <span className="font-mono meta-text">
+          <span className="font-mono text-label text-muted-foreground">
             {detail.plan_id.slice(0, 8)}…
           </span>
         </Tooltip>
@@ -44,7 +44,7 @@ export function AgentPlanResult({ detail, onReset }: Props) {
       {isRejected ? (
         <div className="flex flex-col gap-1 rounded-md bg-muted p-3">
           <span className="text-body font-medium">{t('rejectedTitle')}</span>
-          <span className="body-muted">{t('rejectedDesc')}</span>
+          <span className="text-body text-muted-foreground">{t('rejectedDesc')}</span>
         </div>
       ) : (
         result && (

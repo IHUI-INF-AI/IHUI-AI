@@ -435,7 +435,7 @@ export default function AdminRelayChannelsPage() {
           </Card>
         ) : groups.length === 0 ? (
           <Card>
-            <CardContent className="py-10 text-center body-muted">
+            <CardContent className="py-10 text-center text-body text-muted-foreground">
               暂无渠道组,点击右上角&ldquo;新建渠道组&rdquo;开始
             </CardContent>
           </Card>
@@ -490,7 +490,7 @@ export default function AdminRelayChannelsPage() {
                 onCheckedChange={() => toggleSelectAll(groups.map((g) => g.id))}
                 aria-label="全选"
               />
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 {selected.size > 0
                   ? `已选 ${selected.size} / ${groups.length}`
                   : `共 ${groups.length} 个渠道组,勾选可批量操作`}
@@ -590,7 +590,7 @@ export default function AdminRelayChannelsPage() {
                             <Plus className="h-3 w-3" /> 添加成员
                           </Button>
                           {st && (
-                            <div className="flex items-center gap-1.5 meta-text">
+                            <div className="flex items-center gap-1.5 text-label text-muted-foreground">
                               <span>熔断:</span>
                               <Badge className={CIRCUIT_CLASS.closed}>
                                 {st.circuitSummary.closed} 正常

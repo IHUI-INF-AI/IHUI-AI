@@ -114,7 +114,7 @@ export const LineChart = React.memo(function LineChart({
           {labels.map((label, i) => (
             <span
               key={`label-${i}`}
-              className="flex items-center gap-1 meta-text"
+              className="flex items-center gap-1 text-label text-muted-foreground"
             >
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
               {label}

@@ -224,7 +224,7 @@ export default function VisitTrackingPage() {
     <AdminPageContainer>
       <header className="space-y-1">
         <h1 className="page-title">访问追踪统计</h1>
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           日期范围筛选 · 前台/后台/登录页口径切换 · 排行可按端(网站/移动端/小程序)筛选 · PV/UV 趋势
           · 页面使用排行 · 访问明细
         </p>
@@ -238,14 +238,14 @@ export default function VisitTrackingPage() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="body-muted">日期范围：</span>
+        <span className="text-body text-muted-foreground">日期范围：</span>
         <Input
           type="date"
           value={start}
           onChange={(e) => setStart(e.target.value)}
           className={`${inputCls} w-40`}
         />
-        <span className="body-muted">至</span>
+        <span className="text-body text-muted-foreground">至</span>
         <Input
           type="date"
           value={end}
@@ -261,7 +261,7 @@ export default function VisitTrackingPage() {
         <Button variant="outline" size="sm" onClick={() => setRecent(30)}>
           近 30 天
         </Button>
-        <span className="ml-2 body-muted">访问面：</span>
+        <span className="ml-2 text-body text-muted-foreground">访问面：</span>
         {SCOPE_OPTIONS.map((o) => (
           <Button
             key={o.value}
@@ -307,13 +307,13 @@ export default function VisitTrackingPage() {
                   加载中...
                 </div>
               ) : trendError ? (
-                <p className="py-10 text-center body-muted">
+                <p className="py-10 text-center text-body text-muted-foreground">
                   趋势数据暂不可用，请稍后刷新
                 </p>
               ) : c.series.length ? (
                 <BarChart data={c.series} xAxis={trendLabels} height={240} color={c.color} />
               ) : (
-                <p className="py-10 text-center body-muted">暂无数据</p>
+                <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
               )}
             </CardContent>
           </Card>
@@ -335,7 +335,7 @@ export default function VisitTrackingPage() {
                   {o.label}
                 </Button>
               ))}
-              <span className="mx-1 meta-text">排序</span>
+              <span className="mx-1 text-label text-muted-foreground">排序</span>
               {(
                 [
                   { value: 'pv' as const, label: '按次数' },
@@ -353,7 +353,7 @@ export default function VisitTrackingPage() {
               ))}
             </div>
             {pageUsage && (
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 共 {pageUsage.total} 个页面 · 区间总 PV {pageUsage.totalPv}
               </span>
             )}
@@ -366,11 +366,11 @@ export default function VisitTrackingPage() {
               加载中...
             </div>
           ) : pageError ? (
-            <p className="py-10 text-center body-muted">
+            <p className="py-10 text-center text-body text-muted-foreground">
               页面排行暂不可用，请稍后刷新
             </p>
           ) : (pageUsage?.list.length ?? 0) === 0 ? (
-            <p className="py-10 text-center body-muted">暂无数据</p>
+            <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
             <div className="table-shell">
               <Table>
@@ -502,7 +502,7 @@ export default function VisitTrackingPage() {
                       <TableCell className="px-3 py-2 text-muted-foreground">
                         {row.referer ?? '-'}
                       </TableCell>
-                      <TableCell className="px-3 py-2 meta-text">
+                      <TableCell className="px-3 py-2 text-label text-muted-foreground">
                         {row.visitDate ?? row.createTime ?? '-'}
                       </TableCell>
                     </TableRow>

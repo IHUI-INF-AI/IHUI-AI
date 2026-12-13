@@ -100,7 +100,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href={backHref}
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {backLabel}
@@ -176,12 +176,12 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
                   <h3 className="flex-1 truncate text-body font-medium">{tpl.title}</h3>
                 </div>
                 {tpl.description && (
-                  <p className="line-clamp-2 meta-text">{tpl.description}</p>
+                  <p className="line-clamp-2 text-label text-muted-foreground">{tpl.description}</p>
                 )}
-                <p className="line-clamp-2 rounded bg-muted/50 px-2 py-1 font-mono meta-text">
+                <p className="line-clamp-2 rounded bg-muted/50 px-2 py-1 font-mono text-label text-muted-foreground">
                   {content(tpl)}
                 </p>
-                <div className="flex items-center justify-between meta-text">
+                <div className="flex items-center justify-between text-label text-muted-foreground">
                   <span>点击使用</span>
                   <span>{fmt(tpl.createdAt)}</span>
                 </div>

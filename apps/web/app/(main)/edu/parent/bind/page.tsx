@@ -143,7 +143,7 @@ export default function ParentBindPage() {
     <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('bind.title')}</h1>
-        <p className="meta-text">{t('bind.subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('bind.subtitle')}</p>
       </header>
 
       {/* 创建绑定 */}
@@ -218,7 +218,7 @@ export default function ParentBindPage() {
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : bindings.length === 0 ? (
-            <p className="py-4 text-center body-muted">{t('bind.empty')}</p>
+            <p className="py-4 text-center text-body text-muted-foreground">{t('bind.empty')}</p>
           ) : (
             <div className="space-y-3">
               {bindings.map((b) => (
@@ -233,7 +233,7 @@ export default function ParentBindPage() {
                         {tParent(STATUS_KEYS[b.status] ?? b.status)}
                       </Badge>
                     </div>
-                    <p className="meta-text">
+                    <p className="text-label text-muted-foreground">
                       {t('bind.relationship')}:{' '}
                       {tParent(
                         RELATIONSHIP_OPTIONS.find((o) => o.value === b.relationship)?.labelKey ??

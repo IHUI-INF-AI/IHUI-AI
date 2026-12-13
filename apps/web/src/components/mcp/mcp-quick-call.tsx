@@ -179,7 +179,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
       </div>
 
       {currentTool?.description && (
-        <p className="body-muted">{currentTool.description}</p>
+        <p className="text-body text-muted-foreground">{currentTool.description}</p>
       )}
 
       {serverId && toolsLoading && (
@@ -204,7 +204,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
       )}
 
       {callMutation.isPending && (
-        <div className="flex items-center justify-center gap-2 py-4 body-muted">
+        <div className="flex items-center justify-center gap-2 py-4 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('executing')}
         </div>

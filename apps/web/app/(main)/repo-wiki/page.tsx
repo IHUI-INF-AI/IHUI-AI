@@ -305,7 +305,7 @@ export default function RepoWikiPage() {
         </div>
 
         {folderName && (
-          <p className="body-muted">
+          <p className="text-body text-muted-foreground">
             {t('repoWiki.folderSelected', { name: folderName, count: collectedFiles.length })}
           </p>
         )}

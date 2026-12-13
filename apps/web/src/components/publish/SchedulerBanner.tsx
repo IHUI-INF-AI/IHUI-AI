@@ -98,7 +98,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
 
   if (scheduler.state === 'warming') {
     return (
-      <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 meta-text">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-label text-muted-foreground">
         <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span>自动发布调度启动中，首轮巡检最多 {scheduler.pollIntervalSec} 秒。</span>
       </div>
@@ -106,7 +106,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border bg-muted/30 px-3 py-2 meta-text">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border bg-muted/30 px-3 py-2 text-label text-muted-foreground">
       <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
         自动发布调度正常

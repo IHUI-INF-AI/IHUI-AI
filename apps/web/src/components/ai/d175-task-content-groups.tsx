@@ -94,7 +94,7 @@ export function TaskContentGroupsView({ messages }: TaskContentGroupsViewProps):
             {items.length === 0 ? (
               <p
                 data-testid={`task-content-group-empty-${key}`}
-                className="py-0.5 caption-muted"
+                className="py-0.5 text-size-caption text-muted-foreground"
               >
                 {tm(`emptyGroup.${key}`)}
               </p>

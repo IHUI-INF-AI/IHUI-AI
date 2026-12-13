@@ -171,7 +171,7 @@ export function GrafanaUnavailableHint({ reason }: { reason?: string }) {
   const t = useTranslations('admin.saas.metrics')
   return (
     <Card>
-      <CardContent className="flex items-start gap-3 py-6 body-muted">
+      <CardContent className="flex items-start gap-3 py-6 text-body text-muted-foreground">
         <AlertTriangle className="mt-0.5 h-4 w-4 text-amber-500" />
         <div>
           <p className="font-medium text-foreground">{t('unavailableTitle')}</p>

@@ -92,7 +92,7 @@ export function ArticleDialog(props: ArticleDialogProps) {
               onCheckedChange={(v) => setForm({ ...form, published: v })}
             />
             <Label htmlFor="art-published">发布</Label>
-            <span className="body-muted">
+            <span className="text-body text-muted-foreground">
               {form.published ? '已发布' : '草稿'}
             </span>
           </div>

@@ -79,7 +79,7 @@ export function ChapterList({
                 {isExp ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               </Button>
               <span className="font-medium">{ch.title}</span>
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 {t('sortOrder', { value: ch.sortOrder })}
               </span>
               <div className="ml-auto flex items-center gap-1">
@@ -110,7 +110,7 @@ export function ChapterList({
                     <div key={s.id} className="flex items-center gap-2 py-1.5 text-body">
                       <span className="text-muted-foreground">└</span>
                       <span>{s.title}</span>
-                      <span className="meta-text">
+                      <span className="text-label text-muted-foreground">
                         {t('minutes', { count: s.duration })}
                       </span>
                       {s.isFree && (
@@ -121,7 +121,7 @@ export function ChapterList({
                     </div>
                   ))
                 ) : (
-                  <p className="py-2 meta-text">{t('noSections')}</p>
+                  <p className="py-2 text-label text-muted-foreground">{t('noSections')}</p>
                 )}
               </div>
             )}

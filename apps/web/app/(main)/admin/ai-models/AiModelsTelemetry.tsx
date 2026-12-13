@@ -67,7 +67,7 @@ function Tile({
     <div
       className={cn('min-w-0 rounded-md border border-stroke-subtle bg-muted/20 p-2.5', className)}
     >
-      <div className="truncate meta-text">{label}</div>
+      <div className="truncate text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-1 truncate text-heading font-bold tabular-nums', tone)}>{value}</div>
       {subTip && subTip !== sub ? <Tooltip content={subTip}>{body}</Tooltip> : body}
     </div>
@@ -196,7 +196,7 @@ export function AiModelsTelemetry({
                 </span>
               </Tooltip>
             </div>
-            <p className="mt-0.5 meta-text">
+            <p className="mt-0.5 text-label text-muted-foreground">
               {t('telemetry.subtitleWindow', { window })}
             </p>
           </div>
@@ -215,7 +215,7 @@ export function AiModelsTelemetry({
               ))}
             </div>
             {data && (
-              <span className="hidden meta-text min-[640px]:inline">
+              <span className="hidden text-label text-muted-foreground min-[640px]:inline">
                 {t('telemetry.updatedAt', {
                   time: formatTime(data.generatedAt, locale),
                 })}
@@ -232,7 +232,7 @@ export function AiModelsTelemetry({
             </Button>
             <Link
               href="/admin/monitor/panels"
-              className="inline-flex items-center gap-0.5 meta-text hover:text-foreground"
+              className="inline-flex items-center gap-0.5 text-label text-muted-foreground hover:text-foreground"
             >
               {t('telemetry.fullMonitor')}
               <ArrowUpRight className="h-3 w-3" />
@@ -263,7 +263,7 @@ export function AiModelsTelemetry({
             <div className="h-9 animate-pulse rounded-xs bg-muted" />
           </div>
         ) : !data || !totals || !realtime ? (
-          <div className="py-6 text-center meta-text">
+          <div className="py-6 text-center text-label text-muted-foreground">
             {t('telemetry.noTraffic')}
           </div>
         ) : (
@@ -319,7 +319,7 @@ export function AiModelsTelemetry({
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between gap-3 meta-text">
+              <div className="mb-1 flex items-center justify-between gap-3 text-label text-muted-foreground">
                 <span>{t('telemetry.chartTitle')}</span>
                 <span className="truncate tabular-nums">
                   {hovered
@@ -378,7 +378,7 @@ export function AiModelsTelemetry({
                   </div>
                 </>
               ) : (
-                <div className="flex h-9 items-center justify-center meta-text">
+                <div className="flex h-9 items-center justify-center text-label text-muted-foreground">
                   {t('telemetry.noTraffic')}
                 </div>
               )}

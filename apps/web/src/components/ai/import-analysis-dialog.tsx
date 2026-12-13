@@ -163,7 +163,7 @@ export function ImportAnalysisDialog({
 
         {catalog.phase === 'loading' && (
           <div
-            className="flex items-center py-6 meta-text"
+            className="flex items-center py-6 text-label text-muted-foreground"
             data-testid="import-analysis-loading"
           >
             <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
@@ -190,7 +190,7 @@ export function ImportAnalysisDialog({
               </p>
               {catalog.recommended.length > 0 && (
                 <>
-                  <p className="caption-muted">
+                  <p className="text-size-caption text-muted-foreground">
                     {t('analysisRecommended')}
                   </p>
                   <div className="grid grid-cols-1 gap-1.5 min-[480px]:grid-cols-2">
@@ -209,7 +209,7 @@ export function ImportAnalysisDialog({
                         )}
                       >
                         <span className="block text-label font-medium">{s.title}</span>
-                        <span className="mt-0.5 block caption-muted">
+                        <span className="mt-0.5 block text-size-caption text-muted-foreground">
                           {s.useCase || s.description}
                         </span>
                       </SelectableCard>
@@ -219,7 +219,7 @@ export function ImportAnalysisDialog({
               )}
 
               <details className="rounded-md border border-border px-2 py-1.5">
-                <summary className="cursor-pointer caption-muted">
+                <summary className="cursor-pointer text-size-caption text-muted-foreground">
                   {t('analysisBrowseAll', { count: catalog.all.length })}
                 </summary>
                 <div className="mt-1.5 space-y-1.5">
@@ -269,7 +269,7 @@ export function ImportAnalysisDialog({
                   {t('analysisVariablesLabel', { title: selected.title })}
                 </p>
                 {selected.variables.length === 0 ? (
-                  <p className="caption-muted">
+                  <p className="text-size-caption text-muted-foreground">
                     {t('analysisNoVariables')}
                   </p>
                 ) : (
@@ -277,7 +277,7 @@ export function ImportAnalysisDialog({
                     <div key={name} className="space-y-0.5">
                       <Label
                         htmlFor={`analysis-var-${selected.id}-${name}`}
-                        className="caption-muted"
+                        className="text-size-caption text-muted-foreground"
                       >
                         {name}
                       </Label>
@@ -294,7 +294,7 @@ export function ImportAnalysisDialog({
                     </div>
                   ))
                 )}
-                <p className="caption-muted">
+                <p className="text-size-caption text-muted-foreground">
                   {t('analysisOptionalHint')}
                 </p>
               </section>
@@ -302,7 +302,7 @@ export function ImportAnalysisDialog({
 
             {/* ③ 发起 */}
             <div className="flex items-center justify-between gap-2 pt-2">
-              <p className="min-w-0 flex-1 truncate caption-muted">
+              <p className="min-w-0 flex-1 truncate text-size-caption text-muted-foreground">
                 {selected
                   ? t('analysisEstimate', {
                       tokens: selected.estimatedTokens,

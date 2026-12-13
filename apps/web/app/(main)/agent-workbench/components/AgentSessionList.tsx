@@ -120,7 +120,7 @@ export function AgentSessionList({ agentId }: Props) {
 
   if (!agentId) {
     return (
-      <div className="flex h-full items-center justify-center card-compact text-center meta-text">
+      <div className="flex h-full items-center justify-center rounded-lg border bg-card p-3 text-center text-label text-muted-foreground">
         选择 Agent 后查看会话历史
       </div>
     )
@@ -134,14 +134,14 @@ export function AgentSessionList({ agentId }: Props) {
       </div>
       <div className="flex-1 overflow-auto px-2 py-1">
         {loading ? (
-          <div className="flex items-center justify-center py-8 meta-text">
+          <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             加载中...
           </div>
         ) : err ? (
           <div className="px-2 py-4 text-center text-label text-destructive">{err}</div>
         ) : sessions.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-2 py-8 text-center meta-text">
+          <div className="flex flex-col items-center gap-2 px-2 py-8 text-center text-label text-muted-foreground">
             <span>暂无会话</span>
             <AiAssistButton
               ctx={{ channel: 'list', errorCode: 'agent_workbench.sessions_empty' }}
@@ -171,7 +171,7 @@ export function AgentSessionList({ agentId }: Props) {
                       {badge.label}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between caption-muted">
+                  <div className="mt-1 flex items-center justify-between text-size-caption text-muted-foreground">
                     <span>{dateFmt.format(new Date(s.startedAt))}</span>
                     <span className="flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" />
@@ -197,17 +197,17 @@ export function AgentSessionList({ agentId }: Props) {
           </DialogHeader>
           <div className="max-h-[55vh] overflow-auto rounded-md border bg-background p-3">
             {msgLoading ? (
-              <div className="flex items-center justify-center py-8 meta-text">
+              <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 加载消息...
               </div>
             ) : messages.length === 0 ? (
-              <div className="py-8 text-center meta-text">暂无消息</div>
+              <div className="py-8 text-center text-label text-muted-foreground">暂无消息</div>
             ) : (
               <div className="space-y-3">
                 {messages.map((m, i) => (
                   <div key={i} className="space-y-1">
-                    <div className="flex items-center gap-2 caption-muted">
+                    <div className="flex items-center gap-2 text-size-caption text-muted-foreground">
                       <span className="font-medium uppercase">{m.role}</span>
                       <span>{timeFmt.format(new Date(m.ts))}</span>
                     </div>

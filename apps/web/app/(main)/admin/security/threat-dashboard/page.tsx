@@ -86,7 +86,7 @@ export default function ThreatDashboardPage() {
         {stats.map((s) => (
           <Card key={s.key} className="p-3">
             <div className="flex items-center justify-between">
-              <span className="body-muted">{t(s.key)}</span>
+              <span className="text-body text-muted-foreground">{t(s.key)}</span>
               <div className={cn('flex h-8 w-8 items-center justify-center rounded-lg', s.cls)}>
                 <s.icon className="h-4 w-4" />
               </div>
@@ -129,7 +129,7 @@ export default function ThreatDashboardPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-body">
                     <thead>
-                      <tr className="bg-muted/40 text-left meta-text">
+                      <tr className="bg-muted/40 text-left text-label text-muted-foreground">
                         <th className="px-3 py-2 font-medium">{t('colIp')}</th>
                         <th className="px-3 py-2 text-right font-medium">{t('colScore')}</th>
                         <th className="px-3 py-2 font-medium">{t('colReasons')}</th>
@@ -164,7 +164,7 @@ export default function ThreatDashboardPage() {
                               ))}
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-right meta-text tabular-nums">
+                          <td className="px-3 py-2 text-right text-label text-muted-foreground tabular-nums">
                             {formatTime(it.lastSeen)}
                           </td>
                         </tr>
@@ -191,7 +191,7 @@ export default function ThreatDashboardPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-body">
                     <thead>
-                      <tr className="bg-muted/40 text-left meta-text">
+                      <tr className="bg-muted/40 text-left text-label text-muted-foreground">
                         <th className="px-3 py-2 font-medium">{t('colIp')}</th>
                         <th className="px-3 py-2 text-right font-medium">{t('colScore')}</th>
                         <th className="px-3 py-2 font-medium">{t('colDuration')}</th>
@@ -225,7 +225,7 @@ export default function ThreatDashboardPage() {
                               {it.duration}
                             </Badge>
                           </td>
-                          <td className="px-3 py-2 text-right meta-text tabular-nums">
+                          <td className="px-3 py-2 text-right text-label text-muted-foreground tabular-nums">
                             {formatTime(it.timestamp)}
                           </td>
                         </tr>

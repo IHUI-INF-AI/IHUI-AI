@@ -83,11 +83,11 @@ export function LifecycleTimeline({
                   </span>
                 )}
               </div>
-              <p className="font-[weight:inherit] mt-0.5 meta-text">
+              <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
                 {meta.description}
               </p>
               {stamp && (
-                <p className="font-[weight:inherit] mt-0.5 meta-text/70">
+                <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground/70">
                   {formatDate(stamp)}
                 </p>
               )}

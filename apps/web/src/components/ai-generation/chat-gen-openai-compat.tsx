@@ -416,7 +416,7 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
     <Card>
       <CardHeader>
         <CardTitle>{t('openaiCompatTitle')}</CardTitle>
-        <p className="body-muted">{t('openaiCompatSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('openaiCompatSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

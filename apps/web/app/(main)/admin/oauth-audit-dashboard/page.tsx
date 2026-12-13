@@ -152,12 +152,12 @@ export default function OauthAuditDashboardPage() {
                   const st = STATUS_STYLE[l.status]
                   return (
                     <tr key={l.id} className="transition-colors hover:bg-muted/30">
-                      <td className="whitespace-nowrap px-4 py-2.5 meta-text">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
                         {l.time}
                       </td>
                       <td className="px-4 py-2.5 font-medium">{l.app}</td>
                       <td className="px-4 py-2.5">
-                        <code className="font-mono meta-text">
+                        <code className="font-mono text-label text-muted-foreground">
                           {l.event}
                         </code>
                       </td>
@@ -172,7 +172,7 @@ export default function OauthAuditDashboardPage() {
                           {st.label}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 font-mono meta-text">
+                      <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
                         {l.ip}
                       </td>
                     </tr>

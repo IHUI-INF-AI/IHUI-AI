@@ -95,8 +95,8 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         )}
       >
         <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-        <p className="body-muted">{t('officeLoading')}</p>
-        <p className="meta-text">{ext.toUpperCase()} → PDF · LibreOffice</p>
+        <p className="text-body text-muted-foreground">{t('officeLoading')}</p>
+        <p className="text-label text-muted-foreground">{ext.toUpperCase()} → PDF · LibreOffice</p>
       </div>
     )
   }
@@ -112,7 +112,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       >
         <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
         <p className="text-body font-medium">{t('officeFailed')}</p>
-        <p className="max-w-md meta-text">{error ?? '文档转换失败'}</p>
+        <p className="max-w-md text-label text-muted-foreground">{error ?? '文档转换失败'}</p>
         <a
           className="text-label text-primary underline underline-offset-4"
           href={src}
@@ -126,7 +126,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <div className="flex flex-wrap items-center gap-2 meta-text">
+      <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
           {ext.toUpperCase()}
         </span>

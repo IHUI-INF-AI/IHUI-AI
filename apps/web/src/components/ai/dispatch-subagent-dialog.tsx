@@ -502,7 +502,7 @@ function DispatchForm({
         </Field>
       </div>
       {orchestrationDescKey && (
-        <div className="rounded-md border border-border bg-muted/50 px-2.5 py-1.5 caption-muted">
+        <div className="rounded-md border border-border bg-muted/50 px-2.5 py-1.5 text-size-caption text-muted-foreground">
           {t(orchestrationDescKey)}
         </div>
       )}
@@ -582,7 +582,7 @@ function DispatchForm({
           <div className="space-y-2">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="caption-muted">{t('dagNodes')}</span>
+                <span className="text-size-caption text-muted-foreground">{t('dagNodes')}</span>
                 <Button variant="outline"
                   type="button"
                   onClick={addDagNode}
@@ -629,7 +629,7 @@ function DispatchForm({
             </div>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="caption-muted">
+                <span className="text-size-caption text-muted-foreground">
                   {t('dagEdgesOptional')}
                 </span>
                 <Button variant="outline"
@@ -654,7 +654,7 @@ function DispatchForm({
                       </option>
                     ))}
                   </select>
-                  <span className="badge-muted">→</span>
+                  <span className="text-size-badge text-muted-foreground">→</span>
                   <select
                     value={edge.to}
                     onChange={(e) => updateDagEdge(idx, 'to', e.target.value)}
@@ -692,7 +692,7 @@ function DispatchForm({
         <span className="text-label font-medium text-foreground">{t('retrySection')}</span>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1">
-            <span className="caption-muted">
+            <span className="text-size-caption text-muted-foreground">
               {t('fields.retryCount')}
             </span>
             <div className="flex gap-0.5">
@@ -715,7 +715,7 @@ function DispatchForm({
           </div>
           {maxAttempts > 1 && (
             <div className="flex items-center gap-1">
-              <span className="caption-muted">{t('interval')}</span>
+              <span className="text-size-caption text-muted-foreground">{t('interval')}</span>
               <input
                 type="number"
                 min={0}
@@ -724,7 +724,7 @@ function DispatchForm({
                 onChange={(e) => setDelayMs(Math.max(0, parseInt(e.target.value || '0', 10)))}
                 className="h-6 w-16 rounded-md border border-input bg-transparent px-1.5 text-size-caption focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
-              <span className="caption-muted">ms</span>
+              <span className="text-size-caption text-muted-foreground">ms</span>
             </div>
           )}
         </div>
@@ -743,7 +743,7 @@ function DispatchForm({
         {enableQuotas && (
           <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3">
             <div>
-              <div className="badge-muted">{t('fields.timeoutMs')}</div>
+              <div className="text-size-badge text-muted-foreground">{t('fields.timeoutMs')}</div>
               <input
                 type="number"
                 min={1000}
@@ -754,7 +754,7 @@ function DispatchForm({
               />
             </div>
             <div>
-              <div className="badge-muted">{t('fields.tokenQuota')}</div>
+              <div className="text-size-badge text-muted-foreground">{t('fields.tokenQuota')}</div>
               <input
                 type="number"
                 min={1000}
@@ -765,7 +765,7 @@ function DispatchForm({
               />
             </div>
             <div>
-              <div className="badge-muted">{t('fields.maxRetries')}</div>
+              <div className="text-size-badge text-muted-foreground">{t('fields.maxRetries')}</div>
               <input
                 type="number"
                 min={0}
@@ -853,7 +853,7 @@ function AutoPlanPanel() {
       </Field>
       <Field label={t('fields.constraintsOptional')}>
         <div className="flex items-center gap-2">
-          <span className="caption-muted">{t('maxAgentsLabel')}</span>
+          <span className="text-size-caption text-muted-foreground">{t('maxAgentsLabel')}</span>
           <input
             type="number"
             min={1}
@@ -878,7 +878,7 @@ function AutoPlanPanel() {
             <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium text-violet-700 dark:text-violet-400">
               {result.orchestration}
             </span>
-            <span className="caption-muted">
+            <span className="text-size-caption text-muted-foreground">
               {t('estimateSummary', {
                 duration: result.estimatedDuration,
                 cost: result.estimatedCost,
@@ -896,14 +896,14 @@ function AutoPlanPanel() {
                 </code>
                 <span className="flex-1 min-w-0 text-muted-foreground">{agent.task}</span>
                 {agent.depends_on.length > 0 && (
-                  <span className="shrink-0 badge-muted/60">
+                  <span className="shrink-0 text-size-badge text-muted-foreground/60">
                     ← {agent.depends_on.join(', ')}
                   </span>
                 )}
               </div>
             ))}
           </div>
-          <div className="caption-muted">
+          <div className="text-size-caption text-muted-foreground">
             <span className="font-medium text-foreground">{t('reasoningLabel')}</span>
             {result.reasoning}
           </div>
@@ -913,7 +913,7 @@ function AutoPlanPanel() {
                 {t('topologyStatsTitle')}
               </div>
               {result.topologyStats.map((s, i) => (
-                <div key={i} className="badge-muted">
+                <div key={i} className="text-size-badge text-muted-foreground">
                   {t('topologyStatLine', {
                     orchestration: s.orchestration,
                     rate: Math.round(s.successRate * 100),
@@ -1094,11 +1094,11 @@ function CustomRolesPanel() {
         </button>
       </div>
       {loading ? (
-        <div className="py-4 text-center caption-muted">
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
           {t('evolutionLoading')}
         </div>
       ) : roles.length === 0 ? (
-        <div className="py-4 text-center caption-muted">
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
           {t('rolesEmpty')}
         </div>
       ) : (
@@ -1108,7 +1108,7 @@ function CustomRolesPanel() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="font-medium text-foreground">{role.displayName}</span>
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono badge-muted">
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge text-muted-foreground">
                     {role.role}
                   </code>
                 </div>
@@ -1132,7 +1132,7 @@ function CustomRolesPanel() {
                   </button>
                 </div>
               </div>
-              <div className="mt-1 line-clamp-2 caption-muted">
+              <div className="mt-1 line-clamp-2 text-size-caption text-muted-foreground">
                 {role.systemPrompt}
               </div>
               {role.skills.length > 0 && (
@@ -1140,7 +1140,7 @@ function CustomRolesPanel() {
                   {role.skills.map((s) => (
                     <span
                       key={s}
-                      className="rounded-md bg-muted px-1 py-0.5 badge-muted"
+                      className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
                     >
                       {s}
                     </span>
@@ -1374,7 +1374,7 @@ function EvolutionPanel() {
       </Field>
 
       {loading ? (
-        <div className="py-4 text-center caption-muted">
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
           {t('evolutionLoading')}
         </div>
       ) : history ? (
@@ -1389,7 +1389,7 @@ function EvolutionPanel() {
                     : t('evolutionInitialVersion'),
               })}
             </div>
-            <div className="mt-1 line-clamp-3 caption-muted">
+            <div className="mt-1 line-clamp-3 text-size-caption text-muted-foreground">
               {history.currentPrompt}
             </div>
           </div>
@@ -1409,17 +1409,17 @@ function EvolutionPanel() {
                     <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
                       {v.version}
                     </code>
-                    <span className="badge-muted">
+                    <span className="text-size-badge text-muted-foreground">
                       {formatDate(v.createdAt)}
                     </span>
                   </div>
-                  <div className="mt-1 line-clamp-2 caption-muted">
+                  <div className="mt-1 line-clamp-2 text-size-caption text-muted-foreground">
                     {v.prompt}
                   </div>
                   {v.changes.length > 0 && (
                     <div className="mt-1 space-y-0.5">
                       {v.changes.map((c, i) => (
-                        <div key={i} className="badge-muted">
+                        <div key={i} className="text-size-badge text-muted-foreground">
                           <span className="text-red-500">- {c.originalText.slice(0, 40)}</span>
                           {' → '}
                           <span className="text-green-600">
@@ -1479,12 +1479,12 @@ function EvolutionPanel() {
                   ? t('evolutionSuggestEvolve', { n: analysis.patches.length })
                   : t('evolutionNoEvolve')}
               </div>
-              <div className="caption-muted">{analysis.summary}</div>
+              <div className="text-size-caption text-muted-foreground">{analysis.summary}</div>
               {analysis.patches.map((p, i) => (
                 <div key={i} className="rounded-lg border border-border bg-card px-2 py-1">
                   <div className="text-size-badge text-red-500">- {p.originalText}</div>
                   <div className="text-size-badge text-green-600">+ {p.suggestedReplacement}</div>
-                  <div className="mt-0.5 badge-muted">
+                  <div className="mt-0.5 text-size-badge text-muted-foreground">
                     {t('evolutionReason')} {p.reason}
                   </div>
                 </div>
@@ -1503,7 +1503,7 @@ function EvolutionPanel() {
           )}
         </>
       ) : (
-        <div className="py-4 text-center caption-muted">
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
           {t('evolutionEmpty')}
         </div>
       )}

@@ -51,12 +51,12 @@ export function Timeline({ items, mode = 'left', className }: TimelineProps) {
                 <div className="flex items-center gap-2">
                   <span className="text-body font-medium">{item.title}</span>
                   {item.time && (
-                    <span className="meta-text">{item.time}</span>
+                    <span className="text-label text-muted-foreground">{item.time}</span>
                   )}
                   {item.action && <div className="ml-auto shrink-0">{item.action}</div>}
                 </div>
                 {item.description && (
-                  <p className="mt-0.5 body-muted">{item.description}</p>
+                  <p className="mt-0.5 text-body text-muted-foreground">{item.description}</p>
                 )}
               </div>
             </div>

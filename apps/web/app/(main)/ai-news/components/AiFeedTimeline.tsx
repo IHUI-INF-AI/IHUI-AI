@@ -240,9 +240,9 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
               <Rss className="h-4 w-4 text-primary" />
               {t('feed.title')}
             </h2>
-            <p className="meta-text">{t('feed.subtitle')}</p>
+            <p className="text-label text-muted-foreground">{t('feed.subtitle')}</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 meta-text">
+          <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-label text-muted-foreground">
             {t('feed.totalPrefix')}
             <span className="font-medium text-foreground">{total}</span>
             {t('feed.totalSuffix')}
@@ -342,7 +342,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
 
       {/* 时间线列表 */}
       {dayGroups.length === 0 ? (
-        <div className="p-3 text-center body-muted">
+        <div className="p-3 text-center text-body text-muted-foreground">
           {keyword ? t('feed.searchEmpty') : t('feed.empty')}
         </div>
       ) : (
@@ -355,7 +355,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                   <span className="text-label font-semibold text-muted-foreground">
                     {formatDayLabel(firstDate, t, locale)}
                   </span>
-                  <span className="badge-muted/60">
+                  <span className="text-size-badge text-muted-foreground/60">
                     · {group.items.length} {t('feed.itemsUnit')}
                   </span>
                 </div>
@@ -399,7 +399,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                             </span>
                           )}
                           {it.llmCategory ? (
-                            <span className="inline-flex items-center rounded-md bg-muted/60 px-1.5 py-0.5 badge-muted">
+                            <span className="inline-flex items-center rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground">
                               {llmCategoryLabel(it.llmCategory, t)}
                             </span>
                           ) : null}
@@ -433,12 +433,12 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                         </h3>
 
                         {it.summary ? (
-                          <p className="line-clamp-2 meta-text">
+                          <p className="line-clamp-2 text-label text-muted-foreground">
                             {it.summary}
                           </p>
                         ) : null}
 
-                        <div className="flex items-center gap-2 badge-muted/70">
+                        <div className="flex items-center gap-2 text-size-badge text-muted-foreground/70">
                           {it.author ? (
                             <span className="min-w-0 max-w-[120px] truncate">{it.author}</span>
                           ) : null}
@@ -474,7 +474,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
 
           {/* 加载更多提示(静态,无永转 spinner) */}
           {filteredItems.length < total && !keyword ? (
-            <div className="flex items-center justify-center gap-2 pt-2 meta-text">
+            <div className="flex items-center justify-center gap-2 pt-2 text-label text-muted-foreground">
               {t('feed.moreHint', { shown: filteredItems.length, total })}
             </div>
           ) : null}

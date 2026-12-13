@@ -32,7 +32,7 @@ export function InstanceTasks({ tasks, isLoading }: Props) {
           {t('loading')}
         </div>
       ) : tasks.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-8 text-center body-muted">
+        <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
           {t('instanceDetail.noTasks')}
         </div>
       ) : (
@@ -61,9 +61,9 @@ function TaskRow({ task }: { task: Task }) {
         ) : (
           <ChevronRight className="h-4 w-4 shrink-0" />
         )}
-        <span className="w-8 shrink-0 meta-text">#{task.step}</span>
+        <span className="w-8 shrink-0 text-label text-muted-foreground">#{task.step}</span>
         <span className="min-w-0 flex-1 break-words text-body font-medium">{task.name}</span>
-        <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
+        <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
           {task.type}
         </span>
         <span

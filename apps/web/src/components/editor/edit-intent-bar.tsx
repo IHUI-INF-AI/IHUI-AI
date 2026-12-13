@@ -146,7 +146,7 @@ export function EditIntentBar({
                 </span>
                 <span
                   aria-hidden="true"
-                  className="min-w-0 flex-1 truncate font-mono badge-muted/70"
+                  className="min-w-0 flex-1 truncate font-mono text-size-badge text-muted-foreground/70"
                 >
                   {action.kind === 'delete' ? '' : action.text.trim().slice(0, 60)}
                 </span>

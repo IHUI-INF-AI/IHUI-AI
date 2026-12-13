@@ -75,7 +75,7 @@ export function ProfileAvatar({ avatar, nickname, uploading, fileInputRef, onCro
           </IconButton>
         </Tooltip>
       </div>
-      <p className="meta-text">{t('avatarHint')}</p>
+      <p className="text-label text-muted-foreground">{t('avatarHint')}</p>
       <AvatarCropper
         open={cropOpen}
         src={cropSrc}

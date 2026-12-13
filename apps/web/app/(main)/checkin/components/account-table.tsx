@@ -127,7 +127,7 @@ export function AccountTable({
         </span>
       )
     }
-    return <span className="badge-muted">{jwtExp.slice(0, 10)}</span>
+    return <span className="text-size-badge text-muted-foreground">{jwtExp.slice(0, 10)}</span>
   }
 
   // 冷却徽章:cooldown_until 为未来时间时显示琥珀色到期时刻
@@ -329,7 +329,7 @@ export function AccountTable({
                   </div>
                   {/* Fallback slot for the last-checkin column: strictly complementary to that
                       column's visibility, never duplicated nor lost. See globals.css .checkin-page. */}
-                  <div className="checkin-name-last-checkin mt-1 badge-muted">
+                  <div className="checkin-name-last-checkin mt-1 text-size-badge text-muted-foreground">
                     {account.last_record
                       ? `${renderResult(account.last_record.ok)} · ${formatTime(account.last_record.created_at)}`
                       : t('none')}
@@ -352,12 +352,12 @@ export function AccountTable({
                       {account.last_record.ok === false && account.last_record.message && (
                         <TruncatedText
                           value={account.last_record.message}
-                          className="mt-0.5 badge-muted"
+                          className="mt-0.5 text-size-badge text-muted-foreground"
                         />
                       )}
                     </div>
                   ) : (
-                    <span className="meta-text">{t('none')}</span>
+                    <span className="text-label text-muted-foreground">{t('none')}</span>
                   )}
                 </TableCell>
                 <TableCell className="checkin-col-credits">
@@ -365,7 +365,7 @@ export function AccountTable({
                     const info = creditsInfo[account.id]
                     if (creditsRefreshing.has(account.id)) {
                       return (
-                        <span className="flex items-center gap-1 meta-text">
+                        <span className="flex items-center gap-1 text-label text-muted-foreground">
                           <Loader2 className="h-3 w-3 animate-spin" />
                           {t('creditRefreshing')}
                         </span>
@@ -395,7 +395,7 @@ export function AccountTable({
                     }
                     return (
                       account.last_record?.credits ?? (
-                        <span className="meta-text">{t('none')}</span>
+                        <span className="text-label text-muted-foreground">{t('none')}</span>
                       )
                     )
                   })()}

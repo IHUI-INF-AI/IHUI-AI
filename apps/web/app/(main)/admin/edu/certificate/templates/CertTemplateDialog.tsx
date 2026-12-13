@@ -88,7 +88,7 @@ export function CertTemplateDialog({
                   />
                 </div>
               ) : (
-                <div className="flex h-32 items-center justify-center rounded-md border body-muted">
+                <div className="flex h-32 items-center justify-center rounded-md border text-body text-muted-foreground">
                   {t('placeholderBackgroundImage')}
                 </div>
               )}

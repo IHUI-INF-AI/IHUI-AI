@@ -62,10 +62,10 @@ function formatTokens(n: number): string {
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="card-surface">
-      <p className="meta-text">{label}</p>
+    <div className="rounded-lg border bg-card p-4">
+      <p className="text-label text-muted-foreground">{label}</p>
       <p className="mt-1 text-display font-medium tabular-nums">{value}</p>
-      {hint && <p className="mt-0.5 caption-muted">{hint}</p>}
+      {hint && <p className="mt-0.5 text-size-caption text-muted-foreground">{hint}</p>}
     </div>
   )
 }
@@ -76,7 +76,7 @@ function BarChart({ points, valueKey }: { points: TrendPoint[]; valueKey: 'calls
   return (
     <div className="flex h-28 items-end gap-1">
       {points.length === 0 ? (
-        <p className="w-full text-center meta-text">暂无数据</p>
+        <p className="w-full text-center text-label text-muted-foreground">暂无数据</p>
       ) : (
         points.map((p) => (
           <Tooltip key={p.date} content={`${p.date}: ${p[valueKey] ?? 0}`}>

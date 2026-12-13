@@ -85,7 +85,7 @@ export function MemoryCards() {
               <Icon className="h-3 w-3" />
               {t(cat)}
               {count > 0 && (
-                <span className="rounded-md bg-muted px-1 badge-muted">
+                <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
                   {count}
                 </span>
               )}
@@ -99,7 +99,7 @@ export function MemoryCards() {
         {items.length === 0 ? (
           <p
             data-testid="memory-empty"
-            className="rounded-lg border border-dashed px-3 py-4 text-center meta-text"
+            className="rounded-lg border border-dashed px-3 py-4 text-center text-label text-muted-foreground"
           >
             {t('empty')}
           </p>
@@ -159,7 +159,7 @@ export function MemoryCards() {
         data-testid="memory-copy-yaml"
         onClick={() => void handleCopyYaml()}
         disabled={items.length === 0}
-        className="h-auto flex w-full items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-auto flex w-full items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Copy className="h-3 w-3" />
         {t('copyYaml')}

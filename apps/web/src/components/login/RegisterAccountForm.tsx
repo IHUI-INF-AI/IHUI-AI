@@ -311,7 +311,7 @@ export function RegisterAccountForm({
         {t('registerBtn')}
       </Button>
 
-      <p className="text-center body-muted">
+      <p className="text-center text-body text-muted-foreground">
         {t('hasAccount')}{' '}
         <button
           type="button"

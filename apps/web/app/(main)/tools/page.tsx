@@ -90,7 +90,7 @@ export default function ToolsPage() {
       {/* 页头由 Web 画:口径对齐回滚前版本(text-display 标题 + text-label 副标题) */}
       <div>
         <h1 className="page-title">{t('toolsPage.title')}</h1>
-        <p className="meta-text">{t('toolsPage.subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('toolsPage.subtitle')}</p>
       </div>
       <ToolsScreen
         t={t}

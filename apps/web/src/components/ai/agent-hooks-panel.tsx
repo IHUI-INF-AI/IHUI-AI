@@ -125,7 +125,7 @@ export function AgentHooksPanel() {
       {/* 已配置 hook 列表 */}
       <div data-testid="agent-hooks-list" className="space-y-1.5">
         {hooks.length === 0 ? (
-          <p className="py-3 text-center meta-text">{t('empty')}</p>
+          <p className="py-3 text-center text-label text-muted-foreground">{t('empty')}</p>
         ) : (
           hooks.map((h) => (
             <div
@@ -182,7 +182,7 @@ export function AgentHooksPanel() {
               type="button"
               data-testid="agent-hooks-clear-events"
               onClick={clearEvents}
-              className="meta-text transition-colors hover:text-foreground"
+              className="text-label text-muted-foreground transition-colors hover:text-foreground"
             >
               {t('clearLog')}
             </button>
@@ -192,14 +192,14 @@ export function AgentHooksPanel() {
           // G-641:溢出丢弃必须可见 —— 残缺的事件日志不得伪装成完整
           <p
             data-testid="agent-hooks-events-dropped"
-            className="caption-muted"
+            className="text-size-caption text-muted-foreground"
           >
             {droppedNotice(droppedEvents)}
           </p>
         ) : null}
         <div data-testid="agent-hooks-events" className="max-h-40 space-y-1 overflow-y-auto">
           {events.length === 0 ? (
-            <p className="py-2 text-center meta-text">{t('noEvents')}</p>
+            <p className="py-2 text-center text-label text-muted-foreground">{t('noEvents')}</p>
           ) : (
             [...events].reverse().map((e) => (
               <div

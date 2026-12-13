@@ -87,7 +87,7 @@ export default function TopicsPage() {
       ) : topics.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Layers className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -113,7 +113,7 @@ export default function TopicsPage() {
                   {topic.description && (
                     <p className="text-muted-foreground">{topic.description}</p>
                   )}
-                  <div className="flex items-center gap-1 meta-text">
+                  <div className="flex items-center gap-1 text-label text-muted-foreground">
                     <BookOpen className="h-3.5 w-3.5" />
                     {t('lessonCount', { count: topic.lessonIds?.length ?? 0 })}
                   </div>

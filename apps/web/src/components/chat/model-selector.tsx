@@ -1663,7 +1663,7 @@ export function ModelSelector({
                     })}
                   </div>
                   {archivedGroups.length === 0 ? (
-                    <div className="px-2 py-3 text-center meta-text">
+                    <div className="px-2 py-3 text-center text-label text-muted-foreground">
                       {t('modelHistoryEmpty')}
                     </div>
                   ) : (

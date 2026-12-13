@@ -190,7 +190,7 @@ export function PaymentsTab({
             添加缴费
           </Button>
           {isLoading && (
-            <div className="ml-auto flex items-center meta-text">
+            <div className="ml-auto flex items-center text-label text-muted-foreground">
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
               加载中...
             </div>
@@ -222,7 +222,7 @@ export function PaymentsTab({
         </Card>
       ) : payments.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center body-muted">
+          <CardContent className="py-12 text-center text-body text-muted-foreground">
             暂无缴费记录
           </CardContent>
         </Card>
@@ -258,7 +258,7 @@ export function PaymentsTab({
                       <td className="px-4 py-3 text-label">{p.feeName}</td>
                       <td className="px-4 py-3 text-label font-medium">{p.amount.toLocaleString()}</td>
                       <td className="px-4 py-3 text-label">{p.paymentDate}</td>
-                      <td className="px-4 py-3 meta-text">
+                      <td className="px-4 py-3 text-label text-muted-foreground">
                         {paymentMethodLabel(p.paymentMethod)}
                       </td>
                       <td className="px-4 py-3">
@@ -272,7 +272,7 @@ export function PaymentsTab({
                           {PAYMENT_STATUS_MAP.get(p.status) ?? p.status}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 meta-text">
+                      <td className="px-4 py-3 text-label text-muted-foreground">
                         {p.receiptNo || '-'}
                       </td>
                       <td className="px-4 py-3">
@@ -298,7 +298,7 @@ export function PaymentsTab({
       {legacyPayments.length > 0 && (
         <Card>
           <CardContent className="p-0">
-            <div className="bg-muted/40 px-4 py-3 meta-text">
+            <div className="bg-muted/40 px-4 py-3 text-label text-muted-foreground">
               历史账 · 遗留课程平台（只读，共 {legacyTotal} 条；不参与欠费与汇总口径）
             </div>
             <div className="overflow-x-auto">
@@ -333,17 +333,17 @@ export function PaymentsTab({
                       </td>
                       <td className="px-4 py-3 font-mono text-label">{p.userUuid}</td>
                       <td className="px-4 py-3 text-label">{p.courseId}</td>
-                      <td className="px-4 py-3 meta-text">
+                      <td className="px-4 py-3 text-label text-muted-foreground">
                         {p.orderNo || '-'}
                       </td>
                       <td className="px-4 py-3 text-label font-medium">
                         {p.amount.toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 meta-text">
+                      <td className="px-4 py-3 text-label text-muted-foreground">
                         {p.createTime ? p.createTime.slice(0, 19).replace('T', ' ') : '-'}
                       </td>
                       <td className="px-4 py-3 text-label">{p.status}</td>
-                      <td className="px-4 py-3 meta-text">
+                      <td className="px-4 py-3 text-label text-muted-foreground">
                         {p.logs.length === 0
                           ? '-'
                           : p.logs

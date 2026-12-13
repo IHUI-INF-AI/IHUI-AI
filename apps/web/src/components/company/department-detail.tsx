@@ -50,7 +50,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
       <Link
         href="/company"
-        className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
         <span>返回我的公司</span>
@@ -89,7 +89,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
                 <span className={CHIP}>{dept.codename}</span>
               </div>
               <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>{dept.summary}</p>
-              <p className="mt-2 meta-text">
+              <p className="mt-2 text-label text-muted-foreground">
                 负责人：{dept.lead} · {visibleCount} 项能力 · {allPageCount} 个页面
               </p>
             </div>
@@ -139,7 +139,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
                   <h2 className={SECTION_TITLE}>{section.title}</h2>
                   <span className={SECTION_COUNT}>{section.capabilities.length}</span>
                 </div>
-                <p className="mt-1 meta-text">{section.summary}</p>
+                <p className="mt-1 text-label text-muted-foreground">{section.summary}</p>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -155,7 +155,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
           <h2 className="mt-3 text-heading font-bold text-foreground">这个部门暂无可展示能力</h2>
-          <p className="mx-auto mt-1 max-w-md meta-text">
+          <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
             当前账号没有该部门的管理权限。可以让 AI 以主管部门身份接手，或联系管理员开通权限。
           </p>
           <div className="mt-4 flex justify-center">

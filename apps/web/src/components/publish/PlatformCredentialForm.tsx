@@ -49,7 +49,7 @@ export function PlatformCredentialForm({
 
   if (!schema) {
     return (
-      <p className="font-[weight:inherit] meta-text">
+      <p className="font-[weight:inherit] text-label text-muted-foreground">
         暂不支持该平台的可视化配置,请使用 JSON 模式或联系管理员补 schema。
       </p>
     )

@@ -47,12 +47,12 @@ export function ManagedQuickSection({
   const t = useTranslations('connectors')
 
   return (
-    <section className="space-y-2.5 card-surface">
+    <section className="space-y-2.5 rounded-lg border bg-card p-4">
       <div className="flex items-start gap-2">
         <ShieldCheck className="mt-0.5 h-4 w-4 text-primary" />
         <div className="space-y-0.5">
           <p className="section-title-sm">{t('quickTitle')}</p>
-          <p className="meta-text">{t('quickHint')}</p>
+          <p className="text-label text-muted-foreground">{t('quickHint')}</p>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-2 min-[720px]:grid-cols-2">
@@ -79,11 +79,11 @@ export function ManagedQuickSection({
                       </Badge>
                     )}
                   </div>
-                  <p className="caption-muted">{tpl.description}</p>
+                  <p className="text-size-caption text-muted-foreground">{tpl.description}</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="caption-muted">
+                <span className="text-size-caption text-muted-foreground">
                   {t('operationCount', { count: tpl.operations.length })}
                 </span>
                 {USER_OAUTH_PLATFORMS.has(tpl.type) && onUserAuthorize ? (
@@ -117,7 +117,7 @@ export function ManagedQuickSection({
                 )}
               </div>
               {!available ? (
-                <p className="caption-muted">
+                <p className="text-size-caption text-muted-foreground">
                   {st?.reason || t('managedUnavailableHint')}
                 </p>
               ) : null}

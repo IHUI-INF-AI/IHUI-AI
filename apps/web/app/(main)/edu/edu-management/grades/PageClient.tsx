@@ -937,7 +937,7 @@ export default function GradesPage() {
               <CardContent className="min-[640px]:p-3 p-3">
                 <div className="flex items-center gap-2">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                  <span className="meta-text">{t('avgScore')}</span>
+                  <span className="text-label text-muted-foreground">{t('avgScore')}</span>
                 </div>
                 <p className="mt-1 text-display font-bold">{statsData?.avgScore ?? '-'}</p>
               </CardContent>
@@ -946,7 +946,7 @@ export default function GradesPage() {
               <CardContent className="min-[640px]:p-3 p-3">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  <span className="meta-text">{t('maxScore')}</span>
+                  <span className="text-label text-muted-foreground">{t('maxScore')}</span>
                 </div>
                 <p className="mt-1 text-display font-bold text-green-600">
                   {statsData?.maxScore ?? '-'}
@@ -957,7 +957,7 @@ export default function GradesPage() {
               <CardContent className="min-[640px]:p-3 p-3">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  <span className="meta-text">{t('minScore')}</span>
+                  <span className="text-label text-muted-foreground">{t('minScore')}</span>
                 </div>
                 <p className="mt-1 text-display font-bold text-red-600">
                   {statsData?.minScore ?? '-'}
@@ -968,7 +968,7 @@ export default function GradesPage() {
               <CardContent className="min-[640px]:p-3 p-3">
                 <div className="flex items-center gap-2">
                   <Trophy className="h-4 w-4 text-muted-foreground" />
-                  <span className="meta-text">{t('passRate')}</span>
+                  <span className="text-label text-muted-foreground">{t('passRate')}</span>
                 </div>
                 <p className="mt-1 text-display font-bold">{statsData?.passRate ?? '-'}%</p>
               </CardContent>
@@ -1022,7 +1022,7 @@ export default function GradesPage() {
                   </div>
                 ))}
                 {rankWithChange.length === 0 && (
-                  <p className="px-4 py-4 text-center body-muted">
+                  <p className="px-4 py-4 text-center text-body text-muted-foreground">
                     {t('emptyData')}
                   </p>
                 )}
@@ -1050,7 +1050,7 @@ export default function GradesPage() {
                     </div>
                   ))}
                 {rankWithChange.length === 0 && (
-                  <p className="px-4 py-4 text-center body-muted">
+                  <p className="px-4 py-4 text-center text-body text-muted-foreground">
                     {t('emptyData')}
                   </p>
                 )}

@@ -126,7 +126,7 @@ export function ParameterPanel({
             disabled={disabled}
             className="h-8 text-label"
           />
-          <p className="caption-muted">{t('apiKeyHint')}</p>
+          <p className="text-size-caption text-muted-foreground">{t('apiKeyHint')}</p>
         </div>
 
         {/* 模型选择 */}

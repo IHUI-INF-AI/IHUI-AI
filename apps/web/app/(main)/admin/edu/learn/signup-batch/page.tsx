@@ -189,7 +189,7 @@ export default function AdminLearnSignupBatchPage() {
                         {sc.label}
                       </span>
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 meta-text">
+                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                       {dateFmt.format(new Date(r.createdAt))}
                     </TableCell>
                   </TableRow>

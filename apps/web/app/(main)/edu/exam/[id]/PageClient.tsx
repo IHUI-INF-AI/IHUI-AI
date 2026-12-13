@@ -83,7 +83,7 @@ export default function EduExamTakePage() {
       <div className="space-y-4">
         <Link
           href="/edu/exam"
-          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -106,7 +106,7 @@ export default function EduExamTakePage() {
         <button
           type="button"
           onClick={() => router.push('/edu/exam')}
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -141,7 +141,7 @@ export default function EduExamTakePage() {
       <div className="space-y-4">
         <Link
           href="/edu/exam"
-          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -156,12 +156,12 @@ export default function EduExamTakePage() {
       <div className="flex items-center justify-between">
         <Link
           href="/edu/exam"
-          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <span className="flex items-center gap-1 body-muted">
+        <span className="flex items-center gap-1 text-body text-muted-foreground">
           <Clock className="h-4 w-4" />
           {t('duration', { n: exam.duration })}
         </span>
@@ -178,7 +178,7 @@ export default function EduExamTakePage() {
         <CardContent className="min-[640px]:p-3 space-y-4 p-3">
           <p className="text-body font-medium">
             {t('questionProgress', { current: current + 1, total: questions.length })}
-            <span className="ml-2 meta-text">
+            <span className="ml-2 text-label text-muted-foreground">
               {q.type === 'single' ? t('single') : t('multiple')}
             </span>
           </p>

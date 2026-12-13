@@ -112,7 +112,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
         <div className="flex items-start gap-2 bg-muted/30 px-5 py-4">
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="line-clamp-2 section-title-sm leading-tight">{title}</h3>
-            <p className="badge-muted">{t('trendChart.subtitle')}</p>
+            <p className="text-size-badge text-muted-foreground">{t('trendChart.subtitle')}</p>
           </div>
           <CloseButton aria-label={t('close')} onClick={onClose} />
         </div>
@@ -138,14 +138,14 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
         {/* 内容 */}
         <div className="px-5 py-4">
           {loading ? (
-            <div className="flex h-40 items-center justify-center body-muted">
+            <div className="flex h-40 items-center justify-center text-body text-muted-foreground">
               {t('trendChart.loading')}
             </div>
           ) : !hasData ? (
             <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
               <Minus className="h-6 w-6 text-muted-foreground/50" />
-              <p className="body-muted">{t('trendChart.noData')}</p>
-              <p className="badge-muted/60">
+              <p className="text-body text-muted-foreground">{t('trendChart.noData')}</p>
+              <p className="text-size-badge text-muted-foreground/60">
                 {t('trendChart.noDataHint')}
               </p>
             </div>
@@ -170,7 +170,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
                     </span>
                   )}
                   {signal.rankDelta !== null ? (
-                    <span className="badge-muted">
+                    <span className="text-size-badge text-muted-foreground">
                       {t('trendChart.rankDelta')}: {signal.rankDelta > 0 ? '+' : ''}
                       {signal.rankDelta}
                     </span>

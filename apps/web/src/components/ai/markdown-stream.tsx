@@ -114,7 +114,7 @@ const ONE_LIGHT = stripBackground(oneLight)
 // MermaidDiagram 仅在客户端加载,不影响首屏 bundle
 const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram'), {
   ssr: false,
-  loading: () => <div className="animate-pulse meta-text">…</div>,
+  loading: () => <div className="animate-pulse text-label text-muted-foreground">…</div>,
 })
 
 // 语法高亮组件懒加载,避免首屏 bundle 过大
@@ -295,7 +295,7 @@ function InlineHtmlPreview({ code }: { code: string }) {
           variant="bare"
           type="button"
           onClick={() => openCanvas(code)}
-          className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 badge-muted hover:bg-muted/60 hover:text-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <Maximize2 className="h-3 w-3" />
           {t('canvasOpenInCanvas')}
@@ -354,7 +354,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         </TapTarget>
       </div>
       <div className="max-h-[240px] overflow-auto p-2">
-        <code className="block break-all font-mono caption-muted">
+        <code className="block break-all font-mono text-size-caption text-muted-foreground">
           {result.command}
         </code>
         <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-size-label leading-relaxed text-zinc-800 dark:text-zinc-200">
@@ -907,7 +907,7 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
             <span
               role="status"
               data-markdown-image-state="loading"
-              className="flex min-h-24 w-full items-center justify-center gap-1.5 px-3 py-2 meta-text"
+              className="flex min-h-24 w-full items-center justify-center gap-1.5 px-3 py-2 text-label text-muted-foreground"
             >
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               {tA11y('loading')}

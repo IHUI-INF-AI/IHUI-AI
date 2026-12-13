@@ -54,7 +54,7 @@ export default function MetricsComparisonPage() {
             <Activity className="h-6 w-6 text-primary" />
             <CenteredText>{t('pageTitle')}</CenteredText>
           </h1>
-          <p className="mt-1 meta-text">
+          <p className="mt-1 text-label text-muted-foreground">
             <CenteredText>{t('pageSubtitle')}</CenteredText>
           </p>
         </div>
@@ -115,7 +115,7 @@ export default function MetricsComparisonPage() {
           ) : !data.available ? (
             <GrafanaUnavailableHint reason={t('degradedHint')} />
           ) : data.tenants.length === 0 ? (
-            <div className="py-8 text-center body-muted">
+            <div className="py-8 text-center text-body text-muted-foreground">
               <CenteredText>{t('empty')}</CenteredText>
             </div>
           ) : (
@@ -126,7 +126,7 @@ export default function MetricsComparisonPage() {
 
       {/* 底部 — 数据生成时间 */}
       {data?.generatedAt ? (
-        <p className="meta-text">
+        <p className="text-label text-muted-foreground">
           {t('generatedAt', { time: formatDate(data.generatedAt) })}
         </p>
       ) : null}
@@ -149,7 +149,7 @@ function TenantsRankingTable({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between meta-text">
+      <div className="flex items-center justify-between text-label text-muted-foreground">
         <span>{t('totalTenants', { total })}</span>
       </div>
       <ul className="space-y-2">
@@ -173,7 +173,7 @@ function TenantsRankingTable({
                     {tn.slug}
                   </Link>
                 </div>
-                <p className="mt-1 badge-muted">
+                <p className="mt-1 text-size-badge text-muted-foreground">
                   {t('containers', { count: tn.containers })}
                 </p>
               </div>

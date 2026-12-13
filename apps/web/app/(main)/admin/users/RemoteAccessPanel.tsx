@@ -57,18 +57,18 @@ export function RemoteAccessPanel({ users }: Props) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-lg bg-muted/40 px-4 py-3">
         <ShieldCheck className="h-4 w-4 text-primary" />
         <h2 className="text-title font-semibold">远程终端权限</h2>
-        <span className="meta-text">
+        <span className="text-label text-muted-foreground">
           这是生产服务器上的一条真 shell:默认全关,开通后该账号可用「远程终端」页,每次会话都留审计
         </span>
       </div>
       <div className="max-h-60 overflow-auto px-4 py-2">
         {isLoading ? (
-          <div className="py-8 text-center meta-text">
+          <div className="py-8 text-center text-label text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
             正在读取开通清单
           </div>
         ) : rows.length === 0 ? (
-          <div className="py-8 text-center meta-text">本页暂无用户</div>
+          <div className="py-8 text-center text-label text-muted-foreground">本页暂无用户</div>
         ) : (
           rows.map((u) => {
             const isAdmin = (u.roleId ?? 0) >= 1
@@ -79,7 +79,7 @@ export function RemoteAccessPanel({ users }: Props) {
                   <div className="truncate text-body">
                     {u.nickname || u.phone || u.email || u.id}
                   </div>
-                  <div className="truncate meta-text">
+                  <div className="truncate text-label text-muted-foreground">
                     {u.phone || u.email || '-'}
                   </div>
                 </div>

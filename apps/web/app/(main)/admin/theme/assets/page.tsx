@@ -159,7 +159,7 @@ export default function AssetsPage() {
             />
           </div>
           {images.length === 0 ? (
-            <p className="py-6 text-center meta-text">暂无图片</p>
+            <p className="py-6 text-center text-label text-muted-foreground">暂无图片</p>
           ) : (
             <div className="grid grid-cols-3 gap-2 min-[640px]:grid-cols-4 min-[768px]:grid-cols-6">
               {images.map((a) => (

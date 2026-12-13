@@ -236,7 +236,7 @@ export function ReplyAnnotationLayer({
                 setPopover(null)
                 setDraft('')
               }}
-              className="rounded-md px-2 py-1 badge-muted transition-colors hover:bg-muted/60"
+              className="rounded-md px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
               data-testid="annotation-cancel"
             >
               {t('cancel')}
@@ -315,7 +315,7 @@ export function ReplyAnnotationLayer({
 
                   {isInvalid && (
                     <div
-                      className="mt-0.5 badge-muted/70"
+                      className="mt-0.5 text-size-badge text-muted-foreground/70"
                       data-testid={`annotation-invalid-${ann.id}`}
                     >
                       {t('invalid')}
@@ -347,7 +347,7 @@ export function ReplyAnnotationLayer({
                             setEditingId(null)
                             setEditDraft('')
                           }}
-                          className="rounded-md px-2 py-1 badge-muted transition-colors hover:bg-muted/60"
+                          className="rounded-md px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                           data-testid={`annotation-edit-cancel-${ann.id}`}
                         >
                           {t('cancel')}

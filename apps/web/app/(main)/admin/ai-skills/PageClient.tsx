@@ -119,7 +119,7 @@ export default function AdminAiSkillStatsPage() {
           <BarChart3 className="h-6 w-6 text-primary" />
           <h1 className="page-title">{t('title')}</h1>
         </div>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       {/* 4 个统计卡片 */}
@@ -151,12 +151,12 @@ export default function AdminAiSkillStatsPage() {
       </div>
 
       {/* 调用量趋势图(最近 7 天) */}
-      <section className="space-y-3 card-compact">
+      <section className="space-y-3 rounded-lg border bg-card p-3">
         <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('callTrend')}
         </h2>
         {isLoading ? (
-          <div className="flex h-[200px] items-center justify-center body-muted">
+          <div className="flex h-[200px] items-center justify-center text-body text-muted-foreground">
             {tc('loading')}
           </div>
         ) : (
@@ -208,7 +208,7 @@ export default function AdminAiSkillStatsPage() {
       </section>
 
       {/* 每个 skill 的统计表格 */}
-      <section className="space-y-3 card-compact">
+      <section className="space-y-3 rounded-lg border bg-card p-3">
         <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('perSkillTable')}
         </h2>
@@ -222,7 +222,7 @@ export default function AdminAiSkillStatsPage() {
 
       {/* 失败率最高的 5 个 skill */}
       {topFailed.length > 0 && (
-        <section className="space-y-3 card-compact">
+        <section className="space-y-3 rounded-lg border bg-card p-3">
           <div className="flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4 text-amber-500" />
             <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
@@ -242,7 +242,7 @@ export default function AdminAiSkillStatsPage() {
                     {(skill.successRate * 100).toFixed(1)}%
                   </Badge>
                 </div>
-                <div className="flex items-center gap-3 meta-text">
+                <div className="flex items-center gap-3 text-label text-muted-foreground">
                   <span>
                     {t('callCount')}: {skill.callCount}
                   </span>

@@ -38,7 +38,7 @@ export const BarChart = React.memo(function BarChart({
         {data.map((v, i) => (
           <div key={`bar-${i}`} className="flex items-center gap-2">
             {xAxis && (
-              <span className="w-16 shrink-0 meta-text">{xAxis[i]}</span>
+              <span className="w-16 shrink-0 text-label text-muted-foreground">{xAxis[i]}</span>
             )}
             <div className="h-6 flex-1 overflow-hidden rounded bg-muted">
               <div

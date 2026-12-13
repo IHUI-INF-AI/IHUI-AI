@@ -18,7 +18,7 @@ export default function Page() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-12 body-muted">
+        <div className="flex items-center justify-center py-12 text-body text-muted-foreground">
           加载中...
         </div>
       }

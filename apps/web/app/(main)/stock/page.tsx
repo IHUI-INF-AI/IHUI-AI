@@ -153,7 +153,7 @@ export default function StockAnalysePage() {
           <LineChart className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       {/* AI 积分余额卡 */}
@@ -175,25 +175,25 @@ export default function StockAnalysePage() {
             <>
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-md bg-muted/50 p-3">
-                  <p className="meta-text">{t('permanent')}</p>
+                  <p className="text-label text-muted-foreground">{t('permanent')}</p>
                   <p className="mt-0.5 section-title">
                     {balanceQuery.isLoading ? '—' : balancePermanent.toLocaleString()}
                   </p>
                 </div>
                 <div className="rounded-md bg-muted/50 p-3">
-                  <p className="meta-text">{t('daily')}</p>
+                  <p className="text-label text-muted-foreground">{t('daily')}</p>
                   <p className="mt-0.5 section-title">
                     {balanceQuery.isLoading ? '—' : balanceDaily.toLocaleString()}
                   </p>
                 </div>
                 <div className="rounded-md bg-muted/50 p-3">
-                  <p className="meta-text">{t('remaining')}</p>
+                  <p className="text-label text-muted-foreground">{t('remaining')}</p>
                   <p className="mt-0.5 section-title text-emerald-600">
                     {balanceQuery.isLoading ? '—' : balanceRemaining.toLocaleString()}
                   </p>
                 </div>
               </div>
-              <p className="meta-text">{t('dailyHint')}</p>
+              <p className="text-label text-muted-foreground">{t('dailyHint')}</p>
             </>
           )}
         </CardContent>
@@ -225,7 +225,7 @@ export default function StockAnalysePage() {
               rows={4}
               className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
-            <p className="text-right meta-text">
+            <p className="text-right text-label text-muted-foreground">
               {question.length}/{QUESTION_MAX_LENGTH}
             </p>
           </div>
@@ -283,7 +283,7 @@ export default function StockAnalysePage() {
                 />
               )
             )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 meta-text">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Coins className="h-3.5 w-3.5" />
                 {t('tokensUsed')}: {result.tokensUsed.toLocaleString()}
@@ -341,7 +341,7 @@ export default function StockAnalysePage() {
                       <span className="line-clamp-1 block text-body">
                         {item.analysis || t('empty')}
                       </span>
-                      <span className="block meta-text">
+                      <span className="block text-label text-muted-foreground">
                         {formatTime(item.createdAt)}
                       </span>
                     </span>

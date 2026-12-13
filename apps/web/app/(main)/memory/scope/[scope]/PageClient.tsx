@@ -103,7 +103,7 @@ export default function MemoryScopePage() {
             <h1 className="text-heading font-bold tracking-tight">
               {scopeOpt?.label ?? scope} 记忆
             </h1>
-            <span className="body-muted">({entries.length})</span>
+            <span className="text-body text-muted-foreground">({entries.length})</span>
           </div>
         </div>
         <Button asChild variant="outline" size="sm">
@@ -136,7 +136,7 @@ export default function MemoryScopePage() {
       )}
 
       {loading && (
-        <div className="flex items-center justify-center gap-2 py-8 body-muted">
+        <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           加载中...
         </div>
@@ -145,7 +145,7 @@ export default function MemoryScopePage() {
       {!loading && !error && filtered.length === 0 && (
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border bg-card py-8 text-center">
           <Brain className="h-10 w-10 text-muted-foreground/50" />
-          <p className="meta-text">该作用域下还没有记忆条目</p>
+          <p className="text-label text-muted-foreground">该作用域下还没有记忆条目</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button asChild variant="outline" size="sm">
               <Link href="/memory/new">

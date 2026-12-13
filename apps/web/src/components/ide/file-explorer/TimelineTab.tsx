@@ -94,14 +94,14 @@ export function TimelineTab({ workspacePath }: TimelineTabProps) {
   }
 
   if (timelineLoading) {
-    return <div className="px-3 py-2 meta-text">...</div>
+    return <div className="px-3 py-2 text-label text-muted-foreground">...</div>
   }
   if (timelineError) {
     return <div className="px-3 py-2 text-label text-red-500">{timelineError}</div>
   }
   if (timeline.length === 0) {
     return (
-      <div className="px-3 py-2 meta-text">{t('fileExplorer.noMatch')}</div>
+      <div className="px-3 py-2 text-label text-muted-foreground">{t('fileExplorer.noMatch')}</div>
     )
   }
   return (

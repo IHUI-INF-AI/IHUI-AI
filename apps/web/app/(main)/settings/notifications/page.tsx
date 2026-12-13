@@ -197,14 +197,14 @@ export default function NotificationsPage() {
         {!ready ? (
           // 登录态确认中 ≠ 未登录:bootstrap 静默刷新还没跑完时就显「请先登录」,
           // 已登录用户会误判被踢出(与签到助手 HEAD 三态同型,2026-10-15 改判)。
-          <div className="flex items-center justify-center gap-2 py-8 body-muted">
+          <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             {tc('loading')}
           </div>
         ) : !allow ? (
           <AuthGatePrompt message={tGate('loginRequired')} />
         ) : loading ? (
-          <div className="flex items-center justify-center gap-2 py-8 body-muted">
+          <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             {tc('loading')}
           </div>
@@ -221,7 +221,7 @@ export default function NotificationsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 flex-1 body-muted">
+                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
                     {t('emailNotifDesc')}
                   </span>
                   <Switch
@@ -265,10 +265,10 @@ export default function NotificationsPage() {
               <CardContent>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
-                    <span className="block body-muted">
+                    <span className="block text-body text-muted-foreground">
                       {t('smsNotifDesc')}
                     </span>
-                    <p className="font-mono meta-text">+86 138****8888</p>
+                    <p className="font-mono text-label text-muted-foreground">+86 138****8888</p>
                   </div>
                   <Switch
                     checked={prefs.smsEnabled}
@@ -288,7 +288,7 @@ export default function NotificationsPage() {
               </CardHeader>
               <CardContent>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 flex-1 body-muted">
+                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
                     {t('pushNotifDesc')}
                   </span>
                   <Switch
@@ -309,7 +309,7 @@ export default function NotificationsPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 flex-1 body-muted">
+                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
                     {t('systemPermissionDesc')}
                   </span>
                   <span
@@ -340,7 +340,7 @@ export default function NotificationsPage() {
               </CardHeader>
               <CardContent>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 flex-1 body-muted">
+                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
                     {t('desc.notificationSound')}
                   </span>
                   <Switch
@@ -360,7 +360,7 @@ export default function NotificationsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="mb-3 body-muted">
+                <p className="mb-3 text-body text-muted-foreground">
                   {t('desc.notificationRingtone')}
                 </p>
                 <div

@@ -60,19 +60,19 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
                 >
                   {task.priority}
                 </span>
-                <span className="rounded bg-muted px-1.5 py-0.5 badge-muted">
+                <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                   {task.estimated_complexity}
                 </span>
                 <span className="text-label font-medium text-foreground">{task.title}</span>
               </div>
               {task.description && (
-                <p className="mt-1 meta-text">{task.description}</p>
+                <p className="mt-1 text-label text-muted-foreground">{task.description}</p>
               )}
             </div>
           ))}
         </div>
       ) : (
-        <p className="meta-text p-2">
+        <p className="text-label text-muted-foreground p-2">
           点击「拆分任务」从 spec 章节自动生成任务列表
         </p>
       )}

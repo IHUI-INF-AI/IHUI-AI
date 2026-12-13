@@ -258,7 +258,7 @@ export function ProviderCardV2({
                 <span className="whitespace-nowrap">{healthLabel}</span>
               </Badge>
             </div>
-            <p className="mt-0.5 truncate meta-text">
+            <p className="mt-0.5 truncate text-label text-muted-foreground">
               {tplName} · {provider.apiFormat}
             </p>
           </div>
@@ -275,7 +275,7 @@ export function ProviderCardV2({
         </div>
 
         {/* Info line: baseUrl · test status · usage stats */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 meta-text">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted-foreground">
           <TruncatedText
             value={provider.baseUrl}
             mono
@@ -339,12 +339,12 @@ export function ProviderCardV2({
           </div>
 
           {modelsLoading ? (
-            <div className="flex items-center justify-center gap-1.5 py-2 meta-text">
+            <div className="flex items-center justify-center gap-1.5 py-2 text-label text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
               {t('loading')}
             </div>
           ) : models.length === 0 ? (
-            <div className="rounded-md border border-dashed py-3 text-center meta-text">
+            <div className="rounded-md border border-dashed py-3 text-center text-label text-muted-foreground">
               {t('noModels')}
               <Button
                 type="button"
@@ -372,7 +372,7 @@ export function ProviderCardV2({
                       <span className="w-3" />
                     )}
                     <code className="truncate font-mono">{m.displayName || m.modelId}</code>
-                    <span className="shrink-0 whitespace-nowrap tabular-nums meta-text">
+                    <span className="shrink-0 whitespace-nowrap tabular-nums text-label text-muted-foreground">
                       {(m.contextLength / 1000).toFixed(0)}K
                     </span>
                   </div>
@@ -448,12 +448,12 @@ export function ProviderCardV2({
         {showUpstream ? (
           <div className="rounded-md border bg-muted/30 p-2">
             {fetchMut.isPending ? (
-              <div className="flex items-center justify-center gap-1.5 py-3 meta-text">
+              <div className="flex items-center justify-center gap-1.5 py-3 text-label text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 {t('fetching')}
               </div>
             ) : upstreamModels.length === 0 ? (
-              <div className="py-2 text-center meta-text">
+              <div className="py-2 text-center text-label text-muted-foreground">
                 {t('noModelsReturned')}
               </div>
             ) : (
@@ -462,14 +462,14 @@ export function ProviderCardV2({
                   <li key={m.id} className="flex items-center justify-between gap-2">
                     <code className="truncate font-mono">{m.id}</code>
                     {m.context_length ? (
-                      <span className="shrink-0 whitespace-nowrap tabular-nums meta-text">
+                      <span className="shrink-0 whitespace-nowrap tabular-nums text-label text-muted-foreground">
                         {(m.context_length / 1000).toFixed(0)}K
                       </span>
                     ) : null}
                   </li>
                 ))}
                 {upstreamModels.length > 30 ? (
-                  <li className="pt-1 text-center meta-text">
+                  <li className="pt-1 text-center text-label text-muted-foreground">
                     {t('more', { total: upstreamModels.length })}
                   </li>
                 ) : null}

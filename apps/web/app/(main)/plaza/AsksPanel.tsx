@@ -39,7 +39,7 @@ export function AsksPanel({ isLoading, error, asks }: Props) {
       ) : asks.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <HelpCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{ta('empty')}</p>
+          <p className="text-body text-muted-foreground">{ta('empty')}</p>
         </div>
       ) : (
         <>
@@ -67,7 +67,7 @@ export function AsksPanel({ isLoading, error, asks }: Props) {
                         {a.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="rounded bg-muted px-1.5 py-0.5 meta-text"
+                            className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
                           >
                             {tag}
                           </span>
@@ -75,7 +75,7 @@ export function AsksPanel({ isLoading, error, asks }: Props) {
                       </div>
                     )}
                   </CardHeader>
-                  <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3 pt-0 meta-text">
+                  <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3 pt-0 text-label text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <MessageSquare className="h-3.5 w-3.5" />
                       {ta('answerCount', { count: a.answerCount })}

@@ -76,7 +76,7 @@ export default function AdminTaxPage() {
       key: 'effectiveAt',
       title: '生效时间',
       render: (row) => (
-        <span className="meta-text">{fmt(row.effectiveAt)}</span>
+        <span className="text-label text-muted-foreground">{fmt(row.effectiveAt)}</span>
       ),
     },
     {

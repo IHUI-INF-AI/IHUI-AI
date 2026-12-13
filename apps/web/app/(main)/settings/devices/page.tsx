@@ -486,7 +486,7 @@ export default function DevicesPage() {
   if (!ready) {
     return (
       <PageShell className="space-y-4">
-        <p className="py-8 text-center body-muted">{t('devices.loading')}</p>
+        <p className="py-8 text-center text-body text-muted-foreground">{t('devices.loading')}</p>
       </PageShell>
     )
   }
@@ -510,7 +510,7 @@ export default function DevicesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="mb-3 meta-text">{t('devices.desc')}</p>
+          <p className="mb-3 text-label text-muted-foreground">{t('devices.desc')}</p>
           {noOnlineDevice && (
             <Alert variant="warning" title={t('devices.noOnlineHint')} closable className="mb-3" />
           )}
@@ -524,11 +524,11 @@ export default function DevicesPage() {
             />
           )}
           {devicesLoading ? (
-            <p className="py-8 text-center body-muted">
+            <p className="py-8 text-center text-body text-muted-foreground">
               {t('devices.loading')}
             </p>
           ) : devices.length === 0 ? (
-            <p className="py-8 text-center body-muted">{t('devices.empty')}</p>
+            <p className="py-8 text-center text-body text-muted-foreground">{t('devices.empty')}</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -582,7 +582,7 @@ export default function DevicesPage() {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap meta-text">
+                      <TableCell className="whitespace-nowrap text-label text-muted-foreground">
                         {formatLastSeen(device.lastSeenAt, t)}
                       </TableCell>
                       <TableCell>
@@ -614,7 +614,7 @@ export default function DevicesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="mb-3 meta-text">
+          <p className="mb-3 text-label text-muted-foreground">
             {t.rich('devices.pairHint', {
               code: richAnchorRenderer('code'),
             })}
@@ -693,7 +693,7 @@ export default function DevicesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="meta-text">{t('devices.delegateHint')}</p>
+          <p className="text-label text-muted-foreground">{t('devices.delegateHint')}</p>
           {delegateResult && (
             <Alert
               variant={delegateResult.ok ? 'success' : 'danger'}
@@ -834,11 +834,11 @@ export default function DevicesPage() {
             />
           )}
           {tasksLoading ? (
-            <p className="py-6 text-center body-muted">
+            <p className="py-6 text-center text-body text-muted-foreground">
               {t('devices.loading')}
             </p>
           ) : tasksDeviceId && tasks.length === 0 && !tasksError ? (
-            <p className="py-6 text-center body-muted">
+            <p className="py-6 text-center text-body text-muted-foreground">
               {t('devices.tasksEmpty')}
             </p>
           ) : tasks.length > 0 ? (
@@ -867,13 +867,13 @@ export default function DevicesPage() {
                           {t(TASK_STATUS_KEY[task.status])}
                         </Badge>
                       </TableCell>
-                      <TableCell className="max-w-[220px] truncate meta-text">
+                      <TableCell className="max-w-[220px] truncate text-label text-muted-foreground">
                         {describeTaskProgress(task)}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap meta-text">
+                      <TableCell className="whitespace-nowrap text-label text-muted-foreground">
                         {formatLastSeen(task.createdAt, t)}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap meta-text">
+                      <TableCell className="whitespace-nowrap text-label text-muted-foreground">
                         {task.finishedAt ? formatLastSeen(task.finishedAt, t) : '—'}
                       </TableCell>
                       <TableCell className="max-w-[200px] truncate text-label text-destructive">
@@ -914,7 +914,7 @@ export default function DevicesPage() {
                               {t('devices.taskRetry')}
                             </Button>
                           ) : task.progress?.stage === 'awaiting_approval' ? null : (
-                            <span className="meta-text">—</span>
+                            <span className="text-label text-muted-foreground">—</span>
                           )}
                         </div>
                       </TableCell>
@@ -939,7 +939,7 @@ export default function DevicesPage() {
               </div>
               {approvalPanel.diff ? (
                 <>
-                  <p className="meta-text">{t('devices.diffHint')}</p>
+                  <p className="text-label text-muted-foreground">{t('devices.diffHint')}</p>
                   {approvalPanel.diff.files.length ? (
                     <div className="max-h-[360px] space-y-1.5 overflow-auto">
                       {approvalPanel.diff.files.map((f) => (
@@ -969,7 +969,7 @@ export default function DevicesPage() {
                               <div className="truncate font-mono text-label text-foreground">
                                 {f.path}
                               </div>
-                              <div className="meta-text">
+                              <div className="text-label text-muted-foreground">
                                 {t(DIFF_STATUS_KEY[f.status])} +{f.additions} −{f.deletions}
                                 {f.revertable ? '' : ` · ${t('devices.diffNotRevertable')}`}
                               </div>
@@ -989,7 +989,7 @@ export default function DevicesPage() {
                             ) : null}
                           </div>
                           {approvalExpanded === f.path && f.patch ? (
-                            <pre className="mt-2 max-h-[240px] overflow-auto whitespace-pre rounded bg-muted/40 p-2 meta-text">
+                            <pre className="mt-2 max-h-[240px] overflow-auto whitespace-pre rounded bg-muted/40 p-2 text-label text-muted-foreground">
                               {f.patch}
                               {f.truncated ? '\n…' : ''}
                             </pre>
@@ -998,7 +998,7 @@ export default function DevicesPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="meta-text">—</p>
+                    <p className="text-label text-muted-foreground">—</p>
                   )}
                   {approvalPanel.diff.truncated ? (
                     <p className="text-label text-amber-600">{t('devices.diffTruncated')}</p>
@@ -1035,7 +1035,7 @@ export default function DevicesPage() {
                 </>
               ) : (
                 <>
-                  <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 meta-text">
+                  <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
                     {approvalPanel.plan ?? approvalPanel.preview ?? '—'}
                   </pre>
                   <div className="flex items-center gap-2">

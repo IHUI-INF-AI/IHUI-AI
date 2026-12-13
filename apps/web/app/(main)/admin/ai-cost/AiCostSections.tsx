@@ -120,12 +120,12 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
             {t('loading')}
           </div>
         ) : !data || data.length === 0 ? (
-          <p className="py-8 text-center body-muted">{t('noUserData')}</p>
+          <p className="py-8 text-center text-body text-muted-foreground">{t('noUserData')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-body">
               <thead>
-                <tr className="text-left meta-text">
+                <tr className="text-left text-label text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">#</th>
                   <th className="py-2 pr-3 font-medium">{t('userLabel')}</th>
                   <th className="py-2 pr-3 text-right font-medium">{t('totalTokens')}</th>
@@ -136,7 +136,7 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
               <tbody>
                 {data.map((u, i) => (
                   <tr key={u.userId ?? i}>
-                    <td className="py-2 pr-3 meta-text">{i + 1}</td>
+                    <td className="py-2 pr-3 text-label text-muted-foreground">{i + 1}</td>
                     <td className="py-2 pr-3 truncate text-label">{displayName(u)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{fmtNum(u.totalTokens)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{fmtNum(u.totalCalls)}</td>
@@ -186,7 +186,7 @@ export function BudgetAlertsSection() {
             {t('loading')}
           </div>
         ) : !data || data.length === 0 ? (
-          <p className="py-8 text-center body-muted">{t('noAlerts')}</p>
+          <p className="py-8 text-center text-body text-muted-foreground">{t('noAlerts')}</p>
         ) : (
           <div className="space-y-3">
             {data.map((a) => (
@@ -207,7 +207,7 @@ export function BudgetAlertsSection() {
                   </span>
                 </div>
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between meta-text">
+                  <div className="flex items-center justify-between text-label text-muted-foreground">
                     <span>{t('dailyToken')}</span>
                     <span className="tabular-nums">
                       {fmtNum(a.dailyTokenUsed)} / {fmtNum(a.dailyTokenLimit)} (
@@ -220,7 +220,7 @@ export function BudgetAlertsSection() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between meta-text">
+                  <div className="flex items-center justify-between text-label text-muted-foreground">
                     <span>{t('monthlyCost')}</span>
                     <span className="tabular-nums">
                       {curFmt.format(a.monthlyCostUsed / 100)} /{' '}
@@ -271,12 +271,12 @@ export function VipQuotasSection() {
             {t('loading')}
           </div>
         ) : !data || data.length === 0 ? (
-          <p className="py-8 text-center body-muted">{t('noVipData')}</p>
+          <p className="py-8 text-center text-body text-muted-foreground">{t('noVipData')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-body">
               <thead>
-                <tr className="text-left meta-text">
+                <tr className="text-left text-label text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">{t('vipLevel')}</th>
                   <th className="py-2 pr-3 text-right font-medium">{t('vipActiveUsers')}</th>
                   <th className="py-2 pr-3 text-right font-medium">{t('vipDailyToken')}</th>

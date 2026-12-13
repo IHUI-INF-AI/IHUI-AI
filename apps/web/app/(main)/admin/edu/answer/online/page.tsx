@@ -188,7 +188,7 @@ function AnswerOnlineContent() {
                   <CardContent className="min-[640px]:p-3 p-3">
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <div>
-                        <span className="mr-2 meta-text">
+                        <span className="mr-2 text-label text-muted-foreground">
                           {idx + 1}.{' '}
                           {TYPE_LABEL_KEY[q.type]
                             ? t(TYPE_LABEL_KEY[q.type] ?? 'typeLabel.unknown')
@@ -196,7 +196,7 @@ function AnswerOnlineContent() {
                         </span>
                         <span className="text-body font-medium">{q.title}</span>
                       </div>
-                      <span className="shrink-0 meta-text">
+                      <span className="shrink-0 text-label text-muted-foreground">
                         {t('scorePoints', { score: Number(q.score) })}
                       </span>
                     </div>

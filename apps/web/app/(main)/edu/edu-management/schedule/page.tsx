@@ -367,7 +367,7 @@ function TermDialog({
 
         <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
           {terms.length === 0 ? (
-            <p className="py-4 text-center body-muted">{t('noTerms')}</p>
+            <p className="py-4 text-center text-body text-muted-foreground">{t('noTerms')}</p>
           ) : (
             terms.map((term) => (
               <div
@@ -388,7 +388,7 @@ function TermDialog({
                     </Badge>
                   )}
                 </span>
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   {term.startDate} ~ {term.endDate}
                 </span>
               </div>
@@ -483,7 +483,7 @@ function ClassDialog({
 
         <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
           {classes.length === 0 ? (
-            <p className="py-4 text-center body-muted">{t('noClasses')}</p>
+            <p className="py-4 text-center text-body text-muted-foreground">{t('noClasses')}</p>
           ) : (
             classes.map((c) => (
               <div
@@ -493,7 +493,7 @@ function ClassDialog({
                 <span>
                   {c.name}
                   {c.grade && (
-                    <span className="ml-2 meta-text">({c.grade})</span>
+                    <span className="ml-2 text-label text-muted-foreground">({c.grade})</span>
                   )}
                 </span>
               </div>
@@ -858,7 +858,7 @@ export default function SchedulePage() {
           </span>
         ))}
         {list.length > 3 && (
-          <span className="badge-muted">+{list.length - 3}</span>
+          <span className="text-size-badge text-muted-foreground">+{list.length - 3}</span>
         )}
       </div>
     )
@@ -1066,7 +1066,7 @@ export default function SchedulePage() {
                 style={{ gridTemplateColumns: '60px repeat(7, 1fr)' }}
               >
                 {/* Header row */}
-                <div className="sticky left-0 bg-background p-2 meta-text" />
+                <div className="sticky left-0 bg-background p-2 text-label text-muted-foreground" />
                 {WEEKDAY_KEYS.map((key, i) => {
                   const d = weekDays[i]
                   const isToday = d && formatDate(d) === formatDate(today)
@@ -1089,7 +1089,7 @@ export default function SchedulePage() {
                 {/* Time slots */}
                 {TIME_SLOTS.map((time) => (
                   <React.Fragment key={time}>
-                    <div className="sticky left-0 flex items-start justify-end bg-background pr-2 pt-2 meta-text">
+                    <div className="sticky left-0 flex items-start justify-end bg-background pr-2 pt-2 text-label text-muted-foreground">
                       {time}
                     </div>
                     {WEEKDAY_KEYS.map((_, wi) => {

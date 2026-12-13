@@ -153,7 +153,7 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
           <div className="flex flex-col border rounded-lg">
             <div className="flex-1 overflow-y-auto p-3 space-y-3">
               {chatMsgs.length === 0 ? (
-                <p className="text-center body-muted mt-10">
+                <p className="text-center text-body text-muted-foreground mt-10">
                   {t('chatEmpty')}
                 </p>
               ) : (

@@ -79,9 +79,9 @@ export function BoardTab() {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {cards.map((c) => (
           <div key={c.key} className="rounded-lg border border-stroke-subtle bg-card p-3">
-            <p className="caption-muted">{c.label}</p>
+            <p className="text-size-caption text-muted-foreground">{c.label}</p>
             <p className="mt-1 text-heading font-semibold tabular-nums">{c.value}</p>
-            <p className="mt-0.5 caption-muted">{c.hint}</p>
+            <p className="mt-0.5 text-size-caption text-muted-foreground">{c.hint}</p>
           </div>
         ))}
       </div>
@@ -213,7 +213,7 @@ export function ContractsTab() {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          <span className="caption-muted">{t('renewHint')}</span>
+          <span className="text-size-caption text-muted-foreground">{t('renewHint')}</span>
           <input
             type="date"
             className={field}
@@ -255,7 +255,7 @@ export function ContractsTab() {
                   <td className={td}>
                     <Badge status={c.status} />
                     {c.expiryState && c.expiryState !== 'active' ? (
-                      <span className="ml-1 badge-muted">
+                      <span className="ml-1 text-size-badge text-muted-foreground">
                         {c.expiryState}
                       </span>
                     ) : null}
@@ -308,7 +308,7 @@ export function ContractsTab() {
       <Card
         title={t('probationDueTitle')}
         actions={
-          <span className="caption-muted">
+          <span className="text-size-caption text-muted-foreground">
             {t('probationExtendHint')}
           </span>
         }

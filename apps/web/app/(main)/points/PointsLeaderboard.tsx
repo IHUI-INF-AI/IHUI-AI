@@ -29,7 +29,7 @@ export function PointsLeaderboard({ isLoading, error, data }: Props) {
     <div className="overflow-hidden rounded-lg border">
       <div className="overflow-x-auto">
         <table className="w-full text-body">
-          <thead className="bg-muted/40 meta-text">
+          <thead className="bg-muted/40 text-label text-muted-foreground">
             <tr>
               <th className="px-4 py-2 text-left font-medium">{t('rank')}</th>
               <th className="px-4 py-2 text-left font-medium">{t('user')}</th>

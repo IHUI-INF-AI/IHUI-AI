@@ -63,7 +63,7 @@ export function ConnectorCard({
   ) as [ConnectorCapability, boolean][]
 
   return (
-    <div className="flex flex-col gap-2.5 ui-card card-compact transition-colors hover:border-foreground/20">
+    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <PlatformIcon type={entry.type} size={22} />
@@ -87,7 +87,7 @@ export function ConnectorCard({
               </Badge>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 caption-muted">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span className="inline-flex items-center gap-0.5">
               <Clock className="h-3 w-3" />
               {entry.last_sync_at ? `${t('lastSyncAt')}: ${entry.last_sync_at}` : t('neverSynced')}
@@ -104,7 +104,7 @@ export function ConnectorCard({
               {caps.map(([cap]) => (
                 <span
                   key={cap}
-                  className="rounded bg-muted px-1.5 py-0.5 badge-muted"
+                  className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {t(CAPABILITY_LABEL_KEY[cap])}
                 </span>

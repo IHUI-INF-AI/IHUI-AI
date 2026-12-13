@@ -24,7 +24,7 @@ import type { DemandRow } from '../types'
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b py-2 last:border-b-0">
-      <span className="font-[weight:inherit] shrink-0 body-muted">
+      <span className="font-[weight:inherit] shrink-0 text-body text-muted-foreground">
         {label}
       </span>
       <span className="font-[weight:inherit] min-w-0 break-words text-right text-body">

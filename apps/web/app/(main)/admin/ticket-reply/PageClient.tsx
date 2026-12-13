@@ -37,7 +37,7 @@ export default function AdminTicketReplyPage() {
         <MessageSquare className="h-6 w-6 text-primary" />
         工单回复
       </h1>
-      <p className="body-muted">
+      <p className="text-body text-muted-foreground">
         工单 ID:{ticketId || '—'} · 共 {total} 条回复
       </p>
       <div className="table-shell bg-card">

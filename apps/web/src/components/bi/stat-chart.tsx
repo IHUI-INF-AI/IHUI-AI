@@ -210,7 +210,7 @@ export function StatChart({
     return (
       <div
         className={cn(
-          'flex items-center justify-center body-muted',
+          'flex items-center justify-center text-body text-muted-foreground',
           className,
         )}
         style={{ height: heightStyle }}

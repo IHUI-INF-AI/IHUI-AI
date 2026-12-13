@@ -94,7 +94,7 @@ export default function ConnectorsPageClient() {
               </Badge>
             )}
           </div>
-          <p className="meta-text">{t('subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button variant="outline" onClick={actions.openCreate}>
           <Settings2 className="mr-1.5 h-3.5 w-3.5" />
@@ -123,7 +123,7 @@ export default function ConnectorsPageClient() {
         <div className="space-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3">
           <p className="text-label font-medium">{t('unsupportedTitle')}</p>
           {catalog.unsupported.map((item) => (
-            <p key={item.type} className="meta-text">
+            <p key={item.type} className="text-label text-muted-foreground">
               {item.label}:{item.reason}
             </p>
           ))}
@@ -134,7 +134,7 @@ export default function ConnectorsPageClient() {
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : (
         isLoading && (
-          <div className="flex items-center justify-center gap-2 py-8 body-muted">
+          <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>{t('loading')}</span>
           </div>
@@ -150,7 +150,7 @@ export default function ConnectorsPageClient() {
       {allow && !isLoading && !error && connectors.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-12 text-center">
           <Plug className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
           <Button variant="outline" onClick={actions.openCreate}>
             <Plus className="mr-1.5 h-3.5 w-3.5" />
             {t('add')}
@@ -208,7 +208,7 @@ export default function ConnectorsPageClient() {
             if (e.target === e.currentTarget) actions.setDocDialog(null)
           }}
         >
-          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto card-surface shadow-elevation-lg">
+          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border bg-card p-4 shadow-elevation-lg">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="section-title-sm">{actions.docDialog.title}</h2>
               <Button variant="outline" size="sm" onClick={() => actions.setDocDialog(null)}>
@@ -216,7 +216,7 @@ export default function ConnectorsPageClient() {
               </Button>
             </div>
             {actions.docDialog.truncated && (
-              <p className="mb-2 caption-muted">
+              <p className="mb-2 text-size-caption text-muted-foreground">
                 {t('truncatedHint', { chars: actions.docDialog.content.length })}
               </p>
             )}

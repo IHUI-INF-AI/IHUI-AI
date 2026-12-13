@@ -92,7 +92,7 @@ export function ProductTable({
       render: (p) => {
         const imgs = toArrayImages(p.images)
         if (imgs.length === 0) {
-          return <span className="meta-text">-</span>
+          return <span className="text-label text-muted-foreground">-</span>
         }
         return (
           <div className="flex gap-1">
@@ -110,7 +110,7 @@ export function ProductTable({
               />
             ))}
             {imgs.length > 3 && (
-              <span className="meta-text">+{imgs.length - 3}</span>
+              <span className="text-label text-muted-foreground">+{imgs.length - 3}</span>
             )}
           </div>
         )

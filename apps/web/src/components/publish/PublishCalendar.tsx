@@ -146,7 +146,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
-          <div className="flex items-center gap-2 badge-muted">
+          <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
             {(Object.keys(STATUS_COLOR) as TaskStatus[]).map((s) => (
               <span key={s} className="flex items-center gap-1">
                 <span className={cn('h-2 w-2 rounded-md', STATUS_COLOR[s])} />
@@ -156,7 +156,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center badge-muted">
+        <div className="grid grid-cols-7 gap-1 text-center text-size-badge text-muted-foreground">
           {WEEKDAYS.map((w) => (
             <div key={w} className="py-1">
               {w}
@@ -214,7 +214,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                     </div>
                   ))}
                   {dayTasks.length > 3 && (
-                    <div className="badge-muted">
+                    <div className="text-size-badge text-muted-foreground">
                       +{dayTasks.length - 3}
                     </div>
                   )}
@@ -242,7 +242,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
               </Button>
             </div>
             {selectedTasks.length === 0 ? (
-              <p className="caption-muted">{t('calendar.noTasks')}</p>
+              <p className="text-size-caption text-muted-foreground">{t('calendar.noTasks')}</p>
             ) : (
               <div className="space-y-1">
                 {selectedTasks.map((task) => (
@@ -256,9 +256,9 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                     />
                     <span className="flex-1 truncate">{task.title}</span>
                     {task.platform && (
-                      <span className="badge-muted">{task.platform}</span>
+                      <span className="text-size-badge text-muted-foreground">{task.platform}</span>
                     )}
-                    <span className="badge-muted">
+                    <span className="text-size-badge text-muted-foreground">
                       {new Date(task.scheduledAt).toLocaleTimeString(locale, {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -270,7 +270,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
             )}
           </div>
         )}
-        <p className="mt-2 badge-muted">{t('calendar.dragHint')}</p>
+        <p className="mt-2 text-size-badge text-muted-foreground">{t('calendar.dragHint')}</p>
       </CardContent>
     </Card>
   )

@@ -82,7 +82,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
 
   const renderPreview = (record: AigcRecord): React.ReactNode => {
     const url = record.resultUrl
-    if (!url) return <p className="body-muted">{t('noResult')}</p>
+    if (!url) return <p className="text-body text-muted-foreground">{t('noResult')}</p>
     switch (record.type) {
       case 'image':
         return (
@@ -137,7 +137,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
     <Card>
       <CardHeader>
         <CardTitle>{t('resourceLibraryTitle')}</CardTitle>
-        <p className="body-muted">{t('resourceLibrarySubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('resourceLibrarySubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -179,12 +179,12 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
         </div>
 
         {isLoading ? (
-          <div className="flex items-center gap-2 body-muted">
+          <div className="flex items-center gap-2 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             {t('polling')}
           </div>
         ) : pageItems.length === 0 ? (
-          <p className="body-muted">{t('noData')}</p>
+          <p className="text-body text-muted-foreground">{t('noData')}</p>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-2 min-[768px]:grid-cols-2 tablet-lg:grid-cols-4">
@@ -211,7 +211,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                     )}
                   </div>
                   <p className="text-label text-foreground">{record.prompt || t('noResult')}</p>
-                  <p className="meta-text">
+                  <p className="text-label text-muted-foreground">
                     {record.vendor} · {formatDate(record.createdAt)}
                   </p>
                 </TapTarget>
@@ -219,7 +219,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
             </div>
 
             <div className="flex items-center justify-between">
-              <p className="body-muted">
+              <p className="text-body text-muted-foreground">
                 {t('page', { current: currentPage, total: totalPages })}
               </p>
               <div className="flex gap-2">
@@ -259,7 +259,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
             {preview ? (
               <div className="space-y-3">
                 {renderPreview(preview)}
-                <div className="space-y-1 body-muted">
+                <div className="space-y-1 text-body text-muted-foreground">
                   <p>
                     {t('type')}: {preview.type}
                   </p>

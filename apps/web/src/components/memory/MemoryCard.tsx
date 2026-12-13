@@ -22,7 +22,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
   const scopeOpt = getMemoryScopeOption(entry.scope)
 
   return (
-    <div className="group flex flex-col gap-2 card-compact transition-colors hover:border-foreground/20 hover:bg-accent/30">
+    <div className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-accent/30">
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="section-title-sm leading-tight text-foreground">
@@ -64,7 +64,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
 
       <p className="line-clamp-3 text-label leading-relaxed text-muted-foreground">{entry.text}</p>
 
-      <div className="flex items-center justify-between pt-0.5 caption-muted/70">
+      <div className="flex items-center justify-between pt-0.5 text-size-caption text-muted-foreground/70">
         <span>
           {scopeOpt?.label ?? entry.scope} · {entry.source}
         </span>

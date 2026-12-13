@@ -90,7 +90,7 @@ export function FaqContent(): React.JSX.Element {
                   return (
                     <details
                       key={item.id}
-                      className="group card-compact shadow-elevation-sm"
+                      className="group rounded-lg border bg-card p-3 shadow-elevation-sm"
                     >
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                         <h3 className="section-title-sm min-[768px]:text-base">
@@ -116,7 +116,7 @@ export function FaqContent(): React.JSX.Element {
         <h2 className="mt-4 page-heading">
           {t('ctaTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('ctaDesc')}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

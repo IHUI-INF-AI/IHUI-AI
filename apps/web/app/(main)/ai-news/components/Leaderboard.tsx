@@ -189,7 +189,7 @@ function rankBg(idx: number): string {
 
 /** 排名变化箭头 */
 function RankDelta({ delta }: { delta: number | null }) {
-  if (delta === null) return <span className="badge-muted/40">NEW</span>
+  if (delta === null) return <span className="text-size-badge text-muted-foreground/40">NEW</span>
   if (delta > 0)
     return (
       <span className="inline-flex items-center text-size-badge font-medium text-emerald-600">
@@ -460,7 +460,7 @@ export function Leaderboard({ entries }: Props) {
       <div className="flex items-center gap-2 bg-cta/5 px-5 py-3">
         <Trophy className="h-4 w-4 text-primary" />
         <h2 className="section-title-sm">{t('leaderboard.title')}</h2>
-        <span className="ml-auto badge-muted">
+        <span className="ml-auto text-size-badge text-muted-foreground">
           {t('leaderboard.subtitle')}
         </span>
       </div>
@@ -488,7 +488,7 @@ export function Leaderboard({ entries }: Props) {
       {/* LLM 子分类 Tab */}
       {activeCategory === 'llm' ? (
         <div className="flex items-center gap-1 bg-muted/10 px-3 py-1.5">
-          <span className="mr-1 badge-muted">
+          <span className="mr-1 text-size-badge text-muted-foreground">
             {t('leaderboard.llmSubcatLabel')}
           </span>
           {LLM_SUBCATS.map((sub) => (
@@ -578,7 +578,7 @@ export function Leaderboard({ entries }: Props) {
               variant="ghost"
               size="xs"
               onClick={() => setShowColMenu((v) => !v)}
-              className="h-auto gap-1 px-2 py-0.5 badge-muted/70 hover:bg-accent/60 hover:text-foreground [&_svg]:size-2.5"
+              className="h-auto gap-1 px-2 py-0.5 text-size-badge text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground [&_svg]:size-2.5"
               aria-label={t('leaderboard.colVisibility')}
             >
               <Settings2 className="h-2.5 w-2.5" />
@@ -661,7 +661,7 @@ export function Leaderboard({ entries }: Props) {
           <tbody>
             {sorted.length === 0 ? (
               <tr>
-                <td colSpan={15} className="px-3 py-8 text-center meta-text">
+                <td colSpan={15} className="px-3 py-8 text-center text-label text-muted-foreground">
                   {searchQuery || activeVendor ? (
                     <div className="space-y-2">
                       <p>{t('leaderboard.noMatch')}</p>
@@ -738,7 +738,7 @@ export function Leaderboard({ entries }: Props) {
                       </span>
                     </td>
                     {/* 厂商 */}
-                    <td className="px-3 py-2.5 meta-text">
+                    <td className="px-3 py-2.5 text-label text-muted-foreground">
                       {highlight(entry.vendor, searchQuery)}
                     </td>
                     {/* Arena 评分 */}
@@ -750,13 +750,13 @@ export function Leaderboard({ entries }: Props) {
                               {entry.arenaScore}
                             </span>
                             {entry.scoreCi ? (
-                              <span className="badge-muted">
+                              <span className="text-size-badge text-muted-foreground">
                                 ±{entry.scoreCi}
                               </span>
                             ) : null}
                           </div>
                         ) : (
-                          <span className="meta-text">-</span>
+                          <span className="text-label text-muted-foreground">-</span>
                         )}
                       </td>
                     ) : null}
@@ -821,7 +821,7 @@ export function Leaderboard({ entries }: Props) {
       </div>
 
       {/* 底部说明 */}
-      <div className="flex items-center gap-2 bg-muted/10 px-4 py-2 badge-muted">
+      <div className="flex items-center gap-2 bg-muted/10 px-4 py-2 text-size-badge text-muted-foreground">
         <span>{t('leaderboard.footerDataRef')}</span>
         <span className="ml-auto">
           {t('leaderboard.sortHint')} · {t('leaderboard.footerClickHint')}

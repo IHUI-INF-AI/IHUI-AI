@@ -364,7 +364,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
           <Card
             title={t('invoicesTitle')}
             actions={
-              <span className="caption-muted tabular-nums">
+              <span className="text-size-caption text-muted-foreground tabular-nums">
                 {t('invOutput')}{' '}
                 {money2(invSummaryQ.data ? Number(invSummaryQ.data.outputAmount) : invStats.output)}{' '}
                 · {t('invInput')}{' '}
@@ -546,7 +546,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noBankAccounts')} />
             ) : (
               <div className="mb-2 flex flex-wrap items-center gap-1">
-                <span className="caption-muted">{t('pickAccount')}</span>
+                <span className="text-size-caption text-muted-foreground">{t('pickAccount')}</span>
                 <select
                   className={field}
                   value={accountId}
@@ -590,7 +590,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
             title={t('statementsTitle')}
             actions={
               <div className="flex items-center gap-2">
-                <span className="caption-muted tabular-nums">
+                <span className="text-size-caption text-muted-foreground tabular-nums">
                   {t('matched')} {stStats.matched} · {t('unmatched')} {stStats.unmatched} ·{' '}
                   {t('ignored')} {stStats.ignored}
                 </span>

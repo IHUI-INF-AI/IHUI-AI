@@ -60,7 +60,7 @@ export function TeamMembersList({
   }
   if (!members?.length) {
     return (
-      <div className="rounded-lg border border-dashed py-8 text-center body-muted">
+      <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
         {t('noMembers')}
       </div>
     )
@@ -85,7 +85,7 @@ export function TeamMembersList({
                   {t(ROLE_LABEL_KEY[m.role] ?? 'roles.member')}
                 </span>
               </div>
-              <div className="mt-0.5 meta-text">
+              <div className="mt-0.5 text-label text-muted-foreground">
                 {t('joinedAt')}: {fmt(m.joinedAt)}
               </div>
             </div>

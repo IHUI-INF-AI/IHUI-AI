@@ -78,7 +78,7 @@ export function UploadProgress({ progress, fileName, status, fileSize }: UploadP
           {fileName ?? t(labelKey)}
         </span>
         {typeof fileSize === 'number' && fileSize > 0 && (
-          <span className="shrink-0 badge-muted">
+          <span className="shrink-0 text-size-badge text-muted-foreground">
             {fmtSize(fileSize)}
           </span>
         )}

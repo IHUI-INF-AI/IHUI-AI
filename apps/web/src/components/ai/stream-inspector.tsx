@@ -155,13 +155,13 @@ export function StreamInspector() {
           <Trash2 className="h-3.5 w-3.5" aria-hidden />
           <span>{t('clear')}</span>
         </Button>
-        <span className="ml-auto badge-muted tabular-nums">
+        <span className="ml-auto text-size-badge text-muted-foreground tabular-nums">
           {t('count', { total: String(total), shown: String(visible.length) })}
         </span>
       </div>
 
       {visible.length === 0 ? (
-        <p className="py-4 text-center meta-text">
+        <p className="py-4 text-center text-label text-muted-foreground">
           {on ? t('waiting') : t('hint')}
         </p>
       ) : (
@@ -216,7 +216,7 @@ export function StreamInspector() {
         </ul>
       )}
       {total > RENDER_CAP && (
-        <p className="badge-muted">
+        <p className="text-size-badge text-muted-foreground">
           {t('truncated', { total: String(total) })}
         </p>
       )}

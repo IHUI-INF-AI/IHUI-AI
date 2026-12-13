@@ -119,8 +119,8 @@ export default function AdminMemberLogsPage() {
                       {l.action}
                     </span>
                   </TableCell>
-                  <TableCell className="meta-text">{l.resource}</TableCell>
-                  <TableCell className="font-mono meta-text">
+                  <TableCell className="text-label text-muted-foreground">{l.resource}</TableCell>
+                  <TableCell className="font-mono text-label text-muted-foreground">
                     {l.ip}
                   </TableCell>
                   <TableCell>
@@ -141,10 +141,10 @@ export default function AdminMemberLogsPage() {
                       {l.status === 'success' ? '成功' : '失败'}
                     </span>
                   </TableCell>
-                  <TableCell className="meta-text">
+                  <TableCell className="text-label text-muted-foreground">
                     {formatDate(l.createdAt)}
                   </TableCell>
-                  <TableCell className="max-w-[240px] break-words meta-text">
+                  <TableCell className="max-w-[240px] break-words text-label text-muted-foreground">
                     {l.detail || '-'}
                   </TableCell>
                 </TableRow>

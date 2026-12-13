@@ -25,7 +25,7 @@ export function ExamResult({ paper, result }: Props) {
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <Link
         href="/exam"
-        className="inline-flex items-center gap-1.5 body-muted hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('back')}
@@ -72,7 +72,7 @@ export function ExamResult({ paper, result }: Props) {
                     {i + 1}. {q?.title}
                   </span>
                 </span>
-                <span className="meta-text">{r.score}</span>
+                <span className="text-label text-muted-foreground">{r.score}</span>
               </div>
             )
           })}

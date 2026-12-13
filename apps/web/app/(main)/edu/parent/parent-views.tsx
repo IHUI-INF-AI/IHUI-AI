@@ -128,7 +128,7 @@ export function ChildrenListView({
         <Users className="h-12 w-12 text-muted-foreground" />
         <div className="text-center">
           <p className="text-body font-medium">{t('emptyNoChildren')}</p>
-          <p className="meta-text">{t('emptyNoChildrenHint')}</p>
+          <p className="text-label text-muted-foreground">{t('emptyNoChildrenHint')}</p>
         </div>
       </div>
     )
@@ -148,7 +148,7 @@ export function ChildrenListView({
             </div>
             <div className="flex-1">
               <p className="text-body font-medium">{child.studentId}</p>
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {codeLabel(t, RELATIONSHIP_LABEL_KEYS, child.relationship)}
               </p>
             </div>
@@ -204,7 +204,7 @@ export function ChildDetailView({
           </div>
           <div>
             <p className="text-body font-medium">{childId}</p>
-            <p className="meta-text">{relationship}</p>
+            <p className="text-label text-muted-foreground">{relationship}</p>
           </div>
         </div>
       </div>
@@ -294,7 +294,7 @@ export function CoursesView({ childId }: { childId: string }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
         <BookOpen className="h-8 w-8 text-muted-foreground" />
-        <p className="body-muted">{t('emptyNoCourses')}</p>
+        <p className="text-body text-muted-foreground">{t('emptyNoCourses')}</p>
       </div>
     )
   }
@@ -317,7 +317,7 @@ export function CoursesView({ childId }: { childId: string }) {
                   style={{ borderLeftColor: c.color ?? CHART_BLUE }}
                 >
                   <p className="text-body font-medium">{c.courseName}</p>
-                  <div className="mt-1 space-y-0.5 meta-text">
+                  <div className="mt-1 space-y-0.5 text-label text-muted-foreground">
                     <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {c.startTime} - {c.endTime}
@@ -390,7 +390,7 @@ export function MealsView({ childId }: { childId: string }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
         <UtensilsCrossed className="h-8 w-8 text-muted-foreground" />
-        <p className="body-muted">{t('emptyNoMeals')}</p>
+        <p className="text-body text-muted-foreground">{t('emptyNoMeals')}</p>
       </div>
     )
   }
@@ -412,7 +412,7 @@ export function MealsView({ childId }: { childId: string }) {
                 <div key={m.id} className="rounded-lg border bg-card px-3 py-2">
                   <p className="text-body font-medium">{m.dishName}</p>
                   {m.ingredients && (
-                    <p className="mt-1 meta-text">{m.ingredients}</p>
+                    <p className="mt-1 text-label text-muted-foreground">{m.ingredients}</p>
                   )}
                   {m.nutrition && (
                     <p className="mt-0.5 text-label text-emerald-600">{m.nutrition}</p>
@@ -511,7 +511,7 @@ export function BillsView({ childId }: { childId: string }) {
                   className={
                     ledger && ledger.arrears > 0
                       ? 'rounded-md bg-destructive/10 px-2 py-0.5 text-label font-medium text-destructive'
-                      : 'rounded-md bg-muted px-2 py-0.5 meta-text'
+                      : 'rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground'
                   }
                 >
                   {ledger
@@ -602,7 +602,7 @@ export function StudyPlansView({ childId }: { childId: string }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
         <ClipboardList className="h-8 w-8 text-muted-foreground" />
-        <p className="body-muted">{t('emptyNoStudyPlans')}</p>
+        <p className="text-body text-muted-foreground">{t('emptyNoStudyPlans')}</p>
       </div>
     )
   }
@@ -697,7 +697,7 @@ export function GradesView({ childId }: { childId: string }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
         <Award className="h-8 w-8 text-muted-foreground" />
-        <p className="body-muted">{t('emptyNoGrades')}</p>
+        <p className="text-body text-muted-foreground">{t('emptyNoGrades')}</p>
       </div>
     )
   }
@@ -713,7 +713,7 @@ export function GradesView({ childId }: { childId: string }) {
             <CardContent className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-display font-bold">{s.avg}</span>
-                <span className="body-muted">/ {s.totalScore}</span>
+                <span className="text-body text-muted-foreground">/ {s.totalScore}</span>
                 {s.percentage >= 80 ? (
                   <TrendingUp className="h-4 w-4 text-emerald-500" />
                 ) : (
@@ -733,7 +733,7 @@ export function GradesView({ childId }: { childId: string }) {
                   style={{ width: `${s.percentage}%` }}
                 />
               </div>
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('examCount', { count: s.count })}
               </p>
             </CardContent>
@@ -757,9 +757,9 @@ export function GradesView({ childId }: { childId: string }) {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-body font-medium">{g.subject}</span>
-                      <span className="meta-text">{g.examName}</span>
+                      <span className="text-label text-muted-foreground">{g.examName}</span>
                     </div>
-                    <p className="meta-text">{g.examDate}</p>
+                    <p className="text-label text-muted-foreground">{g.examDate}</p>
                   </div>
                   <div className="text-right">
                     <div className="flex items-center gap-2">
@@ -775,7 +775,7 @@ export function GradesView({ childId }: { childId: string }) {
                       >
                         {g.score}
                       </span>
-                      <span className="meta-text">/ {g.totalScore}</span>
+                      <span className="text-label text-muted-foreground">/ {g.totalScore}</span>
                     </div>
                   </div>
                 </div>
@@ -839,7 +839,7 @@ export function AttendanceView({ childId }: { childId: string }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
         <CalendarCheck className="h-8 w-8 text-muted-foreground" />
-        <p className="body-muted">{t('emptyNoAttendance')}</p>
+        <p className="text-body text-muted-foreground">{t('emptyNoAttendance')}</p>
       </div>
     )
   }
@@ -850,31 +850,31 @@ export function AttendanceView({ childId }: { childId: string }) {
         <Card>
           <CardContent className="min-[640px]:p-3 p-3 text-center">
             <p className="text-display font-bold">{attendanceRate}%</p>
-            <p className="meta-text">{t('attendanceRate')}</p>
+            <p className="text-label text-muted-foreground">{t('attendanceRate')}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3 text-center">
             <p className="text-display font-bold text-emerald-600">{stats.present}</p>
-            <p className="meta-text">{t('attendancePresent')}</p>
+            <p className="text-label text-muted-foreground">{t('attendancePresent')}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3 text-center">
             <p className="text-display font-bold text-amber-600">{stats.late}</p>
-            <p className="meta-text">{t('attendanceLate')}</p>
+            <p className="text-label text-muted-foreground">{t('attendanceLate')}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3 text-center">
             <p className="text-display font-bold text-red-600">{stats.absent}</p>
-            <p className="meta-text">{t('attendanceAbsent')}</p>
+            <p className="text-label text-muted-foreground">{t('attendanceAbsent')}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3 text-center">
             <p className="text-display font-bold text-blue-600">{stats.leave}</p>
-            <p className="meta-text">{t('attendanceLeave')}</p>
+            <p className="text-label text-muted-foreground">{t('attendanceLeave')}</p>
           </CardContent>
         </Card>
       </div>
@@ -896,7 +896,7 @@ export function AttendanceView({ childId }: { childId: string }) {
                     {codeLabel(t, ATTENDANCE_STATUS_KEYS, r.status)}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-3 meta-text">
+                <div className="flex items-center gap-3 text-label text-muted-foreground">
                   {r.checkInTime && (
                     <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
@@ -1076,7 +1076,7 @@ export function BindingsManagement() {
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : bindings.length === 0 ? (
-            <p className="py-4 text-center body-muted">
+            <p className="py-4 text-center text-body text-muted-foreground">
               {t('emptyNoBindings')}
             </p>
           ) : (
@@ -1093,7 +1093,7 @@ export function BindingsManagement() {
                         {codeLabel(t, BINDING_STATUS_KEYS, b.status)}
                       </Badge>
                     </div>
-                    <p className="meta-text">
+                    <p className="text-label text-muted-foreground">
                       {t('relationshipPrefix')}{' '}
                       {codeLabel(t, RELATIONSHIP_LABEL_KEYS, b.relationship)}
                     </p>

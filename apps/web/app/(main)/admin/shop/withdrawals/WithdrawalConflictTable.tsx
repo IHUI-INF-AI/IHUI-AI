@@ -54,7 +54,7 @@ export function WithdrawalConflictTable(props: Props) {
       key: 'kind',
       title: t('withdrawals.conflict.columns.kind'),
       render: (c) => (
-        <span className="meta-text">
+        <span className="text-label text-muted-foreground">
           {t(KIND_LABEL[c.kind] ?? 'withdrawals.conflict.kindWechat')}
         </span>
       ),
@@ -83,7 +83,7 @@ export function WithdrawalConflictTable(props: Props) {
       key: 'lastSeenAt',
       title: t('withdrawals.conflict.columns.lastSeenAt'),
       render: (c) => (
-        <span className="meta-text">{formatDate(c.lastSeenAt)}</span>
+        <span className="text-label text-muted-foreground">{formatDate(c.lastSeenAt)}</span>
       ),
     },
     {
@@ -104,7 +104,7 @@ export function WithdrawalConflictTable(props: Props) {
               : t('withdrawals.conflict.statusResolved')}
           </span>
           {c.resolutionNote ? (
-            <div className="mt-1 max-w-48 break-words meta-text">
+            <div className="mt-1 max-w-48 break-words text-label text-muted-foreground">
               {c.resolutionNote}
             </div>
           ) : null}
@@ -130,7 +130,7 @@ export function WithdrawalConflictTable(props: Props) {
             </Button>
           </HasPermi>
         ) : (
-          <span className="meta-text">
+          <span className="text-label text-muted-foreground">
             {c.resolvedAt ? formatDate(c.resolvedAt) : '-'}
           </span>
         ),
@@ -176,7 +176,7 @@ export function WithdrawalConflictTable(props: Props) {
         </Button>
       </div>
 
-      <p className="body-muted">{t('withdrawals.conflict.subtitle')}</p>
+      <p className="text-body text-muted-foreground">{t('withdrawals.conflict.subtitle')}</p>
 
       <DataTable
         columns={columns}

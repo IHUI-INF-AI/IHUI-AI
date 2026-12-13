@@ -53,13 +53,13 @@ function HistoryRow({ entry }: { entry: SpecHistoryEntry }) {
                 {scopeLabel(entry.scope.type)}
               </span>
               {entry.scope.path && (
-                <span className="truncate meta-text">
+                <span className="truncate text-label text-muted-foreground">
                   {entry.scope.path}
                 </span>
               )}
             </div>
             <p className="truncate text-body text-foreground">{entry.summary}</p>
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               {formatDate(entry.generatedAt)} · 分析 {entry.filesAnalyzed} 个文件
             </p>
           </div>
@@ -121,7 +121,7 @@ export default function SpecListPage() {
           ) : (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
               <FileText className="h-8 w-8 text-muted-foreground/50" />
-              <p className="body-muted">暂无 Spec,点击右上角生成</p>
+              <p className="text-body text-muted-foreground">暂无 Spec,点击右上角生成</p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'spec.empty' }} />
             </div>
           )}
@@ -138,14 +138,14 @@ export default function SpecListPage() {
                 <Link
                   key={tpl.id}
                   href={`/spec/generate?template=${tpl.id}`}
-                  className="block rounded-md px-2 py-1.5 body-muted transition-colors hover:bg-accent hover:text-foreground"
+                  className="block rounded-md px-2 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   {tpl.name}
                 </Link>
               ))}
               <Link
                 href="/spec/templates"
-                className="mt-1 block rounded-md px-2 py-1.5 meta-text transition-colors hover:bg-accent hover:text-foreground"
+                className="mt-1 block rounded-md px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 查看全部模板
               </Link>

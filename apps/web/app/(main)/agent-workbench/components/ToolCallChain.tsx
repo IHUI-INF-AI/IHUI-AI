@@ -110,7 +110,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
             )}
           />
         </button>
-        <div className="mt-1 truncate font-mono caption-muted">
+        <div className="mt-1 truncate font-mono text-size-caption text-muted-foreground">
           {truncate(argsStr)}
         </div>
         {expanded && (
@@ -137,11 +137,11 @@ export function ToolCallChain({ toolCalls, running }: Props) {
       <div className="flex items-center gap-2 px-3 py-2 text-body">
         <Wrench className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="font-medium">{t('title')}</span>
-        <span className="meta-text">{toolCalls.length}</span>
+        <span className="text-label text-muted-foreground">{toolCalls.length}</span>
       </div>
       <div className="flex-1 overflow-auto px-3 py-2">
         {toolCalls.length === 0 ? (
-          <div className="py-8 text-center meta-text">
+          <div className="py-8 text-center text-label text-muted-foreground">
             {running ? t('waiting') : t('empty')}
           </div>
         ) : (

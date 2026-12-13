@@ -103,7 +103,7 @@ export function RecordedTable({
                     onCheckedChange={() => onToggleOne(r.id)}
                   />
                 </TableCell>
-                <TableCell className="px-4 py-2.5 meta-text">
+                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                   {r.id}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-label">{r.courseId ?? '-'}</TableCell>

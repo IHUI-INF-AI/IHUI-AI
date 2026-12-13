@@ -94,7 +94,7 @@ function Delta({
   positiveIsGood?: boolean
 }): React.ReactElement {
   if (!Number.isFinite(value) || value === 0)
-    return <span className="meta-text">环比 —</span>
+    return <span className="text-label text-muted-foreground">环比 —</span>
   const up = value > 0
   const good = positiveIsGood ? up : !up
   return (
@@ -298,7 +298,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
             {distQ.isLoading ? (
               <Skeleton className="h-40 w-full" />
             ) : dist.length === 0 ? (
-              <p className="py-10 text-center body-muted">暂无数据</p>
+              <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
             ) : (
               <div className="flex items-center gap-4">
                 <Donut data={dist} />
@@ -332,7 +332,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
             {trendQ.isLoading ? (
               <Skeleton className="h-40 w-full" />
             ) : trend.length === 0 ? (
-              <p className="py-10 text-center body-muted">暂无数据</p>
+              <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
             ) : (
               <div className="flex h-40 items-end gap-1">
                 {trend.map((d) => (
@@ -376,7 +376,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
           {topQ.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : topUsers.length === 0 ? (
-            <p className="py-8 text-center body-muted">暂无数据</p>
+            <p className="py-8 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
             <div className="overflow-hidden rounded-md border border-border">
               <div className="overflow-x-auto">
@@ -393,7 +393,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
                     {topUsers.map((u, i) => (
                       <tr key={u.userId}>
                         <td className="px-3 py-2">
-                          <span className="mr-2 meta-text">#{i + 1}</span>
+                          <span className="mr-2 text-label text-muted-foreground">#{i + 1}</span>
                           <span className="text-label">{u.username ?? u.userId.slice(0, 8)}</span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">

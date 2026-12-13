@@ -171,7 +171,7 @@ export function InterviewTab() {
         title={t('interviewsTitle')}
         actions={
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1 caption-muted">
+            <label className="flex items-center gap-1 text-size-caption text-muted-foreground">
               <input
                 type="checkbox"
                 checked={pendingOnly}
@@ -241,7 +241,7 @@ export function InterviewTab() {
                             </button>
                           </>
                         ) : (
-                          <span className="caption-muted">
+                          <span className="text-size-caption text-muted-foreground">
                             {r.score ?? '-'}
                           </span>
                         )}

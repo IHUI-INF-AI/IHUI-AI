@@ -154,7 +154,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
       <div className="w-full max-w-lg rounded-xl border border-violet-400/30 bg-card p-4 shadow-elevation-xl">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="badge-muted">{offer.provider}</div>
+            <div className="text-size-badge text-muted-foreground">{offer.provider}</div>
             <h3 className="truncate section-title-sm" title={offer.title}>
               {t('claimAgentTitle')}
             </h3>
@@ -178,7 +178,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         {/* 进度 */}
         {run && run.stepTotal > 0 && active && (
           <div className="mt-3">
-            <div className="flex items-center justify-between badge-muted">
+            <div className="flex items-center justify-between text-size-badge text-muted-foreground">
               <span>{t('claimAgentStep', { done: run.stepIndex, total: run.stepTotal })}</span>
               {run.stepLabel && <span className="truncate pl-2">{run.stepLabel}</span>}
             </div>
@@ -203,7 +203,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && (starting || status === 'queued') && (
-            <div className="flex items-center gap-2 meta-text">
+            <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {t('claimAgentOpening')}
             </div>
@@ -286,7 +286,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
 
         {/* 最近几步：失败时照着它知道卡在哪 */}
         {run && run.logs.length > 0 && (
-          <ul className="mt-3 max-h-32 space-y-0.5 overflow-auto rounded-md border bg-background p-2 badge-muted">
+          <ul className="mt-3 max-h-32 space-y-0.5 overflow-auto rounded-md border bg-background p-2 text-size-badge text-muted-foreground">
             {run.logs.map((l, i) => (
               <li
                 key={`${l.step ?? i}-${i}`}
@@ -300,7 +300,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         )}
 
         <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5">
-          <span className="inline-flex items-center gap-1 badge-muted">
+          <span className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
             <Info className="h-3 w-3" />
             {active ? t('claimAgentBgNote') : t('claimAgentCloseNote')}
           </span>
@@ -319,7 +319,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
             <Button variant="outline"
               type="button"
               onClick={onClose}
-              className="rounded-md border border-stroke-default px-2.5 py-1 badge-muted transition-colors hover:text-foreground"
+              className="rounded-md border border-stroke-default px-2.5 py-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
             >
               {t('claimAgentClose')}
             </Button>

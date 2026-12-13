@@ -165,7 +165,7 @@ export function ModelsSection({
           <p className="section-title-sm">模型可用性 ({total})</p>
         </div>
         {list.length === 0 ? (
-          <p className="font-[weight:inherit] py-4 text-center body-muted">
+          <p className="font-[weight:inherit] py-4 text-center text-body text-muted-foreground">
             暂无公开模型
           </p>
         ) : (
@@ -178,11 +178,11 @@ export function ModelsSection({
                 >
                   <div className="min-w-0 flex-1">
                     <span className="text-body font-medium">{m.displayName ?? m.modelId}</span>
-                    <span className="font-[weight:inherit] ml-2 meta-text">
+                    <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">
                       {resolveVendorDisplayName(m.providerCode, tChat)}/{m.modelId}
                     </span>
                   </div>
-                  <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 meta-text">
+                  <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 text-label text-muted-foreground">
                     <span>P95 {formatLatency(m.p95LatencyMs)}</span>
                     <span>错误率 {formatPercent(m.errorRate)}</span>
                     <span>

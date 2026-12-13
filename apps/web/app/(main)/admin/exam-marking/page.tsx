@@ -267,7 +267,7 @@ export default function ExamMarkingPage() {
                   </TableCell>
                   <TableCell className="px-3 py-2.5">{r.score}</TableCell>
                   <TableCell className="px-3 py-2.5">{r.passScore ?? '-'}</TableCell>
-                  <TableCell className="px-3 py-2.5 meta-text">
+                  <TableCell className="px-3 py-2.5 text-label text-muted-foreground">
                     {r.submittedAt ?? '-'}
                   </TableCell>
                   <TableCell className="px-3 py-2.5">
@@ -320,7 +320,7 @@ export default function ExamMarkingPage() {
                 ))}
               </div>
               {aiLoading ? (
-                <div className="flex items-center gap-2 rounded-md border p-6 body-muted">
+                <div className="flex items-center gap-2 rounded-md border p-6 text-body text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   AI 正在逐题批改(题干、答案、分值由系统自动读取)…
                 </div>
@@ -329,7 +329,7 @@ export default function ExamMarkingPage() {
                   <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-body text-destructive">
                     AI 批改失败：{aiError}
                   </p>
-                  <p className="meta-text">
+                  <p className="text-label text-muted-foreground">
                     可点「重新批改」重试；确实无法调用 AI 时，才在下方手工补分。
                   </p>
                   {current.answers && current.answers.length > 0 ? (
@@ -341,7 +341,7 @@ export default function ExamMarkingPage() {
                         >
                           <span className="text-body">
                             题目 {idx + 1}
-                            <span className="ml-2 meta-text">
+                            <span className="ml-2 text-label text-muted-foreground">
                               {typeof a.answer === 'string' ? a.answer : JSON.stringify(a.answer)}
                             </span>
                           </span>
@@ -399,11 +399,11 @@ export default function ExamMarkingPage() {
                             {it.verdict}
                           </span>
                         </div>
-                        <div className="body-muted">
+                        <div className="text-body text-muted-foreground">
                           学生作答：{it.studentAnswer || '(未作答)'}
                         </div>
                         {it.correctAnswer ? (
-                          <div className="meta-text">
+                          <div className="text-label text-muted-foreground">
                             参考答案：{it.correctAnswer}
                           </div>
                         ) : null}
@@ -431,7 +431,7 @@ export default function ExamMarkingPage() {
                               }
                               className="h-8 w-20"
                             />
-                            <span className="meta-text">
+                            <span className="text-label text-muted-foreground">
                               / {it.maxScore}
                             </span>
                           </div>
@@ -457,7 +457,7 @@ export default function ExamMarkingPage() {
                   </div>
                 </div>
               ) : (
-                <p className="body-muted">该试卷没有可批改的题目。</p>
+                <p className="text-body text-muted-foreground">该试卷没有可批改的题目。</p>
               )}
               <div className="mt-3 flex items-center gap-2 pt-3 text-body">
                 <span className="text-muted-foreground">总得分：</span>

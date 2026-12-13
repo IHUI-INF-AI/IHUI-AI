@@ -202,7 +202,7 @@ export function RemindersTab({
             发送催费({selected.size})
           </Button>
           {arrearsLoading && (
-            <div className="ml-auto flex items-center meta-text">
+            <div className="ml-auto flex items-center text-label text-muted-foreground">
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
               加载中...
             </div>
@@ -225,7 +225,7 @@ export function RemindersTab({
         </Card>
       ) : arrears.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center body-muted">
+          <CardContent className="py-12 text-center text-body text-muted-foreground">
             暂无欠费学生
           </CardContent>
         </Card>
@@ -268,7 +268,7 @@ export function RemindersTab({
                         {BUSINESS_LINE_MAP.get(r.businessLine) ?? r.businessLine}
                       </td>
                       <td className="px-4 py-3 text-label">{r.className}</td>
-                      <td className="px-4 py-3 meta-text">
+                      <td className="px-4 py-3 text-label text-muted-foreground">
                         {r.studentPhone ?? '-'}
                       </td>
                       <td className="px-4 py-3 text-label">{r.totalFee.toLocaleString()}</td>
@@ -369,7 +369,7 @@ export function RemindersTab({
               </SelectContent>
             </Select>
             {recordsLoading && (
-              <div className="ml-auto flex items-center meta-text">
+              <div className="ml-auto flex items-center text-label text-muted-foreground">
                 <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                 加载中...
               </div>
@@ -385,7 +385,7 @@ export function RemindersTab({
           />
         ) : records.length === 0 ? (
           <Card>
-            <CardContent className="py-12 text-center body-muted">
+            <CardContent className="py-12 text-center text-body text-muted-foreground">
               暂无催费记录
             </CardContent>
           </Card>
@@ -414,7 +414,7 @@ export function RemindersTab({
                         <td className="px-4 py-3 text-label font-medium">
                           {m.dueAmount.toLocaleString()}
                         </td>
-                        <td className="px-4 py-3 meta-text">
+                        <td className="px-4 py-3 text-label text-muted-foreground">
                           <TruncatedText value={m.message ?? '-'} className="max-w-[320px]" />
                         </td>
                         <td className="px-4 py-3">
@@ -428,7 +428,7 @@ export function RemindersTab({
                             {REMINDER_STATUS_MAP.get(m.status) ?? m.status}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 meta-text">
+                        <td className="px-4 py-3 text-label text-muted-foreground">
                           {new Date(m.createdAt).toLocaleString('zh-CN')}
                         </td>
                       </tr>
@@ -447,7 +447,7 @@ export function RemindersTab({
             <DialogTitle>发送催费</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               已选择 {selected.size}{' '}
               条欠费记录，发送后将通过所选通道通知学生（短信/微信通道当前同步发送一条站内信兜底）。
             </p>

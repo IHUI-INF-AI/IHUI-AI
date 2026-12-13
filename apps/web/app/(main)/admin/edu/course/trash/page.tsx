@@ -151,7 +151,7 @@ export default function EduCourseTrashPage() {
                   <TableCell className="px-4 py-2.5">
                     <div className="font-medium">{c.title}</div>
                     {c.intro && (
-                      <div className="max-w-xs break-words meta-text">
+                      <div className="max-w-xs break-words text-label text-muted-foreground">
                         {c.intro}
                       </div>
                     )}
@@ -170,7 +170,7 @@ export default function EduCourseTrashPage() {
                       {c.isFree ? t('free') : c.price}
                     </span>
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 meta-text">
+                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
                     {c.deletedAt ? formatDateOnly(c.deletedAt) : '-'}
                   </TableCell>
                   <TableCell className="px-4 py-2.5 text-right">

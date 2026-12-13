@@ -140,27 +140,36 @@ export function ChatStreamPanel({
         {messageListAfter}
       </div>
 
-      {/* 输入区外壳:悬浮插槽相对它定位,卡片底边贴住工具条/输入框上沿,
-          自身向上展开、盖在消息区之上(不占布局高度)。 */}
-      <div className="relative">
-        {floatingAboveInput ? (
-          <div className="absolute inset-x-0 bottom-full z-20 px-2 pb-1">{floatingAboveInput}</div>
-        ) : null}
-
+      {/* 输入区外壳:工具条占位在上,浮层相对**输入框本身**定位(bottom 贴 textarea 上沿,
+          只留 4px 呼吸位),向上展开盖在工具条与消息区之上,不占布局高度。
+          浮层容器 pointer-events-none、卡片自身 pointer-events-auto —— 容器左右留白不挡
+          消息区的滚动与点击。 */}
+      <div className="relative flex flex-col">
         {beforeInput}
 
-        <MessageInput
-          onSend={onSend}
-          onStop={onStop}
-          isStreaming={isStreaming}
-          placeholder={placeholder}
-          sendLabel={resolvedSendLabel}
-          stopLabel={resolvedStopLabel}
-          model={model}
-          onModelChange={onModelChange}
-          modelLabel={resolvedModelLabel}
-          {...inputProps}
-        />
+        <div className="relative">
+          {floatingAboveInput ? (
+            <div
+              data-testid="chat-stream-floating-layer"
+              className="pointer-events-none absolute inset-x-0 bottom-full z-20 px-2 pb-1"
+            >
+              <div className="pointer-events-auto">{floatingAboveInput}</div>
+            </div>
+          ) : null}
+
+          <MessageInput
+            onSend={onSend}
+            onStop={onStop}
+            isStreaming={isStreaming}
+            placeholder={placeholder}
+            sendLabel={resolvedSendLabel}
+            stopLabel={resolvedStopLabel}
+            model={model}
+            onModelChange={onModelChange}
+            modelLabel={resolvedModelLabel}
+            {...inputProps}
+          />
+        </div>
       </div>
 
       {afterInput}

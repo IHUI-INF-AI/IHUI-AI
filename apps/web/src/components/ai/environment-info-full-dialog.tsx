@@ -80,7 +80,7 @@ export function EnvironmentInfoFullDialog() {
             type="button"
             onClick={() => void fetchStatus(workspacePath)}
             disabled={loading || !workspacePath}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 caption-muted transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-full-refresh"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
@@ -164,11 +164,11 @@ function FullBody({
                 data-testid="env-full-remote"
               >
                 <span className="shrink-0 font-medium text-foreground/80">{r.name}</span>
-                <span className="truncate font-mono caption-muted/80">
+                <span className="truncate font-mono text-size-caption text-muted-foreground/80">
                   {r.url}
                 </span>
                 {r.type && (
-                  <span className="ml-auto shrink-0 badge-muted/60">
+                  <span className="ml-auto shrink-0 text-size-badge text-muted-foreground/60">
                     {r.type}
                   </span>
                 )}
@@ -218,7 +218,7 @@ function FullBody({
               </span>
               <span className="truncate text-foreground/80">{snapshot.lastCommit.message}</span>
             </div>
-            <div className="mt-0.5 caption-muted/60">
+            <div className="mt-0.5 text-size-caption text-muted-foreground/60">
               {snapshot.lastCommit.author} · {snapshot.lastCommit.date}
             </div>
           </div>
@@ -244,7 +244,7 @@ function FullBody({
           />
           <InfoCard label={t('total')} value={String(totalChanges)} />
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-2 badge-muted/60">
+        <div className="mt-2 grid grid-cols-3 gap-2 text-size-badge text-muted-foreground/60">
           <span>
             {t('modified')}: {counts.modified}
           </span>
@@ -327,7 +327,7 @@ function InfoCard({
 }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-lg bg-muted/40 px-2 py-1.5" data-testid={testId}>
-      <span className="badge-muted/60">{label}</span>
+      <span className="text-size-badge text-muted-foreground/60">{label}</span>
       <span className={cn('truncate font-medium text-foreground/85', accent)}>{value}</span>
     </div>
   )

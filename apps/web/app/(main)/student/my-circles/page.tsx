@@ -78,7 +78,7 @@ export default function MyCirclesPage() {
           <Users className="h-7 w-7 text-primary" />
           {tc('title')}
         </h1>
-        <p className="meta-text">{tc('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{tc('subtitle')}</p>
       </header>
 
       {!allow ? (
@@ -95,7 +95,7 @@ export default function MyCirclesPage() {
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Users className="h-8 w-8 text-muted-foreground" />
-          <p className="body-muted">{t('empty')}</p>
+          <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <>
@@ -135,9 +135,9 @@ export default function MyCirclesPage() {
                     </Button>
                   </div>
                   {circle.description && (
-                    <p className="body-muted">{circle.description}</p>
+                    <p className="text-body text-muted-foreground">{circle.description}</p>
                   )}
-                  <div className="flex flex-wrap items-center gap-3 meta-text">
+                  <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Users className="h-3.5 w-3.5" />
                       {circle.memberCount}

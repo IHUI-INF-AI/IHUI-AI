@@ -212,7 +212,7 @@ export default function OrderDetailPage() {
         <h1 className="page-title">{t('title')}</h1>
         <TruncatedText
           value={order.orderNo}
-          className="max-w-full font-mono body-muted"
+          className="max-w-full font-mono text-body text-muted-foreground"
         />
       </div>
 

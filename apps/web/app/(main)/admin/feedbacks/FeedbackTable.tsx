@@ -94,7 +94,7 @@ export function FeedbackTable({
         fb.filePath ? (
           <img src={fb.filePath} alt="反馈图片" className="h-10 w-10 rounded object-cover" />
         ) : (
-          <span className="meta-text">-</span>
+          <span className="text-label text-muted-foreground">-</span>
         ),
     },
     {
@@ -141,7 +141,7 @@ export function FeedbackTable({
             className="h-10 w-10 rounded object-cover"
           />
         ) : (
-          <span className="meta-text">-</span>
+          <span className="text-label text-muted-foreground">-</span>
         ),
     },
     {

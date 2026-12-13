@@ -121,7 +121,7 @@ export default function DarkModePage() {
             <Moon className="h-4 w-4 text-primary" />
             <div>
               <p className="text-body font-medium">全局启用暗色模式</p>
-              <p className="meta-text">关闭后用户无法切换至暗色</p>
+              <p className="text-label text-muted-foreground">关闭后用户无法切换至暗色</p>
             </div>
           </div>
           <Switch checked={cfg.enabled} onCheckedChange={(v) => set('enabled', v)} />

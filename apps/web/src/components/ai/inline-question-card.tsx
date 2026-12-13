@@ -273,20 +273,24 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       {phase === 'idle' && (
         <div
           data-question-waiting
-          className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 caption-muted"
+          className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground"
         >
           <span className="inline-flex items-center gap-1.5">
             <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden />
             {t('waitingForAnswer')}
           </span>
           {remainingSeconds !== null && remainingSeconds > 0 && (
-            <span>{t('expiresIn', { seconds: String(remainingSeconds) })}</span>
+            <span className="tabular-nums">
+              {remainingSeconds > 60
+                ? t('expiresInMinutes', { minutes: String(Math.ceil(remainingSeconds / 60)) })
+                : t('expiresIn', { seconds: String(remainingSeconds) })}
+            </span>
           )}
         </div>
       )}
 
       <div className="space-y-3">
-        {subQuestions.map((sub) => {
+        {subQuestions.map((sub, index) => {
           const answer = answers[sub.id] ?? EMPTY_DRAFT
           const recommendedOptionId = sub.recommendedOptionId ?? null
           const recommendedReason = sub.recommendedReason ?? ''
@@ -294,12 +298,31 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
             recommendedOptionId && sub.options.some((option) => option.id === recommendedOptionId),
           )
           const showSubHeader = Boolean(sub.header && sub.header !== question.header)
+          const indexLabel = isBatch
+            ? t('questionIndex', {
+                index: String(index + 1),
+                total: String(subQuestions.length),
+              })
+            : null
           return (
             <div key={sub.id} data-question-sub-id={sub.id}>
-              {showSubHeader && (
-                <p className="mb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground">
-                  {sub.header}
-                </p>
+              {showSubHeader ? (
+                <div className="mb-1 flex items-baseline justify-between gap-2">
+                  <p className="min-w-0 text-size-caption font-medium uppercase tracking-wide text-muted-foreground">
+                    {sub.header}
+                  </p>
+                  {indexLabel && (
+                    <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
+                      {indexLabel}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                indexLabel && (
+                  <p className="mb-1 text-right text-size-caption tabular-nums text-muted-foreground">
+                    {indexLabel}
+                  </p>
+                )
               )}
               <p
                 id={promptId(sub.id)}
@@ -320,7 +343,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                     </span>
                   </p>
                   {allowCustom && !isBatch && (
-                    <p className="mt-0.5 pl-5 caption-muted">
+                    <p className="mt-0.5 pl-5 text-size-caption text-muted-foreground">
                       {t('recommendedHint')}
                     </p>
                   )}
@@ -415,7 +438,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       </div>
 
       {isBatch && !canAnswer && phase === 'idle' && (
-        <p className="mt-2 text-right caption-muted">
+        <p className="mt-2 text-right text-size-caption text-muted-foreground">
           {t('answerAllHint')}
         </p>
       )}

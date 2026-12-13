@@ -83,10 +83,10 @@ function UsageSummary({
   const t = useTranslations('developer.capabilities')
   return (
     <div className="space-y-1.5">
-      <p className="caption-muted tabular-nums">
+      <p className="text-size-caption text-muted-foreground tabular-nums">
         {t('callsTotal', { times: usage.callCount })}
       </p>
-      <p className="caption-muted">
+      <p className="text-size-caption text-muted-foreground">
         {usage.lastUsedAt
           ? t('lastUsedAt', { time: formatDateTime(usage.lastUsedAt, locale) })
           : t('lastUsedNever')}
@@ -97,7 +97,7 @@ function UsageSummary({
           {usage.topEndpoints.map((endpoint) => (
             <li
               key={`${endpoint.method} ${endpoint.path}`}
-              className="flex items-center gap-2 caption-muted"
+              className="flex items-center gap-2 text-size-caption text-muted-foreground"
             >
               <code className="truncate font-mono">
                 {endpoint.method} {endpoint.path}
@@ -161,7 +161,7 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
     <div className="ui-card space-y-3 rounded-lg bg-muted/60 p-3">
       <div className="flex flex-wrap items-center gap-1.5">
         <h4 className="text-label font-semibold">{t('usageTitle')}</h4>
-        <span className="caption-muted">{t('rateLimitNote')}</span>
+        <span className="text-size-caption text-muted-foreground">{t('rateLimitNote')}</span>
       </div>
 
       <ul className="space-y-1">
@@ -197,7 +197,7 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
           <span className="ml-1 font-mono">{state.message}</span>
         </p>
       ) : (
-        <p className="flex items-center gap-1.5 caption-muted">
+        <p className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
           <span>{t('usageLoading')}</span>
         </p>

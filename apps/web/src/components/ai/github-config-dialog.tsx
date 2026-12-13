@@ -257,7 +257,7 @@ export function GithubConfigDialog() {
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
-          className="inline-flex items-center justify-center rounded-md border border-border px-3 meta-text transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
           data-testid="github-token-cancel"
         >
           {tcommon('cancel')}
@@ -277,7 +277,7 @@ export function GithubConfigDialog() {
               </span>
             ) : (
               <span
-                className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 caption-muted"
+                className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground"
                 data-testid="github-status-not-connected"
               >
                 {t('notConnected')}
@@ -285,7 +285,7 @@ export function GithubConfigDialog() {
             )}
             {repoLabel && (
               <span
-                className="truncate font-mono caption-muted"
+                className="truncate font-mono text-size-caption text-muted-foreground"
                 data-testid="github-repo"
               >
                 {repoLabel} · {t('connected')}
@@ -324,7 +324,7 @@ export function GithubConfigDialog() {
               <button
                 type="button"
                 onClick={() => setShowManual((v) => !v)}
-                className="self-start caption-muted underline-offset-2 hover:text-foreground hover:underline"
+                className="self-start text-size-caption text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
               >
                 {t('manualToken')}
               </button>
@@ -340,7 +340,7 @@ export function GithubConfigDialog() {
                     spellCheck={false}
                   />
                   <p
-                    className="caption-muted"
+                    className="text-size-caption text-muted-foreground"
                     data-testid="github-token-hint"
                   >
                     {t('githubTokenHint')}
@@ -365,11 +365,11 @@ export function GithubConfigDialog() {
             {/* 状态二:等待授权 */}
             <div className="flex flex-col gap-2 rounded-md border border-border p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="meta-text">{t('userCode')}</span>
+                <span className="text-label text-muted-foreground">{t('userCode')}</span>
                 <Button size="xs" variant="outline"
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 caption-muted transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />
@@ -404,7 +404,7 @@ export function GithubConfigDialog() {
               {t('openAuthPage')}
             </Button>
 
-            <div className="flex items-center gap-2 meta-text">
+            <div className="flex items-center gap-2 text-label text-muted-foreground">
               {polling && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
               <span>{t('authorizePending')}</span>
             </div>
@@ -412,7 +412,7 @@ export function GithubConfigDialog() {
             <button
               type="button"
               onClick={handleCancelAuth}
-              className="self-start meta-text underline-offset-2 hover:text-foreground hover:underline"
+              className="self-start text-label text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
             >
               {tcommon('cancel')}
             </button>

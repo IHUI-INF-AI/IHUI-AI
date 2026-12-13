@@ -81,7 +81,7 @@ export default function RefundPage() {
             <RotateCcw className="h-6 w-6 text-primary" />
             {t('listTitle')}
           </h1>
-          <p className="meta-text">{t('listSubtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('listSubtitle')}</p>
         </div>
         <Button>
           <RotateCcw className="h-4 w-4" />
@@ -99,7 +99,7 @@ export default function RefundPage() {
       ) : error ? (
         <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
       ) : items.length === 0 ? (
-        <p className="py-8 text-center body-muted">{t('listEmpty')}</p>
+        <p className="py-8 text-center text-body text-muted-foreground">{t('listEmpty')}</p>
       ) : (
         <div className="space-y-2">
           {items.map((item) => {
@@ -109,7 +109,7 @@ export default function RefundPage() {
               <Card key={item.id} className="transition-colors hover:bg-accent">
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono meta-text">
+                    <span className="font-mono text-label text-muted-foreground">
                       {item.orderNo}
                     </span>
                     <span
@@ -126,12 +126,12 @@ export default function RefundPage() {
                     <span className="section-title text-primary">
                       {currencyFmt.format(Number(item.refundAmount))}
                     </span>
-                    <span className="meta-text">
+                    <span className="text-label text-muted-foreground">
                       {dateFmt.format(new Date(item.createdAt))}
                     </span>
                   </div>
                   {item.reason && (
-                    <p className="truncate meta-text">
+                    <p className="truncate text-label text-muted-foreground">
                       {t('listReason', { reason: item.reason })}
                     </p>
                   )}

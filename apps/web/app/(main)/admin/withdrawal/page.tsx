@@ -191,10 +191,10 @@ export default function AdminWithdrawalPage() {
                         {t(STATUS_KEY[w.status] ?? 'status.unknown')}
                       </span>
                     </td>
-                    <td className="px-3 py-2 meta-text">
+                    <td className="px-3 py-2 text-label text-muted-foreground">
                       <TruncatedText value={w.remark ?? '—'} className="max-w-[200px]" />
                     </td>
-                    <td className="px-3 py-2 meta-text">
+                    <td className="px-3 py-2 text-label text-muted-foreground">
                       {fmt.format(new Date(w.createdAt))}
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -220,7 +220,7 @@ export default function AdminWithdrawalPage() {
                           </Button>
                         </div>
                       ) : (
-                        <span className="meta-text">—</span>
+                        <span className="text-label text-muted-foreground">—</span>
                       )}
                     </td>
                   </tr>

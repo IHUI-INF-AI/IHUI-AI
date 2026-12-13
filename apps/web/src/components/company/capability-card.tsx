@@ -77,7 +77,7 @@ export function CapabilityCard({
                 <Link
                   key={page.href}
                   href={page.href}
-                  className="inline-flex items-center rounded-md border border-stroke-subtle bg-muted/40 px-2 py-1 meta-text transition-colors hover:border-stroke-default hover:text-foreground"
+                  className="inline-flex items-center rounded-md border border-stroke-subtle bg-muted/40 px-2 py-1 text-label text-muted-foreground transition-colors hover:border-stroke-default hover:text-foreground"
                 >
                   {page.name}
                 </Link>

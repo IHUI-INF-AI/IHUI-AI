@@ -170,14 +170,14 @@ export function PricingContent(): React.JSX.Element {
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
           {t('title')}
         </h1>
-        <p className="mx-auto max-w-2xl body-muted min-[768px]:text-base">
+        <p className="mx-auto max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
           {t('subtitle')}
         </p>
         {/* 展示币种切换：价格由 formatCnyCents 统一换算，扣费仍以人民币结算 */}
         <div className="flex flex-col items-center gap-1">
           <CurrencySwitcher />
           {getActiveCurrency() !== 'CNY' && (
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               金额按参考汇率折算为 {getActiveCurrency()}，实际扣费以人民币结算
             </p>
           )}
@@ -215,7 +215,7 @@ export function PricingContent(): React.JSX.Element {
             </div>
           </div>
         ) : levels.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center body-muted">
+          <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
             <span>{t('empty')}</span>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'pricing.empty' }} />
           </div>
@@ -306,7 +306,7 @@ export function PricingContent(): React.JSX.Element {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
                     <h2 className="section-title">{vipLevelLabel(level, isZh, t)}</h2>
-                    <span className="rounded-md bg-muted px-2 py-0.5 meta-text">
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                       {tierLabel(level)}
                     </span>
                   </div>
@@ -316,7 +316,7 @@ export function PricingContent(): React.JSX.Element {
                       {isFree ? t('free') : formatCNY(displayPrice)}
                     </span>
                     {!isFree && (
-                      <span className="body-muted">
+                      <span className="text-body text-muted-foreground">
                         {level.durationDays >= 365
                           ? t('perYear')
                           : level.durationDays === 30
@@ -388,7 +388,7 @@ export function PricingContent(): React.JSX.Element {
         )}
       </section>
 
-      <section className="mt-10 rounded-md border bg-muted/30 p-3 text-center body-muted">
+      <section className="mt-10 rounded-md border bg-muted/30 p-3 text-center text-body text-muted-foreground">
         {t('apiNote')}
       </section>
 
@@ -402,7 +402,7 @@ export function PricingContent(): React.JSX.Element {
         <h2 className="text-heading font-bold tracking-tight text-foreground min-[768px]:text-display">
           {t('trialTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl body-muted">{t('trialDesc')}</p>
+        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">{t('trialDesc')}</p>
         <Button asChild className="mt-5">
           <Link href="/sso/register">
             <Sparkles className="mr-1 h-4 w-4" />
@@ -414,7 +414,7 @@ export function PricingContent(): React.JSX.Element {
       {/* 2026-12-12：私有化部署授权入口（李总拍板上架）。卖点不是更多点数，是整套系统归客户、
           数据不出门；走 /vip/enterprise 询价人工对接，不做自助下单。 */}
       <section className="mt-6 rounded-lg border border-stroke-default p-4 text-center">
-        <p className="body-muted">
+        <p className="text-body text-muted-foreground">
           数据不能出门、要整套系统自己掌控？可以部署到您自己的服务器。
         </p>
         <Button asChild variant="outline" className="mt-3">

@@ -99,7 +99,7 @@ export default function AgentCategoryDetailPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <Link
           href="/agents"
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
@@ -115,7 +115,7 @@ export default function AgentCategoryDetailPage() {
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href="/agents"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('back')}
@@ -141,7 +141,7 @@ export default function AgentCategoryDetailPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="section-title">{t('agentsTitle')}</h2>
-          <span className="body-muted">
+          <span className="text-body text-muted-foreground">
             {t('total', { count: agentsData?.total ?? 0 })}
           </span>
         </div>
@@ -150,7 +150,7 @@ export default function AgentCategoryDetailPage() {
           agents.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
               <Sparkles className="h-8 w-8 text-muted-foreground/40" />
-              <p className="body-muted">{t('emptyAgents')}</p>
+              <p className="text-body text-muted-foreground">{t('emptyAgents')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -167,7 +167,7 @@ export default function AgentCategoryDetailPage() {
                       <h3 className="line-clamp-2 text-body font-medium group-hover:text-primary">
                         {agent.name}
                       </h3>
-                      <p className="line-clamp-2 meta-text">
+                      <p className="line-clamp-2 text-label text-muted-foreground">
                         {agent.description ?? t('noDescription')}
                       </p>
                       <div className="flex items-center gap-2 pt-1">

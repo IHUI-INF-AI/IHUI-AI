@@ -94,7 +94,7 @@ const MenuItem = React.memo(function MenuItem({
       <div className="space-y-0.5">
         <div
           className={cn(
-            'flex items-center gap-1.5 rounded-md px-2 py-1 caption-muted/70',
+            'flex items-center gap-1.5 rounded-md px-2 py-1 text-size-caption text-muted-foreground/70',
             depth > 0 && 'pl-4',
           )}
         >
@@ -230,7 +230,7 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
       }}
     >
       {items.length === 0 ? (
-        <div className="flex items-center gap-1.5 px-2 py-1.5 caption-muted/60">
+        <div className="flex items-center gap-1.5 px-2 py-1.5 text-size-caption text-muted-foreground/60">
           <Check className="h-3 w-3" aria-hidden />
           无可用操作
         </div>

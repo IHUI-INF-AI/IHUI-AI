@@ -67,7 +67,7 @@ export default function OauthPlatformPage() {
           <h2 className="page-heading">
             {t('featuresTitle')}
           </h2>
-          <p className="body-muted">{t('featuresSubtitle')}</p>
+          <p className="text-body text-muted-foreground">{t('featuresSubtitle')}</p>
         </div>
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
           {features.map((f) => {
@@ -79,7 +79,7 @@ export default function OauthPlatformPage() {
                     <Icon className="h-5 w-5" />
                   </div>
                   <h3 className="text-base font-semibold">{f.title}</h3>
-                  <p className="body-muted">{f.desc}</p>
+                  <p className="text-body text-muted-foreground">{f.desc}</p>
                 </CardContent>
               </Card>
             )
@@ -93,7 +93,7 @@ export default function OauthPlatformPage() {
           <h2 className="page-heading">
             {t('stepsTitle')}
           </h2>
-          <p className="body-muted">{t('stepsSubtitle')}</p>
+          <p className="text-body text-muted-foreground">{t('stepsSubtitle')}</p>
         </div>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-4">
           {steps.map((s, i) => {
@@ -107,7 +107,7 @@ export default function OauthPlatformPage() {
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-base font-semibold">{s.title}</h3>
-                <p className="body-muted">{s.desc}</p>
+                <p className="text-body text-muted-foreground">{s.desc}</p>
               </div>
             )
           })}
@@ -119,7 +119,7 @@ export default function OauthPlatformPage() {
         <h2 className="page-heading">
           {t('ctaTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl body-muted">{t('ctaSubtitle')}</p>
+        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">{t('ctaSubtitle')}</p>
         <div className="mt-6 flex justify-center">
           <Link href="/oauth/my-authorized">
             <Button size="lg">

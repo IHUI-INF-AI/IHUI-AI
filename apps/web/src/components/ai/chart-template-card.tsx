@@ -597,7 +597,7 @@ export function ChartTemplateCard({ payload }: { payload: ChartTemplatePayload }
         <span className="text-size-badge font-medium text-muted-foreground/80">
           {payload.title ?? meta?.label ?? payload.template}
         </span>
-        <span className="badge-muted/50">{payload.data.length}</span>
+        <span className="text-size-badge text-muted-foreground/50">{payload.data.length}</span>
       </div>
       <div className="p-1">
         {Render !== undefined ? (

@@ -123,7 +123,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void authorize(root)}
           disabled={!root || busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-authorize-btn"
           data-has-root={root ? 'true' : 'false'}
         >
@@ -134,7 +134,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void refresh()}
           disabled={busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-refresh-btn"
         >
           <RefreshCw className="h-3 w-3" aria-hidden />
@@ -144,7 +144,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void scanIndex()}
           disabled={busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-index-btn"
         >
           <FolderTree className="h-3 w-3" aria-hidden />
@@ -154,7 +154,7 @@ export function HostGitSection() {
           type="button"
           onClick={() => void buildFulltext()}
           disabled={!root || busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-build-btn"
         >
           <Database className="h-3 w-3" aria-hidden />
@@ -181,7 +181,7 @@ export function HostGitSection() {
         <Button variant="outline"
           type="submit"
           disabled={!root || busy !== null || query.trim() === ''}
-          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-search-btn"
         >
           <Search className="h-3 w-3" aria-hidden />
@@ -229,13 +229,13 @@ export function HostGitSection() {
             </TapTarget>
           </div>
           {fulltext.state === 'facts' && fulltext.hits.length === 0 && (
-            <div className="meta-text">
+            <div className="text-label text-muted-foreground">
               {t('hostGit.fulltextNoHits', { total: fulltext.total_docs })}
             </div>
           )}
           {fulltext.state === 'facts' && fulltext.hits.length > 0 && (
             <>
-              <div className="meta-text">
+              <div className="text-label text-muted-foreground">
                 {t('hostGit.fulltextHitCount', {
                   count: fulltext.hits.length,
                   total: fulltext.total_docs,
@@ -313,7 +313,7 @@ export function HostGitSection() {
                     <span className="w-16 shrink-0 font-mono text-size-badge">{entry.kind}</span>
                     <span className="flex-1 truncate">{entry.path}</span>
                     {entry.old_path && (
-                      <span className="shrink-0 font-mono badge-muted/70">
+                      <span className="shrink-0 font-mono text-size-badge text-muted-foreground/70">
                         {entry.old_path}
                       </span>
                     )}
@@ -348,7 +348,7 @@ export function HostGitSection() {
           </div>
           {diff.state === 'facts' && diff.verdict === 'dirty' && (
             <pre
-              className="max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono badge-muted"
+              className="max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-size-badge text-muted-foreground"
               data-testid="host-git-diff-panel"
               data-state="facts"
             >
@@ -394,7 +394,7 @@ export function HostGitSection() {
               })
             : t('hostGit.indexFirst', { total: index.total })}
           {(index.symlink_dirs_skipped > 0 || index.non_utf8_skipped > 0) && (
-            <span className="ml-1 badge-muted/70">
+            <span className="ml-1 text-size-badge text-muted-foreground/70">
               {t('hostGit.indexSkipped', {
                 symlink: index.symlink_dirs_skipped,
                 nonUtf8: index.non_utf8_skipped,
@@ -422,7 +422,7 @@ export function HostGitSection() {
       )}
 
       {info && (
-        <div className="badge-muted/70" data-testid="host-git-binary">
+        <div className="text-size-badge text-muted-foreground/70" data-testid="host-git-binary">
           {info.gitBinary
             ? t('hostGit.binary', { path: info.gitBinary })
             : t('hostGit.binaryMissing')}

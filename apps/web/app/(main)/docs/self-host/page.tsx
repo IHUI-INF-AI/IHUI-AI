@@ -92,13 +92,13 @@ export default function SelfHostPage() {
         <h2 className="page-title">
           方式一:Docker Compose 单机版(5 分钟)
         </h2>
-        <div className="card-compact space-y-4">
-          <p className="font-[weight:inherit] body-muted">
+        <div className="rounded-lg border bg-card p-3 space-y-4">
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
             适合个人开发者、小团队、PoC 验证。一台服务器即可运行全部服务。
           </p>
 
           <h3 className="section-title">环境要求</h3>
-          <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 body-muted">
+          <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>
               <strong>CPU</strong>:2 核(推荐 4 核)
             </li>
@@ -173,13 +173,13 @@ open http://localhost:8801
         <h2 className="page-title">
           方式二:Kubernetes Helm Chart(高可用)
         </h2>
-        <div className="card-compact space-y-4">
-          <p className="font-[weight:inherit] body-muted">
+        <div className="rounded-lg border bg-card p-3 space-y-4">
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
             适合企业生产环境,支持水平扩展、滚动升级、自动备份、监控告警。
           </p>
 
           <h3 className="section-title">集群要求</h3>
-          <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 body-muted">
+          <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>Kubernetes 1.28+</li>
             <li>至少 3 节点(控制面 + 2 工作节点)</li>
             <li>每节点 4 核 / 8 GB RAM</li>
@@ -279,12 +279,12 @@ kubectl get ingress -n ihui`}
       <section id="ops" className="mt-16 space-y-6">
         <h2 className="page-title">运维与监控</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-2">
-          <div className="card-compact">
+          <div className="rounded-lg border bg-card p-3">
             <h3 className="flex items-center section-title">
               <BarChart3 className="mr-1.5 inline h-5 w-5" />
               监控
             </h3>
-            <ul className="font-[weight:inherit] ml-4 mt-2 list-disc space-y-1 body-muted">
+            <ul className="font-[weight:inherit] ml-4 mt-2 list-disc space-y-1 text-body text-muted-foreground">
               <li>
                 内置 Prometheus metrics(<code className="rounded bg-muted px-1">/metrics</code>)
               </li>
@@ -298,12 +298,12 @@ kubectl get ingress -n ihui`}
               <li>日志:JSON 格式,对接 ELK / Loki</li>
             </ul>
           </div>
-          <div className="card-compact">
+          <div className="rounded-lg border bg-card p-3">
             <h3 className="flex items-center section-title">
               <Save className="mr-1.5 inline h-5 w-5" />
               备份
             </h3>
-            <ul className="font-[weight:inherit] ml-4 mt-2 list-disc space-y-1 body-muted">
+            <ul className="font-[weight:inherit] ml-4 mt-2 list-disc space-y-1 text-body text-muted-foreground">
               <li>
                 PostgreSQL:<code className="rounded bg-muted px-1">pg_dump</code> 每日全量
               </li>

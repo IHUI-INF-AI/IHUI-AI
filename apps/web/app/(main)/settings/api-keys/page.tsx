@@ -78,7 +78,7 @@ export default function ApiKeysSettingsPage() {
             <KeyRound className="h-6 w-6 text-primary" />
             API 密钥管理
           </h1>
-          <p className="meta-text">
+          <p className="text-label text-muted-foreground">
             管理您的开发者 API 密钥,供第三方应用接入
           </p>
         </div>

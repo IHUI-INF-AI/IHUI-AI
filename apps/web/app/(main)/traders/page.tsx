@@ -187,7 +187,7 @@ export default function TradersPage() {
           <TrendingUp className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       <Card>
@@ -294,7 +294,7 @@ export default function TradersPage() {
         ) : traders.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
             <UserRound className="h-8 w-8 text-muted-foreground" />
-            <p className="body-muted">{t('noTraders')}</p>
+            <p className="text-body text-muted-foreground">{t('noTraders')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -310,7 +310,7 @@ export default function TradersPage() {
                       <Percent className="h-3.5 w-3.5" />
                       {t('commission')}: {trader.commissionRate}%
                     </span>
-                    <span className="flex shrink-0 items-center gap-1 meta-text">
+                    <span className="flex shrink-0 items-center gap-1 text-label text-muted-foreground">
                       <CalendarDays className="h-3.5 w-3.5" />
                       {formatDateOnly(trader.createdAt, locale)}
                     </span>
@@ -319,7 +319,7 @@ export default function TradersPage() {
                   {specialtyChips(trader.specialties)}
 
                   {trader.intro && (
-                    <p className="line-clamp-2 flex-1 body-muted">
+                    <p className="line-clamp-2 flex-1 text-body text-muted-foreground">
                       {trader.intro}
                     </p>
                   )}
@@ -351,7 +351,7 @@ export default function TradersPage() {
                     <Percent className="h-3.5 w-3.5" />
                     {t('commission')}: {detail.commissionRate}%
                   </span>
-                  <span className="flex shrink-0 items-center gap-1 meta-text">
+                  <span className="flex shrink-0 items-center gap-1 text-label text-muted-foreground">
                     <CalendarDays className="h-3.5 w-3.5" />
                     {t('joinedAt')}: {formatDateOnly(detail.createdAt, locale)}
                   </span>
@@ -381,7 +381,7 @@ export default function TradersPage() {
                   {t('specialties')}
                 </h3>
                 {specialtyChips(detail.specialties) ?? (
-                  <p className="meta-text">{t('empty')}</p>
+                  <p className="text-label text-muted-foreground">{t('empty')}</p>
                 )}
               </div>
 
@@ -400,7 +400,7 @@ export default function TradersPage() {
                   </h3>
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     {Object.entries(detail.performance ?? {}).map(([k, v]) => (
-                      <span key={k} className="meta-text">
+                      <span key={k} className="text-label text-muted-foreground">
                         {k}: {String(v)}
                       </span>
                     ))}

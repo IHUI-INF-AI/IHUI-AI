@@ -102,7 +102,7 @@ export default function AdminSchedulePage() {
           </div>
         ) : list.length === 0 ? (
           <Card>
-            <CardContent className="py-10 text-center body-muted">
+            <CardContent className="py-10 text-center text-body text-muted-foreground">
               暂无定时任务,点击右上角「新建」创建
             </CardContent>
           </Card>
@@ -137,13 +137,13 @@ export default function AdminSchedulePage() {
                       {t.enabled ? '启用' : '停用'}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex items-center gap-2 meta-text">
+                  <div className="mt-0.5 flex items-center gap-2 text-label text-muted-foreground">
                     <code className="font-mono">{t.cron}</code>
                     <span>·</span>
                     <span className="truncate">{describeCron(t.cron)}</span>
                   </div>
                 </div>
-                <div className="hidden meta-text min-[640px]:block">
+                <div className="hidden text-label text-muted-foreground min-[640px]:block">
                   {t.nextRunAt ? dtf.format(new Date(t.nextRunAt)) : '-'}
                 </div>
                 <Switch checked={t.enabled} disabled aria-label="任务状态" />
@@ -171,7 +171,7 @@ export default function AdminSchedulePage() {
         </CardHeader>
         <CardContent>
           {runs.length === 0 ? (
-            <p className="body-muted">无效表达式,无法计算执行时间</p>
+            <p className="text-body text-muted-foreground">无效表达式,无法计算执行时间</p>
           ) : (
             <ul className="space-y-1.5">
               {runs.map((d, i) => (

@@ -146,7 +146,7 @@ export default function AnnouncementDetailPage() {
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0">
-                    <span className="block meta-text">{tAnn('prev')}</span>
+                    <span className="block text-label text-muted-foreground">{tAnn('prev')}</span>
                     <span className="block break-words text-body font-medium group-hover:text-primary">
                       {prev.title}
                     </span>
@@ -161,7 +161,7 @@ export default function AnnouncementDetailPage() {
                   className="group flex flex-1 items-center justify-end gap-2 rounded-md border px-3 py-2 text-right transition-colors hover:bg-accent/40"
                 >
                   <span className="min-w-0">
-                    <span className="block meta-text">{tAnn('next')}</span>
+                    <span className="block text-label text-muted-foreground">{tAnn('next')}</span>
                     <span className="block break-words text-body font-medium group-hover:text-primary">
                       {next.title}
                     </span>

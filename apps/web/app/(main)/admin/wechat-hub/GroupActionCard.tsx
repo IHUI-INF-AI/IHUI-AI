@@ -210,7 +210,7 @@ export default function GroupActionCard({
                 </SelectContent>
               </Select>
               {selected ? (
-                <p className="font-[weight:inherit] meta-text">
+                <p className="font-[weight:inherit] text-label text-muted-foreground">
                   chatId：{selected.platformChatId} · 成员 {selected.memberCount}
                 </p>
               ) : null}

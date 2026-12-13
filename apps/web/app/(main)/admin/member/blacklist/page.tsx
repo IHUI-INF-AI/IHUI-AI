@@ -165,7 +165,7 @@ export default function AdminMemberBlacklistPage() {
                     ) : null}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{b.user || '-'}</TableCell>
-                  <TableCell className="max-w-[200px] break-words meta-text">
+                  <TableCell className="max-w-[200px] break-words text-label text-muted-foreground">
                     {b.reason}
                   </TableCell>
                   <TableCell>
@@ -186,10 +186,10 @@ export default function AdminMemberBlacklistPage() {
                       {b.status === 'active' ? '封禁中' : '已解除'}
                     </span>
                   </TableCell>
-                  <TableCell className="meta-text">
+                  <TableCell className="text-label text-muted-foreground">
                     {formatDate(b.createdAt)}
                   </TableCell>
-                  <TableCell className="meta-text">
+                  <TableCell className="text-label text-muted-foreground">
                     {b.expiresAt ? formatDate(b.expiresAt) : '永久'}
                   </TableCell>
                   <TableCell className="text-right">

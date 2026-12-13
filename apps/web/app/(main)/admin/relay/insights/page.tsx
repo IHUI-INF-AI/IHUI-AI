@@ -103,7 +103,7 @@ export default function InsightsPage() {
       {summary && (
         <div className="grid grid-cols-3 gap-3">
           {(['critical', 'warning', 'info'] as const).map((s) => (
-            <div key={s} className="card-compact text-center">
+            <div key={s} className="rounded-lg border bg-card p-3 text-center">
               <p className="text-display font-medium tabular-nums">{summary[s]}</p>
               <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', SEV_STYLE[s].badge)}>
                 {SEV_STYLE[s].label}
@@ -125,7 +125,7 @@ export default function InsightsPage() {
           分析中...
         </div>
       ) : insights.length === 0 ? (
-        <p className="py-12 text-center body-muted">
+        <p className="py-12 text-center text-body text-muted-foreground">
           一切正常:未检测到错误突增、成本异常或容量风险。
         </p>
       ) : (
@@ -144,7 +144,7 @@ export default function InsightsPage() {
                   </span>
                   <p className="text-body font-medium">{i.title}</p>
                 </div>
-                <p className="meta-text">{i.detail}</p>
+                <p className="text-label text-muted-foreground">{i.detail}</p>
                 <p className="text-label">
                   <span className="font-medium">建议:</span>
                   <span className="text-muted-foreground">{i.suggestion}</span>

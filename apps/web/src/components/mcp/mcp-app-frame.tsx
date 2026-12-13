@@ -171,7 +171,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
 
   if (error) {
     return (
-      <div className="rounded-lg border border-dashed p-3 body-muted">
+      <div className="rounded-lg border border-dashed p-3 text-body text-muted-foreground">
         {error}
       </div>
     )

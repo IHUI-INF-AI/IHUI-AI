@@ -238,12 +238,12 @@ export function AttachmentsUpload({
         {uploading ? (
           <>
             <Loader2 className="mb-2 h-6 w-6 animate-spin text-muted-foreground" />
-            <span className="meta-text">{t('uploading')}</span>
+            <span className="text-label text-muted-foreground">{t('uploading')}</span>
           </>
         ) : (
           <>
             <UploadCloud className="mb-2 h-6 w-6 text-muted-foreground" />
-            <span className="meta-text">{placeholderText}</span>
+            <span className="text-label text-muted-foreground">{placeholderText}</span>
           </>
         )}
       </div>
@@ -266,7 +266,7 @@ export function AttachmentsUpload({
                   {item.name}
                 </a>
               </Tooltip>
-              <span className="shrink-0 meta-text">
+              <span className="shrink-0 text-label text-muted-foreground">
                 {(item.size / 1024).toFixed(1)} KB
               </span>
               <TapTarget

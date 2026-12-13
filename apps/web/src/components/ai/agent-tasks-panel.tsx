@@ -126,7 +126,7 @@ export function AgentTasksPanel() {
       </div>
 
       {tasks.length === 0 ? (
-        <div className="rounded-md bg-muted/40 px-3 py-6 text-center meta-text">
+        <div className="rounded-md bg-muted/40 px-3 py-6 text-center text-label text-muted-foreground">
           {t('empty')}
         </div>
       ) : (
@@ -137,14 +137,14 @@ export function AgentTasksPanel() {
                 <Badge className={cn('border-transparent', statusClass(task.status))}>
                   {task.status}
                 </Badge>
-                <span className="font-mono badge-muted">
+                <span className="font-mono text-size-badge text-muted-foreground">
                   {task.taskId}
                 </span>
-                <span className="meta-text">
+                <span className="text-label text-muted-foreground">
                   {t('iterations', { count: task.iterations })}
                 </span>
               </div>
-              <p className="mt-1 line-clamp-2 meta-text">{task.goal}</p>
+              <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{task.goal}</p>
               {task.status === 'running' && (
                 <div className="mt-2 flex items-center gap-1.5">
                   <Input

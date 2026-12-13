@@ -52,7 +52,7 @@ function RuleTestDialog() {
         <div className="space-y-1.5">
           <label
             htmlFor="rule-test-msg"
-            className="font-[weight:inherit] meta-text"
+            className="font-[weight:inherit] text-label text-muted-foreground"
           >
             {t('inputMessage')}
           </label>

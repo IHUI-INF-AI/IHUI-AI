@@ -167,12 +167,12 @@ export function AdminDataMonitor() {
               </div>
             )}
             {!loading && hotPagesQ.isError && (
-              <p className="py-6 text-center body-muted">
+              <p className="py-6 text-center text-body text-muted-foreground">
                 访问数据暂不可用，请稍后刷新
               </p>
             )}
             {!loading && !hotPagesQ.isError && hotPages.length === 0 && (
-              <p className="py-6 text-center body-muted">
+              <p className="py-6 text-center text-body text-muted-foreground">
                 暂无访问数据(埋点自 08-10 起采集)
               </p>
             )}
@@ -202,14 +202,14 @@ export function AdminDataMonitor() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="group flex items-center gap-3 card-compact transition-colors hover:bg-primary/5"
+                className="group flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-primary/5"
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <link.icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-body font-medium">{link.label}</div>
-                  <div className="truncate meta-text">{link.desc}</div>
+                  <div className="truncate text-label text-muted-foreground">{link.desc}</div>
                 </div>
               </Link>
             ))}

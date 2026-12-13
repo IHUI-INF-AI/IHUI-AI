@@ -59,7 +59,7 @@ export function FileList({
 
   if (files.length === 0) {
     return (
-      <div className="font-[weight:inherit] rounded-lg border border-dashed p-3 text-center body-muted">
+      <div className="font-[weight:inherit] rounded-lg border border-dashed p-3 text-center text-body text-muted-foreground">
         {t('emptyFiles')}
       </div>
     )

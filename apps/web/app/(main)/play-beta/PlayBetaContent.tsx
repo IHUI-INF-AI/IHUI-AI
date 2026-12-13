@@ -70,7 +70,7 @@ export function PlayBetaContent(): React.JSX.Element {
         <h1 className="mt-3 text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
           {t('hero.title')}
         </h1>
-        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('hero.subtitle')}
         </p>
       </section>
@@ -81,10 +81,10 @@ export function PlayBetaContent(): React.JSX.Element {
             <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-3 p-3 text-center">
               <CheckCircle2 className="h-10 w-10 text-emerald-500" />
               <h2 className="text-heading font-bold text-foreground">{t('success.title')}</h2>
-              <p className="body-muted">{t('success.desc')}</p>
+              <p className="text-body text-muted-foreground">{t('success.desc')}</p>
               <ol className="mt-2 w-full space-y-2 text-left">
                 {STEPS.map((key, idx) => (
-                  <li key={key} className="flex items-start gap-2 body-muted">
+                  <li key={key} className="flex items-start gap-2 text-body text-muted-foreground">
                     <span
                       className={cn(
                         'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-label font-semibold text-primary',
@@ -109,7 +109,7 @@ export function PlayBetaContent(): React.JSX.Element {
                   {t('join.button')}
                 </a>
               </Button>
-              <p className="mt-2 meta-text">{t('join.hint')}</p>
+              <p className="mt-2 text-label text-muted-foreground">{t('join.hint')}</p>
             </CardContent>
           </Card>
         </div>
@@ -121,7 +121,7 @@ export function PlayBetaContent(): React.JSX.Element {
               <h2 className="mb-3 section-title-sm text-foreground">{t('why.title')}</h2>
               <ul className="space-y-2.5">
                 {whyItems.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2 body-muted">
+                  <li key={idx} className="flex items-start gap-2 text-body text-muted-foreground">
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                     <span>{item}</span>
                   </li>
@@ -158,7 +158,7 @@ export function PlayBetaContent(): React.JSX.Element {
                   aria-hidden="true"
                 />
 
-                <label className="flex cursor-pointer items-start gap-2 meta-text">
+                <label className="flex cursor-pointer items-start gap-2 text-label text-muted-foreground">
                   <Checkbox
                     checked={agreed}
                     onCheckedChange={(v) => setAgreed(v === true)}

@@ -391,7 +391,7 @@ export default function HomeSchemaEditorPage() {
       </DndContext>
 
       {/* 底部说明 */}
-      <p className="meta-text">
+      <p className="text-label text-muted-foreground">
         共 {draft.sections.length} 个 section,其中 {draft.sections.filter((s) => s.enabled).length}{' '}
         个启用。
         {hasDraftDiff ? ' 草稿与生产存在差异,发布后生效。' : ' 草稿与生产一致。'}

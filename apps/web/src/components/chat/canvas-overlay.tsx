@@ -84,10 +84,10 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
             aria-label={t('canvasRevert')}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted/60"
           >
-            <span className="w-20 shrink-0 badge-muted">
+            <span className="w-20 shrink-0 text-size-badge text-muted-foreground">
               {i === 0 ? t('canvasEdited') : formatRelativeTime(v.savedAt, locale)}
             </span>
-            <span className="min-w-0 flex-1 truncate font-mono badge-muted/70">
+            <span className="min-w-0 flex-1 truncate font-mono text-size-badge text-muted-foreground/70">
               {v.content.slice(0, 60) || '—'}
             </span>
             <Check className="h-3 w-3 shrink-0 text-transparent" aria-hidden />

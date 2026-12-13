@@ -25,7 +25,7 @@ export default function VipRefundPage() {
     <PageShell className="mx-auto w-full max-w-2xl space-y-4">
 
       {!isZh && (
-        <div className="rounded-md border bg-muted/40 p-3 meta-text">
+        <div className="rounded-md border bg-muted/40 p-3 text-label text-muted-foreground">
           {t('disclaimer')}
         </div>
       )}

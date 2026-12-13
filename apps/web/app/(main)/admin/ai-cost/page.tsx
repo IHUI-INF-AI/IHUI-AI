@@ -355,8 +355,8 @@ export default function AiCostPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-8 text-center">
             <Database className="h-8 w-8 text-muted-foreground" />
-            <p className="body-muted">{t('empty')}</p>
-            <p className="meta-text/70">{t('emptyHint')}</p>
+            <p className="text-body text-muted-foreground">{t('empty')}</p>
+            <p className="text-label text-muted-foreground/70">{t('emptyHint')}</p>
           </CardContent>
         </Card>
       ) : (
@@ -372,7 +372,7 @@ export default function AiCostPage() {
                       <Icon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate meta-text">{c.label}</p>
+                      <p className="truncate text-label text-muted-foreground">{c.label}</p>
                       <p className="text-heading font-semibold tabular-nums">{c.value}</p>
                     </div>
                   </CardContent>
@@ -396,7 +396,7 @@ export default function AiCostPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {modelChart.rows.length === 0 ? (
-                  <p className="py-8 text-center body-muted">
+                  <p className="py-8 text-center text-body text-muted-foreground">
                     {t('noModelData')}
                   </p>
                 ) : (
@@ -448,7 +448,7 @@ export default function AiCostPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {d.byDay.length === 0 ? (
-                  <p className="py-8 text-center body-muted">
+                  <p className="py-8 text-center text-body text-muted-foreground">
                     {t('noDayData')}
                   </p>
                 ) : (
@@ -491,7 +491,7 @@ export default function AiCostPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-body">
                     <thead>
-                      <tr className="text-left meta-text">
+                      <tr className="text-left text-label text-muted-foreground">
                         <th className="py-2 pr-4 font-medium">{t('budgetScope')}</th>
                         <th className="py-2 pr-4 font-medium">{t('budgetKey')}</th>
                         <th className="py-2 pr-4 text-right font-medium">

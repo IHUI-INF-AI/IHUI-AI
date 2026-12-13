@@ -91,7 +91,7 @@ export function OperationLogsTable({
                       onCheckedChange={() => onToggleOne(l.id)}
                     />
                   </td>
-                  <td className="px-4 py-2.5 meta-text">{l.id}</td>
+                  <td className="px-4 py-2.5 text-label text-muted-foreground">{l.id}</td>
                   <td className="px-4 py-2.5 font-medium">{l.title}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">
                     {BIZ_TYPE[l.businessType] ? t(BIZ_TYPE[l.businessType]!) : '-'}
@@ -99,7 +99,7 @@ export function OperationLogsTable({
                   <td className="px-4 py-2.5">{l.operName}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{l.requestMethod}</td>
                   <td className="px-4 py-2.5 font-mono text-label">{l.operIp}</td>
-                  <td className="px-4 py-2.5 meta-text">{l.operLocation}</td>
+                  <td className="px-4 py-2.5 text-label text-muted-foreground">{l.operLocation}</td>
                   <td className="px-4 py-2.5">
                     <span
                       className={cn(
@@ -110,10 +110,10 @@ export function OperationLogsTable({
                       {st ? t(st.label) : '-'}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 meta-text">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
                     {l.operTime ? formatDate(l.operTime) : '-'}
                   </td>
-                  <td className="px-4 py-2.5 meta-text">{l.costTime}ms</td>
+                  <td className="px-4 py-2.5 text-label text-muted-foreground">{l.costTime}ms</td>
                   <td className="px-4 py-2.5">
                     <HasPermi code="system:operlog:query">
                       <Button size="sm" variant="ghost" onClick={() => onDetail(l)}>

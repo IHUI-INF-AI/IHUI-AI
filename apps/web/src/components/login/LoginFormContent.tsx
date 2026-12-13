@@ -75,7 +75,7 @@ function TwoFactorPanel({
     <div className="space-y-3">
       <div>
         <p className="text-body font-medium text-foreground">{tAuth('twoFactorTitle')}</p>
-        <p className="mt-1 meta-text">{tAuth('twoFactorHint')}</p>
+        <p className="mt-1 text-label text-muted-foreground">{tAuth('twoFactorHint')}</p>
       </div>
       <input
         value={code}
@@ -103,7 +103,7 @@ function TwoFactorPanel({
           variant="outline"
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-border px-4 body-muted hover:bg-muted/50"
+          className="rounded-md border border-border px-4 text-body text-muted-foreground hover:bg-muted/50"
         >
           {tAuth('twoFactorCancel')}
         </Button>
@@ -470,7 +470,7 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
           type="button"
           data-testid="login-more-methods"
           onClick={() => setShowMore(true)}
-          className="mt-2 w-full text-center meta-text transition-colors hover:text-foreground"
+          className="mt-2 w-full text-center text-label text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('auth.moreLoginMethods')}
         </button>

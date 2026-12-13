@@ -28,7 +28,7 @@ export function DevicesSection({ devicesList, devicesLoading, dateFmt }: Props) 
           {t('devicesLoading')}
         </div>
       ) : devicesList.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-8 text-center body-muted">
+        <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
           {t('devicesEmpty')}
         </div>
       ) : (
@@ -38,7 +38,7 @@ export function DevicesSection({ devicesList, devicesLoading, dateFmt }: Props) 
               <Monitor className="h-4 w-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-body font-medium">{d.name}</p>
-                <p className="break-words meta-text">
+                <p className="break-words text-label text-muted-foreground">
                   {d.ip} · {dateFmt.format(new Date(d.lastActive))}
                 </p>
               </div>

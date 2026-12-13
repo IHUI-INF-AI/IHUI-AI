@@ -106,7 +106,7 @@ function CategoryDistChart({ data }: { data: CategoryDistribution[] }) {
   }
 
   if (data.length === 0) {
-    return <div className="py-8 text-center meta-text">{t('noData')}</div>
+    return <div className="py-8 text-center text-label text-muted-foreground">{t('noData')}</div>
   }
 
   return (
@@ -176,7 +176,7 @@ export default function StatsDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-heading font-semibold">{t('title')}</h1>
-          <p className="mt-1 meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <p className="mt-1 text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <span>{t('subtitle')}</span>
           </p>
         </div>
@@ -193,7 +193,7 @@ export default function StatsDashboard() {
       )}
 
       {loading && !data && (
-        <div className="flex h-32 items-center justify-center meta-text">
+        <div className="flex h-32 items-center justify-center text-label text-muted-foreground">
           {t('loading')}
         </div>
       )}
@@ -208,7 +208,7 @@ export default function StatsDashboard() {
                   <Puzzle className="h-5 w-5" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
+                  <span className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
                     <span>{t('totalSkills')}</span>
                   </span>
                   <span className="text-heading font-semibold tabular-nums">
@@ -223,7 +223,7 @@ export default function StatsDashboard() {
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
+                  <span className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
                     <span>{t('onlineCount')}</span>
                   </span>
                   <span className="text-heading font-semibold tabular-nums">
@@ -238,7 +238,7 @@ export default function StatsDashboard() {
                   <MousePointerClick className="h-5 w-5" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
+                  <span className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
                     <span>{t('totalInstallCount')}</span>
                   </span>
                   <span className="text-heading font-semibold tabular-nums">
@@ -253,7 +253,7 @@ export default function StatsDashboard() {
                   <Star className="h-5 w-5" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
+                  <span className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
                     <span>{t('avgRating')}</span>
                   </span>
                   <span className="text-heading font-semibold tabular-nums">
@@ -287,7 +287,7 @@ export default function StatsDashboard() {
                       <TableRow>
                         <TableCell
                           colSpan={5}
-                          className="py-8 text-center meta-text"
+                          className="py-8 text-center text-label text-muted-foreground"
                         >
                           {t('noData')}
                         </TableCell>
@@ -295,7 +295,7 @@ export default function StatsDashboard() {
                     )}
                     {topSkills.map((skill, idx) => (
                       <TableRow key={skill.name}>
-                        <TableCell className="text-center meta-text tabular-nums">
+                        <TableCell className="text-center text-label text-muted-foreground tabular-nums">
                           {idx + 1}
                         </TableCell>
                         <TableCell className="font-medium">{skill.name}</TableCell>
@@ -310,7 +310,7 @@ export default function StatsDashboard() {
                             {skill.tags.slice(0, 3).map((tag) => (
                               <span
                                 key={tag}
-                                className="inline-block rounded-md bg-muted/60 px-1.5 py-0.5 badge-muted"
+                                className="inline-block rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                               >
                                 {tag}
                               </span>

@@ -108,7 +108,7 @@ export default function MobileAdapterPage() {
                     return (
                       <tr key={d.id} className="transition-colors hover:bg-muted/30">
                         <td className="px-4 py-2.5 font-medium">{d.model}</td>
-                        <td className="px-4 py-2.5 font-mono meta-text">
+                        <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
                           {d.resolution}
                         </td>
                         <td className="px-4 py-2.5">{d.dpr}x</td>
@@ -156,7 +156,7 @@ export default function MobileAdapterPage() {
                   <div className="flex items-center gap-2">
                     <Smartphone className="h-4 w-4" />
                     <span className="font-medium">{m.label}</span>
-                    <span className="meta-text">{m.width}px</span>
+                    <span className="text-label text-muted-foreground">{m.width}px</span>
                   </div>
                   {previewMode === m.id && <Check className="h-4 w-4 text-primary" />}
                 </Button>
@@ -180,7 +180,7 @@ export default function MobileAdapterPage() {
                     height: 200,
                   }}
                 >
-                  <div className="border-b border-stroke-selected px-2 py-1 meta-text">
+                  <div className="border-b border-stroke-selected px-2 py-1 text-label text-muted-foreground">
                     {PREVIEW_MODES.find((m) => m.id === previewMode)?.label} ·{' '}
                     {PREVIEW_MODES.find((m) => m.id === previewMode)?.width}px
                   </div>

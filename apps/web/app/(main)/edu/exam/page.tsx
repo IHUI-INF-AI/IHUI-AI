@@ -92,7 +92,7 @@ export default function EduExamPage() {
             className={
               passed
                 ? 'shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-500'
-                : 'shrink-0 rounded-md bg-muted px-2 py-0.5 meta-text'
+                : 'shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground'
             }
           >
             {passed ? t('passed') : t('notPassed')}
@@ -103,7 +103,7 @@ export default function EduExamPage() {
         const raw = byId.get(exam.id)
         if (raw?.bestScore === undefined) return null
         return (
-          <span className="meta-text">{t('bestScore', { n: raw.bestScore })}</span>
+          <span className="text-label text-muted-foreground">{t('bestScore', { n: raw.bestScore })}</span>
         )
       }}
       renderAction={(exam) => (

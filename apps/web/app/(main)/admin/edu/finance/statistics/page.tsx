@@ -102,7 +102,7 @@ export default function EduFinanceStatisticsPage() {
                   <DollarSign className="h-6 w-6" />
                 </div>
                 <div>
-                  <div className="body-muted">{tc('totalRevenue')}</div>
+                  <div className="text-body text-muted-foreground">{tc('totalRevenue')}</div>
                   <div className="mt-1 text-display font-semibold">
                     ¥{stats.totalRevenue.toFixed(2)}
                   </div>
@@ -115,7 +115,7 @@ export default function EduFinanceStatisticsPage() {
                   <ShoppingCart className="h-6 w-6" />
                 </div>
                 <div>
-                  <div className="body-muted">{tc('totalOrders')}</div>
+                  <div className="text-body text-muted-foreground">{tc('totalOrders')}</div>
                   <div className="mt-1 text-display font-semibold">{stats.totalOrders}</div>
                 </div>
               </CardContent>
@@ -126,7 +126,7 @@ export default function EduFinanceStatisticsPage() {
                   <TrendingUp className="h-6 w-6" />
                 </div>
                 <div>
-                  <div className="body-muted">{tc('paidOrders')}</div>
+                  <div className="text-body text-muted-foreground">{tc('paidOrders')}</div>
                   <div className="mt-1 text-display font-semibold">{stats.paidOrders}</div>
                 </div>
               </CardContent>
@@ -137,7 +137,7 @@ export default function EduFinanceStatisticsPage() {
                   <DollarSign className="h-6 w-6" />
                 </div>
                 <div>
-                  <div className="body-muted">{tc('refundedAmount')}</div>
+                  <div className="text-body text-muted-foreground">{tc('refundedAmount')}</div>
                   <div className="mt-1 text-display font-semibold">
                     ¥{stats.refundedAmount.toFixed(2)}
                   </div>

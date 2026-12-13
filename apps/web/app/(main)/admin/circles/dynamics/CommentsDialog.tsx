@@ -56,12 +56,12 @@ export function CommentsDialog({ post, onClose }: Props) {
         </DialogHeader>
         <div className="max-h-[60vh] space-y-2 overflow-y-auto">
           {isLoading ? (
-            <div className="py-10 text-center body-muted">
+            <div className="py-10 text-center text-body text-muted-foreground">
               <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               {t('loading')}
             </div>
           ) : list.length === 0 ? (
-            <div className="py-10 text-center body-muted">
+            <div className="py-10 text-center text-body text-muted-foreground">
               {t('noComments')}
             </div>
           ) : (
@@ -70,10 +70,10 @@ export function CommentsDialog({ post, onClose }: Props) {
                 <div className="flex items-center gap-2">
                   <Avatar src={c.author.avatar ?? undefined} name={c.author.nickname} size="xs" />
                   <span className="text-body font-medium">{c.author.nickname || '-'}</span>
-                  <span className="meta-text">
+                  <span className="text-label text-muted-foreground">
                     {dateFormatter.format(new Date(c.createdAt))}
                   </span>
-                  <span className="ml-auto meta-text">
+                  <span className="ml-auto text-label text-muted-foreground">
                     {t('like')} {c.likeCount}
                   </span>
                 </div>

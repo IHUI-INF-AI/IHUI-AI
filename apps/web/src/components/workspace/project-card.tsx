@@ -43,13 +43,13 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 min-w-0">
-        <div className="font-[weight:inherit] flex items-center gap-1.5 body-muted">
+        <div className="font-[weight:inherit] flex items-center gap-1.5 text-body text-muted-foreground">
           <FileText className="h-4 w-4" />
           <span>{t('fileCount', { count: fileCount })}</span>
         </div>
       </CardContent>
       <CardFooter className="flex items-center justify-between">
-        <span className="font-[weight:inherit] meta-text">
+        <span className="font-[weight:inherit] text-label text-muted-foreground">
           {formatDate(project.updatedAt) || '-'}
         </span>
         <Button asChild size="sm">

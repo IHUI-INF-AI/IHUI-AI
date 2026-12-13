@@ -60,7 +60,7 @@ export function OrdersList({ orders, isLoading, error, view }: Props) {
       render: (o) => (
         <div className="min-w-0">
           <TruncatedText value={o.targetTitle ?? '-'} className="max-w-[200px] font-medium" />
-          <div className="meta-text">
+          <div className="text-label text-muted-foreground">
             {t(TYPE_KEY[o.orderType === 'course' ? 'course' : 'card'] ?? 'type.card')}
           </div>
         </div>

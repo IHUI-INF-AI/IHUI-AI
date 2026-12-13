@@ -184,7 +184,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 </span>
               ) : null}
             </div>
-            <div className="flex items-center gap-2 meta-text">
+            <div className="flex items-center gap-2 text-label text-muted-foreground">
               <span>{highlight(entry.vendor, searchQuery)}</span>
               <span>·</span>
               <span>{entry.arenaRank ? `#${entry.arenaRank}` : '-'}</span>
@@ -247,7 +247,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 <CapabilityRadar capabilities={caps} size={200} />
               </div>
             ) : (
-              <div className="flex h-40 items-center justify-center meta-text">
+              <div className="flex h-40 items-center justify-center text-label text-muted-foreground">
                 {t('noCapabilityData')}
               </div>
             )}
@@ -326,7 +326,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                   <span>{t('quickImport')}</span>
                 </Button>
               ) : (
-                <span className="shrink-0 rounded-md bg-muted px-3 py-1.5 badge-muted">
+                <span className="shrink-0 rounded-md bg-muted px-3 py-1.5 text-size-badge text-muted-foreground">
                   {t('noQuickImport')}
                 </span>
               )}

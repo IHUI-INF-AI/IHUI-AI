@@ -235,10 +235,10 @@ export function MemoryGraphPanel() {
 
       {/* 空态 */}
       {nodes === null && (
-        <p className="py-6 text-center meta-text">{t('empty')}</p>
+        <p className="py-6 text-center text-label text-muted-foreground">{t('empty')}</p>
       )}
       {nodes !== null && nodes.length === 0 && (
-        <p className="py-6 text-center meta-text">{t('noHits')}</p>
+        <p className="py-6 text-center text-label text-muted-foreground">{t('noHits')}</p>
       )}
 
       {/* 环形图(SVG) */}
@@ -319,7 +319,7 @@ export function MemoryGraphPanel() {
 
       {/* 图例 */}
       {nodes && nodes.length > 0 && (
-        <p className="badge-muted/60">
+        <p className="text-size-badge text-muted-foreground/60">
           {t('legend', { hits: nodes.filter((n) => n.hit).length, total: nodes.length })}
         </p>
       )}

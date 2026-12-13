@@ -62,7 +62,7 @@ export default function FeaturedAgentsPage() {
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href="/agents"
-        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回
@@ -131,10 +131,10 @@ export default function FeaturedAgentsPage() {
                     )}
                     <h3 className="line-clamp-2 pt-1 text-body font-medium">{agent.name}</h3>
                   </div>
-                  <p className="line-clamp-2 meta-text">
+                  <p className="line-clamp-2 text-label text-muted-foreground">
                     {agent.description ?? '暂无描述'}
                   </p>
-                  <div className="flex items-center justify-between meta-text">
+                  <div className="flex items-center justify-between text-label text-muted-foreground">
                     <span
                       className={cn(
                         'font-semibold',

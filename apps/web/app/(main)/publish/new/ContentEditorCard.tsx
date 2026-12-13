@@ -134,7 +134,7 @@ export function ContentEditorCard({
             />
           ) : (
             <div className="space-y-2">
-              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed bg-muted/30 px-3 py-3 meta-text transition-colors hover:bg-accent">
+              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed bg-muted/30 px-3 py-3 text-label text-muted-foreground transition-colors hover:bg-accent">
                 <Upload className="h-4 w-4" />
                 <span>
                   {fileMeta ? `${fileMeta.filename} · ${fileMeta.format}` : t('new.uploadFileHint')}
@@ -167,7 +167,7 @@ export function ContentEditorCard({
         </div>
         <div className="space-y-2">
           <Label>{t('new.coverImage')}</Label>
-          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed bg-muted/30 px-3 py-2 meta-text transition-colors hover:bg-accent">
+          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed bg-muted/30 px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent">
             <Upload className="h-4 w-4" />
             <span>{coverMeta ? coverMeta.filename : t('new.coverImage')}</span>
             <input

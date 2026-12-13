@@ -47,14 +47,14 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
       <CardContent className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-body font-medium">群写审计</span>
-          <span className="font-[weight:inherit] meta-text">
+          <span className="font-[weight:inherit] text-label text-muted-foreground">
             {view
               ? `本小时还剩 ${view.remaining} 次（上限 ${view.windowLimit}，已执行 ${view.windowCount}）`
               : '读取中…'}
           </span>
         </div>
         {entries.length === 0 ? (
-          <p className="font-[weight:inherit] meta-text">还没有执行过群写动作。</p>
+          <p className="font-[weight:inherit] text-label text-muted-foreground">还没有执行过群写动作。</p>
         ) : (
           <ul className="font-[weight:inherit] space-y-0.5 text-label">
             {entries.map((entry, index) => (

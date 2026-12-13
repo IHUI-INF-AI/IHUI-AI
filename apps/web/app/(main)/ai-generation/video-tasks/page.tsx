@@ -108,7 +108,7 @@ export default function VideoTasksPage() {
             <Video className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="meta-text">{t('description')}</p>
+          <p className="text-label text-muted-foreground">{t('description')}</p>
         </div>
         <Button
           variant="outline"
@@ -176,7 +176,7 @@ export default function VideoTasksPage() {
                         <TableCell>
                           <VideoTaskStatusBadge status={task.status} />
                         </TableCell>
-                        <TableCell className="meta-text">
+                        <TableCell className="text-label text-muted-foreground">
                           {fmt(task.createdAt)}
                         </TableCell>
                       </TableRow>

@@ -114,7 +114,7 @@ export function MusicGenMureka() {
     <Card>
       <CardHeader>
         <CardTitle>{t('murekaMusicTitle')}</CardTitle>
-        <p className="body-muted">{t('murekaMusicSubtitle')}</p>
+        <p className="text-body text-muted-foreground">{t('murekaMusicSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -162,11 +162,11 @@ export function MusicGenMureka() {
 
         {upstreamId && (
           <div className="space-y-3">
-            <div className="body-muted">
+            <div className="text-body text-muted-foreground">
               {t('taskId')}: {upstreamId} · {t('status')}: {statusLabel(taskStatus)}
             </div>
             {taskStatus !== 'succeeded' && taskStatus !== 'failed' ? (
-              <div className="flex items-center gap-2 body-muted">
+              <div className="flex items-center gap-2 text-body text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('polling')}
               </div>
@@ -175,7 +175,7 @@ export function MusicGenMureka() {
               <p className="text-body text-destructive">{t('statusFailed')}</p>
             ) : null}
             {taskStatus === 'succeeded' && audios.length === 0 ? (
-              <p className="body-muted">{t('noResult')}</p>
+              <p className="text-body text-muted-foreground">{t('noResult')}</p>
             ) : null}
             {audios.map((url) => (
               <audio key={url} src={toMediaStreamUrl(url)} controls className="w-full">

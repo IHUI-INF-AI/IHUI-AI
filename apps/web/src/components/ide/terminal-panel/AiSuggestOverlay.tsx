@@ -65,17 +65,17 @@ export function AiSuggestOverlay({
         {error ? (
           <div className="px-2.5 py-3 text-center text-label text-destructive">
             {error}
-            <div className="mt-1 badge-muted">
+            <div className="mt-1 text-size-badge text-muted-foreground">
               {t('terminalPanel.aiServiceUnavailable')}
             </div>
           </div>
         ) : loading ? (
-          <div className="flex items-center gap-1.5 px-2.5 py-3 meta-text">
+          <div className="flex items-center gap-1.5 px-2.5 py-3 text-label text-muted-foreground">
             <RefreshCw className="h-3 w-3 animate-spin" />
             <span>{t('terminalPanel.generatingSuggest')}</span>
           </div>
         ) : suggestions.length === 0 ? (
-          <div className="px-2.5 py-3 text-center meta-text">
+          <div className="px-2.5 py-3 text-center text-label text-muted-foreground">
             {t('terminalPanel.noSuggestHint')}
           </div>
         ) : (
@@ -88,12 +88,12 @@ export function AiSuggestOverlay({
               >
                 <div className="flex items-center justify-between gap-2">
                   <code className="truncate font-mono text-foreground">{s.command}</code>
-                  <span className="shrink-0 badge-muted">
+                  <span className="shrink-0 text-size-badge text-muted-foreground">
                     {Math.round(s.confidence * 100)}%
                   </span>
                 </div>
                 {s.description && (
-                  <span className="badge-muted">{s.description}</span>
+                  <span className="text-size-badge text-muted-foreground">{s.description}</span>
                 )}
               </TapTarget>
             </Tooltip>

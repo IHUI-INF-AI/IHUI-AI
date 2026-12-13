@@ -64,7 +64,7 @@ export default function KnowledgePage() {
         <Brain className="h-5 w-5 text-primary" />
         <h1 className="section-title">{t('title')}</h1>
       </div>
-      <p className="body-muted">{t('subtitle')}</p>
+      <p className="text-body text-muted-foreground">{t('subtitle')}</p>
       <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
         {knowledgeTools.map((tool) => (
           <Link

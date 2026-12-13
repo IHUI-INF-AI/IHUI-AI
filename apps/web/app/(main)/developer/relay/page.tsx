@@ -63,7 +63,7 @@ function StatCard({
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
-        <div className="flex items-center gap-1.5 meta-text">
+        <div className="flex items-center gap-1.5 text-label text-muted-foreground">
           {icon}
           <span>{label}</span>
         </div>
@@ -173,7 +173,7 @@ export default function RelayOverviewPage() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-label font-medium">或使用自己的 API Key(BYOK)</p>
-              <p className="mt-0.5 caption-muted">
+              <p className="mt-0.5 text-size-caption text-muted-foreground">
                 自带大厂 API Key(OpenAI/DeepSeek/智谱等),平台只收 5-20% 服务费。Cloudflare/GitHub
                 Models/HuggingFace 等免费 provider 不收费。
               </p>
@@ -213,7 +213,7 @@ export default function RelayOverviewPage() {
             加载中...
           </div>
         ) : list.length === 0 ? (
-          <p className="py-8 text-center body-muted">暂无数据</p>
+          <p className="py-8 text-center text-body text-muted-foreground">暂无数据</p>
         ) : (
           <div className="space-y-2 p-3">
             {list.map((k) => (
@@ -232,7 +232,7 @@ export default function RelayOverviewPage() {
                       {k.status === 'active' ? '启用' : '已吊销'}
                     </span>
                   </div>
-                  <p className="mt-0.5 meta-text">
+                  <p className="mt-0.5 text-label text-muted-foreground">
                     余额 {formatBalance(k.costBalanceCents)} · 已用 {num.format(k.tokenUsedTotal)}{' '}
                     token
                     {k.lastUsedAt && ` · ${dateFmt.format(new Date(k.lastUsedAt))}`}

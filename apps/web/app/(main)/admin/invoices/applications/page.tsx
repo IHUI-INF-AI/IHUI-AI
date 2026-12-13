@@ -188,7 +188,7 @@ export default function AdminInvoiceApplicationsPage() {
       key: 'createdAt',
       title: '申请时间',
       render: (a) => (
-        <span className="meta-text">
+        <span className="text-label text-muted-foreground">
           {dateFmt.format(new Date(a.createdAt))}
         </span>
       ),
@@ -265,7 +265,7 @@ export default function AdminInvoiceApplicationsPage() {
             {target && (
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
                 <div className="font-medium">{currencyFmt.format(Number(target.amount))}</div>
-                <div className="mt-0.5 meta-text">
+                <div className="mt-0.5 text-label text-muted-foreground">
                   {target.invoiceType} · {STATUS_CFG[target.status]?.label}
                 </div>
               </div>

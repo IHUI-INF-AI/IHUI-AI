@@ -180,7 +180,7 @@ export default function EduAiPolicyPage() {
           <Landmark className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -248,7 +248,7 @@ export default function EduAiPolicyPage() {
                     {levelLabel(item.policyLevel)}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 meta-text">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Building2 className="h-3.5 w-3.5" />
                     {item.issuingAuthority}
@@ -259,7 +259,7 @@ export default function EduAiPolicyPage() {
                   </span>
                 </div>
                 {item.summary && (
-                  <p className="line-clamp-2 body-muted">{item.summary}</p>
+                  <p className="line-clamp-2 text-body text-muted-foreground">{item.summary}</p>
                 )}
               </CardContent>
             </Card>
@@ -319,7 +319,7 @@ export default function EduAiPolicyPage() {
               </div>
 
               {contentSections.length === 0 ? (
-                <p className="body-muted">{t('noDetail')}</p>
+                <p className="text-body text-muted-foreground">{t('noDetail')}</p>
               ) : (
                 contentSections.map((s) => (
                   <section key={s.label} className="space-y-1">

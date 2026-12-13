@@ -62,13 +62,13 @@ function CardItem({ card, footer }: { card: BusinessCard; footer?: React.ReactNo
           <div className="flex items-center gap-2">
             <span className="font-medium">{card.name}</span>
             {card.title && (
-              <span className="truncate body-muted">{card.title}</span>
+              <span className="truncate text-body text-muted-foreground">{card.title}</span>
             )}
           </div>
           {card.company && (
-            <p className="truncate body-muted">{card.company}</p>
+            <p className="truncate text-body text-muted-foreground">{card.company}</p>
           )}
-          {card.intro && <p className="line-clamp-1 meta-text">{card.intro}</p>}
+          {card.intro && <p className="line-clamp-1 text-label text-muted-foreground">{card.intro}</p>}
           {footer}
         </div>
       </CardContent>
@@ -130,7 +130,7 @@ export default function BusinessCardPage() {
               {t('title')}
             </h1>
           </div>
-          <p className="meta-text">{t('subtitle')}</p>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button asChild>
           <Link href="/business-card/edit">
@@ -161,7 +161,7 @@ export default function BusinessCardPage() {
         ) : (mine ?? []).length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
             <CreditCard className="h-8 w-8 text-muted-foreground" />
-            <p className="body-muted">{t('emptyMine')}</p>
+            <p className="text-body text-muted-foreground">{t('emptyMine')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
@@ -237,7 +237,7 @@ export default function BusinessCardPage() {
         ) : (favs ?? []).length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
             <Star className="h-8 w-8 text-muted-foreground" />
-            <p className="body-muted">{t('emptyFavorites')}</p>
+            <p className="text-body text-muted-foreground">{t('emptyFavorites')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">

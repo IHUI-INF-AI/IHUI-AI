@@ -582,7 +582,7 @@ function DocxBody({
   }, [annotationPins, focusedAnnotationId, onAnnotationSelect, rendered])
 
   if (failed) {
-    return <p className="p-3 meta-text">{t('officeFailed')}</p>
+    return <p className="p-3 text-label text-muted-foreground">{t('officeFailed')}</p>
   }
 
   return (
@@ -743,11 +743,11 @@ function XlsxGrid({
   }, [focusedAnnotationId, annotationPins, state.active])
 
   if (failed) {
-    return <p className="p-3 meta-text">{t('officeFailed')}</p>
+    return <p className="p-3 text-label text-muted-foreground">{t('officeFailed')}</p>
   }
   if (!state.book) {
     return (
-      <p className="flex items-center gap-1.5 p-3 meta-text">
+      <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" />
         {t('officeLoading')}
       </p>
@@ -821,7 +821,7 @@ function XlsxGrid({
             {name}
           </TapTarget>
         ))}
-        <span className="ml-auto flex items-center gap-2 badge-muted">
+        <span className="ml-auto flex items-center gap-2 text-size-badge text-muted-foreground">
           {selectedRef && (
             <span data-testid="xlsx-selection">
               {t('officeSelectedCell', { cell: selectedRef })}
@@ -1188,7 +1188,7 @@ export function OfficePreview({
             target="_blank"
             rel="noopener noreferrer"
             data-testid="office-download"
-            className="inline-flex shrink-0 items-center gap-1 badge-muted transition-colors hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
           >
             <ExternalLink className="h-3 w-3" />
             <span>{t('officeDownload')}</span>
@@ -1205,17 +1205,17 @@ export function OfficePreview({
       ) : (
         <>
           {status === 'unsupported' && (
-            <p className="p-3 meta-text" data-testid="office-unsupported">
+            <p className="p-3 text-label text-muted-foreground" data-testid="office-unsupported">
               {t('officeUnsupported')}
             </p>
           )}
           {status === 'too-large' && (
-            <p className="p-3 meta-text" data-testid="office-too-large">
+            <p className="p-3 text-label text-muted-foreground" data-testid="office-too-large">
               {t('officeTooLarge')}
             </p>
           )}
           {status === 'expired' && (
-            <p className="p-3 meta-text" data-testid="office-expired">
+            <p className="p-3 text-label text-muted-foreground" data-testid="office-expired">
               {t('officeExpired')}
             </p>
           )}
@@ -1226,14 +1226,14 @@ export function OfficePreview({
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="h-auto rounded-md border border-border px-2.5 py-1 meta-text transition-colors hover:bg-muted hover:text-foreground"
+                className="h-auto rounded-md border border-border px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
               </Button>
             </div>
           )}
           {status === 'loading' && (
-            <p className="flex items-center gap-1.5 p-3 meta-text">
+            <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
               <span>{t('officeLoading')}</span>
             </p>

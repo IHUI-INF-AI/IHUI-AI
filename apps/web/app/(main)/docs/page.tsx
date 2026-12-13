@@ -207,7 +207,7 @@ export default function DocsIndexPage() {
                     className={
                       label.startsWith('AI')
                         ? 'rounded-full border border-violet-300/70 bg-violet-50 px-2 py-0.5 text-label font-medium text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300'
-                        : 'rounded-full border bg-background px-2 py-0.5 meta-text'
+                        : 'rounded-full border bg-background px-2 py-0.5 text-label text-muted-foreground'
                     }
                   >
                     {label}
@@ -239,7 +239,7 @@ export default function DocsIndexPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 min-[768px]:grid-cols-2">
         {docSections.map((section) => (
-          <section key={section.title} className="card-compact">
+          <section key={section.title} className="rounded-lg border bg-card p-3">
             <div className="flex items-center gap-2">
               <span className="font-[weight:inherit] text-display">
                 {typeof section.icon === 'string' ? (
@@ -250,7 +250,7 @@ export default function DocsIndexPage() {
               </span>
               <h2 className="section-title">{section.title}</h2>
             </div>
-            <p className="font-[weight:inherit] mt-1 meta-text">
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               {section.description}
             </p>
             <ul className="mt-4 space-y-3">
@@ -261,7 +261,7 @@ export default function DocsIndexPage() {
                     className="block rounded-lg border bg-background p-3 transition-colors hover:bg-accent"
                   >
                     <div className="font-medium text-body">{item.name}</div>
-                    <div className="font-[weight:inherit] meta-text">
+                    <div className="font-[weight:inherit] text-label text-muted-foreground">
                       {item.desc}
                     </div>
                   </Link>
@@ -277,7 +277,7 @@ export default function DocsIndexPage() {
       <ProjectFilesSection />
 
       <div className="rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
-        <p className="font-[weight:inherit] body-muted">
+        <p className="font-[weight:inherit] text-body text-muted-foreground">
           文档未覆盖到的问题?{' '}
           <a href="https://www.aizhs.top/faq" className="text-primary underline">
             查看 FAQ

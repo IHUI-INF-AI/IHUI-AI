@@ -138,7 +138,7 @@ export default function AdminMenuPermissionPage() {
                       {m.path ?? '—'}
                     </td>
                     <td className={c}>
-                      <span className="rounded bg-muted px-2 py-0.5 meta-text">
+                      <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
                         {t(TYPE_KEY[m.type] ?? 'type_unknown')}
                       </span>
                     </td>

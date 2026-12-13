@@ -4035,7 +4035,7 @@ export function AISidePanel() {
                         className="flex h-full flex-col items-center justify-center gap-1 px-3"
                         data-pane-marker={paneId}
                       >
-                        <span className="meta-text">{paneId}</span>
+                        <span className="text-label text-muted-foreground">{paneId}</span>
                       </div>
                     )
                   }
@@ -4104,7 +4104,7 @@ export function AISidePanel() {
             <div
               aria-hidden="true"
               data-testid="ai-float-size-badge"
-              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover/95 px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-md ring-1 ring-stroke-subtle"
+              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover/95 px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-elevation-md ring-1 ring-stroke-subtle"
             >
               {Math.round(floatBox.width)} × {Math.round(floatBox.height)}
             </div>

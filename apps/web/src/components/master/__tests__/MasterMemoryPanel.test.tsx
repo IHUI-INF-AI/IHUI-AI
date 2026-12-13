@@ -10,6 +10,7 @@ vi.mock('@ihui/api-client', () => ({
   deleteMemoryLayerItem: vi.fn(),
   listMemoryEntries: vi.fn(),
   deleteMemoryEntry: vi.fn(),
+  purgeInternalMemories: vi.fn(),
 }))
 
 import {
@@ -17,6 +18,7 @@ import {
   deleteMemoryLayerItem,
   getMemoryLayers,
   listMemoryEntries,
+  purgeInternalMemories,
 } from '@ihui/api-client'
 import { MasterMemoryPanel } from '../MasterMemoryPanel'
 
@@ -26,6 +28,9 @@ const mockDelete = deleteMemoryLayerItem as unknown as {
 }
 const mockLegacy = listMemoryEntries as unknown as { mockResolvedValue: (value: unknown) => void }
 const mockLegacyDelete = deleteMemoryEntry as unknown as {
+  mockResolvedValue: (value: unknown) => void
+}
+const mockPurge = purgeInternalMemories as unknown as {
   mockResolvedValue: (value: unknown) => void
 }
 
@@ -295,6 +300,97 @@ describe('搜索与展开', () => {
     fireEvent.click(screen.getByRole('button', { name: /展开剩余 5 条/ }))
     await waitFor(() => expect(screen.getByText('用户在长春做全栈开发')).toBeTruthy())
     expect(screen.queryByText(/展开剩余/)).toBeNull()
+  })
+})
+
+// ── 记忆来源（2026-12-13）：总管说「我记得…」，用户要能回答「我什么时候说的」。
+//    真对话给可点的「来自《标题》」入口；评测脚本写进来的必须显式标出来。
+
+/** 三条语义记忆：一条真对话来源、一条评测来源、一条来源不可考。 */
+function sourcePayload() {
+  return {
+    success: true,
+    data: {
+      total: 3,
+      noiseCount: 0,
+      internalSourceCount: 1,
+      layers: [
+        {
+          key: 'semantic',
+          label: '语义记忆',
+          hint: '从对话里提炼的长期事实与偏好',
+          total: 3,
+          items: [
+            {
+              id: 's1',
+              text: '用户偏好中文回复',
+              source: { kind: 'conversation', conversationId: 'conv-1', title: '语言偏好确认' },
+            },
+            {
+              id: 's2',
+              text: '测试用例编出来的薪酬事实',
+              source: { kind: 'internal' },
+            },
+            { id: 's3', text: '来源不可考的旧记忆', source: { kind: 'unknown' } },
+          ],
+        },
+        { key: 'episodic', label: '情景记忆', hint: '过去会话的片段摘要', total: 0, items: [] },
+        {
+          key: 'procedural',
+          label: '程序记忆',
+          hint: '工具用法的成功与失败经验',
+          total: 0,
+          items: [],
+        },
+        { key: 'user', label: '用户画像', hint: '关于你的结构化画像条目', total: 0, items: [] },
+      ],
+    },
+  }
+}
+
+describe('记忆来源与评测清理', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockPurge.mockResolvedValue({ success: true, data: { removed: 1 } })
+  })
+
+  it('真对话来源显示「来自《标题》」并可点开原对话', async () => {
+    mockLoad.mockResolvedValue(sourcePayload())
+    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
+    render(<MasterMemoryPanel />)
+
+    const link = await screen.findByLabelText('打开记忆来源对话：语言偏好确认')
+    expect(link.getAttribute('href')).toBe('/chat?conversationId=conv-1')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(screen.getByText('来自《语言偏好确认》')).toBeTruthy()
+  })
+
+  it('评测来源标「评测自检」，来源不可考的不显示来源行', async () => {
+    mockLoad.mockResolvedValue(sourcePayload())
+    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
+    render(<MasterMemoryPanel />)
+
+    await waitFor(() => expect(screen.getByText('测试用例编出来的薪酬事实')).toBeTruthy())
+    expect(screen.getByText('评测自检')).toBeTruthy()
+    // 第三条 kind=unknown：不臆造来源
+    expect(screen.queryByText('来自那次对话')).toBeNull()
+  })
+
+  it('面板提示有多少条是跑分写进来的，并可确认后走清理接口', async () => {
+    mockLoad.mockResolvedValue(sourcePayload())
+    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
+    render(<MasterMemoryPanel />)
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/有 1 条是跑分\/自检脚本写进来的，不是你说过的话，会干扰对你的判断/),
+      ).toBeTruthy(),
+    )
+    fireEvent.click(screen.getByText('清掉'))
+    expect(screen.getByText('清掉 1 条跑分写进来的记忆？')).toBeTruthy()
+    fireEvent.click(screen.getByText('确认清掉'))
+
+    await waitFor(() => expect(purgeInternalMemories).toHaveBeenCalledTimes(1))
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -208,7 +208,7 @@ export default function PricingLandingPage() {
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-heading md:font-normal">
             Start free. Upgrade as you grow. No hidden fees.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 body-muted">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-body text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Cpu className="h-4 w-4 text-primary" /> 176+ models
             </span>
@@ -251,11 +251,11 @@ export default function PricingLandingPage() {
                     <div className="flex items-baseline gap-1">
                       <span className="text-3xl font-bold">{plan.price}</span>
                       {plan.period && (
-                        <span className="body-muted">{plan.period}</span>
+                        <span className="text-body text-muted-foreground">{plan.period}</span>
                       )}
                     </div>
                     {plan.yearly && (
-                      <p className="mt-1 meta-text">or {plan.yearly}</p>
+                      <p className="mt-1 text-label text-muted-foreground">or {plan.yearly}</p>
                     )}
                   </div>
                   <ul className="space-y-2">
@@ -296,7 +296,7 @@ export default function PricingLandingPage() {
               <div className="text-center section-title-sm">Enterprise</div>
               {comparison.map((row) => (
                 <div key={row.feature} className="contents">
-                  <div className="rounded bg-card px-3 py-2 body-muted">
+                  <div className="rounded bg-card px-3 py-2 text-body text-muted-foreground">
                     {row.feature}
                   </div>
                   <div className="flex items-center justify-center rounded bg-card px-3 py-2">
@@ -342,7 +342,7 @@ export default function PricingLandingPage() {
               <h2 className="mt-4 text-heading font-bold tracking-tight text-foreground md:text-display">
                 Open Source. Self-Host. Free Forever.
               </h2>
-              <p className="mx-auto mt-2 max-w-2xl body-muted md:text-base">
+              <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground md:text-base">
                 IHUI AI is licensed under Apache 2.0. Deploy on your own infrastructure with Docker
                 Compose one-click deployment. Your data, your rules.
               </p>
@@ -369,7 +369,7 @@ export default function PricingLandingPage() {
             <h2 className="text-heading font-bold tracking-tight text-foreground md:text-display">
               Ready to get started?
             </h2>
-            <p className="mx-auto mt-2 max-w-xl body-muted md:text-base">
+            <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground md:text-base">
               Sign up free — no credit card required. 智汇 AI
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

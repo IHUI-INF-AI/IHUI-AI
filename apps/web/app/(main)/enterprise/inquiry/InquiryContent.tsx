@@ -21,7 +21,7 @@ export function InquiryContent(): React.JSX.Element {
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
           {t('enterpriseInquiry.title')}
         </h1>
-        <p className="mx-auto max-w-2xl body-muted min-[768px]:text-base">
+        <p className="mx-auto max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
           {t('enterpriseInquiry.subtitle')}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-6 pt-2 text-body">
@@ -59,7 +59,7 @@ export function InquiryContent(): React.JSX.Element {
               <h3 className="section-title-sm">
                 {t('enterpriseInquiry.sidebar.salesTitle')}
               </h3>
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('enterpriseInquiry.sidebar.salesDesc')}
               </p>
             </CardContent>
@@ -72,7 +72,7 @@ export function InquiryContent(): React.JSX.Element {
               <h3 className="section-title-sm">
                 {t('enterpriseInquiry.sidebar.workHoursTitle')}
               </h3>
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('enterpriseInquiry.sidebar.workHours')}
               </p>
             </CardContent>
@@ -83,7 +83,7 @@ export function InquiryContent(): React.JSX.Element {
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <h3 className="section-title-sm">{t('enterpriseInquiry.sidebar.slaTitle')}</h3>
-              <p className="meta-text">
+              <p className="text-label text-muted-foreground">
                 {t('enterpriseInquiry.sidebar.sla')}
               </p>
             </CardContent>

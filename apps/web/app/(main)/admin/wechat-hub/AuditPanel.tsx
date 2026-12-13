@@ -68,12 +68,12 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
             }
           />
         ) : actionsQuery.isLoading ? (
-          <div className="font-[weight:inherit] flex items-center gap-2 py-6 body-muted">
+          <div className="font-[weight:inherit] flex items-center gap-2 py-6 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             加载审计…
           </div>
         ) : (actionsQuery.data ?? []).length === 0 ? (
-          <p className="font-[weight:inherit] py-6 text-center body-muted">
+          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
             暂无动作。连接、发送、分析都会在这里留痕。
           </p>
         ) : (
@@ -91,7 +91,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
               <TableBody>
                 {(actionsQuery.data ?? []).map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="font-[weight:inherit] whitespace-nowrap meta-text">
+                    <TableCell className="font-[weight:inherit] whitespace-nowrap text-label text-muted-foreground">
                       {formatTime(item.createdAt)}
                     </TableCell>
                     <TableCell className="font-[weight:inherit] font-mono text-label">
@@ -112,7 +112,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
                         {item.status}
                       </span>
                     </TableCell>
-                    <TableCell className="font-[weight:inherit] max-w-[260px] break-words meta-text">
+                    <TableCell className="font-[weight:inherit] max-w-[260px] break-words text-label text-muted-foreground">
                       {item.error ?? '—'}
                     </TableCell>
                   </TableRow>

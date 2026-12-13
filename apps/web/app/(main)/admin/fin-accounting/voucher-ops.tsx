@@ -335,7 +335,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
               </div>
             )}
             {countable.length === 0 && vouchers.length > 0 && (
-              <p className="mt-2 caption-muted">{t('allPostedHint')}</p>
+              <p className="mt-2 text-size-caption text-muted-foreground">{t('allPostedHint')}</p>
             )}
           </Card>
         </>

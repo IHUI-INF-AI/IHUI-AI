@@ -164,7 +164,7 @@ export default function EduShopPage() {
     if (!cfg.hasMore) return null
     return (
       <div className="mt-3 flex items-center justify-between">
-        <span className="body-muted">
+        <span className="text-body text-muted-foreground">
           {t('page', { page: cfg.page, total: cfg.totalPages })}
         </span>
         <div className="flex items-center gap-2">

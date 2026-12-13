@@ -134,7 +134,7 @@ export function ErrorCodeTable(): React.JSX.Element {
           <AlertTriangle className="h-4 w-4 text-primary" />
           <p className="section-title-sm">{t('errorCodesTitle')}</p>
         </div>
-        <p className="meta-text">{t('errorCodesDesc')}</p>
+        <p className="text-label text-muted-foreground">{t('errorCodesDesc')}</p>
 
         <SearchInput
           value={keyword}
@@ -159,7 +159,7 @@ export function ErrorCodeTable(): React.JSX.Element {
                 <TableRow>
                   <TableCell
                     colSpan={4}
-                    className="py-6 text-center meta-text"
+                    className="py-6 text-center text-label text-muted-foreground"
                   >
                     {t('noMatchedErrorCodes')}
                   </TableCell>
@@ -181,7 +181,7 @@ export function ErrorCodeTable(): React.JSX.Element {
                       </span>
                     </TableCell>
                     <TableCell className="px-2 py-1.5 text-label">{e.meaning}</TableCell>
-                    <TableCell className="px-2 py-1.5 meta-text">
+                    <TableCell className="px-2 py-1.5 text-label text-muted-foreground">
                       {e.fix}
                     </TableCell>
                   </TableRow>

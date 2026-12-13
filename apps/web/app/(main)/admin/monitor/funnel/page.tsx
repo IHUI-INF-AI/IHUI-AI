@@ -166,7 +166,7 @@ export default function AdminMonitorFunnelPage() {
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             </div>
           ) : stages.length === 0 ? (
-            <p className="py-10 text-center body-muted">暂无漏斗数据</p>
+            <p className="py-10 text-center text-body text-muted-foreground">暂无漏斗数据</p>
           ) : (
             <div className="space-y-3">
               {stages.map((s, i) => {

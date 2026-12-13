@@ -378,13 +378,13 @@ export function FileMentionPopover({
       <ul ref={listRef} className="max-h-60 min-h-0 flex-1 overflow-y-auto p-1.5">
         {stateLine && allItems.length === 0 ? (
           <li
-            className="px-2.5 py-6 text-center body-muted"
+            className="px-2.5 py-6 text-center text-body text-muted-foreground"
             data-testid="mention-dimension-state"
           >
             {stateLine}
           </li>
         ) : allItems.length === 0 ? (
-          <li className="flex flex-col items-center gap-1 py-8 text-center body-muted">
+          <li className="flex flex-col items-center gap-1 py-8 text-center text-body text-muted-foreground">
             {t('noMatch')}
           </li>
         ) : (
@@ -446,7 +446,7 @@ export function FileMentionPopover({
           })
         )}
       </ul>
-      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 badge-muted">
+      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
           <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             ↑↓

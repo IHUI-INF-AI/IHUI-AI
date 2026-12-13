@@ -59,7 +59,7 @@ export function LogDetailDialog({ selected, dateFmt, onClose }: Props) {
               )}
             </Row>
             <Row label={t('userAgent')}>
-              <span className="break-all meta-text">
+              <span className="break-all text-label text-muted-foreground">
                 {selected.userAgent || '-'}
               </span>
             </Row>

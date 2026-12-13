@@ -103,7 +103,7 @@ export function TaskDeveloperTable({
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">{row.publisher}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{row.creator}</td>
-                  <td className="px-4 py-2.5 meta-text">
+                  <td className="px-4 py-2.5 text-label text-muted-foreground">
                     {fmtDate(row.createdAt)}
                   </td>
                   <td className="px-4 py-2.5">

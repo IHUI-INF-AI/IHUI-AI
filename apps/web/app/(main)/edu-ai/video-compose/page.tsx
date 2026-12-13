@@ -193,7 +193,7 @@ function StepResultView({ step }: { step: ComposeStep }) {
   }
 
   return (
-    <pre className="whitespace-pre-wrap break-words meta-text">
+    <pre className="whitespace-pre-wrap break-words text-label text-muted-foreground">
       {typeof step.result === 'string' ? step.result : JSON.stringify(step.result, null, 2)}
     </pre>
   )
@@ -304,7 +304,7 @@ export default function EduAiVideoComposePage() {
           <Clapperboard className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="meta-text">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       {/* 创建区 */}
@@ -321,7 +321,7 @@ export default function EduAiVideoComposePage() {
               rows={4}
               className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
-            <p className="text-right meta-text">{prompt.length}/300</p>
+            <p className="text-right text-label text-muted-foreground">{prompt.length}/300</p>
           </div>
 
           <div className="flex flex-col gap-3 min-[480px]:flex-row">
@@ -378,7 +378,7 @@ export default function EduAiVideoComposePage() {
                 {t(STATUS_LABEL_KEY[viewTask.status])}
               </span>
             </div>
-            <p className="mb-3 break-all meta-text">
+            <p className="mb-3 break-all text-label text-muted-foreground">
               {t('taskId')}: {viewTask.id}
             </p>
 
@@ -426,7 +426,7 @@ export default function EduAiVideoComposePage() {
                           {t(STATUS_LABEL_KEY[step.status])}
                         </span>
                         {elapsed !== null && (
-                          <span className="flex items-center gap-1 meta-text">
+                          <span className="flex items-center gap-1 text-label text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {t('elapsed')}: {elapsed}s
                           </span>
@@ -545,7 +545,7 @@ export default function EduAiVideoComposePage() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-1 block text-body">{task.prompt}</span>
-                        <span className="block meta-text">
+                        <span className="block text-label text-muted-foreground">
                           {t('taskId')}: {task.id}
                         </span>
                       </span>

@@ -169,7 +169,7 @@ export function AccessibilityCard() {
       />
       <div className="space-y-1.5 pt-3">
         <span className="text-body font-medium">{t('shortcutsTitle')}</span>
-        <ul className="space-y-1 meta-text">
+        <ul className="space-y-1 text-label text-muted-foreground">
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutUiZoom')}</span>
             <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">

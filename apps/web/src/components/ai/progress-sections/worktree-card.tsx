@@ -103,7 +103,7 @@ export function WorktreeCard({
         ) : null}
         {event?.path ? (
           <span
-            className="truncate caption-muted/70"
+            className="truncate text-size-caption text-muted-foreground/70"
             data-worktree-path={event.path}
           >
             {event.path}
@@ -113,7 +113,7 @@ export function WorktreeCard({
 
       {event?.reason ? (
         <p
-          className="caption-muted/70"
+          className="text-size-caption text-muted-foreground/70"
           data-worktree-reason={event.reason}
         >
           {event.reason}
@@ -162,7 +162,7 @@ export function WorktreeCard({
             type="button"
             onClick={() => onAction('dismiss')}
             data-action="dismiss"
-            className="rounded-md px-1.5 py-0.5 caption-muted/70 transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
           >
             {actionLabel.dismiss}
           </TapTarget>

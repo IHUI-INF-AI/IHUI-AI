@@ -173,9 +173,9 @@ export function DeptTree({ selectedId, onSelect }: Props) {
             <Loader2 className="h-4 w-4 animate-spin" />
           </div>
         ) : error ? (
-          <div className="px-2 py-6 text-center meta-text">部门加载失败</div>
+          <div className="px-2 py-6 text-center text-label text-muted-foreground">部门加载失败</div>
         ) : tree.length === 0 ? (
-          <div className="px-2 py-6 text-center meta-text">
+          <div className="px-2 py-6 text-center text-label text-muted-foreground">
             {keyword.trim() ? '无匹配部门' : '暂无部门'}
           </div>
         ) : (

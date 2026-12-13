@@ -167,7 +167,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
         // - 无论 isStreaming 与否,只要有 threadId 且 planSteps 为空,就显示等待提示,
         //   避免点击 trigger 后 pane 完全空白(用户反馈"点 button 也没有显示任务计划列表")
         <div
-          className="flex items-center gap-1.5 px-2 py-1.5 caption-muted/70"
+          className="flex items-center gap-1.5 px-2 py-1.5 text-size-caption text-muted-foreground/70"
           data-testid="pane-waiting-for-plan"
           aria-live="polite"
         >
@@ -253,7 +253,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
 
       {runtimeLastMessageSend && (
         <div
-          className="mx-2 mt-1 flex items-center gap-1.5 caption-muted"
+          className="mx-2 mt-1 flex items-center gap-1.5 text-size-caption text-muted-foreground"
           data-testid="pane-runtime-message-send"
         >
           <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
@@ -268,7 +268,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
 
       {runtimeTerminalDeltas && runtimeTerminalDeltas.length > 0 && (
         <div className="mx-2 mt-1.5" data-testid="pane-runtime-terminal-deltas">
-          <div className="flex items-center gap-1 badge-muted">
+          <div className="flex items-center gap-1 text-size-badge text-muted-foreground">
             <TerminalSquare className="h-3 w-3 shrink-0" aria-hidden />
             <span>{t('runtimeTerminalOutput')}</span>
             <span className="min-w-0 truncate font-mono opacity-70">
@@ -381,7 +381,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
             type="button"
             onClick={jumpToLatest}
             aria-label={t('followEvents')}
-            className="h-auto absolute bottom-2 left-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-0.5 rounded-md border border-stroke-strong bg-popover px-2 badge-muted shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
+            className="h-auto absolute bottom-2 left-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-0.5 rounded-md border border-stroke-strong bg-popover px-2 text-size-badge text-muted-foreground shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
             data-testid="pane-jump-latest"
           >
             {/* 与对话列滚动按钮同字形族:跳到最新一律 ChevronDown,不用带竖杆的 ArrowDown */}

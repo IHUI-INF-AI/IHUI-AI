@@ -179,7 +179,7 @@ export function AnalyticsDashboard({
               <h3 className="text-label font-medium text-muted-foreground">
                 互动数据（来自已发布内容最新快照）
               </h3>
-              <span className="meta-text">
+              <span className="text-label text-muted-foreground">
                 {overview.metrics.platforms.length} 个平台有采集
               </span>
             </div>
@@ -198,7 +198,7 @@ export function AnalyticsDashboard({
                 ))}
               </div>
             ) : (
-              <p className="mt-3 meta-text">
+              <p className="mt-3 text-label text-muted-foreground">
                 还没有指标快照，去「发布监测」页对已发布内容点一次刷新指标。
               </p>
             )}
@@ -214,7 +214,7 @@ export function AnalyticsDashboard({
               <h3 className="text-label font-medium text-muted-foreground">
                 内容复盘（按阅读 / 播放排序）
               </h3>
-              <span className="meta-text">前 {topContent.length} 篇</span>
+              <span className="text-label text-muted-foreground">前 {topContent.length} 篇</span>
             </div>
             <div className="space-y-1.5">
               {topContent.map((item, index) => (
@@ -225,7 +225,7 @@ export function AnalyticsDashboard({
                     index % 2 === 1 && 'bg-muted/20',
                   )}
                 >
-                  <span className="w-5 shrink-0 text-center font-mono meta-text">
+                  <span className="w-5 shrink-0 text-center font-mono text-label text-muted-foreground">
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -283,7 +283,7 @@ export function AnalyticsDashboard({
                 </div>
               ))}
             </div>
-            <p className="mt-2 meta-text">
+            <p className="mt-2 text-label text-muted-foreground">
               只看周期内已采集到快照的内容；没有数据的篇目去「发布监测」页刷新指标。
             </p>
           </CardContent>
@@ -327,7 +327,7 @@ export function AnalyticsDashboard({
             {t('analytics.accountHealth')}
           </h3>
           {accounts.length === 0 ? (
-            <p className="py-4 text-center meta-text">
+            <p className="py-4 text-center text-label text-muted-foreground">
               {t('analytics.noData')}
             </p>
           ) : (
@@ -353,7 +353,7 @@ export function AnalyticsDashboard({
                           <div className="font-medium">
                             {splitDisplayNameParts(a.displayName).name}
                           </div>
-                          <div className="badge-muted">{a.platform}</div>
+                          <div className="text-size-badge text-muted-foreground">{a.platform}</div>
                         </td>
                         <td className="px-3">
                           <span
@@ -404,7 +404,7 @@ function StatCard({
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
-        <div className="badge-muted">{label}</div>
+        <div className="text-size-badge text-muted-foreground">{label}</div>
         <div className={cn('mt-1 section-title', valueClass)}>{value}</div>
       </CardContent>
     </Card>
@@ -415,7 +415,7 @@ function TrendChart({ data }: { data: ReadonlyArray<{ date: string; count: numbe
   const t = useTranslations('publish')
   if (data.length === 0)
     return (
-      <div className="py-8 text-center meta-text">
+      <div className="py-8 text-center text-label text-muted-foreground">
         {t('analytics.noData')}
       </div>
     )
@@ -469,7 +469,7 @@ function PieChart({
   const t = useTranslations('publish')
   if (data.length === 0)
     return (
-      <div className="py-8 text-center meta-text">
+      <div className="py-8 text-center text-label text-muted-foreground">
         {t('analytics.noData')}
       </div>
     )
@@ -516,7 +516,7 @@ function BarChart({ data }: { data: ReadonlyArray<{ reason: string; count: numbe
   const t = useTranslations('publish')
   if (data.length === 0)
     return (
-      <div className="py-8 text-center meta-text">
+      <div className="py-8 text-center text-label text-muted-foreground">
         {t('analytics.noData')}
       </div>
     )
@@ -525,7 +525,7 @@ function BarChart({ data }: { data: ReadonlyArray<{ reason: string; count: numbe
     <div className="space-y-2">
       {data.map((d, i) => (
         <div key={i} className="flex items-center gap-2">
-          <span className="w-32 shrink-0 truncate text-right caption-muted">
+          <span className="w-32 shrink-0 truncate text-right text-size-caption text-muted-foreground">
             {d.reason}
           </span>
           <div className="h-4 flex-1 overflow-hidden rounded-md bg-muted">

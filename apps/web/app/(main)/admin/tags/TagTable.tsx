@@ -76,7 +76,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
               >
                 <Tag className="h-3 w-3" />
                 {tag.name}
-                <span className="meta-text">({tag.usageCount})</span>
+                <span className="text-label text-muted-foreground">({tag.usageCount})</span>
               </span>
             </Tooltip>
           ))}
@@ -108,7 +108,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
                   </div>
                 </td>
                 <td className="px-4 py-2.5">
-                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono meta-text">
+                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
                     {tag.slug}
                   </code>
                 </td>
@@ -143,7 +143,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
         </table>
       </div>
 
-      <div className="body-muted">{t('total', { total })}</div>
+      <div className="text-body text-muted-foreground">{t('total', { total })}</div>
     </>
   )
 }

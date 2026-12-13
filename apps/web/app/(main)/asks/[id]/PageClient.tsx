@@ -184,7 +184,7 @@ export default function AskDetailPage() {
             </span>
           </div>
           {ask.content && (
-            <p className="mt-2 whitespace-pre-wrap body-muted">
+            <p className="mt-2 whitespace-pre-wrap text-body text-muted-foreground">
               {ask.content}
             </p>
           )}
@@ -193,14 +193,14 @@ export default function AskDetailPage() {
               {ask.tags.map((tag: string) => (
                 <span
                   key={tag}
-                  className="rounded bg-muted px-1.5 py-0.5 meta-text"
+                  className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
                 >
                   {tag}
                 </span>
               ))}
             </div>
           )}
-          <div className="mt-3 flex items-center gap-4 meta-text">
+          <div className="mt-3 flex items-center gap-4 text-label text-muted-foreground">
             {ask.authorName && <span>{ask.authorName}</span>}
             <span>{dateFmt.format(new Date(ask.createdAt))}</span>
             <span className="flex items-center gap-1">
@@ -229,7 +229,7 @@ export default function AskDetailPage() {
             {t('loading')}
           </div>
         ) : answers.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-10 text-center body-muted">
+          <div className="rounded-lg border border-dashed py-10 text-center text-body text-muted-foreground">
             {tc('noAnswers')}
           </div>
         ) : (
@@ -244,7 +244,7 @@ export default function AskDetailPage() {
                     </span>
                   )}
                   <p className="whitespace-pre-wrap text-body">{a.content}</p>
-                  <div className="mt-2 flex items-center gap-3 meta-text">
+                  <div className="mt-2 flex items-center gap-3 text-label text-muted-foreground">
                     {a.authorName && <span>{a.authorName}</span>}
                     <span>{dateFmt.format(new Date(a.createdAt))}</span>
                   </div>

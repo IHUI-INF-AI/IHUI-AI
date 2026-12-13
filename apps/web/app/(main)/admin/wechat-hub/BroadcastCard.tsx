@@ -68,7 +68,7 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
             className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
             placeholder="群发文案；不带标签时发给全部未拉黑联系人。"
           />
-          <p className="font-[weight:inherit] meta-text">
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
             {text.length} / 5000
           </p>
         </div>

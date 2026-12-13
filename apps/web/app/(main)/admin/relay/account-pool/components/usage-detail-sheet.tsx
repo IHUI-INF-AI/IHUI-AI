@@ -102,7 +102,7 @@ export function UsageDetailSheet({
                 </span>
               </div>
               {detailRows.length === 0 ? (
-                <p className="py-8 text-center body-muted">暂无调用明细</p>
+                <p className="py-8 text-center text-body text-muted-foreground">暂无调用明细</p>
               ) : (
                 <div className="overflow-x-auto rounded-md border border-border">
                   <table className="w-full text-label">

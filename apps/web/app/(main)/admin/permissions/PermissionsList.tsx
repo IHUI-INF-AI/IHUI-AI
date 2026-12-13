@@ -52,7 +52,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
   }
   if (grouped.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed py-8 text-center body-muted">
+      <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
         <Lock className="empty-state-icon" />
         {t('noData')}
       </div>
@@ -65,7 +65,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
           <header className="flex items-center gap-2 bg-muted/40 px-4 py-2">
             <Lock className="h-4 w-4 text-muted-foreground" />
             <span className="section-title-sm">{resource}</span>
-            <span className="rounded-md bg-muted px-1.5 py-0.5 meta-text">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
               {t('count', { count: list.length })}
             </span>
           </header>
@@ -111,7 +111,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
                     <TableCell className="max-w-[260px] break-words px-4 py-2 text-muted-foreground">
                       {p.description || '-'}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap px-4 py-2 meta-text">
+                    <TableCell className="whitespace-nowrap px-4 py-2 text-label text-muted-foreground">
                       {dateFmt.format(new Date(p.createdAt))}
                     </TableCell>
                   </TableRow>

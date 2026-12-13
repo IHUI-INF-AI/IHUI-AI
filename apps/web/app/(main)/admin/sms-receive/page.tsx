@@ -528,7 +528,7 @@ export default function SmsReceivePage() {
           <MessageSquareMore className="h-6 w-6 text-primary" />
           短信接码
         </h1>
-        <div className="flex items-center gap-2 body-muted">
+        <div className="flex items-center gap-2 text-body text-muted-foreground">
           余额:
           {balanceLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -632,7 +632,7 @@ export default function SmsReceivePage() {
             {phone && (
               <div className="space-y-3 rounded-lg border p-3">
                 <div className="flex items-center justify-between">
-                  <span className="body-muted">当前号码</span>
+                  <span className="text-body text-muted-foreground">当前号码</span>
                   <span className="font-mono text-lg font-bold">{phone}</span>
                 </div>
                 <div className="flex gap-2">
@@ -658,7 +658,7 @@ export default function SmsReceivePage() {
 
                 {phase === 'polling' && (
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2 body-muted">
+                    <div className="flex items-center gap-2 text-body text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       正在等待短信(关键词「{keyWord}」),每 {POLL_INTERVAL_MS / 1000} 秒查询一次…
                     </div>
@@ -673,7 +673,7 @@ export default function SmsReceivePage() {
                 )}
                 {phase === 'waiting' && (
                   <div className="space-y-2">
-                    <div className="body-muted">
+                    <div className="text-body text-muted-foreground">
                       已取号 <span className="font-mono font-bold">{phone}</span>,去「{keyWord}
                       」平台发送验证码后点下方按钮查询(手动查询,不自动轮询)
                     </div>
@@ -760,22 +760,22 @@ export default function SmsReceivePage() {
                         ? '未被接码'
                         : `${relatedStats.totalUnion ?? relatedStats.total} 次`}
                     </div>
-                    <div className="meta-text">全局被接码(累积)</div>
+                    <div className="text-label text-muted-foreground">全局被接码(累积)</div>
                   </div>
                   <div className="rounded-md bg-muted/60 px-1 py-2">
                     <div className="text-lg font-bold leading-tight text-amber-600">
                       {relatedStats.recent} 次
                     </div>
-                    <div className="meta-text">近 30 分钟热度</div>
+                    <div className="text-label text-muted-foreground">近 30 分钟热度</div>
                   </div>
                   <div className="rounded-md bg-muted/60 px-1 py-2">
                     <div className="text-lg font-bold leading-tight text-primary">
                       {phoneHistoryTotal} 次
                     </div>
-                    <div className="meta-text">本机累计使用</div>
+                    <div className="text-label text-muted-foreground">本机累计使用</div>
                   </div>
                 </div>
-                <p className="meta-text">
+                <p className="text-label text-muted-foreground">
                   {(relatedStats.totalUnion ?? relatedStats.total) === 0
                     ? '全局零记录=纯新号强信号;本机=本地台账全量,从功能上线起累积'
                     : '累积=每次查询把平台 12 条滚动窗口抄进本地快照并去重累计,随时间增长、可超越平台 12 条上限(2026-10-09 起);近 30 分钟热度与预筛判据仍用平台单次窗口口径'}
@@ -812,9 +812,9 @@ export default function SmsReceivePage() {
               </div>
             )}
             {!phone ? (
-              <p className="body-muted">取号后自动展示该号码的历史接码记录</p>
+              <p className="text-body text-muted-foreground">取号后自动展示该号码的历史接码记录</p>
             ) : phoneHistory.length === 0 ? (
-              <p className="body-muted">
+              <p className="text-body text-muted-foreground">
                 {historyLoading
                   ? '查询中…'
                   : '该号码暂无本地台账记录(首次使用,通常是没接过码的新号)'}
@@ -824,7 +824,7 @@ export default function SmsReceivePage() {
                 {phoneHistory.map((h) => (
                   <div key={h.id} className="rounded-md border p-2 text-body">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono meta-text">
+                      <span className="font-mono text-label text-muted-foreground">
                         {new Date(h.receivedAt).toLocaleString('zh-CN', { hour12: false })}
                       </span>
                       {h.platform && (
@@ -835,10 +835,10 @@ export default function SmsReceivePage() {
                         <span className="font-mono font-bold text-primary">{h.smsCode}</span>
                       )}
                       {h.keyword && (
-                        <span className="meta-text">关键词:{h.keyword}</span>
+                        <span className="text-label text-muted-foreground">关键词:{h.keyword}</span>
                       )}
                     </div>
-                    <p className="mt-1 truncate meta-text" title={h.smsRaw}>
+                    <p className="mt-1 truncate text-label text-muted-foreground" title={h.smsRaw}>
                       {h.smsRaw}
                     </p>
                   </div>
@@ -878,7 +878,7 @@ export default function SmsReceivePage() {
                   <Send className="h-4 w-4" />
                   发送短信
                 </h3>
-                <p className="meta-text">
+                <p className="text-label text-muted-foreground">
                   以当前持有号码发送;不能向个人手机号发送,发送垃圾信息平台会封号
                 </p>
                 <form onSubmit={handleSend} className="space-y-3">
@@ -954,7 +954,7 @@ export default function SmsReceivePage() {
                   )}
                   {usedUnion && usedUnion.items.length > 0 && (
                     <div className="space-y-1">
-                      <p className="meta-text">
+                      <p className="text-label text-muted-foreground">
                         累积记录(最近 {usedUnion.items.length} 条/共 {usedUnion.total}
                         条,按入库时间;每次查询历史自动把平台 24h 窗口抄进本地,超越 24h+100 条上限)
                       </p>
@@ -990,7 +990,7 @@ export default function SmsReceivePage() {
         </Card>
       </div>
 
-      <p className="meta-text">
+      <p className="text-label text-muted-foreground">
         API 文档:https://www.d1jiema.com/api.html · 频率计费:同一账号或 IP 每请求 1000 次扣 0.01~0.2
         元 · Token 配置于服务端 D1JIEMA_TOKEN
       </p>
@@ -1015,7 +1015,7 @@ function UsageTag({ kind }: { kind: PhoneHistoryItem['usageKind'] }) {
       </span>
     )
   return (
-    <span className="rounded-md bg-muted px-1.5 py-0.5 meta-text">其他</span>
+    <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">其他</span>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

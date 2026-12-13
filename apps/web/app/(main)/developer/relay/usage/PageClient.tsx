@@ -121,7 +121,7 @@ function ModeBadge({ byok, relay }: { byok: number; relay: number }) {
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
-      <p className="meta-text">{label}</p>
+      <p className="text-label text-muted-foreground">{label}</p>
       <p className="mt-1 section-title tabular-nums">{value}</p>
     </div>
   )
@@ -516,12 +516,12 @@ export default function RelayUsagePage() {
         </div>
 
         {anaLoading ? (
-          <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3 text-center body-muted">
+          <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden />
             {t('loading')}
           </div>
         ) : !analytics || analytics.latency.count === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3 text-center body-muted">
+          <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
             {t('analytics.noData')}
           </div>
         ) : (
@@ -535,7 +535,7 @@ export default function RelayUsagePage() {
               <p className="mt-2 text-3xl font-bold tabular-nums">
                 {money.format(analytics.cost.actualCents / 100)}
               </p>
-              <p className="mt-1 meta-text">{t('analytics.actualPrice')}</p>
+              <p className="mt-1 text-label text-muted-foreground">{t('analytics.actualPrice')}</p>
               {analytics.cost.standardCents !== null && (
                 <div className="mt-2 pt-2 text-label">
                   <div className="flex items-center justify-between">
@@ -567,7 +567,7 @@ export default function RelayUsagePage() {
                   {t('analytics.cacheCard')}
                 </h3>
                 <div className="mt-3">
-                  <div className="flex items-center justify-between meta-text">
+                  <div className="flex items-center justify-between text-label text-muted-foreground">
                     <span>{t('analytics.hitRate')}</span>
                     <span className="tabular-nums">
                       {(analytics.tokens.cacheHitRate * 100).toFixed(1)}%
@@ -579,7 +579,7 @@ export default function RelayUsagePage() {
                       style={{ width: `${Math.min(100, analytics.tokens.cacheHitRate * 100)}%` }}
                     />
                   </div>
-                  <div className="mt-2 flex justify-between meta-text tabular-nums">
+                  <div className="mt-2 flex justify-between text-label text-muted-foreground tabular-nums">
                     <span>
                       {tu('cacheRead', { count: num.format(analytics.tokens.cacheRead) })}
                     </span>
@@ -598,7 +598,7 @@ export default function RelayUsagePage() {
                 </h3>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <div>
-                    <p className="meta-text">{t('analytics.avg')}</p>
+                    <p className="text-label text-muted-foreground">{t('analytics.avg')}</p>
                     <p className="mt-1 section-title tabular-nums">
                       {num.format(analytics.latency.avgMs)}
                       <span className="ml-0.5 text-label font-normal text-muted-foreground">
@@ -607,7 +607,7 @@ export default function RelayUsagePage() {
                     </p>
                   </div>
                   <div>
-                    <p className="meta-text">{t('analytics.p50')}</p>
+                    <p className="text-label text-muted-foreground">{t('analytics.p50')}</p>
                     <p className="mt-1 section-title tabular-nums">
                       {num.format(analytics.latency.p50Ms)}
                       <span className="ml-0.5 text-label font-normal text-muted-foreground">
@@ -616,7 +616,7 @@ export default function RelayUsagePage() {
                     </p>
                   </div>
                   <div>
-                    <p className="meta-text">{t('analytics.p95')}</p>
+                    <p className="text-label text-muted-foreground">{t('analytics.p95')}</p>
                     <p className="mt-1 section-title tabular-nums">
                       {num.format(analytics.latency.p95Ms)}
                       <span className="ml-0.5 text-label font-normal text-muted-foreground">

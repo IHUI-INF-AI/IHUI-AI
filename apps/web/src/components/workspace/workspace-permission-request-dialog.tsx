@@ -137,7 +137,7 @@ export function WorkspacePermissionRequestDialog({
               )}
               {argsSummary.length > 0 && (
                 <div className="rounded-md border bg-muted/30 p-3">
-                  <div className="font-[weight:inherit] mb-1 meta-text">
+                  <div className="font-[weight:inherit] mb-1 text-label text-muted-foreground">
                     {t('details')}
                   </div>
                   <div className="font-[weight:inherit] space-y-1 text-label">
@@ -153,7 +153,7 @@ export function WorkspacePermissionRequestDialog({
                 </div>
               )}
               {queueCount > 0 && (
-                <div className="font-[weight:inherit] meta-text">
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
                   {t('queue', { count: queueCount })}
                 </div>
               )}

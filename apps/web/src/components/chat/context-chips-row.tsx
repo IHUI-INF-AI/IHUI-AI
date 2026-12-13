@@ -124,7 +124,7 @@ export function ContextChipsRow({
             <p className="text-label font-medium text-primary">
               {quoted.role === 'user' ? t('quotedReplyUser') : t('quotedReplyAssistant')}
             </p>
-            <p className="truncate meta-text">{quoted.content}</p>
+            <p className="truncate text-label text-muted-foreground">{quoted.content}</p>
           </div>
           <button
             type="button"
@@ -166,7 +166,7 @@ export function ContextChipsRow({
                       if (i <= 0) return
                       onQueueReorder(i, i - 1)
                     }}
-                    className="meta-text hover:text-foreground disabled:opacity-40"
+                    className="text-label text-muted-foreground hover:text-foreground disabled:opacity-40"
                   >
                     <ChevronUp className="h-3.5 w-3.5" aria-hidden />
                   </button>
@@ -179,7 +179,7 @@ export function ContextChipsRow({
                       if (i >= queueItems.length - 1) return
                       onQueueReorder(i, i + 1)
                     }}
-                    className="meta-text hover:text-foreground disabled:opacity-40"
+                    className="text-label text-muted-foreground hover:text-foreground disabled:opacity-40"
                   >
                     <ChevronDown className="h-3.5 w-3.5" aria-hidden />
                   </button>
@@ -189,7 +189,7 @@ export function ContextChipsRow({
                 type="button"
                 data-testid={`input-queue-remove-${i}`}
                 onClick={() => onQueueRemove(i)}
-                className="meta-text hover:text-foreground"
+                className="text-label text-muted-foreground hover:text-foreground"
               >
                 {t('cancel')}
               </button>

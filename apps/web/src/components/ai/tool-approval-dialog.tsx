@@ -763,7 +763,7 @@ export function ToolApprovalDialog() {
               缺席时保留旧行为(老生产者/描述失败的兜底)。 */}
           {hasStructuredDetail ? (
             <details className="rounded-md border border-border">
-              <summary className="cursor-pointer px-2.5 py-1.5 meta-text">
+              <summary className="cursor-pointer px-2.5 py-1.5 text-label text-muted-foreground">
                 {t('rawArgs')}
               </summary>
               <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
@@ -1024,7 +1024,7 @@ export function ToolApprovalDialog() {
             />
           </div>
           {pendingCount > 0 && (
-            <div className="meta-text" data-testid="tool-approval-pending">
+            <div className="text-label text-muted-foreground" data-testid="tool-approval-pending">
               {t('pendingCount', { count: pendingCount })}
             </div>
           )}

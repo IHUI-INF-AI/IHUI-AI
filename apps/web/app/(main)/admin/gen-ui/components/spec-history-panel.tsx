@@ -54,7 +54,7 @@ export function SpecHistoryPanel({
         <span className="text-label font-medium">
           版本历史{history ? `（${history.entries.length}）` : ''}
         </span>
-        <span className="caption-muted">
+        <span className="text-size-caption text-muted-foreground">
           发布/回滚覆盖生产前自动归档，最多保留 20 版
         </span>
       </div>
@@ -93,7 +93,7 @@ export function SpecHistoryPanel({
       )}
 
       {historyLoading ? (
-        <div className="flex items-center caption-muted">
+        <div className="flex items-center text-size-caption text-muted-foreground">
           <Loader2 className="mr-1 h-3 w-3 animate-spin" />
           读取历史…
         </div>
@@ -108,15 +108,15 @@ export function SpecHistoryPanel({
                 className="space-y-1 rounded-md border border-stroke-field px-2 py-1.5"
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-mono caption-muted">
+                  <span className="font-mono text-size-caption text-muted-foreground">
                     v{entry.version}
                   </span>
-                  <span className="caption-muted">
+                  <span className="text-size-caption text-muted-foreground">
                     {entry.savedAt
                       ? new Date(entry.savedAt).toLocaleString('zh-CN', { hour12: false })
                       : '时间未知'}
                   </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 badge-muted">
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {entry.action === 'rollback' ? '被回滚覆盖' : '被发布覆盖'}
                   </span>
                   <Button
@@ -135,7 +135,7 @@ export function SpecHistoryPanel({
                 </div>
                 <div
                   data-testid={`gen-ui-history-meta-${entry.version}`}
-                  className="space-y-0.5 caption-muted"
+                  className="space-y-0.5 text-size-caption text-muted-foreground"
                 >
                   {entry.meta ? (
                     <>
@@ -159,7 +159,7 @@ export function SpecHistoryPanel({
           })}
         </ul>
       ) : (
-        <p className="caption-muted">
+        <p className="text-size-caption text-muted-foreground">
           {published
             ? '还没有历史版本；下次发布覆盖前会归档当前生产版。'
             : '尚未发布，没有历史版本。'}
@@ -187,7 +187,7 @@ export function SpecHistoryPanel({
           </p>
           <div
             data-testid="gen-ui-history-confirm-meta"
-            className="caption-muted"
+            className="text-size-caption text-muted-foreground"
           >
             {pendingRollback.meta ? (
               <>

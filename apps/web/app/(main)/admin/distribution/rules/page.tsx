@@ -110,7 +110,7 @@ export default function AdminDistributionRulesPage() {
     <div className="space-y-4 px-4 py-4">
       <Link
         href="/admin/distribution"
-        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回分销中心
@@ -222,7 +222,7 @@ export default function AdminDistributionRulesPage() {
               onChange={(e) => setForm((f) => ({ ...f, rate: Number(e.target.value) * 100 }))}
               placeholder="如:10"
             />
-            <p className="meta-text">输入百分比数值,如 10 表示 10%</p>
+            <p className="text-label text-muted-foreground">输入百分比数值,如 10 表示 10%</p>
           </div>
           <div className="space-y-1.5">
             <Label>说明</Label>

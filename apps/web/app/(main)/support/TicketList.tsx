@@ -55,7 +55,7 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Ticket className="h-8 w-8 text-muted-foreground/40" />
-          <p className="body-muted">暂无工单</p>
+          <p className="text-body text-muted-foreground">暂无工单</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'support.tickets_empty' }} />
           <Button size="sm" variant="outline" onClick={onSwitchToNew} className="mt-1">
             提交第一个工单
@@ -74,7 +74,7 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-body font-medium">{t.title}</p>
-                <p className="mt-0.5 meta-text">
+                <p className="mt-0.5 text-label text-muted-foreground">
                   {t.ticketNo} · {formatDate(t.createdAt)}
                 </p>
               </div>

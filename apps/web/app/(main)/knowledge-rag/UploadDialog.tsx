@@ -167,14 +167,14 @@ export function UploadDialog({
                 type="file"
                 accept=".pdf,.docx,.md,.txt"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="w-full body-muted file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-cta-foreground hover:file:bg-cta/90"
+                className="w-full text-body text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-cta-foreground hover:file:bg-cta/90"
               />
               {file && (
-                <p className="mt-2 meta-text">
+                <p className="mt-2 text-label text-muted-foreground">
                   {file.name} ({(file.size / 1024).toFixed(1)} KB)
                 </p>
               )}
-              <p className="mt-1.5 meta-text">{t('fileHint')}</p>
+              <p className="mt-1.5 text-label text-muted-foreground">{t('fileHint')}</p>
             </div>
           </div>
         ) : (
@@ -187,7 +187,7 @@ export function UploadDialog({
               rows={6}
               maxLength={32000}
             />
-            <p className="meta-text">
+            <p className="text-label text-muted-foreground">
               {t('charCount', { count: text.length })}
             </p>
           </div>

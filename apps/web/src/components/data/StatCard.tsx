@@ -30,11 +30,11 @@ export function StatCard({
   // 涨红跌绿走文字令牌;主数值保持中性,积分正绿负红不在这张卡上。
   const rising = (trend ?? 0) >= 0
   return (
-    <div className={cn('card-compact text-card-foreground shadow-elevation-md', className)}>
+    <div className={cn('rounded-lg border bg-card p-3 text-card-foreground shadow-elevation-md', className)}>
       <div className="flex items-center justify-between gap-2">
         <TruncatedText
           value={title}
-          className="min-w-0 flex-1 whitespace-nowrap body-muted"
+          className="min-w-0 flex-1 whitespace-nowrap text-body text-muted-foreground"
         />
         {Icon && (
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

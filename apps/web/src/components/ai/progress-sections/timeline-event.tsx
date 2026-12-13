@@ -518,7 +518,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
           {event.title}
         </span>
         {description && !isExpanded && (
-          <span className="hidden truncate badge-muted/60 min-[1024px]:inline">
+          <span className="hidden truncate text-size-badge text-muted-foreground/60 min-[1024px]:inline">
             {description.slice(0, 60)}
             {description.length > 60 ? '…' : ''}
           </span>
@@ -538,7 +538,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
       {isExpandable && isExpanded && (
         <div className="px-2 py-1">
           {description && (
-            <div className="mb-1.5 badge-muted/70">{description}</div>
+            <div className="mb-1.5 text-size-badge text-muted-foreground/70">{description}</div>
           )}
           {actionEntries.length > 0 && (
             <div className="mb-1.5">
@@ -570,7 +570,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
             >
               {(evidence!.decision !== undefined || evidence!.reason !== undefined) && (
                 <div
-                  className="badge-muted/70"
+                  className="text-size-badge text-muted-foreground/70"
                   data-testid="timeline-evidence-decision"
                 >
                   {decisionView && (
@@ -593,7 +593,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                   className="overflow-hidden rounded-md border border-stroke-subtle"
                   data-testid="timeline-evidence-diff"
                 >
-                  <div className="truncate bg-muted/30 px-1.5 py-0.5 badge-muted/60">
+                  <div className="truncate bg-muted/30 px-1.5 py-0.5 text-size-badge text-muted-foreground/60">
                     {evidence!.diff.path}
                   </div>
                   <div className="grid grid-cols-2 font-mono text-size-badge leading-snug">
@@ -608,7 +608,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
               )}
               {evidence!.test && (
                 <div
-                  className="flex flex-wrap items-center gap-1.5 badge-muted/70"
+                  className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground/70"
                   data-testid="timeline-evidence-test"
                 >
                   <span className="truncate font-mono">{evidence!.test.command}</span>
@@ -649,7 +649,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       onClick={handleRollback}
                       disabled={!evidence!.rollback.available || rollbackState === 'rolling'}
                       data-testid="timeline-evidence-rollback"
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 badge-muted transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
                     >
                       {rollbackState === 'rolling' ? (
                         <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden />

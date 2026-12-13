@@ -197,7 +197,7 @@ export function ApiRelaysSection() {
     <section className="ui-card rounded-lg border bg-card">
       <header className="px-5 py-4">
         <h2 className="text-base font-semibold">{t('title')}</h2>
-        <p className="mt-0.5 meta-text">{t('subtitle')}</p>
+        <p className="mt-0.5 text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       <div className="space-y-4 px-5 pb-5">
@@ -248,7 +248,7 @@ export function ApiRelaysSection() {
             </div>
             {/* 计费模式筛选 */}
             <div className="flex flex-wrap items-center gap-1">
-              <span className="badge-muted/70">{t('billingLabel')}:</span>
+              <span className="text-size-badge text-muted-foreground/70">{t('billingLabel')}:</span>
               {BILLING_FILTERS.map((f) => (
                 <TapTarget
                   key={f.key}
@@ -271,7 +271,7 @@ export function ApiRelaysSection() {
             </div>
             {/* 排序 */}
             <div className="flex flex-wrap items-center gap-1">
-              <span className="badge-muted/70">{t('sortLabel')}:</span>
+              <span className="text-size-badge text-muted-foreground/70">{t('sortLabel')}:</span>
               <SelectableChip
                 variant="tinted"
                 size="sm"
@@ -333,14 +333,14 @@ export function ApiRelaysSection() {
                 <span>{testing ? t('speedTesting') : t('speedTest')}</span>
               </Button>
             </div>
-            <p className="badge-muted/80">
+            <p className="text-size-badge text-muted-foreground/80">
               {t('resultCount', { count: filtered.length, total: COMPANY_RELAYS.length })}
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
             {filtered.length === 0 ? (
-              <div className="col-span-full rounded-lg border border-dashed bg-muted/20 p-3 text-center meta-text">
+              <div className="col-span-full rounded-lg border border-dashed bg-muted/20 p-3 text-center text-label text-muted-foreground">
                 {t('emptyResult')}
               </div>
             ) : null}
@@ -369,18 +369,18 @@ export function ApiRelaysSection() {
                       {relay.vendors.slice(0, 4).map((v) => (
                         <span
                           key={v}
-                          className="rounded bg-muted px-1.5 py-0.5 badge-muted"
+                          className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                         >
                           {highlight(v, query)}
                         </span>
                       ))}
                       {relay.vendors.length > 4 ? (
-                        <span className="badge-muted">
+                        <span className="text-size-badge text-muted-foreground">
                           +{relay.vendors.length - 4}
                         </span>
                       ) : null}
                     </div>
-                    <p className="badge-muted/80">
+                    <p className="text-size-badge text-muted-foreground/80">
                       {highlight(relay.billing, query)}
                     </p>
                     {speedMap.has(relay.name) ? (

@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { FilePreview, type ImagePreviewItem } from './FilePreview'
+import { FilePreview } from './FilePreview'
 import { OfficeConvertPreview } from './office-convert-preview'
 import { DelimitedFilePreview } from '@/components/file-preview/delimited-file-preview'
 import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-error-card'
@@ -52,11 +52,6 @@ export interface UniversalFilePreviewProps {
   readonly documentId?: string
   readonly documentName?: string
   readonly onAnnotationsMutated?: () => void
-  /** 图片/视频画廊(聊天工具卡多图结果用);不传则单文件。 */
-  readonly gallery?: readonly ImagePreviewItem[]
-  /** 受控画廊下标;不传由 FilePreview 内部维护。 */
-  readonly galleryIndex?: number
-  readonly onGalleryIndexChange?: (index: number) => void
 }
 
 export function UniversalFilePreview({
@@ -70,9 +65,6 @@ export function UniversalFilePreview({
   documentId,
   documentName,
   onAnnotationsMutated,
-  gallery,
-  galleryIndex,
-  onGalleryIndexChange,
 }: UniversalFilePreviewProps) {
   // FileViewerDialog / 文档集市把带鉴权的原始地址先取成 blob:,地址本身没有后缀;
   // 此时必须以调用方给的展示文件名作为第二判据,否则所有 blob 预览都会误判 download。
@@ -85,17 +77,7 @@ export function UniversalFilePreview({
   switch (kind) {
     case 'image':
     case 'video':
-      return (
-        <FilePreview
-          url={src}
-          type="image"
-          name={displayName}
-          className={className}
-          gallery={gallery}
-          galleryIndex={galleryIndex}
-          onGalleryIndexChange={onGalleryIndexChange}
-        />
-      )
+      return <FilePreview url={src} type="image" name={displayName} className={className} />
     case 'audio':
       return <AudioPreview src={src} name={displayName} className={className} />
     case 'pdf':

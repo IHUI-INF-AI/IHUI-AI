@@ -3198,40 +3198,10 @@ html.high-contrast .ink-scenery {
     font-weight: 700;
     letter-spacing: -0.025em;
   }
-  /* 说明文字层级：1076 处 12px 弱化、487 处 14px 弱化、171 处 11px 弱化、
-     148 处 10px 弱化，各页混用 text-label/text-body/text-size-*。 */
-  .meta-text {
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    color: var(--color-muted-foreground);
-  }
-  .body-muted {
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-    color: var(--color-muted-foreground);
-  }
-  .caption-muted {
-    font-size: var(--text-caption);
-    line-height: var(--text-caption--line-height);
-    color: var(--color-muted-foreground);
-  }
-  .badge-muted {
-    font-size: var(--text-badge);
-    line-height: var(--text-badge--line-height);
-    color: var(--color-muted-foreground);
-  }
-
-  /* 卡片容器：274 处 p-3 紧凑卡、15 处 p-4 标准卡直接手写同一组边框/底色。 */
-  .card-compact {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-card);
-    padding: 0.75rem;
-  }
-  .card-surface {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-card);
-    padding: 1rem;
+  @media (min-width: 768px) {
+    .page-heading {
+      font-size: var(--text-display);
+      line-height: var(--text-display--line-height);
+    }
   }
 }

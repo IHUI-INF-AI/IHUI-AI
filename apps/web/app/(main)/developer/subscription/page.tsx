@@ -96,7 +96,7 @@ export default function SubscriptionPage() {
           <CreditCard className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       {error && (
@@ -122,10 +122,10 @@ export default function SubscriptionPage() {
               <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="meta-text">{t('currentPlan')}</p>
+                    <p className="text-label text-muted-foreground">{t('currentPlan')}</p>
                     <p className="mt-0.5 section-title">{data.planName}</p>
                     {data.price !== undefined && (
-                      <p className="body-muted">
+                      <p className="text-body text-muted-foreground">
                         {currencyFmt.format(data.price)} / {data.period ?? t('month')}
                       </p>
                     )}
@@ -146,7 +146,7 @@ export default function SubscriptionPage() {
                 </div>
 
                 {data.expireAt && (
-                  <p className="meta-text">
+                  <p className="text-label text-muted-foreground">
                     {t('expireTime')} {dateFmt.format(new Date(data.expireAt))}
                   </p>
                 )}
@@ -173,7 +173,7 @@ export default function SubscriptionPage() {
                     {data.features.map((f) => (
                       <span
                         key={f}
-                        className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 meta-text"
+                        className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
                       >
                         <Check className="h-3 w-3" />
                         {f}
@@ -210,7 +210,7 @@ export default function SubscriptionPage() {
                           / {p.period}
                         </span>
                       </p>
-                      <ul className="space-y-1 meta-text">
+                      <ul className="space-y-1 text-label text-muted-foreground">
                         {p.features.map((f) => (
                           <li key={f} className="flex items-center gap-1">
                             <Check className="h-3 w-3 shrink-0" />

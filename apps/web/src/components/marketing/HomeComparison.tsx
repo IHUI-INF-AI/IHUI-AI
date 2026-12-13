@@ -102,7 +102,7 @@ export function HomeComparison() {
         <h3 className="font-edix text-label uppercase tracking-[0.2em] text-muted-foreground">
           {t('titleEn')}
         </h3>
-        <p className="mx-auto max-w-3xl body-muted min-[640px]:text-base">
+        <p className="mx-auto max-w-3xl text-body text-muted-foreground min-[640px]:text-base">
           {t('subtitle')}
         </p>
       </RevealOnView>
@@ -160,7 +160,7 @@ export function HomeComparison() {
                         className="absolute left-0 top-1/2 h-0 w-0.5 -translate-y-1/2 bg-primary transition-all duration-300 group-hover/row:h-3/4"
                         aria-hidden="true"
                       />
-                      <span className="font-edix mr-1.5 badge-muted/40">
+                      <span className="font-edix mr-1.5 text-size-badge text-muted-foreground/40">
                         {String(n).padStart(2, '0')}
                       </span>
                       {feature}

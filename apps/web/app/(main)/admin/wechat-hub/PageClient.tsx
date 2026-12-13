@@ -270,7 +270,7 @@ export default function PageClient() {
         </Tabs>
       ) : (
         <Card>
-          <CardContent className="py-10 text-center body-muted">
+          <CardContent className="py-10 text-center text-body text-muted-foreground">
             先新增一个微信账号并连接，然后这里会出现会话、发送、AI 分析与审计面板。
           </CardContent>
         </Card>

@@ -35,7 +35,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             <Icon className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
           )}
           {prefix && (
-            <span className="absolute left-3 body-muted">{prefix}</span>
+            <span className="absolute left-3 text-body text-muted-foreground">{prefix}</span>
           )}
           <input
             ref={ref}
@@ -55,7 +55,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {suffix && (
-            <span className="absolute right-3 body-muted">{suffix}</span>
+            <span className="absolute right-3 text-body text-muted-foreground">{suffix}</span>
           )}
         </div>
         {error && (

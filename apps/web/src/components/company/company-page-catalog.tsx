@@ -38,7 +38,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
           <Search className="h-5 w-5" aria-hidden />
         </span>
         <h2 className="mt-3 text-heading font-bold text-foreground">没有匹配的页面</h2>
-        <p className="mx-auto mt-1 max-w-md meta-text">
+        <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
           换个页面名或关键词；也可以切回「全部部门」按部门浏览。
         </p>
       </section>
@@ -64,7 +64,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
               </div>
               <Link
                 href={`/company/departments/${group.dept.id}`}
-                className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
+                className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span>进入部门</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -99,7 +99,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
                   ) : (
                     <Link
                       href={entry.path}
-                      className="inline-flex shrink-0 items-center gap-1 meta-text transition-colors hover:text-foreground"
+                      className="inline-flex shrink-0 items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
                     >
                       <span>打开</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -113,7 +113,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
               <button
                 type="button"
                 onClick={() => setExpanded((current) => ({ ...current, [group.dept.id]: true }))}
-                className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
+                className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span>展开其余 {rest} 页</span>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden />

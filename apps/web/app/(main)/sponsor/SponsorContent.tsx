@@ -77,7 +77,7 @@ export function SponsorContent(): React.JSX.Element {
         </h2>
         <div className="mt-8 grid grid-cols-1 gap-6 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
           {REASONS.map(({ icon: Icon, key }) => (
-            <div key={key} className="card-compact text-center">
+            <div key={key} className="rounded-lg border bg-card p-3 text-center">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                 <Icon className="h-5 w-5 text-primary" />
               </div>
@@ -133,7 +133,7 @@ export function SponsorContent(): React.JSX.Element {
         <h2 className="page-heading">
           {t('sponsorsTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('sponsorsDesc')}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -146,7 +146,7 @@ export function SponsorContent(): React.JSX.Element {
             </div>
           ))}
         </div>
-        <p className="mt-6 meta-text">{t('sponsorsEmpty')}</p>
+        <p className="mt-6 text-label text-muted-foreground">{t('sponsorsEmpty')}</p>
       </section>
 
       {/* Online donations: PayPal + Ko-fi */}
@@ -154,7 +154,7 @@ export function SponsorContent(): React.JSX.Element {
         <h2 className="page-heading">
           {t('onlineTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('onlineDesc')}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">

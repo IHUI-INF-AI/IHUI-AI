@@ -112,7 +112,7 @@ export default function CommissionOrdersPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/distribution"
-        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -132,7 +132,7 @@ export default function CommissionOrdersPage() {
         <>
           <Card>
             <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
-              <span className="body-muted">{t('colStatus')}</span>
+              <span className="text-body text-muted-foreground">{t('colStatus')}</span>
               <Select value={status} onValueChange={onStatusChange}>
                 <SelectTrigger className="w-40">
                   <SelectValue />

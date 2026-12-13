@@ -284,7 +284,7 @@ export default function KeySchedulingPage() {
       {/* 全局策略默认档(只读):本页的 per-key 覆盖就叠在这张档之上 */}
       <RelayPoolPolicyCard />
 
-      <p className="flex items-center gap-1 meta-text">
+      <p className="flex items-center gap-1 text-label text-muted-foreground">
         <Label className="text-label font-normal">说明</Label>
         「临时摘除」不改变健康状态,仅让选路跳过该账号,适合上游抖动但不想打健康牌的场景;
       </p>

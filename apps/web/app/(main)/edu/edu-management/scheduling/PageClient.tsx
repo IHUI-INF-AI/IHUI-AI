@@ -886,7 +886,7 @@ export default function SchedulingPage() {
                 {t('actions.checkConflicts')}
               </Button>
               {rulesLoading && (
-                <div className="ml-auto flex items-center meta-text">
+                <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   {t('loading.text')}
                 </div>
@@ -903,7 +903,7 @@ export default function SchedulingPage() {
             </Card>
           ) : rules.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 {t('empty.rules')}
               </CardContent>
             </Card>
@@ -1003,7 +1003,7 @@ export default function SchedulingPage() {
                 {t('actions.addTimeEntry')}
               </Button>
               {teacherSchedulesLoading && (
-                <div className="ml-auto flex items-center meta-text">
+                <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   {t('loading.text')}
                 </div>
@@ -1020,7 +1020,7 @@ export default function SchedulingPage() {
             </Card>
           ) : teacherSchedules.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 {t('empty.teachers')}
               </CardContent>
             </Card>
@@ -1113,7 +1113,7 @@ export default function SchedulingPage() {
             </Card>
           ) : changes.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center body-muted">
+              <CardContent className="py-12 text-center text-body text-muted-foreground">
                 {t('empty.changes')}
               </CardContent>
             </Card>
@@ -1157,7 +1157,7 @@ export default function SchedulingPage() {
                           <td className="px-4 py-3 text-label">
                             {fmtTime(c.newWeekday, c.newStartTime, c.newEndTime)}
                           </td>
-                          <td className="px-4 py-3 meta-text">
+                          <td className="px-4 py-3 text-label text-muted-foreground">
                             <TruncatedText value={c.reason} className="max-w-[150px]" />
                           </td>
                           <td className="px-4 py-3">

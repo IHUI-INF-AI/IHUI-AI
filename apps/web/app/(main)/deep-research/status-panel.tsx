@@ -49,7 +49,7 @@ export function RunStatusPanel({ state, activeId }: RunStatusPanelProps) {
   return (
     <div className="mb-6 rounded-xl border p-3">
       <div className="mb-3 flex items-center justify-between">
-        <span className="body-muted">
+        <span className="text-body text-muted-foreground">
           Research ID:{' '}
           <code className="rounded bg-muted px-1">
             {(state.research_id || activeId || '').slice(0, 18)}

@@ -80,7 +80,7 @@ export function TerminalSearchBar({
           wrapperClassName="min-w-0 flex-1"
           aria-label={t('terminalPanel.searchAria')}
         />
-        <span className="shrink-0 badge-muted">
+        <span className="shrink-0 text-size-badge text-muted-foreground">
           {matchTotal > 0 ? `${matchIndex}/${matchTotal}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.prevMatchTitle')}>

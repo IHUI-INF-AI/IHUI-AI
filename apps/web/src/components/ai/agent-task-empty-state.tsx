@@ -31,7 +31,7 @@ export function AgentTaskEmptyState(props: AgentTaskEmptyStateProps) {
         </div>
       </div>
       <ul
-        className="mt-1 w-full space-y-0.5 text-left badge-muted/60"
+        className="mt-1 w-full space-y-0.5 text-left text-size-badge text-muted-foreground/60"
         data-testid="pane-empty-hints"
         aria-label={t('emptyHintsLabel')}
       >

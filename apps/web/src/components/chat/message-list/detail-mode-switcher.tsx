@@ -46,7 +46,7 @@ export function DetailModeSwitcher() {
             className={
               mode === m
                 ? 'rounded-md bg-cta px-2.5 py-0.5 text-label text-cta-foreground transition-colors'
-                : 'rounded-md px-2.5 py-0.5 meta-text transition-colors hover:text-foreground'
+                : 'rounded-md px-2.5 py-0.5 text-label text-muted-foreground transition-colors hover:text-foreground'
             }
           >
             {t(MODE_LABEL_KEYS[m])}

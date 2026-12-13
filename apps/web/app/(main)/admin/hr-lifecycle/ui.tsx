@@ -35,7 +35,7 @@ export function Card({
 
 export function Empty({ text }: { text: string }) {
   return (
-    <p className="font-[weight:inherit] py-3 text-center meta-text">
+    <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">
       {text}
     </p>
   )

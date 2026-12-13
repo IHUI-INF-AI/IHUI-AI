@@ -152,7 +152,7 @@ export function NotificationCenter({
           </div>
           {pendingDecisions.length === 0 ? (
             <p
-              className="px-2 py-1.5 meta-text"
+              className="px-2 py-1.5 text-label text-muted-foreground"
               data-testid="decision-inbox-empty"
             >
               {t('pendingDecisionsEmpty')}
@@ -180,9 +180,9 @@ export function NotificationCenter({
                       {item.summary || decisionTypeLabel(item.type)}
                     </p>
                     {item.threadId && (
-                      <p className="truncate meta-text">{item.threadId}</p>
+                      <p className="truncate text-label text-muted-foreground">{item.threadId}</p>
                     )}
-                    <p className="mt-0.5 meta-text">
+                    <p className="mt-0.5 text-label text-muted-foreground">
                       {decisionTypeLabel(item.type)}
                       {item.createdAt ? ` · ${formatDate(item.createdAt)}` : ''}
                     </p>
@@ -247,7 +247,7 @@ export function NotificationCenter({
                       </span>
                     </div>
                     {item.description && (
-                      <p className="mt-0.5 line-clamp-2 break-words meta-text">
+                      <p className="mt-0.5 line-clamp-2 break-words text-label text-muted-foreground">
                         {item.description}
                       </p>
                     )}

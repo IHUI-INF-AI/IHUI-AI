@@ -63,7 +63,7 @@ export function ClassDialog({
 
         <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
           {classes.length === 0 ? (
-            <p className="py-4 text-center body-muted">{t('noClasses')}</p>
+            <p className="py-4 text-center text-body text-muted-foreground">{t('noClasses')}</p>
           ) : (
             classes.map((c) => (
               <div
@@ -73,7 +73,7 @@ export function ClassDialog({
                 <span>
                   {c.name}
                   {c.grade && (
-                    <span className="ml-2 meta-text">({c.grade})</span>
+                    <span className="ml-2 text-label text-muted-foreground">({c.grade})</span>
                   )}
                 </span>
               </div>
