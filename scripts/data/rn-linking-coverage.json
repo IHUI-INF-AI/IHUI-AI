@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-12T19:47:49.249Z",
+  "generatedAt": "2026-12-13T14:38:55.945Z",
   "inputSha256": {
-    "contract": "55e325f5c521bd76a804afd9c34261bd37f2a2b12b7c0bae32f8c0069aa378b7",
+    "contract": "29f2e4ddc5fc3f84fc2dd993648943f7f43aff25c87b4634f911ae2df2c9f56b",
     "navigator": "28b02fedf16b0ab39a27db201249a8218c0fbdbcf0a108fad38db028b5e5a609",
     "overrides": "e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0"
   },
-  "contractRowsWithRn": 298,
-  "coveredRows": 298,
-  "resolvedRows": 297,
+  "contractRowsWithRn": 281,
+  "coveredRows": 281,
+  "resolvedRows": 280,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 241,
-  "aliasRows": 56,
+  "screenCount": 235,
+  "aliasRows": 45,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -61,8 +61,7 @@
     "AskList": {
       "path": "asks",
       "alias": [
-        "student/my-asks",
-        "user/ask"
+        "student/my-asks"
       ]
     },
     "AskDetail": "asks/:id",
@@ -74,12 +73,7 @@
     "BusinessCardEdit": "business-card/edit",
     "BusinessLicense": "business-license",
     "Carte": "carte",
-    "CertDetail": {
-      "path": "certificate/:id",
-      "alias": [
-        "edu/certificates/:id"
-      ]
-    },
+    "CertDetail": "certificate/:id",
     "CertVerify": "certificate/verify",
     "Chat": {
       "path": "chat",
@@ -93,13 +87,7 @@
     "CircleIndex": "circles",
     "CircleDetail": "circles/:id",
     "CirclePost": "circles/post",
-    "MyComments": {
-      "path": "comments",
-      "alias": [
-        "student/my-comments",
-        "user/comment"
-      ]
-    },
+    "MyComments": "comments",
     "Invite": {
       "path": "commission/plan",
       "alias": [
@@ -145,12 +133,7 @@
         "edu-ai/courses"
       ]
     },
-    "LearnMap": {
-      "path": "learn/map",
-      "alias": [
-        "edu-ai/map"
-      ]
-    },
+    "LearnMap": "edu-ai/map",
     "EduAiMarking": "edu-ai/marking",
     "EduAiVideoCompose": "edu-ai/video-compose",
     "EduMyAttendance": "edu/attendance",
@@ -158,12 +141,6 @@
       "path": "edu/certificates",
       "alias": [
         "student/certificates"
-      ]
-    },
-    "CourseDetail": {
-      "path": "learn/:id",
-      "alias": [
-        "edu/courses/:id"
       ]
     },
     "CourseChapter": "edu/courses/:courseId/learn",
@@ -180,8 +157,7 @@
     "Exam": {
       "path": "exam",
       "alias": [
-        "edu/exam",
-        "user/exam"
+        "edu/exam"
       ]
     },
     "ExamQuestion": "edu/exam/:id",
@@ -228,12 +204,7 @@
     },
     "FeedbackDetail": "feedback/:id",
     "FinanceAi": "finance-ai",
-    "Follow": {
-      "path": "following",
-      "alias": [
-        "user/follow"
-      ]
-    },
+    "Follow": "following",
     "Groups": "groups",
     "Help": {
       "path": "help",
@@ -272,6 +243,7 @@
     },
     "KnowledgeBase": "knowledge-rag/manage",
     "Learn": "learn",
+    "CourseDetail": "learn/:id",
     "CourseHomework": "learn/:id/homework",
     "CourseComment": "learn/:courseId/rate",
     "Payment": {
@@ -348,15 +320,10 @@
     "PointsMall": "points/mall",
     "CheckIn": "points/sign-in",
     "TaskCenter": "points/tasks",
-    "Publish": {
-      "path": "publish",
-      "alias": [
-        "publish/history"
-      ]
-    },
     "PublishAccounts": "publish/accounts",
     "PublishAnalytics": "publish/analytics",
     "PublishCalendar": "publish/calendar",
+    "Publish": "publish/history",
     "PublishNew": "publish/new",
     "Purchase": {
       "path": "purchase",
@@ -401,9 +368,6 @@
     "LlmSettings": "settings/llm",
     "NotificationSettings": "settings/notifications",
     "Privacy": "settings/privacy",
-    "SkillMarketList": "skills-market",
-    "SkillMarketDetail": "skills-market/:name",
-    "SkillMarketPurchases": "skills-market/purchases",
     "Spec": {
       "path": "spec/generate",
       "alias": [
@@ -412,18 +376,8 @@
     },
     "Status": "status",
     "Student": "student",
-    "UserArticles": {
-      "path": "user/articles",
-      "alias": [
-        "student/my-articles"
-      ]
-    },
-    "CircleMember": {
-      "path": "user/circle",
-      "alias": [
-        "student/my-circles"
-      ]
-    },
+    "UserArticles": "student/my-articles",
+    "CircleMember": "student/my-circles",
     "MyLessons": "student/my-lessons",
     "MyResources": "student/my-resources",
     "OfflineRecords": "student/offline-records",
@@ -454,12 +408,9 @@
     "VoiceStt": "tools/voice-stt",
     "TopicList": "topics",
     "UserPublic": "user/:userId",
-    "UserFans": "user/fans",
-    "StudyRecord": "user/learn-record",
     "ProfileEdit": "user/profile",
     "QrCode": "user/qr-code",
     "RealNameAuth": "user/realname",
-    "ChangePhone": "user/security",
     "SignUp": "user/sign-up",
     "Vip": {
       "path": "vip",

@@ -147,6 +147,45 @@ const legacyExactPaths = [
   '/user/security',
 ] as const
 
+const legacyRedirectShellPaths = [
+  '/admin/edu/learn/progress',
+  '/admin/edu/learn/ranking',
+  '/article',
+  '/ask',
+  '/certificate',
+  '/cloud-agent',
+  '/developer/keys',
+  '/download',
+  '/edu',
+  '/edu-ai',
+  '/edu/certificates/:id',
+  '/edu/courses/:id',
+  '/home',
+  '/learn/map',
+  '/member',
+  '/messages',
+  '/models/api-docs',
+  '/models/billing',
+  '/models/chats',
+  '/models/groups',
+  '/models/keys',
+  '/models/logs',
+  '/models/overview',
+  '/models/redeem',
+  '/models/referral',
+  '/models/skills',
+  '/models/users',
+  '/skills',
+  '/start',
+  '/student/my-comments',
+  '/user/articles',
+  '/user/ask',
+  '/user/circle',
+  '/user/exam',
+  '/user/learn-record',
+  '/user/resource',
+] as const
+
 const adminDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(main)', 'admin')
 
 describe('旧后台页与旧地址零保留', () => {
@@ -179,6 +218,31 @@ describe('旧后台页与旧地址零保留', () => {
     const routes = new Set(UI_ROUTES.map((route) => route.path))
     for (const path of legacyExactPaths) {
       expect(routes.has(path), `旧路由不得回潮: ${path}`).toBe(false)
+    }
+  })
+
+  it('纯跳转旧路由不得再保留 page.tsx 实体', () => {
+    const appMain = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(main)')
+    for (const path of legacyExactPaths) {
+      if (path.includes(':')) continue
+      const file = join(appMain, path, 'page.tsx')
+      expect(existsSync(file), `旧地址页壳必须物理删除: ${path}`).toBe(false)
+    }
+  })
+
+  it('重定向墓碑页不得重新出现在真实路由清单', () => {
+    const routes = new Set(UI_ROUTES.map((route) => route.path))
+    for (const path of legacyRedirectShellPaths) {
+      expect(routes.has(path), `墓碑页不得回潮: ${path}`).toBe(false)
+    }
+  })
+
+  it('重定向墓碑页不得再保留 page.tsx 实体', () => {
+    const appMain = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(main)')
+    for (const path of legacyRedirectShellPaths) {
+      if (path.includes(':')) continue
+      const file = join(appMain, path, 'page.tsx')
+      expect(existsSync(file), `墓碑页必须物理删除: ${path}`).toBe(false)
     }
   })
 })
