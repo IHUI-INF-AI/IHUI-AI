@@ -9,22 +9,15 @@ import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, Plus, Edit, Trash2, FileText } from 'lucide-react'
+import { Plus, Edit, Trash2, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 import { TitleDialog } from './TitleDialog'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   api,
   EMPTY_FORM,
@@ -126,12 +119,90 @@ export default function AdminInvoiceTitlesPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   })
+
+  const columns: Column<InvoiceTitle>[] = [
+    {
+      key: 'titleName',
+      title: '抬头名称',
+      render: (t) => <span className="font-medium">{t.titleName}</span>,
+    },
+    {
+      key: 'titleType',
+      title: '类型',
+      render: (t) => (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            t.titleType === 'company'
+              ? 'bg-primary/10 text-primary'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {t.titleType === 'company' ? '企业' : '个人'}
+        </span>
+      ),
+    },
+    {
+      key: 'taxNo',
+      title: '税号',
+      render: (t) => (
+        <span className="font-mono text-label text-muted-foreground">{t.taxNo || '—'}</span>
+      ),
+    },
+    {
+      key: 'isDefault',
+      title: '默认',
+      render: (t) =>
+        t.isDefault ? (
+          <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
+            默认
+          </span>
+        ) : (
+          <span className="text-label text-muted-foreground">—</span>
+        ),
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (t) => (
+        <span className="text-label text-muted-foreground">
+          {dateFmt.format(new Date(t.createdAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (t) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="编辑">
+            <Button variant="ghost" size="sm" onClick={() => openEdit(t)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content="删除">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDelete(t)}
+                className="text-destructive hover:text-destructive"
+                disabled={deleteMut.isPending}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -146,119 +217,27 @@ export default function AdminInvoiceTitlesPage() {
         </Button>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">抬头名称</TableHead>
-              <TableHead className="px-4 py-2.5">类型</TableHead>
-              <TableHead className="px-4 py-2.5">税号</TableHead>
-              <TableHead className="px-4 py-2.5">默认</TableHead>
-              <TableHead className="px-4 py-2.5">创建时间</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <FileText className="empty-state-icon" />
-                  接口未配置或加载失败
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <FileText className="empty-state-icon" />
-                  暂无发票抬头
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((t) => (
-                <TableRow key={t.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">{t.titleName}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                        t.titleType === 'company'
-                          ? 'bg-primary/10 text-primary'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {t.titleType === 'company' ? '企业' : '个人'}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                    {t.taxNo || '—'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    {t.isDefault ? (
-                      <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
-                        默认
-                      </span>
-                    ) : (
-                      <span className="text-label text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {dateFmt.format(new Date(t.createdAt))}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Tooltip content="编辑">
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(t)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content="删除">
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(t)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deleteMut.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
-      />
-
-      <TitleDialog
-        open={open}
-        setOpen={setOpen}
-        editing={!!editing}
-        form={form}
-        setForm={setForm}
-        err={err}
-        saving={saveMut.isPending}
-        onClose={closeDialog}
-        onSubmit={submit}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(t) => t.id}
+        loading={isLoading}
+        // 接口未配置与“暂无抬头”分开：前者是功能没接上。
+        emptyState={
+          error ? (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <FileText className="empty-state-icon" />
+              接口未配置或加载失败
+            </span>
+          ) : (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <FileText className="empty-state-icon" />
+              暂无发票抬头
+            </span>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )

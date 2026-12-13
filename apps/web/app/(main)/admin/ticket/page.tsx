@@ -22,7 +22,8 @@ import type {
   TicketReply,
   TicketReplyListData,
 } from './types'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const PAGE_SIZE = 15
 const STATUS_BADGE: Record<TicketStatus, string> = {
@@ -63,8 +64,78 @@ export default function AdminTicketPage() {
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const dtf = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+
+  const columns: Column<Ticket>[] = [
+    {
+      key: 'ticketNo',
+      title: '工单号',
+      render: (t) => <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>,
+    },
+    {
+      key: 'title',
+      title: '标题',
+      render: (t) => <span className="line-clamp-1 font-medium">{t.title}</span>,
+    },
+    {
+      key: 'user',
+      title: '提交人',
+      render: (t) => <span className="text-muted-foreground">{t.userName ?? t.userId}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (t) => (
+        <span className={`rounded px-2 py-0.5 text-label ${STATUS_BADGE[t.status]}`}>
+          {STATUS_LABEL[t.status]}
+        </span>
+      ),
+    },
+    {
+      key: 'updatedAt',
+      title: '更新时间',
+      render: (t) => (
+        <span className="text-muted-foreground">
+          {t.updatedAt ? dtf.format(new Date(t.updatedAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (t) => (
+        <div className="flex justify-end gap-1">
+          {t.status !== 'closed' && t.status !== 'resolved' && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={
+                statusMut.isPending ||
+                !(t.status === 'open' ? can({ type: 'ASSIGN' }) : can({ type: 'RESOLVE' }))
+              }
+              onClick={() => {
+                if (t.status === 'open') {
+                  dispatchTicket({ type: 'ASSIGN', assigneeId: 'admin' })
+                } else {
+                  dispatchTicket({ type: 'RESOLVE', resolution: '已处理' })
+                }
+                statusMut.mutate({
+                  id: t.id,
+                  s: t.status === 'open' ? 'processing' : 'resolved',
+                })
+              }}
+            >
+              {t.status === 'open' ? '受理' : '解决'}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => setReply({ id: t.id, content: '' })}>
+            <Reply className="h-4 w-4" />
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   // 回复历史跟着当前工单一起看:原先只有独立的 /admin/ticket-reply 只读页,
   // 不带 ticketId 进来永远是空态,已下线;现在在工单行内直接展开对话。
@@ -129,151 +200,16 @@ export default function AdminTicketPage() {
           ))}
         </select>
       </div>
-      <div className="table-shell bg-card">
-        <AdminTable className="w-full text-body">
-          <thead className="text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">工单号</th>
-              <th className="px-4 py-2.5 font-medium">标题</th>
-              <th className="px-4 py-2.5 font-medium">提交人</th>
-              <th className="px-4 py-2.5 font-medium">状态</th>
-              <th className="px-4 py-2.5 font-medium">更新时间</th>
-              <th className="px-4 py-2.5 text-right font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              Array.from({ length: 6 }).map((_, i) => (
-                <tr key={`sk-${i}`}>
-                  <td colSpan={6} className="px-4 py-3">
-                    <Skeleton className="h-5 w-full" />
-                  </td>
-                </tr>
-              ))
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="empty-state">
-                  暂无工单
-                </td>
-              </tr>
-            ) : (
-              list.map((t: Ticket) => (
-                <tr key={t.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                    {t.ticketNo}
-                  </td>
-                  <td className="px-4 py-2.5 font-medium line-clamp-1">{t.title}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{t.userName ?? t.userId}</td>
-                  <td className="px-4 py-2.5">
-                    <span className={`rounded px-2 py-0.5 text-label ${STATUS_BADGE[t.status]}`}>
-                      {STATUS_LABEL[t.status]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {t.updatedAt ? dtf.format(new Date(t.updatedAt)) : '-'}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      {t.status !== 'closed' && t.status !== 'resolved' && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={
-                            statusMut.isPending ||
-                            !(t.status === 'open'
-                              ? can({ type: 'ASSIGN' })
-                              : can({ type: 'RESOLVE' }))
-                          }
-                          onClick={() => {
-                            if (t.status === 'open') {
-                              dispatchTicket({ type: 'ASSIGN', assigneeId: 'admin' })
-                            } else {
-                              dispatchTicket({ type: 'RESOLVE', resolution: '已处理' })
-                            }
-                            statusMut.mutate({
-                              id: t.id,
-                              s: t.status === 'open' ? 'processing' : 'resolved',
-                            })
-                          }}
-                        >
-                          {t.status === 'open' ? '受理' : '解决'}
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setReply({ id: t.id, content: '' })}
-                      >
-                        <Reply className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(t) => t.id}
+        loading={isLoading}
+        loadingRows={6}
+        emptyState={<span className="text-muted-foreground">暂无工单</span>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
-      {reply && (
-        <div className="space-y-2 rounded-lg border bg-card p-3">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-body font-medium">
-              <Reply className="h-4 w-4 text-primary" />
-              工单对话
-            </h2>
-            <span className="text-label text-muted-foreground">
-              {repliesQuery.isLoading ? '读取回复…' : `共 ${repliesQuery.data?.total ?? 0} 条回复`}
-            </span>
-          </div>
-          {repliesQuery.isError ? (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
-              回复读取失败：{repliesQuery.error.message}
-            </p>
-          ) : repliesQuery.isLoading ? (
-            <Skeleton className="h-16 w-full" />
-          ) : (repliesQuery.data?.list.length ?? 0) === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
-              暂无回复，直接在下方输入即可。
-            </p>
-          ) : (
-            <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {repliesQuery.data?.list.map((item: TicketReply) => (
-                <li key={item.id} className="rounded-md border bg-background px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      {item.userName ?? item.userId}
-                    </span>
-                    {item.isAdmin && (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
-                        管理员
-                      </span>
-                    )}
-                    <span>{dtf.format(new Date(item.createdAt))}</span>
-                  </div>
-                  <p className="mt-1 whitespace-pre-wrap text-body">{item.content}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <ReplyForm
-            pending={replyMut.isPending}
-            onSubmit={(content) =>
-              replyMut.mutate({ id: reply.id, body: { content, isAdmin: true } })
-            }
-            onCancel={() => setReply(null)}
-          />
-        </div>
-      )}
     </AdminPageContainer>
   )
 }
