@@ -32,6 +32,12 @@ export default defineConfig({
         find: /^@ihui\/shared\/chat\/notice-log$/,
         replacement: path.resolve(__dirname, '../../packages/shared/src/chat/notice-log.ts'),
       },
+      // 2026-12-13:产物分型表新增 Office 全族;本机 node_modules 的 @ihui/shared 指向部署工作树,
+      // 测试必须回到本仓源码,否则新扩展名在测试里仍是旧表。
+      {
+        find: /^@ihui\/shared\/chat\/artifact-turn$/,
+        replacement: path.resolve(__dirname, '../../packages/shared/src/chat/artifact-turn.ts'),
+      },
       { find: /^react-native$/, replacement: 'react-native-web' },
       { find: /^lucide-react-native$/, replacement: 'lucide-react' },
       // lucide-react 1.x 只发 ESM(main 指向 dist/cjs 已不存在,module 才是 dist/esm),

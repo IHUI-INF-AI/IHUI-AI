@@ -27,19 +27,30 @@ export type ArtifactKind = 'document' | 'presentation' | 'spreadsheet' | 'file'
 
 /**
  * 扩展名 → 分型判据表(显式 const,小写、不带点):
- *  - docx/pptx/xlsx 与 D41 OfficePreview 的 SUPPORTED_EXTS 一一对应(对齐守卫
- *    `assertOfficeExtAlignment` 留在 web 侧,因 SUPPORTED_EXTS 定义于 web 组件);
- *  - md 走消息流 markdown 渲染、csv 走统一查看器的 DelimitedFilePreview,
- *    语义同为文档/电子表格;
+ *  - Office 全族与 web 唯一能力表对齐:docx/xlsx/xls/pptx 真渲染 +
+ *    doc/ppt/odt/odp/ods/rtf 服务端转换,均不得落 'file';epub 也归文档;
+ *  - md/markdown/pdf/txt 为文档档,csv/tsv/ods 为表格档;
  *  - 其余一律 'file',不做启发式扩散(判据可穷举,不猜)。
  */
 export const ARTIFACT_KIND_BY_EXT: Readonly<Record<string, ArtifactKind>> = {
   docx: 'document',
+  doc: 'document',
+  odt: 'document',
+  rtf: 'document',
+  pdf: 'document',
   md: 'document',
+  markdown: 'document',
+  txt: 'document',
+  text: 'document',
+  epub: 'document',
   pptx: 'presentation',
+  ppt: 'presentation',
+  odp: 'presentation',
   xlsx: 'spreadsheet',
   xls: 'spreadsheet',
+  ods: 'spreadsheet',
   csv: 'spreadsheet',
+  tsv: 'spreadsheet',
 }
 
 /** 文件名/路径/URL → 产物分型。取最后一段扩展名,忽略 ?query/#hash;无扩展名归 'file'。 */
