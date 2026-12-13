@@ -1,0 +1,46 @@
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { vueToNextRedirects } from '../src/config/redirects.config'
+
+/**
+ * 旧地址零保留守卫（机主 2026-12-13 强制）。
+ *
+ * 被新页替代的旧后台页、旧页面壳、旧跳转兼容规则一律删除：
+ * 旧书签/旧外链直接 404，不再保留 308/301 薄壳，也不允许并发批次回潮。
+ */
+const legacyAdminDirs = [
+  'resource-product',
+  'resource-tag',
+  'agent-rule',
+  'user-center',
+] as const
+
+const legacySources = [
+  '/admin/resource/tag',
+  '/admin/resource-tag',
+  '/admin/resource-product',
+  '/admin/agent-rule',
+  '/admin/agent-rule-param',
+  '/admin/user-center',
+] as const
+
+const adminDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(main)', 'admin')
+
+describe('旧后台页与旧地址零保留', () => {
+  it('四个旧后台页目录已从代码树删除', () => {
+    for (const dir of legacyAdminDirs) {
+      expect(existsSync(join(adminDir, dir)), `旧目录不得回潮: ${dir}`).toBe(false)
+    }
+  })
+
+  it('六条旧地址不再保留任何兼容跳转', () => {
+    const sources = new Set(vueToNextRedirects.map((rule) => rule.source))
+    for (const source of legacySources) {
+      expect(sources.has(source), `旧地址不得保留跳转: ${source}`).toBe(false)
+    }
+  })
+})
