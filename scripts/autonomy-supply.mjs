@@ -203,8 +203,7 @@ function nextCandidate() {
  * `execFileSync('curl.exe')` 会 ENOENT,把“发起腿”误判成 provider-error。
  * 这是可静态取证、可零风险替换的真实缺口;扫到就造一张质量票,避免供给器无票可造时空转。
  */
-const SYSTEM_BIN_MARKER = '统一 scripts 内裸 cmd.exe/curl.exe 为绝对路径'
-function scriptFiles(dir, out = []) {
+const SYSTEM_BIN_MARKER = '统一 scripts 内裸 cmd.exe/curl.exe 为绝对路径'function scriptFiles(dir, out = []) {
   let entries = []
   try {
     entries = readdirSync(dir, { withFileTypes: true })
@@ -224,8 +223,9 @@ function scriptFiles(dir, out = []) {
   return out
 }
 export function systemBinCandidate() {
-  const files = []
-  let hits = 0
+  // 已有同类在飞票时不再造第二张(一张票一个文件,串行推进)
+  if (hasOpen('裸 cmd.exe/curl.exe')) return null
+  const found = []
   for (const file of scriptFiles(join(ROOT, 'scripts'))) {
     let text = ''
     try {
@@ -233,23 +233,25 @@ export function systemBinCandidate() {
     } catch {
       continue
     }
-    const n = (text.match(/(?:spawnSync|execFileSync|execSync|spawn)\(\s*['"](?:cmd\.exe|curl\.exe)['"]/g) ?? []).length
-    if (n > 0) {
-      files.push(relative(ROOT, file))
-      hits += n
-    }
+    const hits = (text.match(/(?:spawnSync|execFileSync|execSync|spawn)\(\s*['"](?:cmd\.exe|curl\.exe)['"]/g) ?? []).length
+    if (hits > 0) found.push({ file: relative(ROOT, file), hits })
   }
-  if (process.env.IHUI_DEBUG_SUPPLY) console.error(`[system-bin] root=${join(ROOT, 'scripts')} hits=${hits} files=${files.length}`)
-  if (hits === 0) return null
-  if (hasOpen(SYSTEM_BIN_MARKER) || hasClosedSince(SYSTEM_BIN_MARKER)) return null
+  if (process.env.IHUI_DEBUG_SUPPLY) console.error(`[system-bin] files=${found.length} total=${found.reduce((n, f) => n + f.hits, 0)}`)
+  if (found.length === 0) return null
+  // 一张票只做一个文件:26 处/16 文件的宽票在 30 轮会话里会拖成“读一堆、一笔没落”。
+  // 按命中数降序选第一份,后续轮次自然推进下一份,每张票都可独立验收。
+  found.sort((a, b) => b.hits - a.hits || a.file.localeCompare(b.file))
+  const target = found[0]
+  const marker = `统一 ${target.file} 内裸 cmd.exe/curl.exe 为绝对路径`
+  if (hasOpen(marker) || hasClosedSince(marker)) return null
   return {
     kind: 'system-bin',
     classes: ['质量'],
-    marker: SYSTEM_BIN_MARKER,
+    marker,
     text:
-      `- [ ] {{NEXT_ID:${ID_FAMILY}}} 质量: ${SYSTEM_BIN_MARKER}` +
-      `(证据:静态扫描 ${hits} 处 / ${files.length} 个文件,如最小 PATH 下会 ENOENT;` +
-      '验收:这些调用全部改走 SystemRoot/ComSpec 绝对路径,相关自测全绿,不改业务行为)',
+      `- [ ] {{NEXT_ID:${ID_FAMILY}}} 质量: 把 ${target.file} 的裸 cmd.exe/curl.exe 调用改为绝对路径` +
+      `(证据:该文件 ${target.hits} 处,全仓共 ${found.length} 个文件仍有同类调用;最小 PATH 下会 ENOENT;` +
+      '验收:只改这一个文件,相关自测全绿,不改业务行为)',
   }
 }
 
