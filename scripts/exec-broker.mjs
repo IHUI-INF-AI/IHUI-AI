@@ -30,6 +30,23 @@ const LOG_DIR = path.join(ROOT, '.ihui-agent', 'tmp', 'dev-logs');
 const PORT = Number(process.env.IHUI_EXEC_BROKER_PORT || 9462);
 const HOST = '127.0.0.1';
 const LONG_LIVED = /(start-dev|dev-stack|next\s+dev|tsx[^\n]*src\/index|uvicorn|metro|expo\s+start|turbo\s+run\s+dev)/i;
+const CMD_EXE_PATH = resolveCmdExe()
+
+function resolveCmdExe() {
+  const candidates = [
+    process.env.ComSpec,
+    path.join(process.env.SystemRoot || process.env.SYSTEMROOT || 'C:\\Windows', 'System32', 'cmd.exe'),
+    'C:\\Windows\\System32\\cmd.exe',
+  ].filter(Boolean)
+  for (const candidate of candidates) {
+    try {
+      if (path.isAbsolute(candidate) && fs.existsSync(candidate)) return candidate
+    } catch {
+      /* 下一个候选 */
+    }
+  }
+  return 'cmd.exe'
+}
 
 fs.mkdirSync(STATE_DIR, { recursive: true });
 fs.mkdirSync(LOG_DIR, { recursive: true });
@@ -85,7 +102,7 @@ function runCommand(req, socket) {
       } catch {
         outFd = 'ignore';
       }
-      const child = spawn('cmd.exe', ['/d', '/s', '/c', cmd], {
+      const child = spawn(CMD_EXE_PATH, ['/d', '/s', '/c', cmd], {
         cwd,
         windowsHide: true,
         stdio: ['ignore', outFd, outFd],
@@ -119,7 +136,7 @@ function runCommand(req, socket) {
     }
     const cwd = req.cwd && fs.existsSync(req.cwd) ? req.cwd : ROOT;
     const timeoutMs = Math.max(1000, Number(req.timeoutMs) || 10 * 60 * 1000);
-    const child = spawn('cmd.exe', ['/d', '/s', '/c', cmd], {
+    const child = spawn(CMD_EXE_PATH, ['/d', '/s', '/c', cmd], {
       cwd,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
