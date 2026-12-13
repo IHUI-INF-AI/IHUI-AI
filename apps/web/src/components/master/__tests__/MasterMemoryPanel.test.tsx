@@ -3,15 +3,29 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@ihui/api-client', () => ({ getMemoryLayers: vi.fn(), deleteMemoryLayerItem: vi.fn() }))
+vi.mock('@ihui/api-client', () => ({
+  getMemoryLayers: vi.fn(),
+  deleteMemoryLayerItem: vi.fn(),
+  listMemoryEntries: vi.fn(),
+  deleteMemoryEntry: vi.fn(),
+}))
 
-import { deleteMemoryLayerItem, getMemoryLayers } from '@ihui/api-client'
+import {
+  deleteMemoryEntry,
+  deleteMemoryLayerItem,
+  getMemoryLayers,
+  listMemoryEntries,
+} from '@ihui/api-client'
 import { MasterMemoryPanel } from '../MasterMemoryPanel'
 
 const mockLoad = getMemoryLayers as unknown as { mockResolvedValue: (value: unknown) => void }
 const mockDelete = deleteMemoryLayerItem as unknown as {
+  mockResolvedValue: (value: unknown) => void
+}
+const mockLegacy = listMemoryEntries as unknown as { mockResolvedValue: (value: unknown) => void }
+const mockLegacyDelete = deleteMemoryEntry as unknown as {
   mockResolvedValue: (value: unknown) => void
 }
 
@@ -58,6 +72,11 @@ function payload() {
     },
   }
 }
+
+beforeEach(() => {
+  // 旧库默认空：只有显式设置的用例才有 Redis 条目
+  mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
+})
 
 afterEach(() => {
   cleanup()
@@ -176,6 +195,36 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
       expect(deleteMemoryLayerItem).toHaveBeenCalledTimes(1)
       expect(deleteMemoryLayerItem).toHaveBeenCalledWith('semantic', 's2')
     })
+  })
+
+  // ── 旧库保留（2026-12-13）：换源不等于丢记忆 ──
+
+  it('旧库 Redis 记忆按作用域成组展示，删除走旧接口并带 scope', async () => {
+    mockLoad.mockResolvedValue(payload())
+    mockLegacy.mockResolvedValue({
+      success: true,
+      data: { entries: [{ id: 'r1', scope: 'user', text: '用户称呼为李总（旧库）' }] },
+    })
+    mockLegacyDelete.mockResolvedValue({ success: true, data: { id: 'r1', deleted: true } })
+    render(<MasterMemoryPanel />)
+
+    expect(await screen.findByText('旧版 · 用户画像')).toBeTruthy()
+    fireEvent.click(
+      await screen.findByLabelText('忘记这条记忆：用户称呼为李总（旧库）', undefined, {
+        timeout: 5000,
+      }),
+    )
+    expect(screen.getByText('忘记这条旧版 · 用户画像？')).toBeTruthy()
+    fireEvent.click(screen.getByText('确认忘记'))
+
+    await waitFor(() => {
+      expect(deleteMemoryEntry).toHaveBeenCalledWith('r1', { scope: 'user' })
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('用户称呼为李总（旧库）')).toBeNull()
+    })
+    // 引擎侧条目不受影响
+    expect(screen.getByText('用户称呼为李总')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
