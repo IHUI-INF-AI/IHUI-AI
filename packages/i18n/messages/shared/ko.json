@@ -959,6 +959,8 @@
       "statusWithdrawn": "철회됨",
       "statusTimeout": "시간 초과",
       "expiresIn": "{seconds}초 후 만료",
+      "collapse": "접기",
+      "expand": "펼치기",
       "expiresInMinutes": "약 {minutes}분 후 만료",
       "questionIndex": "질문 {index} / {total}",
       "withdraw": "철회",

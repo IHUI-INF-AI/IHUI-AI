@@ -25,7 +25,13 @@ vi.mock('next-intl', () => ({
 // 图标只做装饰,不参与断言;组件库用轻量透传替身,避免把整包登录/图标依赖拖进单测。
 vi.mock('lucide-react', () => {
   const Icon = () => null
-  return { Check: Icon, Lightbulb: Icon, Loader2: Icon }
+  return {
+    Check: Icon,
+    ChevronDown: Icon,
+    ChevronUp: Icon,
+    Lightbulb: Icon,
+    Loader2: Icon,
+  }
 })
 
 vi.mock('@ihui/ui-react', () => ({
@@ -310,6 +316,30 @@ describe('InlineQuestionCard / 多题批', () => {
     expect(scope?.querySelector('[data-testid="question-recommended-badge"]')).not.toBeNull()
     expect(timeline?.textContent).not.toContain('最小改动')
     expect(timeline?.querySelector('[data-testid="question-recommended-badge"]')).toBeNull()
+  })
+})
+
+describe('InlineQuestionCard / 收起与展开', () => {
+  it('收起后只剩等待窄条,展开还原整卡且作答不丢', () => {
+    const { container } = render(
+      <InlineQuestionCard question={makeQuestion()} onSubmit={vi.fn()} />,
+    )
+    fireEvent.click(optionInput(container, 'a'))
+    expect(optionInput(container, 'a').checked).toBe(true)
+
+    const collapse = container.querySelector<HTMLElement>('[data-question-collapse]')
+    if (!collapse) throw new Error('missing collapse button')
+    fireEvent.click(collapse)
+    const bar = container.querySelector('[data-question-collapsed="true"]')
+    expect(bar).not.toBeNull()
+    expect(bar?.textContent).toContain('chat.question.expand')
+    expect(container.querySelector('[data-question-sub-id]')).toBeNull()
+
+    const expand = container.querySelector<HTMLElement>('[data-question-expand]')
+    if (!expand) throw new Error('missing expand button')
+    fireEvent.click(expand)
+    expect(container.querySelector('[data-question-collapsed="true"]')).toBeNull()
+    expect(optionInput(container, 'a').checked).toBe(true)
   })
 })
 
