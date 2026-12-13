@@ -27,6 +27,8 @@ const LOADER_STEM = 'windows-hide-default'
 // 探针/暂存副本必须沿用同一扩展名:.mjs 是 ESM,写成 .cjs 会被按 CJS 解析而加载失败
 const LOADER_EXT = `.${LOADER_NAME.split('.').pop()}`
 const ENV_NAME = 'NODE_OPTIONS'
+// 最小 PATH 里没有 System32,裸 cmd.exe 会 ENOENT;清理动作也必须用绝对路径。
+const CMD_EXE = process.env.ComSpec || join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe')
 
 const mode = process.argv.includes('--apply') ? 'apply' : process.argv.includes('--remove') ? 'remove' : 'verify'
 const pwsh = process.platform === 'win32' ? 'pwsh.exe' : null
@@ -207,7 +209,7 @@ function main() {
       if (!sm.ok) process.exitCode = 1
     } finally {
       try {
-        execFileSync('cmd.exe', ['/c', 'del', '/f', '/q', tmpProbe], { windowsHide: true, stdio: 'ignore' })
+        execFileSync(CMD_EXE, ['/c', 'del', '/f', '/q', tmpProbe], { windowsHide: true, stdio: 'ignore' })
       } catch {
         /* 清理失败不影响结论 */
       }
@@ -222,7 +224,7 @@ function main() {
   const stagedDesired = mergeToken(existing).replace(pathToFileURL(loaderDst).href, pathToFileURL(tmpLoader).href)
   const sm = smokeTest(stagedDesired, tmpLoader)
   try {
-    execFileSync('cmd.exe', ['/c', 'del', '/f', '/q', tmpLoader], { windowsHide: true, stdio: 'ignore' })
+    execFileSync(CMD_EXE, ['/c', 'del', '/f', '/q', tmpLoader], { windowsHide: true, stdio: 'ignore' })
   } catch {
     /* 清理失败不影响结论 */
   }
