@@ -26,3 +26,8 @@
 - [ ] O78 [auto-triage] API 5xx 错误签名聚类(POST /api/ai/chat/stream 503)(登记@2026-12-13/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 5 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/ai/chat/stream → 503 POST /api/ai/chat/stream -> 503)
 
 - [ ] O59 [auto-triage] API 5xx 错误签名聚类(GET /api/notifications 500)(登记@2026-12-13/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 4 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/notifications → 500 GET /api/notifications -> 500 / Error: Failed query: select COUNT(*) from "notifications" where ("notifications"."user_id" = $1 and "notifications"."ar)
+- [ ] O72 总管记忆可视化面板并接通 agent 作用域记忆（master.md 自述未接；登记 2026-12-09，等：下一班认领）
+- [ ] O73 智能体预算/权限/记忆策略补前端界面（预算维 maxTurns＋权限维 permissions.mode 已真接线+编辑器 UI 落仓；memoryPolicy 仍死字段，须先接执行层再补 UI 否则违 §0b；登记 2026-12-09，等：下一班认领）
+- [ ] O71 智能体创建完成页加「建完即派活」直达 CTA（登记 2026-12-09，等：下一班认领）
+- [ ] O75 跨智能体历史对话接管（总管可调阅/接手子智能体会话上下文；登记 2026-12-09，等：下一班认领）
+- [ ] O74 总管会话改名与搜索（服务端持久化已齐，缺管理入口；登记 2026-12-09，等：下一班认领）
