@@ -120,15 +120,15 @@ export default function EduTeacherReviewPage() {
                 <TableRow key={a.id} className="hover:bg-muted/30">
                   <TableCell className="px-4 py-2.5">
                     <div className="font-medium">{a.nickname}</div>
-                    {a.phone && <div className="text-label text-muted-foreground">{a.phone}</div>}
+                    {a.phone && <div className="meta-text">{a.phone}</div>}
                   </TableCell>
                   <TableCell className="px-4 py-2.5">{a.title}</TableCell>
                   <TableCell className="px-4 py-2.5">
-                    <div className="max-w-xs break-words text-label text-muted-foreground">
+                    <div className="max-w-xs break-words meta-text">
                       {a.intro ?? '-'}
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                  <TableCell className="px-4 py-2.5 meta-text">
                     {a.appliedAt}
                   </TableCell>
                   <TableCell className="px-4 py-2.5 text-right">

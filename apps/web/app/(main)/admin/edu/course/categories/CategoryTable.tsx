@@ -99,7 +99,7 @@ export function CategoryTable({
                     onCheckedChange={() => onToggleOne(r.id)}
                   />
                 </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                <TableCell className="px-4 py-2.5 meta-text">
                   {r.id}
                 </TableCell>
                 <TableCell className="px-4 py-2.5">{r.code}</TableCell>

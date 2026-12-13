@@ -157,7 +157,7 @@ export default function TenantDetailPage() {
               </h1>
               <StateBadge state={tenant.state} />
             </div>
-            <p className="mt-1 text-label text-muted-foreground">
+            <p className="mt-1 meta-text">
               {tenant.domain !== '-' ? (
                 <a
                   href={`https://${tenant.domain}`}
@@ -354,7 +354,7 @@ function InfoCard({ label, value, hint }: InfoCardProps) {
       </CardHeader>
       <CardContent>
         <div className="min-h-[2.5rem]">{value}</div>
-        {hint ? <p className="mt-2 text-label text-muted-foreground">{hint}</p> : null}
+        {hint ? <p className="mt-2 meta-text">{hint}</p> : null}
       </CardContent>
     </Card>
   )

@@ -100,7 +100,7 @@ export default function EduReportsSignupPage() {
                   <c.icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <div className="text-body text-muted-foreground">{c.label}</div>
+                  <div className="body-muted">{c.label}</div>
                   <div className="mt-0.5 text-heading font-semibold">{c.value}</div>
                 </div>
               </CardContent>

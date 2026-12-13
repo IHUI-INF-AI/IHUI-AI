@@ -63,7 +63,7 @@ export function ApiPackageTable({ list, isLoading, onEdit, onDelete }: Props) {
                 <TableCell className="font-medium">
                   {p.name}
                   {p.description && (
-                    <div className="text-label text-muted-foreground">{p.description}</div>
+                    <div className="meta-text">{p.description}</div>
                   )}
                 </TableCell>
                 {/* plans.price 以「分」入库（billing.ts），此处按元展示 */}
@@ -76,7 +76,7 @@ export function ApiPackageTable({ list, isLoading, onEdit, onDelete }: Props) {
                       {t('statusOn')}
                     </span>
                   ) : (
-                    <span className="inline-flex rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                    <span className="inline-flex rounded bg-muted px-1.5 py-0.5 meta-text">
                       {t('statusOff')}
                     </span>
                   )}

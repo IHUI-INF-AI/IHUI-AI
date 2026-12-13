@@ -64,11 +64,11 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
                 >
                   {a.clientId}
                 </TableCell>
-                <TableCell className="text-label text-muted-foreground">
+                <TableCell className="meta-text">
                   {a.ownerName || a.ownerId}
                 </TableCell>
                 <TableCell className="max-w-[200px]">
-                  <div className="space-y-0.5 text-label text-muted-foreground">
+                  <div className="space-y-0.5 meta-text">
                     {(a.redirectUris ?? []).slice(0, 2).map((u) => (
                       <div key={u} className="break-words">
                         {u}

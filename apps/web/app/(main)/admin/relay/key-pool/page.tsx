@@ -262,7 +262,7 @@ export default function AdminRelayKeyPoolPage() {
                     <td className="px-3 py-2">
                       <div className="font-medium">{k.name}</div>
                       {k.remark && (
-                        <div className="text-label text-muted-foreground">{k.remark}</div>
+                        <div className="meta-text">{k.remark}</div>
                       )}
                     </td>
                     <td className="px-3 py-2 text-label">{k.providerCode}</td>
@@ -295,7 +295,7 @@ export default function AdminRelayKeyPoolPage() {
                         ? (k.balanceCents / 100).toFixed(2)
                         : '-'}
                     </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
+                    <td className="px-3 py-2 meta-text">
                       {k.updatedAt ? fmt.format(new Date(k.updatedAt)) : '-'}
                     </td>
                     <td className="px-3 py-2">
@@ -444,7 +444,7 @@ export default function AdminRelayKeyPoolPage() {
                 checked={form.isEnabled}
                 onCheckedChange={(v) => setForm({ ...form, isEnabled: v })}
               />
-              <Label htmlFor="k-enabled" className="text-body text-muted-foreground">
+              <Label htmlFor="k-enabled" className="body-muted">
                 {form.isEnabled ? '启用' : '禁用'}
               </Label>
             </div>

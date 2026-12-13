@@ -75,7 +75,7 @@ export function PermissionsFilter({
           ))}
         </SelectContent>
       </Select>
-      <span className="text-body text-muted-foreground">
+      <span className="body-muted">
         {t('filteredCount', { count: filteredCount })}
       </span>
     </div>

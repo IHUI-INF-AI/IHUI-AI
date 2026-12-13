@@ -154,7 +154,7 @@ export default function EduExamRankingPage() {
                         {idx + 1}
                       </span>
                     ) : (
-                      <span className="text-body text-muted-foreground">{idx + 1}</span>
+                      <span className="body-muted">{idx + 1}</span>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-2.5 font-mono text-label">
@@ -164,7 +164,7 @@ export default function EduExamRankingPage() {
                   <TableCell className="px-4 py-2.5">
                     {r.isPassed ? t('passed') : t('notPassed')}
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                  <TableCell className="px-4 py-2.5 meta-text">
                     {r.submittedAt ?? '-'}
                   </TableCell>
                 </TableRow>

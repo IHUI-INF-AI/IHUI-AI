@@ -126,7 +126,7 @@ export default function AdminOssFilesPage() {
       <HasPermi
         code="system:oss:add"
         fallback={
-          <div className="rounded-lg border-2 border-dashed p-3 text-center text-body text-muted-foreground">
+          <div className="rounded-lg border-2 border-dashed p-3 text-center body-muted">
             无上传权限
           </div>
         }
@@ -150,7 +150,7 @@ export default function AdminOssFilesPage() {
       />
 
       <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
+        <span className="body-muted">共 {total} 条</span>
         <ListPager
           summary={`第 ${page} / ${totalPages} 页`}
           page={page}

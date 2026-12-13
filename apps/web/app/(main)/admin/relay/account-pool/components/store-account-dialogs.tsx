@@ -122,7 +122,7 @@ export function StoreAddDialog({
               onChange={(e) => setUid(e.target.value)}
             />
           </div>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             新增后立即拥有独立的浏览器配置;首次点「打开 / 切换」登录一次,之后随时切回该账号。
           </p>
         </div>
@@ -227,7 +227,7 @@ export function StoreProbeDialog({
               </tbody>
             </table>
           </div>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             请求头值只存在账号窗口的页面内存,展示时敏感值已脱敏;请求体只记录参数名、不记录值。POST
             等非 GET 请求只展示,不自动重放。至少出现 2 次的同源请求才会列出。
           </p>

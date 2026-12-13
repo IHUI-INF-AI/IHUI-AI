@@ -103,7 +103,7 @@ export default function AdminPointsMallPage() {
       key: 'time',
       title: '时间',
       render: (row) => (
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           {fmt(row.startTime)} ~ {fmt(row.endTime)}
         </span>
       ),

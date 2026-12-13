@@ -190,7 +190,7 @@ export default function EduExamPapersManualPage() {
           </TableBody>
         </Table>
       </div>
-      <div className="text-body text-muted-foreground">
+      <div className="body-muted">
         {t('tipPrefix')}
         <Link href="/admin/edu/exam/questions" className="ml-1 text-primary hover:underline">
           {t('questionsManage')}

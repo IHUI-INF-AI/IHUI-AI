@@ -187,7 +187,7 @@ function RecordsContent() {
                         {t(STATUS_KEY[r.status] ?? 'status.unknown')}
                       </span>
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                    <TableCell className="px-4 py-2.5 meta-text">
                       {r.submittedAt ?? '-'}
                     </TableCell>
                   </TableRow>

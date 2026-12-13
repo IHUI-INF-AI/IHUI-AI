@@ -105,7 +105,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
         {/* 筛选行 */}
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label className="text-label text-muted-foreground">平台</Label>
+            <Label className="meta-text">平台</Label>
             <Select value={filter.platform} onValueChange={(v) => updateFilter({ platform: v })}>
               <SelectTrigger className="h-8 w-40">
                 <SelectValue />
@@ -121,7 +121,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-label text-muted-foreground">方向</Label>
+            <Label className="meta-text">方向</Label>
             <Select
               value={filter.direction}
               onValueChange={(v) =>
@@ -138,7 +138,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
               </SelectContent>
             </Select>
           </div>
-          <div className="ml-auto text-label text-muted-foreground">
+          <div className="ml-auto meta-text">
             共 <span className="tabular-nums">{total}</span> 条
           </div>
         </div>
@@ -176,7 +176,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
                     m.direction === 'outbound' ? extractOutboundStatus(m.rawPayload) : undefined
                   return (
                     <tr key={m.id} className="hover:bg-muted/40">
-                      <td className="px-3 py-2 whitespace-nowrap tabular-nums text-label text-muted-foreground">
+                      <td className="px-3 py-2 whitespace-nowrap tabular-nums meta-text">
                         {TIME_FMT.format(new Date(m.createdAt))}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
@@ -201,7 +201,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
                             {outStatus === 'sent' ? '已发送' : '失败'}
                           </span>
                         ) : (
-                          <span className="text-label text-muted-foreground">—</span>
+                          <span className="meta-text">—</span>
                         )}
                       </td>
                       <td className="px-3 py-2">
@@ -217,7 +217,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
 
         {/* 分页 */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             第 <span className="tabular-nums">{currentPage}</span> /{' '}
             <span className="tabular-nums">{totalPages}</span> 页
           </span>

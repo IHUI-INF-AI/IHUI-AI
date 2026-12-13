@@ -88,12 +88,12 @@ export function ApiAppTable({ apps, isLoading, locale, togglePending, onToggle, 
                       {t('statusOn')}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 meta-text">
                       {t('statusOff')}
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-label text-muted-foreground">
+                <TableCell className="meta-text">
                   {new Intl.DateTimeFormat(locale).format(new Date(a.createdAt))}
                 </TableCell>
                 <TableCell className="text-right">

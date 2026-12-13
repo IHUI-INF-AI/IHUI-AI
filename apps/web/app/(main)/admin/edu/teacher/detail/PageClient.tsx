@@ -59,7 +59,7 @@ export default function EduTeacherDetailPage() {
             {t('backToTeacherList')}
           </Link>
         </Button>
-        <p className="text-body text-muted-foreground">{t('enterFromList')}</p>
+        <p className="body-muted">{t('enterFromList')}</p>
       </div>
     )
   if (isLoading)
@@ -107,7 +107,7 @@ export default function EduTeacherDetailPage() {
           <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
             <BookOpen className="h-8 w-8 text-sky-500" />
             <div>
-              <div className="text-label text-muted-foreground">{t('courseCount')}</div>
+              <div className="meta-text">{t('courseCount')}</div>
               <div className="text-heading font-semibold">{data.courseCount}</div>
             </div>
           </CardContent>
@@ -116,7 +116,7 @@ export default function EduTeacherDetailPage() {
           <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
             <Users className="h-8 w-8 text-emerald-500" />
             <div>
-              <div className="text-label text-muted-foreground">{t('studentCount')}</div>
+              <div className="meta-text">{t('studentCount')}</div>
               <div className="text-heading font-semibold">{data.studentCount}</div>
             </div>
           </CardContent>
@@ -125,7 +125,7 @@ export default function EduTeacherDetailPage() {
           <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
             <Star className="h-8 w-8 text-amber-500" />
             <div>
-              <div className="text-label text-muted-foreground">{t('rating')}</div>
+              <div className="meta-text">{t('rating')}</div>
               <div className="text-heading font-semibold">{data.rating.toFixed(1)}</div>
             </div>
           </CardContent>

@@ -188,7 +188,7 @@ export function DoubaoLoginDialog({
         </DialogHeader>
         {phase === 'idle' && (
           <div className="space-y-4">
-            <p className="text-body text-muted-foreground">
+            <p className="body-muted">
               手机号只在这里填一次:确认后会停靠豆包登录页(自动代填手机号),
               你只需接收并输入验证码。登录成功即自动抓会话入池 ——
               永久保活、自动签到、同步生产,全程不用再单独提供号码。
@@ -214,7 +214,7 @@ export function DoubaoLoginDialog({
               </Button>
             </DialogFooter>
             {!available && (
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 此功能要在桌面主窗里用(需要内嵌浏览器 IPC 读登录 Cookie)
               </p>
             )}

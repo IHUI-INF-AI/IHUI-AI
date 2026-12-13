@@ -133,7 +133,7 @@ export default function AdminOAuthAuditPage() {
                   <TableCell className="font-medium">{r.user}</TableCell>
                   <TableCell>
                     <div className="font-medium">{r.appName}</div>
-                    <div className="font-mono text-label text-muted-foreground">{r.clientId}</div>
+                    <div className="font-mono meta-text">{r.clientId}</div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
@@ -144,7 +144,7 @@ export default function AdminOAuthAuditPage() {
                       ))}
                     </div>
                   </TableCell>
-                  <TableCell className="font-mono text-label text-muted-foreground">
+                  <TableCell className="font-mono meta-text">
                     {r.ip}
                   </TableCell>
                   <TableCell>
@@ -158,10 +158,10 @@ export default function AdminOAuthAuditPage() {
                       {STATUS_LABEL[r.status]}
                     </span>
                   </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
+                  <TableCell className="meta-text">
                     {formatDate(r.createdAt)}
                   </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
+                  <TableCell className="meta-text">
                     {r.expiresAt ? formatDate(r.expiresAt) : '永久'}
                   </TableCell>
                 </TableRow>

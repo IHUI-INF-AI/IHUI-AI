@@ -222,7 +222,7 @@ function ConfigCard({
           <TooltipContent>{hint}</TooltipContent>
         </Tooltip>
       </CardHeader>
-      <CardContent className="text-label text-muted-foreground">{hint}</CardContent>
+      <CardContent className="meta-text">{hint}</CardContent>
     </Card>
   )
 }

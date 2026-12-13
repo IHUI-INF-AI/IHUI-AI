@@ -102,7 +102,7 @@ export function CompletePhoneDialog({
               spellCheck={false}
               required
             />
-            <p className="text-size-caption text-muted-foreground">
+            <p className="caption-muted">
               号池命名规约 = 官方绑定手机号全号;全号前 3 后 2 需与该掩码名吻合,不吻合会被拒绝。
             </p>
           </div>
@@ -193,7 +193,7 @@ export function MatchPhoneDialog({
               placeholder="每行粘贴一个手机号全号,如:18012345669"
               className={textareaClass}
             />
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               后端按掩码前 3 后 2 归位号池内掩码名账号并统一改名为全号;歧义/无命中/非法只汇总报数。
             </p>
           </div>
@@ -228,7 +228,7 @@ export function ModelsDialog({
         </DialogHeader>
         {view && (
           <div className="space-y-3">
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {view.result.scope === 'local-cli-login'
                 ? '清单来源:本机 Qoder CLI 登录态(当前登录账号;自定义模型 ID 因 CLI 显示上限截断,转发请用名称或 auto)'
                 : '清单来源:上游账号凭据点查'}
@@ -236,7 +236,7 @@ export function ModelsDialog({
               {new Date(view.result.queriedAt).toLocaleString()}
             </p>
             {view.result.models.length === 0 ? (
-              <p className="py-4 text-center text-body text-muted-foreground">清单为空</p>
+              <p className="py-4 text-center body-muted">清单为空</p>
             ) : (
               <div className="max-h-80 space-y-1 overflow-auto rounded-md border border-border p-2">
                 {view.result.models.map((m, i) => (
@@ -245,7 +245,7 @@ export function ModelsDialog({
                       {m.name}
                     </span>
                     {m.idTruncated ? (
-                      <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                      <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 badge-muted">
                         ID 截断
                       </span>
                     ) : null}
@@ -337,7 +337,7 @@ export function ClaimDialog({
             />
             <div className="space-y-1">
               <Label htmlFor="release-force">强制释放他人认领</Label>
-              <p className="font-[weight:inherit] text-label text-muted-foreground">
+              <p className="font-[weight:inherit] meta-text">
                 默认仅能释放本人认领的账号;勾选后可强制释放他人认领(操作会记 warn 审计日志)。
               </p>
             </div>

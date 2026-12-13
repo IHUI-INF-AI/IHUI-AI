@@ -268,7 +268,7 @@ export default function AdminRelayModelsPage() {
                         {m.relayDisplayName || m.displayName || m.modelId}
                       </div>
                       <div className="flex items-center gap-1">
-                        <span className="truncate text-label text-muted-foreground">
+                        <span className="truncate meta-text">
                           {m.modelId}
                         </span>
                         <Tooltip content="复制模型名">
@@ -309,7 +309,7 @@ export default function AdminRelayModelsPage() {
                         {m.isRelayPublic ? '已上架' : '未上架'}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
+                    <td className="px-3 py-2 meta-text">
                       {fmt.format(new Date(m.updatedAt))}
                     </td>
                     <td className="px-3 py-2">
@@ -359,7 +359,7 @@ export default function AdminRelayModelsPage() {
               <DialogTitle>编辑中转站模型</DialogTitle>
             </DialogHeader>
             {editTarget && (
-              <div className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
+              <div className="rounded-md bg-muted/50 px-3 py-2 meta-text">
                 {editTarget.modelId} · {resolveVendorDisplayName(editTarget.providerCode, tChat)}
               </div>
             )}
@@ -375,7 +375,7 @@ export default function AdminRelayModelsPage() {
                   onChange={(e) => setForm({ ...form, pointsMultiplier: e.target.value })}
                   placeholder="1.00"
                 />
-                <p className="text-label text-muted-foreground">0=免费，1=基准，3/10/30=档位</p>
+                <p className="meta-text">0=免费，1=基准，3/10/30=档位</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="m-multi">定价倍率</Label>

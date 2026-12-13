@@ -101,7 +101,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
             </option>
           ))}
         </select>
-        <span className="text-size-caption text-muted-foreground">{t('upcomingDays')}</span>
+        <span className="caption-muted">{t('upcomingDays')}</span>
         <input
           className={`${field} w-16`}
           value={upcomingDays}
@@ -112,7 +112,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
       <Card
         title={t('filingBoardTitle')}
         actions={
-          s ? <span className="text-size-caption text-muted-foreground">{s.today}</span> : null
+          s ? <span className="caption-muted">{s.today}</span> : null
         }
       >
         {!s ? (
@@ -146,7 +146,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
               </span>
             </div>
             {s.dueThisMonthTypes.length > 0 && (
-              <div className="text-size-caption text-muted-foreground">
+              <div className="caption-muted">
                 {t('filingDueTypes')}:{' '}
                 <span className="font-mono">{s.dueThisMonthTypes.join(' / ')}</span>
               </div>
@@ -159,7 +159,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
         title={t('filingDeadlinesTitle')}
         actions={
           deadlinesQ.data ? (
-            <span className="text-size-caption text-muted-foreground">
+            <span className="caption-muted">
               {deadlinesQ.data.today} → {deadlinesQ.data.horizon}
             </span>
           ) : null

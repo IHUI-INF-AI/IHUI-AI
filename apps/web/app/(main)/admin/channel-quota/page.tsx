@@ -169,7 +169,7 @@ export default function AdminChannelQuotaPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-heading font-semibold">渠道配额管理</h1>
-            <p className="text-body text-muted-foreground">管理各渠道的调用与 Token 配额上限</p>
+            <p className="body-muted">管理各渠道的调用与 Token 配额上限</p>
           </div>
           <Button size="sm" variant="outline" onClick={() => refetch()}>
             <RefreshCw className="h-3 w-3" /> 重试
@@ -178,7 +178,7 @@ export default function AdminChannelQuotaPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <AlertCircle className="h-8 w-8 text-destructive" />
-            <div className="text-body text-muted-foreground">
+            <div className="body-muted">
               {(error as Error).message || '加载渠道配额失败'}
             </div>
           </CardContent>
@@ -192,7 +192,7 @@ export default function AdminChannelQuotaPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-heading font-semibold">渠道配额管理</h1>
-          <p className="text-body text-muted-foreground">管理各渠道的调用与 Token 配额上限</p>
+          <p className="body-muted">管理各渠道的调用与 Token 配额上限</p>
         </div>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (
@@ -251,7 +251,7 @@ export default function AdminChannelQuotaPage() {
                         </TableCell>
                         <TableCell>
                           <div className="font-medium">{c.name}</div>
-                          <div className="text-label text-muted-foreground font-mono">
+                          <div className="meta-text font-mono">
                             {c.providerCode}
                           </div>
                         </TableCell>

@@ -186,7 +186,7 @@ export default function DownloadsPage() {
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 py-4">
           <div className="space-y-1">
-            <label className="text-label text-muted-foreground">{t('filterPlatform')}</label>
+            <label className="meta-text">{t('filterPlatform')}</label>
             <select
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
@@ -201,7 +201,7 @@ export default function DownloadsPage() {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-label text-muted-foreground">{t('startDate')}</label>
+            <label className="meta-text">{t('startDate')}</label>
             <input
               type="date"
               value={startDate}
@@ -210,7 +210,7 @@ export default function DownloadsPage() {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-label text-muted-foreground">{t('endDate')}</label>
+            <label className="meta-text">{t('endDate')}</label>
             <input
               type="date"
               value={endDate}
@@ -230,7 +230,7 @@ export default function DownloadsPage() {
           {(error as Error).message}
         </div>
       ) : total === 0 ? (
-        <div className="rounded-md border border-border bg-muted/30 p-3 text-center text-body text-muted-foreground">
+        <div className="rounded-md border border-border bg-muted/30 p-3 text-center body-muted">
           {t('noData')}
         </div>
       ) : (
@@ -278,7 +278,7 @@ export default function DownloadsPage() {
               <CardContent>
                 <table className="w-full text-body">
                   <thead>
-                    <tr className="text-left text-label text-muted-foreground">
+                    <tr className="text-left meta-text">
                       <th className="pb-2 font-medium">{t('platform')}</th>
                       <th className="pb-2 text-right font-medium">{t('count')}</th>
                       <th className="pb-2 text-right font-medium">{t('ratio')}</th>
@@ -305,12 +305,12 @@ export default function DownloadsPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">{t('pendingTitle')}</CardTitle>
-          <p className="text-label text-muted-foreground">{t('pendingDesc')}</p>
+          <p className="meta-text">{t('pendingDesc')}</p>
         </CardHeader>
         <CardContent>
           <table className="w-full text-body">
             <thead>
-              <tr className="text-left text-label text-muted-foreground">
+              <tr className="text-left meta-text">
                 <th className="pb-2 font-medium">{t('platform')}</th>
                 <th className="pb-2 font-medium">{t('pendingField')}</th>
                 <th className="pb-2 font-medium">{t('pendingStatus')}</th>
@@ -337,18 +337,18 @@ export default function DownloadsPage() {
                         </span>
                       )}
                       {hasAssets && (
-                        <span className="ml-1 text-label text-muted-foreground">
+                        <span className="ml-1 meta-text">
                           ({PLATFORM_META[p.platformKey].assets.length})
                         </span>
                       )}
                     </td>
-                    <td className="py-1.5 text-label text-muted-foreground">{t(p.guideKey)}</td>
+                    <td className="py-1.5 meta-text">{t(p.guideKey)}</td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
-          <p className="mt-3 text-label text-muted-foreground">
+          <p className="mt-3 meta-text">
             {t('pendingConfigFile')}:{' '}
             <code className="rounded bg-muted px-1.5 py-0.5">
               apps/web/src/config/downloads.config.ts

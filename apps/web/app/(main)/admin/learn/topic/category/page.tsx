@@ -306,7 +306,7 @@ export default function AdminLearnTopicCategoryPage() {
       </div>
 
       <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
+        <span className="body-muted">共 {total} 条</span>
         <ListPager
           summary={`第 ${page} / ${totalPages} 页`}
           page={page}
@@ -362,7 +362,7 @@ export default function AdminLearnTopicCategoryPage() {
                     checked={form.status}
                     onCheckedChange={(v) => setForm({ ...form, status: v })}
                   />
-                  <span className="text-body text-muted-foreground">
+                  <span className="body-muted">
                     {form.status ? '启用' : '禁用'}
                   </span>
                 </div>

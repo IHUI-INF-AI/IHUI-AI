@@ -232,7 +232,7 @@ export default function AdminRelayOverviewPage() {
                 {numFmt.format(stats.last30dTokens)}
               </div>
             )}
-            <p className="mt-1 text-label text-muted-foreground">累计 prompt + completion tokens</p>
+            <p className="mt-1 meta-text">累计 prompt + completion tokens</p>
           </CardContent>
         </Card>
 
@@ -244,11 +244,11 @@ export default function AdminRelayOverviewPage() {
             {isLoading ? (
               <Skeleton variant="list" rows={3} />
             ) : stats.providerDistribution.length === 0 ? (
-              <p className="py-4 text-center text-body text-muted-foreground">暂无数据</p>
+              <p className="py-4 text-center body-muted">暂无数据</p>
             ) : (
               stats.providerDistribution.map((p) => (
                 <div key={p.providerCode} className="flex items-center gap-2">
-                  <span className="w-20 shrink-0 text-label text-muted-foreground">
+                  <span className="w-20 shrink-0 meta-text">
                     {p.providerCode}
                   </span>
                   <div className="h-2 flex-1 overflow-hidden rounded-xs bg-muted">
@@ -279,7 +279,7 @@ export default function AdminRelayOverviewPage() {
           {commissionQ.isLoading ? (
             <Skeleton className="h-20 w-full" />
           ) : commissionList.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               暂无全局 provider 配置
             </p>
           ) : (
@@ -368,7 +368,7 @@ export default function AdminRelayOverviewPage() {
               <entry.icon className="h-5 w-5 text-primary" />
               <div>
                 <div className="text-body font-medium">{entry.label}</div>
-                <div className="text-label text-muted-foreground">{entry.desc}</div>
+                <div className="meta-text">{entry.desc}</div>
               </div>
             </div>
             <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -402,7 +402,7 @@ export default function AdminRelayOverviewPage() {
                 onChange={(e) => setRateInput(e.target.value)}
                 className="h-9"
               />
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 范围 0~100,支持 1 位小数(如 10.5 表示 10.5%)
               </p>
             </div>

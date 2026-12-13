@@ -84,7 +84,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             </span>
           ))}
           {issues.length === 0 && (
-            <span className="text-label text-muted-foreground">
+            <span className="meta-text">
               没有发现重复配置、别名冲突、孤儿模型、公开停用或零价等结构性问题。
             </span>
           )}

@@ -241,7 +241,7 @@ export default function ErrorDashboardPage() {
         <CardContent className="pt-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
-              <span className="text-label text-muted-foreground">{t('errorDash.filterLevel')}</span>
+              <span className="meta-text">{t('errorDash.filterLevel')}</span>
               <select
                 aria-label={t('errorDash.filterLevel')}
                 value={severityFilter}
@@ -261,7 +261,7 @@ export default function ErrorDashboardPage() {
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-label text-muted-foreground">
+              <span className="meta-text">
                 {t('errorDash.filterStatus')}
               </span>
               <select
@@ -329,7 +329,7 @@ export default function ErrorDashboardPage() {
                         <td className="px-4 py-2.5">
                           <TruncatedText value={a.message ?? '-'} className="max-w-[260px]" />
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
+                        <td className="px-4 py-2.5 font-mono meta-text">
                           {a.source}
                         </td>
                         <td className="px-4 py-2.5">
@@ -354,7 +354,7 @@ export default function ErrorDashboardPage() {
                             {st.label}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
+                        <td className="whitespace-nowrap px-4 py-2.5 meta-text">
                           {formatFiredAt(a.firedAt)}
                         </td>
                       </tr>

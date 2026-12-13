@@ -83,7 +83,7 @@ export default function HrLifecyclePage() {
       <HasPermi
         code={HR_VIEW_PERM}
         fallback={
-          <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noPerm')}</p>
+          <p className="font-[weight:inherit] body-muted">{t('noPerm')}</p>
         }
       >
         <div className="mb-3 flex flex-wrap gap-1">
@@ -113,7 +113,7 @@ export default function HrLifecyclePage() {
           <HasPermi
             code={RECRUIT_PERM}
             fallback={
-              <p className="font-[weight:inherit] text-body text-muted-foreground">
+              <p className="font-[weight:inherit] body-muted">
                 {t('recruitNoPerm')}
               </p>
             }
@@ -128,7 +128,7 @@ export default function HrLifecyclePage() {
           <HasPermi
             code={RECRUIT_PERM}
             fallback={
-              <p className="font-[weight:inherit] text-body text-muted-foreground">
+              <p className="font-[weight:inherit] body-muted">
                 {t('recruitNoPerm')}
               </p>
             }

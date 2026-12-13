@@ -161,7 +161,7 @@ export default function CrewPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 card-compact">
           {health.ok ? (
             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
           ) : (
@@ -169,24 +169,24 @@ export default function CrewPage() {
           )}
           <div>
             <p className="section-title-sm">{health.ok ? '服务正常' : '检查中...'}</p>
-            <p className="text-label text-muted-foreground">{health.service ?? 'crew-service'}</p>
+            <p className="meta-text">{health.service ?? 'crew-service'}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 card-compact">
           <Users className="h-5 w-5 text-primary" />
           <div>
             <p className="section-title-sm">{agents.length} 角色</p>
-            <p className="text-label text-muted-foreground">已注册智能体</p>
+            <p className="meta-text">已注册智能体</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 card-compact">
           <Activity className="h-5 w-5 text-sky-600" />
           <div>
             <p className="section-title-sm">{sessions.length} 会话</p>
-            <p className="text-label text-muted-foreground">最近 50 条</p>
+            <p className="meta-text">最近 50 条</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 card-compact">
           <TrendingUp className="h-5 w-5 text-emerald-600" />
           <div>
             <p className="section-title-sm">
@@ -197,7 +197,7 @@ export default function CrewPage() {
                 </span>
               )}
             </p>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               最近 {completedRecent.length} 次成功率
             </p>
           </div>
@@ -214,15 +214,15 @@ export default function CrewPage() {
               <div key={a.role} className="rounded border p-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-body font-medium">{a.role}</span>
-                  <span className="text-label text-muted-foreground">{a.llmModelId || '默认'}</span>
+                  <span className="meta-text">{a.llmModelId || '默认'}</span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{a.goal}</p>
+                <p className="mt-1 line-clamp-2 meta-text">{a.goal}</p>
                 {a.tools.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {a.tools.map((t) => (
                       <span
                         key={t}
-                        className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                        className="rounded bg-muted px-1.5 py-0.5 badge-muted"
                       >
                         {t}
                       </span>
@@ -240,11 +240,11 @@ export default function CrewPage() {
           <p className="text-body font-medium">会话列表</p>
         </div>
         {sessionsQ.isLoading ? (
-          <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
+          <div className="flex items-center justify-center py-10 body-muted">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
           </div>
         ) : sessions.length === 0 ? (
-          <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
+          <div className="flex items-center justify-center py-10 body-muted">
             暂无会话,点击右上角「新建会话」开始
           </div>
         ) : (
@@ -267,7 +267,7 @@ export default function CrewPage() {
                     </span>
                   </div>
                   <p
-                    className="mt-0.5 truncate text-label text-muted-foreground"
+                    className="mt-0.5 truncate meta-text"
                     suppressHydrationWarning
                   >
                     {s.userId} · {fmtTime(s.createdAt)}

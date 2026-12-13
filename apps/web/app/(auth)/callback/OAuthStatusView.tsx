@@ -108,7 +108,7 @@ export function OAuthStatusView({ status, providerName, message, onAskAi }: OAut
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-center gap-2">
-            <p className="text-label text-muted-foreground">{t('pageEyebrow')}</p>
+            <p className="meta-text">{t('pageEyebrow')}</p>
             <span
               className={cn(
                 'hidden shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-caption min-[560px]:inline-flex',

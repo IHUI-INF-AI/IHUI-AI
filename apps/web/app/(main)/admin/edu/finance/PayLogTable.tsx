@@ -99,7 +99,7 @@ export function PayLogTable({
                     onCheckedChange={() => onToggleOne(r.id)}
                   />
                 </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                <TableCell className="px-4 py-2.5 meta-text">
                   {r.id}
                 </TableCell>
                 <TableCell
@@ -116,7 +116,7 @@ export function PayLogTable({
                 <TableCell className="px-4 py-2.5 font-semibold text-emerald-600">
                   {r.realAmount ?? '-'}
                 </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                <TableCell className="px-4 py-2.5 meta-text">
                   {r.createdAt ? formatDate(r.createdAt) : '-'}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-right">

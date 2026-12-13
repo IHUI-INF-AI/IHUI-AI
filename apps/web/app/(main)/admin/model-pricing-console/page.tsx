@@ -209,11 +209,11 @@ function StatCard(props: {
         <div className={`${tone} shrink-0`}>{props.icon}</div>
         <div className="min-w-0">
           <div className={`text-heading font-semibold ${tone}`}>{props.value}</div>
-          <div className="font-[weight:inherit] truncate text-label text-muted-foreground">
+          <div className="font-[weight:inherit] truncate meta-text">
             {props.label}
           </div>
           {props.hint ? (
-            <div className="truncate text-size-badge text-muted-foreground/70">{props.hint}</div>
+            <div className="truncate badge-muted/70">{props.hint}</div>
           ) : null}
         </div>
       </CardContent>
@@ -554,7 +554,7 @@ export default function PricingConsolePage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="section-title">定价管控台</h1>
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
+          <p className="font-[weight:inherit] meta-text">
             价格单位:分/千 token(括号内为 元/百万 token)。零价 = 白送,兜底 = 猜价待复核。
           </p>
         </div>
@@ -701,7 +701,7 @@ export default function PricingConsolePage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {holdHealth.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
               <Loader2 className="size-4 animate-spin" /> 加载冻结数据…
             </div>
           ) : holdHealth.isError ? (
@@ -742,7 +742,7 @@ export default function PricingConsolePage() {
               </div>
               {holdHealth.data.bySource.filter((r) => r.status === 'held').length > 0 ? (
                 <div className="space-y-1">
-                  <div className="font-[weight:inherit] text-size-badge text-muted-foreground">
+                  <div className="font-[weight:inherit] badge-muted">
                     在途冻结按来源(前 6)
                   </div>
                   {holdHealth.data.bySource
@@ -845,7 +845,7 @@ export default function PricingConsolePage() {
           </div>
 
           {profit.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
               <Loader2 className="size-4 animate-spin" /> 加载利润数据…
             </div>
           ) : profit.isError ? (
@@ -976,7 +976,7 @@ export default function PricingConsolePage() {
           </div>
 
           {channelCost.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
               <Loader2 className="size-4 animate-spin" /> 加载渠道成本…
             </div>
           ) : channelCost.isError ? (
@@ -1011,7 +1011,7 @@ export default function PricingConsolePage() {
                   : ''}
               </div>
 
-              <div className="text-size-badge text-muted-foreground">
+              <div className="badge-muted">
                 成本按模型采购价反推。「定价前调用」= 模型定价生效之前发生的调用(当时价格为 0,
                 系统按 0 记账,不是免费);「应计未计」按当前售价重算这些调用的应收金额,
                 即漏计费敞口。BYOK 与缓存命中不计上游成本。
@@ -1048,7 +1048,7 @@ export default function PricingConsolePage() {
                           {r.zeroRevenueCalls > 0 ? (
                             <>
                               {r.zeroRevenueCalls}
-                              <span className="text-size-badge text-muted-foreground">
+                              <span className="badge-muted">
                                 ({fmtYuan(r.zeroRevenueCostCents)})
                               </span>
                             </>
@@ -1096,7 +1096,7 @@ export default function PricingConsolePage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="font-[weight:inherit] text-body">模型价目（快速修价）</CardTitle>
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
+          <p className="font-[weight:inherit] meta-text">
             这里只内联改 token 输入/输出单价；新增模型、按次/按张/按视频计费走「全量价目维护」。
           </p>
         </CardHeader>
@@ -1131,13 +1131,13 @@ export default function PricingConsolePage() {
               />
               只看问题行
             </label>
-            <span className="font-[weight:inherit] text-label text-muted-foreground">
+            <span className="font-[weight:inherit] meta-text">
               共 {list.data?.total ?? 0} 行{onlyProblems ? '(仅问题)' : ''}
             </span>
           </div>
 
           {list.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 py-8 text-body text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-2 py-8 body-muted">
               <Loader2 className="size-4 animate-spin" /> 加载中…
             </div>
           ) : (
@@ -1163,7 +1163,7 @@ export default function PricingConsolePage() {
                           <div className="truncate font-medium" title={m.modelId}>
                             {m.displayName || m.modelId}
                           </div>
-                          <div className="truncate text-size-badge text-muted-foreground/70">
+                          <div className="truncate badge-muted/70">
                             {m.modelId}
                           </div>
                         </td>
@@ -1178,7 +1178,7 @@ export default function PricingConsolePage() {
                           ) : (
                             <>
                               {fmt(m.inputPricePer1k)}
-                              <span className="block text-size-badge text-muted-foreground/70">
+                              <span className="block badge-muted/70">
                                 ¥{fmt(m.inputPerMillion)}/M
                               </span>
                             </>
@@ -1194,7 +1194,7 @@ export default function PricingConsolePage() {
                           ) : (
                             <>
                               {fmt(m.outputPricePer1k)}
-                              <span className="block text-size-badge text-muted-foreground/70">
+                              <span className="block badge-muted/70">
                                 ¥{fmt(m.outputPerMillion)}/M
                               </span>
                             </>
@@ -1295,11 +1295,11 @@ export default function PricingConsolePage() {
           </CardHeader>
           <CardContent>
             {audits.isLoading ? (
-              <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
+              <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
                 <Loader2 className="size-3 animate-spin" /> 加载中…
               </div>
             ) : (audits.data?.items.length ?? 0) === 0 ? (
-              <div className="font-[weight:inherit] text-label text-muted-foreground">
+              <div className="font-[weight:inherit] meta-text">
                 暂无调价记录(首次改价后开始记录)
               </div>
             ) : (
@@ -1317,12 +1317,12 @@ export default function PricingConsolePage() {
                       {a.change_source}
                     </span>
                     {a.change_tier ? (
-                      <span className="text-size-badge text-muted-foreground">
+                      <span className="badge-muted">
                         {tierLabel[a.change_tier] ?? a.change_tier}
                       </span>
                     ) : null}
                     {a.note ? (
-                      <span className="text-size-badge text-muted-foreground">{a.note}</span>
+                      <span className="badge-muted">{a.note}</span>
                     ) : null}
                   </li>
                 ))}

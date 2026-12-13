@@ -103,7 +103,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
               <SheetTitle className="truncate text-title">
                 {row?.name ?? `配置 #${configId}`}
               </SheetTitle>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 meta-text">
                 <span className="inline-flex items-center gap-1">
                   <Cpu className="h-3.5 w-3.5" />
                   {row?.providerCode ?? '—'}
@@ -131,14 +131,14 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   href={row.baseUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-label text-muted-foreground hover:text-foreground"
+                  className="mt-1 inline-flex max-w-full items-center gap-1 truncate meta-text hover:text-foreground"
                 >
                   <ExternalLink className="h-3 w-3 shrink-0" />
                   <span className="truncate">{row.baseUrl}</span>
                 </a>
               )}
               {pool && (
-                <div className="mt-1 text-label text-muted-foreground">
+                <div className="mt-1 meta-text">
                   账号池：运营可用{' '}
                   <span
                     className={
@@ -257,7 +257,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                             item.isRelayPublic ||
                             item.configured === false ||
                             item.enabled === false) && (
-                            <span className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                            <span className="mt-0.5 flex flex-wrap items-center gap-1 badge-muted">
                               {item.displayName && (
                                 <span className="truncate font-mono">{item.model}</span>
                               )}
@@ -370,7 +370,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                         </TableCell>
                         <TableCell className="max-w-[12rem]">
                           <span
-                            className="block truncate text-label text-muted-foreground"
+                            className="block truncate meta-text"
                             title={call.errorMessage ?? undefined}
                           >
                             {call.errorMessage ?? (call.retryable ? '可重试' : '—')}
@@ -392,7 +392,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
 function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
-      <div className="text-label text-muted-foreground">{label}</div>
+      <div className="meta-text">{label}</div>
       <div className={cn('mt-1 text-title font-semibold tabular-nums', tone)}>{value}</div>
     </div>
   )
@@ -400,7 +400,7 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: s
 
 function Empty({ text, action }: { text: string; action?: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed border-border px-3 py-6 text-center text-label text-muted-foreground">
+    <div className="rounded-md border border-dashed border-border px-3 py-6 text-center meta-text">
       {text}
       {action ? <div className="mt-2 flex justify-center">{action}</div> : null}
     </div>

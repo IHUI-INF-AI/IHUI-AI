@@ -232,7 +232,7 @@ export function ResignTab() {
 
         {settleFor && (
           <div className="mt-3 space-y-2 pt-1">
-            <div className="text-size-caption text-muted-foreground">{t('settleHint')}</div>
+            <div className="caption-muted">{t('settleHint')}</div>
             <div className="flex flex-wrap gap-3">
               {CHECKLIST_KEYS.map((k) => (
                 <label key={k} className="font-[weight:inherit] flex items-center gap-1 text-label">

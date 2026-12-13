@@ -145,7 +145,7 @@ export default function BehaviorAnalyticsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-heading font-semibold">行为埋点分析</h1>
-          <p className="text-body text-muted-foreground">
+          <p className="body-muted">
             用户行为事件统计:点击 / 搜索 / 下载 / 表单 / 停留
           </p>
         </div>
@@ -228,12 +228,12 @@ export default function BehaviorAnalyticsPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {rankQ.isError ? (
-                  <p className="py-6 text-center text-body text-muted-foreground">
+                  <p className="py-6 text-center body-muted">
                     事件排行暂不可用，请稍后刷新
                   </p>
                 ) : (
                   rank.length === 0 && (
-                    <p className="py-6 text-center text-body text-muted-foreground">
+                    <p className="py-6 text-center body-muted">
                       暂无数据(埋点自 08-10 起采集)
                     </p>
                   )
@@ -263,12 +263,12 @@ export default function BehaviorAnalyticsPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {pagesQ.isError ? (
-                  <p className="py-6 text-center text-body text-muted-foreground">
+                  <p className="py-6 text-center body-muted">
                     页面热度暂不可用，请稍后刷新
                   </p>
                 ) : (
                   pages.length === 0 && (
-                    <p className="py-6 text-center text-body text-muted-foreground">暂无数据</p>
+                    <p className="py-6 text-center body-muted">暂无数据</p>
                   )
                 )}
                 {pages.slice(0, 10).map((p, i) => (
@@ -301,13 +301,13 @@ export default function BehaviorAnalyticsPage() {
                 const max = Math.max(1, ...days.map(([, c]) => c))
                 if (trendQ.isError)
                   return (
-                    <p className="py-4 text-center text-body text-muted-foreground">
+                    <p className="py-4 text-center body-muted">
                       趋势数据暂不可用，请稍后刷新
                     </p>
                   )
                 if (days.length === 0)
                   return (
-                    <p className="py-4 text-center text-body text-muted-foreground">暂无趋势数据</p>
+                    <p className="py-4 text-center body-muted">暂无趋势数据</p>
                   )
                 return (
                   <div className="flex items-end gap-1.5" style={{ height: 80 }}>
@@ -316,14 +316,14 @@ export default function BehaviorAnalyticsPage() {
                         key={day}
                         className="group relative flex flex-1 flex-col items-center justify-end gap-1"
                       >
-                        <span className="text-size-badge text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                        <span className="badge-muted opacity-0 transition-opacity group-hover:opacity-100">
                           {count}
                         </span>
                         <div
                           className="w-full rounded-t bg-primary/60 transition-colors hover:bg-primary"
                           style={{ height: `${Math.max(4, (count / max) * 100)}%` }}
                         />
-                        <span className="text-size-badge text-muted-foreground">
+                        <span className="badge-muted">
                           {day.slice(5)}
                         </span>
                       </div>

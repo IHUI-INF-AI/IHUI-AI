@@ -84,10 +84,10 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
                   <td className="px-4 py-2.5">{item.jobLogId ?? '-'}</td>
                   <td className="px-4 py-2.5 font-medium">{item.jobName ?? '-'}</td>
                   <td className="px-4 py-2.5">{item.jobGroup ?? '-'}</td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 meta-text">
                     {item.invokeTarget ?? '-'}
                   </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 meta-text">
                     {item.jobMessage ?? '-'}
                   </td>
                   <td className="px-4 py-2.5">
@@ -99,7 +99,7 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
                           : t('statusRunning')}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 meta-text">
                     {fmt(item.createTime)}
                   </td>
                   <td className="px-4 py-2.5 space-x-2">

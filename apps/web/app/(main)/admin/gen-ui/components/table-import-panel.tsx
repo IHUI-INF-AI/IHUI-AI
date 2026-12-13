@@ -198,7 +198,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
         <div className="flex items-center gap-1.5 text-body font-medium">
           <Table2 className="h-4 w-4" />从 gen_table 导入（生成 gen.&lt;表名&gt; 草稿）
         </div>
-        <span className="font-[weight:inherit] text-label text-muted-foreground">
+        <span className="font-[weight:inherit] meta-text">
           能力指向 /api/gen-data/&lt;表名&gt;，表未导入时接口返回 404
         </span>
       </div>
@@ -236,13 +236,13 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           )}
           导入并读取结构
         </Button>
-        <span className="font-[weight:inherit] text-label text-muted-foreground">
+        <span className="font-[weight:inherit] meta-text">
           表必须在 public schema 中真实存在；重复导入返回 409。
         </span>
       </div>
 
       {tablesQuery.isLoading ? (
-        <div className="font-[weight:inherit] text-label text-muted-foreground">
+        <div className="font-[weight:inherit] meta-text">
           <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
           读取已导入表…
         </div>
@@ -264,13 +264,13 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           ))}
         </select>
       ) : (
-        <div className="font-[weight:inherit] text-label text-muted-foreground">
+        <div className="font-[weight:inherit] meta-text">
           还没有导入的表。在上方输入业务表名，点“导入并读取结构”即可。
         </div>
       )}
 
       {tablesQuery.data && tablesQuery.data.total > TABLE_PAGE_SIZE && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 meta-text">
           <span>
             共 {tablesQuery.data.total} 张表，第 {tablePage} / {tableTotalPages} 页
           </span>
@@ -296,7 +296,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       )}
 
       {detailQuery.isFetching && (
-        <div className="font-[weight:inherit] text-label text-muted-foreground">
+        <div className="font-[weight:inherit] meta-text">
           <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
           读取表结构…
         </div>
@@ -308,7 +308,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             <span className="text-label font-medium">
               字段元数据（{detailQuery.data.columns.length} 列，可改字典与可见性）
             </span>
-            <span className="text-size-caption text-muted-foreground">
+            <span className="caption-muted">
               改完立即保存；表结构本身仍以数据库为准
             </span>
           </div>
@@ -324,7 +324,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               />
               只读保护（禁止新建/编辑/删除）
             </label>
-            <span className="text-size-caption text-muted-foreground">
+            <span className="caption-muted">
               开启后重新生成只生成列表能力；直接写接口返回 403；不改物理表结构
             </span>
           </div>
@@ -364,15 +364,15 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                       <td className="px-2 py-1.5 align-top">
                         <div className="font-mono text-size-caption">{column.columnName}</div>
                         {column.columnComment && (
-                          <div className="mt-0.5 max-w-[180px] truncate text-size-caption text-muted-foreground">
+                          <div className="mt-0.5 max-w-[180px] truncate caption-muted">
                             {column.columnComment}
                           </div>
                         )}
                       </td>
-                      <td className="px-2 py-1.5 align-top font-mono text-size-caption text-muted-foreground">
+                      <td className="px-2 py-1.5 align-top font-mono caption-muted">
                         {column.columnType}
                       </td>
-                      <td className="max-w-[190px] truncate px-2 py-1.5 align-top font-mono text-size-caption text-muted-foreground">
+                      <td className="max-w-[190px] truncate px-2 py-1.5 align-top font-mono caption-muted">
                         {column.columnDefault || '—'}
                       </td>
                       <td className="px-2 py-1.5 align-top">
@@ -448,19 +448,19 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               type="button"
               onClick={() => void auditQuery.refetch()}
               disabled={auditQuery.isFetching}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-field px-2 py-1 caption-muted hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3 w-3', auditQuery.isFetching && 'animate-spin')} />
               刷新
             </Button>
           </div>
-          <p className="text-size-caption text-muted-foreground">
+          <p className="caption-muted">
             来自全局 audit_logs：记录{' '}
             {auditQuery.data?.tableName ?? detailQuery.data?.table.tableName ?? ''} 的
             POST/PATCH/DELETE，参数只展示字段名，不展示值。
           </p>
           {auditQuery.isLoading ? (
-            <div className="flex items-center text-size-caption text-muted-foreground">
+            <div className="flex items-center caption-muted">
               <Loader2 className="mr-1 h-3 w-3 animate-spin" />
               读取审计记录…
             </div>
@@ -491,7 +491,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                       row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
                     return (
                       <tr key={row.id} className="even:bg-muted/30">
-                        <td className="whitespace-nowrap px-2 py-1.5 text-size-caption text-muted-foreground">
+                        <td className="whitespace-nowrap px-2 py-1.5 caption-muted">
                           {new Date(row.createdAt).toLocaleString('zh-CN', {
                             hour12: false,
                           })}
@@ -501,7 +501,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                             {actionLabel}
                           </span>
                         </td>
-                        <td className="px-2 py-1.5 font-mono text-size-caption text-muted-foreground">
+                        <td className="px-2 py-1.5 font-mono caption-muted">
                           {row.resourceId ?? '—'}
                         </td>
                         <td className="px-2 py-1.5 text-size-caption">{row.actor}</td>
@@ -515,7 +515,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                             {row.statusCode ?? '—'}
                           </span>
                         </td>
-                        <td className="max-w-[240px] truncate px-2 py-1.5 text-size-caption text-muted-foreground">
+                        <td className="max-w-[240px] truncate px-2 py-1.5 caption-muted">
                           {row.changedFields.length > 0 ? row.changedFields.join('、') : '—'}
                         </td>
                       </tr>
@@ -524,7 +524,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 </tbody>
               </table>
               {auditQuery.data.list.length === 0 && (
-                <div className="py-2 text-size-caption text-muted-foreground">暂无写操作记录</div>
+                <div className="py-2 caption-muted">暂无写操作记录</div>
               )}
             </div>
           ) : null}
@@ -554,7 +554,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 .map((item) => `${item.column}(${item.reason})`)
                 .join('、') || '无'}
             </div>
-            <div className="font-mono text-size-caption text-muted-foreground">
+            <div className="font-mono caption-muted">
               {generated.page.capabilities.map((capability) => capability.id).join(' · ')}
             </div>
             {generatedCheck && (

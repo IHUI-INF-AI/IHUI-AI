@@ -78,7 +78,7 @@ export function LearnRemindTable({
                 <TableCell className="px-4 py-2.5">
                   <div className="font-medium">{r.title}</div>
                   {r.content && (
-                    <div className="max-w-xs break-words text-label text-muted-foreground">
+                    <div className="max-w-xs break-words meta-text">
                       {r.content}
                     </div>
                   )}
@@ -92,12 +92,12 @@ export function LearnRemindTable({
                     {t(TYPE_MAP[r.type] ?? 'type.unknown')}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                <TableCell className="px-4 py-2.5 meta-text">
                   {r.remindAt}
                 </TableCell>
                 <TableCell className="px-4 py-2.5">
                   {r.isRead ? (
-                    <span className="text-label text-muted-foreground">{t('read')}</span>
+                    <span className="meta-text">{t('read')}</span>
                   ) : (
                     <span className="text-label font-medium text-rose-600 dark:text-rose-400">
                       {t('unread')}

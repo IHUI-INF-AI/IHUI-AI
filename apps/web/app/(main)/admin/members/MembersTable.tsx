@@ -89,7 +89,7 @@ export function MembersTable({
         <div>
           <div className="font-medium">{member.username ?? '—'}</div>
           {member.mobile ? (
-            <div className="text-label text-muted-foreground">{member.mobile}</div>
+            <div className="meta-text">{member.mobile}</div>
           ) : null}
         </div>
       ),

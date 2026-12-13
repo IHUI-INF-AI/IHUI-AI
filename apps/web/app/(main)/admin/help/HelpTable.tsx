@@ -59,7 +59,7 @@ export function HelpTable({ list, isLoading, deletePending, onEdit, onDelete }: 
                     {t(CATEGORY_KEY[h.category] ?? 'categories.unknown')}
                   </span>
                 </td>
-                <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">{h.slug}</td>
+                <td className="px-4 py-2.5 font-mono meta-text">{h.slug}</td>
                 <td className="px-4 py-2.5">
                   <span
                     className={cn(

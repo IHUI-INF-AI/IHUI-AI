@@ -48,7 +48,7 @@ export function ApiDebugRequestPanel({ response, pending }: Props) {
               >
                 {response.status} {response.statusText}
               </span>
-              <span className="text-label text-muted-foreground">{response.latency}ms</span>
+              <span className="meta-text">{response.latency}ms</span>
             </div>
             <div className="space-y-1">
               <div className="text-label font-medium text-muted-foreground">

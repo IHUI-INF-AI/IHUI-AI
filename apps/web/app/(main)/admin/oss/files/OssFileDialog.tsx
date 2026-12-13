@@ -26,7 +26,7 @@ export function OssFileDialog({ file, onClose }: Props) {
           <DialogHeader>
             <DialogTitle className="break-words">{file.fileName}</DialogTitle>
           </DialogHeader>
-          <p className="py-8 text-center text-body text-muted-foreground">文件无可用预览地址</p>
+          <p className="py-8 text-center body-muted">文件无可用预览地址</p>
         </DialogContent>
       </Dialog>
     )

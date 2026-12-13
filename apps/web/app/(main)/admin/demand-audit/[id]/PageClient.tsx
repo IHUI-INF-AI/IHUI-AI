@@ -131,7 +131,7 @@ export default function DemandAuditDetailPage() {
     <div className="space-y-4">
       <Link
         href="/admin/demand-audit"
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -160,7 +160,7 @@ export default function DemandAuditDetailPage() {
             <CardContent className="space-y-4">
               <DescriptionList items={descItems} column={2} />
               <div className="flex flex-col gap-1">
-                <span className="text-label text-muted-foreground">{t('colDesc')}</span>
+                <span className="meta-text">{t('colDesc')}</span>
                 <span className="whitespace-pre-wrap text-body">{row.desc || '-'}</span>
               </div>
             </CardContent>
@@ -207,7 +207,7 @@ export default function DemandAuditDetailPage() {
                 </div>
               ) : existOpinion ? (
                 <div className="flex flex-col gap-1 mt-3 pt-3">
-                  <span className="text-label text-muted-foreground">{t('opinionLabel')}</span>
+                  <span className="meta-text">{t('opinionLabel')}</span>
                   <span className="whitespace-pre-wrap text-body">{existOpinion}</span>
                 </div>
               ) : null}

@@ -110,7 +110,7 @@ export function WithdrawalsTable({ items, isLoading, reviewPending, onReview, fm
                       </Button>
                     </div>
                   ) : (
-                    <span className="text-label text-muted-foreground">—</span>
+                    <span className="meta-text">—</span>
                   )}
                 </TableCell>
               </TableRow>

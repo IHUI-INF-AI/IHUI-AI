@@ -250,7 +250,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
           <Card
             title={t('accountsTitle')}
             actions={
-              <span className="text-size-caption text-muted-foreground">{accounts.length}</span>
+              <span className="caption-muted">{accounts.length}</span>
             }
           >
             {accounts.length === 0 ? (
@@ -334,7 +334,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
             {!openingQ.data ? (
               <Empty text={t('loading')} />
             ) : (
-              <div className="font-[weight:inherit] mb-2 space-y-1 text-label text-muted-foreground">
+              <div className="font-[weight:inherit] mb-2 space-y-1 meta-text">
                 <p>{t('openingHint')}</p>
                 <p className="tabular-nums">
                   {openingQ.data.period ?? period} · {t('debit')}{' '}
@@ -421,7 +421,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
 
           <Card title={t('quickVoucher')}>
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-size-caption text-muted-foreground">{period}</span>
+              <span className="caption-muted">{period}</span>
               <input
                 className={`${field} w-32`}
                 value={vDate}
@@ -479,7 +479,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               </div>
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <label className="flex items-center gap-1 text-size-caption text-muted-foreground">
+              <label className="flex items-center gap-1 caption-muted">
                 <input
                   type="checkbox"
                   checked={postNow}
@@ -499,7 +499,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
           </Card>
 
           <Card title={t('importTitle')}>
-            <p className="mb-2 text-size-caption text-muted-foreground">{t('importHint')}</p>
+            <p className="mb-2 caption-muted">{t('importHint')}</p>
             <textarea
               className={`${field} w-full font-mono text-size-caption`}
               rows={6}

@@ -95,23 +95,23 @@ function CardContent2() {
 
       <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
         <div className="rounded-lg border p-3">
-          <div className="text-label text-muted-foreground">{t('statTotal')}</div>
+          <div className="meta-text">{t('statTotal')}</div>
           <div className="mt-1 text-display font-semibold">{total}</div>
         </div>
         <div className="rounded-lg border p-3">
-          <div className="text-label text-muted-foreground">{t('statSubmitted')}</div>
+          <div className="meta-text">{t('statSubmitted')}</div>
           <div className="mt-1 text-display font-semibold text-primary">
             {records.filter((r: AnswerRecord) => r.status !== 'pending').length}
           </div>
         </div>
         <div className="rounded-lg border p-3">
-          <div className="text-label text-muted-foreground">{t('statGraded')}</div>
+          <div className="meta-text">{t('statGraded')}</div>
           <div className="mt-1 text-display font-semibold text-emerald-600">
             {records.filter((r) => r.status === 'graded').length}
           </div>
         </div>
         <div className="rounded-lg border p-3">
-          <div className="text-label text-muted-foreground">{t('statPassed')}</div>
+          <div className="meta-text">{t('statPassed')}</div>
           <div className="mt-1 text-display font-semibold text-emerald-600">
             {records.filter((r) => r.isPassed).length}
           </div>
@@ -181,10 +181,10 @@ function CardContent2() {
                     </TableCell>
                     <TableCell className="px-4 py-2.5 font-medium">{Number(r.score)}</TableCell>
                     <TableCell className="px-4 py-2.5">{r.isPassed ? t('passed') : '-'}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                    <TableCell className="px-4 py-2.5 meta-text">
                       {r.startedAt}
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
+                    <TableCell className="px-4 py-2.5 meta-text">
                       {r.submittedAt ?? '-'}
                     </TableCell>
                     <TableCell className="px-4 py-2.5 text-label">

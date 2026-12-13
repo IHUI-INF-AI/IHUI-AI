@@ -243,12 +243,12 @@ export function ImportAccountDialog({
                   : '')
               }
             />
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {fileName
                 ? `已载入文件 ${fileName}（点「提交导入」才写进号池）`
                 : '字段:name / token / refreshToken / deviceId / machineId / enabled / cookies(proxyUrl 可选);第三方导出自动识别。示例:'}
             </p>
-            <pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 text-label text-muted-foreground">
+            <pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 meta-text">
               {EXAMPLE_JSON}
             </pre>
           </div>

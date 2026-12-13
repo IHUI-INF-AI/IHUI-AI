@@ -1228,7 +1228,7 @@ export default function AdminRelayAccountPoolPage() {
                                     />
                                   </span>
                                 </Tooltip>
-                                <span className="whitespace-nowrap text-label text-muted-foreground">
+                                <span className="whitespace-nowrap meta-text">
                                   {k.sharedToOps ? '共享中' : '仅个人'}
                                 </span>
                               </div>
@@ -1263,7 +1263,7 @@ export default function AdminRelayAccountPoolPage() {
                                 </Tooltip>
                               </div>
                             ) : (
-                              <span className="text-label text-muted-foreground">-</span>
+                              <span className="meta-text">-</span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -1300,7 +1300,7 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                               </Tooltip>
                             ) : (
-                              <span className="text-label text-muted-foreground">-</span>
+                              <span className="meta-text">-</span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -1314,7 +1314,7 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                               </Tooltip>
                             ) : (
-                              <span className="text-label text-muted-foreground">-</span>
+                              <span className="meta-text">-</span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -1356,9 +1356,9 @@ export default function AdminRelayAccountPoolPage() {
                                 )}
                               </div>
                             ) : ci?.noEngine === true ? (
-                              <span className="text-label text-muted-foreground">无签到引擎</span>
+                              <span className="meta-text">无签到引擎</span>
                             ) : (
-                              <span className="text-label text-muted-foreground">未同步</span>
+                              <span className="meta-text">未同步</span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -1379,7 +1379,7 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                               </div>
                             ) : (
-                              <span className="block text-right text-label text-muted-foreground">
+                              <span className="block text-right meta-text">
                                 -
                               </span>
                             )}
@@ -1422,7 +1422,7 @@ export default function AdminRelayAccountPoolPage() {
                               <span className="text-muted-foreground">直连</span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-label text-muted-foreground">
+                          <td className="px-3 py-2 meta-text">
                             {k.lastUsedAt ? fmt.format(new Date(k.lastUsedAt)) : '-'}
                           </td>
                           <td className="px-3 py-2">
@@ -1439,7 +1439,7 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                               </Tooltip>
                             ) : (
-                              <span className="text-label text-muted-foreground">-</span>
+                              <span className="meta-text">-</span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -1456,7 +1456,7 @@ export default function AdminRelayAccountPoolPage() {
                                 已摘除
                               </span>
                             ) : (
-                              <span className="text-label text-muted-foreground">-</span>
+                              <span className="meta-text">-</span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -1715,7 +1715,7 @@ export default function AdminRelayAccountPoolPage() {
                 <MonitorDown className="h-4 w-4 text-primary" />
                 {STORE_CATEGORY_LABEL}
               </div>
-              <p className="max-w-3xl text-label text-muted-foreground">
+              <p className="max-w-3xl meta-text">
                 这里只存商店开发者后台的账号标识与登录入口,不存密码。桌面端每个账号使用独立的浏览器配置(profile),登录态落本机磁盘;同一平台多个账号互不覆盖,关闭窗口或重启应用后再打开仍是该账号的登录态。注意:旧内置浏览器标签里的登录态不会共享到独立账号窗口,接口分析也只分析独立窗口。窗口打开后会识别平台自己的高频心跳
                 GET,每 10 分钟带 Cookie
                 错峰重放一次;识别不到才回退站点根。不采集、不保存请求头值到磁盘。同一平台同时登录多个账号可能被平台互相挤下线,建议按需切换;平台侧会话过期/风控验证仍需重登一次。
@@ -1807,12 +1807,12 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                               )}
                             </div>
-                            <div className="font-mono text-label text-muted-foreground">
+                            <div className="font-mono meta-text">
                               {k.providerCode}
                             </div>
                           </td>
                           <td className="px-3 py-2 font-medium">{k.name}</td>
-                          <td className="px-3 py-2 font-mono text-label text-muted-foreground">
+                          <td className="px-3 py-2 font-mono meta-text">
                             {k.uid ?? '-'}
                           </td>
                           <td className="px-3 py-2">
@@ -1823,7 +1823,7 @@ export default function AdminRelayAccountPoolPage() {
                               {session.text}
                             </span>
                             {sessionState?.url && sessionState.cookie && (
-                              <div className="mt-0.5 whitespace-nowrap text-label text-muted-foreground">
+                              <div className="mt-0.5 whitespace-nowrap meta-text">
                                 持久 {sessionState.cookie.persistentCookies} · 会话{' '}
                                 {sessionState.cookie.sessionCookies}
                               </div>

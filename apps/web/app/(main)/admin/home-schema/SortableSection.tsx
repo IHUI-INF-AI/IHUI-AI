@@ -70,14 +70,14 @@ export function SortableSection({ section, index, onToggle }: SortableSectionPro
       {/* section 名称 + 组件类型 */}
       <div className="flex flex-1 items-center gap-2">
         <span className="text-body font-medium">{COMPONENT_LABELS[section.component]}</span>
-        <code className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+        <code className="rounded bg-muted px-1.5 py-0.5 badge-muted">
           {section.component}
         </code>
       </div>
 
       {/* 显隐开关 */}
       <div className="flex items-center gap-2">
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           {section.enabled ? '显示' : '隐藏'}
         </span>
         <Switch checked={section.enabled} onCheckedChange={() => onToggle(section.id)} />

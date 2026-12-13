@@ -49,7 +49,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               <span className="mt-1 text-caption text-muted-foreground">AI Super App</span>
             </div>
           </div>
-          <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-muted px-2 text-label text-muted-foreground">
+          <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-muted px-2 meta-text">
             <LockKeyhole className="h-3.5 w-3.5" />
             <CenteredText>{t('secureChip')}</CenteredText>
           </span>

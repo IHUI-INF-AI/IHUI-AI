@@ -153,7 +153,7 @@ export default function ApiUsagePage() {
         <Card>
           <CardContent className="pt-4">
             {dayUsageList.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">
+              <p className="py-8 text-center body-muted">
                 {t('apiUsage.noData')}
               </p>
             ) : (
