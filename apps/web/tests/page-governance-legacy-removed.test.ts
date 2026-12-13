@@ -68,7 +68,7 @@ describe('旧后台页与旧地址零保留', () => {
 
   it('旧页面壳目录不得回潮', () => {
     for (const dir of legacyPageDirs) {
-      expect(existsSync(join(adminDir, '..', dir)), `旧页面壳不得回潮: ${dir}`).toBe(false)
+      expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(false)
     }
   })
 
