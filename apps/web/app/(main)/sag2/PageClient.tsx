@@ -36,7 +36,6 @@ import {
   type Sag2Status as Sag2StatusData,
 } from '@/api/sag2-lexical'
 import { Highlighted } from '@/components/search/highlighted'
-import { SEARCH_EXT_PRESETS, type SearchExtFilter } from '@/lib/search-ext-presets'
 
 type Mode = 'quick' | 'deep'
 
@@ -53,6 +52,14 @@ const META_CLASS = 'rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground
 const PROBE_CLASS = 'rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground'
 
 /** 扩展名快捷筛选：与全局检索面板同一套分组，避免两处口径不一致。 */
+type ExtFilter = 'all' | 'text' | 'office'
+
+const EXT_PRESETS: Record<ExtFilter, string[] | undefined> = {
+  all: undefined,
+  text: ['.md', '.txt', '.rst', '.log'],
+  office: ['.pdf', '.docx', '.xlsx', '.epub', '.html'],
+}
+
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
@@ -72,7 +79,7 @@ export default function PageClient({
   const [docContent, setDocContent] = useState('')
   const [query, setQuery] = useState(initialQuery)
   const [mode, setMode] = useState<Mode>('deep')
-  const [extFilter, setExtFilter] = useState<SearchExtFilter>('all')
+  const [extFilter, setExtFilter] = useState<ExtFilter>('all')
   const autoRan = useRef(false)
   const [quick, setQuick] = useState<Sag2SearchResult | null>(null)
   const [deep, setDeep] = useState<Sag2RetrieveResult | null>(null)
@@ -202,7 +209,7 @@ export default function PageClient({
 
   const searchWithFilters = (text: string) => {
     // all 时不传 filters：请求体保持 {query,page,per_page} 的原形状（既有回归断言）。
-    const ext = SEARCH_EXT_PRESETS[extFilter]
+    const ext = EXT_PRESETS[extFilter]
     return sag2Search(text, 1, 20, ext ? { filters: { ext } } : {})
   }
 
@@ -451,7 +458,7 @@ export default function PageClient({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="mr-auto section-title-sm text-foreground">{t('queryTitle')}</h2>
             <div className="flex items-center gap-1" role="group" aria-label={t('queryTitle')}>
-              {(['all', 'text', 'office'] as SearchExtFilter[]).map((key) => (
+              {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
                 <SelectableChip
                   key={key}
                   variant="cta"

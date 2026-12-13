@@ -17,7 +17,7 @@ import {
   Play,
   Volume2,
 } from 'lucide-react'
-import { CloseButton, IconButton } from '@ihui/ui-react'
+import { Button, CloseButton } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { type ShareContent, type ShareListItem } from '@ihui/api-client'
@@ -192,28 +192,30 @@ function ImagePreview({
       />
       {images.length > 1 && (
         <>
-          <IconButton
-            size="large"
+          <Button
+            variant="icon-muted"
+            size="icon-xl"
             onClick={(e) => {
               e.stopPropagation()
               setCurrent((c) => (c - 1 + images.length) % images.length)
             }}
-            className="absolute left-4 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/10 text-white hover:bg-white/20 hover:text-white"
             aria-label={t('prev')}
           >
-            <ChevronLeft className="h-5 w-5" />
-          </IconButton>
-          <IconButton
-            size="large"
+            <ChevronLeft />
+          </Button>
+          <Button
+            variant="icon-muted"
+            size="icon-xl"
             onClick={(e) => {
               e.stopPropagation()
               setCurrent((c) => (c + 1) % images.length)
             }}
-            className="absolute right-4 top-1/2 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/10 text-white hover:bg-white/20 hover:text-white"
             aria-label={t('next')}
           >
-            <ChevronRight className="h-5 w-5" />
-          </IconButton>
+            <ChevronRight />
+          </Button>
         </>
       )}
     </div>

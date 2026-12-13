@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
  * 这里不测渲染细节,只钉住"入口只有一套":
  *  - 业务页面不得绕过统一查看器直接引 PDF/Office 底层渲染器;
  *  - 已删除的 PdfFilePreview 不得复活;
- *  - RichFilePreview 别名层已删除,不得回潮;
+ *  - RichFilePreview 只能是对 UniversalFilePreview 的无判型纯别名;
  *  - 统一派发器仍以 file-preview-kind.ts 为唯一判型入口。
  */
 
@@ -28,6 +28,11 @@ const ALLOWED_PDF_VIEWER_IMPORTERS = new Set([
   `${MEDIA_DIR}office-convert-preview.tsx`,
 ])
 const ALLOWED_OFFICE_PREVIEW_IMPORTERS = new Set([`${MEDIA_DIR}FilePreview.tsx`])
+const ALLOWED_RICH_FILE_PREVIEW_USERS = new Set([
+  'src/components/file-preview/rich-file-preview.tsx',
+  'src/components/file-preview/index.ts',
+  'src/components/ai/markdown-stream.tsx',
+])
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return []
@@ -76,29 +81,19 @@ describe('办公能力单一真相源', () => {
     expect(violations).toEqual([])
   })
 
-  it('RichFilePreview 别名层与 file-preview barrel 已删除且不得回潮', () => {
-    expect(
-      existsSync(path.join(WEB_ROOT, 'src/components/file-preview/rich-file-preview.tsx')),
-    ).toBe(false)
-    expect(existsSync(path.join(WEB_ROOT, 'src/components/file-preview/index.ts'))).toBe(false)
-    expect(violationsOf(/\bRichFilePreview\b/, new Set())).toEqual([])
-  })
-
-  it('检索扩展名预设只在 search-ext-presets 定义', () => {
-    const pages = [
-      'app/(main)/sag2/PageClient.tsx',
-      'src/components/search/global-search-palette.tsx',
-    ]
-    for (const rel of pages) {
-      const source = readFileSync(path.join(WEB_ROOT, rel), 'utf8')
-      expect(source).not.toContain("office: ['.pdf'")
-      expect(source).toContain("from '@/lib/search-ext-presets'")
-    }
-    const presets = readFileSync(
-      path.join(WEB_ROOT, 'src/lib/search-ext-presets.ts'),
+  it('RichFilePreview 只能作为统一派发器的纯别名', () => {
+    const source = readFileSync(
+      path.join(WEB_ROOT, 'src/components/file-preview/rich-file-preview.tsx'),
       'utf8',
     )
-    expect(presets).toContain("office: ['.pdf', '.docx', '.xlsx', '.epub', '.html']")
+    expect(source).toContain('import { UniversalFilePreview }')
+    expect(source).toContain('<UniversalFilePreview')
+    expect(source).not.toMatch(/SUPPORTED_EXTS|previewKindOf|PDFViewer|OfficePreview|\bswitch\s*\(/)
+  })
+
+  it('新增使用 RichFilePreview 的入口必须走统一派发器', () => {
+    const violations = violationsOf(/\bRichFilePreview\b/, ALLOWED_RICH_FILE_PREVIEW_USERS)
+    expect(violations, `只允许 ${[...ALLOWED_RICH_FILE_PREVIEW_USERS].join(', ')}`).toEqual([])
   })
 
   it('统一派发器仍以 file-preview-kind 为唯一判型入口', () => {

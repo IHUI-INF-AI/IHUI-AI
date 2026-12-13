@@ -128,6 +128,12 @@ const buttonVariants = cva(
         // 覆盖(运行时掐断本地流,视觉上要与同排 default 高按钮齐平,32 太小 40 太大),
         // 按 §4 立档收编,禁止继续用 className 覆盖。
         'icon-lg': 'h-9 w-9',
+        // 2026-12-13 立档:40px 图标档,补「IconButton large」那一段刻度。
+        // 补完这段,两族图标钮的刻度才算真正对齐:24(icon-3xs)/28(icon-2xs)/32(icon-*)
+        // /36(icon-lg)/40(icon-xl) 五段全部落在 <Button> 一处;IconButton 那边删掉 xs 后
+        // 只剩 24/32/40 三档,成为 Button 的子集(不再有"某个高度只有 IconButton 能给")。
+        // 图标随档到 20px:基座 [&_svg]:size-4 被 size-5 覆盖(同组冲突,后写胜出,已实测)。
+        'icon-xl': 'h-10 w-10 [&_svg]:size-5',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
