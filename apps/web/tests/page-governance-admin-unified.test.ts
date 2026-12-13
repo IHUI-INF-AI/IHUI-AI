@@ -43,6 +43,13 @@ describe('后台标题与表格单一实现', () => {
     expect(offenders.map((file) => relative(webRoot, file))).toEqual([])
   })
 
+  it('AdminPageTitle 不得重复传 page-title 类', () => {
+    const offenders = files.filter((file) =>
+      /<AdminPageTitle[^>]*page-title/.test(readFileSync(file, 'utf8')),
+    )
+    expect(offenders.map((file) => relative(webRoot, file))).toEqual([])
+  })
+
   it('后台页面级标题只能来自 AdminPageTitle（弹窗与 401 页除外）', () => {
     const exceptions = new Set([
       'app/(main)/admin/channel-quota/page.tsx',
