@@ -25,6 +25,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { checkAttestation, ATTESTATION_PATH } from './lib/push-attestation.mjs'
+import { resolveGitBin } from './lib/gitdir.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -34,12 +35,13 @@ const HEARTBEAT = resolve(ROOT, '.ihui-agent/state/push-queue.heartbeat')
 const ENABLED = resolve(ROOT, '.ihui-agent/state/push-queue.enabled')
 const GATE_LOG = resolve(ROOT, '.ihui-agent/state/hook-logs/push-queue-gate.log')
 const NODE = process.execPath
+const GIT_BIN = resolveGitBin() || 'git'
 
 const log = (...a) => console.log(new Date().toISOString(), ...a)
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 function git(args, { timeout = 120_000 } = {}) {
-  return execFileSync('git', args, {
+  return execFileSync(GIT_BIN, args, {
     windowsHide: true,
     cwd: ROOT,
     encoding: 'utf8',
