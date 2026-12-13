@@ -10,11 +10,11 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Wallet as WalletIcon } from 'lucide-react'
 import { z } from 'zod'
 import { SearchInput } from '@ihui/ui-react'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { fetchApi } from '@/lib/api'
 import type { Wallet, WalletListData } from './types'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 const PAGE_SIZE = 20
 
@@ -59,9 +59,68 @@ export default function AdminWalletPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   const num = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+  const columns: Column<Wallet>[] = [
+    {
+      key: 'user',
+      title: t('colUser'),
+      render: (w) => w.userName ?? w.userId,
+    },
+    {
+      key: 'balance',
+      title: t('colBalance'),
+      align: 'right',
+      render: (w) => (
+        <span
+          className={`font-medium tabular-nums ${
+            w.balance >= 0
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-red-600 dark:text-red-400'
+          }`}
+        >
+          {num.format(w.balance)}
+        </span>
+      ),
+    },
+    {
+      key: 'frozenBalance',
+      title: t('colFrozen'),
+      align: 'right',
+      render: (w) => <span className="tabular-nums">{num.format(w.frozenBalance)}</span>,
+    },
+    {
+      key: 'totalRecharge',
+      title: t('colRecharge'),
+      align: 'right',
+      render: (w) => <span className="tabular-nums">{num.format(w.totalRecharge)}</span>,
+    },
+    {
+      key: 'totalConsume',
+      title: t('colConsume'),
+      align: 'right',
+      render: (w) => <span className="tabular-nums">{num.format(w.totalConsume)}</span>,
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (w) => (
+        <span
+          className={`rounded-md px-2 py-0.5 text-label ${STATUS_CLASS[w.status] ?? STATUS_CLASS[0]}`}
+        >
+          {t(STATUS_KEY[w.status] ?? 'status.unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'updatedAt',
+      title: t('colUpdated'),
+      render: (w) => (
+        <span className="text-label text-muted-foreground">{fmt.format(new Date(w.updatedAt))}</span>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -82,84 +141,15 @@ export default function AdminWalletPage() {
         />
       </form>
 
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 text-left">{t('colUser')}</th>
-                <th className="px-3 py-2 text-right">{t('colBalance')}</th>
-                <th className="px-3 py-2 text-right">{t('colFrozen')}</th>
-                <th className="px-3 py-2 text-right">{t('colRecharge')}</th>
-                <th className="px-3 py-2 text-right">{t('colConsume')}</th>
-                <th className="px-3 py-2 text-left">{t('colStatus')}</th>
-                <th className="px-3 py-2 text-left">{t('colUpdated')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td colSpan={7} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : list.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                    {t('empty')}
-                  </td>
-                </tr>
-              ) : (
-                list.map((w: Wallet) => (
-                  <tr key={w.id}>
-                    <td className="px-3 py-2">{w.userName ?? w.userId}</td>
-                    <td
-                      className={`px-3 py-2 text-right font-medium tabular-nums ${
-                        w.balance >= 0
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-red-600 dark:text-red-400'
-                      }`}
-                    >
-                      {num.format(w.balance)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {num.format(w.frozenBalance)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {num.format(w.totalRecharge)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {num.format(w.totalConsume)}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-label ${STATUS_CLASS[w.status] ?? STATUS_CLASS[0]}`}
-                      >
-                        {t(STATUS_KEY[w.status] ?? 'status.unknown')}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
-                      {fmt.format(new Date(w.updatedAt))}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
-
-      <ListPager
-        summary={t('total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(w) => w.id}
+        loading={isLoading}
+        loadingRows={8}
+        emptyState={<span className="text-muted-foreground">{t('empty')}</span>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )
