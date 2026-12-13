@@ -147,9 +147,10 @@ export function RunDetailDialog({
           </MasterButton>
           <Button
             variant="bare"
+            size="xs"
             type="button"
             onClick={() => onControl(run.id)}
-            className="h-auto inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
+            className=" inline-flex items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
           >
             控制这条任务
           </Button>

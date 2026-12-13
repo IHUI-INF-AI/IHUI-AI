@@ -462,11 +462,12 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             </div>
             <Button
               variant="bare"
+              size="xs"
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
               className={cn(
-                'h-auto',
-                'flex h-7 items-center gap-1 rounded-md border px-2 text-size-caption tabular-nums transition-colors',
+                '',
+                'flex items-center gap-1 rounded-md border px-2 text-size-caption tabular-nums transition-colors',
                 autoRefresh
                   ? 'border-info/40 text-info-text'
                   : 'border-border text-muted-foreground hover:text-foreground',

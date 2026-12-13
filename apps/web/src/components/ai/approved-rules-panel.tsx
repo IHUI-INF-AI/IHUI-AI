@@ -193,11 +193,12 @@ export function ApprovedRulesPanel() {
                       </div>
                       <Button
                         variant="bare"
+                        size="xs"
                         type="button"
                         onClick={() => void handleRevoke(grant)}
                         disabled={revokingKey !== null}
                         data-testid={`approved-rules-revoke-${grant.cacheKey}`}
-                        className="h-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                        className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                       >
                         {revokingKey === grant.cacheKey ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

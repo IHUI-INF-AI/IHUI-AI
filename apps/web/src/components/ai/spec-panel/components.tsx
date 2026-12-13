@@ -71,12 +71,13 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
       )}
       <Button
         variant="bare"
+        size="xs"
         type="button"
         onClick={p.handleGenerate}
         disabled={p.loading}
         className={cn(
-          'h-auto',
-          'flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md px-3 text-label font-medium transition-colors',
+          '',
+          'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md px-3 text-label font-medium transition-colors',
           'bg-cta text-cta-foreground hover:bg-cta/90',
           p.loading && 'cursor-not-allowed opacity-60',
         )}

@@ -167,11 +167,12 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
       <div className="mt-3 flex items-center gap-2">
         <Button
           variant="bare"
+          size="sm"
           type="button"
           onClick={confirm}
           className={cn(
-            'h-auto',
-            'inline-flex h-8 items-center gap-1 rounded-md px-3 text-body font-medium',
+            '',
+            'inline-flex items-center gap-1 rounded-md px-3 text-body font-medium',
             copied
               ? 'bg-master-green-soft text-master-green'
               : 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft/80',

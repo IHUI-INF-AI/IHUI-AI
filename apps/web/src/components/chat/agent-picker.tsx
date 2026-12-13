@@ -65,6 +65,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
       <DropdownMenuTrigger asChild>
         <Button
           variant="bare"
+          size="sm"
           type="button"
           disabled={isLoading}
           aria-label={
@@ -77,11 +78,11 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
           data-selected-agent={selectedAgentId ?? ''}
           data-variant={variant}
           className={cn(
-            'h-auto',
+            '',
             variant === 'row'
               ? COMPOSER_MENU_ROW_CLASS
               : cn(
-                  'inline-flex h-8 min-w-0 items-center gap-1 rounded-md border border-input bg-card px-2 text-body font-medium transition-colors',
+                  'inline-flex min-w-0 items-center gap-1 rounded-md border border-input bg-card px-2 text-body font-medium transition-colors',
                   'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-60',
                   // 选中专家时主色描边,让"当前不是默认助手"在底栏一眼可见
                   selectedAgentId && 'border-stroke-selected text-primary',

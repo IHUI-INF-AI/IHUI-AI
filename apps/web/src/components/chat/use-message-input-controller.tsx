@@ -209,6 +209,7 @@ export function PromptPolishEntry({
   return (
     <Button
       variant="bare"
+      size="xs"
       type="button"
       data-testid="prompt-polish-entry"
       data-polish-phase={state.phase}
@@ -218,7 +219,7 @@ export function PromptPolishEntry({
       onClick={onPolish}
       aria-label={t('ariaLabel')}
       title={`${t('entryLabel')} · ${phaseLabel[state.phase]}`}
-      className="h-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+      className=" inline-flex shrink-0 items-center gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
     >
       <PromptPolishIcon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{t('entryLabel')}</span>
