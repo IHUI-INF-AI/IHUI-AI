@@ -8401,5 +8401,16 @@
     "cron": "실행 규칙",
     "lastRun": "마지막 실행",
     "neverRun": "실행 없음"
+  },
+  "planProgress": {
+    "title": "계획 진행",
+    "placeholder": "계획 ID 입력",
+    "load": "보기",
+    "empty": "계획 ID를 입력해 진행 상황 보기",
+    "error": "로드 실패",
+    "status": "상태",
+    "progress": "진행",
+    "tasks": "작업",
+    "noTasks": "작업 없음"
   }
 }

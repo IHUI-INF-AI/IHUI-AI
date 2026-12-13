@@ -8401,5 +8401,16 @@
     "cron": "执行规则",
     "lastRun": "上次执行",
     "neverRun": "从未执行"
+  },
+  "planProgress": {
+    "title": "计划进度",
+    "placeholder": "输入计划 ID",
+    "load": "查看",
+    "empty": "输入计划 ID 查看进度",
+    "error": "加载失败",
+    "status": "状态",
+    "progress": "进度",
+    "tasks": "任务",
+    "noTasks": "暂无任务"
   }
 }

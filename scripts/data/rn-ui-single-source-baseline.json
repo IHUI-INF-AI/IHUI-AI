@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-13T19:11:32.087Z",
-  "fileCount": 1181,
+  "generatedAt": "2026-12-13T22:32:51.695Z",
+  "fileCount": 1183,
   "rules": [
     {
       "id": "R1",
@@ -161,7 +161,7 @@
     "R23": 0,
     "R24": 0,
     "R25": 0,
-    "R26": 31
+    "R26": 26
   },
   "files": {
     "R1": {},
@@ -194,12 +194,10 @@
       "apps/mobile-rn/src/components/NavBar.tsx": 1,
       "apps/mobile-rn/src/components/chat/SelectionAnnotationBar.tsx": 1,
       "apps/mobile-rn/src/components/update-card-styles.ts": 3,
-      "apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx": 2,
+      "apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx": 1,
       "apps/mobile-rn/src/screens/ProfileScreen.tsx": 1,
-      "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx": 1,
       "packages/app/src/features/business-card/BusinessCardScreen.tsx": 1,
-      "packages/app/src/features/chat/ChatActionBar.tsx": 1,
-      "packages/app/src/features/login/LoginScreen.tsx": 3,
+      "packages/app/src/features/login/LoginScreen.tsx": 1,
       "packages/app/src/features/master/master-approvals-styles.ts": 1,
       "packages/app/src/features/register/RegisterScreen.tsx": 1,
       "packages/app/src/features/settings/SettingsScreen.tsx": 1,

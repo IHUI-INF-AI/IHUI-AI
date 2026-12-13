@@ -8401,5 +8401,16 @@
     "cron": "Schedule",
     "lastRun": "Last run",
     "neverRun": "Never run"
+  },
+  "planProgress": {
+    "title": "Plan Progress",
+    "placeholder": "Enter plan ID",
+    "load": "Load",
+    "empty": "Enter a plan ID to view progress",
+    "error": "Failed to load",
+    "status": "Status",
+    "progress": "Progress",
+    "tasks": "Tasks",
+    "noTasks": "No tasks"
   }
 }
