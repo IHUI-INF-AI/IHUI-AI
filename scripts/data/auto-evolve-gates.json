@@ -18,6 +18,10 @@
   "sessionSmokeCommandTemplate": "node --import tsx ${REPO_ROOT}/apps/cli/src/index.ts --version",
   "sessionSmokeCommandNote": "真实装载探针(2026-11-26 立;2026-12-06 修入口):同一入口、同一装载方式,只把业务参数换成 `--version`。**2026-12-06 实测**:两条模板原钉 `apps/cli/npm-dist/dist/index.js`,而该文件不存在(目录 `npm-dist/dist` 为空)⇒ 探针 MODULE_NOT_FOUND、preflight 判 missing、派发链自 2026-11-18 起空转 18 天;`apps/cli/dist/index.js` 虽在位,node 直跑会落 `file:///C:/IHUI-AI/packages/shared/src/auth` 的 ERR_UNSUPPORTED_DIR_IMPORT(与 sessionCommandNote 同一病灶)。现读可跑入口 = `node --import tsx apps/cli/src/index.ts --version`(RC=0,输出 1.0.0)。换入口/换 CLI 参数契约必须同批改本键与 sessionCommandTemplate。",
   "sessionModel": "deepseek-v4.1-flash",
+  "pinSessionModel": true,
+  "blockedSessionModels": ["agnes-3.0-flash", "deepseek-v4-flash"],
+  "blockedSessionModelsNote20261213": "2026-12-13 真跑 O70 两腿实录:agnes-3.0-flash 返回 409『这个模型不在你当前可用的号池清单里』,deepseek-v4-flash 返回『当前账户没有使用该 AI 模型的权限』;两条都不是票坏,是腿不可用。闸门声明的 deepseek-v4.1-flash 在 07:02 真跑 30 轮(max_iterations),至少能进会话 —— 先钉住它,坏腿列入黑名单,不再让评分把不可用腿顶上来。",
+
   "sessionModelPoolNote": "2026-12-04 实测:deepseek-v4.1-flash-1017 在号池腿上 read_file 真执行、2 轮 end_turn、最终正文逐字引用目标行;deepseek-v4-pro 会重复 read_file 触发 doom-loop,不选。",
   "sessionApiUrl": "http://127.0.0.1:8802",
   "sessionApiUrlNote": "2026-12-04 现读:号池反代模型走本机生产路由器 8802;CLI 已补 modelChannel 解析/透传、runToolLoop 接收,pool-chat-stream 在 agentToolLoop=true 时不代调 MCP。凭据仍由 mintSessionCredential 写入 CLI settings。",

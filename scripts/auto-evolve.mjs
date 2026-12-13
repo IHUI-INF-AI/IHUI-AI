@@ -3654,9 +3654,14 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
 
 /** 多腿兜底队列:除主模型外的可用腿,依成功率排序;读不到就退回既有静态兜底。 */
 function poolFallbackModels(gates = {}, { limit = 4, promUrl = 'http://127.0.0.1:8815' } = {}) {
-  const rows = [...poolLegs({ promUrl })].sort(
-    (a, b) => b.quota - a.quota || b.ratio - a.ratio || a.leg.localeCompare(b.leg),
+  const blocked = new Set(
+    (Array.isArray(gates.blockedSessionModels) ? gates.blockedSessionModels : []).map((x) => String(x)),
   )
+  const rows = [...poolLegs({ promUrl })]
+    .filter((x) => !blocked.has(x.model))
+    .sort(
+      (a, b) => b.quota - a.quota || b.ratio - a.ratio || a.leg.localeCompare(b.leg),
+    )
   const out = []
   for (const x of rows) if (x.model !== gates.sessionModel && !out.includes(x.model)) out.push(x.model)
   if (!out.length) out.push('pollinations/openai-fast')
@@ -3665,7 +3670,16 @@ function poolFallbackModels(gates = {}, { limit = 4, promUrl = 'http://127.0.0.1
 
 /** 派单前现选主模型:闸门写死的腿若不在可用清单,直接换到可用腿。 */
 export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http://127.0.0.1:8815' } = {}) {
-  const avail = poolLegs({ promUrl })
+  const blocked = new Set(
+    (Array.isArray(gates.blockedSessionModels) ? gates.blockedSessionModels : []).map((x) => String(x)),
+  )
+  const avail = poolLegs({ promUrl }).filter((x) => !blocked.has(x.model))
+  // 2026-12-13:闸门声明的腿是实测肯动手的那条时,不再让“6h 零写入降权”把它换掉;
+  // 只有它被显式列入 blockedSessionModels 才让位。今天的代价是 agnes-3.0-flash
+  // 被评分顶上来却返回 409“不在号池清单”,整轮直接 runner-unavailable。
+  if (gates.pinSessionModel === true && gates.sessionModel && !blocked.has(gates.sessionModel)) {
+    return gates.sessionModel
+  }
   if (!avail.length) return gates.sessionModel
   const now = Date.now()
   // 2026-12-09 二次收口:只读不写的班次(no-write)与零产出(no-progress)同等降权 ——
