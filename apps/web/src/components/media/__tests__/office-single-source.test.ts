@@ -317,6 +317,34 @@ describe('办公能力单一真相源', () => {
     expect(panel).not.toContain("from '@/lib/document-revision'")
   })
 
+  it('上传白名单与扩展名提取只在 file-preview-kind 一份', () => {
+    const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
+    const refs = readFileSync(path.join(WEB_ROOT, 'src/hooks/use-message-references.ts'), 'utf8')
+    const dialog = readFileSync(
+      path.join(WEB_ROOT, 'src/components/media/file-viewer-dialog.tsx'),
+      'utf8',
+    )
+    expect(kind).toContain('export const UPLOADABLE_EXTS')
+    expect(refs).toContain('UPLOADABLE_EXTS')
+    expect(refs).toContain('previewExtOf(file.name)')
+    expect(refs).not.toContain('UPLOADABLE_EXTENSIONS')
+    expect(refs).not.toMatch(/function extOfName/)
+    expect(dialog).toContain('previewExtOf(target.name)')
+    expect(dialog).not.toMatch(/function extOf\(/)
+    for (const [name, src] of [
+      ['use-message-references', refs],
+      ['file-viewer-dialog', dialog],
+    ] as const) {
+      expect(src, name).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
+    }
+    const agents = readFileSync(path.resolve(WEB_ROOT, '..', '..', 'AGENTS.md'), 'utf8')
+    expect(agents).toContain('`UPLOADABLE_EXTS`')
+    expect(agents).toContain(
+      '`RichFilePreview` 别名层与 `file-preview/index.ts` barrel;后两者已删除,不得重建。',
+    )
+    expect(agents).not.toContain('只允许是 `UniversalFilePreview` 的无判型纯别名')
+  })
+
   it('低层 FilePreview 只允许统一派发器直引', () => {
     const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
     const violations = violationsOf(

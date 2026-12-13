@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
+import { previewExtOf } from '@/lib/file-preview-kind'
 import { fetchRaw } from '@/lib/api'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useFileHandoffStore } from '@/stores/file-handoff'
@@ -70,10 +71,6 @@ function formatBytes(bytes: number): string {
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
 }
 
-function extOf(name: string): string {
-  const dot = name.lastIndexOf('.')
-  return dot > 0 ? name.slice(dot + 1).toUpperCase() : 'FILE'
-}
 
 export function FileViewerDialog({ target, onClose }: Props) {
   const t = useTranslations('docs.projectFiles')
@@ -192,7 +189,7 @@ export function FileViewerDialog({ target, onClose }: Props) {
               {target ? (
                 <div className="font-[weight:inherit] flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
                   <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
-                    {extOf(target.name)}
+                    {previewExtOf(target.name).toUpperCase() || 'FILE'}
                   </span>
                   {size > 0 ? <span className="tabular-nums">{formatBytes(size)}</span> : null}
                   {target.subtitle ? (
