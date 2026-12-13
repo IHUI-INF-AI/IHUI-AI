@@ -160,7 +160,7 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-mirror3/spec/index': { pathname: '/spec' },
   'pkg-mirror3/usage/index': { pathname: '/usage' },
   'pkg-mirror3/workflows/index': { pathname: '/workflows' },
-  'pkg-share/share/index': { pathname: '/share' },
+  'pkg-share/share/index': { pathname: '/' },
   'pkg-shop/order/detail': { pathname: '/orders', entityParam: 'id' },
   'pkg-shop/order/refund': { pathname: '/refund' },
   'pkg-shop/pay/index': { pathname: '/payment', entityParam: 'orderNo' },

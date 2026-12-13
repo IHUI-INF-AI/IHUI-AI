@@ -6,13 +6,14 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
+import { ExternalLink, Search } from 'lucide-react'
 
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 import { UI_ROUTES as ALL_UI_ROUTES } from '@/lib/ui-routes.generated'
 import { vueToNextRedirects } from '@/config/redirects.config'
 import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
 import { SelectableChip } from '@ihui/ui-react'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'all', label: '全部页面' },
@@ -83,12 +84,12 @@ export default function AdminSiteMapPage() {
   )
 
   return (
+    <AdminPageContainer padded={false}>
     <div className="mx-auto w-full max-w-6xl px-4 py-8">
       <Link
         href="/admin"
         className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-label transition-colors"
       >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
         <span>返回管理后台</span>
       </Link>
 
@@ -203,6 +204,7 @@ export default function AdminSiteMapPage() {
         </div>
       )}
     </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

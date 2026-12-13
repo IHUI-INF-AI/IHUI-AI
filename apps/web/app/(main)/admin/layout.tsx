@@ -196,7 +196,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div
-      className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-7xl px-4 py-4'}
+      className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-7xl px-4 py-4 has-[[data-page-shell]]:px-0 has-[[data-page-shell]]:py-0'}
     >
       <AdminWorkspaceTabs />
       {children}

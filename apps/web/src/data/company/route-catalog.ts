@@ -45,11 +45,6 @@ const EXCLUDED_EXACT = new Set([
   '/qoder-reset',
   '/workbuddy-reset',
   '/m/master',
-  // 2026-12-10 页面收敛：已归一到 /favorites、/feedback、/help、/settings，不再单独占目录。
-  '/member/favorites',
-  '/member/feedback',
-  '/member/help',
-  '/member/settings',
 ])
 
 /** 多语言镜像与短链不是独立能力，避免同一页在目录里出现五遍。 */

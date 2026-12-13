@@ -253,7 +253,7 @@ export const SIDEBAR_ENTRY_SOURCE: readonly SidebarEntrySource[] = [
     labelKey: 'courses',
     label: '课程',
     iconKey: 'cap',
-    webHref: '/edu/courses',
+    webHref: '/learn',
     attachTo: 'edu',
   },
   {

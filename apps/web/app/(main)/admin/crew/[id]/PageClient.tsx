@@ -10,7 +10,6 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
-  ArrowLeft,
   FileText,
   Loader2,
   MessageSquare,
@@ -142,7 +141,7 @@ export default function CrewSessionDetailPage() {
     return (
       <div className="space-y-3">
         <Button variant="ghost" size="sm" onClick={() => router.push('/admin/crew')}>
-          <ArrowLeft className="mr-1 h-4 w-4" /> 返回列表
+          返回列表
         </Button>
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.crew.[id].error' }}
@@ -160,7 +159,7 @@ export default function CrewSessionDetailPage() {
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
             <Link href="/admin/crew">
-              <ArrowLeft className="mr-1 h-4 w-4" /> 返回
+              返回
             </Link>
           </Button>
           <div>
