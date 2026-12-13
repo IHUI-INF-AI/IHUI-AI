@@ -13,12 +13,6 @@
     "vip/credits",
     "vip/enterprise",
     "vip/refund",
-    "company/capabilities",
-    "company/departments/[dept]",
-    "remote-terminal",
-    "tools/pdf/convert",
-    "openclaw",
-    "models/openclaw",
     "tools/exchange-rates",
     "skills/market/earnings"
   ],
