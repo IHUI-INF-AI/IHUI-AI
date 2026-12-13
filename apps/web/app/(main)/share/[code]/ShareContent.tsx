@@ -11,19 +11,18 @@ import { AnswerArea } from './AnswerArea'
 import { BottomBar } from './BottomBar'
 import { formatTokens } from './helpers'
 import { formatDate } from '@/lib/date-utils'
-import { BackButton } from '@/components/common'
 // P3 #39 阶段2(2026-09-16 立):执行轨迹回放 + 审计报告导出
 import { TraceReplay } from '@/components/ai/trace-replay'
 import { ExportAuditReport } from './export-audit-report'
 import type { ShareContentProps } from './types'
+import { PageShell } from '@/components/common'
 
 export function ShareContent({ shareData, copy, copied }: ShareContentProps) {
   const t = useTranslations('shareContentPage')
   const { modelName, modelIcon, question, answer, tokenCost, createdAt } = shareData
 
   return (
-    <div className="px-4 py-4 min-h-[60vh] bg-background pb-20">
-      <BackButton />
+    <PageShell className="min-h-[60vh] bg-background pb-20">
       {/* 头部：模型信息 */}
       <header className="flex items-center px-5 py-3.5">
         {modelIcon ? (
@@ -81,7 +80,7 @@ export function ShareContent({ shareData, copy, copied }: ShareContentProps) {
 
       {/* 底部操作栏 */}
       <BottomBar copy={copy} copied={copied} />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -27,7 +27,7 @@ import {
   XCircle,
 } from '@ihui/ui-react'
 import { type PageData } from '@ihui/api-client'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 
 interface ExamRecord {
   id: string
@@ -95,8 +95,7 @@ function RecordsContent() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-6">
-      <BackButton />
+    <PageShell adminSurface className="space-y-4 py-6">
       <div>
         <h1 className="page-title">{t('title')}</h1>
         <p className="page-subtitle">{t('subtitle')}</p>
@@ -218,7 +217,7 @@ function RecordsContent() {
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
         onNext={() => setPage((p) => p + 1)}
       />
-    </div>
+    </PageShell>
   )
 }
 

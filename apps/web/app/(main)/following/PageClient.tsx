@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Users, UserPlus, UserMinus, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { UserCard } from '@/components/business'
-import { BackButton, AuthGatePrompt, LogPager } from '@/components/common'
+import { AuthGatePrompt, LogPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -92,8 +92,7 @@ function FollowingContent() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
-    <div className="py-4 mx-auto max-w-3xl space-y-4 px-4">
-      <BackButton />
+    <PageShell className="mx-auto max-w-3xl space-y-4">
       <div>
         <h1 className="flex items-center gap-2 page-title">
           <Users className="h-6 w-6 text-primary" />
@@ -171,7 +170,7 @@ function FollowingContent() {
           </div>
         )}
       </div>
-    </div>
+    </PageShell>
   )
 }
 

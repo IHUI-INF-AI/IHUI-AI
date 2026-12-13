@@ -25,8 +25,7 @@ import {
 } from '@ihui/ui-react'
 import { Avatar, Badge } from '@/components/data'
 import { Textarea } from '@/components/form'
-import { Container } from '@/components/layout'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 const COLORS: { name: string; token: string; className: string }[] = [
   { name: 'Primary', token: 'bg-cta text-cta-foreground', className: 'bg-primary' },
@@ -115,8 +114,7 @@ function Section({
 
 export function DesignSystemDemoContent() {
   return (
-    <Container maxWidth="xl" padding={false} className="px-4 py-4 space-y-6">
-      <BackButton />
+    <PageShell className="max-w-[1152px] mx-auto w-full space-y-6">
       <header className="space-y-1 px-1">
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
           <Sparkles className="h-7 w-7 text-primary" />
@@ -340,7 +338,7 @@ export function DesignSystemDemoContent() {
           </Button>
         </div>
       </Section>
-    </Container>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -53,7 +53,6 @@ import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { cn } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { BackButton } from '@/components/common'
 // 悬停提示一律走项目 Tooltip(守门 18:禁用原生 HTML title 属性)
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { useTheme } from 'next-themes'
@@ -92,6 +91,7 @@ import {
   sourceTone,
 } from './wallboard-primitives'
 import { Button } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 
 interface HostSnapshot {
   cpuPct: number | null
@@ -1234,7 +1234,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
   // ---------- 渲染 ----------
   return (
     <TooltipProvider>
-      <div className="wb-root min-h-full px-0 text-foreground">
+      <PageShell adminSurface className="wb-root min-h-full px-0 text-foreground">
         <style>{WALLBOARD_CSS}</style>
 
         {/* overview/trend 整体失败(网络/500):顶部横幅 + 一键重试,避免整屏「—」或旧快照无解释 */}
@@ -1259,7 +1259,6 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         {/* ===== 顶部横梁 ===== */}
         <header className="wb-header sticky top-0 z-20 flex items-center gap-3 bg-shell-panel px-4 py-2 backdrop-blur">
           <div className="wb-hdr-title flex min-w-0 items-center gap-2.5">
-            <BackButton />
             {/* 豁免类别:大屏页头图标的状态灯效果光(取 --color-info 同色 12px 外扩,非层级投影) */}
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-info/40 bg-info/10 shadow-[0_0_12px_color-mix(in_srgb,var(--color-info)_28%,transparent)]">
               <Gauge className="h-4 w-4 text-info-text" />
@@ -3250,7 +3249,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             })}
           </span>
         </footer>
-      </div>
+      </PageShell>
     </TooltipProvider>
   )
 }

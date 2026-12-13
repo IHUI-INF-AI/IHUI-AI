@@ -13,9 +13,9 @@ import { useTranslations } from 'next-intl'
 import { CalendarDays, Loader2, UserRound } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { getPlazaDetail, type PlazaItem } from '@ihui/api-client'
+import { PageShell } from '@/components/common'
 
 const CYCLE_UNIT_KEYS: Readonly<Record<string, string>> = {
   '0': 'unitDay',
@@ -121,9 +121,8 @@ export default function PlazaDetailPageClient() {
 
   if (query.isError || !query.data) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-4">
+      <PageShell backFallbackHref="/plaza" className="mx-auto w-full max-w-3xl">
         <div className="mb-4 flex items-center justify-between">
-          <BackButton fallbackHref="/plaza" />
           <h1 className="text-lg font-medium">{t('detailTitle')}</h1>
           <div className="w-10" />
         </div>
@@ -139,7 +138,7 @@ export default function PlazaDetailPageClient() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </PageShell>
     )
   }
 
@@ -163,9 +162,8 @@ export default function PlazaDetailPageClient() {
   const track = trackKey ? t(trackKey) : trackId || '-'
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
+    <PageShell backFallbackHref="/plaza" className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <BackButton fallbackHref="/plaza" />
         <Button asChild size="sm">
           <Link href="/plaza/new">{t('publish')}</Link>
         </Button>
@@ -244,7 +242,7 @@ export default function PlazaDetailPageClient() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 

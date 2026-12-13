@@ -15,9 +15,9 @@ import {
   type ReaCategory,
   type ReaSource,
 } from '@/data/rea-capabilities'
-import { BackButton } from '@/components/common'
 import { Badge } from '@/components/data'
 import { Button, SearchInput } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
 const MATURITY_META: Record<
@@ -82,8 +82,7 @@ export default function ReaCapabilitiesPageClient() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BadgeCheck className="h-6 w-6 text-primary" />
@@ -235,7 +234,7 @@ export default function ReaCapabilitiesPageClient() {
           对应登记行为准。
         </p>
       </footer>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

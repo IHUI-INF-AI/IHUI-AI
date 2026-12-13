@@ -9,9 +9,9 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Smartphone, CheckCircle2, Loader2, ExternalLink } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label, Checkbox } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { PageShell } from '@/components/common'
 
 const PLAY_TESTING_URL = 'https://play.google.com/apps/testing/zh.ai.sq'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -60,8 +60,7 @@ export function PlayBetaContent(): React.JSX.Element {
   const whyItems = t.raw('why.items') as string[]
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-4">
-      <BackButton />
+    <PageShell as="main" className="mx-auto w-full max-w-3xl">
       {/* Hero */}
       <section className="text-center">
         <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
@@ -212,7 +211,7 @@ export function PlayBetaContent(): React.JSX.Element {
           </div>
         </CardContent>
       </Card>
-    </main>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

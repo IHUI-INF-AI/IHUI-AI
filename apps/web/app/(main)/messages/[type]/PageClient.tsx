@@ -15,9 +15,8 @@ import { Avatar } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { NotificationItem, NoticeDetailData } from '@ihui/types'
 import { buildNoticeDetail, readNoticeSessionId } from '@ihui/shared/notifications'
-import { BackButton } from '@/components/common'
 import { Button, TapTarget } from '@ihui/ui-react'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { NoticeDetailDialog } from '@/components/feature-center'
 import { useNavigateWithProgress } from '@/stores/navigation'
@@ -196,8 +195,7 @@ export default function MessageTypePage() {
   const headerLabel = isPrivateLetter ? tp('title') : t(TAB_LABEL_KEY[type] ?? 'tab.unknown')
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <BackButton />
+    <PageShell className="mx-auto max-w-3xl space-y-4">
       <div>
         <h2 className="flex min-w-0 items-center gap-2 text-heading font-bold tracking-tight">
           <Icon className="h-5 w-5 shrink-0 text-primary" />
@@ -303,7 +301,7 @@ export default function MessageTypePage() {
           navigate('/')
         }}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

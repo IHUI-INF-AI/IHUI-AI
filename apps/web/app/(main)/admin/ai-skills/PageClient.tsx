@@ -21,8 +21,8 @@ import {
 import { StatCard } from '@/components/data'
 import { DataTable, type Column } from '@/components/data'
 import { Badge } from '@/components/data'
-import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
+import { PageShell } from '@/components/common'
 
 async function fetchStats(): Promise<AiSkillStatsData> {
   const r = await getAiSkillStats()
@@ -104,18 +104,16 @@ export default function AdminAiSkillStatsPage() {
 
   if (error) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-4">
-        <BackButton />
+      <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-4">
         <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
           {t('loadFailed')}
         </div>
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
-      <BackButton />
+    <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-5">
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-6 w-6 text-primary" />
@@ -258,7 +256,7 @@ export default function AdminAiSkillStatsPage() {
           </div>
         </section>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -11,7 +11,7 @@ import { useTheme } from 'next-themes'
 
 import { UsageScreen } from '@ihui/rn-app/pilot'
 import { fetchApi } from '@/lib/api'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   createUsageT,
@@ -65,10 +65,9 @@ export default function UsagePageClient() {
 
   if (!allow) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-4">
-        <BackButton />
+      <PageShell className="mx-auto w-full max-w-4xl">
         <AuthGatePrompt message={tGate('loginRequired')} />
-      </div>
+      </PageShell>
     )
   }
 

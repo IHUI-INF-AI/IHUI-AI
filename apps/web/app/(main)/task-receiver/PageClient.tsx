@@ -10,8 +10,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useTaskReceiver } from '@/hooks/use-task-receiver'
-import { BackButton } from '@/components/common'
 import type { TaskDispatch, TaskResult, TaskStatus } from '@ihui/shared/tasks/dispatch'
+import { PageShell } from '@/components/common'
 
 const TASK_STATUS_KEYS: Record<TaskStatus, string> = {
   pending: 'status.pending',
@@ -108,8 +108,7 @@ export default function TaskReceiverPageClient() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-4xl">
       <header className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-heading font-semibold">
           {tNav('agents')} · {t('title')}
@@ -245,7 +244,7 @@ export default function TaskReceiverPageClient() {
           })}
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

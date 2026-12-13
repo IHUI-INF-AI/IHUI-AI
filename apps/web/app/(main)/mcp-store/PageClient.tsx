@@ -42,7 +42,6 @@ import {
 } from '@ihui/api-client/endpoints/mcp'
 import { clearMcpAuth } from '@ihui/api-client/endpoints/control-frames'
 import { useAuthStore } from '@/stores/auth'
-import { BackButton } from '@/components/common'
 import { Badge } from '@/components/data'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { McpQualityDashboard } from '@/components/mcp/mcp-quality-dashboard'
@@ -58,6 +57,7 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 
 /** 按目录 key 映射 lucide 图标(无 icon 字段,前端静态映射) */
 const KEY_ICON: Record<string, LucideIcon> = {
@@ -324,8 +324,7 @@ export default function McpStorePageClient() {
 
   return (
     <TooltipProvider>
-      <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4">
-        <BackButton />
+      <PageShell className="mx-auto w-full max-w-6xl space-y-5">
         {/* 顶部:标题 + 统计 */}
         <header className="space-y-1">
           <div className="flex items-center gap-2">
@@ -536,7 +535,7 @@ export default function McpStorePageClient() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </PageShell>
     </TooltipProvider>
   )
 }

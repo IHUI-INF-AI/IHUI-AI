@@ -14,7 +14,7 @@ import { ArrowLeft, ChevronRight, Loader2, Eye, Bookmark, Heart, MessageSquare }
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
-import { BackButton, SafeHtml } from '@/components/common'
+import { SafeHtml, PageShell } from '@/components/common'
 import { Breadcrumb } from '@/components/layout'
 import { HotNews } from '@/components/operation/HotNews'
 import { NewsInteraction } from '@/components/news/NewsInteraction'
@@ -105,13 +105,12 @@ export default function NewsDetailPage() {
   })
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
+    <PageShell backFallbackHref="/news" className="mx-auto w-full max-w-6xl space-y-4">
       <script
         type="application/ld+json"
         // 安全转义:JSON.stringify 不转义 `<`,含 `</script>` 的输入会提前闭合脚本标签导致 XSS
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(articleJsonLd) }}
       />
-      <BackButton fallbackHref="/news" />
       <Breadcrumb
         items={[{ label: t('title'), href: '/news' }, { label: t('detail') }]}
         separator={<ChevronRight className="h-3.5 w-3.5" />}
@@ -200,7 +199,7 @@ export default function NewsDetailPage() {
           </div>
         </aside>
       </div>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

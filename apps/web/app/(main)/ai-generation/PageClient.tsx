@@ -13,9 +13,9 @@ import { AiGenerationContent } from './AiGenerationContent'
 import { AiGenerationPreview } from './AiGenerationPreview'
 import { callApi } from './helpers'
 import type { ResourceType } from './types'
-import { BackButton } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
+import { PageShell } from '@/components/common'
 
 export default function AiGenerationPageClient() {
   const [type, setType] = React.useState<GenerationType>('auto')
@@ -124,8 +124,7 @@ export default function AiGenerationPageClient() {
   const currentMode = modes[type] ?? ''
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-7xl space-y-4">
       <AiGenerationHeader
         type={type}
         setType={setType}
@@ -164,7 +163,7 @@ export default function AiGenerationPageClient() {
           setLastVideo(null)
         }}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

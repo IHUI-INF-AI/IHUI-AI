@@ -11,8 +11,7 @@ import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { BackButton, Skeleton, AuthGatePrompt } from '@/components/common'
-import { Container } from '@/components/layout'
+import { Skeleton, AuthGatePrompt, PageShell } from '@/components/common'
 import { LineChart } from '@/components/charts/LineChart'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -76,8 +75,7 @@ export function MobileDashboardClient() {
   }, [data])
 
   return (
-    <Container maxWidth="xl" padding={false} className="px-4 py-4 space-y-6">
-      <BackButton />
+    <PageShell className="max-w-[1152px] mx-auto w-full space-y-6">
       <header className="space-y-1 px-1">
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
           <Smartphone className="h-7 w-7 text-primary" />
@@ -280,7 +278,7 @@ export function MobileDashboardClient() {
       {isFetching && !isLoading ? (
         <p className="px-1 text-label text-muted-foreground">更新中…</p>
       ) : null}
-    </Container>
+    </PageShell>
   )
 }
 

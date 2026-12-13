@@ -22,7 +22,7 @@ import {
 } from '@ihui/ui-react'
 import { getMyRecords, type PageData } from '@ihui/api-client'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 
 interface AnswerRecord {
   id: string
@@ -79,8 +79,7 @@ function CardContent2() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-6">
-      <BackButton />
+    <PageShell adminSurface className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="page-title">{t('title')}</h1>
@@ -223,7 +222,7 @@ function CardContent2() {
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
         onNext={() => setPage((p) => p + 1)}
       />
-    </div>
+    </PageShell>
   )
 }
 

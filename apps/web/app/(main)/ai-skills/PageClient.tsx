@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { toast } from 'sonner'
 import {
   Sparkles,
@@ -32,7 +32,6 @@ import {
   type AiSkillMeta,
   type PerSkillStats,
 } from '@ihui/api-client/endpoints/ai-skills'
-import { BackButton } from '@/components/common'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, SearchInput, TapTarget } from '@ihui/ui-react'
@@ -187,8 +186,7 @@ export default function AiSkillsPageClient() {
   }, [data, activeTab, keyword, sortKey, statsMap])
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       {/* 顶部:标题 + 统计 */}
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-2">
@@ -356,7 +354,7 @@ export default function AiSkillsPageClient() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

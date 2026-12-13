@@ -26,8 +26,7 @@ import { toast } from 'sonner'
 import { ApiKeysScreen } from '@ihui/rn-app/features/api-keys/ApiKeysScreen'
 import { API_KEY_PERMISSIONS, type ApiKeyPermission } from '@ihui/types'
 
-import { AuthGatePrompt, BackButton } from '@/components/common'
-import { Container } from '@/components/layout'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -171,16 +170,14 @@ export default function ApiKeysSettingsPageClient() {
 
   if (!allow) {
     return (
-      <Container maxWidth="full" className="px-4 py-4">
-        <BackButton />
+      <PageShell className="max-w-full mx-auto w-full">
         <AuthGatePrompt message={t('apiKeys.subtitle')} />
-      </Container>
+      </PageShell>
     )
   }
 
   return (
-    <Container maxWidth="full" padding={false} className="px-4 py-4">
-      <BackButton />
+    <PageShell className="max-w-full mx-auto w-full">
       <ApiKeysScreen
         t={t}
         list={list}
@@ -214,6 +211,6 @@ export default function ApiKeysSettingsPageClient() {
         }
       />
       <ConfirmDialogRenderer />
-    </Container>
+    </PageShell>
   )
 }

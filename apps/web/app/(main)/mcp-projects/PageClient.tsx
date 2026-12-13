@@ -27,7 +27,7 @@ import { McpUseManager } from '@/components/mcp/mcp-use-manager'
 import { McpPromptManager } from '@/components/mcp/mcp-prompt-manager'
 import { McpResourceViewer, type McpResource } from '@/components/mcp/mcp-resource-viewer'
 import { McpDataStructure } from '@/components/mcp/mcp-data-structure'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 export default function McpProjectsPageClient() {
@@ -36,8 +36,7 @@ export default function McpProjectsPageClient() {
   const tc = useTranslations('common')
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-5xl space-y-4">
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Boxes className="h-6 w-6 text-primary" />
@@ -70,7 +69,7 @@ export default function McpProjectsPageClient() {
           <McpUseManager />
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   )
 }
 
