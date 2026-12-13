@@ -38,14 +38,14 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         isActive && 'ring-1 ring-foreground/10',
       )}
     >
-      <span className="font-[weight:inherit] w-6 shrink-0 text-right text-label text-muted-foreground">
+      <span className="font-[weight:inherit] w-6 shrink-0 text-right meta-text">
         {index}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-body font-medium">{rule.name}</span>
           {!rule.enabled && (
-            <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
+            <span className="rounded-md bg-muted px-1 badge-muted">
               {t('disabled')}
             </span>
           )}
@@ -56,7 +56,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
           )}
         </div>
         {rule.description && (
-          <p className="font-[weight:inherit] mt-0.5 truncate text-label text-muted-foreground">
+          <p className="font-[weight:inherit] mt-0.5 truncate meta-text">
             {rule.description}
           </p>
         )}
@@ -74,10 +74,10 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
       >
         P{rule.priority}
       </Badge>
-      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground min-[640px]:inline">
+      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 badge-muted min-[640px]:inline">
         {scopeLabel(rule.scope)}
       </span>
-      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground min-[768px]:inline">
+      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 badge-muted min-[768px]:inline">
         {matchTypeLabel(rule.matchType)}
       </span>
       <Button

@@ -46,7 +46,7 @@ export function McpToolCallResult({
           </CardTitle>
           <div className="flex items-center gap-2">
             {duration !== undefined && (
-              <span className="flex items-center gap-1 text-label text-muted-foreground">
+              <span className="flex items-center gap-1 meta-text">
                 <Clock className="h-3 w-3" />
                 {duration}ms
               </span>
@@ -74,7 +74,7 @@ export function McpToolCallResult({
             <button
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="mb-2 flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
+              className="mb-2 flex items-center gap-1 meta-text hover:text-foreground"
             >
               {expanded ? (
                 <ChevronDown className="h-3.5 w-3.5" />

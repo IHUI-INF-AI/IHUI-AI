@@ -242,7 +242,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
           <Users className="h-4 w-4 text-muted-foreground" />
           <h3 className="section-title-sm">{t('groups.title')}</h3>
           {groups.length > 0 && (
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 meta-text">
               {groups.length}
             </span>
           )}
@@ -259,7 +259,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
         </div>
       ) : groups.length === 0 ? (
         <div className="rounded-lg border border-dashed p-3 text-center">
-          <p className="text-label text-muted-foreground">{t('groups.empty')}</p>
+          <p className="meta-text">{t('groups.empty')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -281,7 +281,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-body font-medium">{g.name}</div>
                       {g.description && (
-                        <div className="truncate text-label text-muted-foreground">
+                        <div className="truncate meta-text">
                           {g.description}
                         </div>
                       )}
@@ -322,7 +322,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                 {expandedId === g.group_id && (
                   <div className="mt-2 space-y-1 pl-6">
                     {memberIds.length === 0 ? (
-                      <p className="text-label text-muted-foreground">{t('groups.noMembers')}</p>
+                      <p className="meta-text">{t('groups.noMembers')}</p>
                     ) : (
                       memberIds.map((aid) => {
                         const acc = accounts.find((a) => a.id === aid)
@@ -340,7 +340,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                               <span className="truncate text-label">
                                 {acc ? splitDisplayNameParts(acc.displayName).name : `#${aid}`}
                               </span>
-                              <span className="shrink-0 text-size-badge text-muted-foreground">
+                              <span className="shrink-0 badge-muted">
                                 {acc?.platform ?? ''}
                               </span>
                             </div>
@@ -421,7 +421,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
           <DialogHeader>
             <DialogTitle>{t('groups.delete')}</DialogTitle>
           </DialogHeader>
-          <p className="text-body text-muted-foreground">
+          <p className="body-muted">
             {t('groups.deleteConfirm', { name: deleteTarget?.name ?? '' })}
           </p>
           <DialogFooter>
@@ -443,7 +443,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
           </DialogHeader>
           <div className="max-h-72 space-y-1 overflow-y-auto">
             {availableAccounts.length === 0 ? (
-              <p className="py-4 text-center text-label text-muted-foreground">
+              <p className="py-4 text-center meta-text">
                 {t('groups.noAvailableAccounts')}
               </p>
             ) : (
@@ -474,7 +474,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     <span className="flex-1 truncate text-label">
                       {splitDisplayNameParts(a.displayName).name}
                     </span>
-                    <span className="text-size-badge text-muted-foreground">{a.platform}</span>
+                    <span className="badge-muted">{a.platform}</span>
                   </label>
                 )
               })

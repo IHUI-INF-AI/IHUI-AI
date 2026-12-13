@@ -313,7 +313,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
     return (
       <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-label">
         <p className="text-destructive">{error.message}</p>
-        <pre className="mt-2 text-label text-muted-foreground">{code}</pre>
+        <pre className="mt-2 meta-text">{code}</pre>
       </div>
     )
   }
@@ -321,7 +321,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   // 渲染中占位
   if (svg === null) {
     return (
-      <div className="animate-pulse text-label text-muted-foreground">{t('diagramRendering')}</div>
+      <div className="animate-pulse meta-text">{t('diagramRendering')}</div>
     )
   }
 
@@ -434,7 +434,7 @@ export function MermaidDiagram(props: MermaidDiagramProps): React.ReactElement {
       fallback={
         <div className="ui-card rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label">
           <p className="text-destructive">{t('mermaidRenderFailed')}</p>
-          <pre className="mt-2 text-label text-muted-foreground">{props.code}</pre>
+          <pre className="mt-2 meta-text">{props.code}</pre>
         </div>
       }
     >

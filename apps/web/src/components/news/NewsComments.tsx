@@ -161,7 +161,7 @@ export function NewsComments({ articleId, className }: NewsCommentsProps) {
               {tCommon('loading')}
             </div>
           ) : comments.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">{t('empty')}</p>
+            <p className="py-6 text-center body-muted">{t('empty')}</p>
           ) : (
             comments.map((c) => (
               <CommentItem

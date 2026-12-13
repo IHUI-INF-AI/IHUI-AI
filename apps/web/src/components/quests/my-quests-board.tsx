@@ -95,14 +95,14 @@ function QuestRow({
         </span>
         <span
           data-testid={`my-quests-progress-${quest.goalId}`}
-          className="font-[weight:inherit] shrink-0 text-label text-muted-foreground"
+          className="font-[weight:inherit] shrink-0 meta-text"
         >
           {quest.progress}%
         </span>
       </div>
       <p
         data-testid={`my-quests-latest-${quest.goalId}`}
-        className="font-[weight:inherit] truncate text-label text-muted-foreground"
+        className="font-[weight:inherit] truncate meta-text"
       >
         {t('latestAssessment')}
         {': '}
@@ -186,7 +186,7 @@ export function MyQuestsBoard({
       {counts.total === 0 ? (
         <p
           data-testid="my-quests-empty"
-          className="font-[weight:inherit] text-label text-muted-foreground"
+          className="font-[weight:inherit] meta-text"
         >
           {t('empty')}
         </p>

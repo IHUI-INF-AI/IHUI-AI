@@ -132,7 +132,7 @@ export function TerminalTab({
       )}
       <span className="max-w-24 truncate text-size-badge opacity-50">{subtitle}</span>
       {session.status === 'exited' && (
-        <span className="text-size-badge text-muted-foreground/60">
+        <span className="badge-muted/60">
           {t('terminalTabBar.exited')}
         </span>
       )}

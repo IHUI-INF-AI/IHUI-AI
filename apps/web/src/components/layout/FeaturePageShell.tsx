@@ -87,7 +87,7 @@ export const SHELL_TOKENS = {
   domainChipIcon: ICON_GLYPH,
   crumbSep: 'text-muted-foreground/50',
   crumbSepIcon: ICON_GLYPH,
-  crumbCurrent: 'min-w-0 truncate text-label text-muted-foreground',
+  crumbCurrent: 'min-w-0 truncate meta-text',
   /** 主标题行:图标砖(44 档) + 标题/描述 + 操作区 */
   titleRow: 'flex items-start gap-3',
   headIcon: HERO_ICON_TILE,

@@ -103,7 +103,7 @@ function RuleEditDialog() {
         <div className="space-y-2">
           <label
             htmlFor="rule-name"
-            className="font-[weight:inherit] text-label text-muted-foreground"
+            className="font-[weight:inherit] meta-text"
           >
             {t('fieldLabelName')}
           </label>
@@ -116,7 +116,7 @@ function RuleEditDialog() {
           />
           <label
             htmlFor="rule-desc"
-            className="font-[weight:inherit] text-label text-muted-foreground"
+            className="font-[weight:inherit] meta-text"
           >
             {t('fieldLabelDescription')}
           </label>
@@ -131,7 +131,7 @@ function RuleEditDialog() {
             <div className="flex-1 min-w-0">
               <label
                 htmlFor="rule-scope"
-                className="font-[weight:inherit] text-label text-muted-foreground"
+                className="font-[weight:inherit] meta-text"
               >
                 {t('fieldLabelScope')}
               </label>
@@ -152,7 +152,7 @@ function RuleEditDialog() {
             <div className="w-24">
               <label
                 htmlFor="rule-priority"
-                className="font-[weight:inherit] text-label text-muted-foreground"
+                className="font-[weight:inherit] meta-text"
               >
                 {t('fieldLabelPriority')}
               </label>
@@ -171,7 +171,7 @@ function RuleEditDialog() {
             <div className="flex-1 min-w-0">
               <label
                 htmlFor="rule-match-type"
-                className="font-[weight:inherit] text-label text-muted-foreground"
+                className="font-[weight:inherit] meta-text"
               >
                 {t('fieldLabelMatchType')}
               </label>
@@ -192,7 +192,7 @@ function RuleEditDialog() {
               <div className="flex-1 min-w-0">
                 <label
                   htmlFor="rule-match-pattern"
-                  className="font-[weight:inherit] text-label text-muted-foreground"
+                  className="font-[weight:inherit] meta-text"
                 >
                   {t('fieldLabelMatchPattern')}
                 </label>
@@ -208,7 +208,7 @@ function RuleEditDialog() {
           </div>
           <label
             htmlFor="rule-content"
-            className="font-[weight:inherit] text-label text-muted-foreground"
+            className="font-[weight:inherit] meta-text"
           >
             {t('fieldLabelContent')}
           </label>

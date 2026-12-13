@@ -231,11 +231,11 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5 rounded-md border border-border bg-background p-2.5">
-                  <p className="text-size-badge text-muted-foreground">{t('hitRateCompare')}</p>
+                  <p className="badge-muted">{t('hitRateCompare')}</p>
                   <HitsBarChart hits7d={stats.hits7d} hits30d={stats.hits30d} />
                 </div>
                 <div className="space-y-1.5 rounded-md border border-border bg-background p-2.5">
-                  <p className="text-size-badge text-muted-foreground">
+                  <p className="badge-muted">
                     {t('satisfactionPercent', { pct: stats.satisfactionRate.toFixed(0) })}
                   </p>
                   <SatisfactionPie positive={stats.positiveFeedback} total={stats.totalFeedback} />
@@ -243,7 +243,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-size-badge text-muted-foreground">{t('feedbackLabel')}</span>
+                <span className="badge-muted">{t('feedbackLabel')}</span>
                 <Button
                   variant="outline"
                   type="button"
@@ -263,7 +263,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   {t('useless')}
                 </Button>
                 {feedbackMsg && (
-                  <span className="text-size-badge text-muted-foreground">{feedbackMsg}</span>
+                  <span className="badge-muted">{feedbackMsg}</span>
                 )}
               </div>
             </div>
@@ -271,7 +271,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
         ) : tab === 'history' ? (
           <div className="thin-scroll space-y-2 overflow-y-auto">
             {history.length === 0 ? (
-              <p className="font-[weight:inherit] py-4 text-center text-label text-muted-foreground">
+              <p className="font-[weight:inherit] py-4 text-center meta-text">
                 {t('noVersionHistory')}
               </p>
             ) : (
@@ -282,10 +282,10 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded-md bg-muted px-1 py-0 text-size-badge text-muted-foreground">
+                      <span className="rounded-md bg-muted px-1 py-0 badge-muted">
                         {entry.action}
                       </span>
-                      <span className="text-size-badge text-muted-foreground">
+                      <span className="badge-muted">
                         {entry.timestamp}
                       </span>
                     </div>
@@ -295,7 +295,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                           variant="outline"
                           type="button"
                           onClick={() => handleDiff(history[idx - 1]!.timestamp, entry.timestamp)}
-                          className="rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
+                          className="rounded-md border border-border px-2 py-1 badge-muted transition-colors hover:bg-accent"
                         >
                           {t('compareToPrev')}
                         </Button>
@@ -305,7 +305,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                         type="button"
                         onClick={() => handleRollback(entry.timestamp)}
                         disabled={rollingBack !== null}
-                        className="rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
+                        className="rounded-md border border-border px-2 py-1 badge-muted transition-colors hover:bg-accent"
                       >
                         {rollingBack === entry.timestamp ? t('rollingBack') : t('rollback')}
                       </Button>
@@ -320,12 +320,12 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
               ))
             )}
             {feedbackMsg && tab === 'history' && (
-              <p className="text-size-badge text-muted-foreground">{feedbackMsg}</p>
+              <p className="badge-muted">{feedbackMsg}</p>
             )}
           </div>
         ) : (
           <div className="thin-scroll space-y-3 overflow-y-auto">
-            <p className="text-size-badge text-muted-foreground">{t('predictHint')}</p>
+            <p className="badge-muted">{t('predictHint')}</p>
             <textarea
               value={predictPrompt}
               onChange={(e) => setPredictPrompt(e.target.value)}
@@ -345,7 +345,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
             {predictResult && (
               <div className="space-y-2">
                 {predictResult.message && (
-                  <p className="text-size-badge text-muted-foreground">{predictResult.message}</p>
+                  <p className="badge-muted">{predictResult.message}</p>
                 )}
                 <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3">
                   <StatCard
@@ -366,7 +366,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-size-badge text-muted-foreground">
+                  <span className="badge-muted">
                     {t('suggestionLabel')}
                   </span>
                   <span
@@ -390,13 +390,13 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                 {predictResult.withRule && (
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1 rounded-md border border-border bg-background p-2">
-                      <p className="text-size-badge text-muted-foreground">{t('withoutRule')}</p>
+                      <p className="badge-muted">{t('withoutRule')}</p>
                       <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted/50 p-1.5 text-size-badge leading-relaxed text-muted-foreground">
                         {predictResult.withoutRule}
                       </pre>
                     </div>
                     <div className="space-y-1 rounded-md border border-border bg-background p-2">
-                      <p className="text-size-badge text-muted-foreground">{t('withRule')}</p>
+                      <p className="badge-muted">{t('withRule')}</p>
                       <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted/50 p-1.5 text-size-badge leading-relaxed text-muted-foreground">
                         {predictResult.withRule}
                       </pre>
@@ -404,7 +404,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                  <span className="text-size-badge text-muted-foreground">
+                  <span className="badge-muted">
                     {t('learnFeedbackLabel')}
                   </span>
                   <Button
@@ -434,7 +434,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     {t('harmful')}
                   </Button>
                   {learnFeedbackMsg && (
-                    <span className="text-size-badge text-muted-foreground">
+                    <span className="badge-muted">
                       {learnFeedbackMsg}
                     </span>
                   )}

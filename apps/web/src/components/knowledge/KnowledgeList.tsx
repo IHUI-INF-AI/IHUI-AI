@@ -48,7 +48,7 @@ function MetadataTags({ metadata }: { metadata?: Record<string, unknown> }) {
       {entries.map(([key, val]) => (
         <span
           key={key}
-          className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-2 py-0.5 text-label text-muted-foreground"
+          className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-2 py-0.5 meta-text"
         >
           <Tag className="h-3 w-3" />
           {key}: {String(val).slice(0, 30)}
@@ -62,7 +62,7 @@ function Skeleton() {
   return (
     <div className="space-y-3">
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="animate-pulse rounded-lg border bg-card p-3">
+        <div key={i} className="animate-pulse card-compact">
           <div className="mb-2 h-4 w-3/4 rounded-xs bg-muted" />
           <div className="mb-1 h-3 w-full rounded-xs bg-muted" />
           <div className="h-3 w-1/2 rounded-xs bg-muted" />
@@ -105,7 +105,7 @@ export function KnowledgeList({
       {!hasSearched && !loading && (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
           <Hash className="h-8 w-8 text-muted-foreground/50" />
-          <p className="text-body text-muted-foreground">{t('searchHint')}</p>
+          <p className="body-muted">{t('searchHint')}</p>
         </div>
       )}
 
@@ -116,21 +116,21 @@ export function KnowledgeList({
       {hasSearched && !loading && items.length === 0 && (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
           <Hash className="h-8 w-8 text-muted-foreground/50" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-          <p className="text-label text-muted-foreground/60">{t('searchHint')}</p>
+          <p className="body-muted">{t('empty')}</p>
+          <p className="meta-text/60">{t('searchHint')}</p>
         </div>
       )}
 
       {/* 结果列表 */}
       {hasSearched && !loading && items.length > 0 && (
         <div className="space-y-2">
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             {t('resultCount', { count: items.length })}
           </p>
           {items.map((item) => (
             <div
               key={item.id}
-              className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent/30"
+              className="card-compact transition-colors hover:bg-accent/30"
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="text-body leading-relaxed">{truncate(item.content, 200)}</p>

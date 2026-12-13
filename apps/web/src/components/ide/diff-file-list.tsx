@@ -193,7 +193,7 @@ export function DiffFileList({
     <div className="flex flex-col gap-1">
       {showReview && diffFiles.length > 0 && (
         <div
-          className="flex items-center gap-1.5 px-2 py-1 text-size-caption text-muted-foreground"
+          className="flex items-center gap-1.5 px-2 py-1 caption-muted"
           data-testid="diff-review-summary"
         >
           <Eye className="h-3 w-3 shrink-0" aria-hidden />
@@ -427,7 +427,7 @@ function FileRow({
       <Icon className={cn('h-3.5 w-3.5 shrink-0', getFileColor(file.filename))} />
       <div className="flex min-w-0 flex-col">
         <span className="truncate">{file.filename.split('/').pop()}</span>
-        {dir && <span className="truncate text-size-badge text-muted-foreground/50">{dir}</span>}
+        {dir && <span className="truncate badge-muted/50">{dir}</span>}
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {showActions && (

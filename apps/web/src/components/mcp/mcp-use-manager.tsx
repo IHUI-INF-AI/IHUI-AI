@@ -109,7 +109,7 @@ function StatCard({ title, value, icon: Icon }: StatCardProps) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="page-title">{value}</div>
-          <div className="break-words text-label text-muted-foreground">{title}</div>
+          <div className="break-words meta-text">{title}</div>
         </div>
       </CardContent>
     </Card>

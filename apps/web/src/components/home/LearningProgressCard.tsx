@@ -54,7 +54,7 @@ export function LearningProgressCard() {
         ) : items.length === 0 ? (
           <Link
             href="/learn"
-            className="flex h-24 items-center justify-center text-body text-muted-foreground transition-colors hover:text-primary"
+            className="flex h-24 items-center justify-center body-muted transition-colors hover:text-primary"
           >
             {t('progressEmpty')}
           </Link>

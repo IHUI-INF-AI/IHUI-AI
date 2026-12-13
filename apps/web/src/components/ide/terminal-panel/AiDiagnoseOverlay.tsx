@@ -52,7 +52,7 @@ export function AiDiagnoseOverlay({
         {error ? (
           <div className="text-center text-destructive">
             {error}
-            <div className="mt-1 text-size-badge text-muted-foreground">
+            <div className="mt-1 badge-muted">
               {t('terminalPanel.aiServiceUnavailable')}
             </div>
           </div>

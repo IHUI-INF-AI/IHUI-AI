@@ -281,7 +281,7 @@ export function PreviewSourceText({
       <p
         data-testid={testId}
         data-source-state="extracting"
-        className="p-3 text-label text-muted-foreground"
+        className="p-3 meta-text"
       >
         {copy('previewSourceExtracting')}
       </p>
@@ -293,7 +293,7 @@ export function PreviewSourceText({
         data-testid={testId}
         data-source-state="failed"
         role="status"
-        className="p-3 text-label text-muted-foreground"
+        className="p-3 meta-text"
       >
         {copy('previewSourceExtractFailed')}
       </p>

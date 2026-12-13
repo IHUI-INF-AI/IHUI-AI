@@ -136,7 +136,7 @@ export const SHELL_TOKENS = {
   triggerGlyph: ICON_GLYPH,
   /** 移动端当前项指示(<640px 显示) */
   mobileActiveLabel:
-    'hidden min-w-0 max-w-[40%] truncate text-label text-muted-foreground min-[640px]:hidden',
+    'hidden min-w-0 max-w-[40%] truncate meta-text min-[640px]:hidden',
   /** 主体:侧栏 + 内容区 */
   body: 'flex min-h-0 flex-1 gap-3 px-4 pb-3 pt-3',
   /** 桌面侧栏(≥640px 固定显示,自身内滚) */

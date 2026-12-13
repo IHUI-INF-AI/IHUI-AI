@@ -84,7 +84,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
         </div>
         <div className="max-h-80 overflow-y-auto">
           {recordings.length === 0 ? (
-            <div className="px-2.5 py-4 text-center text-label text-muted-foreground">
+            <div className="px-2.5 py-4 text-center meta-text">
               {t('terminalTabBar.noRecordingsHint')}
             </div>
           ) : (
@@ -101,7 +101,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                         time: formatRecordingStartedAt(rec.startedAt),
                       })}
                   </div>
-                  <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
+                  <div className="flex items-center gap-2 badge-muted">
                     <span>{formatRecordingStartedAt(rec.startedAt)}</span>
                     <span>{formatRecordingDuration(rec.durationMs)}</span>
                     <span>{t('terminalTabBar.eventCount', { count: rec.eventCount })}</span>

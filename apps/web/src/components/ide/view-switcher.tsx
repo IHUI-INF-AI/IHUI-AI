@@ -119,7 +119,7 @@ export function ViewSwitcher() {
           />
         </div>
         {filteredGroups.length === 0 ? (
-          <div className="px-3 py-3 text-center text-label text-muted-foreground">
+          <div className="px-3 py-3 text-center meta-text">
             {t('viewSwitcher.noMatch')}
           </div>
         ) : (
@@ -145,7 +145,7 @@ export function ViewSwitcher() {
                   <opt.icon className="h-3.5 w-3.5 shrink-0" />
                   <span className="flex-1 min-w-0 text-left">{itemLabel(opt)}</span>
                   {opt.shortcut ? (
-                    <span className="text-size-badge text-muted-foreground/80">{opt.shortcut}</span>
+                    <span className="badge-muted/80">{opt.shortcut}</span>
                   ) : null}
                 </TapTarget>
               ))}

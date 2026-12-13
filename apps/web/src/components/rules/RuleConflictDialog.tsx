@@ -131,17 +131,17 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-green-500/10 text-green-600">
               <AlertTriangle className="h-4 w-4" />
             </div>
-            <p className="font-[weight:inherit] text-body text-muted-foreground">
+            <p className="font-[weight:inherit] body-muted">
               {t('noConflict')}
             </p>
           </div>
         ) : (
           <div className="thin-scroll space-y-2 overflow-y-auto">
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               {t('detectedConflictsHint', { n: conflicts.length })}
             </p>
             <div className="space-y-1">
-              <label htmlFor="rule-arb-ctx" className="text-size-badge text-muted-foreground">
+              <label htmlFor="rule-arb-ctx" className="badge-muted">
                 {t('arbitrationContextLabel')}
               </label>
               <textarea
@@ -167,7 +167,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                   >
                     {conflictLabel(conflict.type)}
                   </span>
-                  <span className="font-[weight:inherit] flex-1 min-w-0 text-label text-muted-foreground">
+                  <span className="font-[weight:inherit] flex-1 min-w-0 meta-text">
                     {conflict.detail}
                   </span>
                   {conflict.ruleIds.length >= 2 && (
@@ -176,7 +176,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                       type="button"
                       onClick={() => handleArbitrate(idx, conflict.ruleIds)}
                       disabled={arbitrating !== null || !arbitrationContext.trim()}
-                      className="h-auto shrink-0 rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                      className="h-auto shrink-0 rounded-md border border-border px-2 py-1 badge-muted transition-colors hover:bg-accent disabled:opacity-50"
                     >
                       {arbitrating === idx ? t('negotiating') : t('llmNegotiate')}
                     </Button>
@@ -186,7 +186,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                   {conflict.ruleIds.map((rid) => (
                     <span
                       key={rid}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                      className="rounded-md bg-muted px-1.5 py-0.5 badge-muted"
                     >
                       {ruleNameMap.get(rid) ?? rid}
                     </span>

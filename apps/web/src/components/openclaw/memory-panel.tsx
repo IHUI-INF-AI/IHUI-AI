@@ -123,11 +123,11 @@ export function MemoryPanel() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-body text-muted-foreground">
+          <p className="body-muted">
             {contextQuery.isLoading ? t('noContext') : t('memoriesCount', { n: count })}
           </p>
           {memories.length === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted/40 px-3 py-6 text-center body-muted">
               {t('noMemory')}
             </p>
           ) : (

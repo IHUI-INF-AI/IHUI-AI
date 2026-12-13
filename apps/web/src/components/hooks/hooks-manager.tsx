@@ -261,7 +261,7 @@ function HooksHeader({ count, onCreate }: { count: number; onCreate: () => void 
     <div className="flex items-center justify-between gap-3">
       <div className="flex flex-col gap-1">
         <h1 className="section-title leading-none">{t('manageTitle')}</h1>
-        <p className="text-label text-muted-foreground">{t('manageSubtitle', { count })}</p>
+        <p className="meta-text">{t('manageSubtitle', { count })}</p>
       </div>
       <Button onClick={onCreate} size="sm">
         <Plus className="h-4 w-4" />
@@ -292,13 +292,13 @@ function HookRow({ hook, onEdit, onDelete, onToggle, onViewLogs }: HookRowProps)
           <div className="flex items-center gap-2">
             <span className="truncate text-body font-medium">{hook.name}</span>
             {!hook.enabled && (
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+              <span className="rounded-md bg-muted px-1.5 py-0.5 badge-muted">
                 {t('disabled')}
               </span>
             )}
           </div>
           {hook.description && (
-            <span className="truncate text-label text-muted-foreground">{hook.description}</span>
+            <span className="truncate meta-text">{hook.description}</span>
           )}
         </div>
 
@@ -410,7 +410,7 @@ function HookEditor({
         <div className="flex items-center justify-between px-5 py-3">
           <div className="flex flex-col gap-0.5">
             <h3 className="text-base font-semibold leading-none">{editorTitle}</h3>
-            <p className="text-label text-muted-foreground">{t('editorSubtitle')}</p>
+            <p className="meta-text">{t('editorSubtitle')}</p>
           </div>
           <CloseButton aria-label={tc('close')} onClick={onClose} />
         </div>
@@ -494,7 +494,7 @@ function HookEditor({
                   ))}
                 </div>
               ) : (
-                <p className="text-label text-muted-foreground">{t('testNoLogs')}</p>
+                <p className="meta-text">{t('testNoLogs')}</p>
               )}
             </div>
           )}
@@ -692,7 +692,7 @@ function HookLogsDialog({ hookId, onClose }: { hookId: string; onClose: () => vo
         <div className="flex items-center justify-between px-5 py-3">
           <div className="flex flex-col gap-0.5">
             <h3 className="text-base font-semibold leading-none">{t('logsTitle')}</h3>
-            <p className="text-label text-muted-foreground">{t('logsSubtitle')}</p>
+            <p className="meta-text">{t('logsSubtitle')}</p>
           </div>
           <CloseButton aria-label={tc('close')} onClick={onClose} />
         </div>
@@ -776,7 +776,7 @@ function Field({
         {required && <span className="text-destructive">*</span>}
       </label>
       {children}
-      {hint && <p className="text-size-caption text-muted-foreground">{hint}</p>}
+      {hint && <p className="caption-muted">{hint}</p>}
     </div>
   )
 }

@@ -96,7 +96,7 @@ export function McpPromptManager() {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : !prompts || prompts.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-12 text-center body-muted">
           {t('noPrompts')}
         </div>
       ) : (
@@ -120,14 +120,14 @@ export function McpPromptManager() {
                   </div>
                 </div>
                 {prompt.description && (
-                  <p className="mb-2 text-label text-muted-foreground">{prompt.description}</p>
+                  <p className="mb-2 meta-text">{prompt.description}</p>
                 )}
                 {prompt.arguments && prompt.arguments.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {prompt.arguments.map((arg) => (
                       <span
                         key={arg.name}
-                        className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                        className="rounded bg-muted px-1.5 py-0.5 meta-text"
                       >
                         {arg.name}
                         {arg.required ? '*' : ''}
@@ -147,7 +147,7 @@ export function McpPromptManager() {
             <DialogTitle>{previewPrompt?.name}</DialogTitle>
           </DialogHeader>
           {previewPrompt?.description && (
-            <p className="text-body text-muted-foreground">{previewPrompt.description}</p>
+            <p className="body-muted">{previewPrompt.description}</p>
           )}
           {previewPrompt?.arguments && previewPrompt.arguments.length > 0 && (
             <div className="space-y-1">
@@ -189,7 +189,7 @@ export function McpPromptManager() {
                 submitting={execMutation.isPending}
               />
               {execMutation.isPending && (
-                <div className="flex items-center justify-center gap-2 text-body text-muted-foreground">
+                <div className="flex items-center justify-center gap-2 body-muted">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   {t('executing')}
                 </div>

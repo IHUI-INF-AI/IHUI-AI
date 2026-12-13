@@ -155,7 +155,7 @@ export function EditorEmptyState() {
             </div>
             <div className="text-center">
               <p className="text-base font-semibold text-foreground">{t('editorEmpty.title')}</p>
-              <p className="mt-1 text-label text-muted-foreground/80">
+              <p className="mt-1 meta-text/80">
                 {t('editorEmpty.subtitle')}
               </p>
             </div>
@@ -175,7 +175,7 @@ export function EditorEmptyState() {
                   variant="bare"
                   key={item.labelKey}
                   onClick={() => setActiveView(item.view)}
-                  className="h-auto flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                  className="h-auto flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 meta-text transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
                   <item.icon className="h-3.5 w-3.5" />
                   <span>{t(item.labelKey)}</span>
@@ -203,7 +203,7 @@ export function EditorEmptyState() {
                       <TapTarget
                         key={file.id}
                         onClick={() => handleOpen(file.id)}
-                        className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                        className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-left meta-text transition-colors hover:bg-muted/40 hover:text-foreground"
                       >
                         <Icon className={cn('h-3.5 w-3.5 shrink-0', getFileColor(file.name))} />
                         <span className="min-w-0 flex-1 truncate">{file.name}</span>
@@ -227,7 +227,7 @@ export function EditorEmptyState() {
                       {s.keys.map((k, i) => (
                         <React.Fragment key={i}>
                           {i > 0 && <span className="text-muted-foreground/50">+</span>}
-                          <kbd className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
+                          <kbd className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-mono badge-muted">
                             {k}
                           </kbd>
                         </React.Fragment>

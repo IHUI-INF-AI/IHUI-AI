@@ -282,16 +282,16 @@ export function SearchPanel() {
 
       <div className="flex-1 overflow-auto">
         {!workspacePath ? (
-          <div className="px-3 py-2 text-label text-muted-foreground">
+          <div className="px-3 py-2 meta-text">
             {t('searchPanel.openWorkspaceHint')}
           </div>
         ) : loading ? (
-          <div className="px-3 py-2 text-label text-muted-foreground">
+          <div className="px-3 py-2 meta-text">
             {t('searchPanel.searching')}
           </div>
         ) : query && totalMatches > 0 ? (
           <div className="px-2 py-1">
-            <div className="mb-1 text-label text-muted-foreground">
+            <div className="mb-1 meta-text">
               {t('searchPanel.resultSummary', { matches: totalMatches, files: fileCount })}
             </div>
             {Array.from(grouped.entries()).map(([filename, items]) => {
@@ -339,12 +339,12 @@ export function SearchPanel() {
             })}
           </div>
         ) : query && searched ? (
-          <div className="px-3 py-2 text-label text-muted-foreground">
+          <div className="px-3 py-2 meta-text">
             {t('searchPanel.noResults')}
           </div>
         ) : !query && history.length > 0 ? (
           <div className="px-2 py-1">
-            <div className="mb-1 flex items-center gap-1 px-1 text-label text-muted-foreground">
+            <div className="mb-1 flex items-center gap-1 px-1 meta-text">
               <History className="h-3 w-3" />
               <span>{t('searchPanel.recentSearches')}</span>
             </div>
@@ -368,7 +368,7 @@ export function SearchPanel() {
             ))}
           </div>
         ) : (
-          <div className="px-3 py-2 text-label text-muted-foreground">
+          <div className="px-3 py-2 meta-text">
             {t('searchPanel.inputHint')}
           </div>
         )}

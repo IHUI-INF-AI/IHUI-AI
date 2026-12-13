@@ -125,7 +125,7 @@ export const HUB_TOKENS = {
   parentGrid: 'mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
   /** 搜索无结果 */
   empty:
-    'rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center text-label text-muted-foreground',
+    'rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center meta-text',
   /** 常用/最近快捷条:胶囊按钮,与卡片网格区分,不重复抢占主列表注意力 */
   quickRow: 'flex flex-wrap gap-2',
   quickChip:

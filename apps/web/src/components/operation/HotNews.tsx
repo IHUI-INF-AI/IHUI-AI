@@ -77,7 +77,7 @@ export function HotNews({ limit = 10, className }: HotNewsProps) {
         </CardTitle>
         <Link
           href="/news"
-          className="text-label text-muted-foreground transition-colors hover:text-foreground"
+          className="meta-text transition-colors hover:text-foreground"
         >
           {t('more')}
         </Link>
@@ -114,11 +114,11 @@ export function HotNews({ limit = 10, className }: HotNewsProps) {
                     <span className="min-w-0 flex-1 truncate text-body leading-snug text-foreground/90 transition-colors group-hover:text-foreground">
                       {item.title}
                     </span>
-                    <span className="flex shrink-0 items-center gap-0.5 text-label text-muted-foreground">
+                    <span className="flex shrink-0 items-center gap-0.5 meta-text">
                       <Eye className="h-3 w-3" />
                       {formatViews(item.viewCount, t('tenK'))}
                     </span>
-                    <time className="hidden shrink-0 text-label text-muted-foreground/70 min-[640px]:block">
+                    <time className="hidden shrink-0 meta-text/70 min-[640px]:block">
                       {dateFmt.format(new Date(item.publishedAt))}
                     </time>
                   </Link>

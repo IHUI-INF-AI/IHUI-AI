@@ -161,7 +161,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
           </div>
         ) : graph ? (
           <div className="space-y-3">
-            <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
+            <div className="flex items-center gap-3 badge-muted">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-md bg-red-500/50" />
                 {t('kgConflict')}
@@ -182,7 +182,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
               </span>
             </div>
             {graph.nodes.length === 0 ? (
-              <p className="font-[weight:inherit] py-8 text-center text-label text-muted-foreground">
+              <p className="font-[weight:inherit] py-8 text-center meta-text">
                 {t('noRulesToBuildGraph')}
               </p>
             ) : (
@@ -190,7 +190,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
             )}
             {graph.edges.length > 0 && (
               <div className="thin-scroll max-h-32 space-y-1 overflow-y-auto">
-                <p className="text-size-badge text-muted-foreground">{t('relationList')}</p>
+                <p className="badge-muted">{t('relationList')}</p>
                 {graph.edges.map((edge, idx) => (
                   <div
                     key={idx}

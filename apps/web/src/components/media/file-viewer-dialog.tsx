@@ -190,7 +190,7 @@ export function FileViewerDialog({ target, onClose }: Props) {
             <div className="min-w-0 space-y-1">
               <DialogTitle className="break-words">{target?.name ?? ''}</DialogTitle>
               {target ? (
-                <div className="font-[weight:inherit] flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
+                <div className="font-[weight:inherit] flex flex-wrap items-center gap-1.5 meta-text">
                   <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
                     {extOf(target.name)}
                   </span>
@@ -317,7 +317,7 @@ export function FileViewerDialog({ target, onClose }: Props) {
                 </div>
               ) : failed ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-8">
-                  <p className="text-center text-body text-muted-foreground">
+                  <p className="text-center body-muted">
                     {t('previewFailed')}
                   </p>
                   <Button variant="outline" size="sm" onClick={() => setReloadKey((v) => v + 1)}>

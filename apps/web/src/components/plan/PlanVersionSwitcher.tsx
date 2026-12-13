@@ -31,7 +31,7 @@ export function PlanVersionSwitcher({
   const viewingHistory = selectedVersion !== null
 
   return (
-    <div className="space-y-2 rounded-lg border bg-card p-3">
+    <div className="space-y-2 card-compact">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <History className="h-4 w-4 text-muted-foreground" />
@@ -56,8 +56,8 @@ export function PlanVersionSwitcher({
 
       {versions.length === 0 ? (
         <div className="rounded-md border border-dashed py-6 text-center">
-          <p className="text-body text-muted-foreground">No history yet</p>
-          <p className="mt-1 text-label text-muted-foreground">
+          <p className="body-muted">No history yet</p>
+          <p className="mt-1 meta-text">
             Round versions appear here after structure changes
           </p>
         </div>

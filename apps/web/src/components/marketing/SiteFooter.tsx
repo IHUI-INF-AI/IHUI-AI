@@ -359,7 +359,7 @@ export function SiteFooter({ className }: { className?: string }) {
                 {t('companyEmail')}
               </p>
             </div>
-            <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
+            <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-2 gap-y-1 meta-text">
               <Link
                 href="/about"
                 className={FOOTER_BTN}
@@ -386,7 +386,7 @@ export function SiteFooter({ className }: { className?: string }) {
                 - 交互:复制→toast 提示,跳转→新窗口打开
                 - 样式:text-size-badge 比 link 区更小,作为辅助信息不抢视觉焦点
                 - GitHub/Gitee logo 用 inline SVG(lucide-react 不提供品牌图标) */}
-            <div className="space-y-0.5 text-size-badge text-muted-foreground/80">
+            <div className="space-y-0.5 badge-muted/80">
               {REPOS.map((repo) => (
                 <div key={repo.key} className="flex items-center gap-1">
                   {repo.icon === 'github' && (
@@ -438,7 +438,7 @@ export function SiteFooter({ className }: { className?: string }) {
                 进一步平衡栏 1 跟栏 3(官方推广 + 3QR)的高度差
                 - Clock icon + 文本,样式与仓库行保持一致(text-size-badge)
                 - 让栏 1 高度更接近栏 3,缩小左右视觉不对称 */}
-            <div className="flex items-center gap-1 text-size-badge text-muted-foreground/80">
+            <div className="flex items-center gap-1 badge-muted/80">
               <Clock className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
               <span>{t('workingHours')}</span>
             </div>
@@ -502,7 +502,7 @@ export function SiteFooter({ className }: { className?: string }) {
             - 只保留 ICP 图标 + ICP 文字 + 版权
             2026-08-12 改:Row 2 mt-2 pt-2 → mt-0 pt-1.5(配合外层 gap-0),让 Row 1/Row 2 真正贴合
             (用户反馈"两 div 没挨上")。 */}
-        <div className="font-[weight:inherit] flex flex-wrap items-center justify-center gap-1.5 mt-0 pt-1.5 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] flex flex-wrap items-center justify-center gap-1.5 mt-0 pt-1.5 meta-text">
           <Image
             src="/footer/erweima/footer-icon-1.png"
             alt={t('icp')}

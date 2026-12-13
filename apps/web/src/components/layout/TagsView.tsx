@@ -680,7 +680,7 @@ export function TagsView() {
           // 翻译 fallback 链:tTagsView('empty') → '暂无打开的页面'
           <span
             data-testid="tagsview-empty"
-            className="select-none whitespace-nowrap px-1 text-label text-muted-foreground/70"
+            className="select-none whitespace-nowrap px-1 meta-text/70"
           >
             {tTagsView('empty')}
           </span>
