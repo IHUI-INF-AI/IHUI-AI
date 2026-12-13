@@ -438,8 +438,9 @@ function createStyles(tk: RnThemeTokens) {
       gap: rpx(16),
     } as ViewStyle,
     sectionTitle: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      // 2026-12-14 收口到唯一档 16/bold(原 15/semibold)。
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
     voiceText: {

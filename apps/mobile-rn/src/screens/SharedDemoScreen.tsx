@@ -267,8 +267,9 @@ const styles = StyleSheet.create({
   cardsScroll: { flex: 1 },
   cardsContent: { padding: rpx(32), gap: rpx(16) },
   sectionTitle: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    // 2026-12-14 收口到唯一档 16/bold(原 13/semibold)。
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginTop: rpx(24),
     marginBottom: rpx(8),

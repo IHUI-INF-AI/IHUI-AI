@@ -284,8 +284,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     flex: 1,
-    fontSize: rnType.strong.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    // 2026-12-14 收口到唯一档 16/bold(原 15/semibold,属全端 44 屏散档之一)。
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   },
   sectionMeta: {

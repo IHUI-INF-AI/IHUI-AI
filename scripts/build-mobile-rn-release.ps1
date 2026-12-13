@@ -412,7 +412,10 @@ function Resolve-AutoVersionCode {
   $adb = Get-Command adb.exe -ErrorAction SilentlyContinue
   if (-not $adb) { return @{ Value = 1; Source = 'PATH 里没有 adb.exe ⇒ 无法问机上版本,回落 1' } }
   $devOut = (& $adb.Source devices 2>$null) -join "`n"
-  $serials = @([regex]::Matches($devOut, '(?m)^(\S+)\s+device$') | ForEach-Object { $_.Groups[1].Value })
+  # 2026-12-14 修:无线调试的 mDNS 序列号含空格(实测 `adb-c12617dd-BjhBSz (2)._adb-tls-connect._tcp`)。
+  # 原 `^(\S+)\s+device$` 抓不到 ⇒ 判定为零在线设备 ⇒ 回落 vc=1 ⇒ app.config 的 FLOOR 判越界,出包直接失败。
+  # 改为非贪婪整行捕获(序列号里若含 "device" 字样也不会被贪婪截断),并 Trim 行内空白。
+  $serials = @([regex]::Matches($devOut, '(?m)^(.+?)\s+device$') | ForEach-Object { $_.Groups[1].Value.Trim() })
   if ($serials.Count -eq 0) { return @{ Value = 1; Source = '没有已授权设备在线 ⇒ 无法问机上版本,回落 1' } }
   # 多设备必须逐个 -s 问:不带 -s 的 adb shell 在 >1 台时直接报 "more than one device",dump 为空 ⇒ 静默回落 1
   # (实测 2026/10/21:模拟器+真机同连,产出 versionCode=1 的包,装上去是降级)。

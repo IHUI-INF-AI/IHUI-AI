@@ -1762,14 +1762,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.medium,
     },
     sendCodeBtn: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: inputBorder,
-      backgroundColor: surface,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     sendCodeBtnText: {
       fontSize: rnType.body.size,
@@ -1946,14 +1940,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // ===== SSO 按钮(2026-09-04 弱化: slim 38 高 + 次级文字色,不做视觉主推;
     // marginTop 22 与上方图标网格拉开间距) =====
     ssoBtn: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'outline', 'regular'),
       marginTop: rnSpacing['xl'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: inputBorder,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: surface,
     },
     ssoBtnText: {
       color: tk.text.secondary,

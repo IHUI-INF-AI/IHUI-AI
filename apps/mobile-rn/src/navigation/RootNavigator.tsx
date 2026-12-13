@@ -212,6 +212,7 @@ import { AutomationsScreen } from '../screens/AutomationsScreen'
 import { DashboardScreen } from '../screens/DashboardScreen'
 // 人事部 · 考勤(RN 员工自助骨架,2026-11-09 立)
 import HrAttendanceScreen from '../screens/HrAttendanceScreen'
+import { HrSelfServiceScreen } from '../screens/HrSelfServiceScreen'
 import { CouponScreen } from '../screens/CouponScreen'
 import { PointsMallScreen } from '../screens/PointsMallScreen'
 import { PointsRecordScreen } from '../screens/PointsRecordScreen'
@@ -470,6 +471,7 @@ export type RootStackParamList = {
   Dashboard: undefined
   /** 人事部 · 考勤(RN 员工自助骨架,2026-11-09 立) */
   HrAttendance: { employeeId?: string; departmentId?: string } | undefined
+  HrSelfService: { tab?: 'payroll' | 'leave' | 'perf' | 'training' | 'expense' } | undefined
   CourseDetail: { id: string }
   VideoPlayer: { courseId: string; lessonId: string; title?: string; videoUrl?: string }
   LiveDetail: { id: string }
@@ -1602,6 +1604,11 @@ function RootNavigatorInner() {
               name="HrAttendance"
               component={HrAttendanceScreen}
               options={{ title: t('hrAttendance.title') }}
+            />
+            <RootStack.Screen
+              name="HrSelfService"
+              component={HrSelfServiceScreen}
+              options={{ title: t('hrSelf.title') }}
             />
           </>
         ) : (

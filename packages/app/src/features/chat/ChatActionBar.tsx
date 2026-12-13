@@ -20,7 +20,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, buttonAppearance, Tappable } from '@ihui/ui-native'
 export type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
 
 export interface ChatActionBarAction {
@@ -67,7 +67,6 @@ export interface ChatActionBarProps {
 }
 
 /** 动作按钮高度 44(块 4 契约固定档) */
-const ACTION_HEIGHT = 44
 /** 图标钮 44×44(块 4 契约固定档) */
 const CONTROL_BOX = 44
 /** 底部动作条外边距 12(块 4 契约固定档) */
@@ -388,16 +387,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      height: ACTION_HEIGHT,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'secondary', 'touch'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     actionGlyph: {
       fontSize: rnType.title.size,

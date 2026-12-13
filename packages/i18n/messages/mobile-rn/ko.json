@@ -8382,5 +8382,17 @@
     "uploadFailed": "이미지 업로드 실패",
     "needInput": "먼저 과제 사진을 찍거나 문제 조건을 입력하세요",
     "modelPick": "채점 모델 선택"
+  },
+  "hrSelf": {
+    "title": "인사 셀프 서비스",
+    "payroll": "급여명세서",
+    "leave": "휴가",
+    "perf": "성과",
+    "training": "교육",
+    "expense": "비용",
+    "loading": "로딩 중…",
+    "empty": "기록 없음",
+    "retry": "다시 시도",
+    "record": "기록"
   }
 }
