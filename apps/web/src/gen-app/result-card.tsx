@@ -214,7 +214,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             value={copyFallback}
             onFocus={(event) => event.currentTarget.select()}
             onClick={(event) => event.currentTarget.select()}
-            className="w-full rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-caption text-amber-800"
+            className="w-full rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-caption text-amber-800"
           />
         )}
         {!app?.id && (

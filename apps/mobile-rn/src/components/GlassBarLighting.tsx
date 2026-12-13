@@ -150,11 +150,15 @@ export function GlassBarLighting({
         {radius ? (
           // 贴着圆角走的一圈 1px 受光边;x/y 各让 0.5 让描边完整落在盒内,不被宿主裁掉一半。
           // rx/ry 取换算后的物理 px(见上方 radiusPx),与原生玻璃/容器圆角同一条尺寸。
+          // 2026-12-13 圆角对齐:原来 width/height 各写 99%,在 1028px 宽的底栏上等于每边内缩
+          // 5.1px —— rim 的右弧圆心比玻璃右弧圆心左移 5.1px,左下角因此能看到"外弧(玻璃)+
+          // 内弧(rim)"两条间距明显的弧线(李总:「原角度都没统一」)。改 100% 让 rim 矩形与
+          // 宿主同宽同高,只剩 x/y 各 0.5 让位给描边本身(Svg 默认裁溢出,右/下各收 0.5px)。
           <Rect
             x={0.5}
             y={0.5}
-            width="99%"
-            height="99%"
+            width="100%"
+            height="100%"
             rx={Math.max(0, radiusPx - 0.5)}
             ry={Math.max(0, radiusPx - 0.5)}
             fill="none"

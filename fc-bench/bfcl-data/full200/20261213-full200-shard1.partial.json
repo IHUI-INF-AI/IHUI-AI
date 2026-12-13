@@ -1,5 +1,5 @@
 {
-  "done": 5,
+  "done": 11,
   "results": [
     {
       "id": "multi_turn_base_1",
@@ -214,6 +214,301 @@
                     []
                   ],
                   "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_41",
+      "classes": [
+        "MessageAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='initial_directory')",
+            "cat(file_name='notes')",
+            "get_user_id(user='Bob')",
+            "message_login(user_id='USR001')",
+            "send_message(receiver_id='USR002',message='Meeting notes and project details.')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_49",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_57",
+      "classes": [
+        "VehicleControlAPI",
+        "MathAPI"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_zipcode_based_on_city('Crescent Hollow')",
+            "get_zipcode_based_on_city('Autumnville')",
+            "estimate_distance(cityA='69238', cityB='51479')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_65",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "liter_to_gallon(liter=15)",
+            "fillFuelTank(fuelAmount=3.96)",
+            "check_tire_pressure()",
+            "post_tweet(content='Just filled up the tank and checked the tire pressures. Ready for the next adventure!')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_73",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "fillFuelTank(fuelAmount=45.0)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_81",
+      "classes": [
+        "VehicleControlAPI",
+        "MathAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "liter_to_gallon(liter=10)",
+            "fillFuelTank(fuelAmount=2.64)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
                     "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
                   ]
                 }

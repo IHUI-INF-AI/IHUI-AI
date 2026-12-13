@@ -247,6 +247,17 @@ def _is_infra_error(text: Any) -> bool:
     return bool(_INFRA_ERROR_RE.search(str(text or "")))
 
 
+def _checker_model_name(test_entry_id: str, turn_index: int) -> str:
+    """给官方判分器一个合法的 Python 标识符，且每回合唯一。
+
+    官方会把 ``model_name + 测试号 + 类名 + instance`` 直接塞进 ``eval``；
+    名字里带 ``#``、``-``、``/`` 时 ``#`` 会被当成注释，GT 执行静默报
+    ``NameError``，两边都错反而可能判绿。这里只留字母数字下划线。
+    """
+    safe = re.sub(r"[^0-9A-Za-z_]", "_", str(test_entry_id or "case"))
+    return f"agentloop_{safe}_t{int(turn_index)}"
+
+
 def _check_prefix(
     row: dict[str, Any],
     decoded: list[list[list[str]]],
@@ -333,7 +344,10 @@ async def run_case(
         # 官方判分器把工具实例缓存在进程全局，键含 model_name；前缀复核
         # 必须每次换名，强制从初始状态重放，避免上一轮前缀污染本轮状态。
         verdict = _check_prefix(
-            row, decoded, truth[: turn_index + 1], f"{args.model}#t{turn_index}"
+            row,
+            decoded,
+            truth[: turn_index + 1],
+            _checker_model_name(str(row.get("id", "")), turn_index),
         )
         ok = bool(verdict.get("valid"))
         if ok:

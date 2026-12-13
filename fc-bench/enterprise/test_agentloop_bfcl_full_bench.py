@@ -81,6 +81,32 @@ def test_infra_error_is_not_counted_as_model_failure() -> None:
     assert bench._is_infra_error("") is False
 
 
+def test_checker_model_name_is_valid_identifier() -> None:
+    name = bench._checker_model_name("multi_turn_base_20", 3)
+    assert name.isidentifier()
+    assert "#" not in name
+
+
+def test_ground_truth_execution_has_no_name_error() -> None:
+    from bfcl_eval.eval_checker.multi_turn_eval.multi_turn_utils import (
+        execute_multi_turn_func_call,
+    )
+
+    rows = {row["id"]: row for row in bench._jsonl(bench.DATA_FILE)}
+    answers = {row["id"]: row["ground_truth"] for row in bench._jsonl(bench.ANSWER_FILE)}
+    row = rows["multi_turn_base_20"]
+    results, _ = execute_multi_turn_func_call(
+        func_call_list=answers["multi_turn_base_20"][0],
+        initial_config=row["initial_config"],
+        involved_classes=row["involved_classes"],
+        model_name=bench._checker_model_name(row["id"], 0) + "_ground_truth",
+        test_entry_id=row["id"],
+        is_evaL_run=True,
+    )
+    assert results
+    assert not any("Error during execution" in str(item) for item in results), results
+
+
 def test_prefix_checks_are_isolated_between_turns() -> None:
     rows = {row["id"]: row for row in bench._jsonl(bench.DATA_FILE)}
     answers = {row["id"]: row["ground_truth"] for row in bench._jsonl(bench.ANSWER_FILE)}
@@ -89,6 +115,9 @@ def test_prefix_checks_are_isolated_between_turns() -> None:
     decoded = [[turn] for turn in truth]
     for index in range(len(truth)):
         verdict = bench._check_prefix(
-            row, decoded[: index + 1], truth[: index + 1], f"unit-test#t{index}"
+            row,
+            decoded[: index + 1],
+            truth[: index + 1],
+            bench._checker_model_name(row["id"], index),
         )
         assert verdict["valid"] is True, verdict

@@ -35,6 +35,7 @@
  *   - **不留半包**:总字节数与探针值不符即报错,不把残包交给安装器(装到一半失败比重下更糟)。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { File, FileMode } from '@/platform/fs'
 
 /**
@@ -333,10 +334,6 @@ function chunkTimeoutMs(chunkBytes: number): number {
   return Math.min(75_000, Math.max(30_000, Math.round(raw)))
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
 /** 探针:只取首字节,读 `Content-Range` 的总长与"服务端认不认 Range"。 */
 async function probeTotal(
   opts: RangedDownloadOptions,
@@ -437,7 +434,7 @@ export async function downloadRanged(opts: RangedDownloadOptions): Promise<Range
         // 必须先认令牌再判重试,否则取消会被当成"偶发失败"再拖 600ms。
         if (cancellation.isCancelled) throw new DownloadCancelledError()
         lastError = e instanceof Error ? e : new Error(String(e))
-        if (attempt < MAX_ATTEMPTS) await delay(RETRY_BASE_MS * attempt)
+        if (attempt < MAX_ATTEMPTS) await sleep(RETRY_BASE_MS * attempt)
       }
     }
     throw lastError ?? new Error('分片下载失败')

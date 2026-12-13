@@ -32,6 +32,7 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
+import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -123,7 +124,6 @@ import {
   type Agent,
   type LlmModel,
   type MessageRating,
-  type MyCreationItem,
   type MyCreationType,
 } from '@ihui/api-client'
 // D136(2026-10-01 立,承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊,
@@ -477,66 +477,6 @@ const materialApiTypeForCategory = (key: string): MyCreationType | null => {
     default:
       return null
   }
-}
-
-/** 安全读取 MyCreationItem 索引字段([key:string]: unknown 索引签名,强类型化避免 any) */
-const strField = (it: MyCreationItem, key: string): string => {
-  const v: unknown = it[key]
-  return typeof v === 'string' ? v : ''
-}
-
-/** MyCreationItem → MaterialItem(对齐 Uniapp loadMaterialContent 各 tab 字段映射:
- *  agent=文本(text 预览)/plugin=图片(agentUrl 缩略图)/workflow=视频(poster/cover 缩略图);
- *  空标题回退词由调用方以 t 透传,禁止端内写死) */
-const mapMyCreationItem = (
-  it: MyCreationItem,
-  category: string,
-  t: (key: string) => string,
-): MaterialItem => {
-  // agents 表主键是 agentId(非 id),getMyCreation('agent') 返回原始 agents 行 → id 用 agentId 回退 id
-  const itemId = strField(it, 'agentId') || it.id
-  if (category === 'image') {
-    return {
-      id: itemId,
-      title: it.name || t('home.contentImage'),
-      type: 'image' as const,
-      url: strField(it, 'agentUrl') || strField(it, 'url') || undefined,
-      createdAt: it.createdAt,
-    }
-  }
-  if (category === 'video') {
-    return {
-      id: itemId,
-      title: it.name || t('home.contentVideo'),
-      type: 'video' as const,
-      url:
-        strField(it, 'posterUrl') ||
-        strField(it, 'coverUrl') ||
-        strField(it, 'thumbnail') ||
-        strField(it, 'agentUrl') ||
-        strField(it, 'url') ||
-        undefined,
-      createdAt: it.createdAt,
-    }
-  }
-  return {
-    id: itemId,
-    title: it.name || t('home.contentText'),
-    type: 'text' as const,
-    text: it.description ?? '',
-    createdAt: it.createdAt,
-  }
-}
-
-/** 素材详情通用字段展示定义(agent/workflow/plugin 三类型字段并集,仅展示存在且有值的字段;
- *  label 存 home.detailLabel* i18n 键,消费处 t 解析) */
-/** 详情字段值 → 展示文本(boolean/对象转字符串;null/undefined/空串返回 '' 隐藏;
- *  布尔文案由调用方以 i18n 传入) */
-const formatDetailValue = (v: unknown, yesLabel: string, noLabel: string): string => {
-  if (v === null || v === undefined || v === '') return ''
-  if (typeof v === 'boolean') return v ? yesLabel : noLabel
-  if (typeof v === 'object') return JSON.stringify(v)
-  return String(v)
 }
 
 /** 文件上传支持类型徽章(P1.5,expo-document-picker 已装,DocumentPicker + uploadFileMultipart 真实上传) */

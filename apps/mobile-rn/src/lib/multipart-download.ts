@@ -29,6 +29,7 @@
  * 只有清单里的 `totalBytes` + 每份 `size` 才能把"拼出来的包"和"服务端要发的包"对齐。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { File, FileMode } from '@/platform/fs'
 import { createSpeedMeter, DownloadCancellation, DownloadCancelledError } from './ranged-download'
 
@@ -224,10 +225,6 @@ function isAllowedPartUrl(url: string): boolean {
 function partTimeoutMs(size: number): number {
   const raw = (size / FLOOR_BYTES_PER_SECOND) * 1000
   return Math.min(240_000, Math.max(45_000, Math.round(raw)))
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
@@ -474,7 +471,7 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
           // 这一趟已计入的字节要退回,否则重试会让 downloaded > totalBytes,进度条越界
           if (reported > 0) account(reported, true)
           lastError = e instanceof Error ? e : new Error(String(e))
-          if (attempt < MAX_PART_ATTEMPTS) await delay(RETRY_BASE_MS * attempt)
+          if (attempt < MAX_PART_ATTEMPTS) await sleep(RETRY_BASE_MS * attempt)
         }
       }
       throw lastError ?? new Error(`分片 ${placement.name} 下载失败`)

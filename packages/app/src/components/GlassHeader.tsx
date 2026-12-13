@@ -178,7 +178,13 @@ export function GlassHeaderSurface({
       {/* 玻璃受光层(纯 View,Web/小程序/RN 三端同渲染):
           - 冷调染色:品牌冷蓝极淡一层,让白底页也能读出"介质"而不是"白卡";
           - 顶缘受光:1px 近白线,左右各缩 10,不把圆角切出直边;
-          - 底缘暗边:1px 近黑线,给下沿一点厚度,页头不再"贴"在正文上。 */}
+          - 底缘暗边:1px 近黑线,给下沿一点厚度,页头不再"贴"在正文上。
+          2026-12-13 材质单源(李总:「圆角都没统一」):原生玻璃宿主(renderBackdrop 已注入,
+          RN 的 GlassHeaderBackdrop)自己会叠 GlassBarLighting —— 那套是中性黑厚度 + 贴合圆角的
+          1px 白 rim。此处在有宿主时再画一层冷蓝 0.02 + 直边白/黑线,顶栏就比底栏多出一层
+          「冷调 + 两条直边」,顶底读成两种材质。故本层只留给 fallback(Web/小程序/Expo Go,
+          没有原生玻璃宿主时的兜底介质),有宿主时一律交给宿主那一套,顶底同源。 */}
+      {fallbackGlass ? (
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <View
           style={[
@@ -212,6 +218,7 @@ export function GlassHeaderSurface({
           }}
         />
       </View>
+      ) : null}
       {children}
     </View>
   )

@@ -12,6 +12,7 @@
  *  - 已用/限额/百分比直接展示服务端字段,端内不重算百分比,也不把 usagePercent>100 裁平;
  *  - 刷新/换端后由屏幕查询 `/budget-stops` 回填同一条记录,不依赖一次性 toast。
  */
+import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { StyleSheet, Text, View } from 'react-native'
 import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
@@ -23,10 +24,6 @@ import { rpx } from '../../utils/rpx'
 
 export interface BudgetStopNoticeProps {
   stop: ChatBudgetStopRow
-}
-
-function formatPercent(percent: number): string {
-  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(1)}%`
 }
 
 /** 用量事实行:缺哪一项就不说哪一项(不拿 0 冒充"未采集")。 */

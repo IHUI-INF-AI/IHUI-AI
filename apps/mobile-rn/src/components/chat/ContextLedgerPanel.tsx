@@ -13,6 +13,7 @@
  *  - 已用/限额/百分比全部取服务端字段,端内不重算除法(压缩分母与百分比裁剪各有守门);
  *  - 面板默认收起,点标题展开;查询失败时上层保持 ledger 为 null,本组件零占位。
  */
+import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -53,10 +54,6 @@ function categoryColor(category: ContextLedgerCategory): string {
     case 'auto_compact':
       return tokens.danger.DEFAULT
   }
-}
-
-function formatPercent(percent: number): string {
-  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(1)}%`
 }
 
 export function ContextLedgerPanel({ ledger, turnIndex }: ContextLedgerPanelProps) {
