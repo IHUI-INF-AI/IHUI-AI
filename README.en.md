@@ -99,6 +99,23 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- ♻️ Refactor:巡逻类型全集与分佣订单状态文案各收成一份(跨端共用) (3b7199b6f)
+- 🐞 Fix:Q38 TODO 治理(负责人/日期注记,契约串保持) (ceaf60153)
+- 🐞 Fix:根遗物改移入 tmp(本机删除被环境层拦截) (60361dd87)
+- 🚀 Feature/Improvement:内核守卫增加工作树同步与根目录遗物清偿 (77a52497a)
+- 🔧 Chore/Other:内核守卫支持根目录注入并实证恢复 (1d3778b8a)
+- 🐞 Fix:DataTable 骨架条裸 rounded(4px 已删档)收正为 rounded-md (462e9a652)
+- 🚀 Feature/Improvement:内核守卫——旧基线回退后自动找回契约标记 (d4a349dd5)
+- 🐞 Fix:已结案判重改读 git 历史(完成即删后仍不重发) (35e86f772)
+- 🐞 Fix:圆角角色档存量 46 处收正,判红族归零 (d3d6cd940)
+- 🐞 Fix:移除旧 Dify 对比内容壳 (74595c52b)
+- 🐞 Fix:后台列表共用骨架 + 对比正文与切流门收口 (b02682951)
+- 🐞 Fix:清除 merge 回潮的旧对比共享目录 (b9322bc98)
+- 🐞 Fix:结案 14 天判重(重建) + 关闭 Q89/Q38 重复票 (d004a45c5)
+- 📚 Docs:供给 — backlog 2026-12-13 (2da25ffe0)
+- 🔧 Chore/Other:收口当前工作树(移动端共享工具与评测产物) (012293259)
+- 🔧 Chore/Other:收尾收纳评测实时产物与 RN 工具模块 (8718a3e28)
+- 🔧 Chore/Other:收纳 full200 评测产物 (5b562f6fd)
 - ♻️ Refactor:后台纯列表页收敛到 AdminTablePage 并加内容切流门 (8cbcbe836)
 - 🐞 Fix:供给器近 14 天结案判重 + 复原 Q88/清 Q89 重复票 (60bc176c3)
 - 📚 Docs:更新 README 四语条目 (54ba31fd3)

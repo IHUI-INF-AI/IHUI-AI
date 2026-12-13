@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -690,11 +690,15 @@ if (Test-Path -LiteralPath $GradlewBat) {
   Push-Location $AndroidDir
   try { & $GradlewBat --stop 2>&1 | Out-Null; Write-Host '  已停 Gradle daemon(避免 prebuild clearing 撞 EBUSY)' -ForegroundColor DarkGray } finally { Pop-Location }
 }
-Push-Location (Join-Path $RepoRoot 'apps/mobile-rn')
-try {
-  & node $ExpoCli prebuild --platform android --no-install
-  if ($LASTEXITCODE -ne 0) { throw "expo prebuild 失败(exit=$LASTEXITCODE)" }
-} finally { Pop-Location }
+if ($env:IHUI_SKIP_PREBUILD -eq '1') {
+  Write-Host '  [env] IHUI_SKIP_PREBUILD=1 ⇒ 复用现有 android/(已手动 prebuild 且含 OTA/插件改动)' -ForegroundColor Yellow
+} else {
+  Push-Location (Join-Path $RepoRoot 'apps/mobile-rn')
+  try {
+    & node $ExpoCli prebuild --platform android --no-install
+    if ($LASTEXITCODE -ne 0) { throw "expo prebuild 失败(exit=$LASTEXITCODE)" }
+  } finally { Pop-Location }
+}
 
 $OtaManifest = Join-Path $RepoRoot 'apps/mobile-rn/android/app/src/main/AndroidManifest.xml'
 if (-not (Test-Path $OtaManifest)) { throw "prebuild 后仍缺 AndroidManifest.xml: $OtaManifest" }

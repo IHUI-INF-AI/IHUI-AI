@@ -49,6 +49,7 @@ import {
   voiceSttFromBlob,
 } from '@ihui/api-client'
 import type { VoiceNoteGroupFacet, VoiceNotePartition } from '@ihui/types'
+import { isSttFailureText } from './stt-failure'
 import { useWebAuthStore } from '@/stores/auth-store'
 import { useChatStore } from '@/stores/chat'
 import {
@@ -310,6 +311,12 @@ export function VoiceNote({
           aiServiceUrl: STT_ENDPOINT,
           token: token ?? undefined,
         })
+        // 「[STT 失败] …」是服务端的诊断文本，不能当笔记内容，也别落库。
+        if (isSttFailureText(text)) {
+          setErrorCode('recognitionFailed')
+          dispatch('transcriptFailed')
+          return
+        }
         setEmptyResult(text.trim().length === 0)
         setTranscript(text)
         // 空转写不落库:一条没有内容也没有显式存盘意图的记录,不是"笔记"

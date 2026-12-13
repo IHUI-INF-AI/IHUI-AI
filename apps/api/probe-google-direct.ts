@@ -6,7 +6,7 @@
 // 复用 apps/api 的 decryptField 解库里的 key,避免自己重写解密判据。
 import { Client } from 'pg'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
-import { decryptField } from '../apps/api/src/utils/crypto'
+import { decryptField } from './src/utils/crypto'
 
 const { DATABASE_URL, RELAY_PROXY_URL, PROXY_URL } = process.env
 if (!DATABASE_URL) throw new Error('DATABASE_URL missing')

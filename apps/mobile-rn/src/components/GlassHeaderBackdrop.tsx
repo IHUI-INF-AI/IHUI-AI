@@ -72,7 +72,7 @@ export function GlassHeaderBackdrop({
         <NativeGlassSurface
           style={StyleSheet.absoluteFill}
           cornerRadius={borderRadius}
-          variant="clear"
+          variant="regular"
           backdropSource={androidBackdrop}
           // 2026-12-11 李总三度报「液态玻璃样式都丢了」:12-10 为压正文透字把 tint 抬到
           // 暗 0.90 / 亮 0.86,实拍就成了压在页面上的一块灰蓝实色卡 —— 模糊在、玻璃没了。

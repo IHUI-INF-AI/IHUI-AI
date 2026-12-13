@@ -101,7 +101,9 @@
     ".next-vip11/types/**/*.ts",
     ".next-vip11/dev/types/**/*.ts",
     ".next-vip12/types/**/*.ts",
-    ".next-vip12/dev/types/**/*.ts"
+    ".next-vip12/dev/types/**/*.ts",
+    ".next-vip13/types/**/*.ts",
+    ".next-vip13/dev/types/**/*.ts"
   ],
   "exclude": [
     "**/node_modules.*",

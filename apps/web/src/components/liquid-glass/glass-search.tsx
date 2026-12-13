@@ -508,9 +508,9 @@ export function GlassSearch({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] leading-5 font-medium">{row.item.label}</span>
-        {row.item.description && <span className="block truncate text-xs leading-4 opacity-60">{row.item.description}</span>}
+        {row.item.description && <span className="font-[weight:inherit] block truncate text-label leading-4 opacity-60">{row.item.description}</span>}
       </span>
-      {rootList && <span className="shrink-0 pr-1 text-xs opacity-50">{row.layer.label}</span>}
+      {rootList && <span className="font-[weight:inherit] shrink-0 pr-1 text-label opacity-50">{row.layer.label}</span>}
     </>
   )
   const rowClass =
@@ -658,7 +658,7 @@ export function GlassSearch({
               </div>
             )}
             {open && !loading && rows.length === 0 && (
-              <CommandEmpty className="px-4 py-6 text-center text-sm opacity-60">{empty}</CommandEmpty>
+              <CommandEmpty className="font-[weight:inherit] px-4 py-6 text-center text-body opacity-60">{empty}</CommandEmpty>
             )}
           </div>
         </div>

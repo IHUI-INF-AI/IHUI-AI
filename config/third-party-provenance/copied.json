@@ -6,7 +6,7 @@
     "attributionBoundary 字段声明「同一 roots 目录内本仓自研文件不归属上游」,防止反向把自家代码也算成第三方。"
   ],
   "schemaVersion": 1,
-  "updatedOn": "2026-12-12",
+  "updatedOn": "2026-12-13",
   "entries": [
     {
       "id": "pdfjs-worker-6.x",
@@ -253,6 +253,41 @@
       "modificationNote": "由本仓生成脚本按 lucide-static 图标路径重建 SVG（属性序/class 为本仓输出形态），未改图元几何；每枚文件头保留上游 @license 行。",
       "attributionBoundary": "apps/miniapp-taro/src/static/images/icons/ 目录内仅本条列出的 6 枚来自 lucide-static；该目录其余文件须另立条目或证明为自研。",
       "obligations": "ISC 要求保留版权与许可声明：@license 头已随文件保留；升级 lucide-static 时同步更新 version 并复核 6 枚输出。"
+    },
+    {
+      "id": "liquid-glass-distortion-waves",
+      "kind": "copied",
+      "name": "Liquid Glass(Distortion Waves 派生的波形模型/渲染器与 MIT 许可)",
+      "purpose": "apps/web 的 liquid-glass 组件集里,glass-wave-model.ts 与 glass-wave-renderer.ts 直接取自 Distortion Waves 0.1.0,由 glass-sweep.ts 驱动;LICENSE 为该上游 MIT 原文。",
+      "upstream": {
+        "project": "Distortion Waves",
+        "repository": "https://github.com/Jakubantalik/Libraries.dev",
+        "acquisition": "taken whole from Distortion Waves 0.1.0 by Jakub Antalik (libraries.dev/waves), packages/distortion-waves/src/model.ts 与 renderer.ts",
+        "version": "0.1.0",
+        "gitRevision": null,
+        "gitRevisionNote": "上游以 libraries.dev 发布 0.1.0,未记录对应 git commit;两份源文件头的「Distortion Waves 0.1.0」是唯一可解析版本锚点。"
+      },
+      "license": {
+        "spdx": "MIT",
+        "texts": [
+          {
+            "form": "inRepo",
+            "inRepo": "apps/web/src/components/liquid-glass/LICENSE",
+            "sha256": "d2efc5797d974d50e4a7e6270bd6564be163ce3406d58398c5ddbc886e08d669",
+            "byteLength": 1080,
+            "note": "MIT 全文随组件目录入库,版权人 Bilal Abdullah Gürşen(上游声明)。"
+          }
+        ]
+      },
+      "roots": [
+        "apps/web/src/components/liquid-glass/LICENSE",
+        "apps/web/src/components/liquid-glass/glass-wave-model.ts",
+        "apps/web/src/components/liquid-glass/glass-wave-renderer.ts"
+      ],
+      "modification": "modified-copy",
+      "modificationNote": "model.ts 仅改格式;renderer.ts 另有一个本仓选项 release,以及三处先取 abs() 再做 pow() 的负底数保护,数值不变。",
+      "attributionBoundary": "apps/web/src/components/liquid-glass/ 目录内仅本条目列出的 3 枚来自 Distortion Waves;其余 glass-*.tsx 与 controls/ 为本仓实现。",
+      "obligations": "MIT 要求保留版权与许可声明:LICENSE 已随目录入库,两份源文件头保留 Not ours 声明;对外分发时随构建产物保留该声明。"
     }
   ]
 }

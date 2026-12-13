@@ -187,7 +187,7 @@ export function GlassMenuGroup({ className = '', ...rest }: { className?: string
 
 /** The quiet heading of a group. */
 export function GlassMenuLabel({ className = '', ...rest }: { className?: string } & Omit<ComponentProps<typeof MenuGroupLabel>, 'className' | 'render'>) {
-  return <MenuGroupLabel className={`px-3.5 pt-2 pb-1 text-xs font-medium opacity-55 select-none ${className}`} {...rest} />
+  return <MenuGroupLabel className={`px-3.5 pt-2 pb-1 text-label font-medium opacity-55 select-none ${className}`} {...rest} />
 }
 
 /** The keys of an item's shortcut, at its end: `⌘S`. */

@@ -255,9 +255,12 @@ describe('MasterRegistryConsole', () => {
 
     await screen.findByRole('heading', { name: '我的智能体' })
     expect(screen.getAllByRole('button', { name: /当前对话产物/ }).length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: /我的智能体/ })).toBeTruthy()
+    // 2026-12-13 收敛：抽屉不再重复驾驶舱左栏的「我的智能体」，审批走 /master/approvals
+    // 的三端同一份屏（带逐字输入名称闸）—— 抽屉里那份只点确认的旧列表不再给入口。
+    expect(screen.queryByRole('button', { name: /我的智能体/ })).toBeNull()
     expect(screen.getAllByRole('button', { name: /我的任务/ }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('button', { name: /待你确认/ }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /待你确认/ })).toBeNull()
+    expect(screen.getAllByRole('button', { name: /协作团队/ }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /任务运行/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /智能体与子智能体/ })).toBeNull()
   })

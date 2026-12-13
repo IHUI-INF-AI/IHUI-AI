@@ -15,6 +15,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
@@ -31,7 +32,12 @@ import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
+/** 进 /master 自动铺开对话面板的最小视口（2026-12-13）：再窄就把驾驶舱两栏挤死。 */
+const AUTO_OPEN_PANEL_MIN_WIDTH = 1536
+
 export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {}) {
+  const router = useRouter()
+  const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
   const [opsView, setOpsView] = React.useState<ConsoleView | null>(initialView ?? null)
   const [personaOpen, setPersonaOpen] = React.useState(false)
@@ -49,24 +55,49 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
   // 2026-12-11 补:只在 docked 档(≥1280)自动打开。手机档(<640)面板是全屏抽屉,
   // 一开就把整页盖死(实测 390px 进 /master 只看到对话,智能体库完全进不去);
   // 窄屏用户点页头「总管对话」自己叫出来,要收起也点得到。
+  // 2026-12-13 补:带 view 深链进来时不开面板 —— 用户点的是「看任务 / 看审批」,
+  // 一进来同时铺开工作区抽屉和对话面板,等于把两套东西一起塞给他。
+  // 2026-12-13 二次收紧:停靠态也要 ≥1536 才自动开。1280 屏上停靠列吃掉约 500px,
+  // 主内容只剩 580,右栏 320 的动态度被挤到 230、三张数字卡各自折成两行(实测截图);
+  // 这一页的主体是「库 + 动态」两栏,对话是独立动作,页头那枚黑底「总管对话」随时可点。
   React.useEffect(() => {
+    if (initialView) return
     if (getPanelBucket(readViewportWidth()) !== 'docked') return
+    if (readViewportWidth() < AUTO_OPEN_PANEL_MIN_WIDTH) return
     const store = useAiPanelStore.getState()
     if (!store.masterMode) store.openMaster()
-  }, [])
+  }, [initialView])
 
-  // Esc 收起偏好/记忆弹层：只靠点遮罩关，键盘用户会被困在弹层里。
+  // 同一组件被不同 view 深链复用（/master/tasks → /master/approvals）时，
+  // state 不会自己跟着 props 变；这里只在新 view 非空时同步，关掉抽屉后不再拉回来。
   React.useEffect(() => {
-    if (!personaOpen && !memoryOpen) return
+    if (initialView) setOpsView(initialView)
+  }, [initialView])
+
+  // 收抽屉的唯一出口：从带参数的深链进来的（`/master?view=tasks`、`/master/tasks`、
+  // `/master/agents?view=collab`），顺手把地址退回驾驶舱根，免得用户关掉抽屉后刷新又弹回来。
+  const closeOps = React.useCallback(() => {
+    setOpsView(null)
+    const hasViewQuery = new URLSearchParams(window.location.search).has('view')
+    if (hasViewQuery || pathname !== '/master') router.replace('/master')
+  }, [pathname, router])
+
+  // Esc 先收偏好/记忆弹层，没有弹层时收工作区抽屉：
+  // 键盘用户不该只能靠点遮罩或右上角 X 才出得去。
+  React.useEffect(() => {
+    if (!personaOpen && !memoryOpen && !opsView) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key !== 'Escape') return
+      if (personaOpen || memoryOpen) {
         setPersonaOpen(false)
         setMemoryOpen(false)
+        return
       }
+      closeOps()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [personaOpen, memoryOpen])
+  }, [personaOpen, memoryOpen, opsView, closeOps])
 
   const openMasterChat = React.useCallback(() => {
     useAiPanelStore.getState().openMaster()
@@ -84,7 +115,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
         onPaneChange={setPane}
         onOpenMemory={() => setMemoryOpen(true)}
         onOpenPersona={() => setPersonaOpen(true)}
-        onOpenWorkspace={() => setOpsView('registry')}
+        onOpenWorkspace={() => router.push('/workspace')}
         onOpenChat={openMasterChat}
       />
 
@@ -126,6 +157,12 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
         >
           <MasterPulseRail
             onOpen={(view, opts) => {
+              // 待确认统一走 /master/approvals 的三端同一份屏（带逐字输入名称闸）。
+              // 舱内再开一份只点确认的旧列表，等于同一件事两个安全口径 —— 那才是真风险。
+              if (view === 'approvals') {
+                router.push('/master/approvals')
+                return
+              }
               setTaskStatusGroup(opts?.statusGroup ?? null)
               setTaskRunId(opts?.runId ?? null)
               setOpsView(view)
@@ -140,9 +177,11 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
             type="button"
             aria-label="关闭工作区"
             className="min-w-0 flex-1 cursor-default"
-            onClick={() => setOpsView(null)}
+            onClick={closeOps}
           />
-          <div className="flex h-full w-[min(760px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
+          {/* 宽度从 760 提到 960：任务表、审批历史、协作团队都要放表格，
+              760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。 */}
+          <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
             <div className="flex h-10 shrink-0 items-center justify-between px-3">
               <span className="text-body font-medium">总管工作区</span>
               <div className="flex items-center gap-2">
@@ -154,7 +193,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
                 </Link>
                 <TapTarget
                   type="button"
-                  onClick={() => setOpsView(null)}
+                  onClick={closeOps}
                   aria-label="收起工作区"
                   className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
                 >

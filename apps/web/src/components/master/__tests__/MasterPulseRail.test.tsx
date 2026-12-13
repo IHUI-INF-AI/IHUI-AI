@@ -20,7 +20,8 @@ const runs = [
     definitionName: '代码评审',
     definitionDisplayName: '代码评审',
     status: 'running',
-    createdAt: '2026-12-09T01:00:00.000Z',
+    createdAt: '2026-12-13T00:00:00.000Z',
+    startedAt: '2026-12-13T00:00:00.000Z',
   },
   {
     id: 'run-2',
@@ -28,6 +29,7 @@ const runs = [
     definitionDisplayName: '测试执行',
     status: 'failed',
     createdAt: '2026-12-09T02:00:00.000Z',
+    startedAt: '2026-12-09T02:00:00.000Z',
   },
 ]
 
@@ -95,6 +97,7 @@ describe('MasterPulseRail', () => {
           definitionDisplayName: '会议纪要助手',
           status: 'succeeded',
           createdAt: '2026-12-09T03:00:00.000Z',
+          startedAt: '2026-12-09T03:00:00.000Z',
         },
         {
           id: 'run-4',
@@ -102,6 +105,7 @@ describe('MasterPulseRail', () => {
           definitionDisplayName: null,
           status: 'succeeded',
           createdAt: '2026-12-09T04:00:00.000Z',
+          startedAt: null,
         },
       ],
       unavailable: false,
@@ -179,6 +183,35 @@ describe('MasterPulseRail', () => {
     expect(vi.mocked(refreshMasterRunPulse)).toHaveBeenCalledTimes(1)
   })
 
+  it('正在跑的单独成段并显示已跑时长，不混进「最近运行」', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 1,
+      failed: 1,
+      items: runs,
+      unavailable: false,
+    })
+    render(<MasterPulseRail />)
+
+    expect(screen.getByText('正在跑')).toBeTruthy()
+    // 代码评审是 running：只出现在进行时段，不该再在「最近运行」里重影一次。
+    expect(screen.getAllByText('代码评审')).toHaveLength(1)
+    expect(screen.getByText(/^已跑 /)).toBeTruthy()
+  })
+
+  it('点正在跑的某一条，带着 runId 直达那一条', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 1,
+      failed: 1,
+      items: runs,
+      unavailable: false,
+    })
+    const onOpen = vi.fn()
+    render(<MasterPulseRail onOpen={onOpen} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /查看正在跑的任务：代码评审/ }))
+    expect(onOpen).toHaveBeenCalledWith('tasks', { runId: 'run-1' })
+  })
+
   it('点最近运行的某一条，带着 runId 直达那一条（不再让用户自己翻列表）', () => {
     vi.mocked(useMasterRunPulse).mockReturnValue({
       active: 1,
@@ -189,8 +222,8 @@ describe('MasterPulseRail', () => {
     const onOpen = vi.fn()
     render(<MasterPulseRail onOpen={onOpen} />)
 
-    fireEvent.click(screen.getByRole('button', { name: /查看任务：代码评审/ }))
-    expect(onOpen).toHaveBeenCalledWith('tasks', { runId: 'run-1' })
+    fireEvent.click(screen.getByRole('button', { name: /查看任务：测试执行/ }))
+    expect(onOpen).toHaveBeenCalledWith('tasks', { runId: 'run-2' })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -409,9 +409,11 @@ describe('MasterCreatedAgentsPanel', () => {
       expect(calls.some((call) => call.url.endsWith('/api/agent-registry/unified'))).toBe(true)
     })
     expect(await screen.findByText('共 3 个')).toBeTruthy()
-    expect(screen.getAllByText('注册表').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('工作台').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('子智能体角色').length).toBeGreaterThan(0)
+    // 分组标题改按「能不能直接派活」说人话（2026-12-13）：后端来源词不再当标题，
+    // 用户不需要知道数据存在注册表还是工作台，只需要知道这一组能不能立刻用。
+    expect(screen.getAllByText('能直接派活的').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('工作台上的').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('备用角色').length).toBeGreaterThan(0)
     expect(screen.getByText('上架机器人')).toBeTruthy()
     expect(screen.getByText('审稿人')).toBeTruthy()
     // 注册表那套直接在这里就能操作；工作台仍只写清能去哪做，子智能体角色可以就地删除。

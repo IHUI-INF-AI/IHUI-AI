@@ -19,6 +19,7 @@ import {
   DEGRADED_LABELS,
   UNIFIED_SOURCE_HINT,
   UNIFIED_SOURCE_ORDER,
+  UNIFIED_SOURCE_TITLE,
 } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { TapTarget } from '@ihui/ui-react'
@@ -164,7 +165,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 <section key={source} className="mb-6">
                   <div className="mb-2 flex flex-wrap items-baseline gap-2">
                     <h3 className="text-size-strong font-semibold text-master-ink">
-                      {group[0]?.sourceLabel}
+                      {UNIFIED_SOURCE_TITLE[source] ?? group[0]?.sourceLabel}
                     </h3>
                     <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
                       {group.length}

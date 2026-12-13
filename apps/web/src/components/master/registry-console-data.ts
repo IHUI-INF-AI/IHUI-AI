@@ -98,7 +98,7 @@ export function useRegistryConsole({
   const src = useRegistryConsoleSource({ initialView, embedded })
   const actions = createRegistryActions(src)
   const createActions = createRegistryCreateActions(src)
-  const { items, approvals, definitionNames, masterName, pendingApprovalCount } = src
+  const { items, definitionNames, masterName, pendingApprovalCount } = src
 
   const navItems: RegistryNavItem[] = [
     { key: 'artifacts', label: '当前对话产物', icon: PackageOpen },
@@ -113,11 +113,13 @@ export function useRegistryConsole({
     },
   ]
 
+  // 抽屉只留驾驶舱左栏没有的三块（2026-12-13 收敛）。
+  // 「我的智能体」在驾驶舱左栏常驻，抽屉里再列一遍是把同一份清单画两次；
+  // 「待你确认」走 /master/approvals 的三端同一份屏（带逐字输入名称闸），
+  // 抽屉里那份只点确认的旧列表会让同一件事出现两个安全口径，一律不给入口。
   const embeddedItems: Array<MasterConsoleNavItem<ConsoleView>> = [
     { key: 'artifacts', label: '当前对话产物', icon: PackageOpen },
-    { key: 'registry', label: '我的智能体', icon: LayoutTemplate },
     { key: 'tasks', label: '我的任务', icon: Activity },
-    { key: 'approvals', label: '待你确认', icon: ShieldCheck, count: approvals.length },
     { key: 'collab', label: '协作团队', icon: UsersRound },
   ]
 

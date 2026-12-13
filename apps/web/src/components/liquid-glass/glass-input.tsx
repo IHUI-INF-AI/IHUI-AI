@@ -445,7 +445,7 @@ function ErrorPill({ content, leaving, className, onGone }: { content: ReactNode
   return (
     <span
       ref={el}
-      className={`[grid-area:1/1] rounded-full bg-[#CE2C3C1F] px-3.5 py-1.5 text-sm leading-5 tracking-[0.02em] whitespace-nowrap text-[#A12D39] backdrop-blur-[3px] dark:bg-[#FF5C6C29] dark:text-[#FFA3AC] ${className}`}
+      className={`font-[weight:inherit] [grid-area:1/1] rounded-full bg-[#CE2C3C1F] px-3.5 py-1.5 text-body leading-5 tracking-[0.02em] whitespace-nowrap text-[#A12D39] backdrop-blur-[3px] dark:bg-[#FF5C6C29] dark:text-[#FFA3AC] ${className}`}
     >
       {content}
     </span>

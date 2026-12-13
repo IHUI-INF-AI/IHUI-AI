@@ -1,6 +1,6 @@
 {
   "name": "@ihui/mobile-rn",
-  "version": "1.32.0",
+  "version": "1.32.1",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -61,6 +61,7 @@
     "react-native": "0.86.2",
     "react-native-css-interop": "0.2.6",
     "react-native-reanimated": "4.5.1",
+    "react-native-worklets": "0.11.4",
     "react-native-qrcode-svg": "^6.3.0",
     "react-native-restart": "^0.0.29",
     "react-native-safe-area-context": "5.8.0",

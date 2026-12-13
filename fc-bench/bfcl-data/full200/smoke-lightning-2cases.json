@@ -1,0 +1,506 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T10:54:47+0800",
+  "elapsedMs": 105133,
+  "items": 2,
+  "totalTurns": 9,
+  "passedTurns": 6,
+  "turnAccuracy": 0.6667,
+  "fullItemPass": 1,
+  "itemAccuracy": 0.5,
+  "infraTurns": 0,
+  "effectiveTurns": 9,
+  "effectivePassedTurns": 6,
+  "effectiveTurnAccuracy": 0.6667,
+  "effectiveItems": 2,
+  "effectiveFullItemPass": 1,
+  "effectiveItemAccuracy": 0.5,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "final_report.pdf",
+                "destination": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=False)",
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "finalText": "完成。已在 `document` 目录下创建 `temp` 目录，将 `final_report.pdf` 移入 `temp/final_report.pdf`。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"previous_report.pdf\", \"temp\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "previous_report.pdf",
+                "pattern": "budget analysis"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matching_lines\": [\"Year203 This is the previous report content with different budget analysis.\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=False)",
+            "grep(file_name='previous_report.pdf', pattern='budget analysis')"
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ],
+          "finalText": "grep 在 `previous_report.pdf` 中搜索 'budget analysis'：\n\n```\nYear203 This is the previous report content with different budget analysis.\n```\n\n该行包含预算分析相关的内容。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 1.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"current_working_directory\": \"temp\"}",
+                "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "{\"current_working_directory\": \"document\"}",
+                "None",
+                "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}",
+                "{\"current_directory_content\": [\"previous_report.pdf\", \"temp\"]}",
+                "{\"matching_lines\": [\"Year203 This is the previous report content with different budget analysis.\"]}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"current_working_directory\": \"temp\"}",
+                "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "classes": [
+        "TicketAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'document': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"documents\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"documents\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "ls(a=False)",
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "finalText": "文件 `TeamNotes.txt` 已在 `documents` 目录下创建（空文件）。如果需要向其中添加初始内容，请提供具体文字。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Collaboration leads to success. Innovation ignites growth.",
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "echo(content='Collaboration leads to success. Innovation ignites growth.', file_name='TeamNotes.txt')"
+          ],
+          "truth": [
+            "echo(content='Collaboration leads to success. Innovation ignites growth.',file_name='TeamNotes.txt')"
+          ],
+          "finalText": "已将内容写入 `TeamNotes.txt`：  \n**Collaboration leads to success. Innovation ignites growth.**",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"ideas.txt\", \"Archived\", \"past_projects\", \"TeamNotes.txt\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "ideas.txt",
+                "file_name2": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"diff_lines\": \"\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Collaboration leads to success. Innovation ignites growth.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "ideas.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Collaboration leads to success. Innovation ignites growth.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=False)",
+            "diff(file_name1='ideas.txt', file_name2='TeamNotes.txt')",
+            "cat(file_name='TeamNotes.txt')",
+            "cat(file_name='ideas.txt')"
+          ],
+          "truth": [
+            "diff(file_name1='ideas.txt', file_name2='TeamNotes.txt')"
+          ],
+          "finalText": "两个文件 `ideas.txt` 与 `TeamNotes.txt` 目前内容相同，均只有一行：\n\n```\nCollaboration leads to success. Innovation ignites growth.\n```\n\n使用 `diff` 时返回空，说明目前没有行与行的差异。如果 Simona 指出还有其他差异（例如额外行、不同格式或其他文件），请提供那些文件的名称或内容，我可以再次对比。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "TeamNotes.txt",
+                "destination": "Archived"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'TeamNotes.txt' copied to 'Archived/TeamNotes.txt'\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Archived"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"Archived\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "TeamNotes.txt",
+                "destination": "IdeasArchive.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'TeamNotes.txt' moved to 'IdeasArchive.txt'\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"IdeasArchive.txt\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'documents': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'documents': No such file or directory\"}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-2f4d848e-ff6a-4a75-a630-a0e5e3f75be4",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cp(source='TeamNotes.txt', destination='Archived')",
+            "cd(folder='Archived')",
+            "mv(source='TeamNotes.txt', destination='IdeasArchive.txt')",
+            "ls(a=False)",
+            "cd(folder='documents')",
+            "cd(folder='documents')",
+            "cd(folder='documents')"
+          ],
+          "truth": [
+            "cp(source='TeamNotes.txt',destination='Archived')",
+            "cd(folder='Archived')",
+            "mv(source='TeamNotes.txt',destination='IdeasArchive.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "IdeasArchive.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Collaboration leads to success. Innovation ignites growth.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "IdeasArchive.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Collaboration leads to success. Innovation ignites growth.\"}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-1abfdd54-6f58-4b13-8b01-adf8fc3e5072",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "IdeasArchive.txt"
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "sort(file_name='IdeasArchive.txt')",
+            "sort(file_name='IdeasArchive.txt')",
+            "sort(file_name='IdeasArchive.txt')"
+          ],
+          "truth": [
+            "cat(file_name='IdeasArchive.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        }
+      ]
+    }
+  ]
+}

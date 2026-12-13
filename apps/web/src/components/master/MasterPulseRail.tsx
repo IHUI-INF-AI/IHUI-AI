@@ -63,6 +63,26 @@ function timeText(value: string | null | undefined): string {
   }).format(date)
 }
 
+/**
+ * 「已经跑了多久」（2026-12-13 补）。
+ *
+ * 在跑条要给的是进行时的手感：秒级不说废话，超过一分钟按分钟，
+ * 超过一小时带分钟，跨天只说天 —— 不摆一串 00:03:27 让人自己做减法。
+ * 时刻解析不出来就返回空串，宁可少一段也不显示 NaN。
+ */
+function elapsedText(from: string | null | undefined): string {
+  if (!from) return ''
+  const start = new Date(from).getTime()
+  if (Number.isNaN(start)) return ''
+  const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000))
+  if (seconds < 60) return `已跑 ${seconds} 秒`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `已跑 ${minutes} 分钟`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `已跑 ${hours} 小时 ${minutes % 60} 分`
+  return `已跑 ${Math.floor(hours / 24)} 天`
+}
+
 function statusText(status: string): string {
   if (ACTIVE.has(status)) return '在跑'
   if (status === 'succeeded') return '完成'
@@ -136,7 +156,10 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
   const loading = pulse.settled === false
   const activeCount = pulse.active
   const failedCount = pulse.failed
-  const recent = pulse.items.slice(0, 6)
+  // 在跑的单独起一段（2026-12-13）：原先把 running 混在「最近运行」里，
+  // 用户只看到一个绿点，读不出「现在谁在跑、跑了多久」。分开后上面是进行时、下面是已结束。
+  const activeRuns = pulse.items.filter((run) => ACTIVE.has(run.status))
+  const recent = pulse.items.filter((run) => !ACTIVE.has(run.status)).slice(0, 6)
 
   const tiles = [
     {
@@ -290,6 +313,58 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
           })}
         </div>
 
+        {activeRuns.length > 0 && (
+          <div className="mt-3 shrink-0 px-3">
+            <div className="flex items-center justify-between">
+              <span className="text-label font-medium text-master-ink-muted">正在跑</span>
+              <span className="inline-flex items-center gap-1 text-size-badge text-master-green">
+                <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
+                {activeRuns.length}
+              </span>
+            </div>
+            <ul className="mt-1.5 space-y-1">
+              {activeRuns.slice(0, 4).map((run) => {
+                const elapsed = elapsedText(run.startedAt ?? run.createdAt)
+                return (
+                  <li key={run.id}>
+                    <TapTarget
+                      type="button"
+                      onClick={() => onOpen?.('tasks', { runId: run.id })}
+                      aria-label={['查看正在跑的任务', runAgentLabel(run), elapsed]
+                        .filter(Boolean)
+                        .join('：')}
+                      className="w-full rounded-md bg-master-green-soft px-2 py-1.5 text-left transition hover:opacity-85"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-green"
+                          aria-hidden
+                        />
+                        <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
+                          {runAgentLabel(run)}
+                        </span>
+                        <span className="shrink-0 text-size-badge tabular-nums text-master-green">
+                          {elapsed}
+                        </span>
+                      </span>
+                    </TapTarget>
+                  </li>
+                )
+              })}
+            </ul>
+            {activeRuns.length > 4 ? (
+              <TapTarget
+                type="button"
+                onClick={() => onOpen?.('tasks', { statusGroup: 'running' })}
+                className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle transition hover:text-master-ink"
+              >
+                还有 {activeRuns.length - 4} 条在跑
+                <ChevronRight className="h-3 w-3" aria-hidden />
+              </TapTarget>
+            ) : null}
+          </div>
+        )}
+
         <div className="mt-3 flex min-h-0 flex-1 flex-col px-3 pb-3">
           <div className="flex items-center justify-between">
             <span className="text-label font-medium text-master-ink-muted">最近运行</span>
@@ -320,7 +395,9 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                 ? '正在读取运行账本…'
                 : unavailable
                   ? '运行账本暂时读不到，稍后再看。'
-                  : '还没有运行记录。让总管跑一件活，这里会按时间列出每条的结局。'}
+                  : activeRuns.length > 0
+                    ? '还没有已结束的运行，上面是正在跑的。'
+                    : '还没有运行记录。让总管跑一件活，这里会按时间列出每条的结局。'}
             </p>
           ) : (
             <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
@@ -343,11 +420,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                       <span
                         className={cn(
                           'h-1.5 w-1.5 shrink-0 rounded-full',
-                          ACTIVE.has(run.status)
-                            ? 'bg-master-green'
-                            : run.status === 'failed'
-                              ? 'bg-master-red'
-                              : 'bg-master-ink-faint',
+                          run.status === 'failed' ? 'bg-master-red' : 'bg-master-ink-faint',
                         )}
                         aria-hidden
                       />

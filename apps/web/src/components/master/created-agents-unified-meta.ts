@@ -13,9 +13,20 @@ export const UNIFIED_SOURCE_ORDER: Array<UnifiedAgentItem['source']> = [
 ]
 
 export const UNIFIED_SOURCE_HINT: Record<UnifiedAgentItem['source'], string> = {
-  registry: '能派单、有版本与运行账本，可直接对话与停用',
-  workspace: '上架在智能体市场；提示词与模型在这里改，资料与上下架回它自己的页面',
-  'subagent-role': '自定义子智能体角色，当前只存在服务进程里',
+  registry: '有版本、有运行账本，能直接对话与停用',
+  workspace: '上架在智能体市场；资料与上下架回它自己的页面',
+  'subagent-role': '临时顶班的自定义角色，只存在服务进程里',
+}
+
+/**
+ * 分组标题说人话（2026-12-13）：后端给的 sourceLabel 是「注册表 / 工作台 / 子智能体角色」，
+ * 那是实现分层，不是用户的心智模型。对用户只有一件事要判断——能不能直接派活。
+ * 三组标题仍保留，但改成从「我要用它」出发的说法，来源退回卡片角标。
+ */
+export const UNIFIED_SOURCE_TITLE: Record<UnifiedAgentItem['source'], string> = {
+  registry: '能直接派活的',
+  workspace: '工作台上的',
+  'subagent-role': '备用角色',
 }
 
 export const ACTION_LABELS: Record<string, string> = {

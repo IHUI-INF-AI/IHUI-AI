@@ -123,6 +123,10 @@ describe('LaunchScreen(品牌启动屏)', () => {
     const splashPlugin = readFileSync(join(ROOT, 'plugins/withSplash.cjs'), 'utf8')
     expect(splashPlugin).toContain('android:windowLightStatusBar')
     expect(splashPlugin).toContain('splash_status_bar_light')
+    // 2026-12-13 机主定案:原生层只留纯色,不再画品牌标;Android 12+ 的 icon 用透明 shape。
+    // 一旦有人把 bitmap/品牌图加回原生 windowBackground,这里直接拦红。
+    expect(splashPlugin).not.toContain('<bitmap')
+    expect(splashPlugin).toContain('splashscreen_transparent')
     // Android 15 edge-to-edge 下主题属性不可靠,MainActivity 拿到 window 后必须再落一次
     const statusBarPlugin = readFileSync(join(ROOT, 'plugins/withSplashStatusBar.cjs'), 'utf8')
     expect(statusBarPlugin).toContain('WindowCompat.getInsetsController')

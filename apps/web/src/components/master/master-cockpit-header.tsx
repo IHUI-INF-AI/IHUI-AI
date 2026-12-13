@@ -94,7 +94,7 @@ export function MasterCockpitHeader({
 
       <button type="button" onClick={onOpenWorkspace} className={ACTION_BUTTON}>
         <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-        工作区
+        工作台
       </button>
 
       <MasterButton tone="inkSolid" size="label"

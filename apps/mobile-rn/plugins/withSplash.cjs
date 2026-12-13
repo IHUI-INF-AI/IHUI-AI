@@ -15,24 +15,18 @@
  *   直接指向那张 png,BitmapDrawable 默认 FILL 会把它拉伸填满整屏,图形会变形。
  *
  * 本插件做五件事:
- *   1. 把 assets/splash/drawable-{density}/splashscreen_logo.png 复制进原生 res(亮档);
+ *   1. 把 assets/splash/drawable-{density}/splashscreen_logo.png 复制进原生 res(亮档,
+ *      仅保留资源兼容,当前原生层不再引用它);
  *   2. 把 assets/splash/drawable-night-{density}/splashscreen_logo.png 复制进
- *      res/drawable-night-*(暗档,系统深色模式自动取用);
- *   3. 写 res/drawable/ic_launcher_background.xml(layer-list:背景色 + gravity=center 的
- *      bitmap,居中显示不缩放;沿用 Expo 既有文件名,样式只需指向它);
+ *      res/drawable-night-*(暗档,同样仅保留兼容);
+ *   3. 写 res/drawable/ic_launcher_background.xml(纯色 layer-list,不再放 bitmap;
+ *      2026-12-13 机主定案:原生开屏只做纯色过渡,品牌画面只由 JS LaunchScreen 表达);
  *   4. 把 Theme.App.SplashScreen 的 windowBackground 指向该 layer-list,
  *      并把 splashscreen_background 定为亮档纸白 / 暗档墨黑 —— 亮色写 values/colors.xml,
  *      暗色写 values-night/colors.xml(night 限定符优先级高于 version,API ≤ 30 与 31+ 同时生效);
- *   5. 写 res/values-v31/styles.xml 补齐 Android 12+(API 31+)的**系统 SplashScreen**:
- *      targetSdk ≥ 31 时平台强制接管启动窗口,只认 windowSplashScreenBackground /
- *      windowSplashScreenAnimatedIcon,**完全忽略** legacy 的 android:windowBackground。
- *      不写这段,现代机型冷启动看到的是系统默认底色 + 圆形裁切的 Launcher 图标,
- *      而不是品牌开屏图(实测:prebuild 产物里只有 values/,没有 values-v31/)。
- *      注意:系统会把该图标裁进**直径 192dp 的圆**,源图已按此收紧 —— logo 最大半径
- *      91.8dp,见 scripts/regen-app-icons.py 的 SAFE_RADIUS_DP 反推逻辑。
- *      另:本目录 values-night/ 若已有 styles.xml,night 限定符会盖掉 values-v31 的样式,
- *      必须同步补一份 values-night-v31;本插件刻意**不写** values-night/styles.xml,
- *      只写 values-night/colors.xml,所以 v31 样式在两种模式下都生效,颜色按 night 资源解析。
+ *   5. 写 res/values-v31/styles.xml 补齐 Android 12+(API 31+)的系统 SplashScreen:
+ *      windowSplashScreenBackground 用品牌底色,windowSplashScreenAnimatedIcon 用
+ *      res/drawable/splashscreen_transparent.xml 全透明 shape —— 系统不再显示第二枚 logo。
  *
  * 画布配色单一来源(2026-12-11 启动屏重构):亮档 #F5F5F5(= tokens.surface.bg)、
  * 暗档 #0A0A0C,与 app.json splash.dark 及 JS 启动屏
@@ -63,13 +57,22 @@ const STYLE_NAME = 'Theme.App.SplashScreen'
 const SPLASH_COLOR = '#F5F5F5'
 const SPLASH_COLOR_DARK = '#0A0A0C'
 
+// 2026-12-13 机主定案:原生层只做纯色过渡,不再画品牌标。
+// 用户点图标后到 JS 首帧之间,系统启动窗口只铺纸白/墨黑,避免"小标 → 完整页"两段式;
+// 品牌画面只由 JS LaunchScreen 表达,原生不再出现第二枚 logo。
 const LAYER_LIST = `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splashscreen_background" />
-    <item>
-        <bitmap android:gravity="center" android:src="@drawable/splashscreen_logo" />
-    </item>
 </layer-list>
+`
+
+// Android 12+ 的系统 SplashScreen 必须给一个 icon 资源。这里用全透明 shape,
+// 让系统只画 windowSplashScreenBackground,不再把品牌标裁成圆盘。
+const TRANSPARENT_ICON = `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@android:color/transparent" />
+  <size android:width="1dp" android:height="1dp" />
+</shape>
 `
 
 // API 31+ 的系统 SplashScreen 主题:windowBackground 保留(启动窗口撤下后 Activity
@@ -79,7 +82,7 @@ const V31_STYLES = `<?xml version="1.0" encoding="utf-8"?>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_icon</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_transparent</item>
     <item name="android:windowLightStatusBar">@bool/splash_status_bar_light</item>
   </style>
 </resources>
@@ -125,7 +128,7 @@ const V31_NIGHT_STYLES = `<?xml version="1.0" encoding="utf-8"?>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>
     <item name="android:windowSplashScreenBackground">@color/splashscreen_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_icon</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splashscreen_transparent</item>
     <item name="android:windowLightStatusBar">false</item>
   </style>
 </resources>
@@ -172,6 +175,11 @@ const withSplashDrawables = (config) =>
       await fs.promises.writeFile(
         path.join(drawableDir, 'ic_launcher_background.xml'),
         LAYER_LIST,
+        'utf8',
+      )
+      await fs.promises.writeFile(
+        path.join(drawableDir, 'splashscreen_transparent.xml'),
+        TRANSPARENT_ICON,
         'utf8',
       )
 

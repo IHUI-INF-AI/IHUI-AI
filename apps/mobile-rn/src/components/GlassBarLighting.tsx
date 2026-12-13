@@ -6,6 +6,12 @@ import { useId } from 'react'
 import { PixelRatio, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
+import { tokens as tk } from '../theme/active-tokens'
+
+/** 玻璃边缘羽化遮挡环宽(dp):原生玻璃在圆角外会漏 2~4px 的柔和过渡,
+ *  在 4 倍放大图里读成"玻璃圆角外侧还有一条弧",李总据此报「圆角都没统一」。
+ *  用一圈页底色描边把这段过渡盖掉,玻璃边缘就只剩一条干净弧线。 */
+const EDGE_COVER_DP = 1.5
 
 export interface GlassBarLightingProps {
   /** 按压径向受光中心(相对玻璃条左上角,px);不传则只画静态受光层 */
@@ -170,6 +176,24 @@ export function GlassBarLighting({
         )}
         {pressGlow ? <Rect width="100%" height="100%" fill={`url(#${glowId})`} /> : null}
       </Svg>
+      {/* 边缘羽化遮挡环:页底色描边贴住宿主圆角,把原生玻璃在圆角外漏出的 2~4px 过渡
+          盖成一条清晰弧线。颜色取页底(与玻璃背后同源),不构成"描边纸卡"的灰线;
+          只在传了 radius(顶/底导航壳)时画,弹层等宿主不传即不受影响。 */}
+      {radius ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            borderRadius: radius,
+            borderWidth: EDGE_COVER_DP,
+            borderColor: tk.surface.bg,
+          }}
+        />
+      ) : null}
     </View>
   )
 }

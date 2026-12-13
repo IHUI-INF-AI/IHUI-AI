@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { voiceSttFromBlob, VoiceSttHttpError } from '@ihui/api-client'
+import { isSttFailureText } from './stt-failure'
 import { useWebAuthStore } from '@/stores/auth-store'
 // D62(G-76):麦克风错误的四类归一判据一律走共享层,端内不得再写 if/switch 分类
 import {
@@ -279,6 +280,12 @@ function VoiceInputBase(
             aiServiceUrl: STT_ENDPOINT,
             token: accessToken ?? undefined,
           })
+          // 服务端转写失败时会以 200 返回「[STT 失败] …」这类文本，
+          // 不能当用户说的话写进输入框（详见 stt-failure.ts 的成因记录）。
+          if (isSttFailureText(text)) {
+            segFailRef.current++
+            continue
+          }
           segDoneRef.current++
           if (text) {
             setError(null)
