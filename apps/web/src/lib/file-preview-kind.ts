@@ -30,7 +30,7 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
   'svg',
   'avif',
 ])
-/** 视频档(与 FilePreview 的 GALLERY_VIDEO_EXTENSIONS 同集,新增档两处必须同改)。 */
+/** 视频档(全仓唯一一份;FilePreview 画廊与选路都从这里判,新增档只改此表)。 */
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'ogg', 'mov', 'm4v'])
 /** 音频档(与 EXT_MIME_MAP 的 audio/* 登记面对齐)。 */
 const AUDIO_EXTS: ReadonlySet<string> = new Set(['mp3', 'm4a', 'wav', 'aac', 'flac'])
