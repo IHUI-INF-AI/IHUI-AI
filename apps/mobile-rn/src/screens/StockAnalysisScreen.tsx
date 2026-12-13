@@ -1,0 +1,171 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { fetchApi } from '@ihui/api-client'
+import { getTokens, GlassPage } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
+
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+
+interface TokenBalance {
+  permanent: number
+  daily: number
+  remaining: number
+}
+
+interface StockAnalysisResult {
+  symbol: string
+  analysis: string
+  createdAt: string
+}
+
+interface StockHistoryData {
+  list: StockAnalysisResult[]
+  total: number
+}
+
+export function StockAnalysisScreen() {
+  const navigation = useNavigation()
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
+  const [balance, setBalance] = useState<TokenBalance | null>(null)
+  const [rows, setRows] = useState<StockAnalysisResult[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(false)
+    try {
+      const [b, h] = await Promise.all([
+        fetchApi<TokenBalance>('/api/stock/token-balance'),
+        fetchApi<StockHistoryData>('/api/stock/history?page=1&pageSize=10'),
+      ])
+      if (!b.success || !h.success) throw new Error(b.error || h.error || 'load failed')
+      setBalance(b.data)
+      setRows(h.data?.list ?? [])
+    } catch {
+      setBalance(null)
+      setRows([])
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <GlassPage
+      style={[styles.container, { backgroundColor: tk.surface.bg }]}
+      title={t('webViewPortal.stock')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
+      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        {loading ? (
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+        ) : error ? (
+          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
+            <Text style={[styles.retryText, { color: tk.text.primary }]}>{t('common.retry')}</Text>
+          </Tappable>
+        ) : (
+          <>
+            {balance ? (
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                ]}
+              >
+                <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+                  {t('stockScreen.balance')}
+                </Text>
+                <View style={styles.balanceRow}>
+                  <Text style={[styles.balanceItem, { color: tk.text.secondary }]}>
+                    {t('stockScreen.permanent')}: {balance.permanent}
+                  </Text>
+                  <Text style={[styles.balanceItem, { color: tk.text.secondary }]}>
+                    {t('stockScreen.daily')}: {balance.daily}
+                  </Text>
+                  <Text style={[styles.balanceItem, { color: tk.text.primary }]}>
+                    {t('stockScreen.remaining')}: {balance.remaining}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+
+            <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
+              {t('stockScreen.history')}
+            </Text>
+            {rows.length === 0 ? (
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                {t('stockScreen.noHistory')}
+              </Text>
+            ) : (
+              rows.map((row, index) => (
+                <View
+                  key={`${row.symbol}-${index}`}
+                  style={[
+                    styles.card,
+                    { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                  ]}
+                >
+                  <View style={styles.cardHead}>
+                    <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{row.symbol}</Text>
+                    <Text style={[styles.meta, { color: tk.text.tertiary }]}>{row.createdAt}</Text>
+                  </View>
+                  <Text style={[styles.desc, { color: tk.text.secondary }]} numberOfLines={3}>
+                    {row.analysis}
+                  </Text>
+                </View>
+              ))
+            )}
+          </>
+        )}
+      </ScrollView>
+    </GlassPage>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  body: { flex: 1 },
+  bodyContent: { padding: rnSpacing.md, gap: rnSpacing.sm },
+  hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
+  retry: { alignSelf: 'center', padding: rnSpacing.md },
+  retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  card: { borderRadius: rnRadius.lg, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
+  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  balanceRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rnSpacing.md,
+    marginTop: rnSpacing.xs,
+  },
+  balanceItem: { fontSize: rnType.bodySm.size },
+  sectionTitle: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    marginTop: rnSpacing.sm,
+  },
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+  },
+  meta: { fontSize: rnType.caption.size },
+  desc: { fontSize: rnType.bodySm.size },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

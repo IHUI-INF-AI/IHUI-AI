@@ -8415,5 +8415,13 @@
   },
   "voiceLibrary": {
     "createdAt": "作成日時"
+  },
+  "stockScreen": {
+    "balance": "クレジット残高",
+    "permanent": "永久",
+    "daily": "毎日",
+    "remaining": "利用可能",
+    "history": "最近の分析",
+    "noHistory": "分析記録なし"
   }
 }
