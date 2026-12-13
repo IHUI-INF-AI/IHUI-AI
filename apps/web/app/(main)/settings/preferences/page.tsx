@@ -29,7 +29,6 @@ import { WebSearchCard } from '@/components/settings/web-search-card'
 import { PredictiveEditCard } from '@/components/settings/predictive-edit-card'
 import { EngineModeCard } from '@/components/settings/engine-mode-card'
 import { NavTierCard } from '@/components/settings/nav-tier-card'
-import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
 
 const SIDEBAR_KEY = 'sidebar-collapsed'

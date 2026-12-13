@@ -6,7 +6,6 @@
 
 import { Sun, Moon, Monitor } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, SelectableCard } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 
 interface Props {
   t: (k: string) => string
