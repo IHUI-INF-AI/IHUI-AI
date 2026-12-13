@@ -311,8 +311,10 @@ import {
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
+import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {
+  buttonAppearance,
   AppImage,
   KeyboardAware,
   Loading,
@@ -382,22 +384,273 @@ type ChatMessageWithSteer = ChatMessage & {
 }
 
 /**
- * D135(承 V4 #93)交互帧的最小承接形状(契约见 api-client StreamChatOptions.onQuestion /
- * FormRequestEvent)。完整弹窗 + 作答/填报续流属后续票面(D136 族),本票先保证
- * 帧到屏可见(列表条目),刻意不做假可交互控件。
+ * D135(承 V4 #93)交互帧的承接形状(契约见 api-client StreamChatOptions.onQuestion)。
+ *
+ * 2026-12-14(对齐 Web 提问卡):补 `header / expiresAt / recommendedOptionId /
+ * recommendedReason / questions[]`,与 api-client 的 onQuestion 形状逐字同族。
+ * 多题批非空时按子题逐题渲染,提交 `answers[]` 与 questions 同序(单题走旧形状)。
  */
+interface PendingSubQuestion {
+  id: string
+  prompt: string
+  header?: string
+  options: Array<{ id: string; label: string; description?: string }>
+  allowMultiple: boolean
+  recommendedOptionId?: string
+  recommendedReason?: string
+}
+
 interface PendingQuestionEntry {
   questionId: string
   prompt: string
-  options: Array<{ id: string; label: string }>
+  options: Array<{ id: string; label: string; description?: string }>
   allowCustom: boolean
   allowMultiple: boolean
+  /** 卡片小标题(新帧可选) */
+  header?: string
+  /** 答复截止时间(ISO 字符串或毫秒时间戳,新帧可选) */
+  expiresAt?: string | number
+  /** 模型推荐项 id(默认预选 + 黑「推荐」徽章;到点服务端自动采纳它继续) */
+  recommendedOptionId?: string
+  recommendedReason?: string
+  /** 多题批(新帧可选;非空时逐题渲染) */
+  questions?: PendingSubQuestion[]
+  /** 阻塞式提问所属的 ai-service 流会话 id(投答复用) */
+  sessionId?: string
 }
 
 interface PendingFormEntry {
   requestId: string
   kind: string
   fieldCount: number
+}
+
+/** 单题作答草稿(多题批每题一份,键 = 子题 id) */
+interface QuestionDraft {
+  selectedIds: string[]
+  customText: string
+}
+
+/**
+ * 子题归一(单题也走同一形状):渲染与提交只有一条路径 —— 单题特判另写一套正是
+ * 上一代"单题能答、多题看不见"的成因。
+ */
+function subQuestionsOf(q: PendingQuestionEntry): PendingSubQuestion[] {
+  if (q.questions?.length) return q.questions
+  return [
+    {
+      id: q.questionId,
+      prompt: q.prompt,
+      header: q.header,
+      options: q.options,
+      allowMultiple: q.allowMultiple,
+      recommendedOptionId: q.recommendedOptionId,
+      recommendedReason: q.recommendedReason,
+    },
+  ]
+}
+
+/** 合法推荐项判定(推荐 id 必须真的落在选项里,否则不预选也不承诺自动采纳) */
+function validRecommendedIdOf(sub: PendingSubQuestion): string | null {
+  if (!sub.recommendedOptionId) return null
+  return sub.options.some((o) => o.id === sub.recommendedOptionId) ? sub.recommendedOptionId : null
+}
+
+/** 初始草稿:有推荐就默认预选推荐项(只预选、不自动提交 —— 用户仍可改选或自定义) */
+function buildInitialDrafts(subs: PendingSubQuestion[]): Record<string, QuestionDraft> {
+  const drafts: Record<string, QuestionDraft> = {}
+  for (const sub of subs) {
+    const recommended = validRecommendedIdOf(sub)
+    drafts[sub.id] = { selectedIds: recommended ? [recommended] : [], customText: '' }
+  }
+  return drafts
+}
+
+/** 到点自动采纳可用性:每道子题都有合法推荐项才算(任一缺 ⇒ 服务端不自动,卡片也不许承诺) */
+function autoAdoptAvailableOf(subs: PendingSubQuestion[]): boolean {
+  return subs.length > 0 && subs.every((sub) => validRecommendedIdOf(sub) !== null)
+}
+
+/** expiresAt(ISO 字符串或毫秒时间戳)→ 毫秒;非法/null ⇒ null(不进入倒计时) */
+function expiresAtMsOf(raw: string | number | undefined): number | null {
+  if (raw === undefined || raw === null) return null
+  const ms = typeof raw === 'number' ? raw : Date.parse(raw)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/**
+ * 提问浮层卡(2026-12-14 对齐 Web 提问卡):
+ *  - 贴在输入条正上方,取项目统一浮层语言(卡底 + 强描边 + xl 投影);
+ *  - 每题有合法推荐项 ⇒ 黑底白字「推荐」徽章 + 一句话理由,默认预选但**不自动提交**;
+ *  - 有 expiresAt ⇒ 倒计时;可自动采纳时文案预告「到点按推荐项自动继续」;
+ *  - 多题批逐题序号 + 逐题作答,提交 answers[] 与 questions 同序;
+ *  - 允许自定义时每题一个输入框(只填输入框也算答完)。
+ */
+function QuestionDock(props: {
+  question: PendingQuestionEntry | undefined
+  drafts: Record<string, QuestionDraft>
+  now: number
+  submitting: boolean
+  t: (key: string, params?: Record<string, string | number>) => string
+  onChangeDraft: (subId: string, updater: (prev: QuestionDraft) => QuestionDraft) => void
+  onSubmit: (question: PendingQuestionEntry, action: 'answer' | 'withdraw') => void
+}) {
+  const { question, drafts, now, submitting, t, onChangeDraft, onSubmit } = props
+  if (!question) return null
+  const subs = subQuestionsOf(question)
+  const autoAdopt = autoAdoptAvailableOf(subs)
+  const expiresAt = expiresAtMsOf(question.expiresAt)
+  const remainingSeconds = expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 1000))
+  const expired = remainingSeconds !== null && remainingSeconds <= 0
+  const disabled = submitting || expired
+  const canAnswer = subs.every((sub) => {
+    const draft = drafts[sub.id]
+    return Boolean(
+      draft &&
+        (draft.selectedIds.length > 0 ||
+          (question.allowCustom && draft.customText.trim().length > 0)),
+    )
+  })
+  // 倒计时口径与 Web 同档:>60s 说"约 N 分钟",≤60s 说"N 秒";能否自动采纳决定两种措辞
+  const countdownLabel =
+    remainingSeconds === null
+      ? null
+      : remainingSeconds > 60
+        ? autoAdopt
+          ? t('chat.question.expiresAdoptInMinutes', { minutes: Math.ceil(remainingSeconds / 60) })
+          : t('chat.question.expiresInMinutes', { minutes: Math.ceil(remainingSeconds / 60) })
+        : autoAdopt
+          ? t('chat.question.expiresAdoptIn', { seconds: remainingSeconds })
+          : t('chat.question.expiresIn', { seconds: remainingSeconds })
+  const statusLabel = expired
+    ? autoAdopt
+      ? t('chat.question.statusAutoAdopting')
+      : t('chat.question.statusTimeout')
+    : t('chat.question.waitingForAnswer')
+  return (
+    <View style={styles.questionDock} testID="chat-question-dock">
+      <View style={styles.questionDockHead}>
+        <View style={styles.questionDockDot} />
+        <Text style={styles.questionDockStatus} numberOfLines={1}>
+          {statusLabel}
+        </Text>
+        {question.header ? (
+          <Text style={styles.questionDockHeader} numberOfLines={1}>
+            {question.header}
+          </Text>
+        ) : null}
+      </View>
+      <ScrollView
+        style={styles.questionDockScroll}
+        contentContainerStyle={styles.questionDockBody}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {subs.map((sub, index) => {
+          const draft = drafts[sub.id] ?? { selectedIds: [], customText: '' }
+          const recommendedId = validRecommendedIdOf(sub)
+          const customOnly = sub.options.length === 0
+          return (
+            <View key={sub.id} style={styles.questionSubBlock}>
+              {subs.length > 1 ? (
+                <Text style={styles.questionIndex}>
+                  {t('chat.question.questionIndex', { index: index + 1, total: subs.length })}
+                </Text>
+              ) : null}
+              <Text style={styles.questionPrompt}>{sub.prompt}</Text>
+              {sub.recommendedReason ? (
+                <Text style={styles.questionReason}>
+                  {`${t('chat.question.recommendedReasonLabel')}${sub.recommendedReason}`}
+                </Text>
+              ) : null}
+              {sub.options.map((opt) => {
+                const checked = draft.selectedIds.includes(opt.id)
+                return (
+                  <Tappable
+                    key={opt.id}
+                    disabled={disabled}
+                    onPress={() =>
+                      onChangeDraft(sub.id, (prev) => ({
+                        ...prev,
+                        selectedIds: toggleOptionSelection(prev.selectedIds, opt.id, sub.allowMultiple),
+                      }))
+                    }
+                    style={[styles.questionOption, checked && styles.questionOptionOn]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: checked, disabled }}
+                  >
+                    <View style={styles.questionOptionRow}>
+                      <Text style={styles.questionOptionText}>{opt.label}</Text>
+                      {recommendedId === opt.id ? (
+                        <View style={styles.questionBadge}>
+                          <Text style={styles.questionBadgeText}>
+                            {t('chat.question.recommended')}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    {opt.description ? (
+                      <Text style={styles.questionOptionDesc}>{opt.description}</Text>
+                    ) : null}
+                  </Tappable>
+                )
+              })}
+              {sub.options.length > 1 ? (
+                <Text style={styles.questionHint}>
+                  {sub.allowMultiple
+                    ? t('chat.question.multiSelectHint')
+                    : t('chat.question.selectHint')}
+                </Text>
+              ) : null}
+              {question.allowCustom ? (
+                <TextInput
+                  value={draft.customText}
+                  onChangeText={(text) =>
+                    onChangeDraft(sub.id, (prev) => ({ ...prev, customText: text }))
+                  }
+                  editable={!disabled}
+                  placeholder={
+                    customOnly
+                      ? t('chat.question.customOnlyPlaceholder')
+                      : t('chat.question.customPlaceholder')
+                  }
+                  placeholderTextColor={tokens.text.medium}
+                  style={styles.questionCustom}
+                  multiline
+                  textAlignVertical="top"
+                />
+              ) : null}
+              {!canAnswer && subs.length > 1 ? (
+                <Text style={styles.questionHint}>{t('chat.question.answerAllHint')}</Text>
+              ) : null}
+            </View>
+          )
+        })}
+      </ScrollView>
+      <View style={styles.questionActions}>
+        <Tappable
+          onPress={() => onSubmit(question, 'answer')}
+          disabled={disabled || !canAnswer}
+          style={[styles.questionSubmit, (disabled || !canAnswer) && styles.questionBtnOff]}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: disabled || !canAnswer }}
+        >
+          <Text style={styles.questionSubmitText}>
+            {submitting ? t('chat.question.submitting') : t('chat.questionSubmit')}
+          </Text>
+        </Tappable>
+        <Tappable
+          onPress={() => onSubmit(question, 'withdraw')}
+          disabled={submitting}
+          style={styles.questionWithdraw}
+          accessibilityRole="button"
+        >
+          <Text style={styles.interactionMeta}>{t('chat.question.withdraw')}</Text>
+        </Tappable>
+        {countdownLabel ? <Text style={styles.questionCountdown}>{countdownLabel}</Text> : null}
+      </View>
+    </View>
+  )
 }
 
 const toChatScreenMessage = (m: ChatMessageWithSteer): ChatScreenMessageWithReasoning => ({
@@ -1097,12 +1350,28 @@ export function ChatScreen() {
   // 用户看到 AI 在问,却无处作答,而服务端那条流挂着等到超时(阻塞式提问)。
   // 现在补齐作答闭环:选中态 + 提交 + 撤回,走共享判据与 api-client 统一传输封装。
   const [pendingQuestions, setPendingQuestions] = useState<PendingQuestionEntry[]>([])
-  /** 当前展开作答的提问 id(同时只展开一条:手机上多卡并排会互相挤压) */
-  const [answeringQuestionId, setAnsweringQuestionId] = useState<string | null>(null)
-  /** 已选选项(单选时恒 0 或 1 项) */
-  const [questionSelected, setQuestionSelected] = useState<string[]>([])
-  const [questionCustom, setQuestionCustom] = useState('')
+  /** 作答草稿(多题批逐题一份,键 = 子题 id):有推荐项时默认预选,但**不自动提交** */
+  const [questionDrafts, setQuestionDrafts] = useState<Record<string, QuestionDraft>>({})
+  /** 倒计时心跳(>60s 每 10s 一拍、否则每秒一拍),驱动自动采纳预告与到点只读态 */
+  const [questionNow, setQuestionNow] = useState(() => Date.now())
   const [questionSubmitting, setQuestionSubmitting] = useState(false)
+  // 提问卡倒计时心跳(2026-12-14):只在屏上有带 expiresAt 的提问时跑。
+  // >60s 每 10s 一拍(没必要每秒重渲染整卡),≤60s 每秒一拍;到点即停,卡自身进入只读终态。
+  const questionExpiresAtMs = expiresAtMsOf(pendingQuestions[0]?.expiresAt)
+  useEffect(() => {
+    if (questionExpiresAtMs === null) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = (): void => {
+      setQuestionNow(Date.now())
+      const left = questionExpiresAtMs - Date.now()
+      if (left <= 0) return
+      timer = setTimeout(tick, left > 60_000 ? 10_000 : 1_000)
+    }
+    tick()
+    return () => {
+      if (timer) clearTimeout(timer)
+    }
+  }, [questionExpiresAtMs])
   const [pendingForms, setPendingForms] = useState<PendingFormEntry[]>([])
   // D77:帧未带 messageId 时的锚点 = 本轮那条 assistant 占位消息(在 send() 里锁定,不在回调里现算"最后一条")。
   const formAnchorIdRef = useRef('')
@@ -1314,7 +1583,7 @@ export function ChatScreen() {
   const sendRefForQuestion = useRef<((text: string) => void) | null>(null)
 
   /**
-   * 提交 AI 提问的答复(2026-11-13 立)。
+   * 提交 AI 提问的答复(2026-11-13 立;2026-12-14 扩多题批 answers)。
    *
    * 判据走共享层三档归宿(端内不复制),传输走 api-client 统一封装
    * (RN 也没有原生 fetch —— 出网统一经包内 transport)。
@@ -1322,21 +1591,41 @@ export function ChatScreen() {
   const submitQuestionAnswer = useCallback(
     async (q: PendingQuestionEntry, action: 'answer' | 'withdraw') => {
       if (questionSubmitting) return
-      if (action === 'answer' && questionSelected.length === 0 && questionCustom.trim() === '')
-        return
-      const sid = realtimeSessionRef.current
+      const subs = subQuestionsOf(q)
+      // 作答准入:每题都要"选中或自定义"才算答完(与卡底按钮禁用判据同一份)
+      const ready = subs.every((sub) => {
+        const draft = questionDrafts[sub.id]
+        return Boolean(
+          draft && (draft.selectedIds.length > 0 || (q.allowCustom && draft.customText.trim())),
+        )
+      })
+      if (action === 'answer' && !ready) return
+      // 多题批的答复要投到帧带来的那条流会话;旧帧没有 sessionId 时回落当前实时会话
+      const sid = q.sessionId ?? realtimeSessionRef.current
       if (!sid) {
         showToast('error', t('chat.questionNoSession'))
         return
       }
+      const subAnswers = subs.map((sub) => {
+        const draft = questionDrafts[sub.id] ?? { selectedIds: [], customText: '' }
+        const customText = action === 'withdraw' ? '' : draft.customText.trim()
+        return {
+          id: sub.id,
+          selectedOptionIds: action === 'withdraw' ? [] : draft.selectedIds,
+          ...(customText ? { customText } : {}),
+        }
+      })
+      const first = subAnswers[0]
+      const payload = {
+        questionId: q.questionId,
+        action,
+        selectedOptionIds: first?.selectedOptionIds ?? [],
+        ...(action === 'answer' && first?.customText ? { customText: first.customText } : {}),
+        ...(subs.length > 1 && action === 'answer' ? { answers: subAnswers } : {}),
+      }
       setQuestionSubmitting(true)
       try {
-        const r = await postQuestionAnswerResponse(sid, {
-          questionId: q.questionId,
-          action,
-          selectedOptionIds: questionSelected,
-          ...(questionCustom.trim() ? { customText: questionCustom.trim() } : {}),
-        })
+        const r = await postQuestionAnswerResponse(sid, payload)
         if (r.networkError !== undefined) {
           showToast('error', t('chat.questionFailed'))
           return
@@ -1345,21 +1634,12 @@ export function ChatScreen() {
         if (outcome.kind === 'blocking') {
           // 服务端认下 ⇒ 关卡片,流自己续跑(不能再发一轮)
           setPendingQuestions((prev) => prev.filter((x) => x.questionId !== q.questionId))
-          setAnsweringQuestionId(null)
-          setQuestionSelected([])
-          setQuestionCustom('')
+          setQuestionDrafts({})
         } else if (outcome.kind === 'legacy') {
           // 旧服务端没有阻塞式端点 ⇒ 回退旧链路:把答案当普通消息发出去
-          const text = buildLegacyAnswerText(q, {
-            questionId: q.questionId,
-            action,
-            selectedOptionIds: questionSelected,
-            customText: questionCustom,
-          })
+          const text = buildLegacyAnswerText(q, payload)
           setPendingQuestions((prev) => prev.filter((x) => x.questionId !== q.questionId))
-          setAnsweringQuestionId(null)
-          setQuestionSelected([])
-          setQuestionCustom('')
+          setQuestionDrafts({})
           if (text) sendRefForQuestion.current?.(text)
         } else {
           showToast('error', t('chat.questionFailed'))
@@ -1368,7 +1648,7 @@ export function ChatScreen() {
         setQuestionSubmitting(false)
       }
     },
-    [questionSelected, questionCustom, questionSubmitting, showToast, t],
+    [questionDrafts, questionSubmitting, showToast, t],
   )
 
   const send = async (overrideText?: string, baseHistory?: ChatMessage[]): Promise<void> => {
@@ -1760,11 +2040,21 @@ export function ChatScreen() {
         )
         if (id) pendingNoticeIdsRef.current.push(id)
       },
-      // AI 主动提问(交互帧):完整作答续流(/chat/answer)是另一条链路,先接最小可视态
+      // AI 主动提问(交互帧):帧到即铺草稿(有推荐默认预选,用户可直接改选/自定义)。
+      // 2026-12-14:卡改浮在输入条上方,不再需要"先点回答展开"这一步。
       onQuestion: (question) => {
+        const entry = question as PendingQuestionEntry
         setPendingQuestions((prev) =>
-          prev.some((q) => q.questionId === question.questionId) ? prev : [...prev, question],
+          prev.some((q) => q.questionId === entry.questionId) ? prev : [...prev, entry],
         )
+        setQuestionDrafts((prev) => {
+          const next = { ...prev }
+          for (const [key, draft] of Object.entries(buildInitialDrafts(subQuestionsOf(entry)))) {
+            // 不覆盖已有草稿:同一帧重放不能让用户已填的答案被重置
+            if (!(key in next)) next[key] = draft
+          }
+          return next
+        })
       },
       // 提问结算(2026-11-13 立):answered/timeout/withdrawn/interrupted 四态都会发这一帧。
       // 此前本端只接 onQuestion 不接结算 ⇒ 超时/撤回/打断三态永远清不掉卡,
@@ -1776,6 +2066,8 @@ export function ChatScreen() {
             ? prev.filter((q) => q.questionId !== resolved.questionId)
             : prev,
         )
+        // 结算即清草稿:留着会让下一条提问沿用上一条的选择
+        setQuestionDrafts({})
       },
       // D77 业务表单请求(交互帧):帧→渲染态投影走 @ihui/shared(与小程序 chat.tsx 同一出口),
       // 本端 pendingForms 只留"交互区可见"这一维,卡本身由 businessForm.host 渲染。
@@ -2990,80 +3282,11 @@ export function ChatScreen() {
     )
     // D135 交互帧最小可视态(列表条目):AI 提问 / 业务表单请求帧到了就得看得见;
     // 完整弹窗 + 作答/填报续流属后续票面,此处刻意只读不写(不造假可交互控件)
-    if (pendingQuestions.length > 0 || pendingForms.length > 0) {
+    // 2026-12-14:AI 提问卡迁到输入条上方的浮层位(见渲染尾部 QuestionDock),
+    // 这里只留业务表单卡 —— 表单属于消息流的一部分,提问卡要贴在输入框上。
+    if (pendingForms.length > 0) {
       nodes.push(
         <View key="interaction-frames" style={styles.interactionCard}>
-          {pendingQuestions.map((q) => {
-            const answering = answeringQuestionId === q.questionId
-            return (
-              <View key={q.questionId} style={styles.interactionRow}>
-                <Text style={styles.interactionTitle}>{q.prompt}</Text>
-                {/* 可作答态(2026-11-13):选中项高亮 + 提交/关闭。
-                    此前这里只有两行 Text —— 用户看得见问题却无处作答,
-                    而服务端那条阻塞式流在等答复,最终超时。 */}
-                {answering
-                  ? q.options.map((opt) => {
-                      const checked = questionSelected.includes(opt.id)
-                      return (
-                        <Tappable
-                          key={opt.id}
-                          onPress={() =>
-                            setQuestionSelected((prev) =>
-                              toggleOptionSelection(prev, opt.id, q.allowMultiple),
-                            )
-                          }
-                          style={[styles.questionOption, checked && styles.questionOptionOn]}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: checked }}
-                        >
-                          <Text style={styles.interactionMeta}>{opt.label}</Text>
-                        </Tappable>
-                      )
-                    })
-                  : q.options.map((opt) => (
-                      <Text key={opt.id} style={styles.interactionMeta}>
-                        {`· ${opt.label}`}
-                      </Text>
-                    ))}
-                {answering ? (
-                  <View style={styles.questionActions}>
-                    <Tappable
-                      onPress={() => void submitQuestionAnswer(q, 'answer')}
-                      disabled={questionSubmitting}
-                      style={styles.questionSubmit}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.questionSubmitText}>
-                        {questionSubmitting
-                          ? t('chat.questionSubmitting')
-                          : t('chat.questionSubmit')}
-                      </Text>
-                    </Tappable>
-                    <Tappable
-                      onPress={() => void submitQuestionAnswer(q, 'withdraw')}
-                      disabled={questionSubmitting}
-                      style={styles.questionWithdraw}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.interactionMeta}>{t('chat.questionWithdraw')}</Text>
-                    </Tappable>
-                  </View>
-                ) : (
-                  <Tappable
-                    onPress={() => {
-                      setAnsweringQuestionId(q.questionId)
-                      setQuestionSelected([])
-                      setQuestionCustom('')
-                    }}
-                    style={styles.questionAnswerBtn}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.questionAnswerBtnText}>{t('chat.questionAnswer')}</Text>
-                  </Tappable>
-                )}
-              </View>
-            )
-          })}
           {/* D77:可填表单卡(批准带 values / 拒绝只带原因),取代此前那行只读中文文案。 */}
           {businessForm.host}
         </View>,
@@ -3133,17 +3356,12 @@ export function ChatScreen() {
     compactionInfo,
     compactionBoundary,
     resolvedTheme,
-    pendingQuestions,
     pendingForms,
     businessForm.host,
     t,
     tishiShow,
     tokenQuantity,
     onNavigate,
-    answeringQuestionId,
-    questionSelected,
-    questionSubmitting,
-    submitQuestionAnswer,
   ])
 
   const renderListFooter = useCallback((): React.ReactNode => {
@@ -3995,6 +4213,22 @@ export function ChatScreen() {
             bottomInset={fadeBottomInset}
           />
         </View>
+        {/* 2026-12-14:AI 提问卡浮在输入条正上方(Web 同位置同心智);
+            卡里已含推荐徽章/理由/倒计时/多题/自定义,答完提交后由结算帧清卡。 */}
+        <QuestionDock
+          question={pendingQuestions[0]}
+          drafts={questionDrafts}
+          now={questionNow}
+          submitting={questionSubmitting}
+          t={t}
+          onChangeDraft={(subId, updater) =>
+            setQuestionDrafts((prev) => ({
+              ...prev,
+              [subId]: updater(prev[subId] ?? { selectedIds: [], customText: '' }),
+            }))
+          }
+          onSubmit={(question, action) => void submitQuestionAnswer(question, action)}
+        />
         <ChatInputBar
           prompt={prompt}
           onPromptChange={updatePrompt}
@@ -4767,16 +5001,77 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
   },
   questionWithdraw: { paddingVertical: rpx(8), paddingHorizontal: rpx(taroSpacing.xs) },
-  questionAnswerBtn: {
-    marginTop: rpx(4),
+  // ── 提问浮层卡(2026-12-14):贴输入条上方,项目统一浮层语言 ──
+  questionDock: {
+    marginHorizontal: rpx(12),
+    marginBottom: rpx(6),
+    padding: rpx(14),
+    borderRadius: rnRadius.xl,
+    backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.strong,
+    gap: rpx(10),
+    ...ELEVATION_STEPS.xl,
+  },
+  questionDockHead: { flexDirection: 'row', alignItems: 'center', gap: rpx(6) },
+  questionDockDot: {
+    width: rpx(6),
+    height: rpx(6),
+    borderRadius: rpx(3),
+    backgroundColor: tokens.brand.cta,
+  },
+  questionDockStatus: { fontSize: rnType.caption.size, color: tokens.text.medium, flexShrink: 1 },
+  questionDockHeader: { fontSize: rnType.caption.size, color: tokens.text.medium, marginLeft: 'auto' },
+  questionDockScroll: { maxHeight: rpx(320) },
+  questionDockBody: { gap: rpx(12) },
+  questionSubBlock: { gap: rpx(6) },
+  questionIndex: { fontSize: rnType.badge.size, color: tokens.text.medium },
+  questionPrompt: {
+    fontSize: rnType.body.size,
+    color: tokens.text.primary,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  questionReason: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.medium,
+    borderLeftWidth: 2,
+    borderLeftColor: tokens.stroke.strong,
+    paddingLeft: rpx(8),
+  },
+  questionOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rpx(8),
+  },
+  questionOptionText: { fontSize: rnType.label.size, color: tokens.text.primary, flexShrink: 1 },
+  questionOptionDesc: { fontSize: rnType.caption.size, color: tokens.text.medium, marginTop: rpx(2) },
+  questionBadge: {
+    backgroundColor: tokens.brand.cta,
+    borderRadius: rnRadius.xs,
+    paddingHorizontal: rpx(6),
+    paddingVertical: rpx(1),
+  },
+  questionBadgeText: {
+    color: tokens.brand.ctaForeground,
+    fontSize: rnType.badge.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  questionHint: { fontSize: rnType.badge.size, color: tokens.text.medium },
+  questionCustom: {
+    minHeight: rpx(38),
+    maxHeight: rpx(96),
     paddingVertical: rpx(8),
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rpx(10),
     borderRadius: rnRadius.md,
     borderWidth: 1,
-    borderColor: tokens.border.light,
-    alignSelf: 'flex-start',
+    borderColor: tokens.stroke.field,
+    backgroundColor: tokens.surface.inputBg,
+    color: tokens.text.primary,
+    fontSize: rnType.label.size,
   },
-  questionAnswerBtnText: { color: tokens.text.primary, fontSize: rnType.label.size },
+  questionBtnOff: { opacity: 0.45 },
+  questionCountdown: { fontSize: rnType.badge.size, color: tokens.text.medium, marginLeft: 'auto' },
   interactionRow: {
     gap: rpx(4),
   },
@@ -5099,14 +5394,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modelTypeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'secondary', 'compact'),
     gap: rpx(8),
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(12),
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.card,
-    height: rnControlHeight.compact,
     minWidth: 100,
   },
   modelTypeBtnActive: {
@@ -5279,13 +5570,9 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   panelCancelBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   // 守门 131 改型专用:功能面板取消钮拆「外槽位 + 内可视盒」。panelCancelBtn 另有静态消费点
   // (TTS 弹窗取消钮 [panelCancelBtn, ttsCancelBtn]),原档一字不动;这两档取同值常量。

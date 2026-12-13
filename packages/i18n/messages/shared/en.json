@@ -1082,7 +1082,11 @@
       "questionIndex": "Question {index} of {total}",
       "withdraw": "Withdraw",
       "responseFailed": "Submission failed",
-      "submitting": "Submitting..."
+      "submitting": "Submitting...",
+      "customPlaceholder": "Or type a custom answer…",
+      "customOnlyPlaceholder": "Type your answer",
+      "multiSelectHint": "Select any that apply, then submit",
+      "selectHint": "Select one to continue"
     },
     "permission": {
       "axesSandboxReadOnly": "Sandbox: Read-only",

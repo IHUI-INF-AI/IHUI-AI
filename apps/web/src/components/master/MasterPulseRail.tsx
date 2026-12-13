@@ -393,15 +393,29 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
           </div>
 
           {recent.length === 0 ? (
-            <p className="mt-3 text-size-label leading-5 text-master-ink-subtle">
-              {loading
-                ? '正在读取运行账本…'
-                : unavailable
-                  ? '运行账本暂时读不到，稍后再看。'
-                  : activeRuns.length > 0
-                    ? '还没有已结束的运行，上面是正在跑的。'
-                    : '还没有运行记录。让总管跑一件活，这里会按时间列出每条的结局。'}
-            </p>
+            <div className="mt-3">
+              <p className="text-size-label leading-5 text-master-ink-subtle">
+                {loading
+                  ? '正在读取运行账本…'
+                  : unavailable
+                    ? '运行账本暂时读不到，稍后再看。'
+                    : activeRuns.length > 0
+                      ? '还没有已结束的运行，上面是正在跑的。'
+                      : '还没有运行记录。跟总管说一句，第一件活跑完就会出现在这里。'}
+              </p>
+              {/* 空态必须能行动：只留一句话等于让人自己猜怎么跑第一件活。 */}
+              {!loading && !unavailable && activeRuns.length === 0 ? (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => useAiPanelStore.getState().openMaster()}
+                  className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
+                >
+                  让总管跑第一件活
+                  <ChevronRight className="h-3 w-3" aria-hidden />
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
               {recent.map((run) => (

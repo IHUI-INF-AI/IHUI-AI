@@ -968,7 +968,11 @@
       "questionIndex": "질문 {index} / {total}",
       "withdraw": "철회",
       "responseFailed": "제출 실패",
-      "submitting": "제출 중..."
+      "submitting": "제출 중...",
+      "customPlaceholder": "또는 자유 입력으로 답변…",
+      "customOnlyPlaceholder": "답변을 입력하세요",
+      "multiSelectHint": "여러 개 선택 가능, 완료 후 제출",
+      "selectHint": "하나를 선택해 계속"
     },
     "permission": {
       "axesSandboxReadOnly": "샌드박스: 읽기 전용",

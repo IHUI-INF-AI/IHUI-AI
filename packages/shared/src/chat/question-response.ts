@@ -20,12 +20,21 @@ export type QuestionResponseAction = 'answer' | 'withdraw'
 /** 服务端终态:answered / timeout / withdrawn(interrupted 由 ai-service 独有,不进本集合) */
 export type QuestionResponseStatus = 'answered' | 'timeout' | 'withdrawn'
 
+/** 多题批里单题的答复(与 ai-service `answers[]` 同序同形;2026-12-14 上收自 web) */
+export interface QuestionSubAnswer {
+  id: string
+  selectedOptionIds: string[]
+  customText?: string
+}
+
 /** 内联卡提交的结构化答复(与端点 body 同形,便于直接透传/单测断言) */
 export interface QuestionAnswerPayload {
   questionId: string
   action: QuestionResponseAction
   selectedOptionIds: string[]
   customText?: string
+  /** 多题批:与 question.questions 同序;单题不传 */
+  answers?: QuestionSubAnswer[]
 }
 
 /** 端点响应体(字段全部可选:旧服务端/异常体不假设形状) */
@@ -88,12 +97,33 @@ export function interpretQuestionResponse(
 /**
  * 旧链路的答复文本:选项 label(按 id 顺序)+ 自由输入,逗号合并(与旧弹窗同形)。
  * `options` 形状与 PendingQuestion.options 同族,不依赖具体 store 类型(§0.6 跨端可复用)。
+ *
+ * 多题批(2026-12-14 自 web 上收):按子题顺序逐条拼 label/自由文本,用中文分号分隔,
+ * 避免不同题的答案粘成一串读不出归属。
  */
 export function buildLegacyAnswerText(
-  question: { options: Array<{ id: string; label: string }> },
+  question: {
+    options: Array<{ id: string; label: string }>
+    questions?: Array<{ id: string; options: Array<{ id: string; label: string }> }>
+  },
   response: QuestionAnswerPayload,
 ): string {
   if (response.action === 'withdraw') return ''
+  if (question.questions?.length) {
+    const byId = new Map((response.answers ?? []).map((answer) => [answer.id, answer]))
+    return question.questions
+      .map((sub, index) => {
+        const answer = byId.get(sub.id) ?? response.answers?.[index]
+        if (!answer) return ''
+        const labels = sub.options
+          .filter((opt) => answer.selectedOptionIds.includes(opt.id))
+          .map((opt) => opt.label)
+        const custom = (answer.customText ?? '').trim()
+        return [...labels, custom].filter(Boolean).join(', ')
+      })
+      .filter(Boolean)
+      .join('；')
+  }
   const labels = question.options
     .filter((opt) => response.selectedOptionIds.includes(opt.id))
     .map((opt) => opt.label)

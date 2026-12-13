@@ -23,7 +23,7 @@ import {
 } from 'react-native'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Building2, Newspaper, Users } from 'lucide-react-native'
+import { Building2, FileText, ShoppingCart, User, Users, type LucideIcon } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
 
 import { tokens } from '../theme/active-tokens'
@@ -43,14 +43,13 @@ import {
 import { nativeGlassTarget } from '../theme/native-glass'
 // 玻璃材质色(冷蓝底)只从材质文件取,本文件不再散写色值
 import { GLASS_TAB_SCRIM_DARK, GLASS_TAB_SCRIM_LIGHT } from '../theme/glass-bar-surface'
-// 底栏图标的取源方式(2026-10-21 定档,刻意保留,不是遗留绕行):
-// 这族曾在 release 包里长期空白,当时的根因是 @react-native/assets-registry 被装成两份
-// (注册进 A、读取走 B ⇒ resolveAssetSource 吐 null),已由 metro.config.cjs 的单实例去重
-// 分支修好(4a876685d),实测 require() 通道可用(轮播本地图与底栏图标同包实拍恢复)。
-// 仍走内联 data URI 的理由:回退成 require() 属于"把别人删过的行写回来",会被门 84 R1r
-// 的行级复活判据定责为本票红(它结构上分不出"有意重加"与"陈旧回写");为省 74KB 去绕一道
-// blocking 门不值当。要清这层,请在**下一次真正改动本文件的票**里顺带替换,别单独回退。
-import { TABBAR_ICON_DATA } from './tabbarIconData'
+// 底栏图标(2026-12-14 图标语言统一,李总点名「图标与配色不统一」):
+// 原实现混用两套素材 —— AI应用/我的走内联 PNG 位图(data URI),社区/公司/资讯走 lucide
+// 线稿;选中态更是三色并存:位图自带浅紫、线稿染 brand.DEFAULT 纯黑、标签文字取
+// brandAccent.deep 深青。同一排底栏出现三种图标语言与三种强调色,读不出同一套设计。
+// 现统一为 lucide 矢量线稿,选中态图标与文字同取 brandAccent.deep(既有文字档,不动基调)。
+// 上一版注释已写明「要清这层,请在**下一次真正改动本文件的票**里顺带替换」——本票即那次,
+// 位图产物与生成器随之退役(tabbarIconData.ts / gen-mobile-tabbar-icon-data.mjs)。
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
@@ -60,13 +59,12 @@ import { Tappable } from '@ihui/ui-native'
 /** Tab 标识符(2026-12-09 三端统一:AI应用/社区/公司/资讯/我的) */
 export type TabBarKey = 'aiShop' | 'home' | 'company' | 'news' | 'mine'
 
-/** Tab 渲染数据(全部双图模式,对齐原 tabbar_1~5 图标) */
+/** Tab 渲染数据(2026-12-14 起统一矢量线稿,不再持有双图 data URI) */
 export interface TabBarItemConfig {
   key: TabBarKey
   label: string
-  /** 内联 data URI(见 tabbarIconData.ts 头注:本地 PNG 的 Image 取源链在 release 上恒空白) */
-  iconInactive: string
-  iconActive: string
+  /** 底栏图标:lucide 矢量线稿;选中/未选中只换颜色,不换素材 */
+  glyph: LucideIcon
 }
 
 export interface TabBarProps {
@@ -92,36 +90,13 @@ export interface TabBarProps {
 
 const TABS: readonly TabBarItemConfig[] = [
   // 2026-12-09 三端统一顺序:AI应用/社区/公司/资讯/我的
-  {
-    key: 'aiShop',
-    label: 'tabBar.market',
-    iconInactive: TABBAR_ICON_DATA.AI_SHOP_INACTIVE,
-    iconActive: TABBAR_ICON_DATA.AI_SHOP_ACTIVE,
-  },
-  {
-    key: 'home',
-    label: 'tabBar.chat',
-    iconInactive: TABBAR_ICON_DATA.HOME_INACTIVE,
-    iconActive: TABBAR_ICON_DATA.HOME_ACTIVE,
-  },
-  {
-    key: 'company',
-    label: 'tabBar.company',
-    iconInactive: TABBAR_ICON_DATA.PLAZA_INACTIVE,
-    iconActive: TABBAR_ICON_DATA.PLAZA_ACTIVE,
-  },
-  {
-    key: 'news',
-    label: 'tabBar.feed',
-    iconInactive: TABBAR_ICON_DATA.NEWS_INACTIVE,
-    iconActive: TABBAR_ICON_DATA.NEWS_ACTIVE,
-  },
-  {
-    key: 'mine',
-    label: 'tabBar.me',
-    iconInactive: TABBAR_ICON_DATA.MINE_INACTIVE,
-    iconActive: TABBAR_ICON_DATA.MINE_ACTIVE,
-  },
+  // 2026-12-14 图标语言统一:五个 tab 全取 lucide 矢量线稿,语义与小程序在册名
+  // (shopping-cart / users / building-2 / file-text / user)逐一对应,不再有位图插画。
+  { key: 'aiShop', label: 'tabBar.market', glyph: ShoppingCart },
+  { key: 'home', label: 'tabBar.chat', glyph: Users },
+  { key: 'company', label: 'tabBar.company', glyph: Building2 },
+  { key: 'news', label: 'tabBar.feed', glyph: FileText },
+  { key: 'mine', label: 'tabBar.me', glyph: User },
 ] as const
 
 export default function TabBar({
@@ -451,16 +426,10 @@ interface TabBarIconProps {
 }
 
 function TabBarIcon({ tab, isActive, compact = false }: TabBarIconProps) {
-  // 双图模式:各自独立 inactive/active 资源(对齐原 tabbar_1~5 图标)。
-  // 2026-12-09 语义对齐:社区 Users、公司 Building2、资讯 Newspaper 改用矢量线稿,
-  // 与小程序新图标同义;AI应用仍用应用袋、我的仍用用户剪影,不额外改素材。
-  // 2026-10-20 用户定稿:选中态**不染色** —— `_act` 素材自带浅紫。
-  // 2026-12-09 二次返修:连两层光晕 View 也删掉。真机截图里选中图标左上出现一条
-  // 3dp 高的实色蓝条(44×6px 的 View),几何正是 44dp 光晕被父级裁出的顶边;
-  // 安卓 Fabric 对"被裁剪的绝对定位圆"渲染不可靠。选中态改为只靠素材原色 +
-  // 强调色加粗标签 + 字号 +1,不再叠任何几何光晕。
-  // 2026-12-09 三次:补一档克制的选中弹簧(0.96→1.03),用 RN 内置 Animated 走原生线程 ——
+  // 选中弹簧(0.96→1.03),用 RN 内置 Animated 走原生线程 ——
   // 真机 APK 尚未编译 reanimated 原生模块,直接引它会崩;内置 Animated 可热更新且等价。
+  // 2026-12-14 图标语言统一:五个 tab 共用同一套 lucide 线稿,选中态图标与标签同取
+  // brandAccent.deep;位图素材自带的浅紫与线稿的纯黑一并退役,tintColor 分支随之删除。
   const scale = useRef(new Animated.Value(isActive ? 1.03 : 0.96)).current
   useEffect(() => {
     Animated.spring(scale, {
@@ -471,35 +440,16 @@ function TabBarIcon({ tab, isActive, compact = false }: TabBarIconProps) {
       useNativeDriver: true,
     }).start()
   }, [isActive, scale])
-  const GlyphIcon =
-    tab.key === 'company'
-      ? Building2
-      : tab.key === 'home'
-        ? Users
-        : tab.key === 'news'
-          ? Newspaper
-          : null
+  const GlyphIcon = tab.glyph
   return (
     <View style={[tabBarStyleSheet.iconSlot, compact && tabBarStyleSheet.iconSlotCompact]}>
-      {GlyphIcon ? (
-        <Animated.View style={{ transform: [{ scale }] }}>
-          <GlyphIcon
-            size={compact ? 20 : 24}
-            color={isActive ? tokens.brand.DEFAULT : tokens.text.secondary}
-            strokeWidth={1.9}
-          />
-        </Animated.View>
-      ) : (
-        <Animated.Image
-          source={{ uri: isActive ? tab.iconActive : tab.iconInactive }}
-          style={[
-            tabBarStyleSheet.icon,
-            compact && tabBarStyleSheet.iconCompact,
-            { transform: [{ scale }] },
-          ]}
-          tintColor={isActive ? undefined : tokens.text.secondary}
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <GlyphIcon
+          size={compact ? 20 : 24}
+          color={isActive ? tokens.brandAccent.deep : tokens.text.secondary}
+          strokeWidth={1.9}
         />
-      )}
+      </Animated.View>
     </View>
   )
 }
