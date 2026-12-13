@@ -238,11 +238,8 @@ describe('办公能力单一真相源', () => {
     }
   })
 
-  it('低层 FilePreview 只允许统一派发器与聊天工具卡内联壳直引', () => {
-    const allowed = new Set([
-      'src/components/media/universal-file-preview.tsx',
-      'src/components/ai/tool-call-card.tsx',
-    ])
+  it('低层 FilePreview 只允许统一派发器直引', () => {
+    const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
     const violations = violationsOf(
       /import\s*\{[^}]*\bFilePreview\b[^}]*\}\s*from\s*['"][^'"]*FilePreview['"]/s,
       allowed,
