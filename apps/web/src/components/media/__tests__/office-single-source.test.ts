@@ -25,8 +25,6 @@ const MEDIA_DIR = 'src/components/media/'
 const ALLOWED_PDF_VIEWER_IMPORTERS = new Set([
   `${MEDIA_DIR}FilePreview.tsx`,
   `${MEDIA_DIR}office-convert-preview.tsx`,
-  // 存量退役件:只许减少,不许新增引用或第二份实现。
-  'src/components/file-preview/pdf-file-preview.tsx',
 ])
 const ALLOWED_OFFICE_PREVIEW_IMPORTERS = new Set([`${MEDIA_DIR}FilePreview.tsx`])
 const ALLOWED_RICH_FILE_PREVIEW_USERS = new Set([
@@ -139,5 +137,11 @@ describe('办公能力单一真相源', () => {
   it('media barrel 不得再导出 PDFViewer 给业务页直用', () => {
     const source = readFileSync(path.join(WEB_ROOT, 'src/components/media/index.ts'), 'utf8')
     expect(source).not.toContain("export { PDFViewer }")
+  })
+
+  it('退役的 PDF 包装文件必须从工作树消失,不得靠白名单留壳', () => {
+    expect(
+      existsSync(path.join(WEB_ROOT, 'src/components/file-preview/pdf-file-preview.tsx')),
+    ).toBe(false)
   })
 })
