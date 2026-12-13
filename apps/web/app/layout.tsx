@@ -370,6 +370,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-currency-effective={effectiveDisplayCurrency}
       suppressHydrationWarning
     >
+      <head>
+        {/* 2026-12-13(起动对标 Chrome):首屏最迟在 hydration 后才发 API/WS,
+            这里提前建连,省掉 DNS+TLS 的 100~300ms;静态站同源不重复预连。 */}
+        <link rel="preconnect" href="https://api.aizhs.top" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://api.aizhs.top" />
+      </head>
       <body className="font-sans antialiased">
         <NativeBridgeBanner />
         {/* 自定义代码沙箱的 srcDoc 内联脚本需要与父页同一 CSP nonce 才能执行；

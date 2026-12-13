@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Lightbulb, TrendingUp, Zap, type LucideIcon } from 'lucide-react'
-import { RevealOnView } from '@/components/common'
+import { RevealOnView } from '@/components/common/RevealOnView'
 
 /**
  * 第 3 页:3 大决策者场景 — 痛点 → 收益

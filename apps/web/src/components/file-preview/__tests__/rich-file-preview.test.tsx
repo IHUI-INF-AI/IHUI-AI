@@ -56,7 +56,7 @@ vi.mock('@/components/media/office-convert-preview', () => ({
 
 import { DelimitedFilePreview } from '../delimited-file-preview'
 import { PreviewErrorCard } from '../preview-error-card'
-import { RichFilePreview } from '../rich-file-preview'
+import { UniversalFilePreview } from '@/components/media/universal-file-preview'
 import { RICH_PREVIEW_MAX_TEXT_BYTES } from '@/lib/file-preview-attachment'
 
 // ------------------------------------------------------------- fetch 替身 ----
@@ -122,29 +122,29 @@ afterEach(() => {
 
 describe('W 组:派发器装车与判型分流', () => {
   it('pdf 走真 PDFViewer(不是 iframe),并把 url 传到底', () => {
-    render(<RichFilePreview href="/uploads/a.pdf" ext="pdf" />)
+    render(<UniversalFilePreview src="/uploads/a.pdf" ext="pdf" />)
     expect(screen.getByTestId('pdf-viewer-stub').getAttribute('data-url')).toBe('/uploads/a.pdf')
   })
 
   it('csv 与 tsv 都进分隔符表格(此前 tsv 一条判据都没有)', async () => {
     stubFetch({ body: 'a\tb\n1\t2\n' })
-    render(<RichFilePreview href="/d/x.tsv" ext="tsv" />)
+    render(<UniversalFilePreview src="/d/x.tsv" ext="tsv" />)
     const box = await screen.findByTestId('delimited-file-preview')
     expect(box.getAttribute('data-preview-kind')).toBe('tsv')
   })
 
   it('xlsx 转交既有 OfficePreview(SUPPORTED_EXTS 是唯一支持表)', () => {
-    render(<RichFilePreview href="/d/b.xlsx" ext="xlsx" />)
+    render(<UniversalFilePreview src="/d/b.xlsx" ext="xlsx" />)
     expect(screen.getByTestId('office-stub').getAttribute('data-ext')).toBe('xlsx')
   })
 
   it('xls 也转交 OfficePreview(旧版表格走 SheetJS 原生预览)', () => {
-    render(<RichFilePreview href="/d/old.xls" ext="xls" />)
+    render(<UniversalFilePreview src="/d/old.xls" ext="xls" />)
     expect(screen.getByTestId('office-stub').getAttribute('data-ext')).toBe('xls')
   })
 
   it('office 族里 SUPPORTED_EXTS 不收的旧版 .doc 转交服务端转换预览,不退化成下载卡', () => {
-    render(<RichFilePreview href="/d/old.doc" ext="doc" />)
+    render(<UniversalFilePreview src="/d/old.doc" ext="doc" />)
     const stub = screen.getByTestId('office-convert-stub')
     expect(stub.getAttribute('data-ext')).toBe('doc')
     expect(stub.getAttribute('data-src')).toBe('/d/old.doc')
@@ -153,7 +153,7 @@ describe('W 组:派发器装车与判型分流', () => {
   })
 
   it('未知扩展名给错误卡而不是空白', () => {
-    render(<RichFilePreview href="/d/z.zip" ext="zip" />)
+    render(<UniversalFilePreview src="/d/z.zip" ext="zip" />)
     expect(screen.getByTestId('file-preview-error-card').getAttribute('data-preview-failure')).toBe(
       'unsupported',
     )
@@ -161,8 +161,8 @@ describe('W 组:派发器装车与判型分流', () => {
 
   it('反向锁:会话流渲染位必须真的引用派发器(改了判据没接线 = 一路绿灯)', () => {
     const wired = readFileSync(path.join(HERE, '..', '..', 'ai', 'markdown-stream.tsx'), 'utf8')
-    expect(wired).toContain("from '@/components/file-preview'")
-    expect(wired).toContain('<RichFilePreview')
+    expect(wired).toContain("from '@/components/media/universal-file-preview'")
+    expect(wired).toContain('<UniversalFilePreview')
     // 旧的三行分支不得复活成第二套并行实现
     expect(wired).not.toContain('<PdfEmbed')
     expect(wired).not.toContain('<CsvPreview')

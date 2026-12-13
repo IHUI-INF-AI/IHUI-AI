@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Check, Sparkles } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
-import { RevealOnView } from '@/components/common'
+import { RevealOnView } from '@/components/common/RevealOnView'
 import { formatCny } from '@/lib/display-currency'
 
 interface PricingPlan {

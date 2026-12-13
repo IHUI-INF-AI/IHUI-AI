@@ -15,7 +15,8 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { AnimatedNumber, RevealOnView } from '@/components/common'
+import { AnimatedNumber } from '@/components/common/AnimatedNumber'
+import { RevealOnView } from '@/components/common/RevealOnView'
 
 /**
  * 第 4 页:8 项可量化 ROI + 计算公式

@@ -203,7 +203,7 @@ static WB_LOGIN_POLLING: AtomicBool = AtomicBool::new(false);
 /// (也会把"内嵌"这件事暴露给站点);显式伪装成 Chrome,与内核事实自洽。
 pub const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/// WebView2(Chromium 内核)启动参数 —— 压内存。
+/// WebView2(Chromium 内核)启动参数 —— 以「启动/交互速度优先、内存有界」为准。
 ///
 /// 2026-10-16 立(用户反馈「子进程太多、内存太大」)。实测我们 App 单开 = 7 进程 /
 /// ~776 MB,是 Chromium 多进程模型的正常基线;本串把可调的几项压下去:
@@ -211,12 +211,18 @@ pub const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 /// - `--renderer-process-limit=8`:渲染进程上限。**不能设 2** —— 第 3 个 webview
 ///   （多标签 / 停靠页第 2 个标签）会抢不到渲染进程，`add_child` 卡死主线程，
 ///   用户侧就是“程序半天不启动、窗口未响应”。
-/// - `--js-flags=--max-old-space-size=256 --scavenger_max_new_space_capacity_mb=8`:
-///   压 V8 老生代/新生代堆(第二项取自微软官方 flags 文档示例值)
-/// - `--disk-cache-size=52428800`:磁盘缓存上限 50 MB
-/// - `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`:
-///   **必须原样保留** —— 这是 wry 的默认值,而只要显式传 `additionalBrowserArgs`
-///   就会**整体覆盖**默认(官方文档原话),漏掉等于把默认行为改坏。
+/// - `--js-flags=--max-old-space-size=1024 --scavenger_max_new_space_capacity_mb=32`:
+///   2026-12-13 起动对标 Chrome 时上调。原先 256 MB 老生代 / 8 MB 新生代对本项目
+///   这种大 React 树过小，会持续触发 GC，表现就是“打开后一顿一顿”。1024/32 仍远小于
+///   Chrome 默认，但把频繁回收压下去；内存目标档位仍由失焦 Low / 前台 Normal 控制。
+/// - `--disk-cache-size=268435456`:磁盘缓存上限 256 MB，暖启动时 CSS/JS 直接命中。
+/// - `--disable-features=...`: **必须原样保留** wry 的默认三项
+///   (`msWebOOUI,msPdfOOUI,msSmartScreenProtection`) —— 只要显式传
+///   `additionalBrowserArgs` 就会**整体覆盖**默认(官方文档原话)，漏掉等于把默认行为改坏。
+/// - `--disable-background-networking / --disable-component-update / --disable-sync /
+///   --no-first-run / --no-default-browser-check / --disable-domain-reliability /
+///   --disable-extensions / --disable-default-apps`: Chrome 自身冷启动也会跳过的一次性
+///   后台任务；WebView2 没有扩展/账号同步需求，关掉可少一串启动期网络与磁盘争用。
 ///
 /// ⚠️ **反面清单(实测/官方明说会变差,禁止加)**:
 /// - `--disable-background-timer-throttling` —— 会增加后台 CPU 与内存
@@ -228,9 +234,17 @@ pub const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 /// 一旦不一致就 `0x8007139F` 拒建(2026-10-13 白屏事故根因)。所以主窗(配置)、
 /// admin(lib.rs)、内嵌浏览器(本文件两处)**同用这一份常量**,一处漏传就开窗炸。
 pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=8 \
---disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
---js-flags=--max-old-space-size=256 --scavenger_max_new_space_capacity_mb=8 \
---disk-cache-size=52428800";
+--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate,MediaRouter \
+--js-flags=--max-old-space-size=1024 --scavenger_max_new_space_capacity_mb=32 \
+--disk-cache-size=268435456 \
+--disable-background-networking \
+--disable-component-update \
+--disable-sync \
+--no-first-run \
+--no-default-browser-check \
+--disable-domain-reliability \
+--disable-extensions \
+--disable-default-apps";
 
 /// 本机调试口(默认关闭):设 `IHUI_WEBVIEW_DEBUG_PORT=9224`,或放一个
 /// `%LOCALAPPDATA%\com.ihui.desktop\webview-debug-port.txt`(内容=端口号)时,

@@ -76,9 +76,9 @@ import {
   sliceBlocksForWindow,
 } from '@/lib/markdown-block-window'
 // V3 #70(2026-09-27 立):PDF/CSV/TSV/office 消息内富预览的唯一入口。
-// 取代此前 P3 #32 的两个分支与 D41 的 office 分支 —— 派发器内部仍复用既有
-// PDFViewer(pdf.js)/ OfficePreview(SUPPORTED_EXTS 唯一支持表),不是第二套实现。
-import { RichFilePreview } from '@/components/file-preview'
+// 取代此前 P3 #32 的两个分支与 D41 的 office 分支 —— 直接交统一派发器,
+// 内部仍复用既有 PDFViewer(pdf.js)/ OfficePreview(SUPPORTED_EXTS 唯一支持表)。
+import { UniversalFilePreview } from '@/components/media/universal-file-preview'
 // D76 残余②(2026-09-25 立):正文产物链接 → 反向聚焦产物卡。复用 MessageList 已挂的
 // ihui:focus-artifact 通道(不新增事件名/payload 形状);无对应卡时接管失败,保持原行为。
 import { tryFocusArtifactFromLink } from '@/components/media/artifact-turn-badge'
@@ -1052,7 +1052,7 @@ function MarkdownLink({
     fileKind === 'three' ||
     (fileKind === 'office' && isOfficeLink(hrefStr))
   if (!isStreaming && previewable && fileExt !== '') {
-    return <RichFilePreview href={hrefStr} ext={fileExt} />
+    return <UniversalFilePreview src={hrefStr} ext={fileExt} />
   }
 
   // Office/数据文件:渲染为下载卡片
