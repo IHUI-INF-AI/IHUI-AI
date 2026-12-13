@@ -42,8 +42,14 @@ $Port = 8803
 # 空值会被读成「没人占」，野形态(0.0.0.0)于是既不收敛、又让 Test 判定"已起"。
 # 第二条腿走 netstat -ano（只读系统表，不受该缺陷影响）。与 ensure-prod-stack.ps1 同源。
 function Get-PortOwnerPids([int]$port) {
-    $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
-      Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+    # 2026-12-14:生产 pwsh 缺 NetTCPIP 模块时 cmdlet 不存在 ⇒ 一律回落 netstat(只读系统表)。
+    $owners = @()
+    try {
+        $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+          Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+    } catch {
+        $owners = @()
+    }
     if ($owners.Count -gt 0) { return $owners }
     $fallback = @()
     foreach ($line in @((& "$env:SystemRoot\System32\netstat.exe" -ano 2>$null) | Select-String ":$port " | Select-String 'LISTENING')) {

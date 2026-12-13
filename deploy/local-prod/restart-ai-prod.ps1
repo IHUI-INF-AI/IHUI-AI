@@ -17,8 +17,24 @@ $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Log = Join-Path $Root 'logs\prod-stack.log'
 
 function Get-OwnerPids([int]$port) {
-    @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
-        Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+    # 2026-12-14:生产 pwsh 缺 NetTCPIP 模块时 Get-NetTCPConnection 不存在 ⇒ 旧写法首行即崩。
+    # 先试 cmdlet,拿不到再走 netstat 只读系统表,两条腿结果同形。
+    $owners = @()
+    try {
+        $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+    } catch {
+        $owners = @()
+    }
+    if ($owners.Count -eq 0) {
+        foreach ($line in @((& "$env:SystemRoot\System32\netstat.exe" -ano 2>$null) |
+                Select-String ":$port " | Select-String 'LISTENING')) {
+            $cols = ($line.ToString().Trim() -split '\s+')
+            if ($cols.Count -ge 5 -and $cols[-1] -match '^\d+$') { $owners += [int]$cols[-1] }
+        }
+        $owners = @($owners | Where-Object { $_ -gt 0 } | Select-Object -Unique)
+    }
+    , $owners
 }
 
 foreach ($procId in (Get-OwnerPids $Port)) {

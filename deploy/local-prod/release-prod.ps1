@@ -41,8 +41,23 @@ function Get-BuildId([string]$Dist) {
 }
 
 function Stop-PortOwner([int]$Port) {
-  $owners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
-    Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+  # 2026-12-14:生产机 pwsh 缺 NetTCPIP 模块时 Get-NetTCPConnection 直接不存在(实测),
+  # 旧写法让整个发布在第一行就崩;这里补 netstat 兜底 —— 只读系统表,不受模块缺失影响。
+  $owners = @()
+  try {
+    $owners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
+      Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+  } catch {
+    $owners = @()
+  }
+  if ($owners.Count -eq 0) {
+    foreach ($line in @((& "$env:SystemRoot\System32\netstat.exe" -ano 2>$null) |
+        Select-String ":$Port " | Select-String 'LISTENING')) {
+      $cols = ($line.ToString().Trim() -split '\s+')
+      if ($cols.Count -ge 5 -and $cols[-1] -match '^\d+$') { $owners += [int]$cols[-1] }
+    }
+    $owners = @($owners | Where-Object { $_ -gt 0 } | Select-Object -Unique)
+  }
   foreach ($owner in $owners) {
     Stop-Process -Id $owner -Force -ErrorAction SilentlyContinue
     Write-ReleaseLog "stop port $Port pid=$owner"
