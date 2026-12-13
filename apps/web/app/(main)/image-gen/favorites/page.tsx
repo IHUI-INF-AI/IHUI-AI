@@ -66,11 +66,11 @@ export default function ImageGenFavoritesPage() {
       </Link>
 
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Heart className="h-6 w-6 text-primary" />
           收藏的图片
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">你收藏的生成图片</p>
+        <p className="page-subtitle">你收藏的生成图片</p>
       </div>
 
       {!allow ? (

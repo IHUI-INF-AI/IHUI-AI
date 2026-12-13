@@ -89,7 +89,7 @@ export default function ToolsPage() {
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-4 pt-5">
       {/* 页头由 Web 画:口径对齐回滚前版本(text-display 标题 + text-label 副标题) */}
       <div>
-        <h1 className="text-display font-bold tracking-tight">{t('toolsPage.title')}</h1>
+        <h1 className="page-title">{t('toolsPage.title')}</h1>
         <p className="text-label text-muted-foreground">{t('toolsPage.subtitle')}</p>
       </div>
       <ToolsScreen

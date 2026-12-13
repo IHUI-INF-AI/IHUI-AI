@@ -181,7 +181,7 @@ export default function EvalPage() {
   return (
     <PageShell className="space-y-4">
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('eval.title')}</h1>
+        <h1 className="page-title">{t('eval.title')}</h1>
         <p className="text-label text-muted-foreground">{t('eval.subtitle')}</p>
       </header>
 

@@ -165,11 +165,11 @@ export default function AdminShopProductsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Package className="h-6 w-6 text-primary" />
             {t('products.title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('products.subtitle')}</p>
+          <p className="page-subtitle">{t('products.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>

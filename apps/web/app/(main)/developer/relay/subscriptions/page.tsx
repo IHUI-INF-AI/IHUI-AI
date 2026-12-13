@@ -72,8 +72,8 @@ export default function RelaySubscriptionsPage() {
   return (
     <PageShell className="space-y-4">
       <div>
-        <h1 className="text-display font-bold tracking-tight">API 订阅</h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <h1 className="page-title">API 订阅</h1>
+        <p className="page-subtitle">
           选择适合的订阅方案,token 配额自动写入你的活跃 API Key
         </p>
       </div>

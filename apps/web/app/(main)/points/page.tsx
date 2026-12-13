@@ -17,7 +17,7 @@ import { PointsRedeemList } from './PointsRedeemList'
 import { getCurrentLevel } from '@ihui/api-client'
 import { api } from './helpers'
 import type { Transaction, LeaderboardUser } from './types'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import Link from 'next/link'
 import { ListChecks, ShoppingBag } from 'lucide-react'
@@ -87,9 +87,8 @@ export default function PointsPage() {
   const level = levelQ.data
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
+    <PageShell className="mx-auto w-full max-w-5xl space-y-4">
       <div className="flex items-center justify-between">
-        <BackButton />
         <div className="flex items-center gap-2">
           <Link
             href="/points/mall"
@@ -142,7 +141,7 @@ export default function PointsPage() {
           <PointsRedeemList />
         )}
       </div>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

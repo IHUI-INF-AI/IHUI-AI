@@ -77,7 +77,7 @@ export default function RefundPage() {
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
       <header className="flex items-center justify-between">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <RotateCcw className="h-6 w-6 text-primary" />
             {t('listTitle')}
           </h1>

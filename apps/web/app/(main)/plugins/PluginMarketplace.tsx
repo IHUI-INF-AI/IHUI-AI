@@ -496,7 +496,7 @@ function SectionHeader({ title, desc, count }: { title: string; desc: string; co
     <div className="mb-4 flex items-baseline justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-lg font-semibold leading-tight">{title}</h2>
-        <p className="mt-1 text-body text-muted-foreground">{desc}</p>
+        <p className="page-subtitle">{desc}</p>
       </div>
       <span className="shrink-0 rounded-md bg-muted/60 px-2 py-1 text-label font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <span>{count}</span>

@@ -266,7 +266,7 @@ export default function DataRightsPage() {
       {/* 标题 */}
       <div>
         <h1 className="text-heading font-semibold">{t('title')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       {!ready ? (

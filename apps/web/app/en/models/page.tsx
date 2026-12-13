@@ -129,7 +129,7 @@ export default function ModelsLandingPage() {
         {/* 9 Providers Grid */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               9 Providers, 176+ Models
             </h2>
             <p className="mt-3 text-muted-foreground">
@@ -170,7 +170,7 @@ export default function ModelsLandingPage() {
         {/* Features */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               Why Choose Our Model Hub?
             </h2>
           </div>
@@ -192,7 +192,7 @@ export default function ModelsLandingPage() {
         {/* Code Example */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               Get Started in 3 Lines
             </h2>
             <p className="mt-3 text-muted-foreground">

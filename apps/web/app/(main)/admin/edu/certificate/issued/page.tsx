@@ -82,8 +82,8 @@ export default function EduCertificateIssuedPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">{t('issuedTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('issuedSubtitle')}</p>
+        <h1 className="page-title">{t('issuedTitle')}</h1>
+        <p className="page-subtitle">{t('issuedSubtitle')}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-4">
         <Card>

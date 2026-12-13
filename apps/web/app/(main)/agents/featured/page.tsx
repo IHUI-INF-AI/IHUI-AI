@@ -69,11 +69,11 @@ export default function FeaturedAgentsPage() {
       </Link>
 
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Star className="h-6 w-6 text-primary" />
           精选智能体
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">编辑推荐的优质智能体</p>
+        <p className="page-subtitle">编辑推荐的优质智能体</p>
       </div>
 
       {isLoading ? (

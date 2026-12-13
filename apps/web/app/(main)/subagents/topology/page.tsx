@@ -68,11 +68,11 @@ export default function SubagentTopologyPage() {
 
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Network className="h-6 w-6 text-primary" />
             Swarm 拓扑
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             多智能体网络可视化 · 节点按角色着色 · 边显示条件
           </p>
         </div>

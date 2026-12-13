@@ -30,11 +30,11 @@ export function DynamicsFilter({ filter, onFilterChange, onSearch, onReset }: Pr
   return (
     <div className="space-y-3">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <MessageSquare className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
         <div className="space-y-1.5">

@@ -194,11 +194,11 @@ export default function AdminRelayDiscoveryPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             动态发现审批
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">扫描上游模型清单并审批上架</p>
+          <p className="page-subtitle">扫描上游模型清单并审批上架</p>
         </div>
         <Button onClick={() => setScanOpen(true)}>
           <ScanLine className="h-4 w-4" />

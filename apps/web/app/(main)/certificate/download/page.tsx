@@ -142,11 +142,11 @@ export default function CertificateDownloadPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Award className="h-6 w-6 text-primary" />
           {t('download.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('download.subtitle')}</p>
+        <p className="page-subtitle">{t('download.subtitle')}</p>
       </div>
 
       {!allow ? (

@@ -142,7 +142,7 @@ export default function ParentBindPage() {
   return (
     <PageShell className="space-y-4">
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('bind.title')}</h1>
+        <h1 className="page-title">{t('bind.title')}</h1>
         <p className="text-label text-muted-foreground">{t('bind.subtitle')}</p>
       </header>
 

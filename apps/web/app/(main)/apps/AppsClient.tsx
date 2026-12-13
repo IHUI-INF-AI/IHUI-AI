@@ -358,7 +358,7 @@ export function AppsHeader() {
   return (
     <div>
       <h1 className="text-display font-bold leading-tight">{t('myApps')}</h1>
-      <p className="mt-1 text-body text-muted-foreground">{t('myAppsDesc')}</p>
+      <p className="page-subtitle">{t('myAppsDesc')}</p>
     </div>
   )
 }

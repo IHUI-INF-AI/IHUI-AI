@@ -50,7 +50,7 @@ export default function MetricsComparisonPage() {
       {/* 标题 + 刷新 */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             <CenteredText>{t('pageTitle')}</CenteredText>
           </h1>

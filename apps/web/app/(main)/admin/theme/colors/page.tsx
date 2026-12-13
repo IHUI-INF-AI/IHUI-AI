@@ -80,8 +80,8 @@ export default function ColorsPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">颜色方案</h1>
-          <p className="mt-1 text-body text-muted-foreground">管理可复用的颜色方案</p>
+          <h1 className="page-title">颜色方案</h1>
+          <p className="page-subtitle">管理可复用的颜色方案</p>
         </div>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />

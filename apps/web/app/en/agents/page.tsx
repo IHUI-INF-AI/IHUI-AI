@@ -164,7 +164,7 @@ export default function EnglishAgentsPage() {
         {/* Use Case Categories */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               Built for Every Use Case
             </h2>
             <p className="mt-3 text-muted-foreground">
@@ -189,7 +189,7 @@ export default function EnglishAgentsPage() {
         {/* How It Works */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               How It Works
             </h2>
             <p className="mt-3 text-muted-foreground">
@@ -217,7 +217,7 @@ export default function EnglishAgentsPage() {
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Wrench className="h-6 w-6" />
                 </div>
-                <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+                <h2 className="page-title text-foreground md:text-3xl">
                   MCP Tool Protocol Native Support
                 </h2>
                 <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
@@ -261,7 +261,7 @@ export default function EnglishAgentsPage() {
 
         {/* Footer CTA */}
         <section className="mb-8 text-center">
-          <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+          <h2 className="page-title text-foreground md:text-3xl">
             Ready to build your agent?
           </h2>
           <p className="mt-3 text-muted-foreground">Start from a template or create your own.</p>

@@ -335,7 +335,7 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
-        <h1 className="text-display font-bold tracking-tight">{t('purchaseSuccess')}</h1>
+        <h1 className="page-title">{t('purchaseSuccess')}</h1>
         <Button asChild>
           <Link href="/vip">{tc('back')}</Link>
         </Button>
@@ -348,7 +348,7 @@ function DetailsContent() {
     const qrValue = order.payInfo?.payUrl ?? order.payInfo?.codeUrl ?? ''
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <h1 className="text-display font-bold tracking-tight">
+        <h1 className="page-title">
           {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
         </h1>
         <p className="text-body text-muted-foreground">

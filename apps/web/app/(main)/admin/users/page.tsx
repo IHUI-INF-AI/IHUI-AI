@@ -280,11 +280,11 @@ export default function AdminUsersPage() {
         <PageShell className="min-w-0 space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+              <h1 className="flex items-center gap-2 page-title">
                 <Users className="h-6 w-6 text-primary" />
                 <CenteredText>{t('title')}</CenteredText>
               </h1>
-              <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+              <p className="page-subtitle">{t('subtitle')}</p>
             </div>
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />

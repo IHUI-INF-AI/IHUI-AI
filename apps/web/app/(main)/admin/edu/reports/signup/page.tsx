@@ -65,8 +65,8 @@ export default function EduReportsSignupPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">报名统计</h1>
-        <p className="mt-1 text-body text-muted-foreground">汇总课程报名、完成、在学与退款人数</p>
+        <h1 className="page-title">报名统计</h1>
+        <p className="page-subtitle">汇总课程报名、完成、在学与退款人数</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

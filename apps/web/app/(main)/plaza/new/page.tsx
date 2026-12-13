@@ -12,9 +12,9 @@ import { Loader2, Send } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { toast } from '@/components/common/Toaster'
-import { BackButton } from '@/components/common'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { api } from '../helpers'
+import { PageShell } from '@/components/common'
 
 interface PlazaItem {
   id: string
@@ -64,9 +64,8 @@ export default function PlazaNewPage() {
   const valid = title.trim().length >= 2 && description.trim().length >= 10
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-4">
+    <PageShell backFallbackHref="/plaza" className="mx-auto w-full max-w-2xl">
       <div className="mb-4 flex items-center justify-between">
-        <BackButton fallbackHref="/plaza" />
         <h1 className="text-lg font-medium">{t('title')}</h1>
         <div className="w-10" />
       </div>
@@ -142,7 +141,7 @@ export default function PlazaNewPage() {
           </Button>
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

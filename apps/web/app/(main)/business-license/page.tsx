@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Building2, CheckCircle2 } from 'lucide-react'
 
 import { Card, CardContent } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 const FACTS = [
   '吉林省爱智汇人工智能科技有限公司',
@@ -20,9 +20,8 @@ const FACTS = [
 export default function BusinessLicensePage() {
   const t = useTranslations('businessLicense')
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-4">
+    <PageShell backFallbackHref="/settings" className="mx-auto w-full max-w-md">
       <div className="mb-4 flex items-center justify-between">
-        <BackButton fallbackHref="/settings" />
         <h1 className="text-lg font-medium">{t('title')}</h1>
         <div className="w-10" />
       </div>
@@ -33,7 +32,7 @@ export default function BusinessLicensePage() {
             <Building2 className="h-7 w-7" />
           </div>
           <h2 className="text-base font-medium">{t('companyName')}</h2>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </CardContent>
       </Card>
 
@@ -47,7 +46,7 @@ export default function BusinessLicensePage() {
           ))}
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

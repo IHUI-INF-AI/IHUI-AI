@@ -133,11 +133,11 @@ export default function RelayPluginsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Blocks className="h-5 w-5" aria-hidden />
             插件系统
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             声明式插件,零任意代码执行;请求拦截在计费/审计前生效(403),上游头注入作用于全部渠道直连路径。
           </p>
         </div>

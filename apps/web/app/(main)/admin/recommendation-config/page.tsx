@@ -94,11 +94,11 @@ export default function RecommendationConfigPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <LayoutGrid className="h-6 w-6 text-primary" />
             {t('rec.title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('rec.subtitle')}</p>
+          <p className="page-subtitle">{t('rec.subtitle')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />

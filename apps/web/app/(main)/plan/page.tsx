@@ -46,7 +46,7 @@ export default function PlanListPage() {
           <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             Plan 模式
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             单一计划文档管理 · 目标 + 修改范围 + 步骤追踪 · 适用于中小型功能与模块级重构
           </p>
         </div>

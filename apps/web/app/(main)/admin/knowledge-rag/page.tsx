@@ -160,10 +160,10 @@ export default function KnowledgeRagPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <BookOpen className="h-6 w-6 text-primary" /> RAG 知识库
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             DashScope Embedding + 文本切片 + 语义检索
           </p>
         </div>

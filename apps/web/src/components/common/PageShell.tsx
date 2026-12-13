@@ -27,21 +27,26 @@ export function PageShell({
   className,
   padded = true,
   back = true,
+  backFallbackHref,
   adminSurface = false,
+  as,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & {
+}: React.HTMLAttributes<HTMLElement> & {
   padded?: boolean
   back?: boolean
+  backFallbackHref?: string
   adminSurface?: boolean
+  as?: 'div' | 'main'
 }) {
   return (
     <PageContainer
+      as={as}
       padded={padded}
       className={cn('space-y-4', className)}
       data-admin-page={adminSurface || undefined}
       {...props}
     >
-      {back ? <BackButton /> : null}
+      {back ? <BackButton fallbackHref={backFallbackHref} /> : null}
       {children}
     </PageContainer>
   )

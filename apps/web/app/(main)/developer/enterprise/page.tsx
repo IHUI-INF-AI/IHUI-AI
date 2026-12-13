@@ -188,7 +188,7 @@ export default function DeveloperEnterprisePage() {
   if (!allow) {
     return (
       <PageShell className="space-y-4">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Building2 className="h-5 w-5" aria-hidden />
           企业服务
         </h1>
@@ -204,7 +204,7 @@ export default function DeveloperEnterprisePage() {
 
   return (
     <PageShell className="space-y-4">
-      <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+      <h1 className="flex items-center gap-2 page-title">
         <Building2 className="h-5 w-5" aria-hidden />
         企业服务
       </h1>

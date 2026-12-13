@@ -103,7 +103,7 @@ export function PlayBetaContent(): React.JSX.Element {
           <Card className="border-border">
             <CardContent className="min-[640px]:p-3 p-3">
               <h2 className="text-body font-semibold text-foreground">{t('join.title')}</h2>
-              <p className="mt-1 text-body text-muted-foreground">{t('join.desc')}</p>
+              <p className="page-subtitle">{t('join.desc')}</p>
               <Button asChild className="mt-3 w-full">
                 <a href={PLAY_TESTING_URL} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="mr-1 h-4 w-4" />
@@ -206,7 +206,7 @@ export function PlayBetaContent(): React.JSX.Element {
             {FAQ.map((item) => (
               <div key={item.qKey}>
                 <h3 className="text-body font-medium text-foreground">{t(item.qKey)}</h3>
-                <p className="mt-1 text-body text-muted-foreground">{t(item.aKey)}</p>
+                <p className="page-subtitle">{t(item.aKey)}</p>
               </div>
             ))}
           </div>

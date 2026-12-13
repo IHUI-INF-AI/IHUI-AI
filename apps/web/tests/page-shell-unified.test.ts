@@ -25,7 +25,7 @@ describe('业务页面外壳统一守门（2026-12-13）', () => {
     expect(src).toContain("from './PageContainer'")
     expect(src).toContain("from './BackButton'")
     expect(src).toContain('<PageContainer')
-    expect(src).toContain('<BackButton />')
+    expect(src).toContain('<BackButton fallbackHref={backFallbackHref} />')
     expect(src).toContain('adminSurface')
     expect(src).toContain('space-y-4')
   })
@@ -38,18 +38,27 @@ describe('业务页面外壳统一守门（2026-12-13）', () => {
     expect(src).not.toContain("from './PageContainer'")
   })
 
-  it('接入 PageShell 的页面不得再手写 BackButton，且必须从公共出口导入', () => {
+  it('全站 page.tsx 不得再手写 BackButton，统一由 PageShell/AdminPageContainer 注册', () => {
+    const offenders: string[] = []
+    for (const file of walkPages(appRoot)) {
+      const src = fs.readFileSync(file, 'utf8')
+      if (src.includes('<BackButton')) offenders.push(path.relative(root, file).replaceAll('\\', '/'))
+    }
+    expect(offenders, offenders.join('\n')).toEqual([])
+  })
+
+  it('接入 PageShell 的页面必须从公共出口导入，且覆盖数不得回退', () => {
     const offenders: string[] = []
     let count = 0
     for (const file of walkPages(appRoot)) {
       const src = fs.readFileSync(file, 'utf8')
       if (!src.includes('<PageShell')) continue
       count++
-      const rel = path.relative(root, file).replaceAll('\\', '/')
-      if (src.includes('<BackButton')) offenders.push(`${rel}: 外壳内又手写了 BackButton`)
-      if (!src.includes("from '@/components/common'")) offenders.push(`${rel}: 未从公共出口导入`)
+      if (!src.includes("from '@/components/common'")) {
+        offenders.push(path.relative(root, file).replaceAll('\\', '/'))
+      }
     }
-    expect(count, '接入 PageShell 的页面数不应回退').toBeGreaterThanOrEqual(120)
+    expect(count, '接入 PageShell 的页面数不应回退').toBeGreaterThanOrEqual(160)
     expect(offenders, offenders.join('\n')).toEqual([])
   })
 })

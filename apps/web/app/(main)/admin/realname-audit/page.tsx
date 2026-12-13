@@ -108,11 +108,11 @@ export default function RealnameAuditPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <ShieldCheck className="h-6 w-6 text-primary" />
             实名认证审核
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             审核用户提交的真实姓名与身份证信息。当前只做身份证号格式预审，不等于公安联网核验。
           </p>
         </div>

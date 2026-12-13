@@ -132,7 +132,7 @@ export default function IdentityProportionPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

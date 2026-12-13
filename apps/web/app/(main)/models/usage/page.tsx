@@ -398,7 +398,7 @@ export default function UsagePage() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon className="h-4 w-4" />
                 </div>
-                <div className="mt-3 text-display font-bold tracking-tight">{s.value}</div>
+                <div className="mt-3 page-title">{s.value}</div>
                 <div className="mt-0.5 flex items-center justify-between">
                   <span className="text-label text-muted-foreground">{s.label}</span>
                   <span className="text-label text-muted-foreground">{s.sub}</span>

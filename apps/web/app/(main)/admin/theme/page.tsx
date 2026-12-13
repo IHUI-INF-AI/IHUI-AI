@@ -65,8 +65,8 @@ export default function ThemeListPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">主题列表</h1>
-          <p className="mt-1 text-body text-muted-foreground">管理站点主题与外观配置</p>
+          <h1 className="page-title">主题列表</h1>
+          <p className="page-subtitle">管理站点主题与外观配置</p>
         </div>
         <Button size="sm" asChild>
           <Link href="/admin/theme/create">

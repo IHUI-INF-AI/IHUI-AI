@@ -244,11 +244,11 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             实时监控
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             中转站调用 / 消费 / 错误率 / 模型分布(每 30s 自动刷新)
           </p>
         </div>

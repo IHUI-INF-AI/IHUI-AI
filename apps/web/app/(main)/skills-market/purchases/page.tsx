@@ -88,7 +88,7 @@ export default function MySkillPurchasesPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Receipt className="h-6 w-6 text-primary" />
-            <h1 className="text-display font-bold tracking-tight">我的购买</h1>
+            <h1 className="page-title">我的购买</h1>
           </div>
           <p className="text-label text-muted-foreground">
             查看已购 Skill 与退款进度；提交申请后由运营审核，通过后原路退回钱包。

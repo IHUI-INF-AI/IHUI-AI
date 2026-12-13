@@ -904,11 +904,11 @@ export default function AdminRelayAccountPoolPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Users className="h-6 w-6 text-primary" />
             账号池管理
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             第三方 AI IDE 账号导入、调度与健康检查
           </p>
         </div>

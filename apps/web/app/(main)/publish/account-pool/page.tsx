@@ -43,10 +43,10 @@ import {
   type PublishPoolMember,
 } from '@ihui/api-client'
 import { PlatformIcon } from '@/components/publish/platform-icon'
-import { BackButton } from '@/components/common'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { ScanLoginDialog } from '../accounts/ScanLoginDialog'
+import { PageShell } from '@/components/common'
 
 type KeeperStatus = {
   enabled: boolean
@@ -238,13 +238,12 @@ export default function AccountPoolPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-6">
+    <PageShell className="mx-auto w-full max-w-6xl space-y-5 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <BackButton />
           <div>
             <h1 className="text-display font-semibold tracking-tight">发布账号池</h1>
-            <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] page-subtitle">
               一个平台多个号统一管理:自动取号、真实登录态体检、掉线一键重扫、扫完回池。
             </p>
           </div>
@@ -496,7 +495,7 @@ export default function AccountPoolPage() {
           void load()
         }}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

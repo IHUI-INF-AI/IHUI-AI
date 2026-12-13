@@ -190,11 +190,11 @@ export default function AiMetricsPage() {
     <div className="space-y-4 px-4 py-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Link
           href="/admin/ai-cost"

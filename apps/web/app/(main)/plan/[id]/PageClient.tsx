@@ -211,7 +211,7 @@ export default function PlanDetailPage() {
           <Button variant="ghost" size="icon" onClick={() => setEditing(false)} aria-label="返回">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="text-display font-bold tracking-tight">编辑 Plan</h1>
+          <h1 className="page-title">编辑 Plan</h1>
         </div>
         <div className="rounded-lg border bg-card p-3">
           <PlanForm
@@ -247,7 +247,7 @@ export default function PlanDetailPage() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
-          <h1 className="truncate text-display font-bold tracking-tight">{plan.title}</h1>
+          <h1 className="truncate page-title">{plan.title}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>

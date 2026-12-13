@@ -77,8 +77,8 @@ export default function AdminDistributionOrdersPage() {
       </Link>
 
       <div>
-        <h1 className="text-display font-bold tracking-tight">分销订单</h1>
-        <p className="mt-1 text-body text-muted-foreground">查看佣金订单明细与状态</p>
+        <h1 className="page-title">分销订单</h1>
+        <p className="page-subtitle">查看佣金订单明细与状态</p>
       </div>
 
       {listQ.isError && (

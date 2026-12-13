@@ -105,11 +105,11 @@ export default function AdminOAuthAppsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <KeyRound className="h-6 w-6 text-primary" />
             OAuth 应用管理
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">管理开放平台 OAuth 应用</p>
+          <p className="page-subtitle">管理开放平台 OAuth 应用</p>
         </div>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />

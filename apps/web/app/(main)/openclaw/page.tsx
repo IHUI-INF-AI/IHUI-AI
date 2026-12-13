@@ -26,7 +26,7 @@ export default function OpenClawPage() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <div>
         <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">OpenClaw</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       <Tabs defaultValue="memory" className="space-y-4">

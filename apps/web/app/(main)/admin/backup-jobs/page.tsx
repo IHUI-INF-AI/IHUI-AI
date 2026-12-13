@@ -209,11 +209,11 @@ export default function BackupJobsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <HardDriveDownload className="h-5 w-5" aria-hidden />
             数据库备份作业
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             pg_dump + gzip 定时备份到本地目录,成功后按保留份数清理超额产物;支持随时手动触发一次。
           </p>
         </div>

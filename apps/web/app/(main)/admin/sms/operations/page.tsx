@@ -31,7 +31,7 @@ export default function SmsOperationsPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Send className="h-6 w-6 text-primary" />
           {t('page.title')}
         </h1>

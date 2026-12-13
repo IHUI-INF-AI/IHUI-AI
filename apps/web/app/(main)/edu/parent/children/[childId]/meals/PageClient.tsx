@@ -74,7 +74,7 @@ export default function ChildMealsPage() {
     <div className="space-y-4">
       <BackButton />
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('child.meals')}</h1>
+        <h1 className="page-title">{t('child.meals')}</h1>
         <p className="text-label text-muted-foreground">{t('child.mealsHint')}</p>
       </header>
 

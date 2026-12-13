@@ -86,8 +86,8 @@ export default function AdminSkillsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <h1 className="page-title">{t('title')}</h1>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
       </div>
 

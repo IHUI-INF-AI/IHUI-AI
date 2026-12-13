@@ -28,8 +28,6 @@ import {
   TabsList,
   TabsTrigger,
 } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
-import { Container } from '@/components/layout'
 import { Alert } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConversationImportPanel } from './conversation-import-panel'
@@ -49,6 +47,7 @@ import type {
   SourceInfo,
 } from './types'
 import { cn } from '@/lib/utils'
+import { PageShell } from '@/components/common'
 
 const CONFLICT_STRATEGIES: ImportConflictStrategy[] = ['overwrite', 'skip', 'clone']
 
@@ -75,11 +74,10 @@ export default function ImportPage() {
   const convT = useTranslations('conversationImport')
 
   return (
-    <Container maxWidth="full" padding={false} className="px-4 flex h-full flex-col py-4">
-      <BackButton />
+    <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       {/* Header */}
       <header className="space-y-1 shrink-0">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <PackagePlus className="h-6 w-6 text-primary" />
           {convT('pageTitle')}
         </h1>
@@ -98,7 +96,7 @@ export default function ImportPage() {
           <ConversationImportPanel />
         </TabsContent>
       </Tabs>
-    </Container>
+    </PageShell>
   )
 }
 

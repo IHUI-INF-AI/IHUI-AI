@@ -52,7 +52,7 @@ export default function SupportPage() {
         <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
           {t('supportPage.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('supportPage.subtitle')}</p>
+        <p className="page-subtitle">{t('supportPage.subtitle')}</p>
       </div>
       <SupportScreen
       hideHeader

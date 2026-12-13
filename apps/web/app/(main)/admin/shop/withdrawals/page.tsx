@@ -41,11 +41,11 @@ export default function AdminShopWithdrawalsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Wallet className="h-6 w-6 text-primary" />
           {t('withdrawals.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('withdrawals.subtitle')}</p>
+        <p className="page-subtitle">{t('withdrawals.subtitle')}</p>
       </div>
 
       <div className="flex w-fit gap-1 rounded-lg border bg-muted/30 p-1">

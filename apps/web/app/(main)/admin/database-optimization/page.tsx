@@ -78,11 +78,11 @@ export default function DatabaseOptimizationPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Database className="h-6 w-6 text-primary" />
           {t('dbOpt.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('dbOpt.subtitle')}</p>
+        <p className="page-subtitle">{t('dbOpt.subtitle')}</p>
       </div>
 
       {/* 表空间使用 */}

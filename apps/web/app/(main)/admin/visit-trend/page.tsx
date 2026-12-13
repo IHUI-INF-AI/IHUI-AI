@@ -70,11 +70,11 @@ export default function VisitTrendPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <TrendingUp className="h-6 w-6 text-primary" />
             访问趋势
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">PV / UV 趋势、来源与热门页面</p>
+          <p className="page-subtitle">PV / UV 趋势、来源与热门页面</p>
         </div>
         <div className="flex items-center gap-1 rounded-md border bg-muted/30 p-0.5">
           <ArrowDownUp className="h-3.5 w-3.5 text-muted-foreground" />

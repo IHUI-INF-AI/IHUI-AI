@@ -74,11 +74,11 @@ export default function ProvidersHealthPage() {
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             Provider 余额与健康状态
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             实时检测各 LLM Provider 的可用性、余额和错误状态,账户没钱的 Provider
             自动隐藏不显示给用户。
           </p>

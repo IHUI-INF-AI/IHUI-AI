@@ -352,7 +352,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             <ShieldCheck className="h-4 w-4" />
             应用设置 · {app.status === 'published' ? `已发布 v${app.publishedVersion}` : '草稿'}
           </div>
-          <h1 className="mt-2 text-display font-bold tracking-tight text-slate-900">{app.name}</h1>
+          <h1 className="mt-2 page-title text-slate-900">{app.name}</h1>
           <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
             页面、数据、权限、通知和发布都在这里管理。
           </p>

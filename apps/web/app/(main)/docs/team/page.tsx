@@ -96,7 +96,7 @@ export default function TeamDocsPage() {
 
       {/* 团队 vs 个人 */}
       <section id="team-vs-personal" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">为什么需要团队版?</h2>
+        <h2 className="page-title">为什么需要团队版?</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
             <p className="flex items-center text-body font-semibold">
@@ -129,7 +129,7 @@ export default function TeamDocsPage() {
 
       {/* RBAC 权限 */}
       <section id="rbac" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">RBAC 权限管理(7 级角色)</h2>
+        <h2 className="page-title">RBAC 权限管理(7 级角色)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             基于角色的权限控制(Role-Based Access Control),7 级角色覆盖企业全部场景:
@@ -191,7 +191,7 @@ export default function TeamDocsPage() {
 
       {/* SSO */}
       <section id="sso" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">SSO 单点登录</h2>
+        <h2 className="page-title">SSO 单点登录</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             企业员工用现有身份系统(AD / LDAP / 飞书 / 钉钉 / 钉钉 /
@@ -249,7 +249,7 @@ export default function TeamDocsPage() {
 
       {/* 审计日志 */}
       <section id="audit" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">操作审计</h2>
+        <h2 className="page-title">操作审计</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             所有关键操作自动记录,满足等保 2.0 / GDPR / SOX 合规要求:
@@ -285,7 +285,7 @@ export default function TeamDocsPage() {
 
       {/* 积分共享 */}
       <section id="shared-credits" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">积分共享池</h2>
+        <h2 className="page-title">积分共享池</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             Admin 统一充值,团队成员共享消耗,告别"每个员工单独报销 OpenAI 账单":
@@ -327,7 +327,7 @@ export default function TeamDocsPage() {
 
       {/* API Key 管理 */}
       <section id="api-keys" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">API Key 管理</h2>
+        <h2 className="page-title">API Key 管理</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>
@@ -357,7 +357,7 @@ export default function TeamDocsPage() {
 
       {/* 套餐 */}
       <section id="plans" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">团队版套餐</h2>
+        <h2 className="page-title">团队版套餐</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
           <div className="rounded-lg border bg-card p-3">
             <p className="text-body font-semibold"> Starter</p>

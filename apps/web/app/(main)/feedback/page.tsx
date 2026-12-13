@@ -132,7 +132,7 @@ export default function FeedbackPage() {
         <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
           {t('title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       {/* D192:提交成功回执 —— 编号来自服务端 .returning() 的 feedbacks.id(uuid),可直接对账 */}

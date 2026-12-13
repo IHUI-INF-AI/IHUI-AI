@@ -169,7 +169,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
             <h2 id="app-version-gate-title" className="text-base font-semibold">
               {t('gateTitle')}
             </h2>
-            <p id="app-version-gate-body" className="mt-1 text-body text-muted-foreground">
+            <p id="app-version-gate-body" className="page-subtitle">
               {bodyText}
             </p>
             {releaseNotes ? (

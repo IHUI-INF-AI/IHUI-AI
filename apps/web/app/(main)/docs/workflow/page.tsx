@@ -102,7 +102,7 @@ export default function WorkflowDocsPage() {
 
       {/* 什么是工作流 */}
       <section id="what-is-workflow" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">什么是工作流?</h2>
+        <h2 className="page-title">什么是工作流?</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             <strong>工作流(Workflow)</strong>是把多个 AI 能力(对话 / 检索 / 工具调用 / 模型调用)
@@ -131,7 +131,7 @@ export default function WorkflowDocsPage() {
 
       {/* 节点类型 */}
       <section id="nodes" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">节点类型</h2>
+        <h2 className="page-title">节点类型</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
             <p className="text-body font-semibold">
@@ -236,7 +236,7 @@ export default function WorkflowDocsPage() {
 
       {/* 创建工作流 */}
       <section id="create-workflow" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">创建第一个工作流</h2>
+        <h2 className="page-title">创建第一个工作流</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             示例:<strong>每日行业新闻 AI 摘要推送</strong>
@@ -287,7 +287,7 @@ export default function WorkflowDocsPage() {
 
       {/* 高级特性 */}
       <section id="advanced" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">高级特性</h2>
+        <h2 className="page-title">高级特性</h2>
         <div className="space-y-4">
           <div className="rounded-lg border bg-card p-3">
             <h3 className="text-lg font-semibold">
@@ -367,7 +367,7 @@ export default function WorkflowDocsPage() {
 
       {/* 监控 */}
       <section id="monitoring" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">监控与调试</h2>
+        <h2 className="page-title">监控与调试</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-2 text-body text-muted-foreground">
             <li>

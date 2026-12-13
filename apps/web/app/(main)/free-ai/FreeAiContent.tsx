@@ -70,7 +70,7 @@ export function FreeAiContent() {
           <Rocket className="h-3.5 w-3.5" />
           {t('heroBadge')}
         </div>
-        <h1 className="text-display font-bold tracking-tight sm:text-3xl">{t('heroTitle')}</h1>
+        <h1 className="page-title sm:text-3xl">{t('heroTitle')}</h1>
         <p className="mx-auto mt-3 max-w-2xl text-body leading-relaxed text-muted-foreground">
           {t('heroSub')}
         </p>

@@ -8,8 +8,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Layers, ArrowRight, Check, X, Sparkles, Code } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { PageShell } from '@/components/common'
 
 const compareJsonLd = {
   '@context': 'https://schema.org',
@@ -316,8 +316,7 @@ export default function CompareIndexPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(compareJsonLd) }}
       />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        <BackButton />
+      <PageShell as="main" className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
           <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Layers className="h-3.5 w-3.5 text-primary" />
@@ -360,7 +359,7 @@ export default function CompareIndexPage() {
           <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             综合对比表
           </h2>
-          <p className="mt-1 text-body text-muted-foreground">7 大平台 12 项指标一目了然</p>
+          <p className="page-subtitle">7 大平台 12 项指标一目了然</p>
           <div className="mt-6 overflow-x-auto rounded-lg border bg-card shadow-elevation-sm">
             <table className="w-full min-w-[760px]">
               <thead>
@@ -412,7 +411,7 @@ export default function CompareIndexPage() {
           <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             更多深度对比
           </h2>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             IHUI-AI 与另外 {MORE_COUNT} 个竞品的逐一深度对比
           </p>
           <div className="mt-6 space-y-4">
@@ -460,7 +459,7 @@ export default function CompareIndexPage() {
             </Button>
           </div>
         </section>
-      </main>
+      </PageShell>
     </>
   )
 }

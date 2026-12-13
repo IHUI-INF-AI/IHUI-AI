@@ -137,7 +137,7 @@ export default function AdminExaminePage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <ShieldCheck className="h-6 w-6 text-primary" />
           {t('pageHeader')}
         </h1>

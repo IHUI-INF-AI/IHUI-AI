@@ -107,11 +107,11 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
       </Link>
 
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <LayoutTemplate className="h-6 w-6 text-primary" />
           {title}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{description}</p>
+        <p className="page-subtitle">{description}</p>
       </div>
 
       {categories.length > 0 && (

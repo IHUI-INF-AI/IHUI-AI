@@ -69,7 +69,7 @@ export default function ChildCoursesPage() {
     <div className="space-y-4">
       <BackButton />
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('child.courses')}</h1>
+        <h1 className="page-title">{t('child.courses')}</h1>
         <p className="text-label text-muted-foreground">{t('child.coursesHint')}</p>
       </header>
 

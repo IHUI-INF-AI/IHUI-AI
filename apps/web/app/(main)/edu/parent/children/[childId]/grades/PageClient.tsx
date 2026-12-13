@@ -64,7 +64,7 @@ export default function ChildGradesPage() {
     <div className="space-y-4">
       <BackButton />
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('child.grades')}</h1>
+        <h1 className="page-title">{t('child.grades')}</h1>
         <p className="text-label text-muted-foreground">{t('child.gradesHint')}</p>
       </header>
 

@@ -157,7 +157,7 @@ export function AppRenderer({
                 <LayoutGrid className="h-3.5 w-3.5" />
                 {spec.name}
               </div>
-              <h1 className="mt-2 text-display font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="mt-2 page-title text-slate-900 sm:text-3xl">
                 {page.title}
               </h1>
               {spec.description && (

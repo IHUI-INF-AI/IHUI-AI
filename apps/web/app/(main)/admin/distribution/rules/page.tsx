@@ -118,8 +118,8 @@ export default function AdminDistributionRulesPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">佣金规则</h1>
-          <p className="mt-1 text-body text-muted-foreground">配置分级佣金比例</p>
+          <h1 className="page-title">佣金规则</h1>
+          <p className="page-subtitle">配置分级佣金比例</p>
         </div>
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4" />

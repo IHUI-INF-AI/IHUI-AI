@@ -156,11 +156,11 @@ export default function AdminMemberUnauditedPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Users className="h-6 w-6 text-primary" />
           未审核会员
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">审核待通过的会员注册申请</p>
+        <p className="page-subtitle">审核待通过的会员注册申请</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

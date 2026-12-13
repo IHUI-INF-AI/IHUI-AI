@@ -87,7 +87,7 @@ export function NewsList({
                       </h2>
                     </div>
                     {item.summary && (
-                      <p className="mt-1 text-body text-muted-foreground">{item.summary}</p>
+                      <p className="page-subtitle">{item.summary}</p>
                     )}
                     <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-label text-muted-foreground">
                       {item.authorName && <span>{item.authorName}</span>}

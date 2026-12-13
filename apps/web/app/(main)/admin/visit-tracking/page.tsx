@@ -223,7 +223,7 @@ export default function VisitTrackingPage() {
   return (
     <AdminPageContainer>
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">访问追踪统计</h1>
+        <h1 className="page-title">访问追踪统计</h1>
         <p className="text-label text-muted-foreground">
           日期范围筛选 · 前台/后台/登录页口径切换 · 排行可按端(网站/移动端/小程序)筛选 · PV/UV 趋势
           · 页面使用排行 · 访问明细

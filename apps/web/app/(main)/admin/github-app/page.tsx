@@ -68,11 +68,11 @@ export default function GithubAppAdminPage() {
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <GitBranch className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />

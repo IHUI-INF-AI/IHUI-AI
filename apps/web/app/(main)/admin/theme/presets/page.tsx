@@ -171,8 +171,8 @@ export default function PresetsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">预设主题</h1>
-        <p className="mt-1 text-body text-muted-foreground">一键应用内置主题</p>
+        <h1 className="page-title">预设主题</h1>
+        <p className="page-subtitle">一键应用内置主题</p>
       </div>
 
       {error && (

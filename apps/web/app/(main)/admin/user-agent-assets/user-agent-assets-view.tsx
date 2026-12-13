@@ -47,11 +47,11 @@ export function UserAgentAssetsView({ initialTab }: { initialTab?: string }) {
   return (
     <div className="space-y-4 px-4 py-4">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Boxes className="h-6 w-6 text-primary" />
           用户智能体资产
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">音频、对话上下文与图片记录统一管理</p>
+        <p className="page-subtitle">音频、对话上下文与图片记录统一管理</p>
       </div>
 
       <Tabs value={tab} onValueChange={changeTab}>

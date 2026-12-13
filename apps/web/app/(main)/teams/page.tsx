@@ -117,7 +117,7 @@ export default function TeamsPage() {
           <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             {t('teamsPage.title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('teamsPage.subtitle')}</p>
+          <p className="page-subtitle">{t('teamsPage.subtitle')}</p>
         </div>
         <TeamDialog
           open={createOpen}

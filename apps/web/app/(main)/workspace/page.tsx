@@ -108,7 +108,7 @@ export default function WorkspacePage() {
           <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             {t('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {allow && (

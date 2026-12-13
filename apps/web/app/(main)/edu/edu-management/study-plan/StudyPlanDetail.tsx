@@ -429,7 +429,7 @@ export function StudyPlanDetail({
                         )}
                       </div>
                       {item.objective && (
-                        <p className="mt-1 text-body text-muted-foreground">
+                        <p className="page-subtitle">
                           {t('objectivePrefix', { value: item.objective })}
                         </p>
                       )}

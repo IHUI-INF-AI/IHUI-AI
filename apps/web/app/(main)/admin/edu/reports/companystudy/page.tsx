@@ -89,8 +89,8 @@ export default function EduReportsCompanyStudyPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">公司学习报表</h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <h1 className="page-title">公司学习报表</h1>
+        <p className="page-subtitle">
           汇总全公司课程报名、完成、在学与平均进度
         </p>
       </div>

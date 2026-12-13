@@ -73,8 +73,8 @@ export default function SubagentsListPage() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">Subagent 派单</h1>
-          <p className="mt-1 text-body text-muted-foreground">多智能体团队调度 · 对齐 AI 工作台</p>
+          <h1 className="page-title">Subagent 派单</h1>
+          <p className="page-subtitle">多智能体团队调度 · 对齐 AI 工作台</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => router.push('/subagents/topology')}>

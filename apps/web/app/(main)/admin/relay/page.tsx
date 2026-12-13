@@ -186,11 +186,11 @@ export default function AdminRelayOverviewPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Server className="h-6 w-6 text-primary" />
           模型中转站
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           统一管理上游厂商模型上架、Key 池调度、动态发现审批与调用日志
         </p>
       </div>

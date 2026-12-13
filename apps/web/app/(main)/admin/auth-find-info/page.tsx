@@ -109,7 +109,7 @@ export default function AuthFindInfoPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <CreditCard className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>

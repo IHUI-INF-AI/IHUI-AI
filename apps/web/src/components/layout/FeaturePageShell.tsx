@@ -32,6 +32,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PageShell } from '@/components/common/PageShell'
 import {
   HERO_GLOW,
   HERO_ICON_TILE,
@@ -163,7 +164,7 @@ export function FeaturePageShell({
   const TitleTag: React.ElementType = contentOwnsH1 ? 'p' : 'h1'
 
   return (
-    <div className={cn(SHELL_TOKENS.root, className)}>
+    <PageShell padded={false} back={false} className={cn(SHELL_TOKENS.root, 'space-y-0', className)}>
       {/* 页头卡:域返回面包屑 + 标题/描述 + 操作区 */}
       <div className={SHELL_TOKENS.headCard}>
         <span className={SHELL_TOKENS.headGlow} aria-hidden="true" />
@@ -199,7 +200,7 @@ export function FeaturePageShell({
 
       {/* 内容区:交给页面自己 */}
       <div className={cn('min-w-0 flex-1', contentClassName)}>{children}</div>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

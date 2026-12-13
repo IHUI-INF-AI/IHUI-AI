@@ -28,8 +28,8 @@ export default function AdminOrdersPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <h1 className="page-title">{t('title')}</h1>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         {/* 2026-12-11:退款原先在订单页内做了一份子集表,与独立退款管理页重复;
             子集缺少统计与详情,已删除,这里只保留跳转,退款统一走 /admin/refund。 */}

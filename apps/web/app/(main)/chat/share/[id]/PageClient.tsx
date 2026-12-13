@@ -107,12 +107,12 @@ export default function ChatSharePage() {
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Share2 className="h-6 w-6 text-primary" />
             {plainTitleText(conversation?.title ?? '') ?? t('shareConversation')}
           </h1>
           {conversation && (
-            <p className="mt-1 text-body text-muted-foreground">{fmt(conversation.createdAt)}</p>
+            <p className="page-subtitle">{fmt(conversation.createdAt)}</p>
           )}
         </div>
         <Button size="sm" onClick={copyLink}>

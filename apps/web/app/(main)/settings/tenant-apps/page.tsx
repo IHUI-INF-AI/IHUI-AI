@@ -174,11 +174,11 @@ export default function TenantAppsPage() {
   return (
     <PageShell className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Building2 className="h-6 w-6 text-primary" aria-hidden="true" />
           <span>企业应用凭据</span>
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           每个企业客户填写本企业自建的飞书/钉钉/企微/微信应用；密钥只以密文落库，列表只回掩码。
         </p>
       </div>

@@ -283,7 +283,7 @@ export default function PricingLandingPage() {
         {/* Feature Comparison Table */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               Compare All Features
             </h2>
           </div>
@@ -320,7 +320,7 @@ export default function PricingLandingPage() {
         {/* FAQ */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               Frequently Asked Questions
             </h2>
           </div>

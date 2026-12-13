@@ -115,8 +115,8 @@ export default function ExportPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">导出 / 导入</h1>
-        <p className="mt-1 text-body text-muted-foreground">主题配置的导出与导入</p>
+        <h1 className="page-title">导出 / 导入</h1>
+        <p className="page-subtitle">主题配置的导出与导入</p>
       </div>
 
       {error && (

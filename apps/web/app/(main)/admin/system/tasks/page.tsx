@@ -110,11 +110,11 @@ export default function AdminSystemTasksPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <ListChecks className="h-6 w-6 text-primary" />
             {t('tasks.title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('tasks.subtitle')}</p>
+          <p className="page-subtitle">{t('tasks.subtitle')}</p>
         </div>
         <div className="flex items-center gap-3 text-label">
           <span className="inline-flex items-center gap-1 text-emerald-600">

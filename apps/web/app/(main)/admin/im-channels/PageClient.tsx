@@ -72,11 +72,11 @@ export default function PageClient() {
     <div className="space-y-4">
       <BackButton />
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <MessageSquare className="h-6 w-6 text-primary" />
           <span>IM 渠道管理</span>
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           统一管理 16 平台 IM 适配器配置、连接状态与消息历史
         </p>
       </div>

@@ -135,8 +135,8 @@ export default function AdminArticlesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">文章管理</h1>
-        <p className="mt-1 text-body text-muted-foreground">管理文章内容、发布状态与分类</p>
+        <h1 className="page-title">文章管理</h1>
+        <p className="page-subtitle">管理文章内容、发布状态与分类</p>
       </div>
 
       <ArticleTable

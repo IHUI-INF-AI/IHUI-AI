@@ -51,7 +51,7 @@ export default function VideoLogsPage() {
 
   return (
     <AdminPageContainer>
-      <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+      <h1 className="page-title">{t('title')}</h1>
       <DataTable
         columns={columns}
         data={list}

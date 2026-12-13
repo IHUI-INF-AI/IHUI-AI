@@ -311,11 +311,11 @@ export default function RelayKeysPage() {
     return (
       <PageShell className="space-y-4">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Key className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <AuthGatePrompt message={t('needLogin')} />
       </PageShell>
@@ -326,11 +326,11 @@ export default function RelayKeysPage() {
     <PageShell className="space-y-4">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Key className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button
           size="sm"

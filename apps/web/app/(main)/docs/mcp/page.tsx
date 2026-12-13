@@ -75,7 +75,7 @@ export default function McpDocsPage() {
 
       {/* 什么是 MCP */}
       <section id="what-is-mcp" className="space-y-6">
-        <h2 className="text-display font-bold tracking-tight">什么是 MCP?</h2>
+        <h2 className="page-title">什么是 MCP?</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             <strong>Model Context Protocol(MCP)</strong>是 Anthropic 主导的 AI 工具连接开放标准, 让
@@ -103,7 +103,7 @@ export default function McpDocsPage() {
 
       {/* 预置 Server */}
       <section id="preset-servers" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">100+ 预置 MCP Server</h2>
+        <h2 className="page-title">100+ 预置 MCP Server</h2>
         <div className="grid grid-cols-1 gap-4">
           <div className="rounded-lg border bg-card p-3">
             <h3 className="flex items-center text-lg font-semibold">
@@ -158,7 +158,7 @@ export default function McpDocsPage() {
 
       {/* 接入预置 Server */}
       <section id="use-preset" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">接入预置 Server</h2>
+        <h2 className="page-title">接入预置 Server</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             在 Agent 编排页面 → 工具 → 添加 MCP Server,选择预置项,填入凭据即可。
@@ -187,7 +187,7 @@ Agent: [调用 GitHub MCP] 找到 23 个 bug 标签的 Issue...`}
 
       {/* 自定义 Server */}
       <section id="custom-server" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">开发自定义 MCP Server</h2>
+        <h2 className="page-title">开发自定义 MCP Server</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             企业内部系统(ERP/OA/CRM)可封装为 MCP Server,让 Agent 安全调用。
@@ -254,7 +254,7 @@ await server.connect()`}
 
       {/* 安全 */}
       <section id="security" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">安全与权限</h2>
+        <h2 className="page-title">安全与权限</h2>
         <div className="rounded-lg border bg-card p-3">
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-2 text-body text-muted-foreground">
             <li>
@@ -278,7 +278,7 @@ await server.connect()`}
       </section>
 
       <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
-        <h2 className="text-display font-bold tracking-tight">下一步</h2>
+        <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/docs/agent"

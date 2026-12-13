@@ -140,8 +140,8 @@ export default function AdminMemberCompaniesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">{t('companiesTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('companiesSubtitle')}</p>
+        <h1 className="page-title">{t('companiesTitle')}</h1>
+        <p className="page-subtitle">{t('companiesSubtitle')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

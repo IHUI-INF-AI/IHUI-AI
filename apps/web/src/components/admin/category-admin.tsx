@@ -460,8 +460,8 @@ export function AdminCategoryPage({
         <BackButton />
       )}
       <div>
-        <h1 className="text-display font-bold tracking-tight">{t('categoriesTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('categoriesSubtitle')}</p>
+        <h1 className="page-title">{t('categoriesTitle')}</h1>
+        <p className="page-subtitle">{t('categoriesSubtitle')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

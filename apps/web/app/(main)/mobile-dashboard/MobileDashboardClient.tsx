@@ -302,7 +302,7 @@ function StatCard({ labelKey, value, sub, trendUp, Icon }: StatCardProps) {
         </div>
         <div className="space-y-0.5">
           <div className="text-body text-muted-foreground">{t(labelKey)}</div>
-          <div className="text-display font-bold tracking-tight">{value}</div>
+          <div className="page-title">{value}</div>
           <div
             className={`text-label ${sub === '—' || sub === t('noData') ? 'text-muted-foreground' : trendUp ? 'text-emerald-600 dark:text-emerald-500' : 'text-rose-600 dark:text-rose-500'}`}
           >

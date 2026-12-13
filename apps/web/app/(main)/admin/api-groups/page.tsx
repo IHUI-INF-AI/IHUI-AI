@@ -37,11 +37,11 @@ export default function ApiGroupsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <FolderTree className="h-6 w-6 text-primary" />
           {t('apiGroups.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('apiGroups.subtitle')}</p>
+        <p className="page-subtitle">{t('apiGroups.subtitle')}</p>
       </div>
 
       <div className="rounded-lg border bg-muted/30 px-4 py-2.5 text-body text-muted-foreground">

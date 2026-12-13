@@ -265,7 +265,7 @@ export default function RelayUsagePage() {
     return (
       <div className="px-4 py-4 space-y-4">
         <BackButton />
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Activity className="h-6 w-6 text-primary" aria-hidden />
           {tu('title')}
         </h1>
@@ -281,11 +281,11 @@ export default function RelayUsagePage() {
       {/* 标题 + 既有导出 */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" aria-hidden />
             {tu('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{tu('subtitle')}</p>
+          <p className="page-subtitle">{tu('subtitle')}</p>
         </div>
         <Button
           size="sm"
@@ -468,7 +468,7 @@ export default function RelayUsagePage() {
               <TrendingUp className="h-5 w-5 text-primary" aria-hidden />
               {t('analytics.title')}
             </h2>
-            <p className="mt-1 text-body text-muted-foreground">{t('analytics.subtitle')}</p>
+            <p className="page-subtitle">{t('analytics.subtitle')}</p>
           </div>
           <Button
             size="sm"

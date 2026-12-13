@@ -115,14 +115,14 @@ export function EnterpriseContent() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
             <div className="text-center">
-              <div className="text-display font-bold tracking-tight">
+              <div className="page-title">
                 <AnimatedNumber value={18000} prefix="¥" duration={2000} />
               </div>
               <div className="text-label text-muted-foreground">{t('hero.priceStandard')}</div>
             </div>
             <div className="text-center">
               <div className="flex items-center gap-2">
-                <span className="text-display font-bold tracking-tight text-primary">
+                <span className="page-title text-primary">
                   <AnimatedNumber value={6000} prefix="¥" duration={2000} />
                 </span>
                 <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-label font-medium text-destructive">
@@ -132,7 +132,7 @@ export function EnterpriseContent() {
               <div className="text-label text-muted-foreground">{t('hero.priceEarlyBird')}</div>
             </div>
             <div className="text-center">
-              <div className="text-display font-bold tracking-tight">
+              <div className="page-title">
                 <AnimatedNumber value={18} duration={1500} />
               </div>
               <div className="text-label text-muted-foreground">{t('hero.earlyBirdSlots')}</div>

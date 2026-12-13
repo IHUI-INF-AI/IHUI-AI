@@ -162,8 +162,8 @@ export default function AdminDistributionSettlementsPage() {
       </Link>
 
       <div>
-        <h1 className="text-display font-bold tracking-tight">结算记录</h1>
-        <p className="mt-1 text-body text-muted-foreground">佣金结算单与周期记录</p>
+        <h1 className="page-title">结算记录</h1>
+        <p className="page-subtitle">佣金结算单与周期记录</p>
       </div>
 
       {listQ.isError && (

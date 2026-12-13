@@ -141,8 +141,8 @@ export default function AdminPointRulesPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('rulesTitle')}</h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('rulesSubtitle')}</p>
+          <h1 className="page-title">{t('rulesTitle')}</h1>
+          <p className="page-subtitle">{t('rulesSubtitle')}</p>
         </div>
         <Button onClick={openCreate} size="sm">
           <Plus className="h-4 w-4" />

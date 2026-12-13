@@ -10,7 +10,6 @@ import { FundsHeader } from './FundsHeader'
 import { FundsAccountsTable } from './FundsAccountsTable'
 import { apiOrThrow } from '@/lib/api'
 import type { FundAccount } from './types'
-import { BackButton } from '@/components/common/BackButton'
 import { AdminPageContainer } from '@/components/common'
 
 export default function AdminShopFundsPage() {
