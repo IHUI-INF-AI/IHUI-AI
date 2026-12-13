@@ -192,7 +192,7 @@ export default function DeveloperEnterprisePage() {
           <Building2 className="h-5 w-5" aria-hidden />
           企业服务
         </h1>
-        <p className="text-body text-muted-foreground">
+        <p className="body-muted">
           企业认证、发票申请、对公结算与合同签署;认证通过后可签署企业合同。
         </p>
         <AuthGatePrompt message="请先登录后使用企业服务" />
@@ -208,10 +208,10 @@ export default function DeveloperEnterprisePage() {
         <Building2 className="h-5 w-5" aria-hidden />
         企业服务
       </h1>
-      <p className="text-body text-muted-foreground">
+      <p className="body-muted">
         企业认证、发票申请、对公结算与合同签署;认证通过后可签署企业合同。
       </p>
-      {msg && <p className="text-body text-muted-foreground">{msg}</p>}
+      {msg && <p className="body-muted">{msg}</p>}
 
       {/* 企业认证 */}
       <Card>
@@ -226,7 +226,7 @@ export default function DeveloperEnterprisePage() {
             <p className="text-label text-destructive">驳回原因:{p.rejectReason}</p>
           )}
           {p?.status === 'approved' ? (
-            <p className="text-body text-muted-foreground">
+            <p className="body-muted">
               {p.companyName} 已通过认证,可签署企业合同与申请开票。
             </p>
           ) : (
@@ -287,7 +287,7 @@ export default function DeveloperEnterprisePage() {
           <CardTitle className="text-base">发票申请</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             对已支付订单申请开票;同一订单同时仅一条申请。
           </p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
@@ -362,7 +362,7 @@ export default function DeveloperEnterprisePage() {
           <CardTitle className="text-base">对公结算</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             对公转账后登记回单;管理员确认到账后订单自动完成并激活订阅。
           </p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
@@ -427,7 +427,7 @@ export default function DeveloperEnterprisePage() {
             </div>
           ) : (listsQ.data?.contracts ?? []).length === 0 ? (
             <div className="flex flex-col items-start gap-2">
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 暂无合同;认证通过后可联系我们签署企业合同。
               </p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.contracts_empty' }} />

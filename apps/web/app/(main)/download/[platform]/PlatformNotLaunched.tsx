@@ -43,7 +43,7 @@ export function PlatformNotLaunched({ platformParam }: { platformParam: string }
         <h1 className="mb-1 text-base font-medium text-foreground">
           {t('downloadNotLaunchedTitle', { platform: token })}
         </h1>
-        <p className="mx-auto max-w-md text-body text-muted-foreground">
+        <p className="mx-auto max-w-md body-muted">
           {t('downloadNotLaunchedHint', { platform: token })}
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -67,7 +67,7 @@ export function PlatformNotLaunched({ platformParam }: { platformParam: string }
               <Link
                 key={entry.platform}
                 href={`/download/${entry.platform}`}
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 body-muted transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{t(entry.labelKey)}</span>

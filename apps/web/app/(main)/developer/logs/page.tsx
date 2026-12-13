@@ -137,7 +137,7 @@ export default function LogsPage() {
                 <span className="whitespace-nowrap">{t('loading')}</span>
               </div>
             ) : list.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
+              <p className="py-8 text-center body-muted">{t('empty')}</p>
             ) : (
               <div className="space-y-2">
                 {list.map((log) => (

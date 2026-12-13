@@ -68,12 +68,12 @@ export default function HotArticlesPage() {
             {t('hotTitle')}
           </h1>
         </div>
-        <p className="text-label text-muted-foreground">{t('hotSubtitle')}</p>
+        <p className="meta-text">{t('hotSubtitle')}</p>
       </header>
 
       <Link
         href="/articles"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -91,7 +91,7 @@ export default function HotArticlesPage() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Flame className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <>
@@ -114,9 +114,9 @@ export default function HotArticlesPage() {
                         {item.title}
                       </h2>
                       {item.summary && (
-                        <p className="mt-0.5 text-body text-muted-foreground">{item.summary}</p>
+                        <p className="mt-0.5 body-muted">{item.summary}</p>
                       )}
-                      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-label text-muted-foreground">
+                      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 meta-text">
                         {item.authorName && <span>{item.authorName}</span>}
                         <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
                         <span className="inline-flex items-center gap-1">

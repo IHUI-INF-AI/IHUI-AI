@@ -262,7 +262,7 @@ export function AddAccountDialog({
                   </Button>
                 </div>
                 {scanScanning ? (
-                  <p className="flex items-center gap-1.5 text-label text-muted-foreground">
+                  <p className="flex items-center gap-1.5 meta-text">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     {t('addSmartScanning')}
                   </p>
@@ -272,7 +272,7 @@ export function AddAccountDialog({
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-label text-muted-foreground">{t('deviceMapProxyHint')}</p>
+                    <p className="meta-text">{t('deviceMapProxyHint')}</p>
 
                     {scanTrae.length > 0 && (
                       <div className="space-y-1">
@@ -293,7 +293,7 @@ export function AddAccountDialog({
                             {renderPlatformBadge('trae')}
                             <span className="font-mono">{item.nickname || item.user_id}</span>
                             {!item.jwt && (
-                              <span className="text-label text-muted-foreground">
+                              <span className="meta-text">
                                 {item.source}
                               </span>
                             )}
@@ -353,7 +353,7 @@ export function AddAccountDialog({
                                 {item.nickname || item.uid || '本机'}
                               </span>
                               {!item.access_token && (
-                                <span className="text-label text-muted-foreground">
+                                <span className="meta-text">
                                   {t('captureMinimaxNoToken')}
                                 </span>
                               )}
@@ -375,11 +375,11 @@ export function AddAccountDialog({
                 )}
               </div>
             ) : (
-              <p className="text-label text-muted-foreground">{t('addSmartDesktopOnly')}</p>
+              <p className="meta-text">{t('addSmartDesktopOnly')}</p>
             )}
             {/* 手动填写(高级):平台/名称/JWT/设备头/分组全部收进折叠区,平时不占版面 */}
             <details className="group">
-              <summary className="cursor-pointer text-label text-muted-foreground">
+              <summary className="cursor-pointer meta-text">
                 {t('addManualAdvanced')}
               </summary>
               <div className="mt-3 space-y-3">

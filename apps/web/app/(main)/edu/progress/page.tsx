@@ -102,7 +102,7 @@ export default function EduProgressPage() {
                         />
                       </Tooltip>
                     </div>
-                    <span className="text-label text-muted-foreground">{fmt(w.date)}</span>
+                    <span className="meta-text">{fmt(w.date)}</span>
                   </div>
                 ))}
               </div>
@@ -116,7 +116,7 @@ export default function EduProgressPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {(data.categoryProgress ?? []).length === 0 ? (
-                  <p className="py-4 text-center text-body text-muted-foreground">{t('noData')}</p>
+                  <p className="py-4 text-center body-muted">{t('noData')}</p>
                 ) : (
                   (data.categoryProgress ?? []).map((cat) => (
                     <div key={cat.name} className="space-y-1">
@@ -144,7 +144,7 @@ export default function EduProgressPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {(data.recentMilestones ?? []).length === 0 ? (
-                  <p className="py-4 text-center text-body text-muted-foreground">
+                  <p className="py-4 text-center body-muted">
                     {t('noMilestones')}
                   </p>
                 ) : (
@@ -160,7 +160,7 @@ export default function EduProgressPage() {
                       </div>
                       <div className="flex-1">
                         <p className="font-medium">{m.title}</p>
-                        <p className="text-label text-muted-foreground">{fmt(m.achievedAt)}</p>
+                        <p className="meta-text">{fmt(m.achievedAt)}</p>
                       </div>
                     </div>
                   ))

@@ -124,13 +124,13 @@ export function ContactContent({
               <a
                 key={label}
                 href={href}
-                className="group flex items-center gap-4 rounded-lg border bg-card p-3 shadow-elevation-sm transition-all hover:border-brand-accent-deep"
+                className="group flex items-center gap-4 card-compact shadow-elevation-sm transition-all hover:border-brand-accent-deep"
               >
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20">
                   <Icon className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-label text-muted-foreground">{label}</div>
+                  <div className="meta-text">{label}</div>
                   <div className="mt-1 truncate text-body font-medium">{value}</div>
                 </div>
               </a>
@@ -139,21 +139,21 @@ export function ContactContent({
       </section>
 
       {/* 公司地址 */}
-      <section className="mt-12 rounded-lg border bg-card p-3">
+      <section className="mt-12 card-compact">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
             <MapPin className="h-5 w-5 text-primary" />
           </div>
           <div className="space-y-2">
             <h2 className="section-title">{t('addressTitle')}</h2>
-            <p className="text-body text-muted-foreground">{company.name}</p>
+            <p className="body-muted">{company.name}</p>
             {company.merchantId && (
-              <p className="text-body text-muted-foreground">
+              <p className="body-muted">
                 {t('merchantIdLabel')}:{company.merchantId}
               </p>
             )}
             {company.address && (
-              <p className="text-body text-muted-foreground">{company.address}</p>
+              <p className="body-muted">{company.address}</p>
             )}
           </div>
         </div>
@@ -164,7 +164,7 @@ export function ContactContent({
         <h2 className="page-heading">
           {t('ctaTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
           {t('ctaSubtitle')}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

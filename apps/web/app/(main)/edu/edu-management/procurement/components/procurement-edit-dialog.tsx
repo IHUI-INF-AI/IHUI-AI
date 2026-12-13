@@ -335,7 +335,7 @@ export function ProcurementEditDialog({
                   </div>
                 ))}
               </div>
-              <p className="mt-1 text-label text-muted-foreground">{t('edit.itemsHint')}</p>
+              <p className="mt-1 meta-text">{t('edit.itemsHint')}</p>
             </div>
 
             <DialogFooter>

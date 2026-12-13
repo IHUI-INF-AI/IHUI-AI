@@ -42,7 +42,7 @@ export function StudyPlanList({
         <CardTitle className="text-body font-medium">
           {t('planListTitle')}
           {parentPlans.length > 0 && (
-            <span className="ml-2 text-label text-muted-foreground">({parentPlans.length})</span>
+            <span className="ml-2 meta-text">({parentPlans.length})</span>
           )}
         </CardTitle>
       </CardHeader>
@@ -84,7 +84,7 @@ export function StudyPlanList({
                             {plan.title}
                           </p>
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 meta-text">
                           <Badge className={cn('px-1.5', PLAN_STATUS_VARIANTS[plan.status])}>
                             {t(PLAN_STATUS_KEYS[plan.status])}
                           </Badge>
@@ -95,7 +95,7 @@ export function StudyPlanList({
                             </Badge>
                           )}
                         </div>
-                        <p className="mt-1 text-label text-muted-foreground">
+                        <p className="mt-1 meta-text">
                           {formatDateDisplay(plan.startDate)} ~ {formatDateDisplay(plan.endDate)}
                         </p>
                       </div>

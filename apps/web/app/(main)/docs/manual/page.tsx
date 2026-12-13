@@ -215,7 +215,7 @@ export default async function ManualIndexPage() {
           <li key={ch.href}>
             <a
               href={ch.href}
-              className="group flex items-center gap-4 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex items-center gap-4 card-compact transition-colors hover:bg-accent"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cta/10 text-primary min-[768px]:h-14 min-[768px]:w-14">
                 {typeof ch.icon === 'string' ? ch.icon : <ch.icon className="h-6 w-6" />}
@@ -229,7 +229,7 @@ export default async function ManualIndexPage() {
                 <h2 className="text-base font-semibold min-[768px]:text-lg">
                   {t(ch.titleKey)}
                 </h2>
-                <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground min-[768px]:text-body">{t(ch.descKey)}</p>
+                <p className="font-[weight:inherit] mt-1 meta-text min-[768px]:text-body">{t(ch.descKey)}</p>
               </div>
               <ChevronRight
                 className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1"

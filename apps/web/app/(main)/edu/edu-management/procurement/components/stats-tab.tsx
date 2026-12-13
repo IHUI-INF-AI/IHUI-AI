@@ -55,7 +55,7 @@ function RankList({
   const t = useTranslations('eduProcurement')
   if (rows.length === 0) {
     return (
-      <p className="px-1 py-6 text-center text-body text-muted-foreground">{t('common.noData')}</p>
+      <p className="px-1 py-6 text-center body-muted">{t('common.noData')}</p>
     )
   }
   const max = Math.max(...rows.map((r) => Number(r[amountKey] ?? 0)), 1)

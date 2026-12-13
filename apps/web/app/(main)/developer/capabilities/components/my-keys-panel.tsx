@@ -67,12 +67,12 @@ export function MyKeysPanel(): React.JSX.Element {
           <KeyRound className="h-4 w-4 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0">
             <h2 className="section-title-sm">{t('keysTitle')}</h2>
-            <p className="text-label text-muted-foreground">{t('keysSubtitle')}</p>
+            <p className="meta-text">{t('keysSubtitle')}</p>
           </div>
         </div>
 
         {state.phase === 'loading' ? (
-          <p className="flex items-center gap-1.5 text-label text-muted-foreground">
+          <p className="flex items-center gap-1.5 meta-text">
             <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
             <span>{t('keysLoading')}</span>
           </p>
@@ -83,7 +83,7 @@ export function MyKeysPanel(): React.JSX.Element {
           </p>
         ) : state.list.length === 0 ? (
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/60 px-3 py-3">
-            <span className="text-label text-muted-foreground">{t('keysEmpty')}</span>
+            <span className="meta-text">{t('keysEmpty')}</span>
             <Button asChild size="xs" variant="outline">
               <Link href="/developer/relay/keys">
                 <span>{t('manageKeys')}</span>
@@ -127,10 +127,10 @@ export function MyKeysPanel(): React.JSX.Element {
                           </span>
                         ) : null}
                       </p>
-                      <code className="block truncate font-mono text-size-caption text-muted-foreground">
+                      <code className="block truncate font-mono caption-muted">
                         {apiKey.key}
                       </code>
-                      <p className="text-size-caption text-muted-foreground">
+                      <p className="caption-muted">
                         {apiKey.expiresAt
                           ? t('keyExpires', { date: formatExpiry(apiKey.expiresAt, locale) })
                           : t('keyNoExpiry')}
@@ -146,7 +146,7 @@ export function MyKeysPanel(): React.JSX.Element {
                     </Button>
                   </div>
 
-                  <p className="mt-2 text-size-caption text-muted-foreground">
+                  <p className="mt-2 caption-muted">
                     {t('grantedScopes', { total: apiKey.permissions.length })}
                   </p>
                   {apiKey.permissions.length > 0 ? (

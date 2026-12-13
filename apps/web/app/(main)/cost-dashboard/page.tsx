@@ -140,10 +140,10 @@ export default function CostDashboardPage() {
           ))}
         </div>
       </div>
-      <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
+      <p className="mb-4 body-muted">{t('subtitle')}</p>
 
       {loading && (
-        <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-16 body-muted">
           <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
         </div>
       )}
@@ -159,7 +159,7 @@ export default function CostDashboardPage() {
       )}
 
       {!loading && summary && summary.steps === 0 && !error && !needLogin && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 body-muted">
           <Activity className="h-5 w-5" /> {t('empty')}
         </div>
       )}
@@ -169,35 +169,35 @@ export default function CostDashboardPage() {
           {/* 聚合卡片 */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
+              <div className="mb-1 flex items-center gap-1.5 meta-text">
                 <Coins className="h-3.5 w-3.5" /> {t('totalCost')}
               </div>
               <div className="text-heading font-bold">{fmtUsd(summary.total_cost)}</div>
-              <div className="mt-1 text-label text-muted-foreground">
+              <div className="mt-1 meta-text">
                 {t('estimatedCount', { count: summary.estimated_count })}
               </div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
+              <div className="mb-1 flex items-center gap-1.5 meta-text">
                 <Cpu className="h-3.5 w-3.5" /> {t('totalToken')}
               </div>
               <div className="text-heading font-bold">{summary.total_tokens.toLocaleString()}</div>
-              <div className="mt-1 text-label text-muted-foreground">
+              <div className="mt-1 meta-text">
                 in {summary.total_tokens_in.toLocaleString()} / out{' '}
                 {summary.total_tokens_out.toLocaleString()}
               </div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
+              <div className="mb-1 flex items-center gap-1.5 meta-text">
                 <Timer className="h-3.5 w-3.5" /> {t('totalDuration')}
               </div>
               <div className="text-heading font-bold">{fmtDur(summary.total_duration_ms)}</div>
-              <div className="mt-1 text-label text-muted-foreground">
+              <div className="mt-1 meta-text">
                 {summary.window?.start ?? '—'} ~ {summary.window?.end ?? '—'}
               </div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 flex items-center gap-1.5 text-label text-muted-foreground">
+              <div className="mb-1 flex items-center gap-1.5 meta-text">
                 <Activity className="h-3.5 w-3.5" /> {t('steps')}
               </div>
               <div className="text-heading font-bold">{summary.steps}</div>
@@ -215,7 +215,7 @@ export default function CostDashboardPage() {
               {t('costTokenTrend', { granularity: granularity === 'day' ? t('day') : t('hour') })}
             </h2>
             {series.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
+              <div className="flex items-center justify-center gap-2 py-10 body-muted">
                 <Activity className="h-5 w-5" /> {t('noSeries')}
               </div>
             ) : (
@@ -260,7 +260,7 @@ export default function CostDashboardPage() {
                 <Wrench className="h-4 w-4" /> {t('byTool')}
               </h2>
               {byToolEntries.length === 0 ? (
-                <div className="py-6 text-center text-body text-muted-foreground">-</div>
+                <div className="py-6 text-center body-muted">-</div>
               ) : (
                 <ul className="space-y-2">
                   {byToolEntries.map(([name, v]) => (
@@ -271,7 +271,7 @@ export default function CostDashboardPage() {
                       <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
                         {fmtUsd(v.cost)}
                       </span>
-                      <span className="w-16 shrink-0 text-right text-label text-muted-foreground">
+                      <span className="w-16 shrink-0 text-right meta-text">
                         {v.tokens.toLocaleString()} tok
                       </span>
                     </li>
@@ -284,7 +284,7 @@ export default function CostDashboardPage() {
                 <Cpu className="h-4 w-4" /> {t('byModel')}
               </h2>
               {byModelEntries.length === 0 ? (
-                <div className="py-6 text-center text-body text-muted-foreground">-</div>
+                <div className="py-6 text-center body-muted">-</div>
               ) : (
                 <ul className="space-y-2">
                   {byModelEntries.map(([name, v]) => (
@@ -295,7 +295,7 @@ export default function CostDashboardPage() {
                       <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
                         {fmtUsd(v.cost)}
                       </span>
-                      <span className="w-16 shrink-0 text-right text-label text-muted-foreground">
+                      <span className="w-16 shrink-0 text-right meta-text">
                         {v.tokens.toLocaleString()} tok
                       </span>
                     </li>
@@ -319,7 +319,7 @@ export default function CostDashboardPage() {
             </Tooltip>
           </h2>
           {budgetEvents.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
+            <div className="flex items-center justify-center gap-2 py-10 body-muted">
               <Activity className="h-5 w-5" /> {t('budgetEventsEmpty')}
             </div>
           ) : (
@@ -355,14 +355,14 @@ export default function CostDashboardPage() {
                     )}
                     {pct && (
                       <Tooltip content={t('budgetUsagePercent', { percent: pct })}>
-                        <span className="shrink-0 tabular-nums text-label text-muted-foreground">
+                        <span className="shrink-0 tabular-nums meta-text">
                           {pct}
                         </span>
                       </Tooltip>
                     )}
                     {typeof e.daily_cost === 'number' && e.daily_cost > 0 && (
                       <Tooltip content={t('budgetDailyCost', { cost: fmtUsd(e.daily_cost) })}>
-                        <span className="shrink-0 tabular-nums text-label text-muted-foreground">
+                        <span className="shrink-0 tabular-nums meta-text">
                           {fmtUsd(e.daily_cost)}
                         </span>
                       </Tooltip>
@@ -374,7 +374,7 @@ export default function CostDashboardPage() {
                         </span>
                       </Tooltip>
                     )}
-                    <span className="ml-auto shrink-0 text-label text-muted-foreground">{ts}</span>
+                    <span className="ml-auto shrink-0 meta-text">{ts}</span>
                   </li>
                 )
               })}

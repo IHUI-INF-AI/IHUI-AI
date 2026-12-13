@@ -118,7 +118,7 @@ export default function CapabilityMarketPageClient() {
           <h1 className="page-title">{t('title')}</h1>
           {!isLoading && !error && <Badge variant="primary">{t('count', { count: total })}</Badge>}
         </div>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       {/* 过滤栏:关键词搜索 + 分类下拉 */}
@@ -147,7 +147,7 @@ export default function CapabilityMarketPageClient() {
       </div>
 
       {isLoading && (
-        <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-8 body-muted">
           <Loader2 className="h-4 w-4 animate-spin" />
           <span>{t('loading')}</span>
         </div>
@@ -188,7 +188,7 @@ function CapabilityCard({
   const hb = healthBadge(cap.health)
 
   return (
-    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong">
+    <div className="flex flex-col gap-2.5 ui-card card-compact transition-colors hover:border-stroke-strong">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Icon className="h-5 w-5" />
@@ -206,7 +206,7 @@ function CapabilityCard({
                   : t('kindPrompt')}
             </Badge>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 caption-muted">
             <span>
               {t('category')}: {cap.category}
             </span>
@@ -238,7 +238,7 @@ function CapabilityCard({
       <p className="line-clamp-2 text-label leading-relaxed text-muted-foreground">
         {cap.description}
       </p>
-      <div className="text-size-caption text-muted-foreground">
+      <div className="caption-muted">
         {cap.params.length > 0 ? t('paramCount', { count: cap.params.length }) : t('noParams')}
       </div>
       <Button

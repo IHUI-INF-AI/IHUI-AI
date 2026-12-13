@@ -147,13 +147,13 @@ export function StudyPlanDetail({
                 {t(PLAN_STATUS_KEYS[selectedPlan.status])}
               </Badge>
               <Badge variant="outline">{t(PLAN_TYPE_KEYS[selectedPlan.planType])}</Badge>
-              <span className="text-label text-muted-foreground">
+              <span className="meta-text">
                 {formatDateDisplay(selectedPlan.startDate)} ~{' '}
                 {formatDateDisplay(selectedPlan.endDate)}
               </span>
             </div>
             {selectedPlan.description && (
-              <p className="mt-2 text-body text-muted-foreground">{selectedPlan.description}</p>
+              <p className="mt-2 body-muted">{selectedPlan.description}</p>
             )}
             {totalCount > 0 && (
               <div className="mt-2 flex items-center gap-2 text-label">
@@ -269,7 +269,7 @@ export function StudyPlanDetail({
           <h3 className="text-body font-medium">
             {isStudentMode ? t('studentTasks') : t('planItems')}
             {totalCount > 0 && (
-              <span className="ml-2 text-label text-muted-foreground">({totalCount})</span>
+              <span className="ml-2 meta-text">({totalCount})</span>
             )}
           </h3>
           {!isStudentMode && (
@@ -512,7 +512,7 @@ export function StudyPlanDetail({
                               {child.content}
                             </p>
                             {child.notes && (
-                              <p className="mt-0.5 text-size-caption text-muted-foreground">
+                              <p className="mt-0.5 caption-muted">
                                 {t('notesPrefix', { value: child.notes })}
                               </p>
                             )}

@@ -58,14 +58,14 @@ function CapabilityRow({ entry }: { entry: CapabilityEntry }): React.JSX.Element
         {entry.routes.map((route) => (
           <code
             key={route}
-            className="rounded bg-background px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
+            className="rounded bg-background px-1.5 py-0.5 font-mono badge-muted"
           >
             {route}
           </code>
         ))}
       </div>
       {entry.tools?.length ? (
-        <p className="mt-1.5 flex items-center gap-1 text-size-caption text-muted-foreground">
+        <p className="mt-1.5 flex items-center gap-1 caption-muted">
           <span>{t('toolsLabel')}</span>
           <CountBadge count={entry.tools.length} />
         </p>
@@ -103,12 +103,12 @@ export function CapabilityBrowser(): React.JSX.Element {
           size="lg"
           wrapperClassName="w-full"
         />
-        <p className="text-label text-muted-foreground tabular-nums">
+        <p className="meta-text tabular-nums">
           {t('resultSummary', { matched, total: TOTAL_CAPABILITIES })}
         </p>
 
         {matched === 0 ? (
-          <p className="rounded-md bg-muted/60 px-3 py-6 text-center text-label text-muted-foreground">
+          <p className="rounded-md bg-muted/60 px-3 py-6 text-center meta-text">
             {t('emptyResult')}
           </p>
         ) : (

@@ -70,7 +70,7 @@ export default function ArticlesPageClient() {
             {t('title')}
           </h1>
         </div>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <SearchInput

@@ -86,7 +86,7 @@ export default function ContextOverviewPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-heading font-bold tracking-tight">{t('overviewTitle')}</h1>
-          <p className="mt-0.5 text-body text-muted-foreground">{t('overviewSubtitle')}</p>
+          <p className="mt-0.5 body-muted">{t('overviewSubtitle')}</p>
         </div>
         <Button
           variant="ghost"
@@ -125,7 +125,7 @@ export default function ContextOverviewPage() {
               {dist ? (
                 <TokenPieChart distribution={dist} />
               ) : (
-                <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
+                <div className="flex flex-col items-center gap-2 py-10 text-center body-muted">
                   <span>{t('tokenEmpty')}</span>
                   <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.session_empty' }} />
                 </div>
@@ -145,7 +145,7 @@ export default function ContextOverviewPage() {
                   onBudgetChange={handleBudget}
                 />
               ) : (
-                <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
+                <div className="flex flex-col items-center gap-2 py-10 text-center body-muted">
                   <span>{t('sourcesEmpty')}</span>
                   <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.sources_empty' }} />
                 </div>
@@ -164,13 +164,13 @@ export default function ContextOverviewPage() {
             <Link
               key={p.href}
               href={p.href}
-              className="group flex flex-col gap-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex flex-col gap-1 card-compact transition-colors hover:bg-accent"
             >
               <div className="flex items-center justify-between">
                 <p className="text-body font-medium">{t(p.titleKey)}</p>
                 <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
-              <p className="text-label text-muted-foreground">{t(p.descKey)}</p>
+              <p className="meta-text">{t(p.descKey)}</p>
             </Link>
           ))}
         </CardContent>

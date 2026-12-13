@@ -80,7 +80,7 @@ export function DownloadDetailContent({
         variant="bare"
         type="button"
         onClick={() => router.back()}
-        className="h-auto mb-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
+        className="h-auto mb-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 body-muted transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>{t('downloadBack')}</span>
@@ -146,7 +146,7 @@ export function DownloadDetailContent({
               {/* 该 key 的取值带 {platform} 占位(五语言同形),此前漏传 vars ⇒ 占位符裸奔 */}
               {t('downloadComingSoonTitle', { platform: label })}
             </h2>
-            <p className="mx-auto max-w-md text-body text-muted-foreground">
+            <p className="mx-auto max-w-md body-muted">
               {t('downloadComingSoonHint', { platform: label })}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -192,7 +192,7 @@ export function DownloadDetailContent({
             {t('downloadSystemRequirements')}
           </h2>
           <Card className="p-3">
-            <p className="whitespace-pre-line text-body text-muted-foreground">
+            <p className="whitespace-pre-line body-muted">
               {t(meta.systemRequirementsKey)}
             </p>
           </Card>
@@ -207,7 +207,7 @@ export function DownloadDetailContent({
               href={meta.githubReleasesUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 body-muted transition-colors hover:bg-accent hover:text-foreground"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {t('downloadGithubReleases')}
@@ -218,7 +218,7 @@ export function DownloadDetailContent({
               href={meta.docsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 body-muted transition-colors hover:bg-accent hover:text-foreground"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {t('downloadDocs')}

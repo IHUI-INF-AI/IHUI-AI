@@ -64,7 +64,7 @@ export default function LimitsPage() {
             <Gauge className="h-5 w-5 text-primary" />
             限额管理
           </h1>
-          <p className="mt-0.5 text-body text-muted-foreground">查看当前配额与用量</p>
+          <p className="mt-0.5 body-muted">查看当前配额与用量</p>
         </div>
         <Button size="sm" asChild>
           <Link href="/developer/subscription">
@@ -89,7 +89,7 @@ export default function LimitsPage() {
             <Card>
               <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
                 <div>
-                  <p className="text-label text-muted-foreground">当前套餐</p>
+                  <p className="meta-text">当前套餐</p>
                   <p className="mt-0.5 section-title">{data.planName}</p>
                 </div>
                 <Link
@@ -108,7 +108,7 @@ export default function LimitsPage() {
               加载中...
             </div>
           ) : items.length === 0 ? (
-            <p className="py-8 text-center text-body text-muted-foreground">暂无限额数据</p>
+            <p className="py-8 text-center body-muted">暂无限额数据</p>
           ) : (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
               {items.map((item) => {
@@ -132,7 +132,7 @@ export default function LimitsPage() {
                         </span>
                       </div>
                       <UsageBar used={item.used} total={item.total} />
-                      <p className="text-label text-muted-foreground">
+                      <p className="meta-text">
                         {numFmt.format(item.used)} / {numFmt.format(item.total)}
                         {item.unit ? ` ${item.unit}` : ''}
                       </p>

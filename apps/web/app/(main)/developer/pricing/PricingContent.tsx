@@ -102,14 +102,14 @@ export function PricingContent(): React.JSX.Element {
   return (
     <PageShell className="space-y-4">
       {/* Hero */}
-      <div className="rounded-lg border bg-card p-3">
+      <div className="card-compact">
         <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
               <Coins className="h-5 w-5 text-primary" />
               {t('title')}
             </h1>
-            <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
+            <p className="mt-0.5 body-muted">{t('subtitle')}</p>
           </div>
           <div className="flex items-center gap-4 text-label">
             <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -174,7 +174,7 @@ export function PricingContent(): React.JSX.Element {
           {t('loading')}
         </div>
       ) : grouped.length === 0 ? (
-        <p className="py-8 text-center text-body text-muted-foreground">{t('noResults')}</p>
+        <p className="py-8 text-center body-muted">{t('noResults')}</p>
       ) : (
         <div className="space-y-3">
           {grouped.map(([vendor, items]) => (
@@ -224,7 +224,7 @@ export function PricingContent(): React.JSX.Element {
                               {formatPrice(p.outputPrice, p.currency)}
                             </td>
                             <td className="px-3 py-1.5 text-muted-foreground">{p.currency}</td>
-                            <td className="px-3 py-1.5 text-label text-muted-foreground">
+                            <td className="px-3 py-1.5 meta-text">
                               {regions || '—'}
                             </td>
                           </tr>

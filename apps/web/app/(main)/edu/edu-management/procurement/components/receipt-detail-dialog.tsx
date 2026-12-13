@@ -231,7 +231,7 @@ export function ReceiptDetailDialog({
                               {v.error ? t('badge.failed') : t('badge.differed')}
                             </Badge>
                           )}
-                          <span className="text-label text-muted-foreground">
+                          <span className="meta-text">
                             {v.model ?? '—'} · {fmtTime(v.at)} · {t('common.confidence')}{' '}
                             {v.confidence !== null && v.confidence !== undefined
                               ? `${Math.round(v.confidence)}%`
@@ -240,7 +240,7 @@ export function ReceiptDetailDialog({
                         </div>
                         {v.error && <p className="text-label text-destructive">{v.error}</p>}
                         {v.checks && v.checks.length > 0 && (
-                          <ul className="space-y-0.5 text-label text-muted-foreground">
+                          <ul className="space-y-0.5 meta-text">
                             {v.checks.map((c) => (
                               <li key={c.name} className="flex items-center gap-1.5">
                                 {c.passed ? (

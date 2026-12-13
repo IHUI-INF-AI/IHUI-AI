@@ -127,7 +127,7 @@ export default function EduCourseLearnPage() {
       <div className="space-y-4">
         <Link
           href={`/edu/courses/${id}`}
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
@@ -150,7 +150,7 @@ export default function EduCourseLearnPage() {
         <button
           type="button"
           onClick={() => router.push(`/edu/courses/${id}`)}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
@@ -172,7 +172,7 @@ export default function EduCourseLearnPage() {
     <div className="space-y-4">
       <Link
         href={`/edu/courses/${id}`}
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToDetail')}
@@ -201,7 +201,7 @@ export default function EduCourseLearnPage() {
           <div className="space-y-1">
             <h1 className="section-title">{active?.title ?? courseTitle}</h1>
             {active?.duration && (
-              <p className="flex items-center gap-1 text-label text-muted-foreground">
+              <p className="flex items-center gap-1 meta-text">
                 <Clock className="h-3 w-3" />
                 {active.duration}
               </p>
@@ -266,7 +266,7 @@ export default function EduCourseLearnPage() {
                   {s.completed ? (
                     <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                   ) : (
-                    <span className="w-3.5 shrink-0 text-center text-label text-muted-foreground">
+                    <span className="w-3.5 shrink-0 text-center meta-text">
                       {i + 1}
                     </span>
                   )}
@@ -314,7 +314,7 @@ export default function EduCourseLearnPage() {
               </div>
               <div className="max-h-64 space-y-2 overflow-y-auto">
                 {(qaList ?? []).length === 0 ? (
-                  <p className="py-4 text-center text-label text-muted-foreground">
+                  <p className="py-4 text-center meta-text">
                     {t('qaEmpty')}
                   </p>
                 ) : (
@@ -322,9 +322,9 @@ export default function EduCourseLearnPage() {
                     <div key={qa.id} className="rounded-md border p-2">
                       <p className="text-label font-medium">{qa.question}</p>
                       {qa.answer && (
-                        <p className="mt-1 text-label text-muted-foreground">{qa.answer}</p>
+                        <p className="mt-1 meta-text">{qa.answer}</p>
                       )}
-                      <p className="mt-1 text-label text-muted-foreground">
+                      <p className="mt-1 meta-text">
                         {qa.author} · {fmt(qa.createdAt)}
                       </p>
                     </div>

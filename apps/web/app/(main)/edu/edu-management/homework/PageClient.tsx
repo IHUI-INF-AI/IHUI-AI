@@ -217,10 +217,10 @@ function GradeDialog({
               </p>
             </div>
 
-            <p className="text-label text-muted-foreground">{t('aiHint')}</p>
+            <p className="meta-text">{t('aiHint')}</p>
 
             {loading ? (
-              <div className="flex items-center gap-2 rounded-md border border-dashed p-3 text-body text-muted-foreground">
+              <div className="flex items-center gap-2 rounded-md border border-dashed p-3 body-muted">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('aiGrading')}
               </div>
@@ -231,19 +231,19 @@ function GradeDialog({
             ) : result ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-3 rounded-md border p-3">
-                  <span className="text-label text-muted-foreground">{t('score')}</span>
+                  <span className="meta-text">{t('score')}</span>
                   <span className="text-display font-bold tabular-nums">{result.score}</span>
-                  <span className="text-label text-muted-foreground">/ 100</span>
+                  <span className="meta-text">/ 100</span>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-label text-muted-foreground">{t('comment')}</p>
+                  <p className="meta-text">{t('comment')}</p>
                   <p className="whitespace-pre-wrap text-body">
                     {result.comment || t('aiNoComment')}
                   </p>
                 </div>
                 {result.strengths.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-label text-muted-foreground">{t('aiStrengths')}</p>
+                    <p className="meta-text">{t('aiStrengths')}</p>
                     <ul className="list-disc space-y-1 pl-5 text-body">
                       {result.strengths.map((s, i) => (
                         <li key={`s-${i}`}>{s}</li>
@@ -253,7 +253,7 @@ function GradeDialog({
                 )}
                 {result.weaknesses.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-label text-muted-foreground">{t('aiWeaknesses')}</p>
+                    <p className="meta-text">{t('aiWeaknesses')}</p>
                     <ul className="list-disc space-y-1 pl-5 text-body">
                       {result.weaknesses.map((s, i) => (
                         <li key={`w-${i}`}>{s}</li>
@@ -263,7 +263,7 @@ function GradeDialog({
                 )}
                 {result.suggestions.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-label text-muted-foreground">{t('aiSuggestions')}</p>
+                    <p className="meta-text">{t('aiSuggestions')}</p>
                     <ul className="list-disc space-y-1 pl-5 text-body">
                       {result.suggestions.map((s, i) => (
                         <li key={`g-${i}`}>{s}</li>
@@ -484,7 +484,7 @@ export default function HomeworkPage() {
                 <CardContent className="min-[640px]:p-3 p-3">
                   <div className="flex items-center gap-2">
                     <Icon className={cn('h-4 w-4', card.color)} />
-                    <span className="text-label text-muted-foreground">{card.label}</span>
+                    <span className="meta-text">{card.label}</span>
                   </div>
                   <p className="mt-1 text-display font-bold">
                     {statsLoading ? (
@@ -538,7 +538,7 @@ export default function HomeworkPage() {
               {t('loadingSubmissions')}
             </div>
           ) : submissions.length === 0 ? (
-            <div className="py-12 text-center text-body text-muted-foreground">
+            <div className="py-12 text-center body-muted">
               {t('emptySubmissions')}
             </div>
           ) : (
@@ -607,7 +607,7 @@ export default function HomeworkPage() {
                           <span className="text-muted-foreground">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-label text-muted-foreground">
+                      <td className="px-4 py-3 meta-text">
                         <TruncatedText value={s.comment ?? '-'} className="max-w-[120px]" />
                       </td>
                       <td className="px-4 py-3 text-right">

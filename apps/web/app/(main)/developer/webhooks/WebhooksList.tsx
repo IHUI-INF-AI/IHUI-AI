@@ -43,7 +43,7 @@ export function WebhooksList({
           </div>
         ) : list.length === 0 ? (
           <div className="flex flex-col items-center gap-2">
-            <p className="py-8 text-center text-body text-muted-foreground">暂无 Webhook 配置</p>
+            <p className="py-8 text-center body-muted">暂无 Webhook 配置</p>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.webhooks_empty' }} />
           </div>
         ) : (
@@ -69,13 +69,13 @@ export function WebhooksList({
                       {wh.events.map((ev) => (
                         <span
                           key={ev}
-                          className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                          className="rounded bg-muted px-1.5 py-0.5 meta-text"
                         >
                           {ev}
                         </span>
                       ))}
                     </div>
-                    <p className="mt-0.5 text-label text-muted-foreground">
+                    <p className="mt-0.5 meta-text">
                       创建于 {dateFmt.format(new Date(wh.createdAt))}
                       {wh.lastTriggeredAt &&
                         ` · 最近触发 ${dateFmt.format(new Date(wh.lastTriggeredAt))}`}

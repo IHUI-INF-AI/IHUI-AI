@@ -203,7 +203,7 @@ export default function AutomationsPage() {
       </div>
 
       {loading && items.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-16 body-muted">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
@@ -212,7 +212,7 @@ export default function AutomationsPage() {
           {loadError}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-md bg-muted/40 px-4 py-16 text-center text-body text-muted-foreground">
+        <div className="rounded-md bg-muted/40 px-4 py-16 text-center body-muted">
           {t('empty')}
         </div>
       ) : (
@@ -236,15 +236,15 @@ export default function AutomationsPage() {
                       </Badge>
                     )}
                     <TerminalBadge reason={a.terminalReason} />
-                    <span className="text-label text-muted-foreground">{describeSchedule(a)}</span>
+                    <span className="meta-text">{describeSchedule(a)}</span>
                   </div>
                   {a.lastRunAt && (
-                    <div className="text-label text-muted-foreground">
+                    <div className="meta-text">
                       {t('lastRunAt')}: {formatDateTime(a.lastRunAt)}
                     </div>
                   )}
                   {a.lastResult?.summary && (
-                    <div className="truncate text-label text-muted-foreground">
+                    <div className="truncate meta-text">
                       {t('lastResult')}: {a.lastResult.summary}
                     </div>
                   )}
