@@ -1,5 +1,5 @@
 {
-  "done": 1,
+  "done": 5,
   "results": [
     {
       "id": "multi_turn_base_4",
@@ -37,6 +37,191 @@
                     []
                   ],
                   "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_12",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='Documents')",
+            "touch(file_name='summary.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_20",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='documents')",
+            "tail(file_name='file1.txt',lines=1)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_28",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "find(path='.', name='analysis')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_36",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='project_summary.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "Error during execution: name 'stepfun_ai_step_5_preview' is not defined",
                     "Error during execution: name 'stepfun_ai_step_5_preview' is not defined"
                   ]
                 }
