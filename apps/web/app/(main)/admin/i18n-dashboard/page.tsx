@@ -15,6 +15,7 @@ import { RingChart } from './RingChart'
 import { EMPTY, LOCALE_COLORS, fmtTime } from './helpers'
 import type { I18nOverview } from './types'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 export default function I18nDashboardPage() {
   const { data, isLoading, error } = useQuery<I18nOverview>({
@@ -45,9 +46,9 @@ export default function I18nDashboardPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Globe className="h-6 w-6 text-primary" />
-          <h1 className="page-heading">
+          <AdminPageTitle>
             国际化数据看板
-          </h1>
+          </AdminPageTitle>
         </div>
         <p className="text-label text-muted-foreground">
           5 种语言翻译进度概览 · 平均完成度 {avgCompletionText}

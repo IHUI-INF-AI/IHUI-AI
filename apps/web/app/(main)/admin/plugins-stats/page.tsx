@@ -12,6 +12,7 @@ import { fetchApi } from '@/lib/api'
 import type { PluginStatsRow, PluginStatsSummary, PluginTrendRow } from '@ihui/types'
 import { MARKET_PLUGINS, PROJECT_PLUGINS } from '@ihui/shared/plugins-data'
 import { AdminPageContainer } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 // =============================================================================
 // 数据获取
@@ -173,7 +174,7 @@ export default function PluginStatsPage() {
       {/* 页头 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-semibold">插件市场监测</h1>
+          <AdminPageTitle>插件市场监测</AdminPageTitle>
           <p className="mt-1 text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <span>实时追踪插件热度、安装量、点击量,辅助运营决策</span>
           </p>

@@ -43,6 +43,19 @@ describe('后台标题与表格单一实现', () => {
     expect(offenders.map((file) => relative(webRoot, file))).toEqual([])
   })
 
+  it('后台页面级标题只能来自 AdminPageTitle（弹窗与 401 页除外）', () => {
+    const exceptions = new Set([
+      'app/(main)/admin/channel-quota/page.tsx',
+      'app/(main)/admin/unauthorized/page.tsx',
+    ])
+    const offenders = walk(join(webRoot, 'app', '(main)', 'admin'))
+      .filter((file) => /(?:page|PageClient)\.tsx$/.test(file))
+      .filter((file) => /<h1[\s>]/.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(webRoot, file).replaceAll('\\', '/'))
+      .filter((file) => !exceptions.has(file))
+    expect(offenders).toEqual([])
+  })
+
   it('后台表格与标题已规模接入共享实现，防止批量回退', () => {
     const tableUsers = files.filter((file) => /<AdminTable[\s>]/.test(readFileSync(file, 'utf8')))
     const titleUsers = files.filter((file) =>
@@ -50,7 +63,7 @@ describe('后台标题与表格单一实现', () => {
     )
     expect(rels.length).toBeGreaterThan(800)
     expect(tableUsers.length).toBeGreaterThan(120)
-    expect(titleUsers.length).toBeGreaterThan(220)
+    expect(titleUsers.length).toBeGreaterThan(250)
   })
 
   it('admin-table 视觉层仍由唯一 CSS 引入，DataTable 复用同一表格组件', () => {

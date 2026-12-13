@@ -25,6 +25,7 @@ import {
   TableHead,
   TableCell,
 } from '@ihui/ui-react'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface EventRankItem {
   event: string
@@ -144,7 +145,7 @@ export default function BehaviorAnalyticsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-heading font-semibold">行为埋点分析</h1>
+          <AdminPageTitle>行为埋点分析</AdminPageTitle>
           <p className="text-body text-muted-foreground">
             用户行为事件统计:点击 / 搜索 / 下载 / 表单 / 停留
           </p>

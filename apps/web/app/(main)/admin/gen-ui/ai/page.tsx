@@ -65,6 +65,7 @@ import {
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import { useAuth } from '@/hooks/use-auth'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** AI 页能产出的来源；rollback 只发生在管理台，不在本页 */
@@ -556,7 +557,7 @@ export default function GenUiAiPage() {
       className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6"
     >
       <header className="space-y-1">
-        <h1 className="section-title">AI 生成页面（spec 合同）</h1>
+        <AdminPageTitle>AI 生成页面（spec 合同）</AdminPageTitle>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
           模型只产出 CrudSpec JSON，合法性由校验器决定，落库走
           savePageSpec。一键生成走真实模型流式通道；

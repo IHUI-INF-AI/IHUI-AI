@@ -48,6 +48,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AdminPageContainer } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 /** 四个策略键(与后端 isOrgPolicyKey / policyValueSchemas 完全同集合) */
 const POLICY_KEYS = [
@@ -474,7 +475,7 @@ export default function OrgGovernancePage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-heading font-semibold tracking-tight">{t('title')}</h1>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

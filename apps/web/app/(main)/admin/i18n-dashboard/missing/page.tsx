@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface MissingKey {
   key: string
@@ -85,9 +86,9 @@ export default function I18nMissingPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <AlertCircle className="h-6 w-6 text-amber-500" />
-          <h1 className="page-heading">
+          <AdminPageTitle>
             缺失 Key 列表
-          </h1>
+          </AdminPageTitle>
         </div>
         <p className="text-label text-muted-foreground">共 {data?.total ?? 0} 个 Key 待翻译</p>
       </header>

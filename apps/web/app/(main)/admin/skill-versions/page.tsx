@@ -12,6 +12,7 @@ import { fetchSkills } from './helpers'
 import { VersionTable } from './VersionTable'
 import type { SkillWithVersions } from './types'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 export default function SkillVersionsPage() {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
@@ -50,10 +51,10 @@ export default function SkillVersionsPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-heading font-semibold">
+          <AdminPageTitle className="flex items-center gap-2">
             <History className="h-5 w-5 text-primary" />
             技能版本管理
-          </h1>
+          </AdminPageTitle>
           <p className="mt-1 text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <span>查看技能版本历史、对比差异、一键回滚</span>
           </p>

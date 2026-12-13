@@ -13,6 +13,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface BehaviorStatistics {
   watchTotal: number
@@ -96,10 +97,10 @@ export default function BehaviorPage() {
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 page-heading">
+        <AdminPageTitle className="flex items-center gap-2">
           <Eye className="h-7 w-7 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 

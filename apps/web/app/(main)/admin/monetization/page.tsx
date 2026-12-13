@@ -11,6 +11,7 @@ import { apiOrThrow } from '@/lib/api'
 import { AdminPageContainer, AdminTable } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatCnyCents } from '@/lib/display-currency'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface MarginProduct {
   id: string
@@ -46,7 +47,7 @@ export default function AdminMonetizationMarginPage() {
   return (
     <AdminPageContainer className="mx-auto w-full max-w-6xl">
       <header className="space-y-1">
-        <h1 className="page-heading">盈利模式毛利看板</h1>
+        <AdminPageTitle>盈利模式毛利看板</AdminPageTitle>
         <p className="text-label text-muted-foreground">
           按价目源估算点数成本与人工交付成本，低于品类毛利线的商品会标红。
         </p>

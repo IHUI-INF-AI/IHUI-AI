@@ -14,6 +14,7 @@ import { vueToNextRedirects } from '@/config/redirects.config'
 import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
 import { SelectableChip } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'all', label: '全部页面' },
@@ -94,7 +95,7 @@ export default function AdminSiteMapPage() {
       </Link>
 
       <header className="mt-4">
-        <h1 className="text-display font-semibold tracking-tight">全站页面索引</h1>
+        <AdminPageTitle>全站页面索引</AdminPageTitle>
         <p className="text-muted-foreground mt-1 max-w-3xl text-body">
           只登记已有页面，不复制、不移动、不改
           URL。按路径深度分组，搜中文页名或路径都能直接跳到原页面； 动态页需要实际业务

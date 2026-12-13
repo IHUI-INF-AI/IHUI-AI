@@ -61,6 +61,7 @@ import { SpecAuditPanel, type AuditVerifyState } from './components/spec-audit-p
 import { SpecHistoryPanel } from './components/spec-history-panel'
 import { parseJson, pretty, TEXTAREA_CLASS } from './gen-ui-shared'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export default function GenUiConsolePage() {
@@ -396,7 +397,7 @@ export default function GenUiConsolePage() {
       <ConfirmDialogRenderer />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-title font-semibold">生成式 UI 管理台（POC）</h1>
+          <AdminPageTitle>生成式 UI 管理台（POC）</AdminPageTitle>
           <p className="text-body text-muted-foreground">
             spec 存在 system_configs：
             <code className="font-[weight:inherit] font-mono text-label">
