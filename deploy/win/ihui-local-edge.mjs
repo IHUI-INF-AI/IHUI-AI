@@ -36,12 +36,22 @@ function loadTls() {
   return { pfx, passphrase }
 }
 
+function requestHost(req) {
+  const raw = String(req.headers[':authority'] || req.headers.host || '').trim().toLowerCase()
+  const host = raw.startsWith('[') ? raw : raw.split(':')[0]
+  return host === 'www.aizhs.top' || host === 'fast.aizhs.top' ? host : HOST
+}
+
 function upstreamHeaders(req) {
   const headers = { ...req.headers }
   for (const key of Object.keys(headers)) { if (key.startsWith(':')) delete headers[key] }
-  headers.host = HOST
-  headers['x-forwarded-host'] = HOST
+  const host = requestHost(req)
+  headers.host = host
+  headers['x-forwarded-host'] = host
   headers['x-forwarded-proto'] = 'https'
+  // 本机边缘标记:上游 Web 路由器据此跳过「www -> fast:8443」的 301。
+  // 家宽 NAT 无 hairpin,本机若被 301 到 fast:8443 会直接打不开;公网访问不带此头,照常提速。
+  if (HOST === 'www.aizhs.top') headers['x-ihui-local-edge'] = '1'
   headers['x-real-ip'] = req.socket.remoteAddress || '127.0.0.1'
   headers['x-forwarded-for'] = req.socket.remoteAddress || '127.0.0.1'
   for (const key of HOP_BY_HOP) delete headers[key]
