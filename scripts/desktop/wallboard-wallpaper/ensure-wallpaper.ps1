@@ -111,16 +111,20 @@ $inSession = $false
 try {
     $inSession = [bool](Get-Process WallWebViewer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 } | Select-Object -First 1)
 } catch { }
+$lastRunStr = ''
+if (Test-Path -LiteralPath $StateFile) {
+    try { $lastRunStr = (Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json).lastRun } catch { }
+}
 if (-not $inSession) {
     $lastRun = [DateTime]::MinValue
-    if (Test-Path -LiteralPath $StateFile) {
-        try { $lastRun = [DateTime]::Parse((Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json).lastRun) } catch { }
-    }
+    if ($lastRunStr) { try { $lastRun = [DateTime]::Parse($lastRunStr) } catch { } }
     if (((Get-Date) - $lastRun).TotalSeconds -ge 60) {
         & schtasks.exe /Run /TN $TaskName 2>&1 | Out-Null
-        [pscustomobject]@{ lastRun = (Get-Date).ToString('o'); ok = ($LASTEXITCODE -eq 0) } |
-            ConvertTo-Json -Compress | Out-File -LiteralPath $StateFile -Encoding UTF8
+        $lastRunStr = (Get-Date).ToString('o')
         ELog ('task run rc=' + $LASTEXITCODE)
     }
 }
+# 心跳：每轮都更新，便于确认服务在巡检（lastCheck 新鲜 = 巡检正常）
+[pscustomobject]@{ lastCheck = (Get-Date).ToString('o'); lastRun = $lastRunStr; running = $inSession } |
+    ConvertTo-Json -Compress | Out-File -LiteralPath $StateFile -Encoding UTF8
 exit 0
