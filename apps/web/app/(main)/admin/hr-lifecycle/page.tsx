@@ -33,7 +33,7 @@ import { GradeTab } from './grade-tab'
 import { PerfTab } from './perf-tab'
 import { TrainingTab } from './training-tab'
 import { ExpenseTab } from './expense-tab'
-import { TapTarget } from '@ihui/ui-react'
+import { SelectableChip } from '@ihui/ui-react'
 
 /**
  * 人事生命周期(2026-11-23 立):入职前(招聘) → 合同/试用 → 离职 → 发薪闭环。
@@ -42,7 +42,18 @@ import { TapTarget } from '@ihui/ui-react'
  * 代发文件要手工拼 —— 这里把"一个员工从候选到离场"的链路收进一页。
  */
 
-type TabKey = 'board' | 'contracts' | 'recruit' | 'interview' | 'resign' | 'payout' | 'comp' | 'grade' | 'perf' | 'training' | 'expense'
+type TabKey =
+  | 'board'
+  | 'contracts'
+  | 'recruit'
+  | 'interview'
+  | 'resign'
+  | 'payout'
+  | 'comp'
+  | 'grade'
+  | 'perf'
+  | 'training'
+  | 'expense'
 
 export default function HrLifecyclePage() {
   const t = useTranslations('hrLifecycle')
@@ -71,20 +82,23 @@ export default function HrLifecyclePage() {
     <FeaturePageShell title={t('title')} description={t('desc')}>
       <HasPermi
         code={HR_VIEW_PERM}
-        fallback={<p className="font-[weight:inherit] text-body text-muted-foreground">{t('noPerm')}</p>}
+        fallback={
+          <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noPerm')}</p>
+        }
       >
         <div className="mb-3 flex flex-wrap gap-1">
           {tabs.map(({ key, label, icon: Icon }) => (
-            <TapTarget
+            <SelectableChip
               key={key}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label ${
-                tab === key ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60'
-              }`}
+              variant="muted"
+              size="sm"
+              selected={tab === key}
+              className="px-2.5 py-1.5 text-label"
               onClick={() => setTab(key)}
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
-            </TapTarget>
+            </SelectableChip>
           ))}
         </div>
 
@@ -98,7 +112,11 @@ export default function HrLifecyclePage() {
         {tab === 'recruit' && (
           <HasPermi
             code={RECRUIT_PERM}
-            fallback={<p className="font-[weight:inherit] text-body text-muted-foreground">{t('recruitNoPerm')}</p>}
+            fallback={
+              <p className="font-[weight:inherit] text-body text-muted-foreground">
+                {t('recruitNoPerm')}
+              </p>
+            }
           >
             <div className="space-y-3">
               <RecruitTab />
@@ -109,7 +127,11 @@ export default function HrLifecyclePage() {
         {tab === 'interview' && (
           <HasPermi
             code={RECRUIT_PERM}
-            fallback={<p className="font-[weight:inherit] text-body text-muted-foreground">{t('recruitNoPerm')}</p>}
+            fallback={
+              <p className="font-[weight:inherit] text-body text-muted-foreground">
+                {t('recruitNoPerm')}
+              </p>
+            }
           >
             <InterviewTab />
           </HasPermi>

@@ -20,6 +20,9 @@ import { cn } from '../lib/utils'
  * 两种外观对应两种真实的交互场景(不是两种皮肤,不可互串):
  *  - `outline` 描边强调:默认形态,选中靠描边加深 + 文字变主色。适合筛选项、天数/周期选择、视图切换。
  *  - `cta`     品牌实底:选中整块取品牌 CTA 色(亮档黑底白字),与主按钮同源。适合「主导航级」分段。
+ *  - `muted`   容器内浅底:选中整块取 muted 灰底 + 字重加粗,无边框。适合「容器里的一排平级 Tab」
+ *              (2026-12-13 加,同笔消费方:fin-accounting / hr-lifecycle / hr-approval 三处页内 Tab)。
+ *              刻意用 `border-0` 抵消 base 的 1px 边:这一族的原貌就是无边框,留着透明边会让高度多 2px。
  *
  * `cta` 不能并入 `outline`:两者的令牌在亮档正好相反(cta 黑底白字 / 反白选中是白底黑字),
  * 互串会把「主按钮级选中」画成「反白选中」,暗档同理。
@@ -52,6 +55,7 @@ const chipVariants = cva(
       variant: {
         outline: '',
         cta: '',
+        muted: '',
       },
       size: {
         sm: 'rounded-md px-2 py-0.5 text-size-badge',
@@ -83,13 +87,24 @@ const chipVariants = cva(
         selected: false,
         class: 'border-stroke-field text-muted-foreground hover:bg-muted hover:text-foreground',
       },
+      {
+        variant: 'muted',
+        selected: true,
+        class: 'border-0 bg-muted font-medium text-foreground',
+      },
+      {
+        variant: 'muted',
+        selected: false,
+        class: 'border-0 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+      },
     ],
     defaultVariants: { variant: 'outline', size: 'md', selected: false },
   },
 )
 
 export interface SelectableChipProps
-  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'>,
+  extends
+    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'>,
     Omit<VariantProps<typeof chipVariants>, 'selected'> {
   /** 是否选中。基座据此设置外观与 `aria-pressed`,调用方不需要也不应该自己再写 aria-pressed。 */
   selected: boolean
