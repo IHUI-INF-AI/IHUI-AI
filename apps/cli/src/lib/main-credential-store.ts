@@ -394,10 +394,18 @@ function withStoreLock<T>(fn: () => T): T {
   } finally {
     const info = readLockInfo(lockPath);
     if (info?.token === token) {
+      // 释放也必须 rename 摘目录项:Windows 上 unlink 可能返回成功但目录项仍在,
+      // 每写一次凭据就留下一个死锁,下一次启动白等 10s。改名成功即真正让出路径。
+      const releasedPath = `${lockPath}.released-${process.pid}-${Date.now()}`;
       try {
-        fs.unlinkSync(lockPath);
+        fs.renameSync(lockPath, releasedPath);
+        try {
+          fs.unlinkSync(releasedPath);
+        } catch {
+          // 删不掉不影响锁已释放;留给后续清理
+        }
       } catch {
-        // 释放失败不改写盘结论;陈旧锁会被下一轮判掉
+        // 锁已被别的实例替换/摘走:不再动未知路径,交给陈旧锁判据
       }
     }
   }
