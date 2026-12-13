@@ -138,6 +138,10 @@ function buildItems({ max = 5 } = {}) {
       // 告警身份可能带动态尾巴(git-guardian;生产资产断链:…;d0f2e7616728),
       // 取分号前的稳定主键做去重;标题保留主键,不把哈希当新问题。
       const alertKey = (alertId.split(';')[0] || alertId).trim().slice(0, 80)
+      // 已登记为 human/accepted 的告警不是“没人管”：前者等人处理，后者明确不复修。
+      // 再挖成票只会重复报同一件事；真正该挖的是“已登记 auto 却还没收敛”的那一类。
+      const registeredKind = String(c.registeredKind ?? '')
+      if (registeredKind === 'human' || registeredKind === 'accepted') continue
       const marker = `告警“${alertKey}”`
       if (alreadyOpen(plan, marker)) continue
       items.push({
@@ -145,9 +149,15 @@ function buildItems({ max = 5 } = {}) {
         source: 'alert-cure-scanner',
         classes: ['质量'],
         marker,
-        title: `告警“${alertKey}”7 天 ${c.count} 次未纳入自愈`,
+        title:
+          registeredKind === 'auto'
+            ? `告警“${alertKey}”7 天 ${c.count} 次，已登记自愈但未收敛`
+            : `告警“${alertKey}”7 天 ${c.count} 次未纳入自愈`,
         evidence: `最近 ${c.lastAt};样本主题: ${String(c.sampleSubject ?? '').slice(0, 60)}`,
-        acceptance: '该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查',
+        acceptance:
+          registeredKind === 'auto'
+            ? '按 scripts/lib/alert-cure-registry.mjs 的 healer/verify 复跑并修到绿;7 天零复发;registry/台账可查'
+            : '该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查',
         score: 30 + Math.min(50, Number(c.count) || 0),
       })
     }

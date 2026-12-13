@@ -30,6 +30,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CURE_REGISTRY, normalizeAlertId } from './lib/alert-cure-registry.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -260,6 +261,11 @@ function main() {
       count: h.count,
       lastAt: h.lastAt,
       sampleSubject: [...h.subjects][0] ?? '',
+      registeredKind: (() => {
+        const n = normalizeAlertId(h.key)
+        const hit = CURE_REGISTRY.find((d) => n.includes(normalizeAlertId(d.match)))
+        return hit ? hit.kind : null
+      })(),
       verdict: curable ? '有药未喂(可自动治)' : findings.producers.length === 0 ? '找不到生产脚本(需人定位)' : '无现成修复(需人治)',
       findings,
     })
