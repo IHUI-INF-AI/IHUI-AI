@@ -8438,5 +8438,19 @@
     "enhanceScript": "대본 강화",
     "enhanceLine": "이 대사 改写",
     "result": "결과"
+  },
+  "pluginMarketTab": {
+    "project": "내장 플러그인",
+    "market": "마켓 플러그인"
+  },
+  "pluginMarketSearch": {
+    "placeholder": "이름, 설명 또는 분류 검색"
+  },
+  "pluginMarket": {
+    "install": "활성화",
+    "installed": "활성",
+    "free": "무료",
+    "official": "공식",
+    "openExternal": "사이트 열기"
   }
 }

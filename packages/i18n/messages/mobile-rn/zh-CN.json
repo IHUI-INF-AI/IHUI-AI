@@ -8438,5 +8438,19 @@
     "enhanceScript": "一键增强剧本",
     "enhanceLine": "改写这一句",
     "result": "增强结果"
+  },
+  "pluginMarketTab": {
+    "project": "内置插件",
+    "market": "市场插件"
+  },
+  "pluginMarketSearch": {
+    "placeholder": "搜索插件名称、描述或分类"
+  },
+  "pluginMarket": {
+    "install": "启用",
+    "installed": "已启用",
+    "free": "免费",
+    "official": "官方",
+    "openExternal": "打开官网"
   }
 }

@@ -8438,5 +8438,19 @@
     "enhanceScript": "Enhance script",
     "enhanceLine": "Rewrite line",
     "result": "Result"
+  },
+  "pluginMarketTab": {
+    "project": "Built-in",
+    "market": "Marketplace"
+  },
+  "pluginMarketSearch": {
+    "placeholder": "Search name, description or category"
+  },
+  "pluginMarket": {
+    "install": "Enable",
+    "installed": "Enabled",
+    "free": "Free",
+    "official": "Official",
+    "openExternal": "Open site"
   }
 }

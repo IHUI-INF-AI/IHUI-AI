@@ -118,19 +118,9 @@ export const WEB_PORTAL_SECTIONS = [
     entries: [
       // 账户账单/发票(web settings.billingTitle 那张)。与上面开发者组的 /developer/billing
       // 不是同一页:那张是 API 消费账单,这张是账户订单与发票。
-
       // 2026-10-27:RN 面判过「零承载」的功能页按头注约定进门户,而不是各端再搓一份原生屏。
-
       // 2026-10-31:产物中心(G3 泛化 · web 数据查看页)进门户;WebView 带 auth_token cookie
       // 后枚举/下载/签名预览全链路可用,同 2026-10-27 letters 判例,不各端再搓原生屏。
-
-      {
-        key: 'pluginMarket',
-        titleKey: 'webViewPortal.pluginMarket',
-        path: 'plugins',
-        domain: 'tools',
-        fallbackLabel: '插件市场',
-      },
     ],
   },
   {

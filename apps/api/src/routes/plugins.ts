@@ -22,6 +22,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import type { PluginInstallState } from '@ihui/types'
+import { PROJECT_PLUGINS, MARKET_PLUGINS } from '@ihui/shared/plugins-data'
 import { authenticate, checkAuth } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import {
@@ -69,6 +70,29 @@ export const pluginsRoutes: FastifyPluginAsync = async (server) => {
   // GET /installed - 查询当前用户所有插件安装态
   // 未登录:返回 authenticated=false + 空 states(不抛 401,前端隐藏操作按钮)
   // -------------------------------------------------------------------------
+  // 插件市场目录:给 RN 原生屏提供纯数据(图标组件不跨端,Rn 端只取文案字段)
+  server.get('/catalog', async (_request, reply) => {
+    const project = PROJECT_PLUGINS.map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      href: p.href,
+      category: p.category,
+      tags: p.tags,
+    }))
+    const market = MARKET_PLUGINS.map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      url: p.url,
+      category: p.category,
+      tags: p.tags,
+      free: p.free ?? null,
+      official: p.official ?? null,
+    }))
+    return reply.send(success({ project, market }))
+  })
+
   server.get('/installed', async (request, reply) => {
     let authenticated = false
     let userId: string | undefined

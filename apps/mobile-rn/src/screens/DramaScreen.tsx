@@ -5,9 +5,9 @@
 // 2026-12-14 李总：所有 Web 页面必须同批有 RN 原生屏——本屏承接 Web /drama（AI 剧本增强工作台）
 import { useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -28,29 +28,28 @@ function Field({
   onChange,
   multiline,
   tk,
+  mode,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   multiline?: boolean
   tk: ReturnType<typeof getTokens>
+  mode: 'light' | 'dark'
 }) {
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: tk.text.secondary }]}>{label}</Text>
-      <TextInput
+      <TextField
         value={value}
         onChangeText={onChange}
         multiline={multiline}
+        colorScheme={mode}
         placeholderTextColor={tk.text.secondary}
         style={[
           styles.input,
           multiline && styles.textarea,
-          {
-            color: tk.text.primary,
-            backgroundColor: tk.surface.inputBg,
-            borderColor: tk.stroke.field,
-          },
+          { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
         ]}
       />
     </View>
@@ -100,12 +99,19 @@ export function DramaScreen() {
         contentContainerStyle={styles.bodyContent}
         keyboardShouldPersistTaps="handled"
       >
-        <Field label={t('dramaScreen.scriptId')} value={scriptId} onChange={setScriptId} tk={tk} />
+        <Field
+          label={t('dramaScreen.scriptId')}
+          value={scriptId}
+          onChange={setScriptId}
+          tk={tk}
+          mode={resolvedTheme}
+        />
         <Field
           label={t('dramaScreen.scriptTitle')}
           value={scriptTitle}
           onChange={setScriptTitle}
           tk={tk}
+          mode={resolvedTheme}
         />
         <Tappable
           accessibilityRole="button"
@@ -130,6 +136,7 @@ export function DramaScreen() {
               value={sceneIndex}
               onChange={setSceneIndex}
               tk={tk}
+              mode={resolvedTheme}
             />
           </View>
           <View style={styles.half}>
@@ -138,6 +145,7 @@ export function DramaScreen() {
               value={lineIndex}
               onChange={setLineIndex}
               tk={tk}
+              mode={resolvedTheme}
             />
           </View>
         </View>
@@ -147,6 +155,7 @@ export function DramaScreen() {
           onChange={setContent}
           multiline
           tk={tk}
+          mode={resolvedTheme}
         />
         <Field
           label={t('dramaScreen.instruction')}
@@ -154,6 +163,7 @@ export function DramaScreen() {
           onChange={setInstruction}
           multiline
           tk={tk}
+          mode={resolvedTheme}
         />
         <Tappable
           accessibilityRole="button"
