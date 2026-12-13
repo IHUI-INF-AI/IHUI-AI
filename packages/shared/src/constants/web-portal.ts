@@ -84,48 +84,6 @@ export const WEB_PORTAL_SECTIONS = [
     fallbackLabel: 'AI 教育',
     entries: [
       {
-        key: 'edu-ai-policy',
-        titleKey: 'webViewPortal.eduAi.policy',
-        path: '/edu-ai/policy',
-        domain: 'edu-ai',
-        fallbackLabel: '政策解读',
-      },
-      {
-        key: 'edu-ai-certification',
-        titleKey: 'webViewPortal.eduAi.certification',
-        path: '/edu-ai/certification',
-        domain: 'edu-ai',
-        fallbackLabel: '认证中心',
-      },
-      {
-        key: 'edu-ai-courses',
-        titleKey: 'webViewPortal.eduAi.courses',
-        path: '/edu-ai/courses',
-        domain: 'edu-ai',
-        fallbackLabel: '课程中心',
-      },
-      {
-        key: 'edu-ai-aigc-tools',
-        titleKey: 'webViewPortal.eduAi.aigcTools',
-        path: '/edu-ai/aigc-tools',
-        domain: 'edu-ai',
-        fallbackLabel: 'AIGC 工具',
-      },
-      {
-        key: 'edu-ai-map',
-        titleKey: 'webViewPortal.eduAi.map',
-        path: '/edu-ai/map',
-        domain: 'edu-ai',
-        fallbackLabel: '学习地图',
-      },
-      {
-        key: 'edu-ai-marking',
-        titleKey: 'webViewPortal.eduAi.marking',
-        path: '/edu-ai/marking',
-        domain: 'edu-ai',
-        fallbackLabel: 'AI 批改',
-      },
-      {
         key: 'edu-ai-outbound',
         titleKey: 'webViewPortal.eduAi.outbound',
         path: '/edu-ai/outbound',
@@ -139,13 +97,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'edu-ai',
         fallbackLabel: 'T-Box',
       },
-      {
-        key: 'edu-ai-video-compose',
-        titleKey: 'webViewPortal.eduAi.videoCompose',
-        path: '/edu-ai/video-compose',
-        domain: 'edu-ai',
-        fallbackLabel: '视频合成',
-      },
+
       {
         key: 'edu-ai-voice',
         titleKey: 'webViewPortal.eduAi.voice',
@@ -160,27 +112,6 @@ export const WEB_PORTAL_SECTIONS = [
     fallbackLabel: '教务管理',
     entries: [
       {
-        key: 'edu-schedule-management',
-        titleKey: 'webViewPortal.eduManagement.schedule',
-        path: '/edu/edu-management/schedule',
-        domain: 'edu',
-        fallbackLabel: '排课管理',
-      },
-      {
-        key: 'edu-attendance',
-        titleKey: 'webViewPortal.eduManagement.attendance',
-        path: '/edu/edu-management/attendance',
-        domain: 'edu',
-        fallbackLabel: '考勤管理',
-      },
-      {
-        key: 'edu-grades',
-        titleKey: 'webViewPortal.eduManagement.grades',
-        path: '/edu/edu-management/grades',
-        domain: 'edu',
-        fallbackLabel: '成绩管理',
-      },
-      {
         key: 'edu-homework',
         titleKey: 'webViewPortal.eduManagement.homework',
         path: '/edu/edu-management/homework',
@@ -194,13 +125,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'edu',
         fallbackLabel: '食堂采购记账',
       },
-      {
-        key: 'edu-parent',
-        titleKey: 'webViewPortal.eduParent',
-        path: '/edu/parent',
-        domain: 'edu',
-        fallbackLabel: '家长端',
-      },
+
       {
         key: 'edu-timetable',
         titleKey: 'webViewPortal.eduSchedule',
@@ -214,13 +139,6 @@ export const WEB_PORTAL_SECTIONS = [
         path: '/edu-points',
         domain: 'edu',
         fallbackLabel: '教育积分',
-      },
-      {
-        key: 'learnHome',
-        titleKey: 'webViewPortal.learnHome',
-        path: '/learn',
-        domain: 'learn',
-        fallbackLabel: '学习中心',
       },
     ],
   },
@@ -297,20 +215,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'self-media',
         fallbackLabel: '自动化',
       },
-      {
-        key: 'publish-analytics',
-        titleKey: 'webViewPortal.publish.analytics',
-        path: '/publish/analytics',
-        domain: 'self-media',
-        fallbackLabel: '发布分析',
-      },
-      {
-        key: 'publish-calendar',
-        titleKey: 'webViewPortal.publish.calendar',
-        path: '/publish/calendar',
-        domain: 'self-media',
-        fallbackLabel: '发布日历',
-      },
+
       {
         key: 'publish-account-pool',
         titleKey: 'webViewPortal.publishAccountPool',
@@ -371,20 +276,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'knowledge',
         fallbackLabel: '知识库',
       },
-      {
-        key: 'tools-voice-stt',
-        titleKey: 'webViewPortal.tools.voiceStt',
-        path: '/tools/voice-stt',
-        domain: 'tools',
-        fallbackLabel: '语音转文字',
-      },
-      {
-        key: 'resources',
-        titleKey: 'webViewPortal.resources',
-        path: '/resources',
-        domain: 'resources',
-        fallbackLabel: '资源库',
-      },
+
       {
         key: 'stock',
         titleKey: 'webViewPortal.stock',
@@ -399,20 +291,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'fund-data',
         fallbackLabel: '基金行情',
       },
-      {
-        key: 'knowledge-cards',
-        titleKey: 'webViewPortal.knowledgeCards',
-        path: '/knowledge-cards',
-        domain: 'knowledge-graph',
-        fallbackLabel: '知识卡片',
-      },
-      {
-        key: 'knowledge-planet',
-        titleKey: 'webViewPortal.knowledgePlanet',
-        path: '/knowledge-planet',
-        domain: 'knowledge-graph',
-        fallbackLabel: '知识星球',
-      },
+
       {
         key: 'web-tools',
         titleKey: 'webViewPortal.webTools',
@@ -448,20 +327,6 @@ export const WEB_PORTAL_SECTIONS = [
     fallbackLabel: '工作区',
     entries: [
       {
-        key: 'workspace-dashboard',
-        titleKey: 'webViewPortal.workspace',
-        path: '/workspace',
-        domain: 'workspace',
-        fallbackLabel: '工作区',
-      },
-      {
-        key: 'workspace-permissions',
-        titleKey: 'webViewPortal.workspacePermissions',
-        path: '/workspace/permissions',
-        domain: 'workspace',
-        fallbackLabel: '工作区权限',
-      },
-      {
         key: 'remote-console',
         titleKey: 'webViewPortal.remoteConsole',
         path: '/remote',
@@ -474,20 +339,6 @@ export const WEB_PORTAL_SECTIONS = [
     titleKey: 'webViewPortal.sections.models',
     fallbackLabel: '模型管理',
     entries: [
-      {
-        key: 'models-usage',
-        titleKey: 'webViewPortal.models.usage',
-        path: '/models/usage',
-        domain: 'models',
-        fallbackLabel: '用量统计',
-      },
-      {
-        key: 'models-prompts',
-        titleKey: 'webViewPortal.models.prompts',
-        path: '/models/prompts',
-        domain: 'models',
-        fallbackLabel: 'Prompt 管理',
-      },
       {
         key: 'models-eval',
         titleKey: 'webViewPortal.models.eval',
@@ -516,27 +367,6 @@ export const WEB_PORTAL_SECTIONS = [
     fallbackLabel: '更多功能',
     entries: [
       {
-        key: 'tags',
-        titleKey: 'webViewPortal.tags',
-        path: '/tags',
-        domain: 'community',
-        fallbackLabel: '标签',
-      },
-      {
-        key: 'topics',
-        titleKey: 'webViewPortal.topics',
-        path: '/topics',
-        domain: 'community',
-        fallbackLabel: '话题',
-      },
-      {
-        key: 'context',
-        titleKey: 'webViewPortal.context',
-        path: '/context',
-        domain: 'ai',
-        fallbackLabel: '上下文管理',
-      },
-      {
         key: 'traders',
         titleKey: 'webViewPortal.traders',
         path: '/traders',
@@ -550,20 +380,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'community',
         fallbackLabel: '会员列表',
       },
-      {
-        key: 'lecturers',
-        titleKey: 'webViewPortal.lecturers',
-        path: '/lecturers',
-        domain: 'edu',
-        fallbackLabel: '讲师',
-      },
-      {
-        key: 'tools-pdf',
-        titleKey: 'webViewPortal.tools.pdf',
-        path: '/tools/pdf',
-        domain: 'tools',
-        fallbackLabel: 'PDF 工具',
-      },
+
       {
         key: 'oauth-authorized',
         titleKey: 'webViewPortal.oauth.authorized',
@@ -587,28 +404,9 @@ export const WEB_PORTAL_SECTIONS = [
       },
       // 账户账单/发票(web settings.billingTitle 那张)。与上面开发者组的 /developer/billing
       // 不是同一页:那张是 API 消费账单,这张是账户订单与发票。
-      {
-        key: 'settings-billing',
-        titleKey: 'webViewPortal.settingsBilling',
-        path: '/settings/billing',
-        domain: 'settings',
-        fallbackLabel: '账单管理',
-      },
+
       // 2026-10-27:RN 面判过「零承载」的功能页按头注约定进门户,而不是各端再搓一份原生屏。
-      {
-        key: 'letters',
-        titleKey: 'webViewPortal.letters',
-        path: '/letters',
-        domain: 'letters',
-        fallbackLabel: '站内信',
-      },
-      {
-        key: 'invitations',
-        titleKey: 'webViewPortal.invitations',
-        path: '/invitations',
-        domain: 'invitations',
-        fallbackLabel: '邀请管理',
-      },
+
       // 2026-10-31:产物中心(G3 泛化 · web 数据查看页)进门户;WebView 带 auth_token cookie
       // 后枚举/下载/签名预览全链路可用,同 2026-10-27 letters 判例,不各端再搓原生屏。
       {
@@ -660,13 +458,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'resource',
         fallbackLabel: '我的资源',
       },
-      {
-        key: 'mySignUps',
-        titleKey: 'webViewPortal.mySignUps',
-        path: 'user/sign-up',
-        domain: 'sign-up',
-        fallbackLabel: '我的报名',
-      },
+
       {
         key: 'certificateDownload',
         titleKey: 'webViewPortal.certificateDownload',
@@ -709,13 +501,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'chat',
         fallbackLabel: '对话参数',
       },
-      {
-        key: 'searchHistory',
-        titleKey: 'webViewPortal.searchHistory',
-        path: '/search/history',
-        domain: 'search',
-        fallbackLabel: '搜索历史',
-      },
+
       {
         key: 'agentPlan',
         titleKey: 'webViewPortal.agentPlan',
@@ -730,13 +516,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'agent-plan',
         fallbackLabel: '计划进度',
       },
-      {
-        key: 'myAgents',
-        titleKey: 'webViewPortal.myAgents',
-        path: '/agents/my',
-        domain: 'agents',
-        fallbackLabel: '我的智能体',
-      },
+
       {
         key: 'subagentDetail',
         titleKey: 'webViewPortal.subagentDetail',
@@ -786,13 +566,7 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'distribution',
         fallbackLabel: '分销提现记录',
       },
-      {
-        key: 'news',
-        titleKey: 'webViewPortal.news',
-        path: '/news',
-        domain: 'news',
-        fallbackLabel: '资讯',
-      },
+
       {
         key: 'hr-attendance',
         titleKey: 'webViewPortal.hrAttendance',
@@ -1008,33 +782,12 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'docs',
         fallbackLabel: '常见问题',
       },
-      {
-        key: 'help-home',
-        titleKey: 'webViewPortal.docs.help',
-        path: '/help',
-        domain: 'docs',
-        fallbackLabel: '帮助中心',
-      },
     ],
   },
   {
     titleKey: 'webViewPortal.sections.workflows',
     fallbackLabel: '工作流与自动化',
     entries: [
-      {
-        key: 'workflows-home',
-        titleKey: 'webViewPortal.workflows.home',
-        path: '/workflows',
-        domain: 'workflows',
-        fallbackLabel: '工作流',
-      },
-      {
-        key: 'automations-home',
-        titleKey: 'webViewPortal.workflows.automations',
-        path: '/automations',
-        domain: 'workflows',
-        fallbackLabel: '自动化任务',
-      },
       {
         key: 'orchestration-home',
         titleKey: 'webViewPortal.workflows.orchestration',
@@ -1063,20 +816,6 @@ export const WEB_PORTAL_SECTIONS = [
     fallbackLabel: '数据看板',
     entries: [
       {
-        key: 'analytics-dashboard',
-        titleKey: 'webViewPortal.analytics.dashboard',
-        path: '/dashboard',
-        domain: 'analytics',
-        fallbackLabel: '数据看板',
-      },
-      {
-        key: 'analytics-bi',
-        titleKey: 'webViewPortal.analytics.bi',
-        path: '/bi-dashboard',
-        domain: 'analytics',
-        fallbackLabel: 'BI 看板',
-      },
-      {
         key: 'analytics-cost',
         titleKey: 'webViewPortal.analytics.cost',
         path: '/cost-dashboard',
@@ -1090,33 +829,13 @@ export const WEB_PORTAL_SECTIONS = [
     fallbackLabel: '开放平台',
     entries: [
       {
-        key: 'open-mcp-store',
-        titleKey: 'webViewPortal.openPlatform.mcpStore',
-        path: '/mcp-store',
-        domain: 'open-platform',
-        fallbackLabel: 'MCP 市场',
-      },
-      {
         key: 'open-mcp-projects',
         titleKey: 'webViewPortal.openPlatform.mcpProjects',
         path: '/mcp-projects',
         domain: 'open-platform',
         fallbackLabel: 'MCP 项目',
       },
-      {
-        key: 'open-connectors',
-        titleKey: 'webViewPortal.openPlatform.connectors',
-        path: '/connectors',
-        domain: 'open-platform',
-        fallbackLabel: '连接器生态',
-      },
-      {
-        key: 'open-registry',
-        titleKey: 'webViewPortal.openPlatform.registry',
-        path: '/registry',
-        domain: 'open-platform',
-        fallbackLabel: '能力注册表',
-      },
+
       {
         key: 'open-api-test',
         titleKey: 'webViewPortal.openPlatform.apiTest',
@@ -1130,13 +849,6 @@ export const WEB_PORTAL_SECTIONS = [
         path: '/capability-market',
         domain: 'open-platform',
         fallbackLabel: '能力市场',
-      },
-      {
-        key: 'agentCreate',
-        titleKey: 'webViewPortal.agentCreate',
-        path: '/agents/create',
-        domain: 'agents',
-        fallbackLabel: '创建智能体',
       },
     ],
   },
