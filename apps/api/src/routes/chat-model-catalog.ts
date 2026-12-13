@@ -318,6 +318,9 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
         ? listUserPoolModels(userId, {
             includeOpsPool: true,
             splitScopes: true,
+            // 目录先读预置行:冷启动 12 个上游并发探测会越过 6s 预算,整份号池行被切掉,
+            // 选择器随后 409。fast 只影响“看见”,发送端 isPoolChatModel 仍做完整复核。
+            fast: true,
           })
         : null
 
