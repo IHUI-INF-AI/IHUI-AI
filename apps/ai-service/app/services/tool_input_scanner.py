@@ -67,6 +67,41 @@ _PATH_TRAVERSAL = re.compile(r"(?:^|[/\\])\.\.(?=[/\\]|$)")
 # “纯 .. 段”放行;`../../etc/passwd` 这类带具体目标的仍命中。
 _PARENT_NAV_ONLY = re.compile(r"^\.\.(?:[/\\]\.\.)*[/\\]?$")
 _PARENT_NAV_TOOLS = frozenset({"cd"})
+
+# 自由文本字段(2026-12-13 战场):业务工具的消息/正文/日志字段里 `|`、`->`
+# 是自然文本,不是 shell 元字符。BFCL 实测 base_156 的客服消息
+# "SFO -> LAX, first class" 被 `>` 模式判成 command_injection 硬拦,
+# base_15 的表格内容 "Math | Computer Science" 被 `|` 模式拦掉,整轮白费。
+# 只对**这些字段**免命令注入与长度档;命令类字段(command/cmd/script)照拦。
+_FREE_TEXT_FIELDS = frozenset(
+    {
+        "message",
+        "messages",
+        "content",
+        "text",
+        "body",
+        "note",
+        "comment",
+        "description",
+        "detail",
+        "details",
+        "reason",
+        "log",
+        "logs",
+        "summary",
+        "reply",
+        "title",
+        "tweet",
+        "post",
+    }
+)
+
+
+def _field_is_free_text(path: str) -> bool:
+    last = (path.rsplit(".", 1)[-1] or "").strip().lower()
+    last = re.sub(r"\[\d+\]$", "", last)
+    return last in _FREE_TEXT_FIELDS
+
 # 绝对绝对路径逃逸辅助(leading ~/ 也常是越权信号,此处只报 .. 分段)
 # 链路本地元数据/APIPA IP(云环境 SSRF 高危,如 169.254.169.254)
 _LINK_LOCAL_METADATA = frozenset(
@@ -185,13 +220,18 @@ def scan_tool_args(
     findings: list[ScanFinding] = []
     for field_path, value in _iter_strings(args):
         value_flags = active
+        value_len = max_arg_len
+        if "command_injection" in active and _field_is_free_text(field_path):
+            # 消息/正文/日志是自然语言,不是 shell;长度也按内容档放行。
+            value_flags = value_flags - {"command_injection", "arg_too_long"}
+            value_len = CONTENT_TOOL_MAX_ARG_LEN
         if (
             "path_traversal" in active
             and tool_name in _PARENT_NAV_TOOLS
             and _PARENT_NAV_ONLY.fullmatch(str(value).strip())
         ):
-            value_flags = active - {"path_traversal"}
-        for kind, detail in _analyze(value, value_flags, max_arg_len):
+            value_flags = value_flags - {"path_traversal"}
+        for kind, detail in _analyze(value, value_flags, value_len):
             findings.append(
                 ScanFinding(
                     kind=kind,

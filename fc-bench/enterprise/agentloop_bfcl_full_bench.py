@@ -117,6 +117,13 @@ SYSTEM_PROMPT = (
 )
 
 
+_TOOL_DESC_NOTES: dict[str, str] = {
+    "sort": " Returns only the sorted lines, not the original file content; call cat"
+    " first when the user asks to see or reorganize the content.",
+    "diff": " Returns only the differences between the two files.",
+}
+
+
 def _jsonl(path: Path) -> list[dict[str, Any]]:
     return [
         json.loads(line)
@@ -227,7 +234,8 @@ class OfficialWorld:
                 definitions.append(
                     ToolDefinition(
                         name=name,
-                        description=str(doc.get("description") or name),
+                        description=str(doc.get("description") or name)
+                        + _TOOL_DESC_NOTES.get(name, ""),
                         parameters=parameters,
                         executor=executor,
                     )

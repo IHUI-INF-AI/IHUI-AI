@@ -48,6 +48,54 @@ def test_command_injection_command_substitution():
         assert "command_injection" in _kinds(res), evil
 
 
+def test_free_text_message_with_arrow_is_not_command_injection():
+    """自然语言里的 `->` 不是重定向:客服消息必须照常发送。
+
+    战场样本(BFCL base_156):"SFO -> LAX, first class" 被 `>` 模式拦成
+    command_injection,整轮白费。
+    """
+    res = scan_tool_args(
+        {
+            "booking_id": "3426812",
+            "message": "The traveler reports a delay (SFO -> LAX, first class).",
+        },
+        tool_name="contact_customer_support",
+    )
+    assert res.dangerous is False
+    assert "command_injection" not in _kinds(res)
+
+
+def test_free_text_pipe_table_is_not_command_injection():
+    """表格内容里的 `|` 不是管道:写文件工具必须能落表。
+
+    战场样本(BFCL base_15):"Math | Computer Science" 被 `|` 模式拦掉。
+    """
+    res = scan_tool_args(
+        {
+            "content": "Student | Math | Computer Science",
+            "file_name": "DataSet1.csv",
+        },
+        tool_name="echo",
+    )
+    assert res.dangerous is False
+
+
+def test_free_text_log_list_with_arrows_is_allowed():
+    """日志正文常含 `->`;messages 列表不该被判命令注入。"""
+    res = scan_tool_args(
+        {"messages": ["startEngine: START -> error: doors unlocked"]},
+        tool_name="display_log",
+    )
+    assert res.dangerous is False
+
+
+def test_command_field_still_blocks_redirect():
+    """命令类字段不受自由文本豁免:重定向仍拦。"""
+    res = scan_tool_args({"command": "echo hi > /tmp/x"}, tool_name="run_command")
+    assert res.dangerous is True
+    assert "command_injection" in _kinds(res)
+
+
 # =============================================================================
 # path_traversal
 # =============================================================================
