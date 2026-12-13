@@ -122,7 +122,7 @@ export default function VipLevelPage() {
             onEdit={level.openEdit}
             onDelete={level.setDelId}
             onPageChange={level.setPage}
-            emptyIcon={<Crown className="mx-auto mb-2 h-8 w-8 opacity-40" />}
+            emptyIcon={<Crown className="empty-state-icon" />}
           />
           <VipFormDialog
             open={level.open}
@@ -169,7 +169,7 @@ export default function VipLevelPage() {
             onEdit={user.openEdit}
             onDelete={user.setDelId}
             onPageChange={user.setPage}
-            emptyIcon={<Users className="mx-auto mb-2 h-8 w-8 opacity-40" />}
+            emptyIcon={<Users className="empty-state-icon" />}
           />
           <VipFormDialog
             open={user.open}

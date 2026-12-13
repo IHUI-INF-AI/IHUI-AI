@@ -46,14 +46,14 @@ export function WithdrawalsTable({ items, isLoading, reviewPending, onReview, fm
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={COLSPAN} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 加载中...
               </TableCell>
             </TableRow>
           ) : items.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={COLSPAN} className="empty-state">
                 暂无提现申请
               </TableCell>
             </TableRow>

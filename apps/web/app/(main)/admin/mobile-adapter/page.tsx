@@ -81,9 +81,9 @@ export default function MobileAdapterPage() {
       <div className="grid grid-cols-1 gap-6 min-[1024px]:grid-cols-3">
         {/* 设备适配配置 */}
         <div className="min-[1024px]:col-span-2 space-y-3">
-          <h2 className="text-lg font-semibold">{t('mobile.deviceConfig')}</h2>
+          <h2 className="section-title">{t('mobile.deviceConfig')}</h2>
           {isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {tc('search')}
             </div>
@@ -92,7 +92,7 @@ export default function MobileAdapterPage() {
               {t('mobile.noData')}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="table-shell">
               <table className="w-full text-body">
                 <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                   <tr>
@@ -134,7 +134,7 @@ export default function MobileAdapterPage() {
 
         {/* 预览模式 */}
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold">{t('mobile.previewMode')}</h2>
+          <h2 className="section-title">{t('mobile.previewMode')}</h2>
           <Card>
             <CardContent className="pt-4 space-y-2">
               {PREVIEW_MODES.map((m) => (

@@ -494,7 +494,7 @@ export function OrdersTab({
             <div className="text-destructive">{(error as Error).message}</div>
           ) : (
             <div className="py-3">
-              <ShoppingCart className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <ShoppingCart className="empty-state-icon" />
               {t('noData')}
             </div>
           )
@@ -510,7 +510,7 @@ export function OrdersTab({
               <DialogTitle>{editing ? '编辑订单' : '新增订单'}</DialogTitle>
             </DialogHeader>
             {err && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+              <div className="form-error">
                 {err}
               </div>
             )}

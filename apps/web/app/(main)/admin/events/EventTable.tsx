@@ -34,7 +34,7 @@ export function EventTable({ list, isLoading, onEdit, onDelete }: Props) {
   return (
     <div className="rounded-lg border">
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loading')}
         </div>

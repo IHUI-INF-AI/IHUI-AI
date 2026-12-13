@@ -373,7 +373,7 @@ export default function GenUiDriftPage() {
           <section className="rounded-lg border border-stroke-field bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
-                <h2 className="text-body font-semibold">页面明细</h2>
+                <h2 className="section-title-sm">页面明细</h2>
                 <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
                   生成于 {formatTime(last.checkedAt)} · 共 {last.items.length} 个适用页面
                 </p>

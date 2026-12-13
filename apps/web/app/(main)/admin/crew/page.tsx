@@ -168,28 +168,28 @@ export default function CrewPage() {
             <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
           )}
           <div>
-            <p className="text-body font-semibold">{health.ok ? '服务正常' : '检查中...'}</p>
+            <p className="section-title-sm">{health.ok ? '服务正常' : '检查中...'}</p>
             <p className="text-label text-muted-foreground">{health.service ?? 'crew-service'}</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
           <Users className="h-5 w-5 text-primary" />
           <div>
-            <p className="text-body font-semibold">{agents.length} 角色</p>
+            <p className="section-title-sm">{agents.length} 角色</p>
             <p className="text-label text-muted-foreground">已注册智能体</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
           <Activity className="h-5 w-5 text-sky-600" />
           <div>
-            <p className="text-body font-semibold">{sessions.length} 会话</p>
+            <p className="section-title-sm">{sessions.length} 会话</p>
             <p className="text-label text-muted-foreground">最近 50 条</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
           <TrendingUp className="h-5 w-5 text-emerald-600" />
           <div>
-            <p className="text-body font-semibold">
+            <p className="section-title-sm">
               {successRate !== null ? `${successRate}%` : '-'}
               {avgDurationMs !== null && (
                 <span className="ml-1.5 text-label font-normal text-muted-foreground">

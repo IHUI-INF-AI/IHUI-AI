@@ -118,7 +118,7 @@ function CardContent2() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -134,7 +134,7 @@ function CardContent2() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {t('loading')}
                 </TableCell>
@@ -147,8 +147,8 @@ function CardContent2() {
               </TableRow>
             ) : records.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <ClipboardList className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                <TableCell colSpan={7} className="empty-state">
+                  <ClipboardList className="empty-state-icon" />
                   {t('noRecords')}
                 </TableCell>
               </TableRow>

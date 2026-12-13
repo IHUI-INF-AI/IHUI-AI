@@ -53,7 +53,7 @@ export function CompanyTypeDialog({
             <DialogTitle>{editing ? '编辑类型' : '新建类型'}</DialogTitle>
           </DialogHeader>
           {err && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="form-error">
               {err}
             </div>
           )}

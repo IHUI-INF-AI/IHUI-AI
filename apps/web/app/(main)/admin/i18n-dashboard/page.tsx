@@ -45,7 +45,7 @@ export default function I18nDashboardPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Globe className="h-6 w-6 text-primary" />
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             国际化数据看板
           </h1>
         </div>
@@ -94,7 +94,7 @@ export default function I18nDashboardPage() {
       </section>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           加载中...
         </div>
@@ -134,7 +134,7 @@ export default function I18nDashboardPage() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">最近更新</h2>
+          <h2 className="section-title">最近更新</h2>
           <Link
             href="/admin/i18n-dashboard/missing"
             className="inline-flex items-center gap-1 text-body text-primary transition-colors hover:opacity-80"

@@ -300,7 +300,7 @@ export default function BackupJobsPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>

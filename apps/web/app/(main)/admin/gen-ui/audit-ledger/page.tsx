@@ -334,7 +334,7 @@ export default function GenUiAuditLedgerPage() {
           <section className="rounded-lg border border-stroke-field bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div>
-                <h2 className="text-body font-semibold">页面账本明细</h2>
+                <h2 className="section-title-sm">页面账本明细</h2>
                 <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
                   生成于 {formatTime(query.data.generatedAt)} · 共 {query.data.total} 个页面
                 </p>

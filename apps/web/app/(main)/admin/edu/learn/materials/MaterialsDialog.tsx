@@ -56,7 +56,7 @@ export function MaterialsDialog({
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
           {err && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="form-error">
               {err}
             </div>
           )}

@@ -248,7 +248,7 @@ export default function EduStudentDetailPage() {
       </div>
       <div>
         <h2 className="mb-3 text-lg font-semibold">{t('lessonProgress')}</h2>
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="table-shell">
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
@@ -285,7 +285,7 @@ export default function EduStudentDetailPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={2} className="px-4 py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={2} className="empty-state">
                     {t('noLessons')}
                   </TableCell>
                 </TableRow>

@@ -147,7 +147,7 @@ export default function AdminDistributionPage() {
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">快捷入口</h2>
+        <h2 className="section-title">快捷入口</h2>
         <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
           {entries.map((e) => {
             const Icon = e.icon

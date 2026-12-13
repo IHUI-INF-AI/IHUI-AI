@@ -31,7 +31,7 @@ interface Props {
 export function ApiAppTable({ apps, isLoading, locale, togglePending, onToggle, onDelete }: Props) {
   const t = useTranslations('adminApiApps')
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">

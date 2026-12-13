@@ -197,7 +197,7 @@ export function FeedbackTable({
           <span className="text-destructive">{error.message}</span>
         ) : (
           <div>
-            <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            <MessageSquare className="empty-state-icon" />
             {t('noData')}
           </div>
         )

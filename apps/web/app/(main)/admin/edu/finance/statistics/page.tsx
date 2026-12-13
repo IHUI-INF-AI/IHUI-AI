@@ -86,7 +86,7 @@ export default function EduFinanceStatisticsPage() {
         </div>
       ) : noEndpoint ? (
         <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
-          <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+          <BarChart3 className="empty-state-icon" />
           {tc('endpointNotConfigured')}
         </div>
       ) : !stats ? (
@@ -149,7 +149,7 @@ export default function EduFinanceStatisticsPage() {
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
             <div>
               <h2 className="mb-3 text-lg font-semibold">{tc('byType')}</h2>
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="table-shell">
                 <Table>
                   <TableHeader className="bg-muted/50">
                     <TableRow>
@@ -185,7 +185,7 @@ export default function EduFinanceStatisticsPage() {
             </div>
             <div>
               <h2 className="mb-3 text-lg font-semibold">{tc('monthlyTrend')}</h2>
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="table-shell">
                 <Table>
                   <TableHeader className="bg-muted/50">
                     <TableRow>

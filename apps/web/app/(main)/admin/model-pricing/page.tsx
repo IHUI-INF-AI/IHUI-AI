@@ -164,7 +164,7 @@ export default function ModelPricingPage() {
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">
+                    <td colSpan={3} className="empty-state">
                       {t('empty')}
                     </td>
                   </tr>

@@ -102,7 +102,7 @@ export default function GrayReleasePage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {tc('search')}
         </div>
@@ -111,7 +111,7 @@ export default function GrayReleasePage() {
           {t('grayRelease.noData')}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="table-shell">
           <table className="w-full text-body">
             <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
               <tr>

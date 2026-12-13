@@ -24,7 +24,7 @@ const th = 'px-4 py-2.5 font-medium'
 export function HelpTable({ list, isLoading, deletePending, onEdit, onDelete }: Props) {
   const t = useTranslations('admin.help')
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
@@ -39,14 +39,14 @@ export function HelpTable({ list, isLoading, deletePending, onEdit, onDelete }: 
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={6} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </td>
             </tr>
           ) : list.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={6} className="empty-state">
                 {t('noData')}
               </td>
             </tr>

@@ -238,7 +238,7 @@ export function MembersTable({
           <span className="text-destructive">{(error as Error).message}</span>
         ) : (
           <div>
-            <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            <Users className="empty-state-icon" />
             {t('noData')}
           </div>
         )

@@ -24,7 +24,7 @@ export function ApiDebugTable({ list }: Props) {
     )
   }
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>

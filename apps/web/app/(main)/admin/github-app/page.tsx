@@ -89,7 +89,7 @@ export default function GithubAppAdminPage() {
       {/* 配置状态卡片:只展示「已配置 / 未配置」布尔,后端契约保证绝不回任何 secret 值 */}
       {config && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">{t('configSection')}</h2>
+          <h2 className="section-title">{t('configSection')}</h2>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
             <ConfigCard
               icon={<ShieldCheck className="h-5 w-5" />}
@@ -113,9 +113,9 @@ export default function GithubAppAdminPage() {
 
       {/* 安装台账 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('installationsTitle')}</h2>
+        <h2 className="section-title">{t('installationsTitle')}</h2>
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('refresh')}...
           </div>
@@ -124,7 +124,7 @@ export default function GithubAppAdminPage() {
             {t('empty')}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
                 <tr>

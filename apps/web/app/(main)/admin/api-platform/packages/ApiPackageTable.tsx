@@ -32,7 +32,7 @@ export function ApiPackageTable({ list, isLoading, onEdit, onDelete }: Props) {
   const t = useTranslations('adminApiPackages')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">

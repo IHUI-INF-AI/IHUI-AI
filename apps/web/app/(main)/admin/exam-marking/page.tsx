@@ -230,7 +230,7 @@ export default function ExamMarkingPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -253,7 +253,7 @@ export default function ExamMarkingPage() {
             ) : records.length === 0 ? (
               <StateRow
                 colSpan={6}
-                icon={<ClipboardList className="mx-auto mb-2 h-8 w-8 opacity-40" />}
+                icon={<ClipboardList className="empty-state-icon" />}
                 text="暂无待批阅记录"
               />
             ) : (

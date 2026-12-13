@@ -25,7 +25,7 @@ export function Card({
   return (
     <section className="rounded-lg border border-stroke-subtle bg-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-body font-semibold">{title}</h2>
+        <h2 className="section-title-sm">{title}</h2>
         {actions}
       </div>
       {children}

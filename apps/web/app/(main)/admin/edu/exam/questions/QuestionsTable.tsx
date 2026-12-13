@@ -42,7 +42,7 @@ export function QuestionsTable({
 }: Props) {
   const t = useTranslations('admin.edu.exam.questions')
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>
@@ -56,14 +56,14 @@ export function QuestionsTable({
         <TableBody>
           {!hasPaperId ? (
             <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-muted-foreground">
-                <ListChecks className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <TableCell colSpan={COLSPAN} className="empty-state">
+                <ListChecks className="empty-state-icon" />
                 {t('noPaperSelected')}
               </TableCell>
             </TableRow>
           ) : isLoading ? (
             <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={COLSPAN} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </TableCell>
@@ -76,8 +76,8 @@ export function QuestionsTable({
             </TableRow>
           ) : rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-muted-foreground">
-                <ListChecks className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <TableCell colSpan={COLSPAN} className="empty-state">
+                <ListChecks className="empty-state-icon" />
                 {t('noData')}
               </TableCell>
             </TableRow>

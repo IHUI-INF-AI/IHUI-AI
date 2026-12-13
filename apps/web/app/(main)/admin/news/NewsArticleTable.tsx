@@ -241,7 +241,7 @@ export function NewsArticleTable(props: Props) {
             <div className="text-destructive">{(error as Error).message}</div>
           ) : (
             <div className="py-3">
-              <Newspaper className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <Newspaper className="empty-state-icon" />
               {t('noData')}
             </div>
           )

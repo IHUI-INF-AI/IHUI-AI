@@ -114,7 +114,7 @@ export default function EduLearnRecordsPage() {
           </Select>
         </div>
       </div>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -128,7 +128,7 @@ export default function EduLearnRecordsPage() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {t('loading')}
                 </TableCell>
@@ -141,8 +141,8 @@ export default function EduLearnRecordsPage() {
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <ListOrdered className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                <TableCell colSpan={5} className="empty-state">
+                  <ListOrdered className="empty-state-icon" />
                   {t('empty')}
                 </TableCell>
               </TableRow>

@@ -199,7 +199,7 @@ export function NewsInfoTable(props: Props) {
             ) : infoList.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} className="px-3 py-10 text-center text-muted-foreground">
-                  <Info className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                  <Info className="empty-state-icon" />
                   暂无信息
                 </TableCell>
               </TableRow>

@@ -173,7 +173,7 @@ export default function AdminLearnSignupBatchLessonPage() {
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -189,22 +189,22 @@ export default function AdminLearnSignupBatchLessonPage() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   加载中...
                 </TableCell>
               </TableRow>
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <BookCopy className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                <TableCell colSpan={7} className="empty-state">
+                  <BookCopy className="empty-state-icon" />
                   接口未配置或加载失败
                 </TableCell>
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <BookCopy className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                <TableCell colSpan={7} className="empty-state">
+                  <BookCopy className="empty-state-icon" />
                   暂无批量课程报名记录
                 </TableCell>
               </TableRow>

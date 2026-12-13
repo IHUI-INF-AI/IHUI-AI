@@ -192,21 +192,21 @@ export default function KnowledgeRagPage() {
             <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
           )}
           <div>
-            <p className="text-body font-semibold">{healthOk ? '服务正常' : '检查中...'}</p>
+            <p className="section-title-sm">{healthOk ? '服务正常' : '检查中...'}</p>
             <p className="text-label text-muted-foreground">{health?.status ?? '?'}</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
           <Database className="h-5 w-5 text-primary" />
           <div>
-            <p className="text-body font-semibold">{docs.length} 文档</p>
+            <p className="section-title-sm">{docs.length} 文档</p>
             <p className="text-label text-muted-foreground">我的知识库</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
           <FileText className="h-5 w-5 text-sky-600" />
           <div>
-            <p className="text-body font-semibold">
+            <p className="section-title-sm">
               {docs.reduce((s, d) => s + d.chunkCount, 0)} 切片
             </p>
             <p className="text-label text-muted-foreground">总块数</p>
