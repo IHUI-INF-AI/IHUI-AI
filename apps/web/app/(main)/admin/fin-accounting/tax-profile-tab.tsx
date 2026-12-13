@@ -241,7 +241,7 @@ export function TaxProfileTab({
               <Empty text={t('noTaxProfiles')} />
             ) : (
               <div className="max-h-64 overflow-auto">
-                <table className="w-full">
+                <table className="admin-table w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('taxType')}</th>

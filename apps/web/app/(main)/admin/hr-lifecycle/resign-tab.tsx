@@ -155,7 +155,7 @@ export function ResignTab() {
         {rows.length === 0 ? (
           <Empty text={t('noResignations')} />
         ) : (
-          <table className="w-full">
+          <table className="admin-table w-full">
             <thead>
               <tr>
                 <th className={th}>{t('employee')}</th>

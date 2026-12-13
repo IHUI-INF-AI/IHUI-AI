@@ -109,7 +109,7 @@ export function SettlementPanel({
       )}
 
       <div className="table-shell">
-        <table className="w-full text-body">
+        <table className="admin-table w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">技能 / 卖家</th>

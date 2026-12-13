@@ -270,7 +270,7 @@ export function ImportAccountDialog({
                 </span>
               </div>
               <div className="max-h-60 overflow-auto rounded-md border border-border">
-                <table className="w-full text-label">
+                <table className="admin-table w-full text-label">
                   <thead className="bg-muted/50 text-muted-foreground">
                     <tr>
                       <th className="px-2 py-1 text-left">#</th>

@@ -178,7 +178,7 @@ export function StoreProbeDialog({
             ) : null}
           </div>
           <div className="max-h-[50vh] overflow-auto rounded-md border border-border">
-            <table className="w-full text-label">
+            <table className="admin-table w-full text-label">
               <thead className="sticky top-0 bg-muted text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-2 py-1.5 text-left">方法</th>

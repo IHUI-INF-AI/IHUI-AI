@@ -103,7 +103,7 @@ export default function AdminMonetizationMarginPage() {
               <CardTitle className="text-base">逐商品毛利</CardTitle>
             </CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-body">
+              <table className="admin-table w-full min-w-[760px] text-left text-body">
                 <thead className="text-label text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-3 font-medium">商品</th>

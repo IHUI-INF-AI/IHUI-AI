@@ -93,7 +93,7 @@ const SAMPLE_REQUIREMENT = [
 const AREA_CLASS =
   'w-full resize-y rounded-md border border-input bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
-/** 从 spec 的 list 能力反推来源表；只有 gen.<table>.list 才能回读 gen_table 详情 */
+/** 从 spec 的 list 能力反推来源表；只有 gen.<table className="admin-table">.list 才能回读 gen_table 详情 */
 function generatedTableFromSpec(spec: { list: { capability: string } }): string | null {
   const match = /^gen\.([a-z][a-z0-9_]{0,62})\.list$/.exec(spec.list.capability)
   return match?.[1] ?? null
@@ -178,7 +178,7 @@ export default function GenUiAiPage() {
    * 按已发布/草稿 key 加载已有 spec。
    *
    * 这是 AI 修订的第二个入口：不必先在页面里生成一遍，已上线的页面可以直接按 id 读回来，
-   * 再在它上面做增量修改。加载成功后如果能从 gen.<table>.list 反推出表名，会回读表结构，
+   * 再在它上面做增量修改。加载成功后如果能从 gen.<table className="admin-table">.list 反推出表名，会回读表结构，
    * 让字典候选/表单控件提示仍然完整。
    *
    * input 用于管理台深链/首次自动加载；手动点按钮时不传，读输入框与下拉框。
@@ -549,7 +549,12 @@ export default function GenUiAiPage() {
   }
 
   return (
-    <PageShell adminSurface padded={false} back={false} className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
+    <PageShell
+      adminSurface
+      padded={false}
+      back={false}
+      className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6"
+    >
       <header className="space-y-1">
         <h1 className="section-title">AI 生成页面（spec 合同）</h1>
         <p className="font-[weight:inherit] text-label text-muted-foreground">

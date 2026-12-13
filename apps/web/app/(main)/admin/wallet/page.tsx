@@ -84,7 +84,7 @@ export default function AdminWalletPage() {
 
       <div className="rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <table className="admin-table w-full text-body">
             <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left">{t('colUser')}</th>

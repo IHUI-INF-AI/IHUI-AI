@@ -595,7 +595,7 @@ export default function SocialInsurancePage() {
 
             <div className="mt-4 overflow-x-auto">
               {summary?.payments.length ? (
-                <table className="font-[weight:inherit] w-full text-body">
+                <table className="admin-table font-[weight:inherit] w-full text-body">
                   <thead>
                     <tr>
                       <th className={th}>月份</th>

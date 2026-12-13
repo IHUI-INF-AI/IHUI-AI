@@ -211,7 +211,7 @@ export default function ErrorRulesPage() {
       )}
 
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <table className="admin-table w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">上游状态</th>

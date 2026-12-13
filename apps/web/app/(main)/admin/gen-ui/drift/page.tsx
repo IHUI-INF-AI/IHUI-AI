@@ -142,7 +142,12 @@ export default function GenUiDriftPage() {
   const firstUnavailable = last?.items.find((item) => item.status === 'unavailable')
 
   return (
-    <PageShell adminSurface padded={false} back={false} className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
+    <PageShell
+      adminSurface
+      padded={false}
+      back={false}
+      className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6"
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <a
@@ -158,7 +163,8 @@ export default function GenUiDriftPage() {
             spec 或表结构。
           </p>
         </div>
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={() => void patrolQuery.refetch()}
           disabled={patrolQuery.isFetching}
@@ -203,7 +209,8 @@ export default function GenUiDriftPage() {
               服务端定时读取已发布 spec 与来源表真实结构，结果写入 configs；本页只读展示。
             </p>
           </div>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             data-testid="gen-ui-drift-patrol-run"
             onClick={() => runPatrol.mutate()}
@@ -390,7 +397,7 @@ export default function GenUiDriftPage() {
               </label>
             </div>
             <div className="overflow-x-auto">
-              <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-body">
+              <table className="admin-table font-[weight:inherit] w-full min-w-[860px] text-left text-body">
                 <thead className="font-[weight:inherit] bg-muted/40 text-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 font-medium">specId</th>

@@ -154,7 +154,7 @@ export function ClientsTab() {
         {clients.length === 0 ? (
           <Empty text={t('noClients')} />
         ) : (
-          <table className="w-full">
+          <table className="admin-table w-full">
             <thead>
               <tr>
                 <th className={th}>{t('name')}</th>
@@ -193,7 +193,7 @@ export function ClientsTab() {
         {ledgers.length === 0 ? (
           <Empty text={t('noLedgers')} />
         ) : (
-          <table className="w-full">
+          <table className="admin-table w-full">
             <thead>
               <tr>
                 <th className={th}>{t('ledgerName')}</th>
@@ -326,7 +326,7 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
             {vouchers.length === 0 ? (
               <Empty text={t('noVouchers')} />
             ) : (
-              <table className="w-full">
+              <table className="admin-table w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('voucherNo')}</th>
@@ -670,7 +670,7 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
         {tasks.length === 0 ? (
           <Empty text={t('noFiling')} />
         ) : (
-          <table className="w-full">
+          <table className="admin-table w-full">
             <thead>
               <tr>
                 <th className={th}>{t('taxType')}</th>

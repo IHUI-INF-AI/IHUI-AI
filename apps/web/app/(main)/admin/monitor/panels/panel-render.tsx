@@ -576,7 +576,7 @@ function TableBody({
   rows.sort((a, b) => (b.raw ?? -Infinity) - (a.raw ?? -Infinity))
   return (
     <div className="max-h-[220px] overflow-auto">
-      <table className="w-full text-left text-size-caption">
+      <table className="admin-table w-full text-left text-size-caption">
         <thead>
           <tr className="text-muted-foreground">
             <th className="px-2 py-1 font-normal">序列</th>

@@ -119,7 +119,7 @@ export default function AdminOssConfigPage() {
         />
       </div>
       <div className="table-shell bg-card">
-        <table className="w-full text-body">
+        <table className="admin-table w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">名称</th>
