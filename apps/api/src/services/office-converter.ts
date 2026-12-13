@@ -7,26 +7,16 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, extname, join } from 'node:path'
+import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { fileExtOf } from '@ihui/shared/utils'
+import { LIBREOFFICE_INPUT_EXTS as OFFICE_CONVERT_INPUT_EXTS } from '@ihui/shared/utils/document-capabilities'
 
 const execFileAsync = promisify(execFile)
 
-/** 允许送进 LibreOffice 的输入扩展名:只放 Office/OpenDocument/RTF,不收任意脚本。 */
-export const OFFICE_CONVERT_INPUT_EXTS: ReadonlySet<string> = new Set([
-  'doc',
-  'docx',
-  'ppt',
-  'pptx',
-  'xls',
-  'xlsx',
-  'odt',
-  'odp',
-  'ods',
-  'rtf',
-  'txt',
-])
+/** 允许送进 LibreOffice 的输入扩展名:唯一能力集在 shared document-capabilities。 */
+export { OFFICE_CONVERT_INPUT_EXTS }
 
 export const OFFICE_CONVERT_MAX_BYTES = 50 * 1024 * 1024
 
@@ -154,7 +144,7 @@ function release(): void {
  * 进程内 LRU,避免文档中心重复打开同一文件时反复起 soffice。
  */
 export async function convertOfficeToPdf(input: Buffer, fileName: string): Promise<Buffer> {
-  const ext = extname(fileName).slice(1).toLowerCase()
+  const ext = fileExtOf(fileName)
   if (!OFFICE_CONVERT_INPUT_EXTS.has(ext)) {
     throw new OfficeConversionError('unsupported', `不支持的转换格式:${ext || '未知'}`)
   }
@@ -208,7 +198,9 @@ export async function convertOfficeToPdf(input: Buffer, fileName: string): Promi
       cwd: workDir,
     })
 
-    const expected = join(outputDir, `${basename(inputPath, extname(inputPath))}.pdf`)
+    const inputExt = fileExtOf(inputPath)
+    const stem = inputExt ? basename(inputPath, `.${inputExt}`) : basename(inputPath)
+    const expected = join(outputDir, `${stem}.pdf`)
     let pdf: Buffer | null = null
     if (existsSync(expected)) pdf = await readFile(expected)
     if (!pdf) {

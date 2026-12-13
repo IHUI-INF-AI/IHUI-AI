@@ -5,6 +5,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { fileExtOf } from '@ihui/shared/utils/file-ext'
+import { SPREADSHEET_IMPORT_EXTS } from '@ihui/shared/utils/document-capabilities'
 
 import {
   listImportBatches,
@@ -38,7 +39,7 @@ import { buildSchema } from '../utils/swagger.js'
 const HR_MANAGE = 'hr:attendance:manage'
 
 const IMPORT_MAX_SIZE = 10 * 1024 * 1024 // 10MB
-const IMPORT_ALLOWED_EXTS = ['.xlsx', '.xls', '.csv']
+const IMPORT_ALLOWED_EXTS = [...SPREADSHEET_IMPORT_EXTS].map((ext) => '.' + ext)
 
 const uuidSchema = z.string().uuid()
 

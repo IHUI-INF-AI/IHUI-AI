@@ -32,7 +32,7 @@ import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { toFriendlyOr } from '@ihui/shared/utils'
+import { mimeOfExt, toFriendlyOr } from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Format = 'md' | 'html' | 'docx' | 'pdf' | 'image' | 'video'
@@ -142,12 +142,7 @@ export default function PublishNewScreen() {
   const pickFile = async () => {
     if (uploading) return
     const picked = await DocumentPicker.getDocumentAsync({
-      type: [
-        'application/pdf',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'image/*',
-        'video/*',
-      ],
+      type: [mimeOfExt('pdf'), mimeOfExt('docx'), 'image/*', 'video/*'],
       multiple: false,
       copyToCacheDirectory: true,
     })

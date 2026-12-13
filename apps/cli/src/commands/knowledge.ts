@@ -31,6 +31,7 @@ import type { Command } from 'commander';
 import chalk from 'chalk';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { mimeOfFile } from '@ihui/shared/utils';
 import { createApiRequest, extractData, handleError, printJson, resolveApiKeyAsync, resolveBaseUrl } from './http-utils.js';
 import { missingTokenHint } from './token-manager.js';
 
@@ -214,25 +215,9 @@ function isUploadResult(v: unknown): v is UploadResult {
 
 // === 工具函数 ===
 
-/** 根据扩展名猜测 MIME(后端 document-parser 支持 PDF/DOCX/MD/Text/HTML)。 */
+/** 根据文件后缀取 MIME(唯一源 shared file-mime)。 */
 function guessMimeType(filename: string): string {
-  const ext = path.extname(filename).toLowerCase();
-  switch (ext) {
-    case '.pdf':
-      return 'application/pdf';
-    case '.docx':
-      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    case '.md':
-    case '.markdown':
-      return 'text/markdown';
-    case '.html':
-    case '.htm':
-      return 'text/html';
-    case '.txt':
-      return 'text/plain';
-    default:
-      return 'application/octet-stream';
-  }
+  return mimeOfFile(filename, 'application/octet-stream');
 }
 
 /** 解析程序全局选项中的 apiUrl / apiKey。 */

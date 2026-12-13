@@ -50,6 +50,13 @@ interface DataTableProps<T> {
   defaultSort?: SortState | null
   /** 表格最大高度（数字按 px）。设置后内部滚动、表头吸顶，长列表不再把页面撑高 */
   maxHeight?: number | string
+  /**
+   * 已展开的行（受控）。与 renderExpanded 一起用：展开态由页面持有，
+   * 组件只负责在对应记录下多渲染一行，避免各页自己拼 Fragment + 两个 tr。
+   */
+  expandedKeys?: ReadonlySet<string | number>
+  /** 展开行内容；返回 null 表示该行不可展开 */
+  renderExpanded?: (row: T) => React.ReactNode
 }
 
 type SortState = { key: string; dir: 'asc' | 'desc' } | null
@@ -82,6 +89,8 @@ function DataTableImpl<T>({
   onSortChange,
   defaultSort = null,
   maxHeight,
+  expandedKeys,
+  renderExpanded,
 }: DataTableProps<T>) {
   const t = useTranslations('dataTable')
   const [innerSort, setInnerSort] = React.useState<SortState>(defaultSort)
@@ -221,29 +230,42 @@ function DataTableImpl<T>({
                 </td>
               </tr>
             ) : (
-              sortedData.map(({ row, index }) => (
-                <tr
-                  key={rowKey(row, index)}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={cn('transition-colors hover:bg-muted/30', rowClassName)}
-                >
-                  {selectable && (
-                    <td className="w-10 px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selected.has(rowKey(row, index))}
-                        onChange={() => toggleRow(row, index)}
-                      />
-                    </td>
-                  )}
-                  {columns.map((col) => (
-                    <td key={col.key} className={cn('px-3 py-2.5', alignMap[col.align ?? 'left'])}>
-                      {col.render
-                        ? col.render(row, index)
-                        : String((row as Record<string, unknown>)[col.key] ?? '')}
-                    </td>
-                  ))}
-                </tr>
-              ))
+              sortedData.map(({ row, index }) => {
+                const key = rowKey(row, index)
+                const expandable = !!renderExpanded
+                const isExpanded = expandable && !!expandedKeys?.has(key)
+                return (
+                  <React.Fragment key={key}>
+                    <tr
+                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      className={cn('transition-colors hover:bg-muted/30', rowClassName)}
+                    >
+                      {selectable && (
+                        <td className="w-10 px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox
+                            checked={selected.has(key)}
+                            onChange={() => toggleRow(row, index)}
+                          />
+                        </td>
+                      )}
+                      {columns.map((col) => (
+                        <td key={col.key} className={cn('px-3 py-2.5', alignMap[col.align ?? 'left'])}>
+                          {col.render
+                            ? col.render(row, index)
+                            : String((row as Record<string, unknown>)[col.key] ?? '')}
+                        </td>
+                      ))}
+                    </tr>
+                    {isExpanded && (
+                      <tr className="bg-muted/20">
+                        <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-3 py-2">
+                          {renderExpanded!(row)}
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                )
+              })
             )}
           </tbody>
         </AdminTable>

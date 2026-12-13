@@ -18,22 +18,22 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { GlassPage } from '@ihui/rn-app'
-import { fileExtOf, toFriendlyOr } from '@ihui/shared/utils'
+import {
+  fileExtOf,
+  mimeOfExt,
+  toFriendlyOr,
+  MARKDOWN_CONVERT_EXTS,
+  UPLOADABLE_EXTS,
+} from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-/** 服务端白名单内、convert-markdown 可转换的类型(pdf/docx/xlsx/pptx/txt/csv) */
-const MIME_BY_EXT: Readonly<Record<string, string>> = {
-  pdf: 'application/pdf',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  doc: 'application/msword',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  xls: 'application/vnd.ms-excel',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  ppt: 'application/vnd.ms-powerpoint',
-  txt: 'text/plain',
-  csv: 'text/csv',
-}
+/**
+ * 选择器只承诺“既能转 Markdown、又能过统一上传白名单”的交集;
+ * xlsm 这类转换器支持但主上传白名单故意不收的档不得出现在选择器里。
+ */
+const CONVERT_UPLOAD_EXTS = [...MARKDOWN_CONVERT_EXTS].filter((ext) => UPLOADABLE_EXTS.has(ext))
+const CONVERT_MIMES = CONVERT_UPLOAD_EXTS.map((ext) => mimeOfExt(ext)).filter(Boolean)
 
 const MAX_SIZE = 10 * 1024 * 1024
 
@@ -55,18 +55,18 @@ export function PdfToolsScreen() {
 
   const onPick = async () => {
     const picked = await DocumentPicker.getDocumentAsync({
-      type: Object.values(MIME_BY_EXT),
+      type: CONVERT_MIMES,
       copyToCacheDirectory: true,
     })
     if (picked.canceled || picked.assets.length === 0) return
     const asset = picked.assets[0]
     if (!asset) return
     const ext = fileExtOf(asset.name)
-    const mime = MIME_BY_EXT[ext]
-    if (!mime) {
+    if (!CONVERT_UPLOAD_EXTS.includes(ext)) {
       appAlert(t('pdfTools.unsupportedType'))
       return
     }
+    const mime = mimeOfExt(ext)
     if (asset.size !== undefined && asset.size > MAX_SIZE) {
       appAlert(t('pdfTools.tooLarge'))
       return

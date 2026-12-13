@@ -3,8 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
-import { fileExtOf } from '@ihui/shared/utils/file-ext'
-
 /**
  * 全格式预览判型(2026-11-26 立)。
  *
@@ -19,54 +17,42 @@ import { fileExtOf } from '@ihui/shared/utils/file-ext'
  * 本表是全仓唯一的"档 → 渲染器"判型/能力表,调用侧不得再写第二张支持表。
  */
 
+import {
+  AI_ANALYZE_EXTS as SHARED_AI_ANALYZE_EXTS,
+  MARKDOWN_CONVERT_EXTS as SHARED_MARKDOWN_CONVERT_EXTS,
+  REVISE_EXTS as SHARED_REVISE_EXTS,
+  TEXT_REVISION_EXTS as SHARED_TEXT_REVISION_EXTS,
+  fileExtOf,
+  UPLOADABLE_EXTS,
+  UPLOAD_IMAGE_MIME_BY_EXT,
+} from '@ihui/shared/utils'
+
+export { UPLOADABLE_EXTS }
+
 export type PreviewKind =
   'image' | 'video' | 'audio' | 'pdf' | 'office' | 'delimited' | 'text' | 'three' | 'download'
 
-/** 图片档(与 EXT_MIME_MAP 的 image/* 登记面对齐;svg 只用于渲染,不在上传白名单)。 */
+/** 图片档:从 shared 图片 MIME 档派生,svg/avif 仅渲染。 */
 const IMAGE_EXTS: ReadonlySet<string> = new Set([
-  'png',
-  'jpg',
-  'jpeg',
-  'gif',
-  'webp',
-  'bmp',
+  ...Object.keys(UPLOAD_IMAGE_MIME_BY_EXT),
   'svg',
   'avif',
 ])
-/** 视频档(全仓唯一一份;FilePreview 画廊与选路都从这里判,新增档只改此表)。 */
-const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'ogg', 'mov', 'm4v'])
-/** 音频档(与 EXT_MIME_MAP 的 audio/* 登记面对齐)。 */
-const AUDIO_EXTS: ReadonlySet<string> = new Set(['mp3', 'm4a', 'wav', 'aac', 'flac'])
-/**
- * 上传准入面(前端预筛;与 apps/api/src/utils/file-type-validator.ts 的 EXT_MIME_MAP 对齐)。
- * 这不是预览能力表:zip 可上传但不可预览;新增格式先改后端,再改这里。
- */
-export const UPLOADABLE_EXTS: ReadonlySet<string> = new Set([
-  'jpg',
-  'jpeg',
-  'png',
-  'gif',
-  'webp',
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'txt',
-  'csv',
-  'md',
-  'json',
-  'zip',
-  'odt',
-  'rtf',
-  'epub',
+/** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
+export const VIDEO_EXTS: ReadonlySet<string> = new Set([
   'mp4',
   'webm',
   'mov',
-  // m4v 与 mp4 同 MP4 容器;后端 EXT_MIME_MAP 已收,三端按视频档一致处理。
   'm4v',
+  'ogg',
+])
+/** 音频档:全仓唯一“档 → 音频渲染器”判据;ogg 归视频判据,避免双分支。 */
+export const AUDIO_EXTS: ReadonlySet<string> = new Set([
+  'm4a',
+  'mp3',
+  'wav',
+  'aac',
+  'flac',
 ])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
@@ -85,71 +71,15 @@ const OFFICE_EXTS: ReadonlySet<string> = new Set([
   ...OFFICE_CONVERT_EXTS,
   'epub',
 ])
-/** AI 正文分析支持面(与 API document-text-extract 的 DOCUMENT_TEXT_EXTS 同集;新增格式只改这里)。 */
-export const AI_ANALYZE_EXTS: ReadonlySet<string> = new Set([
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'odt',
-  'odp',
-  'ods',
-  'rtf',
-  'epub',
-  'csv',
-  'tsv',
-  'txt',
-  'md',
-  'markdown',
-  'json',
-  'html',
-  'htm',
-])
-/** 工作区“转 Markdown”支持面(与 API anydoc 主路径 + 纯文本直读同集;新增格式只改这里)。 */
-export const MARKDOWN_CONVERT_EXTS: ReadonlySet<string> = new Set([
-  'doc',
-  'docx',
-  'ppt',
-  'pptx',
-  'xls',
-  'xlsx',
-  'xlsm',
-  'ods',
-  'odt',
-  'odp',
-  'rtf',
-  'epub',
-  'csv',
-  'pdf',
-  'txt',
-  'md',
-  'markdown',
-])
+/** AI 正文分析支持面(唯一源 `@ihui/shared/utils` 的 document-capabilities)。 */
+export const AI_ANALYZE_EXTS: ReadonlySet<string> = SHARED_AI_ANALYZE_EXTS
+/** 工作区“转 Markdown”支持面(唯一源同上)。 */
+export const MARKDOWN_CONVERT_EXTS: ReadonlySet<string> = SHARED_MARKDOWN_CONVERT_EXTS
 
 /** AI 修订稿可按原扩展名安全回写的文本类格式。 */
-export const TEXT_REVISION_EXTS: ReadonlySet<string> = new Set([
-  'txt',
-  'text',
-  'md',
-  'markdown',
-  'csv',
-  'tsv',
-  'log',
-  'jsonl',
-  'json',
-  'html',
-  'htm',
-])
+export const TEXT_REVISION_EXTS: ReadonlySet<string> = SHARED_TEXT_REVISION_EXTS
 /** AI 修订入口可接的文档面:doc/docx/pdf/纯文本;xlsx/pptx 走导出兜底,不在正文改写面。 */
-export const REVISE_EXTS: ReadonlySet<string> = new Set([
-  'doc',
-  'docx',
-  'pdf',
-  ...TEXT_REVISION_EXTS,
-])
+export const REVISE_EXTS: ReadonlySet<string> = SHARED_REVISE_EXTS
 export function canReviseDocumentName(name: string): boolean {
   const ext = previewExtOf(name)
   return ext.length > 0 && REVISE_EXTS.has(ext)
@@ -207,9 +137,8 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
 /**
  * 从地址取扩展名(去 query/hash,小写无点;无扩展名返回空串)。
  *
- * 唯一实现在 `@ihui/shared/utils/file-ext` 的 `fileExtOf`（2026-12-13 立），
- * 这里只做薄委托：判型表要用它，但不得再写第二份 `lastIndexOf('.')`（§6 单一真相源）。
- * 昨天那次整页 500 不是这里写错，而是 shared 侧模块刚建好、Next 的编译缓存还没失效。
+ * 唯一实现是 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`;
+ * 这里只薄委托,走 `@ihui/shared/utils` 桶导出(不再碰曾被判型页 500 的深路径子入口)。
  */
 export function previewExtOf(src: string): string {
   return fileExtOf(src)

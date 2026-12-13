@@ -11,13 +11,13 @@
  *   "EXT_MIME_MAP|SUPPORTED_EXTS|accept=" scripts/*.mjs` 命中集为空 ⇒ 无人判漂移(该命中集
  *   现由本尺自己撑起,属立因时点读数)。
  *   十张面(路径即输入,全部从**源文件**现读解析,§0.6 单一真相源:本脚本不抄任何表内容):
- *     R  apps/api/src/utils/file-type-validator.ts  EXT_MIME_MAP —— 上传白名单(登记面/基准)
+ *     R  packages/shared/src/utils/file-mime.ts  UPLOAD_MIME_ALIASES_BY_EXT —— 上传白名单(登记面/基准)
  *     A  apps/api/src/services/document-parser.ts   *_MIME 常量 —— RAG 解析面(文档族实现面)
  *     P  apps/ai-service/app/tools/document_tools.py SUPPORTED_EXTENSIONS —— (文档族)
  *     O  apps/web/src/components/media/office-preview.tsx SUPPORTED_EXTS —— 富预览(文档族)
  *     K  apps/web/src/lib/file-preview-attachment.ts OFFICEISH_EXTS + richPreviewKindOf(文档族)
  *     U  apps/web/app/(main)/knowledge-rag/UploadDialog.tsx accept= —— UI 准入(文档族)
- *     M  apps/miniapp-taro/src/rn-compat/native-document.ts MIME_BY_EXT —— 小程序直开(文档族)
+ *     M  packages/shared/src/utils/file-mime.ts UPLOAD_DOCUMENT_MIME_BY_EXT —— 小程序/RN 直开(文档族)
  *   媒体族(2026-11-03 B 票补的一维:图像/音视频由另一条管道承接,原判据缺该族 ⇒
  *   bmp/gif/jpeg/jpg/mov/ogg/png/webm/webp 九档被误报成「空头」):
  *     V  apps/ai-service/app/services/vision_helper.py     _EXT_TO_MIME —— 读字节→base64 喂视觉模型
@@ -82,15 +82,15 @@ const EXIT = Object.freeze({ ok: 0, drift: 1, unjudged: 2 })
 
 /** 判据本体:纯函数、零 IO,镜像测试直接 import 同一份(§22c 禁止在测试里复算)。 */
 
-/** R 面:`EXT_MIME_MAP: Record<string, string[]> = { jpg: ['image/jpeg'], ... }` */
+/** R 面:`UPLOAD_MIME_ALIASES_BY_EXT: Record<string, string[]> = { jpg: ['image/jpeg'], ... }` */
 export function parseRegistryMap(text) {
-  const block = /\b(?:const|let|var)\s+EXT_MIME_MAP\b[^{]*\{([\s\S]*?)\n\}/.exec(text)
+  const block = /\b(?:const|let|var)\s+(?:UPLOAD_MIME_ALIASES_BY_EXT|EXT_MIME_MAP)\b[^{]*\{([\s\S]*?)\n\}/.exec(text)
   if (!block)
     return {
       exts: [],
       mimeToExt: new Map(),
       majorByExt: new Map(),
-      unparseable: ['EXT_MIME_MAP 块解析不出'],
+      unparseable: ['UPLOAD_MIME_ALIASES_BY_EXT 块解析不出'],
     }
   const exts = []
   const mimeToExt = new Map()
@@ -212,10 +212,24 @@ export function parseAccept(text) {
   return { exts }
 }
 
-/** M 面:`MIME_BY_EXT: Record<string, string> = { pdf: 'application/pdf', ... }` */
+/** M 面:`UPLOAD_DOCUMENT_MIME_BY_EXT: Record<string, string> = { pdf: 'application/pdf', ... }` */
 export function parseMimeByExt(text) {
-  const block = /\b(?:const|let|var)\s+MIME_BY_EXT\b[^{]*\{([\s\S]*?)\n\}/.exec(text)
-  if (!block) return { exts: [], unparseable: ['MIME_BY_EXT 块解析不出'] }
+  const block = /\b(?:const|let|var)\s+(?:UPLOAD_DOCUMENT_MIME_BY_EXT|MIME_BY_EXT)\b[^{]*\{([\s\S]*?)\n\}/.exec(text)
+  if (!block) return { exts: [], unparseable: ['UPLOAD_DOCUMENT_MIME_BY_EXT 块解析不出'] }
+  const exts = []
+  for (const line of block[1].split('\n')) {
+    const m = /^\s*([a-z0-9]+)\s*:\s*['"][^'"]+['"]/.exec(line)
+    if (m) exts.push(m[1])
+  }
+  return { exts }
+}
+
+/** 通用对象键解析:`const NAME = { m4a: 'audio/mp4', ... }` —— 媒体 MIME 档族用。 */
+export function parseObjectKeys(text, name) {
+  const block = new RegExp(
+    `\\b(?:const|let|var)\\s+${name}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`,
+  ).exec(text)
+  if (!block) return { exts: [], unparseable: [`${name} 块解析不出`] }
   const exts = []
   for (const line of block[1].split('\n')) {
     const m = /^\s*([a-z0-9]+)\s*:\s*['"][^'"]+['"]/.exec(line)
@@ -230,16 +244,26 @@ export function parseMimeByExt(text) {
  *   =图像/音视频的真处理(喂模型、ASR、播映)。判 ② 时按「档族 ↔ 面族」同族才算接住。
  */
 export const FACES = Object.freeze([
-  { key: 'R', role: 'registry', family: 'any', file: 'apps/api/src/utils/file-type-validator.ts' },
+  {
+    key: 'R',
+    role: 'registry',
+    family: 'any',
+    file: 'packages/shared/src/utils/file-mime.ts',
+  },
   { key: 'A', role: 'impl', family: 'doc', file: 'apps/api/src/services/document-parser.ts' },
   { key: 'P', role: 'impl', family: 'doc', file: 'apps/ai-service/app/tools/document_tools.py' },
   {
     key: 'O',
     role: 'impl',
     family: 'doc',
-    file: 'apps/web/src/components/media/office-preview.tsx',
+    file: 'apps/web/src/lib/file-preview-kind.ts',
   },
-  { key: 'K', role: 'impl', family: 'doc', file: 'apps/web/src/lib/file-preview-attachment.ts' },
+  {
+    key: 'K',
+    role: 'impl',
+    family: 'doc',
+    file: 'packages/shared/src/utils/document-capabilities.ts',
+  },
   {
     key: 'U',
     role: 'impl',
@@ -250,7 +274,7 @@ export const FACES = Object.freeze([
     key: 'M',
     role: 'impl',
     family: 'doc',
-    file: 'apps/miniapp-taro/src/rn-compat/native-document.ts',
+    file: 'packages/shared/src/utils/file-mime.ts',
   },
   // ── 媒体族(B 票新增:图像处理管道 + 音视频管道)──
   {
@@ -259,20 +283,25 @@ export const FACES = Object.freeze([
     family: 'media',
     file: 'apps/ai-service/app/services/vision_helper.py',
   },
-  { key: 'B', role: 'impl', family: 'media', file: 'apps/api/src/routes/ai-audio.ts' },
+  {
+    key: 'B',
+    role: 'impl',
+    family: 'media',
+    file: 'packages/shared/src/utils/file-mime.ts',
+  },
   {
     key: 'W',
     role: 'impl',
     family: 'media',
-    file: 'apps/web/src/components/media/FilePreview.tsx',
+    file: 'apps/web/src/lib/file-preview-kind.ts',
   },
 ])
 
 /** 媒体族面的解析器与常量名(与 FACES 同处登记,§0.6 不另立清单)。 */
 const MEDIA_FACE_PARSERS = Object.freeze({
   V: { parse: parsePyExtensions, constName: '_EXT_TO_MIME' },
-  B: { parse: parseExtStringArray, constName: 'AUDIO_ALLOWED_EXTS' },
-  W: { parse: parseExtStringArray, constName: 'GALLERY_VIDEO_EXTENSIONS' },
+  B: { parse: parseObjectKeys, constName: 'UPLOAD_AUDIO_MIME_BY_EXT' },
+  W: { parse: parseNamedSet, constName: 'VIDEO_EXTS' },
 })
 
 function parseFaceByKey(key, text, mimeToExt) {
@@ -286,9 +315,9 @@ function parseFaceByKey(key, text, mimeToExt) {
     case 'P':
       return parsePyExtensions(text, 'SUPPORTED_EXTENSIONS')
     case 'O':
-      return parseNamedSet(text, 'SUPPORTED_EXTS')
+      return parseNamedSet(text, 'OFFICE_RENDER_EXTS')
     case 'K':
-      return parsePreviewKind(text)
+      return parseNamedSet(text, 'MARKDOWN_CONVERT_EXTS')
     case 'U':
       return parseAccept(text)
     case 'M':

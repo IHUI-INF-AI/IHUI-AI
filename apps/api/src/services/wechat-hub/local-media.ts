@@ -10,6 +10,7 @@
 
 import { readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
+import { mimeOfFile } from '@ihui/shared/utils'
 import { and, eq } from 'drizzle-orm'
 import { dbRead } from '../../db/index.js'
 import { wechatHubMoments } from '@ihui/database'
@@ -19,21 +20,8 @@ import type { WechatMomentMediaFile, WechatMomentMediaRead } from './types.js'
 const MEDIA_MAX_BYTES = 50 * 1024 * 1024
 const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/
 
-const CONTENT_TYPES: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.heic': 'image/heic',
-  '.mp4': 'video/mp4',
-  '.mov': 'video/quicktime',
-  '.m4v': 'video/x-m4v',
-  '.webm': 'video/webm',
-}
-
 export function mediaContentType(name: string): string {
-  return CONTENT_TYPES[path.extname(name).toLowerCase()] ?? 'application/octet-stream'
+  return mimeOfFile(name, 'application/octet-stream')
 }
 
 export function configuredMediaRoot(): string | null {

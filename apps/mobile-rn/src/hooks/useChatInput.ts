@@ -29,7 +29,7 @@ import {
   useAudioRecorder,
 } from '@/platform/audio'
 import type { MessageInputAgentVariable, MessageInputFile, MessageInputFileType } from '@ihui/types'
-import { isUploadVideoName } from '@ihui/shared/utils'
+import { uploadKindOfName } from '@ihui/shared/utils'
 
 let fileIdCounter = 0
 const nextFileId = (): string => `file-${Date.now()}-${++fileIdCounter}`
@@ -61,9 +61,10 @@ function inferTypeFromName(
   fallback: MessageInputFileType,
 ): MessageInputFileType {
   if (!name) return fallback
-  const lower = name.toLowerCase()
-  if (isUploadVideoName(lower)) return 'video'
-  if (/\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?)$/.test(lower)) return 'image'
+  // 上传分型只认共享 upload-policy,本端不再写图片/视频扩展名数组。
+  const kind = uploadKindOfName(name)
+  if (kind === 'video') return 'video'
+  if (kind === 'image') return 'image'
   return fallback
 }
 

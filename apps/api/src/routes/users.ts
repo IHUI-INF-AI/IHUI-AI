@@ -8,7 +8,8 @@ import { hashPassword, verifyPassword } from '../utils/password-crypto.js'
 import { desc, eq } from 'drizzle-orm'
 import { userDevices, userFollows, users } from '@ihui/database'
 import { createWriteStream, existsSync, mkdirSync, renameSync, unlinkSync } from 'node:fs'
-import { join, extname } from 'node:path'
+import { join } from 'node:path'
+import { extOfMime, fileExtOf } from '@ihui/shared/utils'
 import { pipeline } from 'node:stream/promises'
 import { Readable } from 'node:stream'
 import { randomUUID } from 'node:crypto'
@@ -325,12 +326,6 @@ export const usersRoutes: FastifyPluginAsync = async (server) => {
   const AVATAR_DIR = join(publicUploadsDir(), 'avatars')
   const AVATAR_MAX_SIZE = 2 * 1024 * 1024
   const AVATAR_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-  const AVATAR_EXT_MAP: Record<string, string> = {
-    'image/jpeg': '.jpg',
-    'image/png': '.png',
-    'image/webp': '.webp',
-    'image/gif': '.gif',
-  }
 
   // 头像上传:内部校验 2MiB,整包还需 multipart 边界余量 → 吃全局 2MiB 会先 413
   server.post(
@@ -382,7 +377,8 @@ export const usersRoutes: FastifyPluginAsync = async (server) => {
       if (!existsSync(AVATAR_DIR)) mkdirSync(AVATAR_DIR, { recursive: true })
 
       const fileId = randomUUID()
-      const ext = AVATAR_EXT_MAP[mimeType] ?? extname(data.filename) ?? '.jpg'
+      const mimeExt = extOfMime(mimeType)
+      const ext = mimeExt ? `.${mimeExt}` : fileExtOf(data.filename) ? `.${fileExtOf(data.filename)}` : '.jpg'
       const tmpPath = join(AVATAR_DIR, `${fileId}.tmp`)
       const finalPath = join(AVATAR_DIR, `${fileId}${ext}`)
 

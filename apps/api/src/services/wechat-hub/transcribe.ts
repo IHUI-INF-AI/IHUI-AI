@@ -19,6 +19,7 @@
 
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
+import { fileExtOf } from '@ihui/shared/utils'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { wechatHubMessages } from '@ihui/database'
 import { db, dbRead } from '../../db/index.js'
@@ -190,8 +191,8 @@ function audioFileName(mediaUrl: string): string {
     base = path.basename(mediaUrl)
   }
   const stem = base.replace(/\.[^.]*$/, '') || 'voice'
-  const ext = path.extname(base).toLowerCase()
-  if (/^\.[a-z0-9]{1,6}$/.test(ext)) return base
+  const ext = fileExtOf(base)
+  if (/^[a-z0-9]{1,6}$/.test(ext)) return base
   return `${stem}.wav`
 }
 

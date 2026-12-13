@@ -6,10 +6,10 @@
 
 import type { FastifyInstance } from 'fastify'
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import path from 'node:path'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { genAppAssets, genApps, withTenant } from '@ihui/database'
+import { fileExtOf } from '@ihui/shared/utils'
 import { db } from '../db/index.js'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
@@ -125,7 +125,8 @@ export async function genAppAssetRoutes(server: FastifyInstance) {
             )
         }
 
-        const ext = path.extname(file.filename).toLowerCase()
+        const fileExt = fileExtOf(file.filename)
+        const ext = fileExt ? `.${fileExt}` : ''
         const storageKey = `${tenantId}/${id}/${randomUUID()}${ext}`
 
         // ClamAV 已配置但不可用/超时：fail-closed 拒绝上传，不能把未知文件写成 passed。

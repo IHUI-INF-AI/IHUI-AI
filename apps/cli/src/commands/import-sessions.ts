@@ -26,6 +26,7 @@ import chalk from 'chalk';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileExtOf } from '@ihui/shared/utils';
 import type {
   ConversationImportCommitPayload,
   ConversationImportHistoryItem,
@@ -230,7 +231,8 @@ async function measure(io: SessionScanIo, target: string): Promise<Measured> {
 }
 
 function matchesSource(cfg: SessionSourceConfig, fileName: string): boolean {
-  return cfg.extensions.includes(path.extname(fileName).toLowerCase())
+  const ext = fileExtOf(fileName)
+  return (cfg.extensions.includes(`.${ext}`) || cfg.extensions.includes(ext))
     && (!cfg.namePattern || cfg.namePattern.test(fileName));
 }
 

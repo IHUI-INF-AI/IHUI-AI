@@ -2227,6 +2227,13 @@ export default function ChatPage() {
         if (kind === 'image') {
           return { imgUrl: filePath, fileType: 'image' }
         }
+        if (kind === 'audio') {
+          return {
+            imgUrl: filePath,
+            fileType: 'audio',
+            filename: filePath.split('/').pop() || filePath,
+          }
+        }
         const filename = filePath.split('/').pop() || filePath
         return { imgUrl: filePath, fileType: 'document', filename }
       })

@@ -34,7 +34,8 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync as readDiskFileSync, statSync } from 'node:fs'
 import { readFile as readDiskFile } from 'node:fs/promises'
-import { extname } from 'node:path'
+import { fileExtOf } from '@ihui/shared/utils'
+import { SPREADSHEET_WORKBOOK_EXTS } from '@ihui/shared/utils/document-capabilities'
 import ExcelJS from 'exceljs'
 import { deleteFile, generateFileId, getFileInfo, readFile, saveFile } from './storage-service.js'
 import * as storageService from './storage-service.js'
@@ -59,7 +60,9 @@ export const MAX_SESSIONS_PER_SUBJECT = 3
 /** 单份工作簿 open 的体积上限(F-414):超限在读取前拒,不把整本读进内存。 */
 export const MAX_WORKBOOK_OPEN_BYTES = 20 * 1024 * 1024
 /** open 接受的扩展名:只认 exceljs 能解析的 OOXML 工作簿(legacy .xls 不在列)。 */
-export const WORKBOOK_ALLOWED_EXTENSIONS = ['.xlsx', '.xlsm'] as const
+export const WORKBOOK_ALLOWED_EXTENSIONS = [...SPREADSHEET_WORKBOOK_EXTS].map(
+  (ext) => '.' + ext,
+) as readonly string[]
 /**
  * 单会话成功保存的次数上限(F-415)。
  *
@@ -808,11 +811,11 @@ export async function openWorkbook(params: {
   }
 
   // F-414 ①:扩展名白名单先于读盘 —— 只认 exceljs 能解析的 OOXML 工作簿。
-  const ext = extname(declaredName).toLowerCase()
-  if (!(WORKBOOK_ALLOWED_EXTENSIONS as readonly string[]).includes(ext)) {
+  const ext = fileExtOf(declaredName)
+  if (!(WORKBOOK_ALLOWED_EXTENSIONS as readonly string[]).includes(`.${ext}`)) {
     return fail(
       'WORKBOOK_FORMAT_UNSUPPORTED',
-      `扩展名不在白名单内:${ext || '(缺失)'};仅接受 ${WORKBOOK_ALLOWED_EXTENSIONS.join(' / ')}`,
+      `扩展名不在白名单内:${ext ? `.${ext}` : '(缺失)'};仅接受 ${WORKBOOK_ALLOWED_EXTENSIONS.join(' / ')}`,
       { name: declaredName || null, allowedExtensions: [...WORKBOOK_ALLOWED_EXTENSIONS] },
     )
   }

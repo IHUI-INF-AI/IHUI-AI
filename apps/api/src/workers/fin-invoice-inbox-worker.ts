@@ -27,6 +27,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileExtOf } from '@ihui/shared/utils'
 import type { FastifyBaseLogger } from 'fastify'
 import { parseEInvoiceXmlBatch } from '../services/fin-accounting/invoice-xml-parser.js'
 import { parseBankStatementText } from '../services/fin-accounting/bank-statement-parser.js'
@@ -135,7 +136,7 @@ function listFiles(sub: string, exts: string[]): string[] {
   if (!fs.existsSync(target)) return []
   return fs
     .readdirSync(target, { withFileTypes: true })
-    .filter((e) => e.isFile() && exts.includes(path.extname(e.name).toLowerCase()))
+    .filter((e) => e.isFile() && exts.includes(`.${fileExtOf(e.name)}`))
     .map((e) => path.join(target, e.name))
 }
 

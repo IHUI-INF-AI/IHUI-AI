@@ -1,0 +1,138 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 文档能力唯一源(2026-12-14 立)。
+ *
+ * 这些集合回答"某档能不能做某件事",不是 MIME 表,也不是上传白名单:
+ *  - AI_ANALYZE_EXTS: 可做正文分析(与 API document-text-extract 的 DOCUMENT_TEXT_EXTS 同集);
+ *  - MARKDOWN_CONVERT_EXTS: 可转 Markdown(与 API anydoc 主路径 + 纯文本直读同集);
+ *  - TEXT_REVISION_EXTS: AI 修订稿可按原扩展名安全回写;
+ *  - REVISE_EXTS: AI 修订入口可接的文档面(doc/docx/pdf + 文本类)。
+ *
+ * web 的 `file-preview-kind.ts`、RN 的 PDF 工具、后续任何端都必须从这里取,
+ * 不得再写第二张 `new Set([...])` 能力表。
+ */
+
+import {
+  UPLOAD_AUDIO_MIME_BY_EXT,
+  UPLOAD_DOCUMENT_MIME_BY_EXT,
+  UPLOAD_IMAGE_MIME_BY_EXT,
+  UPLOAD_VIDEO_MIME_BY_EXT,
+} from './file-mime'
+
+export const AI_ANALYZE_EXTS: ReadonlySet<string> = new Set([
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'odt',
+  'odp',
+  'ods',
+  'rtf',
+  'epub',
+  'csv',
+  'tsv',
+  'txt',
+  'md',
+  'markdown',
+  'json',
+  'html',
+  'htm',
+])
+
+export const MARKDOWN_CONVERT_EXTS: ReadonlySet<string> = new Set([
+  'doc',
+  'docx',
+  'ppt',
+  'pptx',
+  'xls',
+  'xlsx',
+  'xlsm',
+  'ods',
+  'odt',
+  'odp',
+  'rtf',
+  'epub',
+  'csv',
+  'pdf',
+  'txt',
+  'md',
+  'markdown',
+])
+
+export const TEXT_REVISION_EXTS: ReadonlySet<string> = new Set([
+  'txt',
+  'text',
+  'md',
+  'markdown',
+  'csv',
+  'tsv',
+  'log',
+  'jsonl',
+  'json',
+  'html',
+  'htm',
+])
+
+export const REVISE_EXTS: ReadonlySet<string> = new Set([
+  'doc',
+  'docx',
+  'pdf',
+  ...TEXT_REVISION_EXTS,
+])
+
+/**
+ * 文档中心可浏览的非 Markdown 文件档(办公/表格/文本/图片/音视频/归档)。
+ * 从 MIME 档族派生,避免在路由里再抄一份扩展名;md/markdown 由 Markdown 列表单独收。
+ */
+export const DOCUMENT_CENTER_FILE_EXTS: ReadonlySet<string> = new Set([
+  ...Object.keys(UPLOAD_DOCUMENT_MIME_BY_EXT).filter((ext) => ext !== 'md' && ext !== 'markdown'),
+  ...Object.keys(UPLOAD_IMAGE_MIME_BY_EXT),
+  'svg',
+  'avif',
+  ...Object.keys(UPLOAD_VIDEO_MIME_BY_EXT),
+  ...Object.keys(UPLOAD_AUDIO_MIME_BY_EXT),
+  'glb',
+  'gltf',
+  'obj',
+  'stl',
+])
+
+/** LibreOffice 可安全转换的输入档:从 Markdown 转换能力集派生,去掉 PDF/表格宏/纯文本直读档。 */
+export const LIBREOFFICE_INPUT_EXTS: ReadonlySet<string> = new Set(
+  [...MARKDOWN_CONVERT_EXTS].filter(
+    (ext) => !['pdf', 'xlsm', 'epub', 'csv', 'md', 'markdown'].includes(ext),
+  ),
+)
+
+/** v1 知识库上传契约:在通用文档档上额外接受 xlsm/log/html/htm(仅解析,不执行)。 */
+export const KNOWLEDGE_UPLOAD_EXTS: ReadonlySet<string> = new Set([
+  'xlsx',
+  'xlsm',
+  'xls',
+  'csv',
+  'pdf',
+  'docx',
+  'md',
+  'markdown',
+  'txt',
+  'log',
+  'html',
+  'htm',
+])
+
+/** 会员名册导入:只收表格档。 */
+export const SPREADSHEET_IMPORT_EXTS: ReadonlySet<string> = new Set(['csv', 'xlsx', 'xls'])
+
+/** Excel-only 导入端点:CSV 有独立语义,不在本集。 */
+export const SPREADSHEET_EXCEL_EXTS: ReadonlySet<string> = new Set(['xlsx', 'xls'])
+
+/** exceljs 原生工作簿读写面:只认 OOXML 工作簿(宏档只读不执行)。 */
+export const SPREADSHEET_WORKBOOK_EXTS: ReadonlySet<string> = new Set(['xlsx', 'xlsm'])
+
+/** 纯文本档:本地直读,不进 anydoc/LibreOffice。 */
+export const PLAIN_TEXT_EXTS: ReadonlySet<string> = new Set(['txt', 'md', 'markdown'])

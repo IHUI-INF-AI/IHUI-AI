@@ -49,7 +49,7 @@ function ftypBox(brand: string): Buffer {
  * 两者与 txt/csv/md 同族 ⇒ 显式进本豁免数组,由下面「需要魔数判据的扩展名清单与正样本表逐项对齐」
  * 那条牙拦"加了白名单忘了登记豁免"的静默漏。
  */
-const MAGIC_EXEMPT: readonly string[] = ['txt', 'csv', 'md', 'tsv', 'json']
+const MAGIC_EXEMPT: readonly string[] = ['txt', 'csv', 'md', 'markdown', 'text', 'tsv', 'json']
 
 /** 每个需要魔数判据的扩展名的正样本(必须与"并集 - MAGIC_EXEMPT"逐项对齐)。 */
 const MAGIC_FIXTURES: Record<string, Buffer> = {

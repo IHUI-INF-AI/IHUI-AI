@@ -16,13 +16,14 @@
  *   · 微信没有"系统文件选取器",只有**从聊天记录选取**(`chooseMessageFile`)⇒ 用户得先把文件发到会话里。
  *     这是平台边界,不是实现缺口:选出来的文件仍走同一条上传链(拿到 tempFiles.path 即可 uploadFile)。
  *   · `copyToCacheDirectory`:微信返回的 tempFilePath 本来就是临时缓存路径 ⇒ 无需二次拷贝,按 true 处理。
- *   · `type` 是 MIME,`chooseMessageFile` 只吃扩展名 ⇒ 按 MIME_BY_EXT 反查;反查不到(通配档、
- *     未登记的新 MIME)⇒ **不加过滤**并告警一次。失效方向是多放一类可选文件,不是把用户选不到当成功。
+ *   · `type` 是 MIME,`chooseMessageFile` 只吃扩展名 ⇒ 按 shared `extOfMime` 反查;
+ *     反查不到(通配档、未登记的新 MIME)⇒ **不加过滤**并告警一次。失效方向是多放一类可选文件,
+ *     不是把用户选不到当成功。
  *   · 平台不支持该 API(非微信端 / 低版本)⇒ 返回 `{ canceled:true }`,调用方全部有 canceled 分支。
  *   · `multiple`:expo 侧 RN 代码从未传 true(现读),这里按 count = multiple ? 9 : 1 承住语义。
  */
 import Taro from '@tarojs/taro'
-import { fileExtOf } from '@ihui/shared/utils'
+import { extOfMime, fileExtOf, mimeOfExt, mimeOfFile } from '@ihui/shared/utils'
 
 const warned = new Set<string>()
 function warnOnce(id: string, message: string): void {
@@ -31,33 +32,9 @@ function warnOnce(id: string, message: string): void {
   console.warn(`[rn-compat] ${message}`)
 }
 
-/** MIME ⇄ 扩展名(与 RN 侧附件白名单同源的那些档;双向查表,不另起一套判据) */
-const MIME_BY_EXT: Record<string, string> = {
-  pdf: 'application/pdf',
-  doc: 'application/msword',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xls: 'application/vnd.ms-excel',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  ppt: 'application/vnd.ms-powerpoint',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  txt: 'text/plain',
-  md: 'text/markdown',
-  csv: 'text/csv',
-  json: 'application/json',
-  zip: 'application/zip',
-  mp3: 'audio/mpeg',
-  m4a: 'audio/mp4',
-  wav: 'audio/wav',
-  aac: 'audio/aac',
-  mp4: 'video/mp4',
-}
-
-const EXT_BY_MIME: Record<string, string> = Object.fromEntries(
-  Object.entries(MIME_BY_EXT).map(([ext, mime]) => [mime, ext]),
-)
-
+/** MIME ⇄ 扩展名(唯一源 shared file-mime;双向查表,不另起一套判据) */
 function mimeFromName(name: string): string {
-  return MIME_BY_EXT[fileExtOf(name)] ?? 'application/octet-stream'
+  return mimeOfFile(name, 'application/octet-stream')
 }
 
 export type DocumentPickerAsset = {
@@ -87,7 +64,7 @@ function extensionsFor(type: string | string[] | undefined): string[] {
   const out: string[] = []
   for (const item of list) {
     if (item === '*/*' || item.endsWith('/*')) continue
-    const ext = EXT_BY_MIME[item]
+    const ext = extOfMime(item)
     if (ext) out.push(ext)
     else if (!item.includes('/'))
       out.push(item.replace(/^\./, '').toLowerCase()) // 调用方直接给扩展名的写法
@@ -146,8 +123,8 @@ export async function getDocumentsAsync(
 
 export const types = {
   allFiles: '*/*',
-  pdf: 'application/pdf',
-  plainText: 'text/plain',
+  pdf: mimeOfExt('pdf'),
+  plainText: mimeOfExt('txt'),
   images: 'image/*',
 }
 

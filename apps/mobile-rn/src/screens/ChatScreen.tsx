@@ -159,7 +159,12 @@ import {
   toggleOptionSelection,
 } from '@ihui/shared/chat/question-response'
 
-import { apiFailureToText, logger, toFriendlyOr } from '@ihui/shared/utils'
+import {
+  apiFailureToText,
+  logger,
+  toFriendlyOr,
+  UPLOAD_DOCUMENT_MIMES,
+} from '@ihui/shared/utils'
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身,父入口取不到本模块
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
@@ -2548,14 +2553,7 @@ export function ChatScreen() {
     setFileUploadVisible(false)
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: [
-          'application/pdf',
-          'application/msword',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'application/vnd.ms-excel',
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'text/plain',
-        ],
+        type: [...UPLOAD_DOCUMENT_MIMES],
         copyToCacheDirectory: true,
         multiple: false,
       })
