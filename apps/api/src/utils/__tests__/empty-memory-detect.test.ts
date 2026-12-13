@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { emptyMemoryMarkersPath, isLikelyEmptyMemory } from '../empty-memory-detect.js'
+import { countNoiseMemories, emptyMemoryMarkersPath, isLikelyEmptyMemory } from '../empty-memory-detect.js'
 
 interface MarkerFile {
   exact: string[]
@@ -53,6 +53,25 @@ describe('isLikelyEmptyMemory', () => {
     const long = '没有足够的对话内容。' + '这是用户真实的长篇需求与结论记录。'.repeat(8)
     expect(long.length).toBeGreaterThan(truth.maxCharsForMarker)
     expect(isLikelyEmptyMemory(long)).toBe(false)
+  })
+})
+
+describe('countNoiseMemories', () => {
+  it('全量计数：本页之外的空话也要算进去', () => {
+    // 面板原先只数接口本页 60 条，导致「库里 4 条、面板报 1 条」
+    const contents = [
+      '用户称呼为李总',
+      '无',
+      '用户在长春，做全栈开发',
+      '当前没有足够的对话内容可提炼',
+      '',
+    ]
+    expect(countNoiseMemories(contents)).toBe(3)
+  })
+
+  it('空列表记 0，不因没有数据就报 1', () => {
+    expect(countNoiseMemories([])).toBe(0)
+    expect(countNoiseMemories(['用户偏好直接、简洁地汇报结果'])).toBe(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

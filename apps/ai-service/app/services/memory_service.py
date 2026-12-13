@@ -685,19 +685,43 @@ class MemoryService:
         pool = await _get_pool()
         async with pool.acquire() as conn:
             try:
+                # 2026-12-13 原子化配套去重：条目变细后，同一事实会被反复提炼出来；
+                # 不拦就会跨轮成倍堆积分。同 user + 同文字命中时只“刷新”不新增一行
+                # （访问时间前移、重要度取较大值）。措辞不同的近义事实不在此合并——
+                # 那需要语义归并，属离线作业，不压热写入路径。
                 row = await conn.fetchrow(
-                    """INSERT INTO agent_memory_semantic
-                       (user_id, content, embedding, importance_score, metadata)
-                       VALUES ($1, $2, $3::vector, $4, $5)
-                       RETURNING id, user_id, content,
-                                 importance_score::text, metadata::text,
-                                 created_at, last_accessed_at""",
+                    """WITH hit AS (
+                           SELECT id FROM agent_memory_semantic
+                           WHERE user_id = $1 AND content = $2
+                           ORDER BY created_at DESC
+                           LIMIT 1
+                       )
+                       UPDATE agent_memory_semantic s
+                       SET last_accessed_at = now(),
+                           importance_score = GREATEST(s.importance_score, $3)
+                       FROM hit
+                       WHERE s.id = hit.id
+                       RETURNING s.id, s.user_id, s.content,
+                                 s.importance_score::text, s.metadata::text,
+                                 s.created_at, s.last_accessed_at""",
                     user_id,
                     content,
-                    embedding_str,
                     score,
-                    json.dumps(metadata or {}, ensure_ascii=False),
                 )
+                if row is None:
+                    row = await conn.fetchrow(
+                        """INSERT INTO agent_memory_semantic
+                           (user_id, content, embedding, importance_score, metadata)
+                           VALUES ($1, $2, $3::vector, $4, $5)
+                           RETURNING id, user_id, content,
+                                     importance_score::text, metadata::text,
+                                     created_at, last_accessed_at""",
+                        user_id,
+                        content,
+                        embedding_str,
+                        score,
+                        json.dumps(metadata or {}, ensure_ascii=False),
+                    )
             except Exception as exc:
                 # 2026-08-29 立:无 pgvector 扩展的部署(如本机 Windows PG 未装扩展),
                 # embedding 列由 migration 降级为 text,::vector cast 会报

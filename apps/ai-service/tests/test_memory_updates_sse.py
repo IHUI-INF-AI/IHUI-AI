@@ -172,8 +172,12 @@ async def test_timeout_degrades_to_empty() -> None:
 
 
 @pytest.mark.asyncio
-async def test_semantic_write_failure_still_returns_item() -> None:
-    """semantic 写入失败 → 仍回传条目(提示条可用,写入降级不阻塞)。"""
+async def test_semantic_write_failure_returns_empty() -> None:
+    """semantic 写入全失败 → 回传空数组。
+
+    2026-12-13 契约变更：旧实现无论写库成败都回传条目，前端提示条会显示一条
+    库里并不存在的记忆。现在只回传「本次真正写进去的条目」。
+    """
     fake_svc = _patch_deps(
         complete_result={"content": "用户偏好 TypeScript"},
         semantic_side_effect=RuntimeError("db down"),
@@ -188,7 +192,30 @@ async def test_semantic_write_failure_still_returns_item() -> None:
             user_messages=USER_MESSAGES,
             assistant_content="reply",
         )
+    assert out == []
+
+
+@pytest.mark.asyncio
+async def test_atomic_facts_written_one_by_one() -> None:
+    """多条事实逐条写入；单条失败只跳过该条，回传成功的那些。"""
+    fake_svc = _patch_deps(
+        complete_result={"content": "- 用户偏好 TypeScript\n- 用户在长春"},
+    )
+    fake_svc.add_semantic = AsyncMock(
+        side_effect=[{"id": "s1"}, RuntimeError("db down")]
+    )
+    with (
+        patch("app.services.memory_service.memory_service", fake_svc),
+        patch("app.core.llm_gateway.LLMGateway._is_stub_mode", return_value=False),
+    ):
+        out = await _extract_memory_updates(
+            owner_uuid="u1",
+            conversation_id="c1",
+            user_messages=USER_MESSAGES,
+            assistant_content="reply",
+        )
     assert out == ["用户偏好 TypeScript"]
+    assert fake_svc.add_semantic.await_count == 2
 
 
 @pytest.mark.asyncio

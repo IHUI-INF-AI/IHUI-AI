@@ -46,7 +46,7 @@ import { success, error } from '../utils/response.js'
 
 const SCOPES: MemoryScope[] = ['global', 'user', 'session', 'project']
 
-import { isLikelyEmptyMemory } from '../utils/empty-memory-detect.js'
+import { countNoiseMemories, isLikelyEmptyMemory } from '../utils/empty-memory-detect.js'
 
 // 空记忆判定已抽到 ../utils/empty-memory-detect（真相源 = apps/ai-service/app/data/empty_memory_markers.json）：
 // 判据零依赖、可被单测直接钉住，写入侧 Python 侧共读同一份。
@@ -520,6 +520,7 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
       episodicCount,
       proceduralCount,
       userCount,
+      semanticAllContents,
     ] = await Promise.all([
       db
         .select({
@@ -588,6 +589,13 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
         .select({ c: sql<number>`count(*)::int` })
         .from(userMemories)
         .where(and(eq(userMemories.userId, userId), eq(userMemories.status, 'active'))),
+      // 空话计数必须按「全量」算：旧写法只统计本页 limit 条，库里 4 条空话、
+      // 面板只报 1 条，其余落在分页之外，用户既看不见也清不掉。
+      // 只取 content 一列（不碰 embedding），几百条量级开销可忽略。
+      db
+        .select({ content: agentMemorySemantic.content })
+        .from(agentMemorySemantic)
+        .where(eq(agentMemorySemantic.userId, userId)),
     ])
 
     const semanticItems = semanticRows.map((r) => ({
@@ -656,7 +664,8 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
     ]
 
     const total = layers.reduce((sum, layer) => sum + layer.total, 0)
-    const noiseCount = semanticItems.filter((item) => item.noise).length
+    // 全量口径：与 total 对齐，不再只数本页那 60 条
+    const noiseCount = countNoiseMemories(semanticAllContents.map((r) => r.content))
 
     return reply.send(success({ total, noiseCount, layers }))
   })
