@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Flame, TrendingUp, TrendingDown, ExternalLink, Rss, LineChart } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { SearchInput, SelectableChip } from '@ihui/ui-react'
 import type { AiFeedTimelineItem } from '@/lib/ai-news-api'
 import { CHART_TEXT_LIGHT } from '@ihui/design-tokens'
 import { formatCompact, getLocale } from '@/lib/number-format'
@@ -264,18 +264,16 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             {CHANNEL_LIST.map((ch) => {
               const isActive = activeChannel === ch.key
               return (
-                <TapTarget
+                <SelectableChip
                   key={ch.key || 'channel-all'}
-                  type="button"
+                  variant="cta"
+                  size="sm"
+                  selected={isActive}
                   onClick={() => setActiveChannel(ch.key)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
-                    isActive
-                      ? 'bg-cta text-cta-foreground'
-                      : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
+                  className="px-2.5 py-1 text-label font-medium"
                 >
                   {t(ch.labelKey)}
-                </TapTarget>
+                </SelectableChip>
               )
             })}
           </div>
@@ -284,19 +282,17 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             {LANG_LIST.map((lng) => {
               const isActive = titleLang === lng.key
               return (
-                <TapTarget
+                <SelectableChip
                   key={lng.key}
-                  type="button"
+                  variant="cta"
+                  size="sm"
+                  selected={isActive}
                   onClick={() => setTitleLang(lng.key)}
                   aria-label={t('feed.langSwitch', { lang: t(lng.labelKey) })}
-                  className={`inline-flex h-5 min-w-[24px] items-center justify-center rounded-md px-1.5 text-size-caption font-medium transition-colors ${
-                    isActive
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }`}
+                  className="h-5 min-w-[24px] gap-0 border-0 px-1.5 text-size-caption font-medium"
                 >
                   {t(lng.labelKey)}
-                </TapTarget>
+                </SelectableChip>
               )
             })}
           </div>
@@ -307,18 +303,16 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
           {CATEGORY_LIST.map((cat) => {
             const isActive = activeCategory === cat.key
             return (
-              <TapTarget
+              <SelectableChip
                 key={cat.key || 'category-all'}
-                type="button"
+                variant="outline"
+                size="sm"
+                selected={isActive}
                 onClick={() => setActiveCategory(cat.key)}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
-                  isActive
-                    ? 'bg-primary/10 text-primary font-semibold'
-                    : 'text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground'
-                }`}
+                className="border-0 px-2.5 py-1 text-label font-medium"
               >
                 {t(cat.labelKey)}
-              </TapTarget>
+              </SelectableChip>
             )
           })}
         </div>
@@ -328,18 +322,16 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
           {TREND_LIST.map((tr) => {
             const isActive = activeTrend === tr.key
             return (
-              <TapTarget
+              <SelectableChip
                 key={tr.key || 'trend-all'}
-                type="button"
+                variant="outline"
+                size="sm"
+                selected={isActive}
                 onClick={() => setActiveTrend(tr.key)}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-caption font-medium transition-colors ${
-                  isActive
-                    ? 'bg-foreground/10 text-foreground font-semibold'
-                    : 'text-muted-foreground/60 hover:bg-accent/50 hover:text-foreground'
-                }`}
+                className="border-0 px-2 py-0.5 text-size-caption font-medium"
               >
                 {t(tr.labelKey)}
-              </TapTarget>
+              </SelectableChip>
             )
           })}
         </div>

@@ -18,7 +18,7 @@ import {
   ArrowDown,
   Gauge,
 } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, SelectableChip, TapTarget } from '@ihui/ui-react'
 import { COMPANY_RELAYS, PERSONAL_RELAY_NOTE } from './api-relays'
 import { encodePrefill } from './vendor-platforms'
 import { highlight } from './text-utils'
@@ -272,14 +272,12 @@ export function ApiRelaysSection() {
             {/* 排序 */}
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-size-badge text-muted-foreground/70">{t('sortLabel')}:</span>
-              <TapTarget
-                type="button"
+              <SelectableChip
+                variant="tinted"
+                size="sm"
+                selected={sortField === 'name'}
                 onClick={() => toggleRelaySort('name')}
-                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                  sortField === 'name'
-                    ? 'bg-foreground text-background'
-                    : 'bg-muted text-muted-foreground hover:bg-accent'
-                }`}
+                className="gap-0.5 px-1.5 py-0.5 text-size-badge"
               >
                 {t('sortByName')}
                 {sortField === 'name' ? (
@@ -289,15 +287,13 @@ export function ApiRelaysSection() {
                     <ArrowDown className="h-2 w-2" />
                   )
                 ) : null}
-              </TapTarget>
-              <TapTarget
-                type="button"
+              </SelectableChip>
+              <SelectableChip
+                variant="tinted"
+                size="sm"
+                selected={sortField === 'billing'}
                 onClick={() => toggleRelaySort('billing')}
-                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                  sortField === 'billing'
-                    ? 'bg-foreground text-background'
-                    : 'bg-muted text-muted-foreground hover:bg-accent'
-                }`}
+                className="gap-0.5 px-1.5 py-0.5 text-size-badge"
               >
                 {t('sortByBilling')}
                 {sortField === 'billing' ? (
@@ -307,16 +303,14 @@ export function ApiRelaysSection() {
                     <ArrowDown className="h-2 w-2" />
                   )
                 ) : null}
-              </TapTarget>
+              </SelectableChip>
               {speedMap.size > 0 ? (
-                <TapTarget
-                  type="button"
+                <SelectableChip
+                  variant="tinted"
+                  size="sm"
+                  selected={sortField === 'speed'}
                   onClick={() => toggleRelaySort('speed')}
-                  className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                    sortField === 'speed'
-                      ? 'bg-foreground text-background'
-                      : 'bg-muted text-muted-foreground hover:bg-accent'
-                  }`}
+                  className="gap-0.5 px-1.5 py-0.5 text-size-badge"
                 >
                   {t('sortBySpeed')}
                   {sortField === 'speed' ? (
@@ -326,17 +320,18 @@ export function ApiRelaysSection() {
                       <ArrowDown className="h-2 w-2" />
                     )
                   ) : null}
-                </TapTarget>
+                </SelectableChip>
               ) : null}
-              <TapTarget
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={handleSpeedTestAll}
                 disabled={testing || filtered.length === 0}
-                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-primary transition-colors hover:bg-cta/10 disabled:opacity-50"
+                className="h-auto gap-0.5 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-cta/10 [&_svg]:size-2.5"
               >
                 <Gauge className={`h-2.5 w-2.5 ${testing ? 'animate-spin' : ''}`} />
                 <span>{testing ? t('speedTesting') : t('speedTest')}</span>
-              </TapTarget>
+              </Button>
             </div>
             <p className="text-size-badge text-muted-foreground/80">
               {t('resultCount', { count: filtered.length, total: COMPANY_RELAYS.length })}

@@ -27,7 +27,7 @@ import {
   Sparkles,
   Check,
 } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, SelectableChip, TapTarget } from '@ihui/ui-react'
 import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'
 import { ModelDetailDialog } from './ModelDetailDialog'
 import { ModelCompareBar } from './ModelCompareBar'
@@ -520,30 +520,26 @@ export function Leaderboard({ entries }: Props) {
         />
         {vendors.length > 0 ? (
           <div className="flex flex-wrap gap-1">
-            <TapTarget
-              type="button"
+            <SelectableChip
+              variant="tinted"
+              size="sm"
+              selected={activeVendor === null}
               onClick={() => setActiveVendor(null)}
-              className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                activeVendor === null
-                  ? 'bg-cta text-cta-foreground'
-                  : 'bg-muted text-muted-foreground hover:bg-accent'
-              }`}
+              className="px-1.5 py-0.5 text-size-badge"
             >
               {t('leaderboard.allVendors')}
-            </TapTarget>
+            </SelectableChip>
             {vendors.map((v) => (
-              <TapTarget
+              <SelectableChip
                 key={v}
-                type="button"
+                variant="tinted"
+                size="sm"
+                selected={activeVendor === v}
                 onClick={() => setActiveVendor((cur) => (cur === v ? null : v))}
-                className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                  activeVendor === v
-                    ? 'bg-cta text-cta-foreground'
-                    : 'bg-muted text-muted-foreground hover:bg-accent'
-                }`}
+                className="px-1.5 py-0.5 text-size-badge"
               >
                 {v}
-              </TapTarget>
+              </SelectableChip>
             ))}
           </div>
         ) : null}
@@ -552,44 +548,41 @@ export function Leaderboard({ entries }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           {/* 收藏筛选 Tab */}
           <div className="flex items-center gap-1">
-            <TapTarget
-              type="button"
+            <SelectableChip
+              variant="muted"
+              size="sm"
+              selected={!favOnly}
               onClick={() => setFavOnly(false)}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors ${
-                !favOnly
-                  ? 'bg-foreground/10 text-foreground font-semibold'
-                  : 'text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground'
-              }`}
+              className="gap-1 px-2 py-0.5 text-size-badge"
             >
               {t('leaderboard.favAll')}
-            </TapTarget>
-            <TapTarget
-              type="button"
+            </SelectableChip>
+            <SelectableChip
+              variant="muted"
+              size="sm"
+              selected={favOnly}
               onClick={() => setFavOnly(true)}
               disabled={favIds.size === 0}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors ${
-                favOnly
-                  ? 'bg-amber-500/15 text-amber-700 font-semibold dark:text-amber-400'
-                  : 'text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground'
-              } ${favIds.size === 0 ? 'cursor-not-allowed opacity-40' : ''}`}
+              className="gap-1 px-2 py-0.5 text-size-badge data-[state=on]:bg-amber-500/15 data-[state=on]:font-semibold data-[state=on]:text-amber-700 dark:data-[state=on]:text-amber-400"
             >
               <Star className={`h-2.5 w-2.5 ${favOnly ? 'fill-current' : ''}`} />
               {t('leaderboard.favOnly')}
               {favIds.size > 0 ? <span className="tabular-nums">{favIds.size}</span> : null}
-            </TapTarget>
+            </SelectableChip>
           </div>
 
           {/* 列显隐 dropdown */}
           <div className="relative">
-            <TapTarget
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => setShowColMenu((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
+              className="h-auto gap-1 px-2 py-0.5 text-size-badge text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground [&_svg]:size-2.5"
               aria-label={t('leaderboard.colVisibility')}
             >
               <Settings2 className="h-2.5 w-2.5" />
               {t('leaderboard.colVisibility')}
-            </TapTarget>
+            </Button>
             {showColMenu ? (
               <>
                 {/* 点击外部关闭 */}

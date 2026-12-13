@@ -23,6 +23,9 @@ import { cn } from '../lib/utils'
  *  - `muted`   容器内浅底:选中整块取 muted 灰底 + 字重加粗,无边框。适合「容器里的一排平级 Tab」
  *              (2026-12-13 加,同笔消费方:fin-accounting / hr-lifecycle / hr-approval 三处页内 Tab)。
  *              刻意用 `border-0` 抵消 base 的 1px 边:这一族的原貌就是无边框,留着透明边会让高度多 2px。
+ *  - `tinted`  灰底/实底二态:未选中有 muted 灰底、选中翻成 CTA 实底(黑白反转)。适合「密集筛选条」
+ *              (2026-12-13 加,同笔消费方:AiFeed 的排序条 + Leaderboard 的供应商筛选共 5 处)。
+ *              与 `muted` 的区别在未选中态:那是无底靠底色的容器,这是自带灰底的独立按钮。
  *
  * `cta` 不能并入 `outline`:两者的令牌在亮档正好相反(cta 黑底白字 / 反白选中是白底黑字),
  * 互串会把「主按钮级选中」画成「反白选中」,暗档同理。
@@ -56,6 +59,7 @@ const chipVariants = cva(
         outline: '',
         cta: '',
         muted: '',
+        tinted: '',
       },
       size: {
         sm: 'rounded-md px-2 py-0.5 text-size-badge',
@@ -96,6 +100,16 @@ const chipVariants = cva(
         variant: 'muted',
         selected: false,
         class: 'border-0 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+      },
+      {
+        variant: 'tinted',
+        selected: true,
+        class: 'border-0 bg-cta text-cta-foreground',
+      },
+      {
+        variant: 'tinted',
+        selected: false,
+        class: 'border-0 bg-muted text-muted-foreground hover:bg-accent hover:text-foreground',
       },
     ],
     defaultVariants: { variant: 'outline', size: 'md', selected: false },
