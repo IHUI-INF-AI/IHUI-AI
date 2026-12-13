@@ -71,6 +71,19 @@ class ScreenEncoder(
     // 这是真机上"只能出 2~3 帧、再连就黑屏"的根因。所以 display 建过一次后只做 resume，绝不重建。
     if (displayReady) {
       paused = false
+      // 2026-12-14: 断网/发送异常会把采集或发送线程打死，但 running/displayReady 仍是 true，
+      // 只看这两面就 resume 等于把 paused 翻回 false 却没人取帧 —— 真机现象是"重连后一帧不出"。
+      // 所以 resume 前按线程存活与否决定是否重启，VirtualDisplay / codec 一律不动（二次创建会被系统拒）。
+      if (thread?.isAlive != true) {
+        running = true
+        thread = Thread({ drainLoop() }, "ihui-screen-encoder").also { it.start() }
+        Log.i(TAG, "resume：采集线程已重启")
+      }
+      if (sender?.isAlive != true) {
+        running = true
+        sender = Thread({ senderLoop() }, "ihui-frame-sender").also { it.start() }
+        Log.i(TAG, "resume：发送线程已重启")
+      }
       synchronized(frameLock) { frameLock.notifyAll() }
       Log.i(TAG, "resume（复用已建立的 VirtualDisplay）")
       return
@@ -196,6 +209,9 @@ class ScreenEncoder(
       val index = try {
         c.dequeueOutputBuffer(info, 12_000)
       } catch (_: Throwable) {
+        // 2026-12-14: 采集异常不能只 break —— running 仍为 true，下一轮 start() 会误判线程健康、
+        // 走 resume 分支空转。置 false 让 start() 的重启判断生效（线程已死会重建，codec 不重建）。
+        running = false
         break
       }
       if (index == MediaCodec.INFO_TRY_AGAIN_LATER) continue
@@ -348,7 +364,14 @@ class ScreenEncoder(
         }
         frameQueue.removeFirst()
       }
-      onFrame(frame.data, frame.key, frame.ptsMs)
+      try {
+        onFrame(frame.data, frame.key, frame.ptsMs)
+      } catch (e: Throwable) {
+        // 2026-12-14: 发送失败（socket 已断 / 服务端在切连接）不能把发送线程打死 ——
+        // 打死之后重连时 start() 只翻 paused，队列堆满丢旧保新、控制端永远收不到帧。
+        // 丢掉这一帧，下一帧照常发，重连即恢复。
+        Log.w(TAG, "发送帧失败: ${e.message}")
+      }
       sentCount += 1
       if ((sentCount + dropped) % 300 == 0L) {
         Log.d(TAG, "frame stats sent=$sentCount dropped=$dropped")

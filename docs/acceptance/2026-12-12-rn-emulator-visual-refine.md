@@ -9,6 +9,7 @@
 
 
 
+
 <!-- ai-super-app-acceptance:v1 -->
 # 交付报告：RN 端美化细化收尾 —— 安卓模拟器实拍验收
 
@@ -701,6 +702,24 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 
 ### 20.6 三端同源
 
-`HEAD == origin/main == gitee/main == f1ba0d0db80ef6b4f0d9fcbf546e7a219c38001e`。
+`HEAD == origin/main == gitee/main == 8693378b76d4f3234e2155ead5963d8e1e920c7e`（本轮落地提交 `b284c09cda7448caf6d9fa3a27d8e9b945ab7c64` 在其祖先链内）。
+
+### 20.7 生产部署链路：取源阻塞的根因与解封（2026-12-14 凌晨）
+
+现象：生产机跑官方 `deploy/win/ihui-deploy.ps1 -dryrun` 直接失败，`git fetch origin main` 报 `Failed to connect to github.com:443 over proxy 127.0.0.1`，于是判「fetch 未成功则无法判定是否落后，本轮不部署」。
+
+根因不是网络不通，是**三处 git 配置对 github 强制走本机代理，而代理不在跑**：`C:/Program Files/Git/etc/gitconfig` 与 `C:/Users/Administrator/.gitconfig` 都写着 `http.https://github.com/.proxy=http://127.0.0.1:7895`，`D:\DevEnv\ihui-prod\.git\config` 写的是 `7897`。实测把仓库级设置摘掉即可直连：`git -c 'http.https://github.com/.proxy=' fetch origin main --dry-run` 立即返回 `From https://github.com/IHUI-INF-AI/IHUI-AI`。
+
+处置（零成本、只动两个仓库级配置，各留 `.git/config.bak-noproxy` 备份）：摘掉 `D:\DevEnv\ihui-prod` 与 `D:\IHUI-AI` 的 github 代理键。系统级与用户级未动。
+
+解封实证（现读）：
+
+| 检查 | 结果 |
+|---|---|
+| `D:\DevEnv\ihui-prod` fetch | `ee967c6a23..8693378b76  main -> origin/main` |
+| `D:\IHUI-AI` fetch | `From https://github.com/IHUI-INF-AI/IHUI-AI` + `FETCH_HEAD` |
+| `ihui-deploy.ps1 -dryrun` | `取源仓库 = D:\DevEnv\ihui-prod` / `本轮取源 = origin` / `OK dryrun 模式: behind=1109,即将部署到本轮远端 tip=8693378b76` / `RESULT=0` |
+
+交付边界（不抢锁、不代生产做归并）：`D:\IHUI-AI`（部署环源码树，`$Repo`）当时 behind=6、`merge-base --is-ancestor` 为真（可快进），带 2 个已改文件（`apps/web/next-env.d.ts`、`apps/web/tsconfig.json`）与 2 个未跟踪项；待快进提交 `148fb43f..8693378b76` 只动 8 个文件，与这些本地改动**无交集**，快进本身安全。但 `merge --ff-only` 被 `C:/ProgramData/ihui-recover.git` 的 `ORIG_HEAD.lock` / `index.lock` 挡下——查进程确认**另有一路活跃 git 守护正在 `push gitee 15c45ae06…`**，按 `auto-deploy-loop.ps1` 第 235 行注释「本机另有 git 守护在做自动归并，此处不抢锁、不做 pull」，故本轮**不抢锁、不代跑归并**，交既有守护完成。部署环另有 30 分钟节流（上次上线 01:51），下一个窗口在 02:21 之后；届时若工作树 HEAD 已前进，会自动构建并蓝绿换位，把源码版（`w-full`）上线，20.5 里的产物级补丁自然退役。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

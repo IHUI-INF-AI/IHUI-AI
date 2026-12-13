@@ -427,7 +427,10 @@ if (!process.env.HUSKY_SKIP_RN_SCREEN_COLLAPSE) {
   try {
     const fsLocal = require('node:fs')
     const baseline = JSON.parse(
-      fsLocal.readFileSync(path.join(process.cwd(), 'scripts/data/rn-screen-collapse-baseline.json'), 'utf8'),
+      fsLocal.readFileSync(
+        path.join(process.cwd(), 'scripts/data/rn-screen-collapse-baseline.json'),
+        'utf8',
+      ),
     )
     const registered = (baseline.entries || []).map((e) => e.file)
     const stagedList = execSync('git diff --cached --name-only --diff-filter=ACMRT', {
@@ -1959,6 +1962,25 @@ if (
     'node scripts/check-cross-store-parity.mjs --staged',
   )
 ) {
+  process.exit(1)
+}
+
+// 🧭 Web↔RN 同生命周期守门(2026-12-14 立,blocking;制度 = AGENTS §0c)
+// 新增 web 页必须同批建 RN 原生屏并登记台账;删除 web 页同批删门户/台账;门户只许减不许增。
+// 判据零复算:复用 check-web-rn-screen-parity.mjs 的 __test__,本门只做契约判定。
+if (process.env.HUSKY_SKIP_WEB_RN_SYNC_CONTRACT === '1') {
+  console.log('⏭  Web↔RN 同生命周期守门(HUSKY_SKIP_WEB_RN_SYNC_CONTRACT, 跳过)')
+} else if (
+  !run(
+    '🧭 Web↔RN 同生命周期守门(判定面=索引 blob)...',
+    'node scripts/check-web-rn-sync-contract.mjs --staged',
+  )
+) {
+  console.error(
+    '   改法:新增 web 页 → 同批建 RN 原生屏并登记 scripts/data/web-rn-screen-map.jsonl;' +
+      '删除 web 页 → 同批删门户条目/台账行;门户与重复入口只许减不许增(AGENTS §0c)',
+  )
+  console.error('   紧急跳过:HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1(须在提交信息写定向说明)')
   process.exit(1)
 }
 

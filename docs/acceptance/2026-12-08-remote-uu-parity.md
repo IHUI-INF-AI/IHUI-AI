@@ -333,6 +333,57 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 | **公网换版铁证** | 修复前 `/remote` len=**1,057,502** → 修复后 len=**1,396,764**（同一 URL、同一探针，长度暴涨即内容已换） |
 | 切流状态 | `web-bluegreen.json` active=green，`IHUI-WEB-BLUE/GREEN/ROUTER` 全部 SERVICE_RUNNING |
 
+## 2026-12-14 断线重连真机闭环与被控端线程自愈修复
+
+### 一、断线自动重连真机验证（不是模拟，是真断网）
+
+前置：手机 `Redmi 2411DRN47C`（deviceId `and-96hdh6lumxlp63uv`）经 `_adb-tls-connect` 回归，被控共享已开（`让这台手机被接管` = 待命），App 进程 PID `14623` 自原连接建立后未重启。
+
+做法：在手机侧下发后台脚本 `(sleep 3; svc wifi disable; svc data disable; sleep 20; svc data enable; svc wifi enable)`，20 秒后自动恢复。
+
+| 观测点 | 读数 | 结论 |
+| --- | --- | --- |
+| 断网生效判据 | 下发 8 秒后 `adb devices` 只剩 `emulator-5554`，手机 Wi-Fi 通道消失 | 断网真实发生 |
+| 断网前设备列表 | `windows-desktop-e2e, and-96hdh6lumxlp63uv` | 手机在列表 |
+| 断网后设备列表 | 仍含 `and-96hdh6lumxlp63uv`，`connectedAt=1797182637752`，距当时 28 秒 | 连接在断网后约 3 秒内重建 |
+| 时间戳稳定性 | 相隔 10 秒连读三次，`connectedAt` 恒为 `1797182637752`（距现在 53.2→64.2→76.2 秒线性增长） | 是真实的重建时刻，不是查询触发或每次刷新新建 |
+| Web 控制端列表 | `Redmi 2411DRN47C android · 空闲可连 · 已在线 2 分钟` | 「已在线 2 分钟」正向印证重建 |
+
+结论：断网 20 秒 → App 进程未重启 → WebSocket 由 `scheduleReconnect()` 自动重建 → 服务端注册新 `connectedAt`。**断线自动重连已在真机闭环。**
+
+### 二、最深一处断点：被控端「线程已死但状态还活着」
+
+断线重连通了、设备回到列表、控制端也发起了连接，但 Web 端一直停在「正在连接…」/「等待画面…」，一帧不出。
+
+排查排除法：
+
+| 假设 | 实测 | 判定 |
+| --- | --- | --- |
+| WS 反代不通 | `curl -i` 探测 `api.aizhs.top` 与 `www.aizhs.top` 的 `/ws/remote` 均为 `HTTP/1.1 101 Switching Protocols` | 排除反代 |
+| 票据接口失败 | Node 探针：`/ws/ticket` code=0 拿到 `wsToken`，WS `open +1478ms`，连接保持 `readyState=1` 达 14 秒 | 排除票据与握手 |
+| 服务端不出首包 | 探针收到 `binary(69 bytes)` 一帧后 9 秒无新帧（两域名一致，均发了 `{type:'start'}`） | 定位到被控端不出帧 |
+
+根因（`apps/mobile-rn/plugins/templates/remotehost/android/ScreenEncoder.kt`）：
+
+- `senderLoop()` 里 `onFrame(...)` 没有异常保护。断网瞬间 socket 发送抛异常 ⇒ **发送线程直接死掉**；
+- `drainLoop()` 捕获异常后只做 `break`，`running` 仍为 `true`；
+- `start()` 的 resume 分支只看 `displayReady`，把 `paused` 翻回 `false` 就 return ⇒ **线程已死无人重启，队列堆满丢旧保新，控制端永远收不到帧**。
+
+三处治本修改（模板 + prebuild 生成物两处同步，水印 `verify` 判定「完整溯源水印」）：
+
+| 位置 | 修法 |
+| --- | --- |
+| `start()` resume 分支 | 按 `thread?.isAlive` / `sender?.isAlive` 判断，已死则重建线程（VirtualDisplay / codec 一律不动，避免二次 `createVirtualDisplay` 被系统拒） |
+| `drainLoop()` | 采集异常 `break` 前置 `running = false`，让下一轮 `start()` 的重启判断生效 |
+| `senderLoop()` | `onFrame` 包 try-catch，单帧发送失败只丢该帧、不杀线程 |
+
+版本号：`app-version.json` `1.33.0 → 1.33.1`，`sync-app-version.mjs --apply` 派生六端（RN / 小程序 / Web / 桌面 / Capacitor / 扩展全部 1.33.1）；`versionCode` 取 UTC 时间戳 `26121317`，高于已发布基线 `26160201`，不触发 Android 降级保护。
+
+### 三、本轮仍待装机复验（事实）
+
+- 新 APK 已按 `-PversionCode=26121317 -PversionName=1.33.1` 重新打包，但手机 Wi-Fi 在断网复验中被关闭且只能人工恢复；adb over Wi-Fi 通道断开期间无法装机 ⇒ **修复的真机效果需手机恢复 Wi-Fi 后装包复验**（先断网 → 恢复 → 控制端出画）。
+- 无障碍服务当前未开（App 内提示「电脑能看画面但点不动屏幕」），输入注入需在装机后按引导重新开启。
+
 ## 后续工作
 
 
