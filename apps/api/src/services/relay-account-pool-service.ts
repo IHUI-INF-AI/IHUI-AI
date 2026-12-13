@@ -2817,8 +2817,11 @@ export async function listUserPoolModels(
     if (row.ownerUserId === null || row.sharedToOps === true) scoped.ops += 1
     scopeCounts.set(row.providerCode, scoped)
   }
-  /** 缓存键与读取处同形:拆档时上游清单在个人/运营两档间共用一份,避免双倍探测 */
-  const cacheMode = opts.splitScopes ? 'both' : includeOpsPool ? 'ops' : 'me'
+  /** 缓存键与读取处同形:拆档只影响输出行,不改变上游清单口径;
+   *  运营池/共享池的探测结果必须与 `includeOpsPool` 共用同一把 `ops` 键,
+   *  否则 `/api/account-pool/models` 刚暖好的缓存,`/api/chat/models` 走 `both` 键仍要
+   *  对每个平台重新拉一遍上游,3.5s 预算内必超时,整份号池目录被丢成 0 行。 */
+  const cacheMode = includeOpsPool ? 'ops' : 'me'
 
   const providers = [...byProvider.keys()]
   const pointsOverrides = await loadPointsMultiplierOverrides()
