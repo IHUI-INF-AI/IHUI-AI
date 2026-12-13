@@ -15,6 +15,7 @@
 - 4 取材面:全量判 HEAD blob,staged 判索引 blob,worktree 仅人工。
 - 5 棘轮锚点 = 该文件 HEAD 自身违规数,只拦本次新增。
 - 6 单一真相源:同类判据全仓一份,测试 import 源脚本。
+- 6.1 办公单一真相源:全项目一条 FileViewerDialog→UniversalFilePreview→FilePreview;判型/能力表只认 lib/file-preview-kind;禁在线 Office/第二套 PDF/CSV 预览回潮。
 - 7 豁免验过才免且会到期,豁免族登记存活期,腐烂判红。
 - 8 文档不写跑不通的出路;应急变量以 guardian-runner 注册条目现值为准。
 - 9 造好没装车 = 没有;已接线必须文档点名。
@@ -86,6 +87,13 @@
 - `pnpm format:check` 只判本次改动文件(差值棘轮 `scripts/check-format-changed.mjs`;CI 用 `FORMAT_BASE_REF`,全量存量审计用 `pnpm format:check:all`)。
 - **共享层优先(强制)**:写新代码前先查 `packages/shared/src/{hooks,utils,stores,constants}`、`packages/types`、`packages/api-client`,端内禁止重新实现共享层已有功能;跨端可用的先提取到 shared(工厂模式 + 平台 adapter 注入,禁止 `Platform.OS==='web'` 分支进共享层);平台特有的在文件头注释 `// 平台特有:依赖 [DOM/RN/Taro] API`。守门:`check-shared-layer-duplication.mjs`。
 ## 4. 前端 UI 约束
+
+### 办公/文档能力单一真相源(强制,2026-12-13 机主定案)
+- **全项目只允许一条办公链**:文档中心、项目文件、工作区、IDE、对象存储、聊天附件统一走 `FileViewerDialog` → `UniversalFilePreview` → `FilePreview`;业务页面禁止直引 `PDFViewer` / `OfficePreview` / `OfficeConvertPreview`。预览、下载、AI 解读、AI 修订、版本历史都从这条链取,页面不得自带第二套弹窗或取数。
+- **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])` 或第二份取扩展名函数。
+- **永久禁回潮**:在线 Office iframe(`OfficeViewer` / `officeapps.live.com`)、旧 `message-file-preview` 的 `PdfEmbed` / `CsvPreview`、`PdfFilePreview`、以及 `RichFilePreview` 之外的第二层别名。`rich-file-preview.tsx` 只允许是 `UniversalFilePreview` 的无判型纯别名。
+- **独立实现边界**:课堂工作台等独立文档实现只算受限离线回退;要进项目必须接统一办公链,不得自称或冒充统一办公底层。新增 Office 格式只改 `file-preview-kind` 一张表加对应渲染器,不得在页面里按扩展名分支。
+- 守门:`apps/web/src/components/media/__tests__/office-single-source.test.ts` 与 `apps/web/tests/preview-stack-unified.test.ts`(blocking)。
 - compact 紧凑、elegant 优雅;hover 用 subtle 颜色变化,不要蓝色发光边框;复用 `packages/ui-react` 的 Card/Button/Input/Dialog;状态徽章 draft 灰/published 绿;积分正绿负红。
 ### 品牌 CTA / 主按钮色同源(强制)
 - **唯一写法**:品牌实底 + 其上文字,RN/共享包写 `brand.cta`(底)+ `brand.ctaForeground`(字)成对;CSS 侧 `--color-cta` + `--color-cta-foreground`。黑/白反转:亮=纯黑底白字,暗=纯白底黑字,`.dark` 显式覆盖。调观感只改 `tokens.css` 一处,三端同动,禁止端内单独覆盖或自立 CTA 档(`brand.ctaFill/ctaText` 类混血键已删,不得加回)。跨端 Button 基座唯一源 = `packages/design-tokens/src/button-variants.ts`(`SHARED_BUTTON_BASE/VARIANT/SIZE` 三表,两端 cva 先 spread 再追加,禁止端内抄同档 class string;锁定 `scripts/tests/shared-button-tier-base.test.mjs`)。新增品牌档:先落 `tokens.css` → 同源对账门映射表登记;RN 专属键进 `RN_ONLY_BRAND_KEYS` 须写明理由,豁免项消失同样算红。
