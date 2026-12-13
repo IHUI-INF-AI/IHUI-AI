@@ -42,6 +42,7 @@ import {
   Users,
   Wallet,
   Cpu,
+  IconButton,
 } from '@ihui/ui-react'
 import { Globe } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -1252,14 +1253,13 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                                 <Tooltip content="复制 uid">
                                   <span className="inline-flex">
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      className="h-6 w-6 p-0"
+                                    <IconButton
+                                      size="compact"
+
                                       onClick={() => copyUid(k.uid!)}
                                     >
                                       <Copy className="h-3 w-3" />
-                                    </Button>
+                                    </IconButton>
                                   </span>
                                 </Tooltip>
                               </div>

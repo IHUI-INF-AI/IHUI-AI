@@ -16,6 +16,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  IconButton,
 } from '@ihui/ui-react'
 import { rollbackSkill } from './helpers'
 import { VersionDiffDialog } from './VersionDiffDialog'
@@ -190,17 +191,16 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                             {canCompare && isCompareTarget && selectedA && selectedB && (
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6"
+                                  <IconButton
+                                    size="compact"
+
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       openDiff(selectedA, selectedB)
                                     }}
                                   >
                                     <GitCompare className="h-3.5 w-3.5" />
-                                  </Button>
+                                  </IconButton>
                                 </TooltipTrigger>
                                 <TooltipContent>对比选中版本</TooltipContent>
                               </Tooltip>
@@ -210,10 +210,9 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <span className="inline-flex">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-6 w-6"
+                                    <IconButton
+                                      size="compact"
+
                                       disabled={rollbackMut.isPending}
                                       onClick={(e) => {
                                         e.stopPropagation()
@@ -229,7 +228,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                                       }}
                                     >
                                       <RotateCcw className="h-3.5 w-3.5" />
-                                    </Button>
+                                    </IconButton>
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent>回滚到该版本</TooltipContent>

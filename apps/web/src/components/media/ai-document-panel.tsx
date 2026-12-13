@@ -12,7 +12,7 @@ import { fetchApi } from '@/lib/api'
 import { streamOfficeAnalyze } from '@ihui/api-client'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import { MarkdownBody } from '@/components/docs/markdown-body'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, IconButton } from '@ihui/ui-react'
 
 /** 与 apps/api/src/routes/office-ai.ts 的 ANALYZE_EXTS 同集(新增格式两处同步)。 */
 const AI_ANALYZE_EXTS = new Set([
@@ -485,15 +485,15 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
             maxLength={800}
           />
-          <Button
-            variant="brand-ai"
+          <IconButton
+            size="compact"
             type="submit"
             disabled={!question.trim() || loading}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md transition-opacity disabled:opacity-40"
+            className="inline-flex items-center justify-center rounded-md transition-opacity disabled:opacity-40"
             aria-label={t('aiSend')}
           >
             {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-          </Button>
+          </IconButton>
         </div>
       </form>
     </section>

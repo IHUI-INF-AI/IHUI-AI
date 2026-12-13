@@ -36,7 +36,7 @@ import {
   Zap,
 } from 'lucide-react'
 
-import { Badge, Button, Card, CardContent, Switch } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent, Switch, IconButton } from '@ihui/ui-react'
 import { Alert, Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { formatDate } from '@/lib/date-utils'
@@ -379,11 +379,10 @@ export function ProviderCardV2({
                   <div className="flex shrink-0 items-center gap-0.5">
                     <Tooltip content={t('test')}>
                       <span className="inline-flex">
-                        <Button
+                        <IconButton
+                          size="compact"
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0"
+
                           onClick={() => testModelMut.mutate(m.id)}
                           disabled={testModelMut.isPending || !provider.hasApiKey}
                         >
@@ -392,54 +391,50 @@ export function ProviderCardV2({
                           ) : (
                             <Zap className="h-3 w-3" />
                           )}
-                        </Button>
+                        </IconButton>
                       </span>
                     </Tooltip>
                     <Tooltip content={t('compare')}>
-                      <Button
+                      <IconButton
+                        size="compact"
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
+
                         onClick={() => onCompareModel(provider, m)}
                       >
                         <ArrowLeftRight className="h-3 w-3" />
-                      </Button>
+                      </IconButton>
                     </Tooltip>
                     <Tooltip content={t('copyToProvider')}>
-                      <Button
+                      <IconButton
+                        size="compact"
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
+
                         onClick={() => onCopyModelToProvider(provider, m)}
                       >
                         <Copy className="h-3 w-3" />
-                      </Button>
+                      </IconButton>
                     </Tooltip>
                     <Tooltip content={t('edit')}>
-                      <Button
+                      <IconButton
+                        size="compact"
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
+
                         onClick={() => onEditModel(provider, m)}
                       >
                         <Edit3 className="h-3 w-3" />
-                      </Button>
+                      </IconButton>
                     </Tooltip>
                     <Tooltip content={t('delete')}>
                       <span className="inline-flex">
-                        <Button
+                        <IconButton
+                          size="compact"
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                          className="text-muted-foreground hover:text-destructive"
                           onClick={() => handleDeleteModel(m)}
                           disabled={delModelMut.isPending}
                         >
                           <Trash2 className="h-3 w-3" />
-                        </Button>
+                        </IconButton>
                       </span>
                     </Tooltip>
                   </div>

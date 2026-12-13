@@ -37,6 +37,7 @@ import {
   TabsTrigger,
   TabsContent,
   Label,
+  IconButton,
 } from '@ihui/ui-react'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -645,16 +646,15 @@ function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDatasetDia
                       {t('eval.datasets.detail.item', { index: i + 1 })}
                     </span>
                     {items.length > 1 && (
-                      <Button
+                      <IconButton
+                        size="compact"
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
+                        className="text-muted-foreground hover:text-destructive"
                         onClick={() => removeItem(i)}
                         aria-label={t('eval.datasets.delete')}
                       >
                         <X className="h-3 w-3" />
-                      </Button>
+                      </IconButton>
                     )}
                   </div>
                   <textarea

@@ -22,7 +22,7 @@ import {
   Pencil,
 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, IconButton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
@@ -160,15 +160,14 @@ export function ContextReferencePanel({
                         />
                       </Tooltip>
                       {onRetry && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 shrink-0 text-destructive hover:text-destructive/80"
+                        <IconButton
+                          size="compact"
+                          className="shrink-0 text-destructive hover:text-destructive/80"
                           onClick={() => onRetry(ref.id)}
                           aria-label={t('attachRetry', { defaultValue: '重试上传' })}
                         >
                           <RotateCw className="h-3 w-3" />
-                        </Button>
+                        </IconButton>
                       )}
                     </span>
                   )}
@@ -227,14 +226,14 @@ export function ContextReferencePanel({
                     </Tooltip>
                   )}
                   {onRemove && (
-                    <Button aria-label="关闭"
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 shrink-0 text-muted-foreground hover:text-destructive"
+                    <IconButton
+                      size="compact"
+                      aria-label="关闭"
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => onRemove(ref.id)}
                     >
                       <X className="h-3 w-3" />
-                    </Button>
+                    </IconButton>
                   )}
                 </div>
                 {hasThumbnail && isOpen && (

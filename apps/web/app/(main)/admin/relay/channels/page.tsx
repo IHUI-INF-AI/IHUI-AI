@@ -47,6 +47,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  IconButton,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BackButton } from '@/components/common'
@@ -511,10 +512,9 @@ export default function AdminRelayChannelsPage() {
                             onCheckedChange={() => toggleSelect(g.id)}
                             aria-label={`选择 ${g.name}`}
                           />
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 w-6 p-0"
+                          <IconButton
+                            size="compact"
+
                             onClick={() => setExpanded(isOpen ? null : g.id)}
                             aria-label={isOpen ? '收起' : '展开'}
                           >
@@ -523,7 +523,7 @@ export default function AdminRelayChannelsPage() {
                             ) : (
                               <ChevronRight className="h-4 w-4" />
                             )}
-                          </Button>
+                          </IconButton>
                           <CardTitle className="min-w-0 flex-1 truncate text-base">
                             {g.name}
                           </CardTitle>

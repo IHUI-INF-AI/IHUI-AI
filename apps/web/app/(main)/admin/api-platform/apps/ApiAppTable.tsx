@@ -14,6 +14,7 @@ import {
   TableHead,
   TableRow,
   TableCell,
+  IconButton,
 } from '@ihui/ui-react'
 import { copyText } from './helpers'
 import type { ApiApp } from './types'
@@ -62,14 +63,14 @@ export function ApiAppTable({ apps, isLoading, locale, togglePending, onToggle, 
                 <TableCell>
                   <div className="flex items-center gap-1">
                     <span className="font-mono text-label">{a.appId}</span>
-                    <Button aria-label="复制"
-                      size="icon"
-                      variant="ghost"
-                      className="h-6 w-6"
+                    <IconButton
+                      size="compact"
+                      aria-label="复制"
+
                       onClick={() => copyText(a.appId)}
                     >
                       <Copy className="h-3 w-3" />
-                    </Button>
+                    </IconButton>
                   </div>
                 </TableCell>
                 <TableCell className="max-w-[220px]">
