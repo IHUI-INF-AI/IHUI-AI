@@ -11,6 +11,7 @@ import { Eye, FileText, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatDateOnly } from '@/lib/date-utils'
+import { fileExtOf } from '@ihui/shared/utils'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
 
 /**
@@ -40,8 +41,8 @@ async function fetchRepositoryFiles(): Promise<RepoDocItem[]> {
 /** 展示用格式徽章:取真实文件后缀,不再维护第二张 format→文案表。 */
 function extLabelOf(item: RepoDocItem): string {
   const name = item.description.split('/').pop() ?? item.title
-  const dot = name.lastIndexOf('.')
-  return dot > 0 ? name.slice(dot + 1).toUpperCase() : item.format.toUpperCase()
+  const ext = fileExtOf(name)
+  return ext ? ext.toUpperCase() : item.format.toUpperCase()
 }
 
 export function RepositoryFilesSection() {

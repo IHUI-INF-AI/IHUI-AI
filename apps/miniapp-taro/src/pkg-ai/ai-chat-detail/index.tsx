@@ -18,6 +18,7 @@
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChatScreen as SharedChatScreen } from '@ihui/rn-app/features/chat/ChatScreen'
+import { uploadKindOfName } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { useTheme } from '@/rn-compat/theme'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -184,7 +185,12 @@ export default function AiChatDetail() {
       if (entries.length === 0) return
       const newFiles: MessageInputFile[] = entries.map((entry) => {
         const filename = entry.name ?? ''
-        const type = inferFileType(entry.type ?? filename.split('.').pop())
+        const kind = uploadKindOfName(filename)
+        const type = entry.type
+          ? inferFileType(entry.type)
+          : kind === 'image' || kind === 'video'
+            ? kind
+            : 'document'
         return {
           id: nextFileId(),
           url: entry.path,

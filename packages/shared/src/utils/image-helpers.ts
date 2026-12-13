@@ -12,12 +12,14 @@
  * 平台无关:本文件不 import 任何平台 API,纯函数 + 纯类型。
  * 平台相关(选图/上传/读取)由各端自行实现,本文件只提供"输入归一化 + URL 处理"。
  *
- * 与 file-helpers.ts(getExt/getMimeType)的关系:
- * - file-helpers:基于扩展名的 URL/路径解析
+ * 与 file-helpers.ts(getMimeType)的关系:
+ * - file-helpers:仅保留 MIME 映射
  * - image-helpers:基于 mime/type 字段的文件类型推断 + URL 拼接 + 缩略图尺寸
+ * - 扩展名解析统一走 file-ext.ts 的 fileExtOf
  */
 
-import { getExt, getMimeType } from './file-helpers'
+import { fileExtOf } from './file-ext'
+import { getMimeType } from './file-helpers'
 
 /** 跨端统一的 file type(对齐 @ihui/types MessageInputFileType) */
 export type FileType = 'image' | 'video' | 'document' | 'audio'
@@ -126,14 +128,14 @@ export function buildFileFromAsset(asset: AssetLike, fallback: FileType): FileLi
  *
  * 规则:`{prefix}_{timestamp}_{index}.{ext}`
  * - prefix 为空时,默认使用 'img'
- * - ext 为空时(实际不会发生,getExt 默认返回 'jpg'),省略 `.xxx`
+ * - ext 为空时(`fileExtOf` 无扩展名),按 `jpg` 兜底
  *
  * @example
  * buildFileName('img', 'photo.jpg', 0) // 'img_1700000000_0.jpg'
  * buildFileName('', 'unknown', 0)     // 'img_1700000000_0.jpg'
  */
 export function buildFileName(prefix: string, filePath: string, index = 0): string {
-  const ext = getExt(filePath)
+  const ext = fileExtOf(filePath) || 'jpg'
   const ts = Date.now()
   const p = prefix || 'img'
   return ext ? `${p}_${ts}_${index}.${ext}` : `${p}_${ts}_${index}`
