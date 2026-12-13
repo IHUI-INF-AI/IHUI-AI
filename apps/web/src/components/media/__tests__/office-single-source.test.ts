@@ -84,6 +84,23 @@ describe('办公能力单一真相源', () => {
     expect(violationsOf(/\bRichFilePreview\b/, new Set())).toEqual([])
   })
 
+  it('检索扩展名预设只在 search-ext-presets 定义', () => {
+    const pages = [
+      'app/(main)/sag2/PageClient.tsx',
+      'src/components/search/global-search-palette.tsx',
+    ]
+    for (const rel of pages) {
+      const source = readFileSync(path.join(WEB_ROOT, rel), 'utf8')
+      expect(source).not.toContain("office: ['.pdf'")
+      expect(source).toContain("from '@/lib/search-ext-presets'")
+    }
+    const presets = readFileSync(
+      path.join(WEB_ROOT, 'src/lib/search-ext-presets.ts'),
+      'utf8',
+    )
+    expect(presets).toContain("office: ['.pdf', '.docx', '.xlsx', '.epub', '.html']")
+  })
+
   it('统一派发器仍以 file-preview-kind 为唯一判型入口', () => {
     const source = readFileSync(
       path.join(WEB_ROOT, 'src/components/media/universal-file-preview.tsx'),
