@@ -79,15 +79,7 @@ export const WEB_PORTAL_SECTIONS = [
   {
     titleKey: 'webViewPortal.sections.edu',
     fallbackLabel: '教务管理',
-    entries: [
-      {
-        key: 'edu-canteen-procurement',
-        titleKey: 'webViewPortal.eduManagement.canteenProcurement',
-        path: '/edu/edu-management/procurement',
-        domain: 'edu',
-        fallbackLabel: '食堂采购记账',
-      },
-    ],
+    entries: [],
   },
   {
     titleKey: 'webViewPortal.sections.developer',
