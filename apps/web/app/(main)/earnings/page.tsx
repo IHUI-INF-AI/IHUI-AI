@@ -15,23 +15,21 @@ import { useTranslations } from 'next-intl'
 import { Coins, KeyRound, Loader2, ArrowRight, Sparkles } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { Container } from '@/components/layout'
 
 import { useEarnings } from '@/hooks/use-earnings'
 import { EarningsOverview } from '@/components/earnings/EarningsOverview'
 import { ByokIncomeChart } from '@/components/earnings/ByokIncomeChart'
 import { ReferralStats } from '@/components/earnings/ReferralStats'
 import { ConversionFunnel } from '@/components/earnings/ConversionFunnel'
-import { BackButton } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 export default function EarningsPage() {
   const t = useTranslations('earnings')
   const { overview, byokTrend, referral, funnel, loading, error } = useEarnings()
 
   return (
-    <Container maxWidth="xl" padding={false} className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="max-w-[1152px] mx-auto w-full px-4 py-4 space-y-4">
       {/* Header */}
       <header className="flex items-start justify-between gap-3">
         <div className="space-y-1">
@@ -93,7 +91,7 @@ export default function EarningsPage() {
           {t('loading')}
         </div>
       )}
-    </Container>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

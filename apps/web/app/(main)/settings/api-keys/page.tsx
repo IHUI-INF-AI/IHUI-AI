@@ -9,9 +9,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { KeyRound, Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Container } from '@/components/layout'
 import { ApiKeyListCard } from './ApiKeyListCard'
 import { CreateKeyDialog } from './CreateKeyDialog'
 import { SecretDisplayDialog } from './SecretDisplayDialog'
@@ -72,8 +71,7 @@ export default function ApiKeysSettingsPage() {
   }
 
   return (
-    <Container maxWidth="full" padding={false} className="px-4 flex h-full flex-col py-4">
-      <BackButton />
+    <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <header className="flex shrink-0 items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
@@ -127,7 +125,7 @@ export default function ApiKeysSettingsPage() {
           onClose={() => setDialog('idle')}
         />
       </div>
-    </Container>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

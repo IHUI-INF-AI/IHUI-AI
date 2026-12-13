@@ -7,12 +7,10 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ShieldCheck, ShieldAlert, Gavel, ScanSearch, History, Loader2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Switch, Button } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
-import { Container } from '@/components/layout'
 import { fetchApi } from '@/lib/api'
 
 type GuardPolicy = 'flag' | 'sanitize' | 'refuse'
@@ -142,8 +140,7 @@ export default function AgentSecurityPage() {
   ]
 
   return (
-    <Container maxWidth="full" padding={false} className="px-4 flex h-full flex-col py-4">
-      <BackButton />
+    <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <div className="shrink-0">
         <h1 className="text-display font-bold tracking-tight">{t('agentSecurityTitle')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('agentSecurityDesc')}</p>
@@ -237,7 +234,7 @@ export default function AgentSecurityPage() {
           </div>
         )}
       </div>
-    </Container>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

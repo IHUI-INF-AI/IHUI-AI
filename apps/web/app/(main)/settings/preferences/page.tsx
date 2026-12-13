@@ -19,8 +19,6 @@ import {
   SelectableCard,
   Switch,
 } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
-import { Container } from '@/components/layout'
 import { useDesktop } from '@/hooks/use-desktop'
 import { clearWebViewCache } from '@/lib/tauri-bridge'
 import { useLanguageStore, type Language } from '@/stores/language'
@@ -32,6 +30,7 @@ import { PredictiveEditCard } from '@/components/settings/predictive-edit-card'
 import { EngineModeCard } from '@/components/settings/engine-mode-card'
 import { NavTierCard } from '@/components/settings/nav-tier-card'
 import { cn } from '@/lib/utils'
+import { PageShell } from '@/components/common'
 
 const SIDEBAR_KEY = 'sidebar-collapsed'
 
@@ -98,8 +97,7 @@ export default function PreferencesPage() {
   ] as const
 
   return (
-    <Container maxWidth="full" padding={false} className="px-4 flex h-full flex-col py-4">
-      <BackButton />
+    <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <div className="shrink-0">
         <h1 className="text-display font-bold tracking-tight">{t('preferencesTitle')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('preferencesDesc')}</p>
@@ -229,7 +227,7 @@ export default function PreferencesPage() {
           </Card>
         )}
       </div>
-    </Container>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
