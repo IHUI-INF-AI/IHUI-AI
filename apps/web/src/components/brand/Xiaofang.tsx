@@ -39,10 +39,12 @@ import { cn } from '@/lib/utils'
 type XiaofangVariant = 'full' | 'face' | 'lost' | 'wave'
 
 const XIAOFANG_SRC: Record<XiaofangVariant, string> = {
-  full: '/images/xiaofang-assets/xiaofang.png?v=20261125b',
-  face: '/images/xiaofang-assets/xiaofang-face.png?v=20261125b',
-  lost: '/images/xiaofang-assets/xiaofang-lost.png?v=20261125b',
-  wave: '/images/xiaofang-assets/xiaofang-wave.webp?v=20261126a',
+  full: '/images/xiaofang-assets/xiaofang.png?v=20261213b',
+  face: '/images/xiaofang-assets/xiaofang-face.png?v=20261213b',
+  lost: '/images/xiaofang-assets/xiaofang-lost.png?v=20261213b',
+  // 2026-12-13 性能根治：资产改为同路径静态首帧（120 帧动图即使被工作区挡住
+  // 也会让 WebView2 持续 60fps 解码合成，实测静置多出 5%+ CPU）。保留透明底与造型。
+  wave: '/images/xiaofang-assets/xiaofang-wave.webp?v=20261213a',
 }
 
 /** 动图是 400×267 横版(成品 288×192,比例一致),其余为方形;size 统一表示宽度。 */

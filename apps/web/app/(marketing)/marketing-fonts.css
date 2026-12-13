@@ -65,11 +65,11 @@
  */
 .font-scope-marketing {
   --font-sans:
-    'HarmonyOS Sans SC Home', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'HarmonyOS Sans SC UI', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji';
   --font-sans-sc:
-    'HarmonyOS Sans SC Home', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+    'HarmonyOS Sans SC UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
     'Source Han Sans SC', 'Hiragino Sans GB', system-ui, -apple-system, sans-serif;
   font-family: var(--font-sans);
 }
