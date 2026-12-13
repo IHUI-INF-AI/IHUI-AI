@@ -30,6 +30,7 @@
  * unsupported),差别只在于"就绪"叫 available —— APK 没有静默预下载,"就绪"本身没有内容。
  */
 
+import { createListenerSet } from './listener-set'
 import { Platform } from 'react-native'
 import { useSyncExternalStore } from 'react'
 import { LegacyFs as FileSystem } from '@/platform/fs'
@@ -113,7 +114,7 @@ let store: ApkStore = {
   dismissed: false,
 }
 
-const listeners = new Set<() => void>()
+const { subscribe, emit } = createListenerSet()
 /** 正在飞的那一趟检查(并发去重:挂载后自动检查与设置页手动检查会撞车) */
 let inFlightCheck: Promise<ApkUpdateState> | null = null
 /** 正在飞的下载任务(取消时按类型分派:分片腿靠令牌,单流腿靠 pauseAsync) */
@@ -126,14 +127,7 @@ let activeDownload: ActiveDownload | null = null
 
 function patch(next: Partial<ApkStore>): void {
   store = { ...store, ...next }
-  for (const listener of listeners) listener()
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  emit()
 }
 
 // =============================================================================

@@ -20,6 +20,7 @@
  * 降级哲学同 web:失败一律不打扰用户(fail-open),只有用户**主动**检查时才如实回话。
  */
 
+import { createListenerSet } from './listener-set'
 import { Platform } from 'react-native'
 import { Updates } from '@/platform/updates'
 import RNRestart from 'react-native-restart'
@@ -64,13 +65,13 @@ let store: OtaStore = {
   downloadProgress: 0,
   mandatory: false,
 }
-const listeners = new Set<() => void>()
+const { subscribe, emit } = createListenerSet()
 /** 正在飞的那一趟检查(并发去重用;见 checkOtaUpdate 头注)。 */
 let inFlight: Promise<OtaUpdateState> | null = null
 
 function patch(next: Partial<OtaStore>): void {
   store = { ...store, ...next }
-  for (const listener of listeners) listener()
+  emit()
 }
 
 // 下载进度事件(提示卡读条的唯一数据源):原生状态机每次进度变化都会广播;
@@ -80,13 +81,6 @@ Updates.addUpdatesStateChangeListener((event) => {
   if (!event.context.isDownloading) return
   patch({ downloadProgress: Math.round(event.context.downloadProgress * 100) })
 })
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
 
 /** 当前环境是否真的能走 OTA:dev-client 与 web 没有 OTA 通道。 */
 export function isOtaSupported(): boolean {
