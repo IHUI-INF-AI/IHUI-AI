@@ -420,8 +420,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     neighborTitleRight: { textAlign: 'right' },
     sectionTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       paddingBottom: rnSpacing.xs,
     },

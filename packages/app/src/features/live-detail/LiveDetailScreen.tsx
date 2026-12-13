@@ -3,13 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useRef } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  Platform,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, Platform } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { Play, Check } from 'lucide-react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -126,10 +120,7 @@ export function LiveDetailScreen({
   const chatEnabled = chatStatus === 'open'
 
   return (
-    <KeyboardAware
-      style={styles.container}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
-    >
+    <KeyboardAware style={styles.container} keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}>
       <View style={styles.header}>
         <View style={styles.badgeRow}>
           <View style={[styles.badge, live.isLive ? styles.badgeLive : styles.badgeUpcoming]}>
@@ -344,8 +335,8 @@ function createStyles(tk: AppThemeTokens) {
     introSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     sectionTitle: {
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },

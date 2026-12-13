@@ -748,7 +748,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.sm,
     },
     sectionTitle: {
-      fontSize: rnType.body.size,
+      fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },

@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
     updatedAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     sectionTitle: {
       fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     sectionBody: {

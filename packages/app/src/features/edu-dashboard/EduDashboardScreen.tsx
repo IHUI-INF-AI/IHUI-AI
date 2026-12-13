@@ -207,8 +207,8 @@ function createStyles(tk: AppThemeTokens) {
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     sectionTitle: {
       width: '100%',
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     // 标题行 +「查看全部」:标题仍占满宽,链接靠右不挤标题(标题用 flex 收口)。

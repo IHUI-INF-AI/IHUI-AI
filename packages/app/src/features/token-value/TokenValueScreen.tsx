@@ -231,7 +231,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing.md,
       fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     pkgScroll: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.xs },

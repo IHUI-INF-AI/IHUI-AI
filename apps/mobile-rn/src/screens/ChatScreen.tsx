@@ -500,15 +500,16 @@ function QuestionDock(props: {
   const subs = subQuestionsOf(question)
   const autoAdopt = autoAdoptAvailableOf(subs)
   const expiresAt = expiresAtMsOf(question.expiresAt)
-  const remainingSeconds = expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 1000))
+  const remainingSeconds =
+    expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 1000))
   const expired = remainingSeconds !== null && remainingSeconds <= 0
   const disabled = submitting || expired
   const canAnswer = subs.every((sub) => {
     const draft = drafts[sub.id]
     return Boolean(
       draft &&
-        (draft.selectedIds.length > 0 ||
-          (question.allowCustom && draft.customText.trim().length > 0)),
+      (draft.selectedIds.length > 0 ||
+        (question.allowCustom && draft.customText.trim().length > 0)),
     )
   })
   // 倒计时口径与 Web 同档:>60s 说"约 N 分钟",≤60s 说"N 秒";能否自动采纳决定两种措辞
@@ -572,7 +573,11 @@ function QuestionDock(props: {
                     onPress={() =>
                       onChangeDraft(sub.id, (prev) => ({
                         ...prev,
-                        selectedIds: toggleOptionSelection(prev.selectedIds, opt.id, sub.allowMultiple),
+                        selectedIds: toggleOptionSelection(
+                          prev.selectedIds,
+                          opt.id,
+                          sub.allowMultiple,
+                        ),
                       }))
                     }
                     style={[styles.questionOption, checked && styles.questionOptionOn]}
@@ -602,6 +607,7 @@ function QuestionDock(props: {
                     : t('chat.question.selectHint')}
                 </Text>
               ) : null}
+              {/* input-exempt: 提问卡自定义答案输入(multiline 多行,TextField 是单行件) */}
               {question.allowCustom ? (
                 <TextInput
                   value={draft.customText}
@@ -5021,7 +5027,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brand.cta,
   },
   questionDockStatus: { fontSize: rnType.caption.size, color: tokens.text.medium, flexShrink: 1 },
-  questionDockHeader: { fontSize: rnType.caption.size, color: tokens.text.medium, marginLeft: 'auto' },
+  questionDockHeader: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.medium,
+    marginLeft: 'auto',
+  },
   questionDockScroll: { maxHeight: rpx(320) },
   questionDockBody: { gap: rpx(12) },
   questionSubBlock: { gap: rpx(6) },
@@ -5045,7 +5055,11 @@ const styles = StyleSheet.create({
     gap: rpx(8),
   },
   questionOptionText: { fontSize: rnType.label.size, color: tokens.text.primary, flexShrink: 1 },
-  questionOptionDesc: { fontSize: rnType.caption.size, color: tokens.text.medium, marginTop: rpx(2) },
+  questionOptionDesc: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.medium,
+    marginTop: rpx(2),
+  },
   questionBadge: {
     backgroundColor: tokens.brand.cta,
     borderRadius: rnRadius.xs,

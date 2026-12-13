@@ -376,10 +376,10 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
     },
     sectionTitle: {
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-      lineHeight: rnType.strong.lineHeight,
+      lineHeight: rnType.title.lineHeight,
       marginBottom: rnSpacing.md,
     },
     subtitle: {

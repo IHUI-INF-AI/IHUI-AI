@@ -416,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     sectionCount: {
