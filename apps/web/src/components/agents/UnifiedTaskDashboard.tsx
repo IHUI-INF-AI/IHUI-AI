@@ -471,7 +471,7 @@ export function UnifiedTaskDashboard() {
       </div>
 
       {/* 统计行 */}
-      <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
+      <div className="flex items-center gap-3 badge-muted">
         <span>{t('total', { count: rows.length })}</span>
         {stats.running > 0 && <span>{t('runningCount', { count: stats.running })}</span>}
         {stats.error > 0 && <span>{t('errorCount', { count: stats.error })}</span>}
@@ -493,7 +493,7 @@ export function UnifiedTaskDashboard() {
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-md bg-muted/40 px-3 py-6 text-center text-label text-muted-foreground">
+        <div className="rounded-md bg-muted/40 px-3 py-6 text-center meta-text">
           {t('empty')}
         </div>
       ) : (
@@ -548,16 +548,16 @@ export function UnifiedTaskDashboard() {
                     </Badge>
                     <Badge
                       variant="outline"
-                      className="px-1.5 py-0 text-size-badge text-muted-foreground"
+                      className="px-1.5 py-0 badge-muted"
                     >
                       {t(SOURCE_BADGE_KEY[row.source])}
                     </Badge>
                     {row.iterations !== undefined && (
-                      <span className="text-size-badge text-muted-foreground">
+                      <span className="badge-muted">
                         {t('iterations', { count: row.iterations })}
                       </span>
                     )}
-                    <span className="ml-auto shrink-0 text-size-badge text-muted-foreground">
+                    <span className="ml-auto shrink-0 badge-muted">
                       {row.updatedAt ? formatTimeOnly(row.updatedAt) : ''}
                     </span>
                   </div>
@@ -663,7 +663,7 @@ export function UnifiedTaskDashboard() {
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
               </div>
             ) : (messages.data?.messages ?? []).length === 0 ? (
-              <p className="py-3 text-center text-label text-muted-foreground">
+              <p className="py-3 text-center meta-text">
                 {t('messagesEmpty')}
               </p>
             ) : (
@@ -673,7 +673,7 @@ export function UnifiedTaskDashboard() {
                   className="rounded bg-card px-2 py-1.5 text-label"
                   data-testid="unified-task-message-item"
                 >
-                  <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-1.5 badge-muted">
                     <span className="rounded bg-muted px-1 py-0.5 font-mono">{m.fromType}</span>
                     {m.mentions.length > 0 && (
                       <span className="text-sky-600">
@@ -753,7 +753,7 @@ export function UnifiedTaskDashboard() {
           {mentionPickerOpen && (
             <div className="mt-1.5 max-h-36 overflow-y-auto rounded border border-border bg-card p-1">
               {mentionCandidates.length === 0 ? (
-                <p className="px-2 py-1.5 text-label text-muted-foreground">{t('mentionEmpty')}</p>
+                <p className="px-2 py-1.5 meta-text">{t('mentionEmpty')}</p>
               ) : (
                 mentionCandidates.map((task) => {
                   const picked = mentions.some((m) => m.taskId === task.id)

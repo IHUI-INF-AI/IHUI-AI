@@ -39,7 +39,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick }: Props) {
 
   if (wfs.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+      <div className="rounded-lg border border-dashed py-8 text-center body-muted">
         {t('noData')}
       </div>
     )
@@ -76,7 +76,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick }: Props) {
                 {w.description || '-'}
               </CardDescription>
             </CardHeader>
-            <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3 pt-0 text-label text-muted-foreground">
+            <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3 pt-0 meta-text">
               <span className="inline-flex items-center gap-1">
                 <Play className="h-3 w-3" />
                 {t('stepsCount', { count: stepCount })}

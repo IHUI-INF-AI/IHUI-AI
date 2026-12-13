@@ -100,7 +100,7 @@ export function DiffCommentPanel({
           <CornerDownLeft className="h-2.5 w-2.5" />
           <span>{t('diffComment.submit')}</span>
         </Button>
-        <span className="text-size-badge text-muted-foreground/60">{t('diffComment.hint')}</span>
+        <span className="badge-muted/60">{t('diffComment.hint')}</span>
       </div>
 
       {fileComments.length > 0 && (
@@ -108,7 +108,7 @@ export function DiffCommentPanel({
           {fileComments.map((c) => (
             <li
               key={c.id}
-              className="group flex items-start gap-1.5 rounded-md bg-muted/40 px-1.5 py-1 text-size-badge text-muted-foreground"
+              className="group flex items-start gap-1.5 rounded-md bg-muted/40 px-1.5 py-1 badge-muted"
               data-testid={`diff-comment-item-${c.id}`}
             >
               <span className="shrink-0 tabular-nums text-muted-foreground/70">

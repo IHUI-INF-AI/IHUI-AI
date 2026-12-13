@@ -49,7 +49,7 @@ export function TaskListPanel({ tasks, onToggle }: TaskListPanelProps) {
       </div>
       <ul className="space-y-1">
         {tasks.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">暂无任务</p>
+          <p className="py-8 text-center body-muted">暂无任务</p>
         ) : (
           tasks.map((task) => {
             const isDone = task.status === 'done'

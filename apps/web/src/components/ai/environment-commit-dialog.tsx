@@ -111,7 +111,7 @@ export function EnvironmentCommitDialog() {
             type="button"
             onClick={() => closeCommitDialog()}
             disabled={busy !== null}
-            className="inline-flex items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-md border border-border px-3 meta-text transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-cancel"
           >
             {tcommon('cancel')}
@@ -170,7 +170,7 @@ export function EnvironmentCommitDialog() {
         />
         {hasRemote && (
           <p
-            className="text-size-caption text-muted-foreground/70"
+            className="caption-muted/70"
             data-testid="env-commit-remote-hint"
           >
             {t('commitPushRemoteHint')}

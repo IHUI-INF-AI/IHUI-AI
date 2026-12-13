@@ -179,7 +179,7 @@ export function AgentProgressTrigger({
         aria-haspopup="dialog"
         className={cn(
           '',
-          'flex max-w-[11rem] shrink-0 items-center gap-1.5 rounded-md border border-stroke-subtle bg-muted/40 px-2 text-label text-muted-foreground transition-colors duration-150 ease-out hover:bg-accent hover:text-accent-foreground',
+          'flex max-w-[11rem] shrink-0 items-center gap-1.5 rounded-md border border-stroke-subtle bg-muted/40 px-2 meta-text transition-colors duration-150 ease-out hover:bg-accent hover:text-accent-foreground',
           hasLiveActivity && 'border-stroke-selected text-primary',
           className,
         )}

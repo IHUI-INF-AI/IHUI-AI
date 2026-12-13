@@ -155,7 +155,7 @@ export function ApprovedRulesPanel() {
 
       {grants !== null && grants.length === 0 && !loadError && (
         <div
-          className="rounded-md border border-border bg-muted/30 px-3 py-6 text-center text-label text-muted-foreground"
+          className="rounded-md border border-border bg-muted/30 px-3 py-6 text-center meta-text"
           data-testid="approved-rules-empty"
         >
           {t('empty')}
@@ -181,7 +181,7 @@ export function ApprovedRulesPanel() {
                         <code className="block truncate font-mono text-label font-medium">
                           {grant.prefix}
                         </code>
-                        <div className="mt-0.5 flex flex-wrap gap-x-3 text-size-badge text-muted-foreground">
+                        <div className="mt-0.5 flex flex-wrap gap-x-3 badge-muted">
                           <span>
                             {t('createdAtHeader')}: {formatDateTime(grant.createdAt)}
                           </span>

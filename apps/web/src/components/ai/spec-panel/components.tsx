@@ -26,7 +26,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
   return (
     <div className="flex items-center gap-2">
-      <span className="text-label text-muted-foreground">范围</span>
+      <span className="meta-text">范围</span>
       <div
         role="group"
         aria-label="spec 生成范围"
@@ -96,7 +96,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
 export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
   const { t } = p
   return (
-    <div className="mt-2 flex items-center gap-2 text-label text-muted-foreground">
+    <div className="mt-2 flex items-center gap-2 meta-text">
       <span>文件 {p.result!.stats.files}</span>
       <span>符号 {p.result!.stats.symbols}</span>
       <span>API {p.result!.stats.endpoints}</span>
@@ -229,7 +229,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
   return (
     <div className="mt-3 flex items-center gap-2 pt-2">
       <Eye className="h-3 w-3 text-muted-foreground" />
-      <span className="text-label text-muted-foreground">文件监听</span>
+      <span className="meta-text">文件监听</span>
       <Button
         variant="bare"
         type="button"
@@ -258,7 +258,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         <div className="flex flex-wrap items-center gap-1">
           {p.watchStatus.watchers.map((w) => (
             <Tooltip key={w.watchId} content={`监听路径: ${w.watchPath}\n启动时间: ${w.startedAt}`}>
-              <span className="flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 text-size-badge text-muted-foreground">
+              <span className="flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 badge-muted">
                 <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
                 <span>{w.watchId.slice(0, 8)}</span>
                 <Tooltip content={t('stopListening')}>
@@ -276,7 +276,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
           ))}
         </div>
       ) : (
-        <span className="text-size-badge text-muted-foreground">无活跃监听</span>
+        <span className="badge-muted">无活跃监听</span>
       )}
     </div>
   )

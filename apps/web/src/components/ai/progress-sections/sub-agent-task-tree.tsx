@@ -350,10 +350,10 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
         <span className="shrink-0 text-size-caption font-medium text-foreground/90">
           {subagent.nickname}
         </span>
-        <span className="shrink-0 text-size-badge text-muted-foreground/60">{subagent.handle}</span>
+        <span className="shrink-0 badge-muted/60">{subagent.handle}</span>
         {/* 深化C:角色徽章 —— 子代理类型/职责一眼可辨(mcp 层只给角色名时尤其有用) */}
         {subagent.role && (
-          <span className="shrink-0 rounded-md bg-muted/60 px-1 py-0.5 text-size-badge text-muted-foreground/70">
+          <span className="shrink-0 rounded-md bg-muted/60 px-1 py-0.5 badge-muted/70">
             {subagent.role}
           </span>
         )}
@@ -366,7 +366,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
         )}
         <span className="flex-1" />
         {subagent.currentTask && (
-          <span className="hidden truncate text-size-badge text-muted-foreground/60 min-[1024px]:inline">
+          <span className="hidden truncate badge-muted/60 min-[1024px]:inline">
             {subagent.currentTask}
           </span>
         )}
@@ -450,7 +450,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
 
       {!collapsed && checklistItems.length > 0 && (
         <div className="ml-4 border-l border-stroke-subtle pl-2 pt-1">
-          <div className="mb-1 inline-flex items-center gap-1.5 text-size-badge text-muted-foreground/60">
+          <div className="mb-1 inline-flex items-center gap-1.5 badge-muted/60">
             <Wrench className="h-2.5 w-2.5" aria-hidden />
             工具调用 ({checklistItems.length})
             {/* 深化H:工具调用成功率 —— 只在有终态(success/error)的工具时显示,全 running 不造残标 */}
@@ -473,7 +473,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       )}
 
       {!collapsed && subagent.currentTask && (
-        <div className="ml-4 flex items-start gap-1 border-l border-stroke-subtle pl-2 text-size-badge text-muted-foreground/70">
+        <div className="ml-4 flex items-start gap-1 border-l border-stroke-subtle pl-2 badge-muted/70">
           <span className="shrink-0">→</span>
           <span className="break-all">{subagent.currentTask}</span>
         </div>
@@ -481,7 +481,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
 
       {/* 改进B:细粒度进度行 —— 运行中显示 阶段 + 轮次 + 工具名,与折叠行 currentTask 摘要不重复 */}
       {!collapsed && subagent.progressPhase && isRunning && (
-        <div className="ml-4 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-l border-stroke-subtle pl-2 pt-0.5 text-size-badge text-muted-foreground/70">
+        <div className="ml-4 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-l border-stroke-subtle pl-2 pt-0.5 badge-muted/70">
           <span>
             <span className="shrink-0">阶段 </span>
             <span className="text-primary/80">{PHASE_LABEL[subagent.progressPhase]}</span>

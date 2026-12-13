@@ -272,10 +272,10 @@ export const TimelineTab = React.memo(function TimelineTab({
             <div className="rounded-md bg-muted/30 p-3">
               <Inbox className="h-6 w-6 text-muted-foreground/40" aria-hidden />
             </div>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {emptyText || safeT(t, 'timelineEmptyTitle', '暂无事件')}
             </p>
-            <p className="text-size-badge text-muted-foreground/60">
+            <p className="badge-muted/60">
               {safeT(t, 'timelineEmptyHint', '发送消息后,Timeline 将显示 AI 执行事件')}
             </p>
           </div>
@@ -462,7 +462,7 @@ export const TimelineTab = React.memo(function TimelineTab({
       >
         {activeTab === 'inline' ? (
           <div
-            className="px-2 py-2 text-size-badge text-muted-foreground/60"
+            className="px-2 py-2 badge-muted/60"
             data-testid="timeline-inline-hint"
           >
             {safeT(t, 'timelineInlineHint', '对话流内联展示(在主消息列表中显示)')}
@@ -476,10 +476,10 @@ export const TimelineTab = React.memo(function TimelineTab({
               <div className="rounded-md bg-muted/30 p-3">
                 <Inbox className="h-6 w-6 text-muted-foreground/40" aria-hidden />
               </div>
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {emptyText || safeT(t, 'timelineEmptyTitle', '暂无事件')}
               </p>
-              <p className="text-size-badge text-muted-foreground/60">
+              <p className="badge-muted/60">
                 {safeT(t, 'timelineEmptyHint', '发送消息后,Timeline 将显示 AI 执行事件')}
               </p>
             </div>
@@ -491,7 +491,7 @@ export const TimelineTab = React.memo(function TimelineTab({
           >
             <div className="flex flex-col items-center gap-1" data-testid="timeline-filter-empty">
               <FilterX className="h-5 w-5 text-muted-foreground/40" aria-hidden />
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {safeT(t, 'timelineFilterEmpty', '该类型暂无事件')}
               </p>
             </div>

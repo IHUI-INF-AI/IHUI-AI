@@ -64,7 +64,7 @@ export function FilesSection({
       <div className="flex items-center gap-2">
         <FolderOpen className="h-4 w-4 text-muted-foreground" />
         <h2 className="text-base font-semibold">{t('files')}</h2>
-        {files && <span className="text-body text-muted-foreground">({files.length})</span>}
+        {files && <span className="body-muted">({files.length})</span>}
       </div>
 
       <UploadZone uploading={uploading} onFiles={onFiles} />

@@ -149,7 +149,7 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
           )
         })}
         {fields.length === 0 && (
-          <p className="text-label text-muted-foreground">点击「新增字段」添加第一个字段</p>
+          <p className="meta-text">点击「新增字段」添加第一个字段</p>
         )}
       </div>
     </div>

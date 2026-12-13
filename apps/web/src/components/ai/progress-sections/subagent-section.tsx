@@ -263,7 +263,7 @@ export const SubagentSection = React.memo(function SubagentSection({
       data-testid="subagent-section"
     >
       <div className="space-y-0.5 text-size-caption leading-relaxed">
-        {summary && <div className="text-size-badge text-muted-foreground/60">{summary}</div>}
+        {summary && <div className="badge-muted/60">{summary}</div>}
         {subagents.map((sa) => (
           <SubagentItem key={sa.id} sa={sa} />
         ))}

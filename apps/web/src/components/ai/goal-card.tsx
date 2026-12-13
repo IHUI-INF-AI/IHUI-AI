@@ -111,7 +111,7 @@ export function GoalCard() {
     return (
       <div
         data-testid="goal-card-empty"
-        className="rounded-lg border border-dashed px-3 py-6 text-center text-body text-muted-foreground"
+        className="rounded-lg border border-dashed px-3 py-6 text-center body-muted"
       >
         <p>{t('empty')}</p>
         <p className="mt-1 text-label">{t('emptyHint')}</p>
@@ -285,7 +285,7 @@ export function GoalCard() {
               data-testid="goal-edit-cancel"
               aria-label={t('editCancel')}
               onClick={() => setEditing(false)}
-              className="shrink-0 rounded-md border border-input px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
+              className="shrink-0 rounded-md border border-input px-2 py-1 meta-text transition-colors hover:bg-accent"
             >
               {t('editCancel')}
             </Button>
@@ -339,7 +339,7 @@ export function GoalCard() {
 
           {/* 进度条 + ±10 */}
           <div className="space-y-1.5" data-testid="goal-progress">
-            <div className="flex items-center justify-between text-label text-muted-foreground">
+            <div className="flex items-center justify-between meta-text">
               <span>{t('progress')}</span>
               <span data-testid="goal-progress-value">{goal.progress}%</span>
             </div>
@@ -374,7 +374,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-set"
                 onClick={() => setProgress(goal.progress >= 100 ? 0 : 100)}
-                className="rounded-md border border-input px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
+                className="rounded-md border border-input px-2 py-1 meta-text transition-colors hover:bg-accent"
               >
                 {goal.progress >= 100 ? t('resetProgress') : t('fullProgress')}
               </Button>
@@ -383,7 +383,7 @@ export function GoalCard() {
 
           {/* 阻塞原因 */}
           <div className="space-y-1.5" data-testid="goal-blockers">
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('blockers')}
               {goal.blockers.length === 0 && <span className="ml-1">({t('noBlockers')})</span>}
             </p>
@@ -488,7 +488,7 @@ export function GoalCard() {
                 clear()
                 toast.success(t('cleared'))
               }}
-              className="h-auto ml-auto flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="h-auto ml-auto flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 meta-text transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="h-3 w-3" />
               {t('clear')}

@@ -271,7 +271,7 @@ function useOrchFetch<T>(url: string | null, intervalMs?: number): FetchState<T>
 
 function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex h-32 items-center justify-center gap-2 text-body text-muted-foreground">
+    <div className="flex h-32 items-center justify-center gap-2 body-muted">
       <Loader2 className="h-4 w-4 animate-spin" />
       {label && <span>{label}</span>}
     </div>
@@ -280,7 +280,7 @@ function Spinner({ label }: { label?: string }) {
 
 function Unavailable({ message }: { message: string }) {
   return (
-    <div className="flex h-32 flex-col items-center justify-center gap-2 text-body text-muted-foreground">
+    <div className="flex h-32 flex-col items-center justify-center gap-2 body-muted">
       <AlertCircle className="h-5 w-5 text-amber-400" />
       <span>{message}</span>
     </div>
@@ -456,7 +456,7 @@ function EventFeedTab() {
                     {e.pillar ?? '-'}
                   </span>
                   {e.source && (
-                    <span className="truncate text-size-badge text-muted-foreground">
+                    <span className="truncate badge-muted">
                       {e.source}
                     </span>
                   )}
@@ -638,7 +638,7 @@ function DecisionsTab() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-label font-medium">{pb.name ?? pb.id}</div>
                   {(pb.trigger || pb.description) && (
-                    <div className="truncate text-size-badge text-muted-foreground">
+                    <div className="truncate badge-muted">
                       {t('decisions.trigger')}: {pb.trigger ?? pb.description}
                     </div>
                   )}
@@ -728,13 +728,13 @@ function BudgetTab() {
         <div className="mb-2 flex items-end gap-4">
           <div className="flex flex-col">
             <span className="section-title tabular-nums">{formatNumber(tokensUsed)}</span>
-            <span className="text-size-badge text-muted-foreground">{t('budget.tokens')}</span>
+            <span className="badge-muted">{t('budget.tokens')}</span>
           </div>
           <div className="flex flex-col">
             <span className="section-title tabular-nums text-emerald-400">
               ${cost.toFixed(4)}
             </span>
-            <span className="text-size-badge text-muted-foreground">{t('budget.cost')}</span>
+            <span className="badge-muted">{t('budget.cost')}</span>
           </div>
           <div className="ml-auto flex flex-col items-end">
             <span
@@ -749,7 +749,7 @@ function BudgetTab() {
             >
               {usagePct.toFixed(1)}%
             </span>
-            <span className="text-size-badge text-muted-foreground">
+            <span className="badge-muted">
               {tokenLimit > 0 ? `/ ${formatNumber(tokenLimit)}` : ''}
             </span>
           </div>
@@ -762,7 +762,7 @@ function BudgetTab() {
           )}
         />
         {costLimit > 0 && (
-          <div className="mt-1.5 text-size-badge text-muted-foreground">
+          <div className="mt-1.5 badge-muted">
             {t('budget.cost')} ${cost.toFixed(2)} / ${costLimit.toFixed(2)}
           </div>
         )}
@@ -788,7 +788,7 @@ function BudgetTab() {
                       />
                     </Tooltip>
                   </div>
-                  <span className="text-size-badge text-muted-foreground">
+                  <span className="badge-muted">
                     {p.date ? String(p.date).slice(5) : ''}
                   </span>
                 </div>
@@ -874,7 +874,7 @@ function BreakdownColumn({ title, entries }: { title: string; entries: Array<[st
     <div className="flex flex-col gap-1.5">
       <div className="text-size-badge font-medium text-muted-foreground">{title}</div>
       {entries.length === 0 ? (
-        <span className="text-size-badge text-muted-foreground">-</span>
+        <span className="badge-muted">-</span>
       ) : (
         entries.map(([k, v]) => {
           const val = num(v)
@@ -970,7 +970,7 @@ function TelemetryTab() {
                         .map(([mk, mv]) => (
                           <div
                             key={mk}
-                            className="flex justify-between text-size-badge text-muted-foreground"
+                            className="flex justify-between badge-muted"
                           >
                             <span className="truncate">{mk}</span>
                             <span className="shrink-0 tabular-nums">{String(mv)}</span>

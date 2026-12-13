@@ -104,7 +104,7 @@ export function ConnectorAuthCard({
         )}
         {state === 'connecting' ? (
           <span
-            className="text-size-caption text-muted-foreground"
+            className="caption-muted"
             data-connector-auth-label="connecting"
           >
             {t('connecting')}
@@ -137,7 +137,7 @@ export function ConnectorAuthCard({
             type="button"
             onClick={() => onAction?.('decline')}
             data-action="decline"
-            className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-md px-1.5 py-0.5 caption-muted transition-colors hover:bg-muted hover:text-foreground"
           >
             {t('decline')}
           </TapTarget>
@@ -150,7 +150,7 @@ export function ConnectorAuthCard({
           type="button"
           onClick={() => onAction?.('moreInfo')}
           data-action="moreInfo"
-          className="self-start rounded-md px-0 text-size-caption text-muted-foreground/70 underline-offset-2 transition-colors hover:text-foreground hover:underline"
+          className="self-start rounded-md px-0 caption-muted/70 underline-offset-2 transition-colors hover:text-foreground hover:underline"
         >
           {t('moreInfo')}
         </button>

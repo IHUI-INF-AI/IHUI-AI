@@ -119,7 +119,7 @@ function HistoryList({ entries, now }: HistoryListProps) {
   const tTier = useTranslations()
   if (entries.length === 0) {
     return (
-      <div className="py-6 text-center text-label text-muted-foreground">{t('historyEmpty')}</div>
+      <div className="py-6 text-center meta-text">{t('historyEmpty')}</div>
     )
   }
   return (
@@ -156,12 +156,12 @@ function HistoryList({ entries, now }: HistoryListProps) {
                       档位的中文名,也不再回显后端英文拼写(G-166) */}
                   {permissionTierText(entry.mode, tTier).title}
                 </span>
-                <span className="ml-auto inline-flex items-center gap-1 text-size-badge text-muted-foreground">
+                <span className="ml-auto inline-flex items-center gap-1 badge-muted">
                   <span aria-hidden="true">·</span>
                   <span>{t(sourceKey)}</span>
                 </span>
               </div>
-              <div className="mt-0.5 flex items-center gap-1.5 text-size-badge text-muted-foreground">
+              <div className="mt-0.5 flex items-center gap-1.5 badge-muted">
                 <span suppressHydrationWarning>
                   {formatRelativeTime(entry.timestamp, now ?? entry.timestamp)}
                 </span>
@@ -201,7 +201,7 @@ function StatsFooter() {
           return (
             <div
               key={mode}
-              className="flex items-center justify-between gap-2 px-1 text-size-badge text-muted-foreground"
+              className="flex items-center justify-between gap-2 px-1 badge-muted"
             >
               <span>{permissionTierText(mode, tTier).title}</span>
               <span className="font-mono tabular-nums text-foreground/80">{formatted}</span>

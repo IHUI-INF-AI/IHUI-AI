@@ -222,7 +222,7 @@ export function TaskRow({
             <span className="min-w-0 flex-1 truncate text-body font-medium">{task.goal}</span>
             <StatusBadge status={task.status} />
           </div>
-          <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
+          <p className="mt-1 line-clamp-2 meta-text">
             {outcomeText(task, t)}
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
@@ -380,7 +380,7 @@ function Timeline({ task }: { task: AgentTaskView }) {
   )
   if (steps.length === 0) {
     return (
-      <p className="rounded-lg bg-muted/30 px-3 py-4 text-label text-muted-foreground">
+      <p className="rounded-lg bg-muted/30 px-3 py-4 meta-text">
         {t('noSteps')}
       </p>
     )
@@ -532,7 +532,7 @@ export function TaskDetail({
 
         {task.status === 'running' ? (
           <div className="mt-4 space-y-2">
-            <div className="flex items-center gap-2 rounded-lg bg-muted/30 p-3 text-label text-muted-foreground">
+            <div className="flex items-center gap-2 rounded-lg bg-muted/30 p-3 meta-text">
               <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
               {outcome.kind === 'running' ? outcomeText(task, t) : t('summaryRunning')}
             </div>

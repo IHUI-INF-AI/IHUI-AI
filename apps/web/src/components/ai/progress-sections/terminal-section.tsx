@@ -324,7 +324,7 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
               <TapTarget
                 type="button"
                 onClick={() => clearTerminalOutput(term.id)}
-                className="rounded-md px-1 text-label text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
+                className="rounded-md px-1 meta-text/70 transition-colors hover:bg-accent/60 hover:text-foreground"
                 aria-label={t('terminal.clearLive')}
                 data-testid={`terminal-clear-live-${term.id}`}
               >
@@ -351,7 +351,7 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
                 <TapTarget
                   type="button"
                   onClick={() => setShowAllOutput(true)}
-                  className="rounded-md px-1 py-px text-label text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                  className="rounded-md px-1 py-px meta-text transition-colors hover:bg-accent/60 hover:text-foreground"
                   data-testid={`terminal-show-more-${term.id}`}
                 >
                   {tStatus('showMore')}
@@ -439,7 +439,7 @@ export const TerminalSection = React.memo(function TerminalSection({
           <TerminalItem key={term.id} term={term} />
         ))}
         {omittedCount > 0 && (
-          <div className="px-1 text-size-caption text-muted-foreground/60">
+          <div className="px-1 caption-muted/60">
             {t('terminal.moreItems', { n: omittedCount })}
           </div>
         )}

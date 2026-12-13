@@ -103,11 +103,11 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
               {t(trace.success ? 'traceSuccess' : 'traceFailed')}
             </span>
           </div>
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             {stopReasonLabel(trace.stop_reason, t)}
           </span>
         </div>
-        <div className="mt-2 flex flex-wrap gap-3 text-label text-muted-foreground">
+        <div className="mt-2 flex flex-wrap gap-3 meta-text">
           <span className="flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" />
             {t('traceTotalDuration')}: {formatDuration(trace.total_duration_ms)}
@@ -154,7 +154,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                   {hasErrorInIter && <AlertCircle className="h-3.5 w-3.5 text-destructive" />}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-label text-muted-foreground">
+                  <span className="meta-text">
                     {it.tool_calls.length > 0
                       ? t('traceToolsCount', { n: it.tool_calls.length })
                       : t('traceNoToolCalls')}
@@ -234,7 +234,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                                 )}
                               </div>
                               {tc.args && Object.keys(tc.args).length > 0 && (
-                                <p className="mt-1 truncate text-label text-muted-foreground">
+                                <p className="mt-1 truncate meta-text">
                                   {JSON.stringify(tc.args)}
                                 </p>
                               )}
@@ -249,7 +249,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                   )}
 
                   {/* 耗时 */}
-                  <div className="flex items-center gap-1 text-label text-muted-foreground">
+                  <div className="flex items-center gap-1 meta-text">
                     <Clock className="h-3 w-3" />
                     {t('traceRoundDuration')}: {formatDuration(it.duration_ms)}
                   </div>
@@ -262,7 +262,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
 
       {/* 最终回复 */}
       {trace.final_response && (
-        <div className="rounded-lg border bg-card p-3">
+        <div className="card-compact">
           <p className="mb-1 text-label font-medium text-muted-foreground">最终回复</p>
           <p className="whitespace-pre-wrap break-words text-body">{trace.final_response}</p>
         </div>

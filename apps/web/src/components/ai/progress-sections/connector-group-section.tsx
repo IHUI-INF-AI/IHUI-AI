@@ -116,7 +116,7 @@ export function ConnectorGroupSection({
               direction={group.direction}
               testId="connector-group-label"
             />
-            <span className="shrink-0 tabular-nums text-size-badge text-muted-foreground/60">
+            <span className="shrink-0 tabular-nums badge-muted/60">
               ×{group.items.length}
             </span>
           </div>

@@ -120,7 +120,7 @@ export function AgentSwarmMonitor({
       </CardHeader>
       <CardContent className="space-y-4">
         {!swarmData ? (
-          <p className="py-6 text-center text-body text-muted-foreground">
+          <p className="py-6 text-center body-muted">
             {swarmId ? t('loading') : t('notStarted')}
           </p>
         ) : viewMode === 'topology' ? (
@@ -264,19 +264,19 @@ export function AgentSwarmMonitor({
                     <div key={r.step_id} className="rounded-lg border p-2.5 text-body">
                       <div className="flex items-center justify-between">
                         <span className="font-medium">{r.step_action}</span>
-                        <span className="text-label text-muted-foreground">
+                        <span className="meta-text">
                           {formatTimeOnly(r.created_at)}
                         </span>
                       </div>
                       {r.result && (
-                        <p className="mt-1 text-label text-muted-foreground">{r.result}</p>
+                        <p className="mt-1 meta-text">{r.result}</p>
                       )}
                       {r.error_message && (
                         <p className="mt-1 text-label text-red-600">{r.error_message}</p>
                       )}
                       {r.tool_results && r.tool_results.length > 0 && (
                         <details className="mt-1">
-                          <summary className="cursor-pointer text-label text-muted-foreground">
+                          <summary className="cursor-pointer meta-text">
                             {t('toolResults', { count: r.tool_results.length })}
                           </summary>
                           <div className="mt-1 space-y-1">
@@ -325,7 +325,7 @@ function InfoItem({
 }) {
   return (
     <div className={cn('rounded-md border bg-muted/20 px-2.5 py-1.5', fullWidth && 'col-span-2')}>
-      <div className="text-label text-muted-foreground">{label}</div>
+      <div className="meta-text">{label}</div>
       <div className={cn('mt-0.5 break-words text-body font-medium', mono && 'font-mono')}>
         {value}
       </div>
@@ -336,7 +336,7 @@ function InfoItem({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border bg-muted/20 px-2.5 py-1.5">
-      <div className="text-label text-muted-foreground">{label}</div>
+      <div className="meta-text">{label}</div>
       <div className="mt-0.5 section-title-sm">{value}</div>
     </div>
   )

@@ -187,7 +187,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           <span className="section-title-sm">{t('title')}</span>
           {sessionId && (
             <Tooltip content={sessionId}>
-              <span data-testid="session-id" className="truncate text-label text-muted-foreground">
+              <span data-testid="session-id" className="truncate meta-text">
                 #{sessionId.slice(0, 8)}
               </span>
             </Tooltip>
@@ -241,7 +241,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                   decision: permissionDecisionWord(permission.decision, tStep),
                 })}
               </div>
-              <div className="text-label text-muted-foreground">
+              <div className="meta-text">
                 {t('permissionMeta', {
                   tool: permission.toolName ?? t('unknownTool'),
                   level: permission.dangerLevel ?? t('defaultLevel'),
@@ -293,7 +293,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 <Ban className="h-3 w-3" />
                 {t('cancelledTitle')}
               </div>
-              <div className="mt-1 text-label text-muted-foreground">{t('cancelledBody')}</div>
+              <div className="mt-1 meta-text">{t('cancelledBody')}</div>
             </section>
           )}
 
@@ -308,7 +308,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 <Pause className="h-3 w-3" />
                 {t('pausedTitle')}
               </div>
-              <div className="mt-1 text-label text-muted-foreground">
+              <div className="mt-1 meta-text">
                 {pauseChanged ? t('pausedBody') : t('alreadyPausedBody')}
               </div>
             </section>
@@ -320,7 +320,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             !permission &&
             status !== 'cancelled' &&
             status !== 'paused' && (
-              <div className="flex h-full items-center justify-center text-body text-muted-foreground">
+              <div className="flex h-full items-center justify-center body-muted">
                 {t('emptyState')}
               </div>
             )}

@@ -80,11 +80,11 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
           className={cn('h-2.5 w-2.5 shrink-0', isNew ? 'text-emerald-500' : 'text-amber-500')}
         />
         <Tooltip content={change.filePath}>
-          <span className="flex-1 break-all font-mono text-size-badge text-muted-foreground">
+          <span className="flex-1 break-all font-mono badge-muted">
             {basename(change.filePath)}
           </span>
         </Tooltip>
-        <span className="shrink-0 text-size-badge text-muted-foreground/60">
+        <span className="shrink-0 badge-muted/60">
           {shortDir(change.filePath)}
         </span>
         {(change.additions > 0 || change.deletions > 0) && (
@@ -174,7 +174,7 @@ export const ChangesSection = React.memo(function ChangesSection({ changes }: Ch
     >
       <div className="space-y-0.5 text-size-caption leading-relaxed">
         {(summary || totalAdditions > 0 || totalDeletions > 0) && (
-          <div className="flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground/60">
+          <div className="flex flex-wrap items-center gap-1 badge-muted/60">
             {summary && <span>{summary}</span>}
             {(totalAdditions > 0 || totalDeletions > 0) && (
               <span className="font-mono leading-none tabular-nums">
@@ -189,7 +189,7 @@ export const ChangesSection = React.memo(function ChangesSection({ changes }: Ch
           <ChangeItem key={change.id} change={change} />
         ))}
         {omittedCount > 0 && (
-          <div className="text-size-badge text-muted-foreground/60">
+          <div className="badge-muted/60">
             {t('changes.moreItems', { n: omittedCount })}
           </div>
         )}

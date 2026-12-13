@@ -105,11 +105,11 @@ export function PermissionConfirmDialog({
                 {getToolIcon(toolCall.name)}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="text-label text-muted-foreground">{t('tool')}</div>
+                <div className="meta-text">{t('tool')}</div>
                 <div className="break-words font-medium">{toolCall.name}</div>
               </div>
               {toolCall.iteration !== null && toolCall.iteration !== undefined && (
-                <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                <span className="rounded bg-muted px-2 py-0.5 meta-text">
                   {t('iteration', { n: toolCall.iteration })}
                 </span>
               )}
@@ -160,7 +160,7 @@ export function PermissionConfirmDialog({
                 </div>
               ) : (
                 // 反例验收:全维空 ⇒ 明确"无可预览内容"(复用既有 common.noData),而不是渲染空白标题。
-                <p className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
+                <p className="rounded-md bg-muted/40 p-2 meta-text">
                   {tCommon('noData')}
                 </p>
               )}

@@ -216,7 +216,7 @@ export default function EnDocsPage() {
             <Rocket className="h-6 w-6 text-primary" />
             <h2 className="page-heading">Quick Start</h2>
           </div>
-          <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mt-2 body-muted min-[768px]:text-base">
             Ship your first AI feature in minutes. Each guide links to the full Chinese documentation.
           </p>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -256,7 +256,7 @@ export default function EnDocsPage() {
               Documentation Categories
             </h2>
           </div>
-          <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mt-2 body-muted min-[768px]:text-base">
             Six core areas covering the full IHUI AI platform.
           </p>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -288,14 +288,14 @@ export default function EnDocsPage() {
         </section>
 
         {/* Code Example */}
-        <section className="mt-16 rounded-lg border bg-card p-3">
+        <section className="mt-16 card-compact">
           <div className="flex items-center gap-3">
             <Code className="h-6 w-6 text-primary" />
             <h2 className="page-heading">
               Quick API Example
             </h2>
           </div>
-          <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mt-2 body-muted min-[768px]:text-base">
             Install the CLI, scaffold a project, and start developing in three commands.
           </p>
           <pre className="mt-6 table-shell bg-background p-3 text-label leading-relaxed text-foreground min-[768px]:text-body">
@@ -318,14 +318,14 @@ cd my-ai-app && ihui dev`}</code>
               Architecture Overview
             </h2>
           </div>
-          <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mt-2 body-muted min-[768px]:text-base">
             IHUI AI is a TypeScript monorepo (pnpm workspace + Turborepo) spanning 8 endpoints. One codebase, every platform.
           </p>
           <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
             {architectureModules.map((mod) => (
               <div
                 key={mod.name}
-                className="rounded-lg border bg-card p-3"
+                className="card-compact"
               >
                 <div className="font-mono section-title-sm text-primary">{mod.name}</div>
                 <p className="mt-2 text-body leading-relaxed text-muted-foreground">{mod.desc}</p>
@@ -350,7 +350,7 @@ cd my-ai-app && ihui dev`}</code>
               Community &amp; Support
             </h2>
           </div>
-          <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mt-2 body-muted min-[768px]:text-base">
             Get help, report issues, and connect with other builders.
           </p>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -383,7 +383,7 @@ cd my-ai-app && ihui dev`}</code>
           <h2 className="page-heading">
             Ready to build?
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
             Launch your first AI agent on IHUI AI today. Apache 2.0 open source, 8-endpoint distribution.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

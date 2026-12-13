@@ -266,7 +266,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       {phase === 'idle' && (
         <div
           data-question-waiting
-          className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground"
+          className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 caption-muted"
         >
           <span className="inline-flex items-center gap-1.5">
             <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden />
@@ -313,7 +313,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                     </span>
                   </p>
                   {allowCustom && !isBatch && (
-                    <p className="mt-0.5 pl-5 text-size-caption text-muted-foreground">
+                    <p className="mt-0.5 pl-5 caption-muted">
                       {t('recommendedHint')}
                     </p>
                   )}
@@ -408,7 +408,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       </div>
 
       {isBatch && !canAnswer && phase === 'idle' && (
-        <p className="mt-2 text-right text-size-caption text-muted-foreground">
+        <p className="mt-2 text-right caption-muted">
           {t('answerAllHint')}
         </p>
       )}

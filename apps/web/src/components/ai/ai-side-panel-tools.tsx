@@ -248,7 +248,7 @@ function WorkspacePanelTab() {
       >
         {t('apply')}
       </Button>
-      <p className="text-size-badge text-muted-foreground">{t('hint')}</p>
+      <p className="badge-muted">{t('hint')}</p>
     </div>
   )
 }
@@ -598,7 +598,7 @@ export function AiSidePanelTools() {
   }, [])
 
   // ---- tab 内容渲染 ----
-  const emptyHint = <p className="py-6 text-center text-body text-muted-foreground">{t('empty')}</p>
+  const emptyHint = <p className="py-6 text-center body-muted">{t('empty')}</p>
 
   const renderTab = (key: ToolTabKey) => {
     switch (key) {
@@ -827,7 +827,7 @@ export function AiSidePanelTools() {
           type="button"
           data-testid="task-center-back-to-tools"
           onClick={() => setActiveTab('plan')}
-          className="rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+          className="rounded-md px-2 py-1 meta-text transition-colors hover:bg-accent/50 hover:text-foreground"
         >
           ← {tCenter('backToTools')}
         </TapTarget>
@@ -862,7 +862,7 @@ export function AiSidePanelTools() {
         <>
           {/* 展示方式切换器(D52):紧凑胶囊,sections 分区视图(默认)/ tabs 平铺旧行为 */}
           <div className="flex items-center gap-2 bg-muted/40 px-2 py-1.5">
-            <span className="text-size-badge text-muted-foreground">{tm('displayMode')}</span>
+            <span className="badge-muted">{tm('displayMode')}</span>
             <div
               role="group"
               data-testid="task-monitor-display-mode"

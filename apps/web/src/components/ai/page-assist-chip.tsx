@@ -59,7 +59,7 @@ export function PageAssistChip({ onAnalyze, className }: PageAssistChipProps) {
       data-testid="page-assist-chip"
       data-page={pathname}
     >
-      <span className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
+      <span className="flex min-w-0 items-center gap-1.5 meta-text">
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{t('pageAssist.looking', { page: displayPage })}</span>
       </span>

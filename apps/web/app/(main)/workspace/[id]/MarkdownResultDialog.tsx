@@ -215,10 +215,10 @@ export function MarkdownResultDialog({ result, onClose }: Props) {
                 <DialogHeader>
                   <DialogTitle>{t('extractedImages')}</DialogTitle>
                   {unsupported && (
-                    <p className="text-body text-muted-foreground">{t('assetNotSupported')}</p>
+                    <p className="body-muted">{t('assetNotSupported')}</p>
                   )}
                   {!unsupported && assets.length === 0 && !extracting && (
-                    <p className="text-body text-muted-foreground">{t('extractedNone')}</p>
+                    <p className="body-muted">{t('extractedNone')}</p>
                   )}
                 </DialogHeader>
                 <div className="overflow-y-auto py-2">

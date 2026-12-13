@@ -238,7 +238,7 @@ export function IntegrationsPanel() {
                 {t('githubTest')}
               </Button>
             </div>
-            <p className="text-size-badge text-muted-foreground">{t('githubHint')}</p>
+            <p className="badge-muted">{t('githubHint')}</p>
           </div>
         )}
 
@@ -266,7 +266,7 @@ export function IntegrationsPanel() {
 
         {ch === 'push' && (
           <div className="space-y-1">
-            <p className="text-size-badge text-muted-foreground">
+            <p className="badge-muted">
               {t('pushPermission')}: {t(`pushPerm.${permission}`)}
             </p>
             <Button
@@ -286,7 +286,7 @@ export function IntegrationsPanel() {
 
   return (
     <div data-testid="integrations-panel" className="space-y-3 text-body">
-      <p className="text-size-badge text-muted-foreground">{t('description')}</p>
+      <p className="badge-muted">{t('description')}</p>
 
       <div className="space-y-2">{INTEGRATION_CHANNELS.map(renderChannel)}</div>
 
@@ -300,7 +300,7 @@ export function IntegrationsPanel() {
             data-testid="integrations-log-clear"
             onClick={clearLog}
             disabled={log.length === 0}
-            className="h-auto flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-auto flex items-center gap-1 rounded-md px-1.5 py-0.5 badge-muted transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Trash2 className="h-3 w-3" />
             {t('clearLog')}
@@ -310,7 +310,7 @@ export function IntegrationsPanel() {
           // G-641:溢出丢弃必须可见 —— 残缺的转发日志不得伪装成完整
           <p
             data-testid="integrations-log-dropped"
-            className="text-size-badge text-muted-foreground"
+            className="badge-muted"
           >
             {droppedNotice(droppedLog)}
           </p>
@@ -319,7 +319,7 @@ export function IntegrationsPanel() {
           {log.length === 0 ? (
             <p
               data-testid="integrations-log-empty"
-              className="rounded-lg border border-dashed px-3 py-3 text-center text-label text-muted-foreground"
+              className="rounded-lg border border-dashed px-3 py-3 text-center meta-text"
             >
               {t('noLog')}
             </p>

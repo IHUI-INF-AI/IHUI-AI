@@ -27,7 +27,7 @@ export function AgentTaskHookRunNotice(props: AgentTaskHookRunNoticeProps) {
 
   return (
     <div className="mx-2 mt-1.5" data-testid="pane-runtime-hook-runs">
-      <div className="flex items-center gap-1 text-size-badge text-muted-foreground">
+      <div className="flex items-center gap-1 badge-muted">
         <Webhook className="h-3 w-3 shrink-0" aria-hidden />
         <span>{t('runtimeHookRunTitle')}</span>
         <span className="min-w-0 truncate font-mono opacity-70">

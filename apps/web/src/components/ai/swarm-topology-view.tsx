@@ -323,7 +323,7 @@ export function SwarmTopologyView({
       )}
     >
       {isEmpty ? (
-        <div className="flex h-full items-center justify-center text-label text-muted-foreground">
+        <div className="flex h-full items-center justify-center meta-text">
           {t('emptyState')}
         </div>
       ) : (
@@ -606,13 +606,13 @@ export function SwarmTopologyView({
               </div>
             )}
           </div>
-          <div className="mt-1 text-size-badge text-muted-foreground/60">{t('clickToCancel')}</div>
+          <div className="mt-1 badge-muted/60">{t('clickToCancel')}</div>
         </PortalPanel>
       )}
 
       {/* 选中状态提示 */}
       {selectedNodeId && !selectedNode && (
-        <div className="absolute bottom-1 left-2 text-size-badge text-muted-foreground">
+        <div className="absolute bottom-1 left-2 badge-muted">
           {t('selectedNodeHint')}
         </div>
       )}
@@ -781,7 +781,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-border bg-card p-3 meta-text',
           className,
         )}
       >
@@ -794,7 +794,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-border bg-card p-3 meta-text',
           className,
         )}
       >
@@ -809,7 +809,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
         <span className="text-size-caption font-medium text-foreground">
           {t('collaborationTitle', { count: record.messages.length })}
         </span>
-        <span className="text-size-badge text-muted-foreground">
+        <span className="badge-muted">
           {t('relationsCount', { count: record.relations.length })}
         </span>
       </div>
@@ -858,7 +858,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
                   </span>
                   <span className="text-muted-foreground/60">R{msg.round}</span>
                 </div>
-                <div className="mt-0.5 line-clamp-2 text-size-caption text-muted-foreground">
+                <div className="mt-0.5 line-clamp-2 caption-muted">
                   {msg.content}
                 </div>
               </div>
@@ -873,7 +873,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
             {t('relationsTitle')}
           </div>
           {record.relations.map((rel, i) => (
-            <div key={i} className="flex items-center gap-1 text-size-badge text-muted-foreground">
+            <div key={i} className="flex items-center gap-1 badge-muted">
               <code className="font-mono">{rel.from}</code>
               <span>→</span>
               <code className="font-mono">{rel.to}</code>
@@ -974,7 +974,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
         >
           {t(modeStyle.labelKey)}({plan.orchestration})
         </span>
-        <span className="text-size-badge text-muted-foreground">
+        <span className="badge-muted">
           {t('estimate', { duration: plan.estimatedDuration, cost: plan.estimatedCost })}
         </span>
       </div>
@@ -983,7 +983,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       <div className="space-y-1.5">
         {layers.map((layer, layerIdx) => (
           <div key={layerIdx} className="flex items-center gap-2">
-            <span className="w-8 shrink-0 text-size-badge text-muted-foreground/60">
+            <span className="w-8 shrink-0 badge-muted/60">
               L{layerIdx + 1}
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -995,12 +995,12 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
                   <div className="flex items-center gap-1">
                     <code className="font-mono text-size-badge text-foreground">{agent.role}</code>
                     {agent.depends_on.length > 0 && (
-                      <span className="text-size-badge text-muted-foreground/60">
+                      <span className="badge-muted/60">
                         ← {agent.depends_on.join(',')}
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 line-clamp-1 text-size-badge text-muted-foreground">
+                  <div className="mt-0.5 line-clamp-1 badge-muted">
                     {agent.task}
                   </div>
                 </div>
@@ -1012,7 +1012,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       </div>
 
       {/* 推理 */}
-      <div className="rounded-md border border-border bg-muted/30 px-2 py-1 text-size-caption text-muted-foreground">
+      <div className="rounded-md border border-border bg-muted/30 px-2 py-1 caption-muted">
         <span className="font-medium text-foreground">{t('reasoningLabel')}</span>
         {plan.reasoning}
       </div>
@@ -1023,7 +1023,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
           {plan.topologyStats.map((s, i) => (
             <span
               key={i}
-              className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+              className="rounded-md bg-muted px-1.5 py-0.5 badge-muted"
             >
               {s.orchestration}: {Math.round(s.successRate * 100)}%({s.sampleSize})
             </span>
@@ -1075,7 +1075,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-border bg-card p-3 meta-text',
           className,
         )}
       >
@@ -1088,7 +1088,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-border bg-card p-3 meta-text',
           className,
         )}
       >
@@ -1111,7 +1111,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
             count: history.versions.length,
           })}
         </span>
-        <span className="text-size-badge text-muted-foreground">
+        <span className="badge-muted">
           {t('recentTasksCount', { count: history.recentRecords.length })}
         </span>
       </div>
@@ -1127,10 +1127,10 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
                   {v.version}
                 </code>
               </div>
-              <div className="mt-0.5 text-size-badge text-muted-foreground/60">
+              <div className="mt-0.5 badge-muted/60">
                 {formatDateOnly(v.createdAt)}
               </div>
-              <div className="mt-0.5 line-clamp-2 text-size-badge text-muted-foreground">
+              <div className="mt-0.5 line-clamp-2 badge-muted">
                 {v.changes.length > 0
                   ? t('patchCount', { count: v.changes.length })
                   : t('initialVersion')}
@@ -1150,7 +1150,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
             version: history.versions[history.versions.length - 1]!.version,
           })}
         </div>
-        <div className="mt-0.5 line-clamp-3 text-size-caption text-muted-foreground">
+        <div className="mt-0.5 line-clamp-3 caption-muted">
           {history.currentPrompt}
         </div>
       </div>

@@ -236,12 +236,12 @@ export default function EnglishAgentsPage() {
                     </div>
                     <div>
                       <p className="text-body font-medium text-foreground">{tool.name}</p>
-                      <p className="text-label text-muted-foreground">{tool.desc}</p>
+                      <p className="meta-text">{tool.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-body text-muted-foreground">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4 body-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-primary" />
                   Secure Sandboxing
@@ -276,7 +276,7 @@ export default function EnglishAgentsPage() {
               <Link href="/en/pricing">View Pricing</Link>
             </Button>
           </div>
-          <p className="mt-8 text-label text-muted-foreground">
+          <p className="mt-8 meta-text">
             <Link href="/agents" className="underline-offset-4 hover:underline">
               Chinese version: 智汇 AI
             </Link>
