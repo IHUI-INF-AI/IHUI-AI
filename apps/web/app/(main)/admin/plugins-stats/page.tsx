@@ -248,7 +248,7 @@ export default function PluginStatsPage() {
             </span>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
+            <Table className="admin-table">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12 text-center">#</TableHead>

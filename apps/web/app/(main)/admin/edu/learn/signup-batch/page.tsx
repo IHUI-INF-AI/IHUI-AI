@@ -135,7 +135,7 @@ export default function AdminLearnSignupBatchPage() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead className="px-4 py-2.5">批次号</TableHead>

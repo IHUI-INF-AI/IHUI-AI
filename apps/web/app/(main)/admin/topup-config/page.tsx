@@ -246,7 +246,7 @@ export default function AdminTopupConfigPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-border">
-            <Table>
+            <Table className="admin-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>满额(元)</TableHead>

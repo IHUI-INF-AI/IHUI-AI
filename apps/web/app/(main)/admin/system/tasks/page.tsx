@@ -145,7 +145,7 @@ export default function AdminSystemTasksPage() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="text-label uppercase">{t('tasks.table.name')}</TableHead>

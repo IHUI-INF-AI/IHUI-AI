@@ -373,7 +373,7 @@ export default function VisitTrackingPage() {
             <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
             <div className="table-shell">
-              <Table>
+              <Table className="admin-table">
                 <TableHeader className="bg-muted/50">
                   <TableRow>
                     <TableHead className="px-3 py-2">页面</TableHead>
@@ -457,7 +457,7 @@ export default function VisitTrackingPage() {
         </CardHeader>
         <CardContent>
           <div className="table-shell">
-            <Table>
+            <Table className="admin-table">
               <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead className="px-3 py-2">IP 地址</TableHead>

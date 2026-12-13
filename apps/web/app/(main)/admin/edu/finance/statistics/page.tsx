@@ -150,7 +150,7 @@ export default function EduFinanceStatisticsPage() {
             <div>
               <h2 className="mb-3 section-title">{tc('byType')}</h2>
               <div className="table-shell">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead className="px-4 py-2.5">{tc('colType')}</TableHead>
@@ -186,7 +186,7 @@ export default function EduFinanceStatisticsPage() {
             <div>
               <h2 className="mb-3 section-title">{tc('monthlyTrend')}</h2>
               <div className="table-shell">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead className="px-4 py-2.5">{tc('colMonth')}</TableHead>

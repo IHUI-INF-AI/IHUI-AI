@@ -56,6 +56,17 @@ describe('后台标题与表格单一实现', () => {
     expect(offenders).toEqual([])
   })
 
+  it('后台共享 Table 必须带 admin-table 视觉层', () => {
+    const offenders = walk(join(webRoot, 'app', '(main)', 'admin'))
+      .filter((file) => /(?:page|PageClient)\.tsx$/.test(file))
+      .filter((file) => {
+        const source = readFileSync(file, 'utf8')
+        return /<Table(?![^>]*className="[^"]*admin-table)[^>]*>/.test(source)
+      })
+      .map((file) => relative(webRoot, file).replaceAll('\\', '/'))
+    expect(offenders).toEqual([])
+  })
+
   it('后台共享组件不得绕过 AdminPageTitle 手写标题', () => {
     const offenders = walk(join(webRoot, 'src', 'components', 'admin')).filter((file) => {
       const source = readFileSync(file, 'utf8')
