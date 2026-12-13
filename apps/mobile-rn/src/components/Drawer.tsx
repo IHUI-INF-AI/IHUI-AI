@@ -1285,7 +1285,7 @@ export function Drawer(props: DrawerProps) {
                         active: false,
                         onPress: () => {
                           onClose()
-                          navigation.navigate('SkillMarketList')
+                          navigation.navigate('PluginMarket')
                         },
                       }}
                     />
