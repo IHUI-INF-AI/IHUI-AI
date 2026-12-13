@@ -293,11 +293,12 @@ export function GenAppsPanel() {
                 ) : null}
                 <Button
                   variant="bare"
+                  size="sm"
                   type="button"
                   aria-label={t('deleteAppAria', { name: app.name })}
                   disabled={busyId === app.id}
                   onClick={() => void onDelete(app)}
-                  className="h-auto ml-auto inline-flex h-8 items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                  className=" ml-auto inline-flex items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                 >
                   {busyId === app.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -115,19 +115,21 @@ export function ApprovalConfirmDialog({
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button
             variant="bare"
+            size="xs"
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="h-auto h-7 rounded-md border border-master-line bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className=" rounded-md border border-master-line bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             稍后处理
           </Button>
           <Button
             variant="bare"
+            size="xs"
             type="button"
             onClick={onReject}
             disabled={busy}
-            className="h-auto h-7 rounded-md border border-master-line bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className=" rounded-md border border-master-line bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             {deciding === 'reject' ? '正在拒绝…' : '拒绝删除'}
           </Button>

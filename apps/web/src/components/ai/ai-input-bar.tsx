@@ -206,11 +206,12 @@ export function AiInputBar({
           <DropdownMenu.Trigger asChild>
             <Button
               variant="bare"
+              size="sm"
               type="button"
               disabled={disabled || models.length === 0}
               className={cn(
-                'h-auto',
-                'ml-auto inline-flex h-8 max-w-[180px] items-center gap-1 rounded-md px-2 text-label',
+                '',
+                'ml-auto inline-flex max-w-[180px] items-center gap-1 rounded-md px-2 text-label',
                 'text-foreground transition-colors hover:bg-muted',
                 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
               )}

@@ -370,4 +370,42 @@ hermesFlags = System.getProperty('os.name').toLowerCase().contains('windows')
 **这是第三次复发**，任何人再把它注释掉，Windows 上打包必失败（JS bundle 其实已写成功，红在后面的 sourcemap 合并）。
 
 门：mobile-rn typecheck 我的两个文件 0 错（`WorkflowDetailScreen.tsx` 的 TS6133/TS6196 是并发会话的存量改动，未触碰）。提交信息锚点「GLASS-14」（`git log --grep=GLASS-14`）。
+
+## 15. 圆角统一与顶底材质单源（GLASS-15，2026-12-13）
+
+### 15.1 用户报点与放大实证
+
+李总看 `v37-corner-LT.png`（左下角 4x）报「原角度都没统一」——放大图里能同时看到**两条弧**：外弧更淡更平、内弧较深较陡，间距约 3.75px。
+
+8x 超清图 `v37-corner-ultra.png`（裁 18,2136,66,190）确认：外弧在玻璃上方约 2~4px、颜色 243~244（比页底 245 暗 2 阶，极淡），内弧是玻璃 245→225 的硬边。
+
+### 15.2 两条弧的三条来源与处置
+
+| 来源 | 机理 | 处置 |
+|---|---|---|
+| **rim 描边错位** | `GlassBarLighting` 的 rim `Rect` 写 `width/height="99%"`，1028px 宽底栏每边内缩 5.14px，而 `rx` 仍按名义半径 ⇒ rim 弧与玻璃弧错位 5px | 改 `100%`，`rx` 与玻璃同半径（L166/L175） |
+| **玻璃边缘羽化** | 原生玻璃在圆角边缘有 1~2px 半透明过渡带，与页底 245 交叠处形成极淡外弧 | 新增 `EDGE_COVER_DP=1.5`：玻璃之上叠一圈 `borderRadius` 同值的 `surface.bg` 描边，用页底色盖掉羽化（L192） |
+| **regular 材质高程阴影** | `AndroidGlassView.kt:179` 对 `glassEffectStyle=REGULAR` 画 6dp×density=16.5px 高程阴影（`outlineAmbientShadowColor=0x33000000`），v39 实测外弧因此变宽变明显 | 底栏/顶栏材质统一回到 `clear`（无阴影、零 elevation），v39 已回退 |
+
+### 15.3 顶底材质分叉（看不见但真实存在的不统一）
+
+`GlassHeaderSurface`（`packages/app/src/components/GlassHeader.tsx` L187-221）的内联受光层**无条件渲染**：`brandAccent.deep` 冷蓝 0.02 整层 + 顶缘 1px 白线 + 底缘 1px 黑线；而 RN 端 `GlassHeaderBackdrop` 同时又叠 `GlassBarLighting`（中性黑）⇒ **顶栏双层材质、底栏只有一层**。
+
+修法：内联受光层包成 `{fallbackGlass ? (...) : null}` —— 只在「没有原生玻璃宿主」的回退路径渲染，有原生玻璃时材质唯一来源 = `GlassBarLighting`，与底栏同口径。
+
+### 15.4 构建链连环阻塞（诚实记录）
+
+本轮为拿到「修复后」实拍，先后遭遇：`android/` 目录被并发会话删除（缺 gradlew/settings.gradle/根 build.gradle，手工重建 5 个脚手架文件 + 打 2 处 node_modules patch 才让构建链重新跑通）→ `expo-updates-gradle-plugin` 无版本 classpath（patch `ProjectExtension.kt`）→ `expo-modules-core` CMake 陈旧缓存（清 `.cxx` 后单任务 33s 通过）→ `lucide-react@1.37.0` 缺 `dist/cjs`（`PayButton.tsx` import web 版图标，metro 增加 `lucide-react → lucide-react-native` 重定向）→ `react-native-video` 在 `-PreactNativeArchitectures=x86_64` 下报 `No variants exist` → 最后 `expo-constants:compileReleaseKotlin` 因并发 `pnpm install` 正在写 `node_modules` 而 `BuildConfig.java` 不可读。
+
+**结论：代码层修复已完成并推三端同源（HEAD 7aaaaeeb6），但「修复后」的 x86_64 APK 未能产出，本轮无新实拍。** 已装机的 `app-arm64-v8a-release.apk` 是 13:48 的旧包（arm64 在 x86_64 模拟器无法启动），不能作为证据。
+
+### 15.5 下一轮拿图的唯一命令
+
+并发 `pnpm install` 全部退出、无其他会话构建时，在 `C:\IHUI-AI` 跑：
+
+```powershell
+pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCode 26160190 -VersionName 1.32.1 -ApiBaseUrl https://api.aizhs.top -WebBaseUrl https://www.aizhs.top -WsBaseUrl https://api.aizhs.top -NoPublish -SkipGate
+```
+
+`-VersionName` 必须与 `app-version.json` 一致（1.32.1）；先 `Remove-Item Env:IHUI_VERSION_CODE`（父进程若带该变量，`app.config.js` 会因越界拒绝出包）。产物 `app/build/outputs/apk/release/app-x86_64-release.apk` → `adb install -r` → 隐私弹窗点「同意并继续」(540,2061) → 截图。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

@@ -134,10 +134,11 @@ export function EnvironmentCommitDialog() {
           </Button>
           <Button
             variant="bare"
+            size="sm"
             type="button"
             onClick={() => void runCommitPush(true)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
-            className="h-auto inline-flex h-8 items-center justify-center gap-1 rounded-md bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            className=" inline-flex items-center justify-center gap-1 rounded-md bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
             data-testid="env-commit-push"
           >
             {busy === 'push' ? (

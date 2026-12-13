@@ -375,9 +375,10 @@ function EventFeedTab() {
         <div className="ml-auto">
           <Button
             variant="bare"
+            size="xs"
             type="button"
             onClick={refresh}
-            className="h-auto inline-flex h-7 items-center gap-1 rounded-md px-2 text-label transition-colors hover:bg-accent"
+            className=" inline-flex items-center gap-1 rounded-md px-2 text-label transition-colors hover:bg-accent"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{t('events.refresh')}</span>
@@ -1080,13 +1081,14 @@ export function OrchestrationHubPanel() {
           return (
             <Button
               variant="bare"
+              size="xs"
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
               aria-pressed={active}
               className={cn(
-                'h-auto',
-                'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-label transition-colors',
+                '',
+                'inline-flex items-center gap-1 rounded-md px-2.5 text-label transition-colors',
                 active
                   ? 'bg-cta text-cta-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',

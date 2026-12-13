@@ -1,5 +1,23 @@
 {
-  "done": 47,
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "workbuddy/auto",
+  "provider": "workbuddy",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T14:29:30+0800",
+  "elapsedMs": 4932426,
+  "items": 50,
+  "totalTurns": 201,
+  "passedTurns": 104,
+  "turnAccuracy": 0.5174,
+  "fullItemPass": 20,
+  "itemAccuracy": 0.4,
+  "infraTurns": 3,
+  "effectiveTurns": 198,
+  "effectivePassedTurns": 104,
+  "effectiveTurnAccuracy": 0.5253,
+  "effectiveItems": 49,
+  "effectiveFullItemPass": 20,
+  "effectiveItemAccuracy": 0.4082,
   "results": [
     {
       "id": "multi_turn_base_150",
@@ -7235,6 +7253,153 @@
                   "ground_truth": [
                     "{\"exchanged_value\": 7142.86}",
                     "{\"budget_limit\": 7142.86}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_197",
+      "classes": [
+        "MessageAPI",
+        "TravelAPI"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "register_credit_card(access_token='abc123xyz456', card_number='1432-7890-6543-9876', expiration_date='12/2025', card_verification_number=321, cardholder_name='Michael Thompson')",
+            "purchase_insurance(access_token='abc123xyz456', insurance_type='comprehensive', insurance_cost=2000.0, booking_id='insurance_12345',card_id='262919693687')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"card_id\": \"262919693687\"}",
+                    "{\"insurance_id\": \"498276044\", \"insurance_status\": true}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_198",
+      "classes": [
+        "TwitterAPI",
+        "TravelAPI"
+      ],
+      "turns": 1,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_flight_cost(travel_from='SFO', travel_to='LAX', travel_date='2026-12-25', travel_class='first')",
+            "book_flight(access_token='abc123token', card_id='6789', travel_date='2026-12-25', travel_from='SFO', travel_to='LAX', travel_class='first')",
+            "cancel_booking(access_token='abc123token', booking_id='3426812')",
+            "authenticate_twitter(username='john', password='john1234')",
+            "post_tweet(content='Disappointed over my canceled plans.', tags=['#TravelWoes'], mentions=['@CarlinaYates'])"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [2000.0]}",
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}",
+                    "{\"cancel_status\": true}",
+                    "{\"authentication_status\": true}",
+                    "{\"id\": 5, \"username\": \"john\", \"content\": \"Disappointed over my canceled plans.\", \"tags\": [\"#TravelWoes\"], \"mentions\": [\"@CarlinaYates\"]}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_199",
+      "classes": [
+        "MessageAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-04-15', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='card_123456789', travel_date='2026-04-15', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [2400.0]}",
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
                   ]
                 }
               ]

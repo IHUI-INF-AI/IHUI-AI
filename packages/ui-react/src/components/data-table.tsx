@@ -28,6 +28,7 @@ import {
   Inbox,
 } from 'lucide-react'
 import { cn } from '../lib/utils'
+import { Button } from './button'
 import { SearchInput } from './search-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
@@ -442,47 +443,53 @@ function DataTable<TData>({
             })}
           </span>
           <div className="flex items-center gap-1">
-            <button
+            <Button
+              variant="bare"
+              size="icon-sm"
               type="button"
               onClick={() => handlePageChange(Math.max(0, currentPageIndex - 1))}
               disabled={currentPageIndex <= 0}
               aria-label={labels.prevPageAriaLabel}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
-            </button>
+            </Button>
             {pageButtons.map((p, i) =>
               p === 'ellipsis' ? (
                 <span key={`ellipsis-${i}`} className="px-1 text-muted-foreground">
                   …
                 </span>
               ) : (
-                <button
+                <Button
+                  variant="bare"
+                  size="icon-sm"
                   type="button"
                   key={p}
                   onClick={() => handlePageChange(p)}
                   aria-current={p === currentPageIndex ? 'page' : undefined}
                   aria-label={fillTemplate(labels.pageAriaLabel, { page: p + 1 })}
                   className={cn(
-                    'inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-xs transition-colors',
+                    'inline-flex min-w-8 items-center justify-center rounded-md border px-2 text-xs transition-colors',
                     p === currentPageIndex
                       ? 'border-brand-accent-deep bg-cta text-cta-foreground'
                       : 'border-stroke-default text-muted-foreground hover:bg-accent hover:text-foreground',
                   )}
                 >
                   {p + 1}
-                </button>
+                </Button>
               ),
             )}
-            <button
+            <Button
+              variant="bare"
+              size="icon-sm"
               type="button"
               onClick={() => handlePageChange(Math.min(currentPageCount - 1, currentPageIndex + 1))}
               disabled={currentPageIndex >= currentPageCount - 1}
               aria-label={labels.nextPageAriaLabel}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         </div>
       )}

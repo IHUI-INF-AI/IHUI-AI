@@ -1330,14 +1330,15 @@ export function ModelSelector({
       <DropdownMenu.Trigger asChild>
         <Button
           variant="bare"
+          size="sm"
           type="button"
           disabled={disabled || loading}
           aria-label={label}
           // 2026-11-11 用户定档:工具栏模型按钮去描边去底色(ghost 化),与「添加」等
           // 工具栏按钮同一视觉语言;hover 才出底色。
           className={cn(
-            'h-auto',
-            'inline-flex h-8 min-w-0 items-center gap-1 rounded-md px-2 text-body font-medium transition-colors',
+            '',
+            'inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-body font-medium transition-colors',
             'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >

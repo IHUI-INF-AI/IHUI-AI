@@ -8,6 +8,7 @@ import * as React from 'react'
 import { ExternalLink, Loader2, AlertTriangle, ImageIcon } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from './tooltip'
+import { Button } from './button'
 
 /**
  * 通用 WebView 抽象组件。
@@ -370,23 +371,27 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
             </div>
             <div className="flex gap-2">
               {onRetry && (
-                <button
+                <Button
+                  variant="bare"
+                  size="sm"
                   type="button"
                   onClick={onRetry}
                   className="rounded-md border border-stroke-default px-3 py-1.5 text-xs hover:bg-muted"
                 >
                   {labels.retry}
-                </button>
+                </Button>
               )}
               {onOpenExternal && (
-                <button
+                <Button
+                  variant="bare"
+                  size="sm"
                   type="button"
                   onClick={() => onOpenExternal(url)}
                   className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-xs text-cta-foreground hover:bg-cta/90"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>{labels.openExternal}</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>

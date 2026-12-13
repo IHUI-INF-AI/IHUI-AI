@@ -86,10 +86,11 @@ export default function ProvidersHealthPage() {
         </div>
         <Button
           variant="bare"
+          size="default"
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="h-auto inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-body font-medium transition-colors hover:bg-accent disabled:opacity-60"
+          className=" inline-flex items-center gap-1.5 rounded-md border border-input bg-card px-3 text-body font-medium transition-colors hover:bg-accent disabled:opacity-60"
         >
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
           刷新

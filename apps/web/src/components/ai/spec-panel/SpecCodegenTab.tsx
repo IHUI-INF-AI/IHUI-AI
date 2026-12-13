@@ -34,12 +34,13 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
         {p.applyResult?.patch && (
           <Button
             variant="bare"
+            size="xs"
             type="button"
             onClick={p.handleApplyConfirm}
             disabled={p.confirmLoading}
             className={cn(
-              'h-auto',
-              'flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md border border-border bg-background px-3 text-label text-foreground hover:bg-muted/60',
+              '',
+              'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-3 text-label text-foreground hover:bg-muted/60',
               p.confirmLoading && 'cursor-not-allowed opacity-60',
             )}
           >

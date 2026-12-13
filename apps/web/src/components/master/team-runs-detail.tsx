@@ -94,13 +94,14 @@ export function TeamRunDetail({
           {RUNNING_STATUS.has(selected.status) && (
             <Button
               variant="bare"
+              size="sm"
               type="button"
               disabled={busyId === selected.id}
               onClick={() => {
                 setActionError('')
                 setConfirmCancel(selected)
               }}
-              className="h-auto inline-flex h-8 items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
+              className=" inline-flex items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               停止这个任务
             </Button>
@@ -108,10 +109,11 @@ export function TeamRunDetail({
           {FAILED_STATUS.has(selected.status) && (
             <Button
               variant="bare"
+              size="sm"
               type="button"
               disabled={busyId === selected.id}
               onClick={() => void continueDispatch(selected)}
-              className="h-auto inline-flex h-8 items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-50"
+              className=" inline-flex items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               {busyId === selected.id ? '正在继续…' : '从检查点继续'}
             </Button>

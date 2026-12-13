@@ -86,6 +86,7 @@ export function ModeSwitcher({
       <DropdownMenuTrigger asChild>
         <Button
           variant="bare"
+          size="sm"
           type="button"
           disabled={disabled}
           aria-label={
@@ -100,11 +101,11 @@ export function ModeSwitcher({
           data-mode={currentMode}
           data-variant={variant}
           className={cn(
-            'h-auto',
+            '',
             variant === 'row'
               ? COMPOSER_MENU_ROW_CLASS
               : cn(
-                  'mode-switcher-trigger flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-label font-medium transition-colors',
+                  'mode-switcher-trigger flex shrink-0 items-center gap-1 rounded-md px-2 text-label font-medium transition-colors',
                   'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                   'disabled:cursor-not-allowed disabled:opacity-50',
                 ),

@@ -51,9 +51,10 @@ export function ConfirmDialog({
         <>
           <Button
             variant="bare"
+            size="xs"
             onClick={onCancel}
             data-testid="confirm-cancel-button"
-            className="h-auto h-7 rounded-md border border-border bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+            className=" rounded-md border border-border bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             {cancelText}
           </Button>

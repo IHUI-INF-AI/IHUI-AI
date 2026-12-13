@@ -289,6 +289,7 @@ export function MasterScheduleDialog({
           <div className="flex items-center gap-0.5">
             <Button
               variant="bare"
+              size="xs"
               type="button"
               onClick={() => {
                 // 已在新建态 → 收起；在编辑态或关闭态 → 切到新建。
@@ -301,7 +302,7 @@ export function MasterScheduleDialog({
               }}
               aria-label={composing && !editing ? '收起新建表单' : '新建定时任务'}
               aria-expanded={composing}
-              className="h-auto inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+              className=" inline-flex items-center gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <Plus className="h-3 w-3" aria-hidden />
               新建

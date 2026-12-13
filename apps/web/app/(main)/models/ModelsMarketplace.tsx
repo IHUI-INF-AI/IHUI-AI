@@ -566,11 +566,12 @@ function FilterChip({
   return (
     <Button
       variant="bare"
+      size="xs"
       type="button"
       onClick={onClick}
       className={cn(
-        'h-auto',
-        'inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+        '',
+        'inline-flex items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
         active
           ? 'border-brand-accent-deep bg-cta text-cta-foreground'
           : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground',

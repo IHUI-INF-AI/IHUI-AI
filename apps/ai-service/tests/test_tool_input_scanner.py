@@ -64,6 +64,29 @@ def test_path_traversal_windows():
     assert "path_traversal" in _kinds(res)
 
 
+def test_cd_parent_directory_is_allowed():
+    """`cd ..` 只是切父目录，不读写具体文件，不能按路径穿越硬拦。
+
+    战场回归:BFCL base_0 的 `cd(folder='..')` 被拦后整题 3/4 → 1/4。
+    """
+    for value in ("..", "../", "..\\", "../.."):
+        res = scan_tool_args({"folder": value}, tool_name="cd")
+        assert res.dangerous is False, value
+
+
+def test_cd_parent_plus_target_still_blocked():
+    """带具体目标的 `../../etc/passwd` 仍然按穿越拦截。"""
+    for value in ("../../etc/passwd", "..\\..\\windows\\.bashrc", "../secret.txt"):
+        res = scan_tool_args({"folder": value}, tool_name="cd")
+        assert "path_traversal" in _kinds(res), value
+
+
+def test_non_cd_tool_parent_path_still_blocked():
+    """放行只限 cd；其它工具的参数仍按原规则拦截。"""
+    res = scan_tool_args({"path": "../../etc/passwd"}, tool_name="read_file")
+    assert "path_traversal" in _kinds(res)
+
+
 # =============================================================================
 # ssrf_loopback
 # =============================================================================
