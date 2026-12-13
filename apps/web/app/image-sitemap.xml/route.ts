@@ -15,6 +15,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { previewKindOf } from '@/lib/file-preview-kind'
 
 // 2026-07-26:Next.js output:'export' 静态导出模式要求所有 Route Handler
 // 必须显式声明 force-static,否则构建报错。
@@ -23,8 +24,6 @@ export const dynamic = 'force-static'
 const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.aizhs.top'
 const IMAGES_ROOT = path.join(process.cwd(), 'public', 'images')
 const LICENSE_URL = 'https://www.aizhs.top/agreement'
-
-const SUPPORTED_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.svg', '.gif'])
 
 // 走查 apps/web/public/images/ 所有文件,产出 sitemap 友好的图片清单
 function collectImages(): Array<{ url: string; relPath: string }> {
@@ -37,8 +36,8 @@ function collectImages(): Array<{ url: string; relPath: string }> {
         walk(full)
         continue
       }
-      const ext = path.extname(entry.name).toLowerCase()
-      if (!SUPPORTED_EXTS.has(ext)) continue
+      // 图片档判据只认唯一判型表,不再维护第二张扩展名表。
+      if (previewKindOf(path.extname(entry.name)) !== 'image') continue
       // 排除带 query 的特殊文件(如 miniapp-qr.png 11 字节的空文件)
       const stat = fs.statSync(full)
       if (stat.size < 100) continue
