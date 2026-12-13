@@ -10,6 +10,10 @@ import { checkAuth } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { checkMagicNumber, extractExt } from '../utils/file-type-validator.js'
 import {
+  SPREADSHEET_IMPORT_EXTS,
+  SPREADSHEET_EXCEL_EXTS,
+} from '@ihui/shared/utils/document-capabilities'
+import {
   findMembers,
   findUnauditedMembers,
   findMemberById,
@@ -390,10 +394,10 @@ interface ImportErrorItem {
 const MEMBER_IMPORT_MAX_BYTES = 10 * 1024 * 1024
 /** 单次导入行数上限,防超大表把内存/数据库打爆 */
 const MEMBER_IMPORT_MAX_ROWS = 50_000
-/** 允许的导入格式 */
-const MEMBER_IMPORT_EXTS = new Set(['csv', 'xlsx', 'xls'])
+/** 允许的导入格式(唯一能力集在 shared document-capabilities) */
+const MEMBER_IMPORT_EXTS = SPREADSHEET_IMPORT_EXTS
 /** `/members/import/excel` 专用:该端点语义就是 Excel,不接受 CSV */
-const MEMBER_IMPORT_EXCEL_ONLY = new Set(['xlsx', 'xls'])
+const MEMBER_IMPORT_EXCEL_ONLY = SPREADSHEET_EXCEL_EXTS
 
 /**
  * 文件闸:返回中文错误文案,通过返回 null。

@@ -17,6 +17,7 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { extOfMime } from '@ihui/shared/utils';
 
 /** 会话产物目录相对工作区根的段名 */
 const ARTIFACT_ROOT_SEGMENTS = ['.ihui-agent', 'tmp', 'tool-artifacts'];
@@ -148,22 +149,10 @@ export function writeToolMediaArtifact(opts: {
 
 function mediaExtension(mimeType: string | undefined): string {
   const normalized = (mimeType ?? '').toLowerCase().split(';')[0]?.trim();
-  const known: Record<string, string> = {
-    'image/png': '.png',
-    'image/jpeg': '.jpg',
-    'image/jpg': '.jpg',
-    'image/webp': '.webp',
-    'image/gif': '.gif',
-    'audio/mpeg': '.mp3',
-    'audio/wav': '.wav',
-    'audio/ogg': '.ogg',
-    'application/pdf': '.pdf',
-    'text/plain': '.txt',
-    'text/html': '.html',
-    'text/html;profile=mcp-app': '.html',
-    'application/json': '.json',
-  };
-  return known[normalized ?? ''] ?? '.bin';
+  if (!normalized) return '.bin';
+  // MIME→扩展名只走 shared file-mime;MCP App 的 profile 参数在去参数后已是 text/html。
+  const ext = extOfMime(normalized);
+  return ext ? '.' + ext : '.bin';
 }
 
 /**

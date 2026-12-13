@@ -108,7 +108,11 @@ import {
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, AppIcon, ChatModelType } from '@ihui/types'
-import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
+import {
+  apiFailureToText,
+  toUserFriendlyMessage,
+  UPLOAD_DOCUMENT_MIMES,
+} from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import AiModelCard from '../components/AiModelCard'
@@ -1274,14 +1278,7 @@ export function HomeScreen() {
     setPlusPanelVisible(false)
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: [
-          'application/pdf',
-          'application/msword',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'application/vnd.ms-excel',
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'text/plain',
-        ],
+        type: [...UPLOAD_DOCUMENT_MIMES],
         copyToCacheDirectory: true,
         multiple: false,
       })

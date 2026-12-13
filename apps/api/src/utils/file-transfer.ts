@@ -15,7 +15,7 @@
  */
 
 import { Readable } from 'node:stream'
-import { extname } from 'node:path'
+import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { logger } from './logger.js'
 import { ensureSafeFetchUrl } from './ssrf-guard.js'
@@ -91,27 +91,12 @@ export function getFileTransferConfig(): FileTransferConfig {
 // MIME 类型猜测
 // =============================================================================
 
-/** 根据文件扩展名猜测 Content-Type。 */
+/** 根据文件扩展名猜测 Content-Type(唯一 MIME 源 shared file-mime;仅 3D 资产例外)。 */
 export function guessContentType(filename: string): string {
-  const ext = extname(filename).toLowerCase()
-  const typeMap: Record<string, string> = {
-    '.obj': 'application/octet-stream',
-    '.glb': 'model/gltf-binary',
-    '.stl': 'application/octet-stream',
-    '.mp4': 'video/mp4',
-    '.zip': 'application/zip',
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-    '.webp': 'image/webp',
-    '.pdf': 'application/pdf',
-    '.json': 'application/json',
-    '.csv': 'text/csv',
-    '.txt': 'text/plain',
-    '.html': 'text/html',
-  }
-  return typeMap[ext] ?? 'application/octet-stream'
+  const ext = fileExtOf(filename)
+  if (ext === 'obj' || ext === 'stl') return 'application/octet-stream'
+  if (ext === 'glb') return 'model/gltf-binary'
+  return mimeOfFile(filename, 'application/octet-stream')
 }
 
 // =============================================================================

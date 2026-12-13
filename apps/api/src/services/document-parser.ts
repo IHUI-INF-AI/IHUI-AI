@@ -33,27 +33,13 @@ import { extractText, getDocumentProxy } from 'unpdf'
 import { parseXlsx, parseXls, parseCsv } from './xlsx-parser.js'
 import { logger } from '../utils/logger.js'
 import { checkMagicNumber } from '../utils/file-type-validator.js'
+import { extOfMime } from '@ihui/shared/utils/file-mime'
 import { parseWithRustDocparse } from './docparse-bridge.js'
 
 /**
- * F-533:声明 MIME → 魔数判据用的扩展名。判据本身仍在 file-type-validator 单源,
- * 这里只做"MIME 到判据入口"的映射,不复制第二份魔数表。
+ * F-533:声明 MIME → 魔数判据用的扩展名。MIME 反查唯一源是 shared `extOfMime`;
+ * 判据本身仍在 file-type-validator 单源,这里不复制第二份魔数表。
  */
-const MAGIC_EXT_BY_MIME: Record<string, string> = {
-  'application/pdf': 'pdf',
-  'application/msword': 'doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
-  'application/vnd.ms-excel': 'xls',
-  'application/vnd.ms-powerpoint': 'ppt',
-  'application/vnd.oasis.opendocument.text': 'odt',
-  'application/vnd.oasis.opendocument.spreadsheet': 'ods',
-  'application/vnd.oasis.opendocument.presentation': 'odp',
-  'application/epub+zip': 'epub',
-  'application/rtf': 'rtf',
-  'text/rtf': 'rtf',
-}
 
 /** 纯文本族:无魔数可查,但必须拒绝二进制载荷(NUL/控制字符) */
 const TEXT_MIMES = new Set([
@@ -78,21 +64,16 @@ function looksBinary(buffer: Buffer): boolean {
   return probe.length > 0 && control / probe.length > 0.1
 }
 
-/**
- * F-533:客户端自报 MIME 不得单独决定解析器。解析器分发前按真实字节复核:
- * - 容器类(PDF/OOXML/OLE2/ODF/EPUB/RTF):必须有对应文件头;
- * - 纯文本类:出现 NUL 或大量控制字符即判二进制,拒绝按 UTF-8 入库。
- */
 function assertContentMatchesMime(buffer: Buffer, mime: string): void {
-  const ext = MAGIC_EXT_BY_MIME[mime]
-  if (ext) {
-    if (!checkMagicNumber(ext, buffer)) {
-      throw new Error(`文件内容与声明类型不一致(magic number 校验失败: ${mime})`)
+  if (TEXT_MIMES.has(mime)) {
+    if (looksBinary(buffer)) {
+      throw new Error(`二进制载荷与文本类型声明不一致: ${mime}`)
     }
     return
   }
-  if (TEXT_MIMES.has(mime) && looksBinary(buffer)) {
-    throw new Error(`二进制载荷与文本类型声明不一致: ${mime}`)
+  const ext = extOfMime(mime)
+  if (ext && !checkMagicNumber(ext, buffer)) {
+    throw new Error(`文件内容与声明类型不一致(magic number 校验失败: ${mime})`)
   }
 }
 

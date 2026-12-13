@@ -4,17 +4,18 @@
 
 /**
  * 文件 MIME 类型工具(跨端统一:miniapp-taro/upload-image + web/lib/file-utils 共用)。
- * 扩展名解析统一走 `file-ext.ts` 的 `fileExtOf`,本文件不再保留第二份实现。
+ * 扩展名解析统一走 `file-ext.ts` 的 `fileExtOf`,MIME 统一走 `file-mime.ts`;
+ * 本文件不再保留第二份 MIME 表。
  */
+import { MIME_BY_EXT } from './file-mime'
 
 /**
- * 根据扩展名获取 MIME 类型。
- * 支持:png/gif/webp/jpeg(默认)。
+ * 根据扩展名获取图片 MIME 类型。
+ * 非图片档/未知档回退 image/jpeg(本函数只服务图片链,不得拿来判文档)。
  */
 export function getMimeType(ext: string): string {
-  if (ext === 'png') return 'image/png'
-  if (ext === 'gif') return 'image/gif'
-  if (ext === 'webp') return 'image/webp'
-  return 'image/jpeg'
+  const key = ext.toLowerCase().replace(/^\./, '')
+  const mime = MIME_BY_EXT[key]
+  return mime?.startsWith('image/') ? mime : 'image/jpeg'
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

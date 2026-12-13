@@ -15,6 +15,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileExtOf } from '@ihui/shared/utils'
 import { previewKindOf } from '@/lib/file-preview-kind'
 
 // 2026-07-26:Next.js output:'export' 静态导出模式要求所有 Route Handler
@@ -37,7 +38,7 @@ function collectImages(): Array<{ url: string; relPath: string }> {
         continue
       }
       // 图片档判据只认唯一判型表,不再维护第二张扩展名表。
-      if (previewKindOf(path.extname(entry.name)) !== 'image') continue
+      if (previewKindOf(fileExtOf(entry.name)) !== 'image') continue
       // 排除带 query 的特殊文件(如 miniapp-qr.png 11 字节的空文件)
       const stat = fs.statSync(full)
       if (stat.size < 100) continue
@@ -56,7 +57,8 @@ function collectImages(): Array<{ url: string; relPath: string }> {
 
 // 从文件名/路径派生 title(用于 <image:title>);中文友好
 function deriveTitle(relPath: string): string {
-  const base = path.basename(relPath, path.extname(relPath))
+  const ext = fileExtOf(relPath)
+  const base = path.basename(relPath, ext ? `.${ext}` : '')
   // 把 kebab-case / snake_case 转成标题
   const titled = base.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   return `${titled} — 智汇 AI 官方素材`

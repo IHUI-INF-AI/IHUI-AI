@@ -12,7 +12,7 @@
  *  expo-blur → 小程序无原生高斯模糊:BlurTargetView 透传容器,BlurView 用 opacity 承载「变淡」这一可见语义。
  */
 import Taro from '@tarojs/taro'
-import { fileExtOf } from '@ihui/shared/utils'
+import { extOfMime, mimeOfFile } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -56,33 +56,6 @@ interface TempFileMeta {
   type?: string
 }
 
-const MIME_BY_EXT: Record<string, string> = {
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  gif: 'image/gif',
-  webp: 'image/webp',
-  bmp: 'image/bmp',
-  heic: 'image/heic',
-  heif: 'image/heif',
-  mp4: 'video/mp4',
-  mov: 'video/quicktime',
-  m4v: 'video/x-m4v',
-}
-
-const EXT_BY_MIME: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/gif': '.gif',
-  'image/webp': '.webp',
-  'image/bmp': '.bmp',
-  'image/heic': '.heic',
-  'image/heif': '.heif',
-  'video/mp4': '.mp4',
-  'video/quicktime': '.mov',
-  'video/x-m4v': '.m4v',
-}
-
 const DEFAULT_IMAGE_MIME = 'image/jpeg'
 
 /** 去掉 query/hash 后取路径末段(临时路径可能带 `?` 参数,不先剥会把参数算进文件名) */
@@ -94,14 +67,15 @@ function baseNameOf(path: string): string {
 
 function mimeTypeOf(path: string, declared: string | undefined): string {
   if (declared && declared.includes('/')) return declared
-  return MIME_BY_EXT[fileExtOf(path)] ?? DEFAULT_IMAGE_MIME
+  return mimeOfFile(path, DEFAULT_IMAGE_MIME)
 }
 
 function toPickerAsset(uri: string, tempFiles: readonly TempFileMeta[], index: number) {
   const meta = tempFiles[index]
   const mimeType = mimeTypeOf(uri, typeof meta?.type === 'string' ? meta.type : undefined)
   const rawName = baseNameOf(uri)
-  const name = rawName || `image${EXT_BY_MIME[mimeType] ?? '.jpg'}`
+  const mimeExt = extOfMime(mimeType)
+  const name = rawName || `image${mimeExt ? `.${mimeExt}` : '.jpg'}`
   const rawSize = meta?.size
   const size = typeof rawSize === 'number' && Number.isFinite(rawSize) && rawSize >= 0 ? rawSize : 0
   return { uri, name, fileName: name, mimeType, size, fileSize: size }

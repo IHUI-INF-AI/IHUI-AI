@@ -362,6 +362,34 @@ describe('办公能力单一真相源', () => {
     expect(agents).not.toContain('只允许是 `UniversalFilePreview` 的无判型纯别名')
   })
 
+  it('服务端业务入口与客户端选择器不得再抄档集/MIME 数组', () => {
+    const api = path.join(WEB_ROOT, '..', 'api', 'src')
+    const aiAudio = readFileSync(path.join(api, 'routes/ai-audio.ts'), 'utf8')
+    const hrImport = readFileSync(path.join(api, 'routes/hr-import.ts'), 'utf8')
+    const workbook = readFileSync(path.join(api, 'services/workbook-service.ts'), 'utf8')
+    const feature = readFileSync(path.join(api, 'routes/feature-center.ts'), 'utf8')
+    expect(aiAudio).toContain('UPLOAD_AUDIO_EXTS')
+    expect(aiAudio).not.toMatch(/AUDIO_ALLOWED_EXTS = \['\.wav'/)
+    expect(hrImport).toContain('SPREADSHEET_IMPORT_EXTS')
+    expect(hrImport).not.toContain("IMPORT_ALLOWED_EXTS = ['.xlsx'")
+    expect(workbook).toContain('SPREADSHEET_WORKBOOK_EXTS')
+    expect(workbook).not.toContain("WORKBOOK_ALLOWED_EXTENSIONS = ['.xlsx'")
+    expect(feature).toContain('mimeOfExt(ext')
+    expect(feature).not.toContain('const MIME_MAP')
+    const rn = path.join(WEB_ROOT, '..', 'mobile-rn', 'src', 'screens')
+    for (const name of ['ChatScreen.tsx', 'HomeScreen.tsx']) {
+      const src = readFileSync(path.join(rn, name), 'utf8')
+      expect(src, name).toContain('UPLOAD_DOCUMENT_MIMES')
+      expect(src, name).not.toContain("'application/msword'")
+    }
+    const cliArtifact = readFileSync(
+      path.resolve(WEB_ROOT, '..', '..', 'apps/cli/src/tools/result-envelope/artifact-store.ts'),
+      'utf8',
+    )
+    expect(cliArtifact).toContain('extOfMime(normalized)')
+    expect(cliArtifact).not.toContain("const known: Record<string, string>")
+  })
+
   it('产物分型表覆盖 Office 全族,新增格式不得漏登', () => {
     const shared = readFileSync(
       path.resolve(WEB_ROOT, '..', '..', 'packages/shared/src/chat/artifact-turn.ts'),

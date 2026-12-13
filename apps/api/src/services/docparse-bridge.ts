@@ -18,8 +18,9 @@
 import { execFile } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { extname, join } from 'node:path'
+import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { fileExtOf } from '@ihui/shared/utils'
 
 import { logger } from '../utils/logger.js'
 
@@ -96,7 +97,7 @@ async function runRustDocparse(
   const bin = getDocparseBinary()
   if (!bin) throw new Error('IHUI_DOCPARSER_BIN 未配置')
 
-  const ext = extname(filename).slice(1).toLowerCase()
+  const ext = fileExtOf(filename)
   const safeExt = /^[a-z0-9]{1,8}$/.test(ext) ? ext : kind
   const dir = await fs.mkdtemp(join(tmpdir(), 'ihui-docparse-'))
   const file = join(dir, `input.${safeExt}`)

@@ -42,7 +42,7 @@ describe('F-533:客户端自报 MIME 不得单独决定解析器', () => {
       /import \{ checkMagicNumber \} from '\.\.\/utils\/file-type-validator\.js'/,
     )
     expect(parserSrc).toMatch(/assertContentMatchesMime\(buffer, mime\)/)
-    expect(parserSrc).toMatch(/const MAGIC_EXT_BY_MIME/)
+    expect(parserSrc).toMatch(/extOfMime\(mime\)/)
   })
 
   it('行为锁:evil.exe 声明 text/plain → 二进制不得按 UTF-8 文本入库', async () => {
