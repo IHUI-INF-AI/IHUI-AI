@@ -29,7 +29,7 @@ export type ArtifactKind = 'document' | 'presentation' | 'spreadsheet' | 'file'
  * 扩展名 → 分型判据表(显式 const,小写、不带点):
  *  - docx/pptx/xlsx 与 D41 OfficePreview 的 SUPPORTED_EXTS 一一对应(对齐守卫
  *    `assertOfficeExtAlignment` 留在 web 侧,因 SUPPORTED_EXTS 定义于 web 组件);
- *  - md 走消息流 markdown 渲染、csv 走 message-file-preview 的 CsvPreview,
+ *  - md 走消息流 markdown 渲染、csv 走统一查看器的 DelimitedFilePreview,
  *    语义同为文档/电子表格;
  *  - 其余一律 'file',不做启发式扩散(判据可穷举,不猜)。
  */
