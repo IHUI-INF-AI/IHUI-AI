@@ -25,17 +25,14 @@ import {
   COMPANY_TOTAL_CAPABILITIES,
   type CompanyCapability,
 } from '@/data/company/departments'
-import {
-  COMPANY_USER_PAGE_TOTAL,
-  companyDeptRouteCount,
-} from '@/data/company/route-catalog'
+import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
 import { readCapabilityQueryFromHash } from '@/lib/company-search'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
-import { TapTarget } from '@ihui/ui-react'
+import { SelectableChip, TapTarget } from '@ihui/ui-react'
 
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
@@ -115,8 +112,7 @@ export function CapabilityLibrary() {
   )
   const accessible = entries.filter((entry) => access.can(entry.capability))
   const visible = accessible.filter(
-    (entry) =>
-      (deptId === 'all' || entry.dept.id === deptId) && matches(entry, query.trim()),
+    (entry) => (deptId === 'all' || entry.dept.id === deptId) && matches(entry, query.trim()),
   )
   const uniqueAccessible = mergeByHref(accessible)
   const uniqueVisible = mergeByHref(visible)
@@ -133,7 +129,8 @@ export function CapabilityLibrary() {
     dept,
     items: uniqueVisible.filter((entry) => entry.dept.id === dept.id),
   })).filter((group) => group.items.length > 0)
-  const activeDept = deptId === 'all' ? null : COMPANY_DEPARTMENTS.find((dept) => dept.id === deptId)
+  const activeDept =
+    deptId === 'all' ? null : COMPANY_DEPARTMENTS.find((dept) => dept.id === deptId)
 
   return (
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
@@ -209,21 +206,17 @@ export function CapabilityLibrary() {
       </div>
 
       <section aria-label="按部门筛选能力" className="flex gap-2 overflow-x-auto pb-1">
-        <button
-          type="button"
+        <SelectableChip
+          variant="cta"
+          selected={deptId === 'all'}
           onClick={() => setDeptId('all')}
-          aria-pressed={deptId === 'all'}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
-            deptId === 'all'
-              ? 'border-transparent bg-cta text-cta-foreground'
-              : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
-          }`}
+          className="shrink-0 rounded-full px-3 py-1.5 text-label"
         >
           <span>全部部门</span>
           <span className="tabular-nums opacity-80">
             {view === 'pages' ? COMPANY_USER_PAGE_TOTAL : uniqueAccessible.length}
           </span>
-        </button>
+        </SelectableChip>
         {COMPANY_DEPARTMENTS.map((dept) => {
           const count =
             view === 'pages'
@@ -231,20 +224,16 @@ export function CapabilityLibrary() {
               : uniqueAccessible.filter((entry) => entry.dept.id === dept.id).length
           const active = deptId === dept.id
           return (
-            <button
+            <SelectableChip
               key={dept.id}
-              type="button"
+              variant="cta"
+              selected={active}
               onClick={() => setDeptId(dept.id)}
-              aria-pressed={active}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
-                active
-                  ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
-              }`}
+              className="shrink-0 rounded-full px-3 py-1.5 text-label"
             >
               <span>{dept.name}</span>
               <span className="tabular-nums opacity-80">{count}</span>
-            </button>
+            </SelectableChip>
           )
         })}
       </section>

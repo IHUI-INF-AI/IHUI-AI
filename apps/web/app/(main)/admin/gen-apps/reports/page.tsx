@@ -10,7 +10,7 @@ import { AlertTriangle, RefreshCw, ShieldOff, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { fetchApi } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 import { ListPager } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -131,18 +131,15 @@ export default function GenAppReportsPage() {
 
       <div className="flex flex-wrap gap-2">
         {STATUS_TABS.map((tab) => (
-          <button
+          <SelectableChip
             key={tab.value}
-            type="button"
+            variant="cta"
+            selected={status === tab.value}
             onClick={() => setStatus(tab.value)}
-            className={`font-[weight:inherit] rounded-full px-3.5 py-1.5 text-body transition ${
-              status === tab.value
-                ? 'bg-slate-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-            }`}
+            className="rounded-full px-3.5 text-body"
           >
             {tab.label}
-          </button>
+          </SelectableChip>
         ))}
       </div>
 
@@ -167,84 +164,84 @@ export default function GenAppReportsPage() {
         <>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="font-[weight:inherit] w-full min-w-[640px] text-left text-body">
-            <thead className="font-[weight:inherit] bg-slate-50 text-label text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">应用</th>
-                <th className="px-4 py-3 font-medium">举报原因</th>
-                <th className="px-4 py-3 font-medium">举报人 / 时间</th>
-                <th className="px-4 py-3 font-medium">状态</th>
-                <th className="px-4 py-3 text-right font-medium">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.items.map((item) => (
-                <tr key={item.id} className="align-top">
-                  <td className="px-4 py-4">
-                    <div className="font-medium text-slate-900">{item.appName}</div>
-                    <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
-                      短码 {item.shortCode}
-                    </div>
-                    <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
-                      {item.listed ? '广场展示中' : '已不在广场'}
-                    </div>
-                  </td>
-                  <td className="max-w-[220px] px-4 py-4 text-slate-700">
-                    {item.reason || '未填写原因'}
-                  </td>
-                  <td className="px-4 py-4 text-slate-600">
-                    <div>{item.reporterName ?? '匿名 / 已注销'}</div>
-                    <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
-                      {fmt(item.createdAt)}
-                    </div>
-                  </td>
-                  <td className="px-4 py-4">
-                    {item.status === 'pending' ? (
-                      <span className="font-[weight:inherit] whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-label text-amber-700">
-                        待处置
-                      </span>
-                    ) : (
-                      <span className="font-[weight:inherit] whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-label text-emerald-700">
-                        {item.result?.action === 'takedown' ? '已下架' : '已驳回'}
-                      </span>
-                    )}
-                    {item.result?.note ? (
-                      <div className="font-[weight:inherit] mt-2 text-label text-slate-500">
-                        说明：{item.result.note}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-4">
-                    {item.status === 'pending' ? (
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={resolve.isPending}
-                          onClick={() => void handleResolve(item, 'dismiss')}
-                        >
-                          <Undo2 className="mr-1.5 h-3.5 w-3.5" />
-                          驳回
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          disabled={resolve.isPending}
-                          onClick={() => void handleResolve(item, 'takedown')}
-                        >
-                          <ShieldOff className="mr-1.5 h-3.5 w-3.5" />
-                          下架
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="font-[weight:inherit] text-right text-label text-slate-500">
-                        {fmt(item.finishedAt)}
-                      </div>
-                    )}
-                  </td>
+              <thead className="font-[weight:inherit] bg-slate-50 text-label text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">应用</th>
+                  <th className="px-4 py-3 font-medium">举报原因</th>
+                  <th className="px-4 py-3 font-medium">举报人 / 时间</th>
+                  <th className="px-4 py-3 font-medium">状态</th>
+                  <th className="px-4 py-3 text-right font-medium">操作</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data?.items.map((item) => (
+                  <tr key={item.id} className="align-top">
+                    <td className="px-4 py-4">
+                      <div className="font-medium text-slate-900">{item.appName}</div>
+                      <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
+                        短码 {item.shortCode}
+                      </div>
+                      <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
+                        {item.listed ? '广场展示中' : '已不在广场'}
+                      </div>
+                    </td>
+                    <td className="max-w-[220px] px-4 py-4 text-slate-700">
+                      {item.reason || '未填写原因'}
+                    </td>
+                    <td className="px-4 py-4 text-slate-600">
+                      <div>{item.reporterName ?? '匿名 / 已注销'}</div>
+                      <div className="font-[weight:inherit] mt-1 text-label text-slate-500">
+                        {fmt(item.createdAt)}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      {item.status === 'pending' ? (
+                        <span className="font-[weight:inherit] whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-label text-amber-700">
+                          待处置
+                        </span>
+                      ) : (
+                        <span className="font-[weight:inherit] whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-label text-emerald-700">
+                          {item.result?.action === 'takedown' ? '已下架' : '已驳回'}
+                        </span>
+                      )}
+                      {item.result?.note ? (
+                        <div className="font-[weight:inherit] mt-2 text-label text-slate-500">
+                          说明：{item.result.note}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-4">
+                      {item.status === 'pending' ? (
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={resolve.isPending}
+                            onClick={() => void handleResolve(item, 'dismiss')}
+                          >
+                            <Undo2 className="mr-1.5 h-3.5 w-3.5" />
+                            驳回
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            disabled={resolve.isPending}
+                            onClick={() => void handleResolve(item, 'takedown')}
+                          >
+                            <ShieldOff className="mr-1.5 h-3.5 w-3.5" />
+                            下架
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="font-[weight:inherit] text-right text-label text-slate-500">
+                          {fmt(item.finishedAt)}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
           <ListPager
             summary={`共 ${total} 条`}

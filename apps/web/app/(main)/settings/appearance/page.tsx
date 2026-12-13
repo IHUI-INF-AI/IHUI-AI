@@ -14,6 +14,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Palette } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 import { BackButton } from '@/components/common'
 import { Container } from '@/components/layout'
@@ -61,18 +62,19 @@ export default function AppearanceSettingsPage() {
             className="flex flex-wrap gap-2"
           >
             {sections.map((section) => (
-              <button
+              <Button
                 key={section.id}
-                type="button"
+                variant="outline"
+                size="xs"
                 onClick={() =>
                   document
                     .getElementById(section.id)
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }
-                className="rounded-full border border-stroke-default px-3 py-1 text-label transition-colors hover:bg-accent hover:text-accent-foreground"
+                className="rounded-full border-stroke-default shadow-none"
               >
                 {section.label}
-              </button>
+              </Button>
             ))}
           </nav>
           <div id="appearance-theme" className="scroll-mt-4">

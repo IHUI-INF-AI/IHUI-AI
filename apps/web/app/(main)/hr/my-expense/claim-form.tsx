@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Loader2, Plus, Trash2, Upload } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { categoryWord, EXPENSE_CATEGORIES, type T } from './labels'
 
@@ -240,18 +240,16 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
             {(roster?.candidates ?? []).map((c) => {
               const on = chain.includes(c.userId)
               return (
-                <button
+                <SelectableChip
                   key={c.userId}
+                  variant="outline"
+                  selected={on}
                   onClick={() => toggleApprover(c.userId)}
-                  className={`font-[weight:inherit] rounded-full border px-2 py-0.5 text-label ${
-                    on
-                      ? 'border-stroke-strong text-brand'
-                      : 'border-stroke-subtle text-muted-foreground'
-                  }`}
+                  className="rounded-full px-2 py-0.5 text-label"
                 >
                   {c.name}
                   {c.source === 'admin' ? ` · ${t('expApproverAdmin')}` : ''}
-                </button>
+                </SelectableChip>
               )
             })}
           </div>

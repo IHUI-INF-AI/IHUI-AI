@@ -12,6 +12,7 @@ import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 import { UI_ROUTES as ALL_UI_ROUTES } from '@/lib/ui-routes.generated'
 import { vueToNextRedirects } from '@/config/redirects.config'
 import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
+import { SelectableChip } from '@ihui/ui-react'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'all', label: '全部页面' },
@@ -130,20 +131,16 @@ export default function AdminSiteMapPage() {
             const active = bucket === item.id
             const count = item.id === 'all' ? UI_ROUTES.length : counts[item.id]
             return (
-              <button
+              <SelectableChip
                 key={item.id}
-                type="button"
+                variant="cta"
+                selected={active}
                 onClick={() => setBucket(item.id)}
-                aria-pressed={active}
-                className={`rounded-full border px-3 py-1.5 text-label transition-colors ${
-                  active
-                    ? 'border-transparent bg-cta text-cta-foreground'
-                    : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
-                }`}
+                className="rounded-full text-label"
               >
                 {item.label}
                 <span className="ml-1 tabular-nums opacity-80">{count}</span>
-              </button>
+              </SelectableChip>
             )
           })}
         </div>

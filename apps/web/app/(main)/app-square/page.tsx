@@ -27,7 +27,7 @@ import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { usePrompt } from '@/hooks/use-confirm'
-import { TapTarget } from '@ihui/ui-react'
+import { SelectableChip, TapTarget } from '@ihui/ui-react'
 import { toast } from 'sonner'
 
 const SORTS = [
@@ -261,32 +261,24 @@ export default function AppSquarePage() {
             )
           })}
         </div>
-        <button
-          type="button"
+        <SelectableChip
+          variant="cta"
+          selected={!category}
           onClick={() => setCategory('')}
-          className={cn(
-            'font-[weight:inherit] rounded-full border px-3 py-1.5 text-label',
-            !category
-              ? 'border-slate-900 bg-slate-900 text-white'
-              : 'border-slate-200 bg-white text-slate-500',
-          )}
+          className="rounded-full text-label"
         >
           全部
-        </button>
+        </SelectableChip>
         {categories.map((item) => (
-          <button
+          <SelectableChip
             key={item}
-            type="button"
+            variant="cta"
+            selected={category === item}
             onClick={() => setCategory(item)}
-            className={cn(
-              'font-[weight:inherit] rounded-full border px-3 py-1.5 text-label',
-              category === item
-                ? 'border-slate-900 bg-slate-900 text-white'
-                : 'border-slate-200 bg-white text-slate-500',
-            )}
+            className="rounded-full text-label"
           >
             {item}
-          </button>
+          </SelectableChip>
         ))}
         <span className="font-[weight:inherit] ml-auto text-label text-slate-400">
           {data?.total ?? 0} 个应用
