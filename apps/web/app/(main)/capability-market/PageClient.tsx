@@ -32,9 +32,9 @@ import {
   type CapabilityKind,
   type CapabilityListResponse,
 } from '@ihui/api-client/endpoints/mcp'
-import { BackButton } from '@/components/common'
 import { Badge } from '@/components/data'
 import { Button, SearchInput } from '@ihui/ui-react'
+import { PageShell } from '@/components/common'
 
 /** 能力类型 → 图标 */
 const KIND_ICON: Record<CapabilityKind, LucideIcon> = {
@@ -111,8 +111,7 @@ export default function CapabilityMarketPageClient() {
   const total = data?.total ?? 0
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Boxes className="h-6 w-6 text-primary" />
@@ -170,7 +169,7 @@ export default function CapabilityMarketPageClient() {
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 

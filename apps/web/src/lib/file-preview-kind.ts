@@ -51,6 +51,50 @@ const OFFICE_EXTS: ReadonlySet<string> = new Set([
   ...OFFICE_CONVERT_EXTS,
   'epub',
 ])
+/** AI 正文分析支持面(与 API document-text-extract 的 DOCUMENT_TEXT_EXTS 同集;新增格式只改这里)。 */
+export const AI_ANALYZE_EXTS: ReadonlySet<string> = new Set([
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'odt',
+  'odp',
+  'ods',
+  'rtf',
+  'epub',
+  'csv',
+  'tsv',
+  'txt',
+  'md',
+  'markdown',
+  'json',
+  'html',
+  'htm',
+])
+/** 工作区“转 Markdown”支持面(与 API anydoc 主路径 + 纯文本直读同集;新增格式只改这里)。 */
+export const MARKDOWN_CONVERT_EXTS: ReadonlySet<string> = new Set([
+  'doc',
+  'docx',
+  'ppt',
+  'pptx',
+  'xls',
+  'xlsx',
+  'xlsm',
+  'ods',
+  'odt',
+  'odp',
+  'rtf',
+  'epub',
+  'csv',
+  'pdf',
+  'txt',
+  'md',
+  'markdown',
+])
+
 /** 3D 档(与 FilePreview 的 ThreeDViewer 分支同集)。 */
 const THREE_EXTS: ReadonlySet<string> = new Set(['glb', 'gltf', 'obj', 'stl'])
 /** 文本档(含代码与网页源码;html 只按源码读,不当 HTML 执行)。 */

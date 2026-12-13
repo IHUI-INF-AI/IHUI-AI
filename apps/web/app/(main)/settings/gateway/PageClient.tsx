@@ -10,13 +10,12 @@ import { useTranslations } from 'next-intl'
 import { Network } from 'lucide-react'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
-import { Container } from '@/components/layout'
 
 import { ProvidersHealthTab } from './ProvidersHealthTab'
 import { CombosTab } from './CombosTab'
 import { CompactionTab } from './CompactionTab'
 import { isGatewayTab, type GatewayTab } from './types'
+import { PageShell } from '@/components/common'
 
 export default function GatewayDashboardPage() {
   const t = useTranslations('settings.gateway')
@@ -40,8 +39,7 @@ export default function GatewayDashboardPage() {
   )
 
   return (
-    <Container maxWidth="xl" padding={false} className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="max-w-[1152px] mx-auto w-full space-y-4">
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
           <Network className="h-5 w-5 text-primary" />
@@ -66,7 +64,7 @@ export default function GatewayDashboardPage() {
           <CompactionTab />
         </TabsContent>
       </Tabs>
-    </Container>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

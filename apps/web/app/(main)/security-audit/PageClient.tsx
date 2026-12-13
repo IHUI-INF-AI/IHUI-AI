@@ -13,7 +13,7 @@ import { useTheme } from 'next-themes'
 import { SecurityAuditScreen } from '@ihui/rn-app/pilot'
 import { getSecurityAudit } from '@ihui/api-client'
 import { formatDate } from '@/lib/date-utils'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   createSecurityAuditT,
@@ -67,11 +67,10 @@ export default function SecurityAuditPageClient() {
 
   if (!allow) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-4">
+      <PageShell className="mx-auto w-full max-w-4xl">
         <h1 className="sr-only">{t('title')}</h1>
-        <BackButton />
         <AuthGatePrompt message="请先登录后查看安全审计" />
-      </div>
+      </PageShell>
     )
   }
 

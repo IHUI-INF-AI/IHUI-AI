@@ -13,7 +13,7 @@ import { Download, Loader2, Plus, Search, type LucideIcon } from 'lucide-react'
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 import { DatePicker } from '@/components/form/DatePicker'
 import { RolePermissionDialog } from '@/components/admin/role-permission-dialog'
 import { apiOrThrow as api } from '@/lib/api'
@@ -164,8 +164,7 @@ export function AuthGrantPage({
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <PageShell adminSurface className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="flex items-center gap-2 page-title">
           <Icon className="h-6 w-6 text-primary" />
@@ -356,7 +355,9 @@ export function AuthGrantPage({
       {showPermissionConfig && permRoleId && (
         <RolePermissionDialog key={permRoleId} roleId={permRoleId} onClose={() => setPermRoleId(null)} />
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+

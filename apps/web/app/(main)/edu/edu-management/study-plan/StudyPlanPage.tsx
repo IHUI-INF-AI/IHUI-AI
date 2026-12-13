@@ -9,7 +9,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, ClipboardList } from 'lucide-react'
 
-import { BackButton } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 
 import {
@@ -52,6 +51,7 @@ import { PlanItemEditDialog } from './PlanItemEditDialog'
 import { TermDialog } from './TermDialog'
 import { ClassDialog } from './ClassDialog'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 export default function StudyPlanPage() {
   const t = useTranslations('eduStudyPlan')
@@ -575,26 +575,24 @@ export default function StudyPlanPage() {
   /* ── Loading / Error states ── */
   if (termsLoading) {
     return (
-      <div className="space-y-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
-      </div>
+      </PageShell>
     )
   }
 
   if (termsError) {
     return (
-      <div className="space-y-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.edu-management.study-plan.error' }}
           variant="danger"
           description={t('loadTermsFailed')}
         />
-      </div>
+      </PageShell>
     )
   }
 

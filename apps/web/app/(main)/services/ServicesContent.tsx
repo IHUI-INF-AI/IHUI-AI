@@ -18,7 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { AnimatedNumber, BackButton } from '@/components/common'
+import { AnimatedNumber, PageShell } from '@/components/common'
 
 const SERVICE_CARDS = [
   { key: 'deployment', icon: Server, id: 'deployment' },
@@ -34,8 +34,7 @@ export function ServicesContent(): React.JSX.Element {
   const faqItems = t.raw('faq.items') as Array<{ q: string; a: string }>
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-4">
-      <BackButton />
+    <PageShell as="main" className="mx-auto w-full max-w-6xl">
       {/* Hero */}
       <section className="space-y-4 text-center">
         <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
@@ -143,7 +142,7 @@ export function ServicesContent(): React.JSX.Element {
           <p className="text-body text-muted-foreground">{t('inquiry.subtitle')}</p>
         </div>
       </section>
-    </main>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

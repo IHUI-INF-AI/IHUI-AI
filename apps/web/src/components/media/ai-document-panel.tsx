@@ -10,33 +10,9 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { streamOfficeAnalyze } from '@ihui/api-client'
-import { previewExtOf } from '@/lib/file-preview-kind'
+import { AI_ANALYZE_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { MarkdownBody } from '@/components/docs/markdown-body'
 import { Button, TapTarget, IconButton } from '@ihui/ui-react'
-
-/** 与 apps/api/src/routes/office-ai.ts 的 ANALYZE_EXTS 同集(新增格式两处同步)。 */
-const AI_ANALYZE_EXTS = new Set([
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'odt',
-  'odp',
-  'ods',
-  'rtf',
-  'epub',
-  'csv',
-  'tsv',
-  'txt',
-  'md',
-  'markdown',
-  'json',
-  'html',
-  'htm',
-])
 
 export type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
 

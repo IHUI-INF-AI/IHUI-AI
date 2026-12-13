@@ -18,7 +18,7 @@ import { ChapterDialog } from './ChapterDialog'
 import { EMPTY_FORM } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Chapter, ChapterForm, ChaptersData, LessonsData } from './types'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 function ChaptersContent() {
   const t = useTranslations('admin.learn')
@@ -145,8 +145,7 @@ function ChaptersContent() {
   const saving = createMut.isPending || updateMut.isPending
 
   return (
-    <div className="space-y-4 px-4 py-6">
-      <BackButton />
+    <PageShell adminSurface className="space-y-4 py-6">
       <div>
         <h1 className="page-title">{t('chaptersTitle')}</h1>
         <p className="page-subtitle">{t('chaptersSubtitle')}</p>
@@ -179,7 +178,7 @@ function ChaptersContent() {
         onSubmit={submit}
         onClose={closeDialog}
       />
-    </div>
+    </PageShell>
   )
 }
 

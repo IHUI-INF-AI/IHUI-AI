@@ -14,7 +14,7 @@ import { promisify } from 'node:util'
 const execFileAsync = promisify(execFile)
 
 /** 允许送进 LibreOffice 的输入扩展名:只放 Office/OpenDocument/RTF,不收任意脚本。 */
-const CONVERTIBLE_EXTS = new Set([
+export const OFFICE_CONVERT_INPUT_EXTS: ReadonlySet<string> = new Set([
   'doc',
   'docx',
   'ppt',
@@ -155,7 +155,7 @@ function release(): void {
  */
 export async function convertOfficeToPdf(input: Buffer, fileName: string): Promise<Buffer> {
   const ext = extname(fileName).slice(1).toLowerCase()
-  if (!CONVERTIBLE_EXTS.has(ext)) {
+  if (!OFFICE_CONVERT_INPUT_EXTS.has(ext)) {
     throw new OfficeConversionError('unsupported', `不支持的转换格式:${ext || '未知'}`)
   }
   if (input.length > OFFICE_CONVERT_MAX_BYTES) {

@@ -21,7 +21,7 @@ import {
   SelectItem,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -263,20 +263,18 @@ export default function RelayUsagePage() {
   // 2026-09-30 登录态门:未登录时用登录引导替换数据区
   if (!allow) {
     return (
-      <div className="px-4 py-4 space-y-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <h1 className="flex items-center gap-2 page-title">
           <Activity className="h-6 w-6 text-primary" aria-hidden />
           {tu('title')}
         </h1>
         <AuthGatePrompt message={tu('needLogin')} />
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <div className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
 
       {/* 标题 + 既有导出 */}
       <div className="flex items-start justify-between">
@@ -698,7 +696,7 @@ export default function RelayUsagePage() {
           </>
         )}
       </section>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

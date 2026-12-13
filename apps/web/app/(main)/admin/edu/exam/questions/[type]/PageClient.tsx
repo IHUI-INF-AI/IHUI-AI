@@ -20,7 +20,7 @@ import { QuestionTable } from './QuestionTable'
 import { QuestionDialog } from './QuestionDialog'
 import { TYPE_LABEL, TYPE_API, EMPTY, questionToForm, buildBody } from './helpers'
 import type { Paper, Question, QForm } from './types'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 function TypeQuestionsContent() {
   const t = useTranslations('admin.edu.exam.questionsType')
@@ -141,8 +141,7 @@ function TypeQuestionsContent() {
   const saving = createMut.isPending || updateMut.isPending
 
   return (
-    <div className="space-y-4 px-4 py-6">
-      <BackButton />
+    <PageShell adminSurface className="space-y-4 py-6">
       <div>
         <h1 className="page-title">
           {t('titleWithType', { type: label })}
@@ -185,7 +184,7 @@ function TypeQuestionsContent() {
         onSubmit={submit}
         onClose={closeDialog}
       />
-    </div>
+    </PageShell>
   )
 }
 

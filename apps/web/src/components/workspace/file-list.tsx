@@ -8,6 +8,7 @@ import { Download, Trash2, FileText, FileCode, Loader2, Eye } from 'lucide-react
 import { useTranslations } from 'next-intl'
 
 import { formatDate } from '@/lib/date-utils'
+import { MARKDOWN_CONVERT_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
@@ -19,32 +20,8 @@ export interface FileItem {
   createdAt: string | Date
 }
 
-// 2026-09-08:可转 Markdown 的扩展名(与后端 anydoc 引擎 16 格式对齐)。
-// 按钮仅对这些格式显示,避免不支持格式点击后必然报错。
-const CONVERTIBLE_EXTS = new Set([
-  '.doc',
-  '.docx',
-  '.ppt',
-  '.pptx',
-  '.xls',
-  '.xlsx',
-  '.xlsm',
-  '.ods',
-  '.odt',
-  '.odp',
-  '.rtf',
-  '.epub',
-  '.csv',
-  '.pdf',
-  '.txt',
-  '.md',
-  '.markdown',
-])
-
 export function isConvertibleToMarkdown(name: string): boolean {
-  const dot = name.lastIndexOf('.')
-  if (dot < 0) return false
-  return CONVERTIBLE_EXTS.has(name.slice(dot).toLowerCase())
+  return MARKDOWN_CONVERT_EXTS.has(previewExtOf(name))
 }
 
 export interface FileListProps {

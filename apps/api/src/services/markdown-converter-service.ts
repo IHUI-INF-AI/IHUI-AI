@@ -85,7 +85,7 @@ async function loadAnydoc(): Promise<AnydocModule | null> {
 }
 
 /** anydoc 主路径覆盖的扩展名(小写含点)。 */
-const ANYDOC_EXTS = new Set([
+export const ANYDOC_EXTS = new Set([
   '.doc',
   '.docx',
   '.ppt',
@@ -102,21 +102,10 @@ const ANYDOC_EXTS = new Set([
   '.pdf',
 ])
 
-/** 支持 toDocument 文档模型的扩展名(pdf 无文档模型,仅 to_markdown 直出)。 */
-const ANYDOC_DOCUMENT_EXTS = new Set([
-  '.doc',
-  '.docx',
-  '.ppt',
-  '.pptx',
-  '.xls',
-  '.xlsx',
-  '.xlsm',
-  '.ods',
-  '.odt',
-  '.odp',
-  '.rtf',
-  '.epub',
-])
+/** 支持 toDocument 文档模型的扩展名:从主表派生,pdf/csv 无文档模型。 */
+const ANYDOC_DOCUMENT_EXTS = new Set(
+  [...ANYDOC_EXTS].filter((ext) => ext !== '.pdf' && ext !== '.csv'),
+)
 
 /** 资产 mediaType -> 落盘扩展名(未知图片 .img,其余 .bin)。 */
 const MEDIA_EXTENSIONS: Record<string, string> = {

@@ -18,7 +18,7 @@ import type { Paper, Question, QForm } from './types'
 import { QuestionsFilter } from './QuestionsFilter'
 import { QuestionsTable } from './QuestionsTable'
 import { QuestionsDialog } from './QuestionsDialog'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 function QuestionsContent() {
   const t = useTranslations('admin.edu.exam.questions')
@@ -157,8 +157,7 @@ function QuestionsContent() {
   const saving = createMut.isPending || updateMut.isPending
 
   return (
-    <div className="space-y-4 px-4 py-6">
-      <BackButton />
+    <PageShell adminSurface className="space-y-4 py-6">
       <div>
         <h1 className="page-title">{t('title')}</h1>
         <p className="page-subtitle">{t('subtitle')}</p>
@@ -193,7 +192,7 @@ function QuestionsContent() {
         pending={saving}
         err={err}
       />
-    </div>
+    </PageShell>
   )
 }
 

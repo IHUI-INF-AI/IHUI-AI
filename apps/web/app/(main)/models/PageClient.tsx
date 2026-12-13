@@ -13,7 +13,7 @@ import { ModelsMarketplace } from './ModelsMarketplace'
 import { AiNewsStrip } from './AiNewsStrip'
 import { PROVIDERS, fetchModels, fetchRelayPeakWindows } from './helpers'
 import type { Provider } from './types'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 /**
  * A 套壳:output:export 不支持 searchParams: Promise + await fetchModels() SSR
@@ -55,8 +55,7 @@ export default function ModelsPageClient() {
   const highlightCount = list.filter((m) => m.highlight).length
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       {isError && (
         <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
           模型列表加载失败,请稍后重试
@@ -72,7 +71,7 @@ export default function ModelsPageClient() {
       <AiNewsStrip initialNews={[]} />
       <ModelsNav active={active} />
       <ModelsMarketplace list={list} peakWindows={peakWindows} />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

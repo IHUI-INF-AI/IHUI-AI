@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import { Download, Loader2, Power, PowerOff } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { SkillMarketEntry } from '@ihui/shared/skills/market'
@@ -198,16 +198,14 @@ export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?
 
   if (!allow) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4">
-        <BackButton />
+      <PageShell className="mx-auto w-full max-w-6xl space-y-5">
         <AuthGatePrompt message={tGate('loginRequired')} />
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <SkillMarketListScreen
         t={t}
         items={views}
@@ -279,7 +277,7 @@ export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?
 
       {detail && <SkillDetailDialog entry={detail} onClose={closeDetail} />}
       <ConfirmDialogRenderer />
-    </div>
+    </PageShell>
   )
 }
 

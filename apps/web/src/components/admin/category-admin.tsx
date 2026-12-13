@@ -37,7 +37,7 @@ import {
 } from '@ihui/ui-react'
 import type { TreeNode } from '@ihui/ui-react'
 
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
@@ -448,7 +448,7 @@ export function AdminCategoryPage({
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <PageShell adminSurface back={!(backHref && backLabel)} className="space-y-4">
       {backHref && backLabel ? (
         <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
           <Link href={backHref}>
@@ -456,9 +456,7 @@ export function AdminCategoryPage({
             {backLabel}
           </Link>
         </Button>
-      ) : (
-        <BackButton />
-      )}
+        ) : null}
       <div>
         <h1 className="page-title">{t('categoriesTitle')}</h1>
         <p className="page-subtitle">{t('categoriesSubtitle')}</p>
@@ -523,7 +521,8 @@ export function AdminCategoryPage({
           save: t('save'),
         }}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

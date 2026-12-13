@@ -14,7 +14,7 @@ import {
   type ConnectorListResponse,
 } from '@ihui/api-client/endpoints/connectors'
 import { useAuthStore } from '@/stores/auth'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Badge } from '@/components/data'
@@ -81,8 +81,7 @@ export default function ConnectorsPageClient() {
   const managedByType = new Map(connectors.map((item) => [item.type, item]))
 
   return (
-    <div className="py-4 mx-auto w-full max-w-6xl space-y-5 px-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-6xl space-y-5">
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
@@ -238,6 +237,6 @@ export default function ConnectorsPageClient() {
         onConfirm={() => void actions.handleDelete()}
         onCancel={() => actions.setDeleteTarget(null)}
       />
-    </div>
+    </PageShell>
   )
 }

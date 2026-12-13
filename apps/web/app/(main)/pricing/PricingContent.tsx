@@ -10,7 +10,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Check, Crown, Loader2, Server, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { isRetiredCatalogOffer, MONETIZATION_PRODUCTS } from '@ihui/shared'
-import { BackButton } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -19,6 +18,7 @@ import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { inferVipTier, vipLevelLabel } from '@/lib/vip-level-label'
 import { ComparisonTable } from './ComparisonTable'
 import { Guarantee } from './Guarantee'
+import { PageShell } from '@/components/common'
 // 2026-12-11 停用：SocialProof（12,847 注册 / 3,294 月活 / 87 家企业客户等硬编码数字）与
 // Testimonials（6 条编造的「真实用户反馈」）属于未经验证的宣传内容，与「不伪造案例」原则和
 // 广告法冲突，页面不再渲染；等接入真实运营统计与真实授权评价后再恢复。
@@ -161,8 +161,7 @@ export function PricingContent(): React.JSX.Element {
   }, [levels])
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-4">
-      <BackButton />
+    <PageShell as="main" className="mx-auto w-full max-w-7xl">
       <section className="space-y-3 text-center">
         <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -425,7 +424,7 @@ export function PricingContent(): React.JSX.Element {
           </Link>
         </Button>
       </section>
-    </main>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

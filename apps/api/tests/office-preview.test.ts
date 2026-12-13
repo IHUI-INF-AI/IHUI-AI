@@ -25,6 +25,7 @@ vi.mock('../src/services/office-converter.js', () => {
   }
   return {
     OfficeConversionError: MockOfficeConversionError,
+    OFFICE_CONVERT_INPUT_EXTS: new Set(['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'odt', 'odp', 'ods', 'rtf', 'txt']),
     OFFICE_CONVERT_MAX_BYTES: 50 * 1024 * 1024,
     convertOfficeToPdf: vi.fn(async () => Buffer.from('%PDF-1.4 converted')),
   }

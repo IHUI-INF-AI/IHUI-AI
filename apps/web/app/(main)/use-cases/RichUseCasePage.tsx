@@ -6,8 +6,8 @@ import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { AlertTriangle, ArrowRight, Sparkles, Wrench } from 'lucide-react'
 
-import { BackButton } from '@/components/common'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { PageShell } from '@/components/common'
 
 export interface RichUseCaseMetric {
   value: string
@@ -89,8 +89,7 @@ export function RichUseCasePage({
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        {backButton && <BackButton />}
+      <PageShell as="main" back={backButton} className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
           <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Icon className="h-3.5 w-3.5 text-primary" />
@@ -218,7 +217,7 @@ export function RichUseCasePage({
             })}
           </div>
         </section>
-      </main>
+      </PageShell>
     </>
   )
 }

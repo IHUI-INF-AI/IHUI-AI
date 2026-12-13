@@ -23,13 +23,13 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { BackButton } from '@/components/common'
 
 import { ToolCallTree } from './components/ToolCallTree'
 import { MemoryPanel } from './components/MemoryPanel'
 import { SessionTree } from './components/SessionTree'
 import { TokenUsageChart } from './components/TokenUsageChart'
 import { ErrorHeatmap } from './components/ErrorHeatmap'
+import { PageShell } from '@/components/common'
 
 interface Agent {
   id: string
@@ -79,8 +79,7 @@ export default function AgentRuntimePage() {
   const handleRefresh = React.useCallback(() => setRefreshKey((k) => k + 1), [])
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-[1240px] space-y-5">
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Zap className="h-6 w-6 text-primary" />
@@ -167,7 +166,7 @@ export default function AgentRuntimePage() {
           </Tabs>
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
