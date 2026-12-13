@@ -275,5 +275,26 @@ describe('主凭据安全存储', () => {
     // 锁必须释放(否则下一次写入会被 10s 超时挡住)
     expect(fs.existsSync(paths.lockPath)).toBe(false);
   }, 180_000);
+
+  it('崩溃残留的陈旧锁:改名摘除后立即重建,不再白等 10s', () => {
+    const paths = getMainCredentialStorePaths();
+    fs.mkdirSync(path.dirname(paths.lockPath), { recursive: true });
+    // 死 pid + 远古时刻:两条陈旧判据都命中,模拟被强杀进程留下的锁
+    fs.writeFileSync(
+      paths.lockPath,
+      JSON.stringify({ pid: 99_999_999, token: 'dead-holder', at: 1 }),
+      'utf-8',
+    );
+    const startedAt = Date.now();
+    writeMainCredentials({ apiKey: TOKEN_A });
+    const elapsed = Date.now() - startedAt;
+    // 关键回归:旧实现 unlink 返回成功但目录项仍在,writeFile('wx') 继续 EEXIST,
+    // 要等满 LOCK_WAIT_MS(10s)才失败;改名摘除后应在一次重试内完成。
+    expect(elapsed).toBeLessThan(5_000);
+    const stored = readMainCredentials();
+    expect(stored.state).toBe('ok');
+    expect(stored.credentials.apiKey).toBe(TOKEN_A);
+    expect(fs.existsSync(paths.lockPath)).toBe(false);
+  }, 30_000);
 });
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
