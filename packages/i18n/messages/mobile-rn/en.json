@@ -5357,7 +5357,8 @@
     "analysisEstimate": "About {tokens} tokens · {difficulty}",
     "analysisPickFirst": "Pick a scenario first",
     "analysisSubmit": "Start analysis",
-    "noValidContent": "No importable content found"
+    "noValidContent": "No importable content found",
+    "tab": "Conversation import"
   },
   "permissionTier": {
     "label": "Permission tier",
@@ -6677,6 +6678,15 @@
     "teacher": "Teacher",
     "time": "Time",
     "classroom": "Room",
+    "weekday": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
     "title2": "Class Schedule"
   },
   "eduChildAttendance": {

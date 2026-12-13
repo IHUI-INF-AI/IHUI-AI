@@ -101,8 +101,6 @@ function formatUptime(seconds: number): string {
   return parts.join(' ')
 }
 
-const formatDateTime = (iso: string) => formatDateTimeYmdHmRaw(iso)
-
 function serviceLabelKey(
   status: StatusServiceStatus,
 ): 'statusPage.serviceOperational' | 'statusPage.serviceDegraded' | 'statusPage.serviceOutage' {
@@ -252,7 +250,7 @@ export function StatusScreen({
             <View style={styles.metaItem}>
               <Server size={13} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('statusPage.updatedAtLabel')}</Text>
-              <Text style={styles.metaValue}>{formatDateTime(overview.timestamp)}</Text>
+              <Text style={styles.metaValue}>{formatDateTimeYmdHmRaw(overview.timestamp)}</Text>
             </View>
           </View>
         </View>
@@ -311,8 +309,8 @@ export function StatusScreen({
                   />
                 </View>
                 <Text style={styles.incidentTime}>
-                  {formatDateTime(inc.startedAt)}
-                  {inc.resolvedAt ? ` → ${formatDateTime(inc.resolvedAt)}` : ''}
+                  {formatDateTimeYmdHmRaw(inc.startedAt)}
+                  {inc.resolvedAt ? ` → ${formatDateTimeYmdHmRaw(inc.resolvedAt)}` : ''}
                 </Text>
               </View>
             ))

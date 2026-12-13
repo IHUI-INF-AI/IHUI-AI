@@ -5357,7 +5357,8 @@
     "analysisEstimate": "預計約 {tokens} tokens · 難度 {difficulty}",
     "analysisPickFirst": "請先選擇一個場景",
     "analysisSubmit": "發起分析",
-    "noValidContent": "無可匯入的有效內容"
+    "noValidContent": "無可匯入的有效內容",
+    "tab": "會話導入"
   },
   "permissionTier": {
     "label": "權限檔",
@@ -6677,6 +6678,15 @@
     "teacher": "教師",
     "time": "時段",
     "classroom": "教室",
+    "weekday": {
+      "mon": "週一",
+      "tue": "週二",
+      "wed": "週三",
+      "thu": "週四",
+      "fri": "週五",
+      "sat": "週六",
+      "sun": "週日"
+    },
     "title2": "校園課表"
   },
   "eduChildAttendance": {

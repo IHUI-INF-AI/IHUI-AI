@@ -42,8 +42,6 @@ interface Binding {
   createdAt: string
 }
 
-const fmt = (iso: string | null | undefined, locale: string) => formatLocalDateTime(iso, locale)
-
 export default function ConnectedAccountsScreen() {
   const { t, locale } = useI18n()
   const { resolvedTheme } = useTheme()
@@ -80,7 +78,7 @@ export default function ConnectedAccountsScreen() {
       bindings.map((b) => ({
         id: b.id,
         platform: b.platform,
-        createdAtText: fmt(b.createdAt, locale),
+        createdAtText: formatLocalDateTime(b.createdAt, locale),
       })),
     [bindings, locale],
   )

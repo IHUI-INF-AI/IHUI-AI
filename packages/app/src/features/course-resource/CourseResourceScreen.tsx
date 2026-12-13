@@ -2,24 +2,18 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-
-import { useMemo } from 'react'
-import { View, Text, FlatList, StyleSheet } from 'react-native'
-import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseResourceItem, CourseResourceScreenProps } from '../../types'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { formatFileSize } from '@ihui/shared/utils/format'
 import { GlassPage } from '../../components/GlassPage'
+import { CourseFileListBody } from '../course-files/CourseFileListBody'
 
-import { Refreshable } from '@ihui/ui-native'
-import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 /** 课程资源共享屏 — props 注入式跨端组件 */
 export type { CourseResourceItem, CourseResourceScreenProps }
 
-function fmtSize(b: number): string {
-  return formatFileSizeShared(b)
-}
-
+/**
+ * 课程资源共享屏 — 页头由 GlassPage 声明,正文委托 CourseFileListBody
+ * (与课程附件共用一套排布),本文件只声明行内说明与动作文案。
+ */
 export function CourseResourceScreen({
   t,
   items,
@@ -30,90 +24,28 @@ export function CourseResourceScreen({
   onBack,
   colorScheme = 'light',
 }: CourseResourceScreenProps) {
-  const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
-
   return (
     <GlassPage
-      style={styles.container}
       title={t('courseResource.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      {loading && items.length === 0 ? (
-        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      ) : (
-        <FlatList<CourseResourceItem>
-          data={items}
-          keyExtractor={(i) => i.id}
-          contentContainerStyle={styles.listBody}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-          ListEmptyComponent={
-            <EmptyState title={t('courseResource.empty')} colorScheme={colorScheme} />
-          }
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <View style={styles.metaRow}>
-                <Text style={styles.cardMeta}>
-                  {t('courseResource.type')}: {item.type} · {t('courseResource.size')}:{' '}
-                  {fmtSize(item.size)}
-                </Text>
-                <Text style={styles.cardAction}>{t('courseResource.open')}</Text>
-              </View>
-            </View>
-          )}
-        />
-      )}
+      <CourseFileListBody
+        t={t}
+        items={items}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        onRefresh={onRefresh}
+        colorScheme={colorScheme}
+        emptyKey="courseResource.empty"
+        metaOf={(item) =>
+          `${t('courseResource.type')}: ${item.type} · ${t('courseResource.size')}: ${formatFileSize(item.size)}`
+        }
+        actionKey="courseResource.open"
+      />
     </GlassPage>
   )
-}
-
-function createStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    error: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
-    listBody: { padding: rnSpacing['sm-loose'] },
-    separator: { height: 12 },
-    card: {
-      padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
-    },
-    cardTitle: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    metaRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: rnSpacing.sm,
-    },
-    cardMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
-    cardAction: {
-      fontSize: rnType.body.size,
-      color: tk.brand.DEFAULT,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

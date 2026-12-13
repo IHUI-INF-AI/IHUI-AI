@@ -15,7 +15,9 @@ import { GlassPage } from '../../components/GlassPage'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
-export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
+import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
+
+export type { WfTriggerType }
 
 /** 工作流列表行(形状对齐 @ihui/api-client WorkflowRow;共享层不依赖 api-client,独立声明)。 */
 export interface WorkflowListRow {
@@ -50,18 +52,7 @@ export interface WorkflowListScreenProps {
   onCreate: (input: WorkflowCreateInput) => Promise<string | null>
 }
 
-const TRIGGER_KEYS: Record<WfTriggerType, string> = {
-  manual: 'workflowsPage.triggerManual',
-  schedule: 'workflowsPage.triggerSchedule',
-  event: 'workflowsPage.triggerEvent',
-  webhook: 'workflowsPage.triggerWebhook',
-}
-
-const TRIGGER_OPTIONS: WfTriggerType[] = ['manual', 'schedule', 'event', 'webhook']
-
 const DEFAULT_STEPS_JSON = '[\n  { "name": "Step 1", "type": "echo", "input": "hello world" }\n]'
-
-const formatDateTime = (iso: string) => formatDateTimeYmdHmRaw(iso)
 
 /**
  * 工作流列表共享屏(Wave1 workflows 域,对齐 web /workflows 三件套语义):
@@ -302,7 +293,7 @@ export function WorkflowListScreen({
                   </View>
                   <View style={styles.metaItem}>
                     <Clock size={12} color={tk.text.secondary} strokeWidth={2} />
-                    <Text style={styles.metaText}>{formatDateTime(w.createdAt)}</Text>
+                    <Text style={styles.metaText}>{formatDateTimeYmdHmRaw(w.createdAt)}</Text>
                   </View>
                 </View>
               </Tappable>

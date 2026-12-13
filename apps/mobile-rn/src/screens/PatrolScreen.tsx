@@ -67,8 +67,6 @@ const RESULT_LABEL_KEYS: Record<PatrolRunStatus, string> = {
 
 const DEFAULT_RRULE = 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0'
 
-const formatDateTime = (value: string | null) => formatDateTimeYmdHm(value)
-
 /**
  * rrule → 人读计划描述(对齐 web 端 rruleToParts 的语义,但只覆盖 patrol 实际会下发的
  * HOURLY/DAILY/WEEKLY 三档;解析不出就原样回显 rrule,不臆造频率)。
@@ -415,7 +413,7 @@ export function PatrolScreen() {
 
                 <Text className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
                   {describeRrule(task.rrule, t)} · {t('patrol.nextRunAt')}:{' '}
-                  {formatDateTime(task.nextRunAt)}
+                  {formatDateTimeYmdHm(task.nextRunAt)}
                 </Text>
 
                 {task.lastResult ? (
@@ -491,7 +489,7 @@ export function PatrolScreen() {
                       runs.map((run) => (
                         <View key={run.id} className="mb-1">
                           <Text className="text-xs text-neutral-600 dark:text-neutral-400">
-                            {formatDateTime(run.createdAt)} ·{' '}
+                            {formatDateTimeYmdHm(run.createdAt)} ·{' '}
                             {t(RESULT_LABEL_KEYS[run.status] ?? 'patrol.resultOk')} · {run.summary}
                           </Text>
                         </View>
