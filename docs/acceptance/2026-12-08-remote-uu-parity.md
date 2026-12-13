@@ -97,6 +97,17 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 
 `docs/acceptance/assets/2026-12-13-remote-android-inject/01-sharing-ready.png`（待命共享，状态栏「屏幕共享中」）、`02-text-injected.png`（文字注入）、`03-backspace.png`（退格生效）、`04-enter-search.png`（回车触发搜索）、`05-home.png`（Home 回桌面）。
 
+### 追加：断线自动重连与「多设备误连」修复（1.33.0，代码级已入库）
+
+真机复验暴露两条**信任链断点**，都已改在模板源里并入库（`f9e46b61e`，双远端同源）：
+
+- **被控端一断线就永久离网**：控制端连上手机后不久变成「正在连接…／等待被控端」，`GET /api/remote/devices` 里这台手机直接消失，只能回 App 重开屏幕共享。根因是 `RemoteHostClient` 的 `onFailure/onClosed` 只把 `open` 置 false，从不重连；网络抖动、服务端重启、移动网络切换都会触发。修复：1/2/4/8/16/30 秒退避重连（主动 `close()` 停止），重连成功即重发 avcC（新增 `ScreenEncoder.resendReady()`）并恢复采集、取消空闲收摊；断线期间仍 pause 省电，30 分钟无人连才 `stopSelf`。
+- **控制端多设备误连**：`/remote` 顶部「连接本账号的设备」在未指定 `deviceId` 时由服务端按「第一台在线设备」配对，同账号有电脑+手机两台在线时，点按钮会连到电脑并一直「等待画面」。修复：单设备直连、多设备改为提示从「同账号在线设备」面板显式选择。
+- **版本号纠正**：`app-version.json` 原为 `1.32.10`（末位两位数，违反两点三段末位个位数规则），已按 9 进位改到 `1.33.0`，`sync-app-version` 全端同步；新包 versionCode 26160201，arm64 正式包已装机复核 `versionName=1.33.0`。
+
+复验状态：自动重连的真机断网复验被本轮操作打断——验证时关闭了手机 WiFi/移动数据，adb 无线调试随之离线，需人工恢复网络后再补测；此处不记「已验证」。
+
+
 
 ## 被控端声音回传（本轮新增）
 
