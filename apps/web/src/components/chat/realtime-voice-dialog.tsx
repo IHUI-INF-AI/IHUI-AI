@@ -21,7 +21,7 @@
  * 所有动画都跟随同一个 level 变量,不会各演各的。
  */
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, IconButton } from '@ihui/ui-react'
 
 import { createPortal } from 'react-dom'
 import { AudioLines, Mic, Square, X } from 'lucide-react'
@@ -161,17 +161,17 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             实时对话
           </span>
         </div>
-        <button
-          type="button"
+        <IconButton
+          size="large"
           aria-label="关闭实时语音"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-stroke-subtle bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95"
+          className="rounded-full border border-stroke-subtle bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95"
           onClick={() => {
             voice.stop()
             onClose()
           }}
         >
           <X className="h-4 w-4" />
-        </button>
+        </IconButton>
       </header>
 
       {/* 状态胶囊:一个会呼吸的色点 + 一句话 */}
@@ -349,7 +349,8 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         </div>
 
         {active ? (
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             className="rounded-full border border-stroke-default bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
             onClick={voice.interrupt}

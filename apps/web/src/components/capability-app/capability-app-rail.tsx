@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { TapTarget, IconButton } from '@ihui/ui-react'
+import { TapTarget, IconButton, Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { ChevronDown, LayoutGrid, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -82,10 +82,11 @@ export function CapabilityAppRail() {
         </div>
       ) : null}
 
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="font-[weight:inherit] pointer-events-auto flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-2 text-body shadow-elevation-lg hover:bg-muted"
+        className="h-auto pointer-events-auto gap-1.5 rounded-full border border-border bg-background px-3 py-2 text-body shadow-elevation-lg hover:bg-muted"
         aria-expanded={open}
       >
         <LayoutGrid className="h-4 w-4" aria-hidden />
@@ -97,7 +98,7 @@ export function CapabilityAppRail() {
           className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')}
           aria-hidden
         />
-      </button>
+      </Button>
     </div>
   )
 }

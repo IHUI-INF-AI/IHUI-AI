@@ -17,7 +17,7 @@ import {
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
-import { Button } from '@ihui/ui-react'
+import { Button, IconButton } from '@ihui/ui-react'
 
 export function RunDetailDialog({
   run,
@@ -73,14 +73,14 @@ export function RunDetailDialog({
               <span>· {run.mode}</span>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            size="compact"
             onClick={onClose}
-            className="shrink-0 rounded-md border border-master-line bg-master-surface p-1.5 text-master-ink-muted hover:bg-master-soft-2"
+            className="border border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
             aria-label="关闭"
           >
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-master-soft-4 px-3 py-2.5 text-size-caption">

@@ -29,7 +29,16 @@ import {
   Wrench,
 } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  TapTarget,
+} from '@ihui/ui-react'
 import {
   ensureAgentDefaultWorkspace,
   getRecentWorkspaces,
@@ -598,14 +607,15 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               <p className="text-label font-medium">{t('examplesLabel')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {[t('example1'), t('example2'), t('example3')].map((example) => (
-                  <button
+                  <Button
+                    variant="bare"
                     key={example}
                     type="button"
                     onClick={() => setGoal(example)}
-                    className="rounded-full border border-border bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:border-stroke-strong hover:text-foreground"
+                    className="h-auto rounded-full border border-border bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-stroke-strong hover:text-foreground"
                   >
                     {example}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

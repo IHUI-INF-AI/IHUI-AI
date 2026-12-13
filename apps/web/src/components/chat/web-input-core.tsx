@@ -260,8 +260,14 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             top = -(3 + 0.5) = -3.5px。此前的 -top-1(-4px)多抬了 0.5px,100% 缩放下就是
             肉眼可见的"往上偏";改尺寸时这条算式必须同步。 */}
         <Tooltip content={t('resizeComposerHint')}>
+          {/* 2026-12-13:这不是按钮,是「拖拽调节输入框高度」的分隔条。
+              用 role="separator" 表达才对:读屏会念「分隔条、可调整」,
+              而不是「按钮」;指针拖拽 + 上下方向键的交互一并保留。
+              AGENTS §4 也把「带 aria-orientation 的指针交互 role=separator」列为结构性允许项。 */}
           <button
             type="button"
+            role="separator"
+            aria-orientation="horizontal"
             aria-label="调整输入框高度"
             data-testid="composer-resize-handle"
             onPointerDown={handleResizeStart}

@@ -97,10 +97,16 @@ export function HomeBanner() {
           <Xiaofang variant="full" size={120} alt="" priority />
         </div>
       </div>
-      <div className="mt-3 flex justify-center gap-1.5">
+      {/* 2026-12-13:轮播指示点是「一排切页签」,不是按钮。
+          容器 tablist + 子项 tab + aria-selected,读屏会念「第 N 张,共 M 张」,
+          而不是把每个小横条念成按钮。 */}
+      <div className="mt-3 flex justify-center gap-1.5" role="tablist">
         {SLIDES.map((_, idx) => (
           <button
             key={idx}
+            type="button"
+            role="tab"
+            aria-selected={idx === current}
             onClick={() => goTo(idx)}
             className={`h-1.5 rounded-md transition-all ${
               idx === current ? 'w-6 bg-primary' : 'w-1.5 bg-muted-foreground/30'
