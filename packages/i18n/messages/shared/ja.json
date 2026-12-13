@@ -959,6 +959,8 @@
       "statusWithdrawn": "撤回済み",
       "statusTimeout": "時間切れ",
       "expiresIn": "{seconds}秒後に失効",
+      "expiresInMinutes": "約 {minutes} 分後に期限切れ",
+      "questionIndex": "質問 {index} / {total}",
       "withdraw": "撤回",
       "responseFailed": "送信失敗",
       "submitting": "送信中..."

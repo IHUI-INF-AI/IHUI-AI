@@ -443,7 +443,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         </p>
       )}
 
-      <div className="mt-2 flex items-center justify-between gap-2">
+      {/* 按钮行吸底:多题批会撑出卡内滚动,提交入口必须始终在视野内(滚过内容用同色实底盖住) */}
+      <div className="sticky bottom-0 z-10 -mx-3 -mb-3 mt-2 flex items-center justify-between gap-2 bg-popover px-3 pb-3 pt-2">
         <Button
           type="button"
           size="sm"

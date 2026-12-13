@@ -1073,6 +1073,8 @@
       "statusWithdrawn": "已撤回",
       "statusTimeout": "已逾時",
       "expiresIn": "{seconds} 秒後失效",
+      "expiresInMinutes": "約 {minutes} 分鐘後失效",
+      "questionIndex": "第 {index} / {total} 題",
       "withdraw": "撤回",
       "responseFailed": "提交失敗",
       "submitting": "提交中..."

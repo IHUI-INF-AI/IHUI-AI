@@ -1073,6 +1073,8 @@
       "statusWithdrawn": "Withdrawn",
       "statusTimeout": "Timed out",
       "expiresIn": "Expires in {seconds}s",
+      "expiresInMinutes": "Expires in about {minutes} min",
+      "questionIndex": "Question {index} of {total}",
       "withdraw": "Withdraw",
       "responseFailed": "Submission failed",
       "submitting": "Submitting..."
