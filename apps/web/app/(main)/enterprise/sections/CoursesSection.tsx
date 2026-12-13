@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Cpu, Brain, BookOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface Course {
@@ -52,10 +52,12 @@ export function CoursesSection() {
         {phaseList.map(({ phase, id, icon: Icon }, i) => {
           const active = activePhase === id
           return (
-            <button
+            <Button
+              variant="bare"
               key={id}
               onClick={() => setActivePhase(id)}
               className={cn(
+                'h-auto',
                 'flex items-center gap-2 rounded-md border border-input px-3 py-2 text-body transition-colors',
                 active
                   ? 'outline outline-1 outline-border bg-primary/5 text-primary'
@@ -67,7 +69,7 @@ export function CoursesSection() {
               </span>
               <Icon className="h-4 w-4" />
               <span className="font-medium">{phase.title}</span>
-            </button>
+            </Button>
           )
         })}
       </div>

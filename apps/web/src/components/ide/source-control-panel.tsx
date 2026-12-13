@@ -36,7 +36,7 @@ import {
   Download,
   Loader2,
 } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /** unknown 错误归一化为字符串 */
 function errMsg(e: unknown): string {
@@ -351,12 +351,13 @@ export function SourceControlPanel() {
           rows={2}
           className="w-full resize-none rounded-md border border-border bg-background px-2 py-1 text-label focus:outline-none"
         />
-        <button
+        <Button
+          variant="bare"
           onClick={handleCommit}
           disabled={committing || !commitMessage.trim()}
           aria-busy={committing}
           aria-label={t('sourceControl.commit')}
-          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
+          className="h-auto mt-1 flex w-full items-center justify-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
         >
           {committing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -364,7 +365,7 @@ export function SourceControlPanel() {
             <Check className="h-3.5 w-3.5" />
           )}
           <span>{committing ? t('sourceControl.committing') : t('sourceControl.commit')}</span>
-        </button>
+        </Button>
       </div>
 
       <div className="px-2 py-1.5">

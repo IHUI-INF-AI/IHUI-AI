@@ -355,11 +355,13 @@ export default function MediaTasksPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <BarChart3 className="h-3.5 w-3.5 text-muted-foreground/70" />
               {Object.entries(stats.by_kind).map(([kind, v]) => (
-                <button
+                <Button
+                  variant="bare"
                   key={kind}
                   type="button"
                   onClick={() => switchFilter(setKindFilter)(kind)}
                   className={cn(
+                    'h-auto',
                     'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-caption transition-colors',
                     kindFilter === kind
                       ? 'border-stroke-selected bg-primary/10 text-primary'
@@ -369,7 +371,7 @@ export default function MediaTasksPage() {
                   <span className={cn('font-medium', KIND_CLASS[kind])}>{kind}</span>
                   <span className="tabular-nums">{v.total}</span>
                   {v.inflight > 0 && <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />}
-                </button>
+                </Button>
               ))}
             </div>
           )}

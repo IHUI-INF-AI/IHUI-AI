@@ -26,7 +26,7 @@ import {
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { IconButton, TapTarget } from '@ihui/ui-react'
+import { IconButton, TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -936,11 +936,13 @@ export function ContextUsageRing({
                 <p className="text-size-caption text-muted-foreground">{t('noConversation')}</p>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => handleCompress(200000)}
                     disabled={compressDisabled}
                     className={cn(
+                      'h-auto',
                       'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
@@ -954,12 +956,14 @@ export function ContextUsageRing({
                       <Minimize2 className="h-3 w-3" />
                     )}
                     <span>{t('compressTo200k')}</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => handleCompress(1000000)}
                     disabled={compressDisabled}
                     className={cn(
+                      'h-auto',
                       'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
@@ -972,7 +976,7 @@ export function ContextUsageRing({
                       <Minimize2 className="h-3 w-3" />
                     )}
                     <span>{t('compressTo1m')}</span>
-                  </button>
+                  </Button>
                 </div>
               )}
 

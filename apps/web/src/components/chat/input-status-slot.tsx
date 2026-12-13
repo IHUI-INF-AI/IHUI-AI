@@ -63,6 +63,7 @@ import { McpStatusNotice, selectVisibleMcpStatuses } from './mcp-status-notice'
 import { isPromptPolishNoticeActive, PromptPolishNotice } from './prompt-polish-notice'
 import { DiffCommentsBar } from './diff-comments-bar'
 import { ContextBudgetBar } from './context-budget-bar'
+import { Button } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** 优先级从高到低(数组序即展示优先序) */
@@ -209,16 +210,17 @@ export function InputStatusSlot({
       {notice}
       {others.length > 0 && (
         <div className="flex justify-end">
-          <button
+          <Button
+            variant="bare"
             type="button"
             ref={badgeRef}
             data-testid="input-status-slot-badge"
             aria-label={t('statusSlot.moreNotices', { count: others.length })}
             onClick={() => setPanelOpen((v) => !v)}
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none text-muted-foreground transition-colors hover:text-foreground"
+            className="h-auto inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none text-muted-foreground transition-colors hover:text-foreground"
           >
             +{others.length}
-          </button>
+          </Button>
         </div>
       )}
       <PortalPanel

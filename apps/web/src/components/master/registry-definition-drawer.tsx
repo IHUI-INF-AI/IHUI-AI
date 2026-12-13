@@ -9,6 +9,7 @@
 'use client'
 
 import type { RegistryConsoleData } from './registry-console-data'
+import { Button } from '@ihui/ui-react'
 
 export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) {
   if (!ctx.selected) return null
@@ -23,13 +24,14 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
               {selected.displayName || '未命名智能体'}
             </h2>
           </div>
-          <button
+          <Button
+            variant="bare"
             type="button"
-            className="rounded-md border border-master-line-2 px-2.5 py-1 text-size-caption text-master-ink-muted"
+            className="h-auto rounded-md border border-master-line-2 px-2.5 py-1 text-size-caption text-master-ink-muted"
             onClick={() => ctx.setSelected(null)}
           >
             关闭
-          </button>
+          </Button>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-3 text-size-label">
           <div>

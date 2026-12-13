@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Smartphone, Loader2, Check } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
 
@@ -139,13 +139,15 @@ export default function MobileAdapterPage() {
           <Card>
             <CardContent className="pt-4 space-y-2">
               {PREVIEW_MODES.map((m) => (
-                <button
+                <Button
+                  variant="bare"
                   key={m.id}
                   onClick={() => {
                     setPreviewMode(m.id)
                     setModeMut.mutate(m.id)
                   }}
                   className={cn(
+                    'h-auto',
                     'flex w-full items-center justify-between rounded-md border px-3 py-2 text-body transition-colors',
                     previewMode === m.id
                       ? 'border-brand-accent-deep bg-primary/5 text-primary'
@@ -158,7 +160,7 @@ export default function MobileAdapterPage() {
                     <span className="text-label text-muted-foreground">{m.width}px</span>
                   </div>
                   {previewMode === m.id && <Check className="h-4 w-4 text-primary" />}
-                </button>
+                </Button>
               ))}
             </CardContent>
           </Card>

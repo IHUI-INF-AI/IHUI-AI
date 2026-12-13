@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
 
 interface PriceEntry {
   model: string
@@ -90,14 +90,15 @@ export default function ModelPricingPage() {
       {isError && (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border py-16 text-body text-muted-foreground">
           <p>{tc('loadFailed')}，价目暂不可用，请稍后重试</p>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             {tc('retry')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -138,12 +139,7 @@ export default function ModelPricingPage() {
 
           <div className="flex items-center gap-2">
             {(['models', 'providers', 'overrides'] as const).map((k) => (
-              <SelectableChip
-                key={k}
-                variant="cta"
-                selected={tab === k}
-                onClick={() => setTab(k)}
-              >
+              <SelectableChip key={k} variant="cta" selected={tab === k} onClick={() => setTab(k)}>
                 {t(k)}
               </SelectableChip>
             ))}

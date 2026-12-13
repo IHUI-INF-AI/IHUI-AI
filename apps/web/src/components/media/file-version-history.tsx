@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * 文件版本历史(2026-11-28 立)。
@@ -92,7 +92,8 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
     return (
       <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-10 text-body text-muted-foreground">
         <span>{t('versionLoadFailed')}</span>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => {
             setRows(null)
@@ -100,10 +101,10 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
               .then(setRows)
               .catch(() => setFailed(true))
           }}
-          className="rounded-md border border-stroke-subtle px-3 py-1.5 hover:bg-muted"
+          className="h-auto rounded-md border border-stroke-subtle px-3 py-1.5 hover:bg-muted"
         >
           {t('retry')}
-        </button>
+        </Button>
       </div>
     )
   }

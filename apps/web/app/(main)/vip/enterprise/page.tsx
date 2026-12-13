@@ -13,6 +13,7 @@ import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { BackButton } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 interface LeadReceipt {
   received: boolean
@@ -207,7 +208,6 @@ export default function VipEnterprisePage() {
               onChange={(e) => setCompanyName(e.target.value)}
             />
           </div>
-
           <div className="space-y-1">
             <label className="text-body font-medium" htmlFor="lead-contact">
               联系人
@@ -219,7 +219,6 @@ export default function VipEnterprisePage() {
               onChange={(e) => setContactName(e.target.value)}
             />
           </div>
-
           <div className="space-y-1">
             <label className="text-body font-medium" htmlFor="lead-way">
               联系方式
@@ -231,7 +230,6 @@ export default function VipEnterprisePage() {
               onChange={(e) => setContactWay(e.target.value)}
             />
           </div>
-
           <div className="space-y-1">
             <label className="text-body font-medium" htmlFor="lead-seats">
               预计使用人数（选填）
@@ -244,7 +242,6 @@ export default function VipEnterprisePage() {
               onChange={(e) => setSeats(e.target.value)}
             />
           </div>
-
           {seatsValid ? (
             <div className="space-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3 text-body">
               <div className="font-medium">按 {seatsNum} 人估算</div>
@@ -263,28 +260,28 @@ export default function VipEnterprisePage() {
               </div>
             </div>
           ) : null}
-
           <div className="space-y-2">
             <div className="text-body font-medium">您想先做什么</div>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(INTENT_LABEL) as LeadIntent[]).map((key) => (
-                <button
+                <Button
+                  variant="bare"
                   key={key}
                   type="button"
                   aria-pressed={intent === key}
                   onClick={() => setIntent(key)}
-                  className={
+                  className={cn(
+                    'h-auto',
                     intent === key
                       ? 'font-[weight:inherit] rounded-md border border-stroke-selected bg-brand/10 px-3 py-1.5 text-body text-brand'
-                      : 'font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body text-text-secondary transition-colors hover:border-stroke-strong'
-                  }
+                      : 'font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body text-text-secondary transition-colors hover:border-stroke-strong',
+                  )}
                 >
                   {INTENT_LABEL[key]}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
-
           <div className="space-y-1">
             <label className="text-body font-medium" htmlFor="lead-needs">
               最想解决的问题（选填）
@@ -297,17 +294,16 @@ export default function VipEnterprisePage() {
               onChange={(e) => setNeeds(e.target.value)}
             />
           </div>
-
           {mutation.isError ? (
             <div className="font-[weight:inherit] text-body text-danger">
               {(mutation.error as Error).message || '提交失败，请稍后再试'}
             </div>
           ) : null}
-
           <Button disabled={!canSubmit} onClick={() => mutation.mutate()} className="w-full">
             {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {INTENT_SUBMIT[intent]}
-          </Button>          <div className="font-[weight:inherit] text-label text-text-medium">
+          </Button>{' '}
+          <div className="font-[weight:inherit] text-label text-text-medium">
             我们只用您留的联系方式沟通这一件事，不做群发，也不转给第三方。
           </div>
         </CardContent>

@@ -7,6 +7,7 @@ import { CheckCircle2, Loader2 } from 'lucide-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { HierarchyView, TASK_DIALOG_OVERLAY_ID, taskName } from './my-tasks-shared'
 import { MasterButton } from './master-button'
+import { Button } from '@ihui/ui-react'
 
 export function ClearTaskGroupDialog({
   hierarchy,
@@ -142,15 +143,16 @@ export function ClearTaskGroupDialog({
           >
             先保留
           </MasterButton>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground transition hover:bg-master-green disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-auto inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground transition hover:bg-master-green disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {busy ? '正在清除…' : '清除这组记录'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

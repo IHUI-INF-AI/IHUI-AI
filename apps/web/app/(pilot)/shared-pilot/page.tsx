@@ -16,6 +16,7 @@ import {
 } from '@ihui/rn-app/pilot'
 import type { TFunction } from '@ihui/types'
 import zhCN from '@ihui/i18n/messages/mobile-rn/zh-CN.json'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 共享屏 web 承载试点页(2026-10-28)。
@@ -103,19 +104,20 @@ export default function SharedPilotPage() {
       </div>
       <div className="flex flex-wrap gap-2">
         {PILOT_TABS.map((tab) => (
-          <button
+          <Button
+            variant="bare"
             key={tab.key}
             type="button"
             onClick={select(tab.key)}
             aria-pressed={active === tab.key}
-            className={`rounded-md border px-3 py-1.5 text-body transition-colors ${
+            className={`h-auto rounded-md border px-3 py-1.5 text-body transition-colors ${
               active === tab.key
                 ? 'border-stroke-selected bg-muted text-foreground'
                 : 'border-border text-muted-foreground hover:bg-muted/60'
             }`}
           >
             {tab.label}
-          </button>
+          </Button>
         ))}
       </div>
       <section className="flex h-[640px] flex-col overflow-hidden rounded-lg border border-border">

@@ -15,6 +15,7 @@ import { masterRoleLabel } from './master-utils'
 import type { RegistryConsoleData } from './registry-console-data'
 import { statusText } from './registry-console-shared'
 import { MasterButton } from '@/components/master/master-button'
+import { Button } from '@ihui/ui-react'
 
 export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -26,9 +27,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
             挑一个角色，把活交给它。删除前会先找你确认。
           </p>
         </div>
-        <MasterButton tone="inkSolid" size="label"
-          onClick={ctx.toggleCreate}
-        >
+        <MasterButton tone="inkSolid" size="label" onClick={ctx.toggleCreate}>
           <Plus className="h-3.5 w-3.5" />
           {ctx.showCreate ? '收起新建' : '新建智能体'}
         </MasterButton>
@@ -64,13 +63,14 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           <option value="deleted">已删除</option>
           <option value="">全部</option>
         </select>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => void ctx.reload()}
-          className="rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+          className="h-auto rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
         >
           刷新
-        </button>
+        </Button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6">

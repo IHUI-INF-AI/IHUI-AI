@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { Maximize2, Minimize2 } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 工作区页面的全屏开关。
@@ -42,15 +43,16 @@ export function BootStatusFullscreenButton({ targetId }: { targetId: string }) {
   }
 
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       onClick={() => void toggle()}
-      className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-2 py-1 text-foreground transition-colors hover:bg-muted"
+      className="h-auto inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-2 py-1 text-foreground transition-colors hover:bg-muted"
       aria-label={fullscreen ? '退出全屏' : '全屏查看'}
     >
       {fullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
       {fullscreen ? '退出全屏' : '全屏'}
-    </button>
+    </Button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

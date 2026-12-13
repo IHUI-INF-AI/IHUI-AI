@@ -15,6 +15,7 @@ import { CheckCircle2, Loader2, ShieldAlert } from 'lucide-react'
 
 import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { MasterButton } from '@/components/master/master-button'
+import { Button } from '@ihui/ui-react'
 
 interface ApprovalView {
   id: string
@@ -195,21 +196,25 @@ export function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
                 className="mt-2 w-full rounded-md border border-master-line-2 bg-master-surface px-2.5 py-1.5 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
               />
               <div className="mt-2 flex items-center gap-2">
-                <MasterButton tone="inkSolid" size="compact"
+                <MasterButton
+                  tone="inkSolid"
+                  size="compact"
                   disabled={!canConfirm || state === 'deciding'}
-                  onClick={() => void decide('approve')} className="gap-1"
+                  onClick={() => void decide('approve')}
+                  className="gap-1"
                 >
                   {state === 'deciding' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
                   确认删除
                 </MasterButton>
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   disabled={state === 'deciding'}
                   onClick={() => void decide('reject')}
-                  className="rounded-md border border-master-line-2 px-3 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-40"
+                  className="h-auto rounded-md border border-master-line-2 px-3 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-40"
                 >
                   不删了
-                </button>
+                </Button>
               </div>
             </>
           ) : null}

@@ -154,13 +154,15 @@ export function IntegrationsPanel() {
         <div className="flex items-center gap-1.5">
           <Icon className="h-3.5 w-3.5" />
           <span className="font-medium">{t(ch)}</span>
-          <button
+          <Button
+            variant="bare"
             type="button"
             data-testid={`integrations-${ch}-toggle`}
             onClick={() => updateChannel(ch, { enabled: !cfg.enabled })}
             aria-pressed={cfg.enabled}
             // @allow-rounded-full 通道开关胶囊(aria-pressed toggle,豁免 2 Switch 语义)
             className={cn(
+              'h-auto',
               'ml-auto rounded-md border border-input px-2 py-0.5 transition-colors',
               cfg.enabled
                 ? 'bg-accent font-medium text-accent-foreground'
@@ -168,7 +170,7 @@ export function IntegrationsPanel() {
             )}
           >
             {cfg.enabled ? t('enabled') : t('disabled')}
-          </button>
+          </Button>
         </div>
 
         {/* 事件子集选择 */}
@@ -176,13 +178,15 @@ export function IntegrationsPanel() {
           {AGENT_HOOK_EVENTS.map((ev) => {
             const on = cfg.events.includes(ev)
             return (
-              <button
+              <Button
+                variant="bare"
                 key={ev}
                 type="button"
                 data-testid={`integrations-${ch}-event-${ev}`}
                 aria-pressed={on}
                 onClick={() => toggleChannelEvent(ch, ev as AgentHookEvent)}
                 className={cn(
+                  'h-auto',
                   'rounded-md border border-input px-1.5 py-0.5 text-size-badge transition-colors',
                   on
                     ? 'bg-accent font-medium text-accent-foreground'
@@ -190,7 +194,7 @@ export function IntegrationsPanel() {
                 )}
               >
                 {t(`event.${ev}`)}
-              </button>
+              </Button>
             )
           })}
         </div>
@@ -213,7 +217,8 @@ export function IntegrationsPanel() {
               className="w-full rounded-md border bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             />
             <div className="grid grid-cols-2 gap-1">
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="integrations-github-copy-url"
                 onClick={() => void handleGithubCopy()}
@@ -222,7 +227,8 @@ export function IntegrationsPanel() {
                 <Copy className="h-3 w-3" />
                 {t('githubCopyUrl')}
               </Button>
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="integrations-github-test"
                 onClick={() => void handleGithubTest()}
@@ -245,7 +251,8 @@ export function IntegrationsPanel() {
               placeholder={t('slackUrlPlaceholder')}
               className="w-full rounded-md border bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             />
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               data-testid="integrations-slack-test"
               onClick={() => void handleSlackTest()}
@@ -262,7 +269,8 @@ export function IntegrationsPanel() {
             <p className="text-size-badge text-muted-foreground">
               {t('pushPermission')}: {t(`pushPerm.${permission}`)}
             </p>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               data-testid="integrations-push-test"
               onClick={() => void handlePushTest()}

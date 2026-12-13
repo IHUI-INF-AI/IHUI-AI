@@ -30,6 +30,7 @@ import type { ToolApprovalOperationScope, ToolApprovalReasonCode } from '@ihui/a
 import type { ToolApprovalRequest, ToolApprovalScope } from '@ihui/types'
 import { AGENT_TASK_EVENTS, parseToolApprovalEvent } from '@ihui/shared'
 import { Modal, confirmDialog } from '@/components/feedback'
+import { cn } from '@/lib/utils'
 
 /** 全局审批请求事件名(executeAgentStream 等消费方收到 SSE tool-approval 后可派发)。 */
 export const TOOL_APPROVAL_EVENT = 'ihui:tool-approval'
@@ -650,20 +651,21 @@ export function ToolApprovalDialog() {
       description={t('description')}
       footer={
         <>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void handleDecision('reject', scope, reason)}
             disabled={state.sending}
             data-testid="tool-approval-reject"
-            className={
-              // 与 ui-react Button default 定稿同档(h-9/px-4/rounded-md);门的 panel 类别来自
+            className={cn(
+              'h-auto', // 与 ui-react Button default 定稿同档(h-9/px-4/rounded-md);门的 panel 类别来自
               // "模态文件"的容器推断而非元素本身,逐档裁决见 PROJECT_PLAN 圆角线条目。
-              'inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-4 text-body font-medium transition-colors hover:bg-accent disabled:opacity-50'
-            }
+              'inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-4 text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
+            )}
           >
             <AlertTriangle className="h-4 w-4" />
             {t('reject')}
-          </button>
+          </Button>
           <Button
             type="button"
             onClick={handleApproveClick}

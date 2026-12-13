@@ -3,12 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { Timer } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { Subagent } from '@/hooks/use-agent-progress'
 import { BatchHeader, type BatchStatus } from './progress-sections/batch-header'
 import { SubAgentTaskTree } from './progress-sections/sub-agent-task-tree'
-import { FAILED_SUMMARY_MAX, type FailedAgentSummary } from './progress-sections/failed-agent-summary'
+import {
+  FAILED_SUMMARY_MAX,
+  type FailedAgentSummary,
+} from './progress-sections/failed-agent-summary'
 import {
   FAILURE_KIND_META,
   FAILURE_SOURCE_LABEL,
@@ -133,10 +136,12 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
               if (!meta) return null
               const ariaLabel = `${meta.label} 失败 ${count} 个,激活定位首个`
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={kind}
                   type="button"
                   className={cn(
+                    'h-auto',
                     'shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
                     meta.tone,
                   )}
@@ -146,7 +151,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                   onClick={() => onJumpFailedByKind(kind)}
                 >
                   {meta.label} ×{count}
-                </button>
+                </Button>
               )
             })}
         </div>
@@ -165,10 +170,12 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
           {Object.entries(stats.failureSourceDist)
             .filter(([source]) => KNOWN_FAILURE_SOURCES.has(source))
             .map(([source, count]) => (
-              <button
+              <Button
+                variant="bare"
                 key={source}
                 type="button"
                 className={cn(
+                  'h-auto',
                   'shrink-0 cursor-pointer rounded-md border border-stroke-subtle px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
                   FAILURE_SOURCE_META[source]?.tone,
                 )}
@@ -178,7 +185,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                 onClick={() => onJumpFailedBySource(source)}
               >
                 {FAILURE_SOURCE_LABEL[source]} ×{count}
-              </button>
+              </Button>
             ))}
         </div>
       )}
@@ -239,7 +246,11 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
       {!batchCollapsed && (
         <div className="mx-1.5 mt-1 space-y-1" data-testid="subagent-batch-body">
           {sortedSubagents.map((sa: Subagent) => (
-            <SubAgentTaskTree key={sa.id} subagent={sa} data-testid={`subagent-task-tree-${sa.id}`} />
+            <SubAgentTaskTree
+              key={sa.id}
+              subagent={sa}
+              data-testid={`subagent-task-tree-${sa.id}`}
+            />
           ))}
         </div>
       )}

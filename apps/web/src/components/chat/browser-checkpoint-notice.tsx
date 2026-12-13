@@ -12,6 +12,7 @@ import { listBrowserCheckpointAttention, type BrowserCheckpointAttention } from 
 import { isTauri, openAiPipWindow } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
 import { useWorkPanelStore } from '@/stores/work-panel'
+import { Button } from '@ihui/ui-react'
 
 const POLL_MS = 5_000
 
@@ -147,14 +148,15 @@ export function BrowserCheckpointNotice() {
           {rows.length > 1 && <span>{t('checkpointChatMore', { count: rows.length - 1 })}</span>}
         </div>
       </div>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={onHandle}
-        className="mt-0.5 inline-flex flex-none items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
+        className="h-auto mt-0.5 inline-flex flex-none items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
       >
         {t('checkpointChatAction')}
         <ArrowUpRight className="h-3 w-3" />
-      </button>
+      </Button>
     </div>
   )
 }

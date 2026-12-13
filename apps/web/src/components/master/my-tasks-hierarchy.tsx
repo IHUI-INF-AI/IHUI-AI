@@ -18,6 +18,7 @@ import {
   taskIndexLabel,
   taskName,
 } from './my-tasks-shared'
+import { Button } from '@ihui/ui-react'
 
 export function HierarchySection({
   hierarchy,
@@ -50,13 +51,14 @@ export function HierarchySection({
           总管拆成 {requestedTasks} 个任务 · 共 {totalSubAgents} 个子智能体
         </span>
         {clearable && onClear && (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onClear}
-            className="ml-auto rounded-md border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
+            className="h-auto ml-auto rounded-md border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
           >
             清除记录
-          </button>
+          </Button>
         )}
       </div>
 

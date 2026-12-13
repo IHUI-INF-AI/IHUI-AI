@@ -366,19 +366,13 @@ export const useAiPanelStore = create<AiPanelState>()(
       merge: (persistedState, currentState) => {
         const persisted = (persistedState as Partial<AiPanelState>) || {}
         const viewport = readViewportSize()
-        // 2026-12-13(李总):大屏/监控墙默认不弹 AI 面板。wallboard 视图是纯看板场景,
-        // 壁纸与投屏都要求首屏只有数据;用户仍可手动点开,其他页面维持「AI 对话框默认弹出」。
-        const inWallboardView =
-          typeof window !== 'undefined' &&
-          (window.location.pathname.startsWith('/admin/monitor/wallboard') ||
-            new URLSearchParams(window.location.search).get('view') === 'wallboard')
         return {
           ...currentState,
           ...persisted,
           // 2026-12-11:open 只应在停靠档(≥1280)默认开。手机上(<640)面板是全屏抽屉,
           // 默认开等于把整页盖死(实测 /master、/m/master、/master-float 三处均被盖)。
           // 用户要说话自己点页头/浮球叫出来,不该刷新就先把内容挡上。
-          open: !inWallboardView && getPanelBucket(viewport.width) === 'docked',
+          open: getPanelBucket(viewport.width) === 'docked',
           floatMode: false,
           // D182 工作面全屏同为会话级:rehydrate 后强制回默认,防旧残留把工作面锁在全屏
           workAreaFullscreen: false,

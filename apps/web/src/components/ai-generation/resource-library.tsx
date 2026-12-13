@@ -10,7 +10,25 @@ import { Loader2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogHeader, DialogTitle, Label, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Label,
+  SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  TapTarget,
+  Button,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
@@ -205,22 +223,24 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                 {t('page', { current: currentPage, total: totalPages })}
               </p>
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage <= 1}
-                  className="rounded-md border border-input px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+                  className="h-auto rounded-md border border-input px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
                 >
                   {t('prev')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
-                  className="rounded-md border border-input px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+                  className="h-auto rounded-md border border-input px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
                 >
                   {t('next')}
-                </button>
+                </Button>
               </div>
             </div>
           </>

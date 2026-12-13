@@ -167,13 +167,14 @@ export function ModelDetailDialog({
               <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span className="flex-1">{t('market.configureKeyHint')}</span>
               {onConfigure && (
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={handleConfigure}
-                  className="rounded-md bg-amber-500/20 px-2 py-0.5 text-size-caption font-medium text-amber-800 transition-colors hover:bg-amber-500/30 dark:bg-amber-500/30 dark:text-amber-200"
+                  className="h-auto rounded-md bg-amber-500/20 px-2 py-0.5 text-size-caption font-medium text-amber-800 transition-colors hover:bg-amber-500/30 dark:bg-amber-500/30 dark:text-amber-200"
                 >
                   {t('market.configureKey')}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -183,13 +184,14 @@ export function ModelDetailDialog({
             <div className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-size-caption text-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
               <Cable className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span className="flex-1">{t('market.relayAvailableHint')}</span>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={handleRelayKeys}
-                className="rounded-md bg-sky-500/20 px-2 py-0.5 text-size-caption font-medium text-sky-800 transition-colors hover:bg-sky-500/30 dark:bg-sky-500/30 dark:text-sky-200"
+                className="h-auto rounded-md bg-sky-500/20 px-2 py-0.5 text-size-caption font-medium text-sky-800 transition-colors hover:bg-sky-500/30 dark:bg-sky-500/30 dark:text-sky-200"
               >
                 {t('market.getRelayKey')}
-              </button>
+              </Button>
             </div>
           )}
 

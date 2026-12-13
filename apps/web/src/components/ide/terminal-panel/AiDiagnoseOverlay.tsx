@@ -7,7 +7,7 @@ import { Tooltip } from '@/components/feedback'
 import type { TerminalDiagnoseResponse } from '@ihui/types'
 import { Stethoscope, RefreshCw, X } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 interface AiDiagnoseOverlayProps {
   loading: boolean
@@ -87,14 +87,15 @@ export function AiDiagnoseOverlay({
                   {result.fixCommand}
                 </code>
                 <Tooltip content={t('terminalPanel.autoFixTitle')}>
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
-                    className="flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground transition-colors hover:bg-accent/80"
+                    className="h-auto flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground transition-colors hover:bg-accent/80"
                     onClick={onAutoFix}
                   >
                     <AutoFixIcon className="h-2.5 w-2.5" />
                     <span>{t('terminalPanel.autoFix')}</span>
-                  </button>
+                  </Button>
                 </Tooltip>
               </div>
             )}

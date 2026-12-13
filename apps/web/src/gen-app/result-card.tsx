@@ -18,6 +18,7 @@ import {
   Layers3,
   Sparkles,
 } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 type GenAppPlanPage = {
   title?: string
@@ -192,10 +193,11 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                 打开公开页
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => void copyPublic()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:border-emerald-200 hover:text-emerald-700"
+                className="h-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:border-emerald-200 hover:text-emerald-700"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -203,7 +205,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                   <Copy className="h-3.5 w-3.5" />
                 )}
                 {copied ? '已复制' : '复制链接'}
-              </button>
+              </Button>
             </>
           )}
         </div>

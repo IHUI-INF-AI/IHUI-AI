@@ -318,7 +318,8 @@ export default function AccountsPage() {
       {!loading && pendingPlatforms.length > 0 && (
         <div className="rounded-md border border-dashed border-orange-500/30 bg-orange-500/5 p-3">
           <div className="mb-1.5 flex items-center gap-2">
-            <Button variant="warning"
+            <Button
+              variant="warning"
               type="button"
               onClick={() => setQuickScanOpen(true)}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-label font-semibold shadow-elevation-sm transition-colors"
@@ -338,11 +339,12 @@ export default function AccountsPage() {
               // 2026-12-05:扫码发布不通的平台仍然完整展示(只排不藏),只把入口措辞改成"需官方授权"
               const blocked = isScanLoginBlocked(s.platformId)
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={s.platformId}
                   type="button"
                   onClick={() => openScanLogin(s.platformId)}
-                  className="inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-label hover:bg-accent"
+                  className="h-auto inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-label hover:bg-accent"
                 >
                   <span className="font-medium">{s.platformName}</span>
                   <span
@@ -352,7 +354,7 @@ export default function AccountsPage() {
                     {platformTierOf(s.platformId)}档
                   </span>
                   <span className="text-muted-foreground">{blocked ? '需官方授权' : '+ 配置'}</span>
-                </button>
+                </Button>
               )
             })}
           </div>

@@ -15,7 +15,7 @@ import {
   TriangleAlert,
   Clock,
 } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -342,12 +342,14 @@ export const TimelineTab = React.memo(function TimelineTab({
             const active = filterType === f.id
             const count = f.id === 'all' ? events.length : (typeCounts[f.id] ?? 0)
             return (
-              <button
+              <Button
+                variant="bare"
                 key={f.id}
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilterType(f.id)}
                 className={cn(
+                  'h-auto',
                   'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-size-badge tabular-nums transition-colors',
                   active
                     ? 'border-border bg-accent/30 text-foreground'
@@ -367,7 +369,7 @@ export const TimelineTab = React.memo(function TimelineTab({
                 >
                   {count}
                 </span>
-              </button>
+              </Button>
             )
           })}
           {/* 状态计数 chip(右侧,count>0 才显示) */}

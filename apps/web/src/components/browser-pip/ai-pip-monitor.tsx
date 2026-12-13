@@ -764,7 +764,8 @@ export function AiPipMonitor({
             {error || labels.connecting}
           </span>
           {error && (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={reconnect}
               className="pointer-events-auto mt-2 rounded-md border border-white/15 bg-white/[0.06] px-2 py-1 text-size-badge text-slate-200 hover:bg-white/10"
@@ -970,15 +971,16 @@ export function AiPipMonitor({
           <div className="h-24 bg-gradient-to-t from-[#05070a] via-[#05070a]/75 to-transparent" />
           <div className="pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-1.5 px-2 pb-2">
             {activeCheckpoint && phase === 'waiting' && (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={onContinue}
-                className={`inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] transition-colors hover:bg-amber-300 disabled:opacity-50 ${CONTINUE_GLOW_CLASS}`}
+                className={`h-auto inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] transition-colors hover:bg-amber-300 disabled:opacity-50 ${CONTINUE_GLOW_CLASS}`}
                 disabled={resumeBusy}
               >
                 <Play className="h-2.5 w-2.5" />
                 {labels.continueLabel}
-              </button>
+              </Button>
             )}
             <span
               className="min-w-0 flex-1 truncate text-size-badge text-slate-400/85"
@@ -986,7 +988,9 @@ export function AiPipMonitor({
             >
               {currentUrl || labels.title}
             </span>
-            <Button size="xs" variant="outline"
+            <Button
+              size="xs"
+              variant="outline"
               type="button"
               onClick={() => void onHandover()}
               className="inline-flex flex-none items-center gap-1 rounded-md border border-white/20 bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 backdrop-blur-sm transition-colors hover:bg-white/15"

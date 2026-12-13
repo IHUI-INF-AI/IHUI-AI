@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom'
 import { Loader2, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QuickCommand } from './remote-commands'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 interface Props {
   open: boolean
@@ -123,15 +123,16 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           />
           这是危险动作(重启/关机),点的时候要再确认一次
         </label>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => void submit()}
           disabled={!canSave}
-          className="flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="h-auto flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           保存这条命令
-        </button>
+        </Button>
       </div>
     </div>,
     document.body,

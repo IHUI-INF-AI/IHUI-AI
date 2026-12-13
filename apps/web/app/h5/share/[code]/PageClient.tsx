@@ -21,6 +21,7 @@ import {
 import type { TFunction } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
+import { Button } from '@ihui/ui-react'
 
 /**
  * h5 分享落地页(web 真消费点)。
@@ -127,25 +128,28 @@ export default function H5SharePage(): React.JSX.Element {
 
   const footer = (
     <div className="mt-2 flex gap-2">
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={copyLink}
         className={cn(
+          'h-auto',
           'flex flex-1 items-center justify-center gap-1.5 rounded-md border px-4 py-2.5 text-body transition-colors',
           copied ? 'border-emerald-500 text-emerald-500' : 'hover:bg-muted',
         )}
       >
         {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
         {copied ? th('copied') : th('copyLink')}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="bare"
         type="button"
         onClick={wechatShare}
-        className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-[#07c160] px-4 py-2.5 text-body text-white transition-opacity hover:opacity-90"
+        className="h-auto flex flex-1 items-center justify-center gap-1.5 rounded-md bg-[#07c160] px-4 py-2.5 text-body text-white transition-opacity hover:opacity-90"
       >
         <Share2 className="h-4 w-4" />
         {th('wechatShare')}
-      </button>
+      </Button>
     </div>
   )
 
@@ -171,10 +175,7 @@ export default function H5SharePage(): React.JSX.Element {
           formatTime={formatDate}
           renderText={(text) => (
             <div className="prose prose-sm max-w-none break-words text-body leading-relaxed">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{ hr: () => null }}
-              >
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ hr: () => null }}>
                 {text}
               </ReactMarkdown>
             </div>

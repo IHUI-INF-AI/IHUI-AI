@@ -251,12 +251,14 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                   ['recurring', t('form.typeRecurring')],
                 ] as const
               ).map(([value, label]) => (
-                <button
+                <Button
+                  variant="bare"
                   key={value}
                   type="button"
                   aria-pressed={form.scheduleType === value}
                   onClick={() => patch({ scheduleType: value })}
                   className={cn(
+                    'h-auto',
                     'rounded-md border px-3 py-1.5 text-label font-medium transition-colors',
                     form.scheduleType === value
                       ? 'border-brand-accent-deep bg-cta text-cta-foreground'
@@ -264,7 +266,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                   )}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -317,12 +319,14 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                     {DAY_CODES.map((code) => {
                       const active = form.days.includes(code)
                       return (
-                        <button
+                        <Button
+                          variant="bare"
                           key={code}
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleDay(code)}
                           className={cn(
+                            'h-auto',
                             'rounded-md border px-2.5 py-1 text-label font-medium transition-colors',
                             active
                               ? 'border-brand-accent-deep bg-cta text-cta-foreground'
@@ -330,7 +334,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                           )}
                         >
                           {t(WEEKDAY_LABEL_KEYS[code])}
-                        </button>
+                        </Button>
                       )
                     })}
                   </div>

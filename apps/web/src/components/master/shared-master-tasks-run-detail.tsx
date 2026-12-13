@@ -7,11 +7,17 @@
 
 import { useEffect, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
-import { masterStatusLabel, stripInternalIds, type MasterRunStep, type MasterRunView } from '@ihui/shared'
+import {
+  masterStatusLabel,
+  stripInternalIds,
+  type MasterRunStep,
+  type MasterRunView,
+} from '@ihui/shared'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
+import { Button } from '@ihui/ui-react'
 
 export function RunDetailDialog({
   run,
@@ -136,21 +142,17 @@ export function RunDetailDialog({
         </div>
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <MasterButton
-            size="caption"
-            type="button"
-            onClick={onClose}
-            className="h-7 px-3 py-0"
-          >
+          <MasterButton size="caption" type="button" onClick={onClose} className="h-7 px-3 py-0">
             先不处理
           </MasterButton>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => onControl(run.id)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
+            className="h-auto inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
           >
             控制这条任务
-          </button>
+          </Button>
         </div>
       </div>
     </div>

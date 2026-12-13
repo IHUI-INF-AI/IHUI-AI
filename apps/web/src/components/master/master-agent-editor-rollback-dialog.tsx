@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react'
 
 import type { AgentEditorModel } from './master-agent-editor-model'
 import { MasterButton } from '@/components/master/master-button'
+import { Button } from '@ihui/ui-react'
 
 export function AgentEditorRollbackDialog({
   src,
@@ -22,41 +23,45 @@ export function AgentEditorRollbackDialog({
   const { rollbackTarget, setRollbackTarget } = src
   if (!rollbackTarget) return null
   return (
-          <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
-            <button
-              type="button"
-              aria-label="关闭回滚确认"
-              className="absolute inset-0 bg-black/35"
-              onClick={() => setRollbackTarget(null)}
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              className="relative w-full max-w-[420px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
-            >
-              <h4 className="text-size-strong font-semibold text-master-ink">
-                回到 v{rollbackTarget.version}？
-              </h4>
-              <p className="mt-1.5 text-size-label leading-5 text-master-ink-muted">
-                会把这一版的内容复制成新的一版，当前版本和中间版本都保留，不会丢。
-              </p>
-              <div className="mt-4 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRollbackTarget(null)}
-                  className="rounded-md border border-master-line px-3 py-1.5 text-size-label text-master-ink-muted"
-                >
-                  取消
-                </button>
-                <MasterButton tone="inkSolid" size="compact"
-                  onClick={() => void rollback()}
-                  disabled={saving} className="text-size-label"
-                >
-                  {saving && <Loader2 className="h-3 w-3 animate-spin" />}
-                  确认回滚
-                </MasterButton>
-              </div>
-            </div>
-          </div>
+    <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
+      <button
+        type="button"
+        aria-label="关闭回滚确认"
+        className="absolute inset-0 bg-black/35"
+        onClick={() => setRollbackTarget(null)}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative w-full max-w-[420px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+      >
+        <h4 className="text-size-strong font-semibold text-master-ink">
+          回到 v{rollbackTarget.version}？
+        </h4>
+        <p className="mt-1.5 text-size-label leading-5 text-master-ink-muted">
+          会把这一版的内容复制成新的一版，当前版本和中间版本都保留，不会丢。
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="bare"
+            type="button"
+            onClick={() => setRollbackTarget(null)}
+            className="h-auto rounded-md border border-master-line px-3 py-1.5 text-size-label text-master-ink-muted"
+          >
+            取消
+          </Button>
+          <MasterButton
+            tone="inkSolid"
+            size="compact"
+            onClick={() => void rollback()}
+            disabled={saving}
+            className="text-size-label"
+          >
+            {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+            确认回滚
+          </MasterButton>
+        </div>
+      </div>
+    </div>
   )
 }

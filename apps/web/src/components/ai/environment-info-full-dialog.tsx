@@ -59,20 +59,23 @@ export function EnvironmentInfoFullDialog() {
       size="full"
       className="max-h-[80vh] overflow-hidden"
       footer={
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => closeFullView()}
-          className="inline-flex h-8 items-center justify-center rounded-md bg-foreground px-4 text-label font-medium text-background transition-opacity hover:opacity-90"
+          className="h-auto inline-flex h-8 items-center justify-center rounded-md bg-foreground px-4 text-label font-medium text-background transition-opacity hover:opacity-90"
           data-testid="env-full-close"
         >
           {tcommon('close')}
-        </button>
+        </Button>
       }
     >
       <div className="flex h-full flex-col gap-3 overflow-y-auto pr-1 text-label">
         {/* 工具栏:刷新 + 状态 */}
         <div className="flex items-center gap-2">
-          <Button size="xs" variant="outline"
+          <Button
+            size="xs"
+            variant="outline"
             type="button"
             onClick={() => void fetchStatus(workspacePath)}
             disabled={loading || !workspacePath}

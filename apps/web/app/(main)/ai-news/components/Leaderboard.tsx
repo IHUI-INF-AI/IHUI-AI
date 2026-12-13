@@ -664,16 +664,17 @@ export function Leaderboard({ entries }: Props) {
                   {searchQuery || activeVendor ? (
                     <div className="space-y-2">
                       <p>{t('leaderboard.noMatch')}</p>
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => {
                           setSearchQuery('')
                           setActiveVendor(null)
                         }}
-                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
+                        className="h-auto inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                       >
                         {t('leaderboard.clearFilter')}
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     t('leaderboard.empty')

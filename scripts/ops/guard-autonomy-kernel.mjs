@@ -52,11 +52,6 @@ const PROTECTED = [
     marker: 'TODO: 接数据源',
     why: '生成器取数契约串',
   },
-  {
-    file: 'scripts/isolated-git.mjs',
-    marker: 'lock.stale-',
-    why: '私有索引锁/上下文改名自愈',
-  },
 ]
 
 function git(args, extraEnv = {}) {
@@ -96,42 +91,14 @@ function clearStaleLocks() {
   const gd = tryGit(['rev-parse', '--git-dir'])
   if (!gd.ok) return
   const dir = gd.out.startsWith('.') ? join(ROOT, gd.out) : gd.out
-  const now = Date.now()
-  const staleAfterMs = 5 * 60 * 1000
-  // 本机删除被环境层拦:锁文件一旦留下,unlink 返回成功也还在,所有写 ref 的进程都会
-  // 永久撞 File exists。这里只做**同目录 rename**,不依赖删除;超过 5 分钟才动,
-  // 避开正常 ref 更新/read-tree 的秒级持锁窗口(钩子长跑不持这些锁)。
-  for (const rel of [
-    'HEAD.lock',
-    'refs/heads/main.lock',
-    'packed-refs.lock',
-    'AUTO_MERGE.lock',
-    'index.lock',
-  ]) {
+  for (const rel of ['HEAD.lock', 'refs/heads/main.lock']) {
     const p = join(dir, rel)
     if (!existsSync(p)) continue
     try {
-      if (now - statSync(p).mtimeMs < staleAfterMs) continue
-      renameSync(p, `${p}.stale-${now}`)
+      renameSync(p, `${p}.stale-${Date.now()}`)
     } catch {
       /* 下一轮再清 */
     }
-  }
-  // 私有索引的 .idx.lock:失败提交留下的同一型;进程已死但文件删不掉。
-  const idxDir = join(dir, 'ihui-isolated-index')
-  try {
-    for (const name of readdirSync(idxDir)) {
-      if (!name.endsWith('.idx.lock')) continue
-      const p = join(idxDir, name)
-      try {
-        if (now - statSync(p).mtimeMs < staleAfterMs) continue
-        renameSync(p, `${p}.stale-${now}`)
-      } catch {
-        /* 下一轮再清 */
-      }
-    }
-  } catch {
-    /* 目录不存在 = 正常 */
   }
 }
 

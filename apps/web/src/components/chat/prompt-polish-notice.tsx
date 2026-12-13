@@ -14,6 +14,7 @@ import {
   type PolishRejection,
   type PromptPolishState,
 } from '@ihui/shared/chat/prompt-polish'
+import { Button } from '@ihui/ui-react'
 
 export interface PromptPolishNoticeProps {
   state: PromptPolishState
@@ -56,14 +57,15 @@ export function PromptPolishNotice({ state, onRetry }: PromptPolishNoticeProps) 
         <span data-testid="prompt-polish-restart">{t('restartHint')}</span>
       ) : null}
       {canRetry(state) ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           data-testid="prompt-polish-retry"
           onClick={onRetry}
-          className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-caption text-amber-800 transition-colors hover:bg-amber-500/25 dark:text-amber-200"
+          className="h-auto shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-caption text-amber-800 transition-colors hover:bg-amber-500/25 dark:text-amber-200"
         >
           {t('action.retry')}
-        </button>
+        </Button>
       ) : null}
     </div>
   )

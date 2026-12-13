@@ -16,6 +16,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { stripInternalIds } from './master-utils'
 import { formatWhen, impactDetails, impactSummary } from './registry-console-meta'
 import { REGISTRY_DELETE_OVERLAY_ID, type ApprovalView } from './registry-console-types'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 删除确认统一走屏幕居中的 Modal，不再用右侧抽屉。
@@ -112,22 +113,24 @@ export function ApprovalConfirmDialog({
         </div>
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="h-7 rounded-md border border-master-line bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className="h-auto h-7 rounded-md border border-master-line bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             稍后处理
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
             type="button"
             onClick={onReject}
             disabled={busy}
-            className="h-7 rounded-md border border-master-line bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className="h-auto h-7 rounded-md border border-master-line bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             {deciding === 'reject' ? '正在拒绝…' : '拒绝删除'}
-          </button>
+          </Button>
           {/* button-exempt: 总管页刻意不引组件库，避免把整套组件图拖进首屏编译（文件头注已登记该决定） */}
           <button
             type="button"

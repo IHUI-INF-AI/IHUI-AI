@@ -10,7 +10,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { runCommand } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { Play, Plus, Terminal, Globe, Bug, Check, History } from 'lucide-react'
-import { CloseButton, TapTarget } from '@ihui/ui-react'
+import { CloseButton, TapTarget, Button } from '@ihui/ui-react'
 
 type ConfigType = 'node' | 'python' | 'web' | 'terminal'
 
@@ -170,13 +170,14 @@ export function ApplicationsPanel() {
           />
           <div className="flex justify-end gap-1">
             <CloseButton aria-label={t('applications.cancel')} onClick={() => setShowForm(false)} />
-            <button
+            <Button
+              variant="bare"
               onClick={submitForm}
-              className="flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-label text-background hover:bg-foreground/90"
+              className="h-auto flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-label text-background hover:bg-foreground/90"
             >
               <Check className="h-3 w-3" />
               <span>{t('applications.add')}</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -231,7 +231,8 @@ export default function ComputerUsePage() {
             {status}
           </span>
           <span className="ml-auto flex flex-wrap gap-2">
-            <Button variant="outline"
+            <Button
+              variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
@@ -246,21 +247,24 @@ export default function ComputerUsePage() {
               />
               {t('fullPage')}
             </label>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
@@ -400,16 +404,17 @@ export default function ComputerUsePage() {
                     </span>
                   )}
                 </button>
-                <button
+                <Button
+                  variant="bare"
                   onClick={(e) => {
                     e.stopPropagation()
                     clickElement(el)
                   }}
                   disabled={busy || el.disabled}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-label font-medium transition hover:bg-accent/80 disabled:opacity-40"
+                  className="h-auto shrink-0 inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-label font-medium transition hover:bg-accent/80 disabled:opacity-40"
                 >
                   <MousePointerClick className="h-3 w-3" /> {t('click')}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

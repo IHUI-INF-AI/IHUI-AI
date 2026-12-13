@@ -279,7 +279,8 @@ export function GoalCard() {
             >
               {t('editSave')}
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               data-testid="goal-edit-cancel"
               aria-label={t('editCancel')}
@@ -350,7 +351,8 @@ export function GoalCard() {
               />
             </div>
             <div className="flex gap-1.5">
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="goal-progress-dec"
                 onClick={() => advance(-10)}
@@ -358,7 +360,8 @@ export function GoalCard() {
               >
                 -10
               </Button>
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="goal-progress-inc"
                 onClick={() => advance(10)}
@@ -366,7 +369,8 @@ export function GoalCard() {
               >
                 +10
               </Button>
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="goal-progress-set"
                 onClick={() => setProgress(goal.progress >= 100 ? 0 : 100)}
@@ -415,7 +419,8 @@ export function GoalCard() {
                 placeholder={t('blockerPlaceholder')}
                 className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="goal-blocker-add"
                 onClick={handleAddBlocker}
@@ -439,7 +444,8 @@ export function GoalCard() {
               {t('continue')}
             </Button>
             {goal.status === 'paused' ? (
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="goal-resume"
                 onClick={() => {
@@ -451,7 +457,8 @@ export function GoalCard() {
                 {t('resume')}
               </Button>
             ) : (
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 data-testid="goal-pause"
                 onClick={() => {
@@ -463,7 +470,8 @@ export function GoalCard() {
                 {t('pause')}
               </Button>
             )}
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               data-testid="goal-done"
               onClick={() => setStatus('done')}
@@ -472,18 +480,19 @@ export function GoalCard() {
               <CheckCircle2 className="h-3 w-3" />
               {t('done')}
             </Button>
-            <button
+            <Button
+              variant="bare"
               type="button"
               data-testid="goal-clear"
               onClick={() => {
                 clear()
                 toast.success(t('cleared'))
               }}
-              className="ml-auto flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="h-auto ml-auto flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="h-3 w-3" />
               {t('clear')}
-            </button>
+            </Button>
           </div>
 
           {/* 票77:My Quests 跨 workspace 全局看板(登记表=stores/quests.ts,goal 生命周期自动登记) */}

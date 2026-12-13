@@ -29,7 +29,16 @@ import {
   HelpCircle,
 } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Label, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  Label,
+  TapTarget,
+} from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
 import { verifyLlmKey } from '@ihui/api-client'
@@ -40,12 +49,12 @@ import {
   BYOK_PROVIDERS as PROVIDERS,
   type ByokProviderEntry as WizardProvider,
 } from '@ihui/rn-app/features/llm-settings/byok-providers'
+import { cn } from '@/lib/utils'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 // =============================================================================
 // 厂商列表(8+ 厂商,免费/付费徽章)
 // =============================================================================
-
 
 type VerifyState = 'idle' | 'verifying' | 'success' | 'failed' | 'unavailable'
 
@@ -221,15 +230,17 @@ export function ByokWizard() {
                 <p className="text-label text-muted-foreground">{t('step1Desc')}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {PROVIDERS.map((p) => (
-                    <button
+                    <Button
+                      variant="bare"
                       key={p.code}
                       type="button"
                       onClick={() => setSelected(p)}
-                      className={
+                      className={cn(
+                        'h-auto',
                         selected?.code === p.code
                           ? 'flex flex-col items-start gap-1 rounded-md border-2 border-emerald-500 bg-emerald-50/50 p-2.5 text-left dark:bg-emerald-950/20'
-                          : 'flex flex-col items-start gap-1 rounded-md border border-border p-2.5 text-left transition-colors hover:border-emerald-400 hover:bg-accent'
-                      }
+                          : 'flex flex-col items-start gap-1 rounded-md border border-border p-2.5 text-left transition-colors hover:border-emerald-400 hover:bg-accent',
+                      )}
                     >
                       <span className="text-body font-medium">{p.name}</span>
                       <span
@@ -241,7 +252,7 @@ export function ByokWizard() {
                       >
                         {p.free ? t('freeBadge') : t('paidBadge')}
                       </span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>

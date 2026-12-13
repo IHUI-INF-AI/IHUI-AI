@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { formatNumber } from '@/lib/date-utils'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 // ────────────────────────────────────────────────────────────────────────────
 // 类型定义(API 返回结构,字段防御性可选)
@@ -386,10 +386,12 @@ function EventFeedTab() {
 
       {/* 支柱过滤 */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setPillarFilter(null)}
           className={cn(
+            'h-auto',
             'rounded-md border px-2 py-1 text-label transition-colors',
             pillarFilter === null
               ? 'border-brand-accent-deep bg-cta text-cta-foreground'
@@ -397,13 +399,15 @@ function EventFeedTab() {
           )}
         >
           {t('events.filterAll')}
-        </button>
+        </Button>
         {PILLAR_ORDER.map((p) => (
-          <button
+          <Button
+            variant="bare"
             key={p}
             type="button"
             onClick={() => setPillarFilter(p)}
             className={cn(
+              'h-auto',
               'rounded-md border px-2 py-1 text-label transition-colors',
               pillarFilter === p
                 ? 'border-brand-accent-deep bg-cta text-cta-foreground'
@@ -411,7 +415,7 @@ function EventFeedTab() {
             )}
           >
             {p}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -637,11 +641,13 @@ function DecisionsTab() {
                     </div>
                   )}
                 </div>
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => void handleToggle(pb.id)}
                   disabled={isToggling}
                   className={cn(
+                    'h-auto',
                     'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors disabled:opacity-50',
                     enabled
                       ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
@@ -659,7 +665,7 @@ function DecisionsTab() {
                     />
                   )}
                   <span>{enabled ? 'ON' : 'OFF'}</span>
-                </button>
+                </Button>
               </div>
             )
           })

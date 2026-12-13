@@ -19,6 +19,7 @@ import {
   statusLabel,
   taskName,
 } from './my-tasks-shared'
+import { Button } from '@ihui/ui-react'
 
 export function RunDetailDialog({
   run,
@@ -90,12 +91,7 @@ export function RunDetailDialog({
               <span>· {modeLabel(run.mode)}</span>
             </div>
           </div>
-          <MasterButton
-            size="caption"
-            type="button"
-            onClick={onClose}
-            className="shrink-0 py-1"
-          >
+          <MasterButton size="caption" type="button" onClick={onClose} className="shrink-0 py-1">
             关闭
           </MasterButton>
         </div>
@@ -170,25 +166,21 @@ export function RunDetailDialog({
         </div>
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <MasterButton
-            size="caption"
-            type="button"
-            onClick={onClose}
-            className="h-7 px-3 py-0"
-          >
+          <MasterButton size="caption" type="button" onClick={onClose} className="h-7 px-3 py-0">
             先不处理
           </MasterButton>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => {
               onControl(run.id)
               onClose()
             }}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
+            className="h-auto inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
           >
             <Settings2 className="h-3.5 w-3.5" />
             控制这条任务
-          </button>
+          </Button>
         </div>
       </div>
     </div>

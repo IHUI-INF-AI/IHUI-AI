@@ -460,10 +460,12 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 </button>
               ))}
             </div>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
               className={cn(
+                'h-auto',
                 'flex h-7 items-center gap-1 rounded-md border px-2 text-size-caption tabular-nums transition-colors',
                 autoRefresh
                   ? 'border-info/40 text-info-text'
@@ -475,8 +477,10 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 style={autoRefresh ? { animationDuration: '3s' } : undefined}
               />
               {autoRefresh ? `${countdown}s` : '已暂停'}
-            </button>
-            <Button size="xs" variant="outline"
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}

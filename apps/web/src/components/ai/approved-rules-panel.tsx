@@ -125,7 +125,9 @@ export function ApprovedRulesPanel() {
           <ShieldCheck className="h-4 w-4 text-primary" />
           <h3 className="text-body font-medium">{t('title')}</h3>
         </div>
-        <Button size="xs" variant="outline"
+        <Button
+          size="xs"
+          variant="outline"
           type="button"
           onClick={() => void refresh()}
           disabled={loading}
@@ -189,12 +191,13 @@ export function ApprovedRulesPanel() {
                           </span>
                         </div>
                       </div>
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => void handleRevoke(grant)}
                         disabled={revokingKey !== null}
                         data-testid={`approved-rules-revoke-${grant.cacheKey}`}
-                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                        className="h-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                       >
                         {revokingKey === grant.cacheKey ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -202,7 +205,7 @@ export function ApprovedRulesPanel() {
                           <Trash2 className="h-3.5 w-3.5" />
                         )}
                         {t('revoke')}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>

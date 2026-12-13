@@ -16,6 +16,7 @@ import {
   type CurrencyCode,
 } from '@/lib/display-currency'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 展示货币一键切换(2026-11-14 立)。
@@ -65,13 +66,15 @@ export function CurrencySwitcher({ className }: { className?: string }) {
       {OPTIONS.map(({ code, label }) => {
         const isActive = selected === 'auto' ? active === code : selected === code
         return (
-          <button
+          <Button
+            variant="bare"
             key={code}
             type="button"
             onClick={() => pick(code)}
             aria-pressed={isActive}
             aria-label={label}
             className={cn(
+              'h-auto',
               'h-7 rounded-md px-1.5 text-size-badge font-medium tabular-nums transition-colors',
               isActive
                 ? 'bg-background text-foreground shadow-elevation-sm'
@@ -79,7 +82,7 @@ export function CurrencySwitcher({ className }: { className?: string }) {
             )}
           >
             {label}
-          </button>
+          </Button>
         )
       })}
     </div>

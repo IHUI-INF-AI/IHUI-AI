@@ -30,7 +30,7 @@ import {
 import { PptxPreview } from './pptx-visual'
 import type { WorkBook } from 'xlsx'
 import type * as XlsxTypes from 'xlsx'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * OfficePreview — Office 消息内富预览(D41,2026-09-24 立)。
@@ -162,9 +162,10 @@ const OFFICE_REVIEW_MAX_BLOCK_PARAGRAPHS = 8
  * DOCX 段落 → 可定位 block。docx-preview 没有页码,段落序号就是它与正文、pin 的唯一共同坐标。
  * 相邻短段落合并成一个 block,避免 30 段小标题把 20 个 block 名额吃光;anchor 记录首尾段。
  */
-export function buildDocxReviewBlocks(
-  paragraphs: readonly string[],
-): { blocks: AiReviewBlock[]; truncated: boolean } {
+export function buildDocxReviewBlocks(paragraphs: readonly string[]): {
+  blocks: AiReviewBlock[]
+  truncated: boolean
+} {
   const blocks: AiReviewBlock[] = []
   let start = 0
   let buffer: string[] = []
@@ -241,7 +242,9 @@ export function buildXlsxReviewBlocks(
   const flush = (): void => {
     const text = buffer.join('\n').trim()
     if (text.length >= 10 && sheet) {
-      const lastCol = xlsxColumnRef(Math.max(0, ...buffer.map((line) => line.split(' | ').length - 1)))
+      const lastCol = xlsxColumnRef(
+        Math.max(0, ...buffer.map((line) => line.split(' | ').length - 1)),
+      )
       blocks.push({
         anchor: {
           kind: 'xlsx',
@@ -277,7 +280,9 @@ export function buildXlsxReviewBlocks(
     }
   }
   if (buffer.length) flush()
-  const coveredEnd = Number(/([1-9]\d*)$/.exec(String(blocks[blocks.length - 1]?.anchor.range ?? ''))?.[1] ?? 0)
+  const coveredEnd = Number(
+    /([1-9]\d*)$/.exec(String(blocks[blocks.length - 1]?.anchor.range ?? ''))?.[1] ?? 0,
+  )
   let truncated =
     stoppedEarly ||
     (lastNonEmptyRow >= 0 && coveredEnd < lastNonEmptyRow + 1) ||
@@ -306,9 +311,10 @@ export interface XlsxReviewSheet {
  * 工作簿 → 跨 sheet 的预审 blocks。AI 必须知道每个结论落在哪张表哪段行,
  * 所以这里按 sheet 分块,而不是把多张表拼成一段无坐标的文本。
  */
-export function buildXlsxWorkbookReviewBlocks(
-  sheets: readonly XlsxReviewSheet[],
-): { blocks: AiReviewBlock[]; truncated: boolean } {
+export function buildXlsxWorkbookReviewBlocks(sheets: readonly XlsxReviewSheet[]): {
+  blocks: AiReviewBlock[]
+  truncated: boolean
+} {
   const blocks: AiReviewBlock[] = []
   let truncated = false
   let totalChars = 0
@@ -1152,7 +1158,8 @@ export function OfficePreview({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {documentId && (kind === 'docx' || kind === 'xlsx' || kind === 'xls') ? (
-            <button
+            <Button
+              variant="bare"
               type="button"
               data-testid="office-ai-full-review"
               onClick={() => void runOfficeFullReview()}
@@ -1163,7 +1170,7 @@ export function OfficePreview({
                   ? 'AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段'
                   : 'AI 通读全文并把结论落到段落/单元格'
               }
-              className="flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+              className="h-auto flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
             >
               {aiReviewBusy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1171,7 +1178,7 @@ export function OfficePreview({
                 <Sparkles className="h-3.5 w-3.5" />
               )}
               <span>AI 全文预审</span>
-            </button>
+            </Button>
           ) : null}
           <PreviewViewSwitch mode={view} onModeChange={setView} source={sourceAvailability} />
           <a
@@ -1212,14 +1219,15 @@ export function OfficePreview({
           )}
           {status === 'lazy' && (
             <div className="flex items-center justify-center p-6">
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="rounded-md border border-border px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="h-auto rounded-md border border-border px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
-              </button>
+              </Button>
             </div>
           )}
           {status === 'loading' && (

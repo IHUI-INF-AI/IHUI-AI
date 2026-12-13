@@ -115,13 +115,14 @@ export default function TaskReceiverPageClient() {
           {tNav('agents')} · {t('title')}
         </h2>
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onCopyDeviceId}
-            className="rounded-md border border-border bg-card px-2 py-1 font-mono text-label text-muted-foreground transition-colors hover:bg-muted"
+            className="h-auto rounded-md border border-border bg-card px-2 py-1 font-mono text-label text-muted-foreground transition-colors hover:bg-muted"
           >
             {t('deviceLabel')} {deviceId.slice(0, 8)}…
-          </button>
+          </Button>
           <span className={`text-label ${isConnected ? 'text-primary' : 'text-muted-foreground'}`}>
             {isConnected ? t('wsConnected') : t('wsDisconnected')}
           </span>
@@ -158,14 +159,15 @@ export default function TaskReceiverPageClient() {
                 >
                   {busyId === task.id ? t('loading') : t('approval.approve')}
                 </Button>
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => void onAnswer(task.id, false)}
                   disabled={busyId === task.id}
-                  className="rounded-md border border-border px-3 py-1 text-label transition-colors hover:bg-muted disabled:opacity-50"
+                  className="h-auto rounded-md border border-border px-3 py-1 text-label transition-colors hover:bg-muted disabled:opacity-50"
                 >
                   {t('approval.deny')}
-                </button>
+                </Button>
               </div>
             </div>
           ))}
@@ -227,13 +229,14 @@ export default function TaskReceiverPageClient() {
                       </Button>
                     )}
                     {task.filePayload && (
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => onDownload(task.id)}
-                        className="rounded-md border border-border px-3 py-1 text-label transition-colors hover:bg-muted"
+                        className="h-auto rounded-md border border-border px-3 py-1 text-label transition-colors hover:bg-muted"
                       >
                         {task.filePayload.filename}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}

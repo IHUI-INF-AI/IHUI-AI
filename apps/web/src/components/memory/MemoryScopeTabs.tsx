@@ -8,6 +8,7 @@
 import { MEMORY_SCOPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryScope } from '@ihui/types'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 export type ScopeFilter = MemoryScope | 'all'
 
@@ -25,11 +26,13 @@ export function MemoryScopeTabs({ active, onChange }: MemoryScopeTabsProps) {
   return (
     <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-1">
       {TABS.map((tab) => (
-        <button
+        <Button
+          variant="bare"
           key={tab.value}
           type="button"
           onClick={() => onChange(tab.value)}
           className={cn(
+            'h-auto',
             'whitespace-nowrap min-[768px]:shrink-0 rounded-md border px-3 py-1.5 text-label font-medium transition-colors',
             active === tab.value
               ? 'border-border bg-card text-foreground'
@@ -37,7 +40,7 @@ export function MemoryScopeTabs({ active, onChange }: MemoryScopeTabsProps) {
           )}
         >
           {tab.label}
-        </button>
+        </Button>
       ))}
     </div>
   )

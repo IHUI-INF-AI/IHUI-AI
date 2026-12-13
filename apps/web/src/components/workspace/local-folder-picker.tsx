@@ -20,7 +20,16 @@ import {
   X,
 } from 'lucide-react'
 
-import { Button, IconButton, SearchInput, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  IconButton,
+  SearchInput,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  TapTarget,
+} from '@ihui/ui-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import {
   browseDirectory,
@@ -1053,7 +1062,8 @@ export function LocalFolderPicker({
               <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{errorMessage}</span>
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => {
                     if (localError) {
@@ -1063,11 +1073,11 @@ export function LocalFolderPicker({
                     if (browseError) void refetchBrowse()
                     else openMutation.reset()
                   }}
-                  className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-destructive/30 bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  className="h-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-destructive/30 bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   {t('retry')}
-                </button>
+                </Button>
               </div>
             )}
 

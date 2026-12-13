@@ -8,6 +8,7 @@
 import { Loader2 } from 'lucide-react'
 import { stripInternalIds, type MasterHierarchyView } from '@ihui/shared'
 import { MasterButton } from './master-button'
+import { Button } from '@ihui/ui-react'
 
 export function ClearConfirmDialog({
   hierarchy,
@@ -51,15 +52,16 @@ export function ClearConfirmDialog({
           >
             先保留
           </MasterButton>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground hover:bg-master-green disabled:opacity-60"
+            className="h-auto inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground hover:bg-master-green disabled:opacity-60"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {busy ? '正在清除…' : '清除这组记录'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -195,7 +195,8 @@ export function RepoWikiPanel() {
 
       {/* 操作区:生成 / 自动捕获 / 导出 / 清空 */}
       <div className="grid grid-cols-2 gap-1.5">
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           data-testid="wiki-generate"
           onClick={() => void handleGenerate()}
@@ -205,20 +206,23 @@ export function RepoWikiPanel() {
           <Sparkles className="h-3 w-3" />
           {generating ? t('generating') : t('generate')}
         </Button>
-        <button
+        <Button
+          variant="bare"
           type="button"
           data-testid="wiki-auto-toggle"
           onClick={toggleAutoCapture}
           aria-pressed={autoCapture}
           className={cn(
+            'h-auto',
             'flex items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label transition-colors hover:bg-accent',
             autoCapture && 'bg-accent font-medium text-accent-foreground',
           )}
         >
           <BookOpen className="h-3 w-3" />
           {autoCapture ? t('autoOn') : t('autoOff')}
-        </button>
-        <Button variant="outline"
+        </Button>
+        <Button
+          variant="outline"
           type="button"
           data-testid="wiki-export"
           onClick={() => void handleExport()}
@@ -228,16 +232,17 @@ export function RepoWikiPanel() {
           <Copy className="h-3 w-3" />
           {t('export')}
         </Button>
-        <button
+        <Button
+          variant="bare"
           type="button"
           data-testid="wiki-clear"
           onClick={() => useRepoWikiStore.getState().clear()}
           disabled={cards.length === 0}
-          className="flex items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-auto flex items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Trash2 className="h-3 w-3" />
           {t('clear')}
-        </button>
+        </Button>
       </div>
     </div>
   )

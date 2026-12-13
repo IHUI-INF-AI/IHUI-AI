@@ -30,13 +30,14 @@ export function BottomBar({
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-header flex gap-2.5 bg-background px-2.5 py-2.5">
-      <button
+      <Button
+        variant="bare"
         onClick={openMiniProgram}
-        className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-muted py-3 text-body text-foreground transition-colors hover:bg-muted/80"
+        className="h-auto flex flex-1 items-center justify-center gap-1.5 rounded-md bg-muted py-3 text-body text-foreground transition-colors hover:bg-muted/80"
       >
         <ExternalLink className="h-4 w-4" />
         打开小程序
-      </button>
+      </Button>
       <Button
         onClick={copyLink}
         className="h-auto flex-1 gap-1.5 bg-primary py-3 text-body text-white shadow-none hover:bg-primary/90 hover:text-white"

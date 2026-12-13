@@ -773,13 +773,14 @@ export function ScanLoginDialog({
                     {commonPlatforms.map((p) => {
                       const active = platform === p.platform
                       return (
-                        <button
+                        <Button
+                          variant="bare"
                           key={p.platform}
                           type="button"
                           onClick={() => setPlatform(p.platform)}
                           disabled={isBusy}
                           aria-pressed={active}
-                          className={`flex items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`h-auto flex items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             active
                               ? 'border-brand-accent-deep bg-primary/10 text-primary'
                               : 'border-border bg-background text-foreground hover:border-stroke-strong hover:bg-muted'
@@ -792,7 +793,7 @@ export function ScanLoginDialog({
                             className="bg-transparent"
                           />
                           <span className="truncate">{platformDisplayName(p.name)}</span>
-                        </button>
+                        </Button>
                       )
                     })}
                   </div>
@@ -824,7 +825,8 @@ export function ScanLoginDialog({
                   </Select>
                 )}
               </div>
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 onClick={toggleReuseSession}
                 disabled={isBusy}

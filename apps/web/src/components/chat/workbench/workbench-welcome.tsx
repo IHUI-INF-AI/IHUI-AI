@@ -24,6 +24,7 @@ import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { Xiaofang } from '@/components/brand/Xiaofang'
 import { SHARED_QUICK_ACTION_BORDER_CLASS } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 export interface WorkbenchWelcomeProps {
   /** 回填本窗格草稿(draftInput)的统一出口,宿主用 chatStore.setState 实现 */
@@ -84,12 +85,14 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
             button 自身的语义已足够,grid 仅负责视觉排布。 */}
         <div className="grid grid-cols-2 gap-2">
           {cards.map((c) => (
-            <button
+            <Button
+              variant="bare"
               key={c.id}
               type="button"
               draggable={false}
               onClick={() => onPrefill(c.text)}
               className={cn(
+                'h-auto',
                 'group flex items-start gap-2.5 rounded-md bg-card px-3 py-2.5 text-left',
                 SHARED_QUICK_ACTION_BORDER_CLASS,
                 'transition-colors hover:bg-accent/60',
@@ -106,7 +109,7 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
                   {c.desc}
                 </span>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>

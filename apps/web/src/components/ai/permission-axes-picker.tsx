@@ -19,7 +19,7 @@ import {
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { axisPairOrDefaults, effectiveAxisPair } from '@/lib/permission-axes'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * 权限双轴选择器(79 号票,2026-10-23 立)。
@@ -158,7 +158,8 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
             explicit.sandboxMode === pair.sandboxMode &&
             explicit.approvalPolicy === pair.approvalPolicy
           return (
-            <button
+            <Button
+              variant="bare"
               key={preset}
               type="button"
               onClick={() => setAxes({ ...APPROVAL_PRESETS[preset] })}
@@ -166,6 +167,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
               aria-pressed={selected}
               data-testid={`permission-axes-preset-${preset}`}
               className={cn(
+                'h-auto',
                 'inline-flex h-6 items-center rounded-md border px-1.5 text-size-badge font-medium transition-colors',
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 selected
@@ -174,7 +176,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
               )}
             >
               {presetText(preset, t)}
-            </button>
+            </Button>
           )
         })}
       </div>

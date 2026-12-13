@@ -278,18 +278,19 @@ export function AutoTopupSettings({
           </span>
           <div className="flex flex-wrap items-center gap-1">
             {failureInfo.actions.map((action) => (
-              <button
+              <Button
+                variant="bare"
                 key={action}
                 type="button"
                 data-action={action}
                 data-recovery-key={failureActionKey(action)}
                 onClick={() => onAction?.(action)}
-                className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption transition-colors hover:bg-muted"
+                className="h-auto rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption transition-colors hover:bg-muted"
               >
                 {action === 'updatePaymentMethod'
                   ? t('immediateTopUpFailure.updatePaymentMethod')
                   : t('immediateTopUpFailure.buyCredits')}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -306,22 +307,24 @@ export function AutoTopupSettings({
           <span className="text-label font-medium">{t('dialog.title')}</span>
           <p className="text-size-caption text-muted-foreground">{t('dialog.description')}</p>
           <div className="flex flex-wrap items-center gap-1">
-            <button
+            <Button
+              variant="bare"
               type="button"
               data-dialog-confirm="true"
               onClick={onConfirm}
-              className="rounded-md bg-amber-600/90 px-2 py-1 text-size-caption text-white transition-colors hover:bg-amber-600"
+              className="h-auto rounded-md bg-amber-600/90 px-2 py-1 text-size-caption text-white transition-colors hover:bg-amber-600"
             >
               {t('dialog.confirm')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               data-dialog-cancel="true"
               onClick={() => dispatch({ action: 'cancel' })}
-              className="rounded-md bg-muted/50 px-2 py-1 text-size-caption transition-colors hover:bg-muted"
+              className="h-auto rounded-md bg-muted/50 px-2 py-1 text-size-caption transition-colors hover:bg-muted"
             >
               {t('dialog.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

@@ -7,6 +7,7 @@
 import { MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryEntryType } from '@ihui/types'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 export type TypeFilter = MemoryEntryType | 'all'
 
@@ -24,11 +25,13 @@ export function MemoryTypeFilter({ active, onChange }: MemoryTypeFilterProps) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {CHIPS.map((chip) => (
-        <button
+        <Button
+          variant="bare"
           key={chip.value}
           type="button"
           onClick={() => onChange(chip.value)}
           className={cn(
+            'h-auto',
             'rounded-md border px-2.5 py-1 text-label font-medium transition-colors',
             active === chip.value
               ? 'border-border bg-card text-foreground'
@@ -36,7 +39,7 @@ export function MemoryTypeFilter({ active, onChange }: MemoryTypeFilterProps) {
           )}
         >
           {chip.label}
-        </button>
+        </Button>
       ))}
     </div>
   )

@@ -279,12 +279,14 @@ export function PatrolFormDialog({ open, onOpenChange, editing, onSaved }: Props
                   {DAY_CODES.map((code) => {
                     const active = form.days.includes(code)
                     return (
-                      <button
+                      <Button
+                        variant="bare"
                         key={code}
                         type="button"
                         aria-pressed={active}
                         onClick={() => toggleDay(code)}
                         className={cn(
+                          'h-auto',
                           'rounded-md border px-2.5 py-1 text-label font-medium transition-colors',
                           active
                             ? 'border-brand-accent-deep bg-cta text-cta-foreground'
@@ -292,7 +294,7 @@ export function PatrolFormDialog({ open, onOpenChange, editing, onSaved }: Props
                         )}
                       >
                         {t(WEEKDAY_LABEL_KEYS[code])}
-                      </button>
+                      </Button>
                     )
                   })}
                 </div>

@@ -6,7 +6,15 @@
 
 import { Loader2, Lock, Copy, Check } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
-import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+  Button,
+} from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import type { Permission } from './types'
 
@@ -80,10 +88,11 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
                     </TableCell>
                     <TableCell className="px-4 py-2">
                       <Tooltip content={t('copyCode')}>
-                        <button
+                        <Button
+                          variant="bare"
                           type="button"
                           onClick={() => onCopy(p)}
-                          className="group inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-label transition-colors hover:bg-muted/70"
+                          className="h-auto group inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-label transition-colors hover:bg-muted/70"
                         >
                           <code>{p.name}</code>
                           {copiedId === p.id ? (
@@ -91,7 +100,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
                           ) : (
                             <Copy className="h-3 w-3 text-muted-foreground group-hover:text-foreground" />
                           )}
-                        </button>
+                        </Button>
                       </Tooltip>
                     </TableCell>
                     <TableCell className="px-4 py-2">

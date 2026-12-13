@@ -245,11 +245,6 @@ namespace IHUIWallpaper
         private bool _interactive;
         private bool _inited;
 
-        // 壁纸默认布局（2026-12-13 李总）：侧栏首次加载默认折叠；仅当用户从未手动调过时写入，
-        // 之后尊重用户在壁纸里的展开/收起选择，不反复覆盖。
-        private const string SidebarScript =
-            "try{if(localStorage.getItem('sidebar-collapsed')===null)localStorage.setItem('sidebar-collapsed','true');}catch(e){}";
-
         // 登录快照（与 cdp-inject.js 保持一致；JSON 内联，避免转义）
         private const string LocalStorageScript =
             "try{localStorage.setItem('ihui-auth',JSON.stringify({\"state\":{\"isAuthenticated\":true,\"user\":{\"id\":\"30763d9f-a4c4-4f0c-84c3-16d6b8a67c35\",\"username\":\"admin\",\"nickname\":\"系统管理员\",\"phone\":\"18643389808\",\"avatar\":\"https://www.aizhs.top/uploads/e27376d8-33eb-4f9c-8a45-7c2059d4f88f.jpeg\",\"roleId\":1,\"status\":1}},\"version\":0}));}catch(e){}";
@@ -307,8 +302,7 @@ namespace IHUIWallpaper
                     Program.Log("wv2 cookie injected len=" + token.Length);
                 }
 
-                // 2) 默认布局（侧栏首次折叠）+ 登录快照（每次文档创建时写入 localStorage）
-                await core.AddScriptToExecuteOnDocumentCreatedAsync(SidebarScript);
+                // 2) 登录快照（每次文档创建时写入 localStorage）
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(LocalStorageScript);
 
                 core.NavigationCompleted += delegate(object s2, CoreWebView2NavigationCompletedEventArgs e2)

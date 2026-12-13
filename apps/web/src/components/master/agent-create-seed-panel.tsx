@@ -8,6 +8,7 @@
 import { AGENT_TEMPLATES, seedAgentDraft } from './master-agent-draft'
 import { inputClass } from './master-form-fields'
 import { MasterButton } from '@/components/master/master-button'
+import { Button } from '@ihui/ui-react'
 
 export function AgentCreateSeedPanel({
   oneLiner,
@@ -21,46 +22,47 @@ export function AgentCreateSeedPanel({
   draftNote: string
 }) {
   return (
-      <div className="mt-3 rounded-xl border border-master-line-2 bg-master-surface p-2.5">
-        <label
-          htmlFor="master-agent-one-liner"
-          className="mb-1 block text-size-caption font-medium text-master-ink-muted"
+    <div className="mt-3 rounded-xl border border-master-line-2 bg-master-surface p-2.5">
+      <label
+        htmlFor="master-agent-one-liner"
+        className="mb-1 block text-size-caption font-medium text-master-ink-muted"
+      >
+        一句话说你要它干什么
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <input
+          id="master-agent-one-liner"
+          value={oneLiner}
+          onChange={(event) => setOneLiner(event.target.value)}
+          placeholder="例如：把一周的群消息整理成一份周报"
+          maxLength={120}
+          className={`${inputClass} min-w-0 flex-1`}
+        />
+        <MasterButton
+          tone="inkSolid"
+          size="compact"
+          onClick={() => applySeed(seedAgentDraft(oneLiner))}
         >
-          一句话说你要它干什么
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <input
-            id="master-agent-one-liner"
-            value={oneLiner}
-            onChange={(event) => setOneLiner(event.target.value)}
-            placeholder="例如：把一周的群消息整理成一份周报"
-            maxLength={120}
-            className={`${inputClass} min-w-0 flex-1`}
-          />
-          <MasterButton tone="inkSolid" size="compact"
-            onClick={() => applySeed(seedAgentDraft(oneLiner))}
-          >
-            生成草案
-          </MasterButton>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1">
-          {AGENT_TEMPLATES.map((template) => (
-            <button
-              key={template.id}
-              type="button"
-              onClick={() => {
-                setOneLiner(template.oneLiner)
-                applySeed(seedAgentDraft(template.oneLiner))
-              }}
-              className="rounded-md border border-master-line bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
-            >
-              {template.label}
-            </button>
-          ))}
-        </div>
-        {draftNote && (
-          <p className="mt-1.5 text-size-badge text-master-ink-faint">{draftNote}</p>
-        )}
+          生成草案
+        </MasterButton>
       </div>
+      <div className="mt-2 flex flex-wrap gap-1">
+        {AGENT_TEMPLATES.map((template) => (
+          <Button
+            variant="bare"
+            key={template.id}
+            type="button"
+            onClick={() => {
+              setOneLiner(template.oneLiner)
+              applySeed(seedAgentDraft(template.oneLiner))
+            }}
+            className="h-auto rounded-md border border-master-line bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+          >
+            {template.label}
+          </Button>
+        ))}
+      </div>
+      {draftNote && <p className="mt-1.5 text-size-badge text-master-ink-faint">{draftNote}</p>}
+    </div>
   )
 }

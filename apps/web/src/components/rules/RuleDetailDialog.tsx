@@ -244,7 +244,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
 
               <div className="flex items-center gap-2">
                 <span className="text-size-badge text-muted-foreground">{t('feedbackLabel')}</span>
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_up')}
                   className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
@@ -252,7 +253,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   <ThumbsUp className="h-3 w-3" />
                   {t('useful')}
                 </Button>
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_down')}
                   className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
@@ -289,7 +291,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     </div>
                     <div className="flex items-center gap-1">
                       {idx > 0 && history[idx - 1] && (
-                        <Button variant="outline"
+                        <Button
+                          variant="outline"
                           type="button"
                           onClick={() => handleDiff(history[idx - 1]!.timestamp, entry.timestamp)}
                           className="rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
@@ -297,7 +300,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                           {t('compareToPrev')}
                         </Button>
                       )}
-                      <Button variant="outline"
+                      <Button
+                        variant="outline"
                         type="button"
                         onClick={() => handleRollback(entry.timestamp)}
                         disabled={rollingBack !== null}
@@ -403,7 +407,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   <span className="text-size-badge text-muted-foreground">
                     {t('learnFeedbackLabel')}
                   </span>
-                  <Button variant="outline"
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('helpful')}
                     className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
@@ -411,7 +416,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     <ThumbsUp className="h-3 w-3" />
                     {t('helpful')}
                   </Button>
-                  <Button variant="outline"
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('unhelpful')}
                     className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
@@ -419,13 +425,14 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     <ThumbsDown className="h-3 w-3" />
                     {t('unhelpful')}
                   </Button>
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => handleLearnFeedback('harmful')}
-                    className="flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-0.5 text-size-badge text-destructive transition-colors hover:bg-destructive/10"
+                    className="h-auto flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-0.5 text-size-badge text-destructive transition-colors hover:bg-destructive/10"
                   >
                     {t('harmful')}
-                  </button>
+                  </Button>
                   {learnFeedbackMsg && (
                     <span className="text-size-badge text-muted-foreground">
                       {learnFeedbackMsg}

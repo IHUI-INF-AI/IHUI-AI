@@ -14,7 +14,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Clock, Zap } from 'lucide-react'
-import { Card, CardContent, Label, Input } from '@ihui/ui-react'
+import { Card, CardContent, Label, Input, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 export type ScheduleMode = 'now' | 'schedule'
@@ -39,10 +39,12 @@ export function ScheduleCard({
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <Label>{t('new.schedule')}</Label>
         <div className="flex gap-2">
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => onScheduleModeChange('now')}
             className={cn(
+              'h-auto',
               'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-body transition-colors',
               scheduleMode === 'now'
                 ? 'border-brand-accent-deep bg-primary/5 text-foreground'
@@ -51,11 +53,13 @@ export function ScheduleCard({
           >
             <Zap className="h-4 w-4" />
             {t('new.submitNow')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
             type="button"
             onClick={() => onScheduleModeChange('schedule')}
             className={cn(
+              'h-auto',
               'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-body transition-colors',
               scheduleMode === 'schedule'
                 ? 'border-brand-accent-deep bg-primary/5 text-foreground'
@@ -64,7 +68,7 @@ export function ScheduleCard({
           >
             <Clock className="h-4 w-4" />
             {t('new.submitSchedule')}
-          </button>
+          </Button>
         </div>
         {scheduleMode === 'schedule' && (
           <Input

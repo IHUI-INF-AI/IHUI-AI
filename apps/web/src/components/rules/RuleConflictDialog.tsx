@@ -171,14 +171,15 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                     {conflict.detail}
                   </span>
                   {conflict.ruleIds.length >= 2 && (
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => handleArbitrate(idx, conflict.ruleIds)}
                       disabled={arbitrating !== null || !arbitrationContext.trim()}
-                      className="shrink-0 rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                      className="h-auto shrink-0 rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
                     >
                       {arbitrating === idx ? t('negotiating') : t('llmNegotiate')}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1">

@@ -3,18 +3,20 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 总管 · 记忆面板（2026-12-09 立 O72；2026-12-13 换真实数据源）。
+ * 总管 · 记忆面板（2026-12-09 立 O72；2026-12-13 换真实数据源 + 合并旧库）。
  *
- * 为什么换（旧版三个坑，都已实测）：
- *  1. 旧版读 `/api/memory`（Redis MemoryEntry），总管对话从不往那儿写 —— 恒空。
- *     李总看到的「总管还没有记住任何内容」是读错源，引擎库里其实有上百条；
- *  2. 旧版「忘记」调 DELETE /memory/:id，删的也是 Redis 那份，点了等于没删；
- *  3. 模型回「没有足够的对话内容可提炼…」时仍被写库，旧版照单全收当记忆展示。
+ * 为什么要改（三个实测坑）：
+ *  1. 旧版只读 `/api/memory`（Redis 记忆库），引擎真正在写的 PG 表
+ *     agent_memory_semantic / episodic / procedural 里 119 行属于当前用户，一条都看不到；
+ *  2. 旧版「忘记」只删 Redis 那份，删不掉引擎记忆；
+ *  3. 模型回「没有足够的对话内容可提炼…」仍被写库，旧版照单全收当记忆展示。
  *
- * 现在：读 `/api/memory/layers`（语义 / 情景 / 程序 / 用户画像四层，来自
- * agent_memory_semantic / episodic / procedural 与 user_memories），
- * 删除走 DELETE /memory/layers/:layer/:id（真删，二次确认）；
- * 后端逐条标 noise 的空话单独列警示条，支持一键清批（只碰空话）。
+ * 现在同时读两个源，谁也不丢：
+ *  - `/api/memory/layers`：引擎四层（语义 / 情景 / 程序 / 用户画像），可标空话、可真删；
+ *  - `/api/memory`：早期记忆库（Redis，按作用域），保留「旧版 · 用户画像」等分组。
+ *    实测当前用户这里有 26 条真实内容，直接换源会让人以为记忆丢了。
+ *
+ * 空话治理：后端逐条标 noise，面板给警示条 + 一键清批（只碰引擎侧空话）。
  *
  * 以人为本：一眼看到「总管这会儿记得什么」，也一眼看到「哪几条其实什么都没记住」。
  */
@@ -24,18 +26,65 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Brain, Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import {
+  deleteMemoryEntry,
   deleteMemoryLayerItem,
   getMemoryLayers,
-  type MemoryLayerGroup,
+  listMemoryEntries,
+  type MemoryEntry,
   type MemoryLayerItem,
   type MemoryLayerKey,
 } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
 
-interface ForgetTarget {
-  layer: MemoryLayerKey
+const SCOPE_LABELS: Record<string, string> = {
+  working: '工作记忆',
+  episodic: '情景记忆',
+  semantic: '语义记忆',
+  procedural: '程序记忆',
+  user: '用户画像',
+  project: '项目记忆',
+  global: '全局记忆',
+}
+
+interface PanelGroup {
+  /** 渲染键，带来源前缀保证唯一 */
+  key: string
+  /** 只对引擎层有效，删除时用 */
+  layer?: MemoryLayerKey
+  /** 只对 Redis 组有效，删除时用 */
+  scope?: string
   label: string
+  hint: string
+  total: number
+  items: MemoryLayerItem[]
+  source: 'pg' | 'redis'
+}
+
+interface ForgetTarget {
+  group: PanelGroup
   item: MemoryLayerItem
+}
+
+/** 把 Redis 条目按 scope 分组，转成面板统一形态。 */
+function legacyGroupsOf(entries: MemoryEntry[]): PanelGroup[] {
+  const map = new Map<string, MemoryEntry[]>()
+  for (const entry of entries) {
+    const scope = entry.scope || 'global'
+    const bucket = map.get(scope)
+    if (bucket) bucket.push(entry)
+    else map.set(scope, [entry])
+  }
+  return [...map.entries()]
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([scope, items]) => ({
+      key: `redis:${scope}`,
+      scope,
+      label: `旧版 · ${SCOPE_LABELS[scope] ?? scope}`,
+      hint: '早期记忆库，按作用域存放',
+      total: items.length,
+      source: 'redis' as const,
+      items: items.map((entry) => ({ id: entry.id, text: entry.text })),
+    }))
 }
 
 export interface MasterMemoryPanelProps {
@@ -46,7 +95,7 @@ export interface MasterMemoryPanelProps {
 }
 
 export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: MasterMemoryPanelProps) {
-  const [layers, setLayers] = useState<MemoryLayerGroup[]>([])
+  const [groups, setGroups] = useState<PanelGroup[]>([])
   const [noiseCount, setNoiseCount] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -63,14 +112,35 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
     setLoading(true)
     setError(null)
     try {
-      const res = await getMemoryLayers()
-      if (res.success) {
-        const payload = res.data
-        setLayers(Array.isArray(payload?.layers) ? payload.layers : [])
-        setNoiseCount(typeof payload?.noiseCount === 'number' ? payload.noiseCount : 0)
-      } else {
-        setError(res.error || '读取记忆失败')
-      }
+      const [pgRes, legacyRes] = await Promise.all([
+        getMemoryLayers(),
+        // 旧库是附加源：它失败不影响引擎四层展示。
+        listMemoryEntries<{ entries: MemoryEntry[] }>().catch(() => null),
+      ])
+
+      const pgGroups: PanelGroup[] = pgRes.success
+        ? (pgRes.data?.layers ?? []).map((layer) => ({
+            key: `pg:${layer.key}`,
+            layer: layer.key,
+            label: layer.label,
+            hint: layer.hint,
+            total: layer.total,
+            items: layer.items,
+            source: 'pg' as const,
+          }))
+        : []
+
+      const legacyEntries =
+        legacyRes && legacyRes.success
+          ? ((legacyRes.data as { entries?: MemoryEntry[] } | undefined)?.entries ?? [])
+          : []
+
+      setGroups([...pgGroups, ...legacyGroupsOf(Array.isArray(legacyEntries) ? legacyEntries : [])])
+      setNoiseCount(
+        pgRes.success && typeof pgRes.data?.noiseCount === 'number' ? pgRes.data.noiseCount : 0,
+      )
+
+      if (!pgRes.success) setError(pgRes.error || '读取记忆失败')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '读取记忆失败')
     } finally {
@@ -83,10 +153,10 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
   }, [autoLoad, load])
 
   /** 只摘本地这一条，不整表重拉：重拉会把滚动位置和展开状态一起洗掉。 */
-  const dropLocal = useCallback((layer: MemoryLayerKey, item: MemoryLayerItem) => {
-    setLayers((prev) =>
+  const dropLocal = useCallback((groupKey: string, item: MemoryLayerItem) => {
+    setGroups((prev) =>
       prev.map((group) => {
-        if (group.key !== layer) return group
+        if (group.key !== groupKey) return group
         if (!group.items.some((row) => row.id === item.id)) return group
         return {
           ...group,
@@ -104,12 +174,18 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
     setForgetBusy(true)
     setForgetError(null)
     try {
-      const res = await deleteMemoryLayerItem(target.layer, target.item.id)
+      const res =
+        target.group.source === 'redis'
+          ? await deleteMemoryEntry(
+              target.item.id,
+              target.group.scope ? { scope: target.group.scope } : {},
+            )
+          : await deleteMemoryLayerItem(target.group.layer as MemoryLayerKey, target.item.id)
       if (!res.success) {
         setForgetError(res.error || '删除失败')
         return
       }
-      dropLocal(target.layer, target.item)
+      dropLocal(target.group.key, target.item)
       setForgetTarget(null)
     } catch (reason) {
       setForgetError(reason instanceof Error ? reason.message : '删除失败')
@@ -120,10 +196,14 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
 
   const sweepTargets = useMemo(
     () =>
-      layers.flatMap((group) =>
-        group.items.filter((item) => item.noise).map((item) => ({ layer: group.key, id: item.id })),
+      groups.flatMap((group) =>
+        group.source === 'pg' && group.layer
+          ? group.items
+              .filter((item) => item.noise)
+              .map((item) => ({ layer: group.layer as MemoryLayerKey, id: item.id }))
+          : [],
       ),
-    [layers],
+    [groups],
   )
 
   const confirmSweep = useCallback(async () => {
@@ -148,17 +228,17 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
     }
   }, [sweepTargets, load])
 
-  const total = layers.reduce((sum, group) => sum + group.total, 0)
-  const loaded = layers.reduce((sum, group) => sum + group.items.length, 0)
+  const total = groups.reduce((sum, group) => sum + group.total, 0)
+  const loaded = groups.reduce((sum, group) => sum + group.items.length, 0)
 
   // 空话排到该层末尾：真记忆优先露头。stable sort（同 noise 值保持后端时间序）。
-  const sortedLayers = useMemo(
+  const sortedGroups = useMemo(
     () =>
-      layers.map((group) => ({
+      groups.map((group) => ({
         ...group,
         items: [...group.items].sort((a, b) => Number(Boolean(a.noise)) - Number(Boolean(b.noise))),
       })),
-    [layers],
+    [groups],
   )
 
   return (
@@ -213,14 +293,14 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
         </div>
       ) : null}
 
-      {!error && !loading && layers.length > 0 && total === 0 ? (
+      {!error && !loading && groups.length > 0 && total === 0 ? (
         <p className="px-1 py-2 text-size-caption text-master-ink-subtle">
           总管还没沉淀记忆。对话里被你确认的偏好与事实会自动落到语义层。
         </p>
       ) : null}
 
       <div className="space-y-3">
-        {sortedLayers.map((group) => (
+        {sortedGroups.map((group) => (
           <div key={group.key} className="rounded-lg bg-master-soft/60 p-2">
             <div className="mb-0.5 flex items-baseline justify-between gap-2">
               <span className="text-size-label font-medium text-master-ink">{group.label}</span>
@@ -231,7 +311,9 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             <p className="mb-1 text-size-badge leading-snug text-master-ink-subtle">{group.hint}</p>
             {group.items.length === 0 ? (
               <p className="text-size-caption text-master-ink-subtle">
-                {group.key === 'semantic' ? '对话里被确认的偏好与事实会沉淀到这里。' : '暂无内容。'}
+                {group.key === 'pg:semantic'
+                  ? '对话里被确认的偏好与事实会沉淀到这里。'
+                  : '暂无内容。'}
               </p>
             ) : (
               <ul className="space-y-1">
@@ -262,7 +344,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                       className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
                       aria-label={`忘记这条记忆：${item.text.slice(0, 24)}`}
                       onClick={() => {
-                        setForgetTarget({ layer: group.key, label: group.label, item })
+                        setForgetTarget({ group, item })
                         setForgetError(null)
                       }}
                     >
@@ -294,7 +376,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
               id="master-memory-forget-title"
               className="text-compact font-semibold text-master-ink"
             >
-              忘记这条{forgetTarget.label}？
+              忘记这条{forgetTarget.group.label}？
             </p>
             <p className="mt-2 truncate rounded-lg bg-master-canvas px-2 py-1 text-caption text-master-ink-muted">
               {forgetTarget.item.text.slice(0, 60)}

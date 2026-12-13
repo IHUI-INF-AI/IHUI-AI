@@ -256,7 +256,8 @@ export default function AiSkillDetailPage() {
           </a>
         )}
         {/* 导出按钮 */}
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={async () => {
             try {
@@ -279,11 +280,11 @@ export default function AiSkillDetailPage() {
               toast.error(t('exportError'))
             }
           }}
-          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
+          className="h-auto inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
         >
           <Download className="h-3.5 w-3.5" />
           {t('exportBtn')}
-        </button>
+        </Button>
         {/* 版本信息 */}
         {(skill as unknown as Record<string, unknown>).version ||
         (skill as unknown as Record<string, unknown>).updatedAt ? (

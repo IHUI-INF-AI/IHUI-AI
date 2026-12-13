@@ -5,6 +5,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 interface AgentPillProps {
   name: string
@@ -25,11 +26,13 @@ export function AgentPill({ name, status, onClick, active }: AgentPillProps) {
   const interactive = !!onClick
 
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       onClick={onClick}
       disabled={!interactive}
       className={cn(
+        'h-auto',
         'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label font-medium transition-colors',
         active
           ? 'outline outline-1 outline-border bg-primary/10 text-primary'
@@ -40,7 +43,7 @@ export function AgentPill({ name, status, onClick, active }: AgentPillProps) {
     >
       <span className={cn('h-2 w-2 shrink-0 rounded-full', STATUS_DOT[status])} />
       <span className="break-words max-w-[12rem]">{name}</span>
-    </button>
+    </Button>
   )
 }
 

@@ -8,7 +8,7 @@ import * as React from 'react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { CloseButton } from '@ihui/ui-react'
+import { CloseButton, Button } from '@ihui/ui-react'
 import { getInitials } from '@/components/data/Avatar'
 import { formatTimeOnly } from '@/lib/date-utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
@@ -59,10 +59,11 @@ export function MessageBubble({ message, isSelf }: Props) {
       </div>
       <div className={cn('flex max-w-[75%] flex-col', isSelf ? 'items-end' : 'items-start')}>
         {message.type === 'image' ? (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => setZoomed(true)}
-            className="block max-h-48 overflow-hidden rounded-md border border-input"
+            className="h-auto block max-h-48 overflow-hidden rounded-md border border-input"
           >
             <Image
               src={toMediaImageUrl(message.content)}
@@ -72,7 +73,7 @@ export function MessageBubble({ message, isSelf }: Props) {
               className="max-h-48 object-cover"
               style={{ width: 'auto', height: 'auto' }}
             />
-          </button>
+          </Button>
         ) : (
           <div
             className={cn(

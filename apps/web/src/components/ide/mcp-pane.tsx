@@ -27,7 +27,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
 import {
   listMCPTools,
   callMCPTool,
@@ -570,15 +570,16 @@ function DetailPanel({
       )}
 
       {/* 调用按钮 */}
-      <button
+      <Button
+        variant="bare"
         type="button"
-        className="mt-1 flex h-7 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-label font-medium text-accent-foreground transition-colors hover:bg-accent/80 disabled:opacity-50"
+        className="h-auto mt-1 flex h-7 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-label font-medium text-accent-foreground transition-colors hover:bg-accent/80 disabled:opacity-50"
         onClick={handleInvoke}
         disabled={calling}
       >
         {calling ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
         <span>{callLabel}</span>
-      </button>
+      </Button>
     </div>
   )
 }

@@ -15,6 +15,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { fetchApi } from '@ihui/api-client'
 import { MasterButton } from './master-button'
+import { Button } from '@ihui/ui-react'
 
 interface RunControlResult {
   outcome?: string
@@ -180,15 +181,16 @@ export function MasterRunControlPanel({
               className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
-              <button
+              <Button
+                variant="bare"
                 key={action}
                 type="button"
                 disabled={!runId.trim() || busy !== null}
                 onClick={() => void call(action)}
-                className={`rounded-md border border-master-line px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
+                className={`h-auto rounded-md border border-master-line px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
                 {busy === action ? '处理中' : ACTION_LABELS[action]}
-              </button>
+              </Button>
             ))}
           </div>
 

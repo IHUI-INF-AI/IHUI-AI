@@ -22,7 +22,7 @@ import {
   UNIFIED_SOURCE_TITLE,
 } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unified = ctx.unified
@@ -191,18 +191,19 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                     ))}
                   </ul>
                   {shownCount < group.length && (
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() =>
                         setExtraPages((prev) => ({ ...prev, [source]: (prev[source] ?? 0) + 1 }))
                       }
-                      className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                      className="h-auto mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                     >
                       再显示 {Math.min(pageSize, group.length - shownCount)} 个
                       <span className="text-master-ink-faint">
                         已显示 {shownCount}/{group.length}
                       </span>
-                    </button>
+                    </Button>
                   )}
                 </section>
               )

@@ -161,7 +161,8 @@ export function EditorEmptyState() {
             </div>
             <div className="flex gap-2">
               {!workspacePath && (
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   onClick={handleOpenFolder}
                   className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40"
                 >
@@ -170,14 +171,15 @@ export function EditorEmptyState() {
                 </Button>
               )}
               {QUICK_ACTIONS.map((item) => (
-                <button
+                <Button
+                  variant="bare"
                   key={item.labelKey}
                   onClick={() => setActiveView(item.view)}
-                  className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                  className="h-auto flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
                   <item.icon className="h-3.5 w-3.5" />
                   <span>{t(item.labelKey)}</span>
-                </button>
+                </Button>
               ))}
             </div>
             {showAgentsMdEntry && (

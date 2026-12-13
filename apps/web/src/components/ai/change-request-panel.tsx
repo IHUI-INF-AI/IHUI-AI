@@ -175,13 +175,14 @@ export function ChangeRequestPanel() {
         data-testid="change-request-state-credentials-missing"
       >
         <span className="text-size-caption text-muted-foreground">{t('credentialsMissing')}</span>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={openGithubConfig}
-          className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption hover:bg-accent"
+          className="h-auto rounded-md bg-muted px-1.5 py-0.5 text-size-caption hover:bg-accent"
         >
           {t('connectGithub')}
-        </button>
+        </Button>
       </div>
     )
   } else if (snapshot && snapshot.items.length === 0) {
@@ -259,15 +260,16 @@ export function ChangeRequestPanel() {
 
       {snapshot && canCreate ? (
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="bare"
             type="button"
             data-testid="change-request-create"
             disabled={creating}
             onClick={() => void handleCreate()}
-            className="rounded-md bg-primary/10 px-2 py-0.5 text-size-caption text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+            className="h-auto rounded-md bg-primary/10 px-2 py-0.5 text-size-caption text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
           >
             {creating ? t('creating') : t('create')}
-          </button>
+          </Button>
           {current ? null : (
             <span className="text-size-badge text-muted-foreground">{t('createHint')}</span>
           )}

@@ -22,7 +22,7 @@ import { CalendarClock, Loader2, Repeat, Sunrise } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
@@ -271,12 +271,14 @@ export function MasterScheduleComposer({
             const Icon = item.icon
             const active = kind === item.key
             return (
-              <button
+              <Button
+                variant="bare"
                 key={item.key}
                 type="button"
                 onClick={() => setKind(item.key)}
                 aria-pressed={active}
                 className={cn(
+                  'h-auto',
                   'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge transition',
                   active
                     ? 'border-master-gold bg-master-gold-soft text-master-gold'
@@ -285,7 +287,7 @@ export function MasterScheduleComposer({
               >
                 <Icon className="h-3 w-3" aria-hidden />
                 {item.label}
-              </button>
+              </Button>
             )
           })}
         </div>

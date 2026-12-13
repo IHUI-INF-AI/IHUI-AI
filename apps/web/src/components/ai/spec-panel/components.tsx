@@ -121,11 +121,13 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
       )}
       {/* 对比当前 */}
       <Tooltip content={t('regenCompare')}>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={p.handleDiff}
           disabled={p.diffLoading}
           className={cn(
+            'h-auto',
             'flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
             p.diffLoading && 'cursor-not-allowed opacity-60',
           )}
@@ -136,10 +138,11 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
             <GitCompare className="h-3 w-3" />
           )}
           <span>对比当前</span>
-        </button>
+        </Button>
       </Tooltip>
       {/* 导出 */}
-      <Button variant="outline"
+      <Button
+        variant="outline"
         type="button"
         onClick={p.handleDownload}
         className="ml-auto flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
@@ -222,19 +225,22 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
     <div className="mt-3 flex items-center gap-2 pt-2">
       <Eye className="h-3 w-3 text-muted-foreground" />
       <span className="text-label text-muted-foreground">文件监听</span>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={p.handleStartWatch}
         disabled={p.watchLoading || !p.activeWorkspacePath}
         className={cn(
+          'h-auto',
           'flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60',
           (p.watchLoading || !p.activeWorkspacePath) && 'cursor-not-allowed opacity-60',
         )}
       >
         <Play className="h-3 w-3" />
         <span>启动</span>
-      </button>
-      <Button variant="outline"
+      </Button>
+      <Button
+        variant="outline"
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}

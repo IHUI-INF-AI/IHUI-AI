@@ -43,6 +43,16 @@ const buttonVariants = cva(
         destructive: `${SHARED_BUTTON_VARIANT_CLASSES.destructive} shadow-elevation-sm hover:bg-destructive/90`,
         outline: `${SHARED_BUTTON_VARIANT_CLASSES.outline} shadow-elevation-sm hover:bg-accent hover:text-accent-foreground`,
         ghost: `${SHARED_BUTTON_VARIANT_CLASSES.ghost} hover:bg-accent hover:text-accent-foreground`,
+        // 2026-12-13 立档:裸档 —— 只给「透明底 + 前景字」,**不带任何 hover 效果**。
+        // 为什么需要它:web 端还有一批按钮外观完全由调用方定义(灰底小标签、琥珀警告钮、
+        // 反白深底钮、深色浮层钮…),它们共 100 余处。把它们收编到 ghost 是行不通的 ——
+        // ghost 自带 `hover:bg-accent hover:text-accent-foreground`,而这一族的 hover
+        // 各不相同(有的保持原底、有的换深、有的不换),靠 className 逐处补 hover
+        // 既写不准、也会在下次改基座时被静默覆盖。
+        // `bare` 的契约是:**基座只管结构与无障碍(type/disabled/focus/键盘),
+        // 外观 100% 由 className 决定**。要用品牌色请用 default/outline/ghost 等语义档,
+        // 只有「外观确实自成一派」时才用本档,并在调用点写清为什么。
+        bare: 'bg-transparent text-foreground font-normal text-[length:inherit] whitespace-normal',
         // web 独占档位
         secondary:
           'bg-secondary text-secondary-foreground shadow-elevation-sm hover:bg-secondary/80',

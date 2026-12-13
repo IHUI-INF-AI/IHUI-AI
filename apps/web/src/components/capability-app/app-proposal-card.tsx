@@ -153,10 +153,11 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
           {saving ? t('creating') : t('createAndOpen')}
         </Button>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setPreview((value) => !value)}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-body hover:bg-muted"
+          className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-body hover:bg-muted"
           aria-expanded={preview}
         >
           {t('preview')}
@@ -164,7 +165,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
             className={cn('h-3.5 w-3.5 transition-transform', preview && 'rotate-180')}
             aria-hidden
           />
-        </button>
+        </Button>
       </div>
       {preview ? (
         <div className="px-3 py-3">

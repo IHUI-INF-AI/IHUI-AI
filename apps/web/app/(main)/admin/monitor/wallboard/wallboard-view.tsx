@@ -91,6 +91,7 @@ import {
   fmtPct,
   sourceTone,
 } from './wallboard-primitives'
+import { Button } from '@ihui/ui-react'
 
 interface HostSnapshot {
   cpuPct: number | null
@@ -1241,16 +1242,17 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           <div className="mx-4 mt-3 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>{t('loadFailed')}</span>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => {
                 void refetchOv()
                 void refetchTrend()
               }}
-              className="ml-auto shrink-0 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text transition-colors hover:bg-destructive/20"
+              className="h-auto ml-auto shrink-0 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text transition-colors hover:bg-destructive/20"
             >
               {t('retry')}
-            </button>
+            </Button>
           </div>
         ) : null}
 
@@ -1346,16 +1348,17 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <Tooltip content={dutyMode ? t('exitDutyMode') : t('dutyMode')}>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => void toggleDutyMode()}
                 aria-pressed={dutyMode}
                 aria-label={dutyMode ? t('exitDutyMode') : t('dutyMode')}
-                className="flex items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
+                className="h-auto flex items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
               >
                 {dutyMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
                 <span className="wb-src-name">{dutyMode ? t('exitDutyMode') : t('dutyMode')}</span>
-              </button>
+              </Button>
             </Tooltip>
             {headerExtra}
           </div>
@@ -3251,4 +3254,3 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
     </TooltipProvider>
   )
 }
-

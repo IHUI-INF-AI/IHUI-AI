@@ -45,7 +45,7 @@ import {
   collectArtifactTurns,
 } from '@ihui/shared/chat/artifact-turn'
 import type { ArtifactKind, ArtifactTurnSourceMessage } from '@ihui/shared/chat/artifact-turn'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 // 派生层 re-export(共享层单一真相源;含 from 的 re-export 形态,§3 允许)。
 // 残余①(聚焦粒度)新增出口 artifactTurnIndex:产物锚点 → 派生 turn 序列下标,
@@ -241,20 +241,22 @@ export function ArtifactTurnBadge({ turn, messageId, className }: ArtifactTurnBa
   const t = useTranslations('artifactTurn')
   return (
     <Tooltip content={t('jumpToOrigin')}>
-      <button
+      <Button
+        variant="bare"
         type="button"
         data-testid="artifact-turn-badge"
         data-turn={turn}
         aria-label={t('jumpToOrigin')}
         onClick={() => jumpToMessageOrigin(messageId)}
         className={cn(
+          'h-auto',
           'inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
           className,
         )}
       >
         <Undo2 className="h-3 w-3" />
         {t('turn', { turn })}
-      </button>
+      </Button>
     </Tooltip>
   )
 }

@@ -8,6 +8,7 @@
 import { FileDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ShareToolCall } from '@ihui/api-client/endpoints/share'
+import { Button } from '@ihui/ui-react'
 
 /**
  * ExportAuditReport — 审计报告导出(P3 #39 阶段2,2026-09-16 立)。
@@ -52,15 +53,16 @@ export function ExportAuditReport({
   }
 
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       onClick={handleExport}
       data-testid="export-audit-report"
-      className="mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+      className="h-auto mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
     >
       <FileDown className="h-3 w-3" aria-hidden />
       {t('auditExportBtn')}
-    </button>
+    </Button>
   )
 }
 

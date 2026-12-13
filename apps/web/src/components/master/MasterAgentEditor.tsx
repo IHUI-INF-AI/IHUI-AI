@@ -25,7 +25,7 @@ import { useAgentEditorModel } from './master-agent-editor-model'
 import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog'
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 
 export interface MasterAgentEditorProps {
@@ -156,14 +156,15 @@ export function MasterAgentEditor({
 
         {tab === 'edit' && detail && !readOnly && (
           <footer className="flex shrink-0 justify-end gap-2 px-5 py-3">
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="rounded-md border border-master-line px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              className="h-auto rounded-md border border-master-line px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               取消
-            </button>
+            </Button>
             <MasterButton
               tone="inkSolid"
               size="label"
@@ -181,13 +182,14 @@ export function MasterAgentEditor({
         )}
         {tab === 'edit' && detail && readOnly && (
           <footer className="flex shrink-0 justify-end px-5 py-3">
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={onClose}
-              className="rounded-md border border-master-line px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+              className="h-auto rounded-md border border-master-line px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
             >
               关闭
-            </button>
+            </Button>
           </footer>
         )}
         <AgentEditorRollbackDialog src={src} rollback={rollback} saving={saving} />

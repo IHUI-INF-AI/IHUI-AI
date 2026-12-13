@@ -13,6 +13,7 @@ import { useIDEWorkspace, EXT_LANG } from '@/stores/ide-workspace'
 import type { FileNode } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { StreamDelta } from '@/components/chat/stream/stream-ui'
+import { Button } from '@ihui/ui-react'
 
 /** 路径键统一成正斜杠,保证 computeFileChanges 与工具入参两边能对上 */
 function normalizePath(p: string): string {
@@ -144,13 +145,15 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
         const Icon = ref.icon === 'read' ? FileText : ref.icon === 'edit' ? Edit3 : FilePen
         const delta = deltas.get(normalizePath(ref.path))
         return (
-          <button
+          <Button
+            variant="bare"
             key={ref.path}
             type="button"
             onClick={() => handleOpen(ref)}
             aria-label={ref.action ? `${actionText[ref.action]} ${ref.path}` : ref.path}
             data-testid={`file-chip-${ref.name}`}
             className={cn(
+              'h-auto',
               // 圆角/内距与 StreamTag 同档(rounded-md + px-1 py-px + 11px + leading-none)
               'inline-flex max-w-full items-center gap-1 rounded-md border border-stroke-subtle px-1 py-px',
               'text-size-caption leading-none transition-colors hover:bg-muted/60',
@@ -159,7 +162,7 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
             <Icon className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 truncate font-mono text-foreground/80">{ref.name}</span>
             <StreamDelta added={delta?.added ?? -1} removed={delta?.removed ?? -1} />
-          </button>
+          </Button>
         )
       })}
     </div>

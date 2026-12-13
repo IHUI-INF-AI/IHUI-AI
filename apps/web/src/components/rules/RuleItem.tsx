@@ -11,7 +11,7 @@ import { BarChart3, FlaskConical, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { matchTypeLabel, priorityVariant, scopeLabel, useRulesStore } from '@/stores/rules'
 import type { Rule } from '@ihui/types'
-import { Badge, IconButton } from '@ihui/ui-react'
+import { Badge, IconButton, Button } from '@ihui/ui-react'
 
 interface RuleItemProps {
   rule: Rule
@@ -80,11 +80,13 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
       <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground min-[768px]:inline">
         {matchTypeLabel(rule.matchType)}
       </span>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => onToggle(!rule.enabled)}
         aria-label={rule.enabled ? t('disabled') : t('enabled')}
         className={cn(
+          'h-auto',
           'shrink-0 rounded-md border px-1.5 py-0.5 text-size-badge transition-colors',
           rule.enabled
             ? 'border-green-500/30 bg-green-500/10 text-green-600 hover:bg-green-500/20'
@@ -92,7 +94,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         )}
       >
         {rule.enabled ? t('enabled') : t('disabled')}
-      </button>
+      </Button>
       <div className="flex shrink-0 items-center gap-0.5">
         <IconButton onClick={onShowDetail} aria-label={t('detail')}>
           <BarChart3 />

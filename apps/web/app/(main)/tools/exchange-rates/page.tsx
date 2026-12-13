@@ -855,13 +855,14 @@ export default function ExchangeRatesToolPage() {
           ) : (
             <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
               {quickRows.map((row) => (
-                <button
+                <Button
+                  variant="bare"
                   key={row.code}
                   type="button"
                   onClick={() => setTo(row.code)}
                   aria-label={`将目标币种切换为 ${row.nameZh}`}
                   aria-pressed={row.code === to}
-                  className={`rounded-md p-2 text-left transition-colors ${
+                  className={`h-auto rounded-md p-2 text-left transition-colors ${
                     row.code === to
                       ? 'bg-primary/10 ring-1 ring-primary/30'
                       : 'bg-muted/40 hover:bg-muted/60'
@@ -875,7 +876,7 @@ export default function ExchangeRatesToolPage() {
                     {row.symbol}
                     {formatAmount(row.value, row.decimals)}
                   </div>
-                </button>
+                </Button>
               ))}
             </div>
           )}

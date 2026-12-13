@@ -26,6 +26,7 @@ import { importRecords, listRecords, reviewRecord } from './client'
 import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { fieldLabel, statusLabel, statusTone } from './spec'
+import { Button } from '@ihui/ui-react'
 
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
   const lines = text
@@ -227,14 +228,15 @@ export function AppDataManager({
               }}
             />
           </label>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void load()}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            className="h-auto inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             刷新
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -334,24 +336,26 @@ export function AppDataManager({
                   <td className="px-4 py-3">
                     {record.status === 'pending' ? (
                       <div className="flex gap-2">
-                        <button
+                        <Button
+                          variant="bare"
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'approved')}
-                          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
+                          className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           通过
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="bare"
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'rejected')}
-                          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
+                          className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           驳回
-                        </button>
+                        </Button>
                       </div>
                     ) : (
                       <span className="font-[weight:inherit] text-label text-slate-400">

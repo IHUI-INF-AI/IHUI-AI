@@ -23,6 +23,7 @@ import { AccountStatusCard } from './AccountStatusCard'
 import { VideoCard } from './VideoCard'
 import { useDouyinWorkspace } from './useDouyinWorkspace'
 import type { DouyinVideo } from './types'
+import { cn } from '@/lib/utils'
 
 function csvCell(value: string | number | null): string {
   const raw = value === null ? '' : String(value)
@@ -131,18 +132,20 @@ export default function WorkspacePage() {
 
       <div className="flex items-center gap-1 rounded-md bg-muted/30 p-1">
         {(['videos', 'favorites'] as const).map((kind) => (
-          <button
+          <Button
+            variant="bare"
             key={kind}
             type="button"
             onClick={() => ws.switchTab(kind)}
-            className={
+            className={cn(
+              'h-auto',
               ws.tab === kind
                 ? 'rounded-md bg-card px-3 py-1.5 text-body font-medium shadow-elevation-sm'
-                : 'rounded-md px-3 py-1.5 text-body text-muted-foreground hover:text-foreground'
-            }
+                : 'rounded-md px-3 py-1.5 text-body text-muted-foreground hover:text-foreground',
+            )}
           >
             {kind === 'videos' ? t('videosTab') : t('favoritesTab')}
-          </button>
+          </Button>
         ))}
       </div>
 

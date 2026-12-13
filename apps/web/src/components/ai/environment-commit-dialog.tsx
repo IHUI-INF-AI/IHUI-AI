@@ -105,7 +105,9 @@ export function EnvironmentCommitDialog() {
       size="md"
       footer={
         <>
-          <Button size="sm" variant="outline"
+          <Button
+            size="sm"
+            variant="outline"
             type="button"
             onClick={() => closeCommitDialog()}
             disabled={busy !== null}
@@ -114,7 +116,9 @@ export function EnvironmentCommitDialog() {
           >
             {tcommon('cancel')}
           </Button>
-          <Button size="sm" variant="outline"
+          <Button
+            size="sm"
+            variant="outline"
             type="button"
             onClick={() => void runCommitPush(false)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
@@ -128,11 +132,12 @@ export function EnvironmentCommitDialog() {
             )}
             {t('commitOnly')}
           </Button>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void runCommitPush(true)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="h-auto inline-flex h-8 items-center justify-center gap-1 rounded-md bg-foreground px-3 text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
             data-testid="env-commit-push"
           >
             {busy === 'push' ? (
@@ -141,7 +146,7 @@ export function EnvironmentCommitDialog() {
               <ArrowDownToLine className="h-3 w-3" aria-hidden />
             )}
             {t('submitAndPush')}
-          </button>
+          </Button>
         </>
       }
     >

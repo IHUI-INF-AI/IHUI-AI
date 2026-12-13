@@ -19,7 +19,7 @@ import {
   formatWhen,
   impactSummary,
 } from './registry-console-shared'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -73,15 +73,16 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
               已处理
             </TapTarget>
           </div>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void ctx.reload()}
             disabled={ctx.loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             刷新
-          </button>
+          </Button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
@@ -99,13 +100,14 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                 : ''}
             </span>
             {ctx.approvalApiCount < ctx.approvalTotal && (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
-                className="rounded-md border border-[#e4d6bd] bg-master-surface px-2 py-1 text-size-caption text-master-gold"
+                className="h-auto rounded-md border border-[#e4d6bd] bg-master-surface px-2 py-1 text-size-caption text-master-gold"
               >
                 加载更多
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -158,15 +160,16 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                     )}
                   </div>
                   {ctx.approvalTab === 'pending' && (
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => {
                         ctx.setApproval(item)
                       }}
-                      className="rounded-md border border-master-line bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
+                      className="h-auto rounded-md border border-master-line bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
                     >
                       去确认
-                    </button>
+                    </Button>
                   )}
                 </li>
               )

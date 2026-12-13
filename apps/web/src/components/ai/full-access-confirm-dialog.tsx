@@ -41,6 +41,7 @@ import {
   grantFullAccessSuppression,
   recordFullAccessAcknowledgement,
 } from '@/lib/full-access-suppression'
+import { Button } from '@ihui/ui-react'
 
 /** 本弹窗对应的守卫对象(封闭集见 FULL_ACCESS_GUARD_SUBJECTS)。 */
 const GUARD_SUBJECT = 'bypass-permissions' as const
@@ -121,19 +122,22 @@ export function FullAccessConfirmDialog({
       description={t('firstTimeConfirmDesc')}
       footer={
         <>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-border bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+            className="h-auto rounded-md border border-border bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             {t('firstTimeConfirmCancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
             type="button"
             onClick={handleConfirm}
             disabled={!acknowledged}
             data-testid="full-access-confirm-button"
             className={cn(
+              'h-auto',
               'rounded-md px-4 py-2 text-body font-medium transition-colors',
               acknowledged
                 ? 'bg-amber-500 text-white hover:bg-amber-600'
@@ -141,7 +145,7 @@ export function FullAccessConfirmDialog({
             )}
           >
             {t('firstTimeConfirmProceed')}
-          </button>
+          </Button>
         </>
       }
     >

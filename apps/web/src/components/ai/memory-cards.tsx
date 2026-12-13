@@ -138,7 +138,8 @@ export function MemoryCards() {
           placeholder={t('placeholder')}
           className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           data-testid="memory-add"
           onClick={handleAdd}
@@ -150,16 +151,17 @@ export function MemoryCards() {
       </div>
 
       {/* 复制该类目 YAML(发送链路 #Rule 展开即用同一序列化) */}
-      <button
+      <Button
+        variant="bare"
         type="button"
         data-testid="memory-copy-yaml"
         onClick={() => void handleCopyYaml()}
         disabled={items.length === 0}
-        className="flex w-full items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-auto flex w-full items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Copy className="h-3 w-3" />
         {t('copyYaml')}
-      </button>
+      </Button>
     </div>
   )
 }

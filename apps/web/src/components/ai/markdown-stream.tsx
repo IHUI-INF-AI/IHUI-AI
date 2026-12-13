@@ -119,7 +119,7 @@ const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram')
 
 // 语法高亮组件懒加载,避免首屏 bundle 过大
 import type { Prism as PrismType } from 'react-syntax-highlighter'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 type PrismComponent = typeof PrismType
 const SyntaxHighlighter = dynamic(
   (): Promise<PrismComponent> =>
@@ -1409,15 +1409,16 @@ export function MarkdownStream({
         const mention = fileMentionRef.current?.resolve(codeText)
         if (mention) {
           return (
-            <button
+            <Button
+              variant="bare"
               type="button"
               title={mention.path}
               data-testid="inline-file-mention"
               onClick={() => fileMentionRef.current?.open(mention.path)}
-              className="rounded-md bg-muted-soft px-1.5 py-0.5 font-mono text-[0.85em] underline decoration-dotted underline-offset-2 hover:bg-muted"
+              className="h-auto rounded-md bg-muted-soft px-1.5 py-0.5 font-mono text-[0.85em] underline decoration-dotted underline-offset-2 hover:bg-muted"
             >
               {children}
-            </button>
+            </Button>
           )
         }
 

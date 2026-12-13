@@ -9,6 +9,7 @@ import { FileText } from 'lucide-react'
 import { SHARED_QUICK_ACTION_BORDER_CLASS } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { Button } from '@ihui/ui-react'
 
 interface Template {
   id: string
@@ -47,10 +48,12 @@ export function PromptTemplates({
       <div className="flex flex-wrap items-center justify-center gap-2">
         {templates.map((tpl) => (
           <Tooltip key={tpl.id} content={tpl.content}>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => onSelect(tpl.content)}
               className={cn(
+                'h-auto',
                 'inline-flex items-center gap-1.5 rounded-md bg-background px-3 py-1.5',
                 SHARED_QUICK_ACTION_BORDER_CLASS,
                 'text-label font-medium text-foreground/80 transition-all',
@@ -59,7 +62,7 @@ export function PromptTemplates({
             >
               <FileText className="h-3.5 w-3.5 text-muted-foreground" />
               <span>{tpl.name}</span>
-            </button>
+            </Button>
           </Tooltip>
         ))}
       </div>
@@ -69,11 +72,13 @@ export function PromptTemplates({
   return (
     <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
       {templates.map((tpl) => (
-        <button
+        <Button
+          variant="bare"
           key={tpl.id}
           type="button"
           onClick={() => onSelect(tpl.content)}
           className={cn(
+            'h-auto',
             'group flex items-start gap-2 rounded-md bg-card p-2.5 text-left transition-colors',
             SHARED_QUICK_ACTION_BORDER_CLASS,
             'hover:bg-accent',
@@ -86,7 +91,7 @@ export function PromptTemplates({
               {tpl.content}
             </p>
           </div>
-        </button>
+        </Button>
       ))}
     </div>
   )

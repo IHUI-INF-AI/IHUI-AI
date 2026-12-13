@@ -8,7 +8,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import type { DiffFileStatus } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { Columns2, Rows2, Plus, Minus, GitCommit } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 export type DiffFilterType = DiffFileStatus | 'all'
 
@@ -97,13 +97,14 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         </div>
       )}
       {onCommit && (
-        <button
+        <Button
+          variant="bare"
           onClick={onCommit}
-          className="ml-auto flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-background transition-colors hover:bg-foreground/90"
+          className="h-auto ml-auto flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-background transition-colors hover:bg-foreground/90"
         >
           <GitCommit className="h-3 w-3" />
           <span>{t('diffStats.commit')}</span>
-        </button>
+        </Button>
       )}
     </div>
   )

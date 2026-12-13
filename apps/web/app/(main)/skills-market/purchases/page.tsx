@@ -162,7 +162,10 @@ export default function MySkillPurchasesPage() {
               {items.map((item) => {
                 const request = item.refundRequest
                 return (
-                  <tr key={item.id} className="transition-colors hover:bg-muted/30 even:bg-muted/20">
+                  <tr
+                    key={item.id}
+                    className="transition-colors hover:bg-muted/30 even:bg-muted/20"
+                  >
                     <td className="px-4 py-3">
                       <div className="font-medium">{item.skillName}</div>
                       {request && (
@@ -216,14 +219,15 @@ export default function MySkillPurchasesPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       {item.canRequestRefund ? (
-                        <button
+                        <Button
+                          variant="bare"
                           type="button"
                           onClick={() => openRequest(item)}
-                          className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium hover:bg-muted/40"
+                          className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium hover:bg-muted/40"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                           {request?.status === 'rejected' ? '重新申请' : '申请退款'}
-                        </button>
+                        </Button>
                       ) : (
                         <span className="text-label text-muted-foreground">
                           {request?.status === 'pending'

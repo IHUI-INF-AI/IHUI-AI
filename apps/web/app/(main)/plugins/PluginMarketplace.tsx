@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
-import { Card, TapTarget } from '@ihui/ui-react'
+import { Card, TapTarget, Button } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { Input } from '@ihui/ui-react'
 import { usePlugins } from '@/hooks/use-plugins'
@@ -397,16 +397,17 @@ export function PluginMarketplace() {
           <Search className="mb-3 h-10 w-10 text-muted-foreground/40" />
           <p className="text-body font-medium text-muted-foreground">{t('emptyTitle')}</p>
           <p className="mt-1 text-label text-muted-foreground/70">{t('emptyDesc')}</p>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => {
               setQueryInput('')
               setUiPrefs((prev) => ({ ...prev, filter: 'all' }))
             }}
-            className="mt-4 rounded-md bg-foreground/10 px-3 py-1.5 text-label font-medium text-foreground hover:bg-foreground/15"
+            className="h-auto mt-4 rounded-md bg-foreground/10 px-3 py-1.5 text-label font-medium text-foreground hover:bg-foreground/15"
           >
             {t('emptyReset')}
-          </button>
+          </Button>
         </div>
       )}
 

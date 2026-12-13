@@ -107,11 +107,13 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
       </p>
 
       {!draft && (
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={handleGenerate}
           disabled={busy !== null}
           className={cn(
+            'h-auto',
             'mt-2 flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40',
             busy !== null && 'cursor-not-allowed opacity-60',
           )}
@@ -122,7 +124,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
             <FilePlus2 className="h-3.5 w-3.5" />
           )}
           <span>{busy === 'generate' ? t('agentsMd.generating') : t('agentsMd.generate')}</span>
-        </button>
+        </Button>
       )}
 
       {draft && (
@@ -154,7 +156,8 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
               {busy === 'write' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{busy === 'write' ? t('agentsMd.writing') : t('agentsMd.write')}</span>
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={handleDiscard}
               disabled={busy !== null}

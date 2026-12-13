@@ -157,37 +157,40 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                 </span>
                 <div className="ml-auto flex items-center gap-1">
                   <Tooltip content={t('mergeToMain')}>
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => void p.handleMergeBranch(b.name)}
                       disabled={p.branchLoading || b.status !== 'active'}
-                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                     >
                       <GitMerge className="h-3 w-3" />
                       <span>合并</span>
-                    </button>
+                    </Button>
                   </Tooltip>
                   <Tooltip content={t('compareMain')}>
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => void p.handleDiffBranch(b.name)}
                       disabled={p.branchLoading}
-                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                     >
                       <GitCompare className="h-3 w-3" />
                       <span>对比</span>
-                    </button>
+                    </Button>
                   </Tooltip>
                   <Tooltip content={t('abandonBranch')}>
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => void p.handleAbandonBranch(b.name)}
                       disabled={p.branchLoading || b.status !== 'active'}
-                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
                     >
                       <Square className="h-3 w-3" />
                       <span>废弃</span>
-                    </button>
+                    </Button>
                   </Tooltip>
                 </div>
               </div>

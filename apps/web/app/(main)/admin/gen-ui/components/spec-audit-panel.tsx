@@ -180,15 +180,16 @@ export function SpecAuditPanel({
       )}
 
       {integrity && (integrity.status === 'missing' || integrity.status === 'stale') ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           data-testid="gen-ui-audit-reconcile"
-          className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+          className="h-auto rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
           disabled={reconciling}
           onClick={onReconcile}
         >
           {reconciling ? '补记中…' : '补记审计（需人工确认生产内容）'}
-        </button>
+        </Button>
       ) : null}
 
       {isLoading ? (

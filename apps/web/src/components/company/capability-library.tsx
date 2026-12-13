@@ -32,7 +32,7 @@ import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
-import { SelectableChip, TapTarget } from '@ihui/ui-react'
+import { SelectableChip, TapTarget, Button } from '@ihui/ui-react'
 
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
@@ -284,14 +284,15 @@ export function CapabilityLibrary() {
           </p>
           <div className="mt-4 flex justify-center">
             {activeDept ? (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => setDeptId('all')}
-                className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+                className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
               >
                 <span>切回全部部门</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </button>
+              </Button>
             ) : (
               <CompanyAiButton
                 prompt={`我在公司能力库里没搜到「${query.trim() || '目标能力'}」。请按我的目标反查应该去哪个部门、用哪项能力，并直接给出下一步操作。`}

@@ -22,7 +22,7 @@ import {
   setStreamFrameCapture,
 } from '@ihui/api-client'
 import type { RawStreamFrame } from '@ihui/api-client'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /** 列表最多渲染的帧数(完整数据仍可导出 JSONL;不做完整虚拟化,注明即可) */
 const RENDER_CAP = 300
@@ -130,26 +130,28 @@ export function StreamInspector() {
             </option>
           ))}
         </select>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={exportJsonl}
-          className="inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
+          className="h-auto inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
         >
           <Download className="h-3.5 w-3.5" aria-hidden />
           <span>{t('export')}</span>
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
           type="button"
           onClick={() => {
             clearStreamFrames()
             setFrames([])
             setTotal(0)
           }}
-          className="inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
+          className="h-auto inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden />
           <span>{t('clear')}</span>
-        </button>
+        </Button>
         <span className="ml-auto text-size-badge text-muted-foreground tabular-nums">
           {t('count', { total: String(total), shown: String(visible.length) })}
         </span>

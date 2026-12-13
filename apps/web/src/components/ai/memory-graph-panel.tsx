@@ -11,7 +11,7 @@ import { TYPE_STEPS } from '@ihui/design-tokens'
 import { Loader2, Network, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { getMemoryGraph } from '@ihui/api-client'
-import { SelectableChip } from '@ihui/ui-react'
+import { SelectableChip, Button } from '@ihui/ui-react'
 
 /**
  * MemoryGraphPanel — 记忆图谱可视化(P3 #41 阶段3 v1,2026-09-16 立)。
@@ -202,16 +202,17 @@ export function MemoryGraphPanel() {
           className="h-7 min-w-0 flex-1 rounded-md border border-border bg-card px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           data-testid="memory-graph-input"
         />
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => void handleSearch()}
           disabled={loading || !query.trim()}
-          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2 text-label text-foreground transition-colors hover:bg-accent/40 disabled:opacity-50"
+          className="h-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2 text-label text-foreground transition-colors hover:bg-accent/40 disabled:opacity-50"
           data-testid="memory-graph-search"
         >
           {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Search className="h-3 w-3" />}
           {t('searchBtn')}
-        </button>
+        </Button>
       </div>
 
       {/* 布局切换(P1 #41 增强:力导向 / 环形) */}

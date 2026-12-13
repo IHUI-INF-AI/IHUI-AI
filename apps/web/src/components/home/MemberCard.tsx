@@ -172,10 +172,11 @@ export function MemberCard() {
               <Link href="/settings" className="mt-3 text-base font-semibold hover:text-primary">
                 {user?.nickname ?? t('defaultUser')}
               </Link>
-              <button
+              <Button
+                variant="bare"
                 onClick={() => checkInMut.mutate()}
                 disabled={checkedIn}
-                className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-4 py-1.5 text-label transition-colors ${
+                className={`h-auto mt-3 inline-flex items-center gap-1.5 rounded-md border px-4 py-1.5 text-label transition-colors ${
                   checkedIn
                     ? 'border-border text-muted-foreground'
                     : 'border-brand-accent-deep text-primary hover:bg-cta hover:text-cta-foreground'
@@ -183,7 +184,7 @@ export function MemberCard() {
               >
                 <CalendarCheck className="h-3.5 w-3.5" />
                 {checkedIn ? t('signedIn') : t('signIn')}
-              </button>
+              </Button>
             </div>
             {usageAggregate.shape === 'fatal' ? (
               // G-652 (b) 整体红:后端报错(HTTP200 信封失败)或必须面失败,不渲染任何数字面

@@ -1219,7 +1219,8 @@ function VisualSlideView({
       <div className="mt-1 flex items-center justify-between px-0.5 text-size-badge text-muted-foreground">
         <span>第 {slide.index} 张</span>
         {onAiReview ? (
-          <Button variant="brand-ai"
+          <Button
+            variant="brand-ai"
             type="button"
             onClick={onAiReview}
             disabled={aiReviewBusy}
@@ -1460,12 +1461,13 @@ export function PptxPreview({
       ) : null}
       {documentId && deck.slides.length > 1 ? (
         <div className="flex justify-end bg-background px-3 py-1.5">
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label="AI 全文预审"
-            className="flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="h-auto flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1473,7 +1475,7 @@ export function PptxPreview({
               <Sparkles className="h-3.5 w-3.5" />
             )}
             AI 全文预审
-          </button>
+          </Button>
         </div>
       ) : null}
       <div className="max-h-[480px] space-y-4 overflow-auto bg-muted/30 p-3">

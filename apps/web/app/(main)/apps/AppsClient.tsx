@@ -181,7 +181,8 @@ export function AppsClient() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-[weight:inherit] text-body text-muted-foreground">{t('subtitle')}</p>
         <div className="flex gap-2">
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={copyPrompt}
             className="font-[weight:inherit] rounded-md border border-border px-3 py-1.5 text-body hover:bg-muted"
@@ -267,7 +268,8 @@ export function AppsClient() {
             >
               {saving ? t('saving') : t('save')}
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={resetForm}
               className="font-[weight:inherit] rounded-md border border-border px-3 py-1.5 text-body hover:bg-muted"
@@ -332,13 +334,14 @@ export function AppsClient() {
               >
                 {t('open')}
               </Link>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => void handleDelete(app)}
-                className="font-[weight:inherit] rounded-md border border-border px-2.5 py-1 text-label hover:bg-muted"
+                className="h-auto font-[weight:inherit] rounded-md border border-border px-2.5 py-1 text-label hover:bg-muted"
               >
                 {t('delete')}
-              </button>
+              </Button>
               <span className="ml-auto text-size-caption text-muted-foreground">
                 {app.source === 'ai' ? t('sourceAi') : t('sourceManual')}
               </span>

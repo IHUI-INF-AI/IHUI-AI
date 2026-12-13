@@ -349,15 +349,17 @@ export function FreeTokenRadar() {
           </p>
         </div>
         <div className="flex items-center gap-1.5">
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => setReportOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-violet-400/30 px-2.5 py-1.5 text-label text-violet-200 transition-colors hover:bg-violet-500/10"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-violet-400/30 px-2.5 py-1.5 text-label text-violet-200 transition-colors hover:bg-violet-500/10"
           >
             <Send className="h-3.5 w-3.5" />
             {t('radarReportOpen')}
-          </button>
-          <Button variant="outline"
+          </Button>
+          <Button
+            variant="outline"
             type="button"
             onClick={() => void load()}
             disabled={loading}
@@ -412,11 +414,13 @@ export function FreeTokenRadar() {
       {/* 筛选 */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         {FILTER_KEYS.map((f) => (
-          <button
+          <Button
+            variant="bare"
             key={f.value}
             type="button"
             onClick={() => setFilter(f.value)}
             className={cn(
+              'h-auto',
               'rounded-md border px-2.5 py-1 text-label transition-colors',
               filter === f.value
                 ? 'border-violet-400/50 bg-violet-500/10 text-violet-200'
@@ -424,7 +428,7 @@ export function FreeTokenRadar() {
             )}
           >
             {t(f.labelKey)}
-          </button>
+          </Button>
         ))}
         {summary?.nextRefreshAt && (
           <span className="ml-auto inline-flex items-center gap-1 text-size-badge text-muted-foreground">
@@ -697,7 +701,8 @@ export function FreeTokenRadar() {
                   <div className="flex shrink-0 items-center gap-1.5">
                     {/* 只有登记过配方的厂商才有这个按钮：点了必然失败的入口不如没有 */}
                     {offer.agentClaim?.available && !offer.claimed && (
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => {
                           if (!authAllow) {
@@ -706,12 +711,12 @@ export function FreeTokenRadar() {
                           }
                           setClaimTarget(offer)
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
+                        className="h-auto inline-flex items-center gap-1 rounded-md border border-violet-400/40 px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
                         data-testid="free-token-agent-claim"
                       >
                         <Bot className="h-3 w-3" />
                         {t('claimAgentOpen')}
-                      </button>
+                      </Button>
                     )}
                     <TapTarget
                       type="button"

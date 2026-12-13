@@ -564,10 +564,12 @@ function FilterChip({
   icon?: React.ReactNode
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       onClick={onClick}
       className={cn(
+        'h-auto',
         'inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
         active
           ? 'border-brand-accent-deep bg-cta text-cta-foreground'
@@ -576,7 +578,7 @@ function FilterChip({
     >
       {icon}
       <span>{label}</span>
-    </button>
+    </Button>
   )
 }
 

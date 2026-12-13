@@ -18,7 +18,15 @@ import {
   Rows2,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  TapTarget,
+} from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -348,15 +356,16 @@ export function InlineDiffCard({
           {/* D88:文件级(=全部 hunk)暂存 / 还原入口 */}
           {!isTerminal && hunks.length > 0 && (
             <>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={stageFileHunks}
                 disabled={isApplying || partialBusy}
-                className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-auto shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-stage-file"
               >
                 {t('diffHunk.stageFile')}
-              </button>
+              </Button>
               <TapTarget
                 type="button"
                 onClick={unstageFileHunks}
@@ -521,7 +530,8 @@ export function InlineDiffCard({
           </span>
         ) : (
           <>
-            <Button variant="success"
+            <Button
+              variant="success"
               type="button"
               onClick={onApply}
               disabled={isApplying}
@@ -534,7 +544,8 @@ export function InlineDiffCard({
               )}
               <span>{isApplying ? t('diffHunk.applyingSelected') : 'Accept'}</span>
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={onReject}
               disabled={isApplying}
@@ -547,21 +558,23 @@ export function InlineDiffCard({
         )}
         {/* P3 #30:文件级评论入口(整体性意见,不绑定具体行)。已终止态下仍可评论(返工需求常在拒绝后提出) */}
         {!isApplying && (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() =>
               setCommentTarget((prev) => (prev && prev.line === undefined ? null : {}))
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted"
             data-testid="diff-comment-file-action"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
             <span>{t('diffComment.action')}</span>
-          </button>
+          </Button>
         )}
         {/* D98⑤(G-135):单文件迁移命令导出(patch 为空即无改动,按钮禁用) */}
         {!isApplying && (
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={handleCopyGitApply}
             disabled={!filePatch}

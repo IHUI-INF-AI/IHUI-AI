@@ -138,7 +138,12 @@ export default function MemoryManagerPage() {
         <Brain className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="outline" onClick={() => void handleExtract()} disabled={extracting} className="gap-1.5 font-medium">
+          <Button
+            variant="outline"
+            onClick={() => void handleExtract()}
+            disabled={extracting}
+            className="gap-1.5 font-medium"
+          >
             {extracting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -216,12 +221,13 @@ export default function MemoryManagerPage() {
             className="w-full rounded-md border bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <div className="mt-2 flex justify-end gap-2">
-            <button
+            <Button
+              variant="bare"
               onClick={() => setNewOpen(false)}
-              className="rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted"
+              className="h-auto rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted"
             >
               {t('cancel')}
-            </button>
+            </Button>
             <Button
               onClick={() => void handleCreate()}
               disabled={!newContent.trim()}
@@ -278,12 +284,13 @@ export default function MemoryManagerPage() {
                     <span className="text-label text-muted-foreground/70">{entry.created_at}</span>
                   )}
                   <span className="ml-auto flex items-center gap-2">
-                    <button
+                    <Button
+                      variant="bare"
                       onClick={() =>
                         void runOp(() => markMemoryImportant(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id || entry.importance >= 5}
-                      className="inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -291,13 +298,14 @@ export default function MemoryManagerPage() {
                         <Sparkles className="h-3.5 w-3.5" />
                       )}
                       {t('boostImportance')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="bare"
                       onClick={() =>
                         void runOp(() => deleteMemoryEntry(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id}
-                      className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -305,7 +313,7 @@ export default function MemoryManagerPage() {
                         <Trash2 className="h-3.5 w-3.5" />
                       )}
                       {t('delete')}
-                    </button>
+                    </Button>
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-body">{entry.content}</p>

@@ -406,7 +406,8 @@ export function PDFViewer({
           {documentId ? (
             <Tooltip content="AI 预审本页">
               <span className="inline-flex">
-                <Button variant="brand-ai"
+                <Button
+                  variant="brand-ai"
                   type="button"
                   onClick={() => void runAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
@@ -425,12 +426,13 @@ export function PDFViewer({
           ) : null}
           {documentId && numPages > 1 ? (
             <Tooltip content="AI 通读全文，把结论落到具体页">
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => void runFullAiReview()}
                 disabled={aiReviewBusy || aiFullReviewBusy}
                 aria-label="AI 全文预审"
-                className="flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="h-auto flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {aiFullReviewBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -438,7 +440,7 @@ export function PDFViewer({
                   <Sparkles className="h-3.5 w-3.5" />
                 )}
                 AI 全文
-              </button>
+              </Button>
             </Tooltip>
           ) : null}
           <Tooltip content={textSelectable ? t('textSelectionOff') : t('textSelectionOn')}>

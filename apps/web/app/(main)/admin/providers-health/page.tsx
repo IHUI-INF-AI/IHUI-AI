@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 
 import { fetchProvidersAvailability } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
@@ -84,15 +84,16 @@ export default function ProvidersHealthPage() {
             自动隐藏不显示给用户。
           </p>
         </div>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-body font-medium transition-colors hover:bg-accent disabled:opacity-60"
+          className="h-auto inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-body font-medium transition-colors hover:bg-accent disabled:opacity-60"
         >
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
           刷新
-        </button>
+        </Button>
       </div>
 
       {/* 摘要卡片 */}
