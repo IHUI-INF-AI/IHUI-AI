@@ -7,18 +7,19 @@ import { Loader2, ListTree, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { PRIORITY_BADGE } from './constants'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <TapTarget
+        <Button
+          size="xs"
           type="button"
           onClick={p.handleSplitTasks}
           disabled={p.tasksLoading}
           className={cn(
-            'flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md px-3 text-label font-medium transition-colors',
+            'shrink-0 gap-1 whitespace-nowrap shadow-none [&_svg]:size-3',
             'bg-cta text-cta-foreground hover:bg-cta/90',
             p.tasksLoading && 'cursor-not-allowed opacity-60',
           )}
@@ -29,7 +30,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
             <ListTree className="h-3 w-3" />
           )}
           <span>{p.tasksLoading ? '拆分中' : '拆分任务'}</span>
-        </TapTarget>
+        </Button>
         {p.tasksResult?.tasks.length ? (
           <Button
             variant="outline"

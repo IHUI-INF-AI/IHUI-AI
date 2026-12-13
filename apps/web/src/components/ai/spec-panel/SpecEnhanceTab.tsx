@@ -7,18 +7,19 @@ import { Loader2, Brain } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import type { SpecPanelApi } from './useSpecPanel'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export function SpecEnhanceTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <TapTarget
+        <Button
+          size="xs"
           type="button"
           onClick={p.handleEnhance}
           disabled={p.enhanceLoading}
           className={cn(
-            'flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md px-3 text-label font-medium transition-colors',
+            'shrink-0 gap-1 whitespace-nowrap shadow-none [&_svg]:size-3',
             'bg-cta text-cta-foreground hover:bg-cta/90',
             p.enhanceLoading && 'cursor-not-allowed opacity-60',
           )}
@@ -29,7 +30,7 @@ export function SpecEnhanceTab({ p }: { p: SpecPanelApi }) {
             <Brain className="h-3 w-3" />
           )}
           <span>{p.enhanceLoading ? '分析中' : '生成智能分析'}</span>
-        </TapTarget>
+        </Button>
       </div>
       {p.enhanceResult?.enhancement ? (
         <div className="max-h-[50vh] overflow-auto rounded-md border border-border bg-background p-3">
