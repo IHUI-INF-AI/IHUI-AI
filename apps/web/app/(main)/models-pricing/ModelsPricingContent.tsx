@@ -24,7 +24,8 @@ import {
 import { BackButton } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { formatFrom } from '@/lib/display-currency'
+import { formatFrom, getActiveCurrency } from '@/lib/display-currency'
+import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 
 interface RegionPricing {
   cn?: number | null
@@ -233,6 +234,9 @@ export function ModelsPricingContent(): React.JSX.Element {
     [data],
   )
 
+  // 当前生效的展示币种（切换后由 CurrencyRuntime 重挂载，金额与「货币」列必须同步换）
+  const activeCurrency = getActiveCurrency()
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <BackButton />
@@ -245,15 +249,25 @@ export function ModelsPricingContent(): React.JSX.Element {
         </p>
       </header>
 
-      <div className="relative mx-auto mt-6 max-w-md">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          placeholder={t('searchPlaceholder')}
-          className="pl-9"
-        />
+      <div className="mx-auto mt-6 flex max-w-xl flex-col items-center gap-2 min-[640px]:flex-row">
+        <div className="relative w-full">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder={t('searchPlaceholder')}
+            className="pl-9"
+          />
+        </div>
+        {/* 展示币种切换：未登录用户也能切（原先只在侧边栏用户行里，游客够不到）。
+            换算只影响展示，实际扣费以人民币结算。 */}
+        <CurrencySwitcher className="h-9" />
       </div>
+      {activeCurrency !== 'CNY' && (
+        <p className="mt-2 text-center text-label text-muted-foreground">
+          金额按参考汇率折算为 {activeCurrency}，实际扣费以人民币结算
+        </p>
+      )}
 
       <section className="mt-8 space-y-5">
         {isLoading ? (
@@ -355,7 +369,7 @@ export function ModelsPricingContent(): React.JSX.Element {
                               {formatMultimodalPrice(p, t)}
                             </TableCell>
                           )}
-                          <TableCell className="text-muted-foreground">{p.currency}</TableCell>
+                          <TableCell className="text-muted-foreground">{activeCurrency}</TableCell>
                           {showRegionColumn && (
                             <TableCell className="text-label text-muted-foreground">
                               {regions || '—'}

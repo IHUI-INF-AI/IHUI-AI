@@ -25,9 +25,19 @@ interface Call {
 }
 
 function jsonResponse(body: unknown, ok = true) {
+  // 2026-12-13 对齐请求壳的两条新契约：
+  // ① 门 73 归并到 @ihui/api-client 后，成功体先走 response.text() 再 JSON.parse，
+  //    只给 json() 会让整屏落到「response.text is not a function」，5 条契约测试连带全红；
+  // ② 壳会校验 `{ code, message, data }` 信封，缺 message 直接报「响应契约校验失败」。
+  const shaped =
+    body && typeof body === 'object' && !('message' in (body as Record<string, unknown>))
+      ? { message: '', ...(body as Record<string, unknown>) }
+      : body
+  const text = JSON.stringify(shaped)
   return Promise.resolve({
     ok,
-    json: () => Promise.resolve(body),
+    json: () => Promise.resolve(shaped),
+    text: () => Promise.resolve(text),
   } as Response)
 }
 
