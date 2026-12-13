@@ -61,9 +61,8 @@ Write-Host "证书已就绪并应用：$cert"
 
 if ($InstallTask) {
   $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-  $args = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-  $action = New-ScheduledTaskAction -Execute $ps -Argument $args
-  $trigger = New-ScheduledTaskTrigger -Daily -At '03:20'
-  Register-ScheduledTask -TaskName 'IHUI-PUBLIC-EDGE-RENEW' -Action $action -Trigger $trigger -RunLevel Highest -Force | Out-Null
+  $tr = '"' + $ps + '" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
+  & schtasks.exe /Create /TN 'IHUI-PUBLIC-EDGE-RENEW' /TR $tr /SC DAILY /ST '03:20' /RU 'SYSTEM' /RL HIGHEST /F | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw "登记自动续期任务失败，schtasks 退出码 $LASTEXITCODE" }
   Write-Host '已登记每日 03:20 自动续期任务：IHUI-PUBLIC-EDGE-RENEW'
 }
