@@ -25,6 +25,7 @@ import * as React from 'react'
 import { Wrench } from 'lucide-react'
 
 import type { SSEEventPayload } from '@ihui/shared'
+import { fileExtOf } from '@ihui/shared/utils'
 import type { FileNode } from '@ihui/types'
 
 import type { DispatchPreset } from '@/components/ai/dispatch-subagent-dialog'
@@ -122,7 +123,7 @@ export function ReviewFindingsCard({
       }
       const path = normalizePath(finding.file)
       const name = basename(path)
-      const ext = name.includes('.') ? (name.split('.').pop() ?? '') : ''
+      const ext = fileExtOf(name)
       const file: FileNode = {
         id: path,
         name,

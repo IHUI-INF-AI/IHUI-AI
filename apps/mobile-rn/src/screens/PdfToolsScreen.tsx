@@ -18,7 +18,7 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { GlassPage } from '@ihui/rn-app'
-import { toFriendlyOr } from '@ihui/shared/utils'
+import { fileExtOf, toFriendlyOr } from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -36,11 +36,6 @@ const MIME_BY_EXT: Readonly<Record<string, string>> = {
 }
 
 const MAX_SIZE = 10 * 1024 * 1024
-
-function extOf(name: string): string {
-  const idx = name.lastIndexOf('.')
-  return idx >= 0 ? name.slice(idx + 1).toLowerCase() : ''
-}
 
 /**
  * PDF/文档转 Markdown(M3 补齐:web 文件转换能力的移动端原生入口)。
@@ -66,7 +61,7 @@ export function PdfToolsScreen() {
     if (picked.canceled || picked.assets.length === 0) return
     const asset = picked.assets[0]
     if (!asset) return
-    const ext = extOf(asset.name)
+    const ext = fileExtOf(asset.name)
     const mime = MIME_BY_EXT[ext]
     if (!mime) {
       appAlert(t('pdfTools.unsupportedType'))

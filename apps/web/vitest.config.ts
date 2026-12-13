@@ -20,6 +20,10 @@ export default defineConfig({
     // "Expected 'from', got 'typeOf'" 并整份套件加载失败。此处与 next.config.ts 同源同值。
     alias: [
       { find: '@', replacement: path.resolve(__dirname, './src') },
+      {
+        find: /^@ihui\/shared\/utils$/,
+        replacement: path.resolve(__dirname, '../../packages/shared/src/utils/index.ts'),
+      },
       // 本机 node_modules 的 @ihui/shared 指向部署工作树，测试必须显式回到本仓源码，
       // 否则共享常量新增项在测试里是 undefined（2026-12-09 实测）。
       {
@@ -41,6 +45,10 @@ export default defineConfig({
       {
         find: /^@ihui\/shared\/utils\/file-ext$/,
         replacement: path.resolve(__dirname, '../../packages/shared/src/utils/file-ext.ts'),
+      },
+      {
+        find: /^@ihui\/shared\/utils\/upload-policy$/,
+        replacement: path.resolve(__dirname, '../../packages/shared/src/utils/upload-policy.ts'),
       },
       { find: /^react-native$/, replacement: 'react-native-web' },
       { find: /^lucide-react-native$/, replacement: 'lucide-react' },

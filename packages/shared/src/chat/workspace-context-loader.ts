@@ -29,6 +29,8 @@
  * 仅在 web 非 Tauri 环境下使用;Tauri 桌面端走 workspacePath 真实路径。
  */
 
+import { fileExtOf } from '../utils/file-ext'
+
 // 会话级 handle 存储(内存快路径)
 const browserHandles = new Map<string, FileSystemDirectoryHandle>()
 
@@ -187,54 +189,52 @@ const PRIORITY_FILES = [
 const PRIORITY_FILES_SET = new Set<string>(PRIORITY_FILES)
 
 /** 无标准后缀但属于文本的精确文件名(2026-09-07 起:.env.example 等) */
-const EXACT_TEXT_FILE_NAMES = new Set(['.env.example', 'Dockerfile', 'Makefile', 'Procfile'])
+const EXACT_TEXT_FILE_NAMES = new Set(['.env.example', '.gitignore', 'Dockerfile', 'Makefile', 'Procfile'])
 
 /** 判断路径是否为会被加载的文本文件(loader 与签名收集共用,避免两处判定漂移) */
 function isLoadableTextFile(path: string): boolean {
   const baseName = path.slice(path.lastIndexOf('/') + 1)
   if (AGENT_FILE_NAMES.has(baseName)) return true
   if (EXACT_TEXT_FILE_NAMES.has(baseName)) return true
-  return TEXT_EXTENSIONS.has(getExtension(path))
+  return TEXT_EXTENSIONS.has(fileExtOf(path))
 }
 
-/** 文本文件扩展名(用于判断是否读取内容) */
+/** 文本文件扩展名(用于判断是否读取内容;无点,与 fileExtOf 同口径) */
 const TEXT_EXTENSIONS = new Set([
-  '.md',
-  '.txt',
-  '.json',
-  '.yaml',
-  '.yml',
-  '.toml',
-  '.ini',
-  '.cfg',
-  '.ts',
-  '.tsx',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '.cjs',
-  '.py',
-  '.rb',
-  '.go',
-  '.rs',
-  '.java',
-  '.kt',
-  '.swift',
-  '.css',
-  '.scss',
-  '.less',
-  '.html',
-  '.vue',
-  '.svelte',
-  '.sh',
-  '.bash',
-  '.zsh',
-  '.ps1',
-  '.sql',
-  '.graphql',
-  '.proto',
-  '.env.example',
-  '.gitignore',
+  'md',
+  'txt',
+  'json',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'cfg',
+  'ts',
+  'tsx',
+  'js',
+  'jsx',
+  'mjs',
+  'cjs',
+  'py',
+  'rb',
+  'go',
+  'rs',
+  'java',
+  'kt',
+  'swift',
+  'css',
+  'scss',
+  'less',
+  'html',
+  'vue',
+  'svelte',
+  'sh',
+  'bash',
+  'zsh',
+  'ps1',
+  'sql',
+  'graphql',
+  'proto',
 ])
 
 /** 跳过的目录名(不遍历,避免 node_modules/.git 等噪音) */
@@ -432,12 +432,6 @@ export async function loadWorkspaceContext(
 // =============================================================================
 // 内部工具
 // =============================================================================
-
-function getExtension(path: string): string {
-  const idx = path.lastIndexOf('.')
-  if (idx < 0) return ''
-  return path.slice(idx).toLowerCase()
-}
 
 function escapeHtml(s: string): string {
   return s.replace(/[<>&"']/g, (c) => {

@@ -8,6 +8,7 @@ import * as React from 'react'
 import { FileText, FilePen, Edit3 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { computeFileChanges } from '@ihui/shared/chat'
+import { fileExtOf } from '@ihui/shared/utils'
 import type { ToolCall } from '@/stores/chat'
 import { useIDEWorkspace, EXT_LANG } from '@/stores/ide-workspace'
 import type { FileNode } from '@ihui/types'
@@ -125,7 +126,7 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
 
   const handleOpen = React.useCallback((ref: FileRef) => {
     const ide = useIDEWorkspace.getState()
-    const ext = ref.name.includes('.') ? (ref.name.split('.').pop() ?? '') : ''
+    const ext = fileExtOf(ref.name)
     const file: FileNode = {
       id: ref.path,
       name: ref.name,

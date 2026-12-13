@@ -3,19 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 文件扩展名与 MIME 类型工具(跨端统一:miniapp-taro/upload-image + web/lib/file-utils 共用)。
+ * 文件 MIME 类型工具(跨端统一:miniapp-taro/upload-image + web/lib/file-utils 共用)。
+ * 扩展名解析统一走 `file-ext.ts` 的 `fileExtOf`,本文件不再保留第二份实现。
  */
-
-/**
- * 从文件路径/URL 提取扩展名(小写,无点)。
- * 例:'/a/b.jpg?x=1' -> 'jpg', 'file.png' -> 'png', 'noext' -> 'jpg'(默认)
- */
-export function getExt(filePath: string): string {
-  const parts = filePath.substring(filePath.lastIndexOf('/') + 1).split('?')
-  const baseName = parts[0] || ''
-  const dotIdx = baseName.lastIndexOf('.')
-  return dotIdx > -1 ? baseName.substring(dotIdx + 1).toLowerCase() : 'jpg'
-}
 
 /**
  * 根据扩展名获取 MIME 类型。

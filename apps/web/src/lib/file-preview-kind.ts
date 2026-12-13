@@ -17,6 +17,10 @@
  * 本表是全仓唯一的"档 → 渲染器"判型/能力表,调用侧不得再写第二张支持表。
  */
 
+import { fileExtOf, UPLOADABLE_EXTS } from '@ihui/shared/utils'
+
+export { UPLOADABLE_EXTS }
+
 export type PreviewKind =
   'image' | 'video' | 'audio' | 'pdf' | 'office' | 'delimited' | 'text' | 'three' | 'download'
 
@@ -35,37 +39,6 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'ogg', 'mov', 'm4v'])
 /** 音频档(与 EXT_MIME_MAP 的 audio/* 登记面对齐)。 */
 const AUDIO_EXTS: ReadonlySet<string> = new Set(['mp3', 'm4a', 'wav', 'aac', 'flac'])
-/**
- * 上传准入面(前端预筛;与 apps/api/src/utils/file-type-validator.ts 的 EXT_MIME_MAP 对齐)。
- * 这不是预览能力表:zip 可上传但不可预览;新增格式先改后端,再改这里。
- */
-export const UPLOADABLE_EXTS: ReadonlySet<string> = new Set([
-  'jpg',
-  'jpeg',
-  'png',
-  'gif',
-  'webp',
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'txt',
-  'csv',
-  'md',
-  'json',
-  'zip',
-  'odt',
-  'rtf',
-  'epub',
-  'mp4',
-  'webm',
-  'mov',
-  // m4v 与 mp4 同 MP4 容器;后端 EXT_MIME_MAP 已收,三端按视频档一致处理。
-  'm4v',
-])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
 /** 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF 扩展名。 */
@@ -205,16 +178,11 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
 /**
  * 从地址取扩展名(去 query/hash,小写无点;无扩展名返回空串)。
  *
- * 2026-12-13 就地实现：此前转发 `@ihui/shared/utils/file-ext` 的 `fileExtOf`，
- * 但 shared 里从来没有 `utils/file-ext` 这个入口（exports 未登记、源文件不存在），
- * 页面编译直接 500。判型只在 web 用，取扩展名又是六行的纯函数，
- * 不值得为它新增一个跨包出口 —— 就地一份，谁要复用再提到 shared。
+ * 唯一实现是 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`;
+ * 这里只薄委托,走 `@ihui/shared/utils` 桶导出(不再碰曾被判型页 500 的深路径子入口)。
  */
 export function previewExtOf(src: string): string {
-  const tail = src.split('?')[0]?.split('#')[0] ?? ''
-  const seg = tail.split('/').pop() ?? ''
-  const dot = seg.lastIndexOf('.')
-  return dot > 0 ? seg.slice(dot + 1).toLowerCase() : ''
+  return fileExtOf(src)
 }
 
 /** 判型(封闭集;未知档一律落 download,由渲染器给"不支持预览 + 下载"出口)。 */

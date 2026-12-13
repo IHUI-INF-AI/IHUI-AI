@@ -12,6 +12,7 @@
  * 新架构基于纯 TypeScript + Web API，无 Vue 依赖。
  */
 import type { ApiResult } from '@ihui/types'
+import { fileExtOf } from '@ihui/shared/utils'
 
 import { fetchApi } from '@/lib/api'
 import { buildQs } from '@/lib/edu'
@@ -79,13 +80,8 @@ const EXT_CATEGORY: Record<string, FileCategory> = {
 }
 
 export function getFileCategory(filename: string): FileCategory {
-  const ext = getExtension(filename).toLowerCase()
+  const ext = fileExtOf(filename)
   return EXT_CATEGORY[ext] ?? 'other'
-}
-
-export function getExtension(filename: string): string {
-  const idx = filename.lastIndexOf('.')
-  return idx >= 0 ? filename.slice(idx + 1) : ''
 }
 
 export function getBaseName(filename: string): string {
@@ -129,7 +125,7 @@ export function validateFile(
   if (options.maxSize && file.size > options.maxSize) {
     errors.push(`文件大小超过 ${(options.maxSize / 1024 / 1024).toFixed(2)} MB`)
   }
-  const ext = getExtension(file.name).toLowerCase()
+  const ext = fileExtOf(file.name)
   if (options.allowedExtensions && !options.allowedExtensions.includes(ext)) {
     errors.push(`不支持的扩展名: .${ext}`)
   }

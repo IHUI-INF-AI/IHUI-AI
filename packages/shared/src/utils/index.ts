@@ -48,6 +48,7 @@ export * from './error-attribution'
 export * from './error-messages'
 export * from './file-helpers'
 export * from './file-ext'
+export * from './upload-policy'
 // G-425 截断判定唯一实现(五端共用判据;端内差异只在"提示往哪放")
 export * from './finish-reason'
 export * from './form-styles'

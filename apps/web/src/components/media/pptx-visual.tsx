@@ -8,6 +8,7 @@
 import * as React from 'react'
 import type JSZip from 'jszip'
 import { Loader2, MessageSquare, Sparkles } from 'lucide-react'
+import { fileExtOf } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import type { AiReviewFinding, PreviewAnnotationPin } from '@/lib/document-annotations'
 import {
@@ -627,7 +628,7 @@ async function parseTextShape(
 }
 
 function mimeOfPath(path: string): string {
-  const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase()
+  const ext = fileExtOf(path)
   if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg'
   if (ext === 'gif') return 'image/gif'
   if (ext === 'webp') return 'image/webp'

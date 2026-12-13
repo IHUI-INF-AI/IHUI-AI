@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { fileExtOf } from '@ihui/shared/utils'
 import {
   FileText,
   FileCode,
@@ -167,14 +168,14 @@ const GIT_STATUS_COLOR: Record<GitFileStatus, string> = {
 export function getFileIcon(filename: string): LucideIcon {
   const lower = filename.toLowerCase()
   if (SPECIAL_FILE_ICON_MAP[lower]) return SPECIAL_FILE_ICON_MAP[lower]
-  const ext = lower.split('.').pop() ?? ''
+  const ext = fileExtOf(lower)
   return EXT_ICON_MAP[ext] ?? FileText
 }
 
 export function getFileColor(filename: string): string {
   const lower = filename.toLowerCase()
   if (SPECIAL_FILE_COLOR_MAP[lower]) return SPECIAL_FILE_COLOR_MAP[lower]
-  const ext = lower.split('.').pop() ?? ''
+  const ext = fileExtOf(lower)
   return EXT_COLOR_MAP[ext] ?? 'text-muted-foreground'
 }
 

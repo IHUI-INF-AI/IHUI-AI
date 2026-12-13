@@ -117,9 +117,9 @@ describe('buildFileName', () => {
     expect(name).toMatch(/^img_\d+_0\.jpg$/)
   })
 
-  it('无扩展名时 getExt 默认返回 jpg', () => {
+  it('无扩展名时 fileExtOf 空串按 jpg 兜底', () => {
     const name = buildFileName('img', 'unknown', 3)
-    expect(name).toMatch(/^img_\d+_3\.jpg$/) // file-helpers 的 getExt 对无扩展名 fallback 'jpg'
+    expect(name).toMatch(/^img_\d+_3\.jpg$/) // buildFileName 对 fileExtOf 空串 fallback 'jpg'
   })
 
   it('空 prefix 时返回简版(无扩展名时)', () => {
