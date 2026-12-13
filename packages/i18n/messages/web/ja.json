@@ -18404,7 +18404,7 @@
     "upload": {
       "charCount": "{count} 文字",
       "defaultTitle": "無題ドキュメント",
-      "fileHint": "PDF / DOCX / MD / TXT / HTML 対応、20MBまで",
+      "fileHint": "PDF / Word / Excel / PPT / Markdown / テキスト / HTML / EPUB に対応、20MBまで",
       "fileLabel": "ファイル選択",
       "modeFile": "ファイル",
       "modeText": "テキスト",
