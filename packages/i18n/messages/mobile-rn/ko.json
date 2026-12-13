@@ -8515,5 +8515,15 @@
     "needs": "요구 사항",
     "submit": "문의 제출",
     "submitted": "접수되었습니다. 곧 연락드리겠습니다."
+  },
+  "fxScreen": {
+    "title": "환율 변환",
+    "live": "실시간 환율",
+    "from": "에서",
+    "to": "로",
+    "amount": "금액",
+    "convert": "변환",
+    "asOf": "적용 시각",
+    "amountInvalid": "0보다 큰 금액을 입력하세요"
   }
 }

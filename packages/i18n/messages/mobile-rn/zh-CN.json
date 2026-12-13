@@ -8515,5 +8515,15 @@
     "needs": "需求说明",
     "submit": "提交咨询",
     "submitted": "已收到，我们会尽快联系你"
+  },
+  "fxScreen": {
+    "title": "汇率换算",
+    "live": "实时牌价",
+    "from": "从",
+    "to": "到",
+    "amount": "金额",
+    "convert": "换算",
+    "asOf": "生效时间",
+    "amountInvalid": "请输入大于 0 的金额"
   }
 }

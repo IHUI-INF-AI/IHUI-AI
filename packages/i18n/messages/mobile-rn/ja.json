@@ -8515,5 +8515,15 @@
     "needs": "ご要望",
     "submit": "送信",
     "submitted": "受け付けました。追ってご連絡します。"
+  },
+  "fxScreen": {
+    "title": "為替換算",
+    "live": "リアルタイムレート",
+    "from": "から",
+    "to": "へ",
+    "amount": "金額",
+    "convert": "換算",
+    "asOf": "適用時刻",
+    "amountInvalid": "0 より大きい金額を入力してください"
   }
 }

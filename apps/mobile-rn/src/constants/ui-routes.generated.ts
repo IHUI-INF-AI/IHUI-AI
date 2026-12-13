@@ -418,6 +418,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'VipCredits', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipEnterprise', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipRefund', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'ExchangeRates', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'StockAnalysis', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VoiceLibrary', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentPlanProgress', tab: false, requiresParams: false, requiredParams: [] },
