@@ -270,7 +270,7 @@ export function ContractOps() {
         {rows.length === 0 ? (
           <Empty text={t('noExpiring')} />
         ) : (
-          <table className="w-full">
+          <table className="admin-table w-full">
             <thead>
               <tr>
                 <th className={th}>{t('contractNo')}</th>

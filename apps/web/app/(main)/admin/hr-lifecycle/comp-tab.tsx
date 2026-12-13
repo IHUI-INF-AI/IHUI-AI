@@ -207,7 +207,7 @@ export function CompTab() {
           <Empty text="本月暂无排班" />
         ) : (
           <div className="overflow-auto">
-            <table className="w-full">
+            <table className="admin-table w-full">
               <thead>
                 <tr>
                   <th className={th}>员工</th>

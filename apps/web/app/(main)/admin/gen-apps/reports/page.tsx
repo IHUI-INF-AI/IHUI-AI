@@ -163,7 +163,7 @@ export default function GenAppReportsPage() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="font-[weight:inherit] w-full min-w-[640px] text-left text-body">
+            <table className="admin-table font-[weight:inherit] w-full min-w-[640px] text-left text-body">
               <thead className="font-[weight:inherit] bg-slate-50 text-label text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">应用</th>

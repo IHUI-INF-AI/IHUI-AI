@@ -1,0 +1,27 @@
+/*
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  后台表格唯一视觉层：所有 admin 原生表格与 DataTable 共用这一组 token，
+  页面不再各自定义表头字重、表头颜色、行分隔线和悬停底色。
+*/
+.admin-table {
+  width: 100%;
+}
+
+.admin-table thead th {
+  color: var(--color-muted-foreground);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table tbody tr {
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-table tbody tr:hover {
+  background: var(--color-muted-soft);
+}
+
+.admin-table tbody td {
+  vertical-align: middle;
+}

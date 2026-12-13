@@ -255,7 +255,7 @@ export default function AdminRelayLogsPage() {
           </Select>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <table className="admin-table w-full text-body">
             <thead className="text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">分组</th>
@@ -317,7 +317,7 @@ export default function AdminRelayLogsPage() {
           调用明细
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <table className="admin-table w-full text-body">
             <thead className="text-label uppercase text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left">时间</th>

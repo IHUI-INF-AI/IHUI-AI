@@ -102,7 +102,7 @@ export default function AdminMenuPermissionPage() {
       </div>
       <div className="rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <table className="admin-table w-full text-body">
             <thead>
               <tr className="text-left text-muted-foreground">
                 {head.map((h, i) => (

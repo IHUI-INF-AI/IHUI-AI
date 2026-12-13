@@ -22,7 +22,7 @@ export function ExchangeRateTable({ list, isLoading, onEdit, onDelete, deletePen
   const tc = useTranslations('common')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <table className="admin-table w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('fromCurrency')}</th>

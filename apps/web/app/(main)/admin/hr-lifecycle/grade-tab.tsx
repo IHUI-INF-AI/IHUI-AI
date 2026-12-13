@@ -112,7 +112,7 @@ export function GradeTab() {
         {grades.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="w-full">
+          <table className="admin-table w-full">
             <thead>
               <tr>
                 <th className={th}>{t('colCode')}</th>

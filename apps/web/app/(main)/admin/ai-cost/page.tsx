@@ -489,7 +489,7 @@ export default function AiCostPage() {
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-body">
+                  <table className="admin-table w-full text-body">
                     <thead>
                       <tr className="text-left text-label text-muted-foreground">
                         <th className="py-2 pr-4 font-medium">{t('budgetScope')}</th>

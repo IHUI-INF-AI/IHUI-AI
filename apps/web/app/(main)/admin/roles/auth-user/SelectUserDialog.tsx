@@ -95,7 +95,7 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
 
       <div className="max-h-64 overflow-auto rounded-md border">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <table className="admin-table w-full text-body">
             <thead className="sticky top-0 z-10 bg-muted/50">
               <tr>
                 <th className="w-10 px-3 py-2">

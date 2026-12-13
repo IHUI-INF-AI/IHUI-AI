@@ -343,7 +343,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           )}
           <div className="overflow-x-auto rounded-md border border-stroke-field bg-background">
-            <table className="font-[weight:inherit] w-full min-w-[760px] border-collapse text-label">
+            <table className="admin-table font-[weight:inherit] w-full min-w-[760px] border-collapse text-label">
               <thead>
                 <tr className="bg-muted/40 text-muted-foreground">
                   <th className="px-2 py-1.5 text-left font-medium">字段</th>
@@ -466,7 +466,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           ) : auditQuery.data ? (
             <div data-testid="gen-ui-audit-list" className="overflow-x-auto">
-              <table className="font-[weight:inherit] w-full min-w-[640px] border-collapse text-label">
+              <table className="admin-table font-[weight:inherit] w-full min-w-[640px] border-collapse text-label">
                 <thead>
                   <tr className="bg-muted/40 text-muted-foreground">
                     <th className="px-2 py-1.5 text-left font-medium">时间</th>
