@@ -2225,6 +2225,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- ♻️ 리팩터:后台纯列表页收敛到 AdminTablePage 并加内容切流门 (8cbcbe836)
+- 🐞 수정:供给器近 14 天结案判重 + 复原 Q88/清 Q89 重复票 (60bc176c3)
 - 📚 문서:更新 README 四语条目 (54ba31fd3)
 - 🚀 기능/개선:落账闸红后带失败证据同轮重派一次 (d503ff592)
 - 📚 문서:供给 — backlog 2026-12-13 (ab6e5c852)
