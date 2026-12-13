@@ -153,7 +153,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
 
   // 收起态:一条窄条仍占住输入框上方,保留「模型在等你」的事实与展开入口
   if (collapsed && phase === 'idle') {
-    const summary = question.header || subQuestions[0]?.prompt || ''
+    // 摘要取题干而不是分类小标题:用户想一眼回忆「它在问什么」,不是「它属于哪一类」
+    const summary = subQuestions[0]?.prompt || question.header || ''
     return (
       <section
         id={cardId}
@@ -181,7 +182,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
           data-question-expand
           onClick={() => setCollapsed(false)}
         >
-          <ChevronUp className="mr-1 size-3" aria-hidden />
+          {/* 展开 = 内容朝下铺开,所以用向下箭头;收起反之 */}
+          <ChevronDown className="mr-1 size-3" aria-hidden />
           {t('expand')}
         </Button>
       </section>
@@ -332,7 +334,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
               data-question-collapse
               onClick={() => setCollapsed(true)}
             >
-              <ChevronDown className="size-3.5" aria-hidden />
+              {/* 收起 = 卡片朝上折起,所以用向上箭头 */}
+              <ChevronUp className="size-3.5" aria-hidden />
             </Button>
           )}
         </div>
@@ -366,6 +369,9 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
             recommendedOptionId && sub.options.some((option) => option.id === recommendedOptionId),
           )
           const showSubHeader = Boolean(sub.header && sub.header !== question.header)
+          // 只有自定义回答、没有任何选项时,"或输入自定义回答"里的"或"就说不通了
+          const customPlaceholder =
+            sub.options.length > 0 ? t('customPlaceholder') : t('customOnlyPlaceholder')
           const indexLabel = isBatch
             ? t('questionIndex', {
                 index: String(index + 1),
@@ -491,8 +497,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                     updateAnswer(sub.id, (prev) => ({ ...prev, customText: event.target.value }))
                   }
                   disabled={disabled}
-                  placeholder={t('customPlaceholder')}
-                  aria-label={t('customPlaceholder')}
+                  placeholder={customPlaceholder}
+                  aria-label={customPlaceholder}
                   aria-describedby={promptId(sub.id)}
                   data-question-custom-input
                   data-question-sub-id={sub.id}

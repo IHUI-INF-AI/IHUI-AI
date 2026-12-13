@@ -341,6 +341,41 @@ describe('InlineQuestionCard / 收起与展开', () => {
     expect(container.querySelector('[data-question-collapsed="true"]')).toBeNull()
     expect(optionInput(container, 'a').checked).toBe(true)
   })
+
+  it('收起条摘要取题干而不是分类小标题', () => {
+    const { container } = render(
+      <InlineQuestionCard
+        question={makeQuestion({ header: '范围', prompt: 'Pick one to continue' })}
+        onSubmit={vi.fn()}
+      />,
+    )
+    const collapse = container.querySelector<HTMLElement>('[data-question-collapse]')
+    if (!collapse) throw new Error('missing collapse button')
+    fireEvent.click(collapse)
+    const bar = container.querySelector('[data-question-collapsed="true"]')
+    expect(bar?.textContent).toContain('Pick one to continue')
+    expect(bar?.textContent).not.toContain('范围')
+  })
+})
+
+describe('InlineQuestionCard / 纯自定义占位', () => {
+  it('没有选项时占位说"请输入你的回答",有选项时才是"或输入自定义回答"', () => {
+    const { container, unmount } = render(
+      <InlineQuestionCard
+        question={makeQuestion({ options: [], allowCustom: true })}
+        onSubmit={vi.fn()}
+      />,
+    )
+    const customOnly = container.querySelector<HTMLInputElement>('[data-question-custom-input]')
+    expect(customOnly?.placeholder).toBe('chat.question.customOnlyPlaceholder')
+    unmount()
+
+    const { container: withOptions } = render(
+      <InlineQuestionCard question={makeQuestion({ allowCustom: true })} onSubmit={vi.fn()} />,
+    )
+    const custom = withOptions.querySelector<HTMLInputElement>('[data-question-custom-input]')
+    expect(custom?.placeholder).toBe('chat.question.customPlaceholder')
+  })
 })
 
 describe('InlineQuestionCard / 超时', () => {

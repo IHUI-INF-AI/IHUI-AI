@@ -12695,6 +12695,7 @@
     "promptTemplate": "Prompt Template",
     "providerHealthTip": "Latency {latency}ms · {count} models available",
     "question": {
+      "customOnlyPlaceholder": "Type your answer",
       "customPlaceholder": "Or type your own answer...",
       "multiSelectHint": "Select multiple, then submit",
       "selectHint": "Select one to continue",

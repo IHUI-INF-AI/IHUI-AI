@@ -12635,6 +12635,7 @@
     "promptTemplate": "プロンプトテンプレート",
     "providerHealthTip": "遅延 {latency}ms · {count} 個のモデルが利用可能",
     "question": {
+      "customOnlyPlaceholder": "回答を入力してください",
       "customPlaceholder": "または自由入力...",
       "multiSelectHint": "複数選択可、終わったら送信",
       "selectHint": "一つ選んで続行",

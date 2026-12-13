@@ -12706,6 +12706,7 @@
     "promptTemplate": "提示词模板",
     "providerHealthTip": "延迟 {latency}ms · {count} 个模型可用",
     "question": {
+      "customOnlyPlaceholder": "请输入你的回答",
       "customPlaceholder": "或输入自定义回答...",
       "multiSelectHint": "可多选,完成后点击提交",
       "selectHint": "选择一项继续",
