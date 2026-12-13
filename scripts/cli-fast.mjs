@@ -87,8 +87,21 @@ if (builtMtime === 0 || sourceMtime > builtMtime) {
     env: process.env,
   })
   if (build.status !== 0) {
-    process.stderr.write(`[cli-fast] 构建失败,拒绝执行旧包(status=${build.status ?? 'null'})\n`)
-    process.exit(build.status ?? 1)
+    // 构建失败不拿旧包冒充:退回源码入口(慢但语义最新),保住自治会话不断腿。
+    const sourceEntry = join(repoRoot, 'apps', 'cli', 'src', 'index.ts')
+    process.stderr.write(
+      `[cli-fast] 构建失败(status=${build.status ?? 'null'}),退回源码入口:${sourceEntry}\n`,
+    )
+    if (!existsSync(sourceEntry)) {
+      process.stderr.write('[cli-fast] 源码入口也不在位,拒绝执行\n')
+      process.exit(build.status ?? 1)
+    }
+    const fallback = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', sourceEntry, ...process.argv.slice(2)],
+      { cwd: process.cwd(), stdio: 'inherit', env: process.env },
+    )
+    process.exit(fallback.status ?? 1)
   }
 }
 
