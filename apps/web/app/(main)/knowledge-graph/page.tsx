@@ -168,7 +168,7 @@ export default function KnowledgeGraphPage() {
             <h1 className="text-heading font-semibold">{t('title')}</h1>
           </div>
         </div>
-        <div className="text-body text-muted-foreground">
+        <div className="body-muted">
           {t('stats', {
             entities: data?.stats.entity_count ?? 0,
             relations: data?.stats.relation_count ?? 0,
@@ -207,7 +207,7 @@ export default function KnowledgeGraphPage() {
             disabled={buildMutation.isPending}
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-label text-muted-foreground">
+            <span className="meta-text">
               {t('charCount', { count: text.length })}
             </span>
             <div className="flex items-center gap-2">
@@ -251,14 +251,14 @@ export default function KnowledgeGraphPage() {
           </CardHeader>
           <CardContent>
             {graphQuery.isLoading ? (
-              <div className="flex items-center justify-center py-8 text-body text-muted-foreground">
+              <div className="flex items-center justify-center py-8 body-muted">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {tCommon('loading')}
               </div>
             ) : graphQuery.isError ? (
               <div className="py-8 text-center text-body text-destructive">{tCommon('error')}</div>
             ) : entities.length === 0 ? (
-              <div className="py-8 text-center text-body text-muted-foreground">
+              <div className="py-8 text-center body-muted">
                 {t('emptyState')}
               </div>
             ) : (
@@ -342,7 +342,7 @@ export default function KnowledgeGraphPage() {
             )}
           </CardContent>
           {entities.length > 0 && (
-            <CardFooter className="text-label text-muted-foreground">{t('legendHint')}</CardFooter>
+            <CardFooter className="meta-text">{t('legendHint')}</CardFooter>
           )}
         </Card>
       )}

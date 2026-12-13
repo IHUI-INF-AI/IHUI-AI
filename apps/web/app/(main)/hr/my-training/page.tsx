@@ -55,7 +55,7 @@ export default function MyTrainingPage() {
 
   if (ready === null) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
+      <div className="font-[weight:inherit] flex items-center gap-2 p-6 body-muted">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -66,23 +66,23 @@ export default function MyTrainingPage() {
   return (
     <FeaturePageShell title={t('myTrainingTitle')}>
       <div className="mb-3 rounded-lg border border-stroke-subtle bg-card p-3">
-        <p className="text-size-caption text-muted-foreground">{t('trTotalHours')}</p>
+        <p className="caption-muted">{t('trTotalHours')}</p>
         <p className="mt-1 text-display font-semibold tabular-nums">
           {hours?.totalHours ?? '0.0'}
           <span className="ml-1 text-label font-normal text-muted-foreground">
             {t('hoursLabel')}
           </span>
         </p>
-        <p className="mt-0.5 text-size-caption text-muted-foreground">
+        <p className="mt-0.5 caption-muted">
           {t('trCourseTitle')}: {hours?.courses ?? 0}
         </p>
       </div>
       {rows.length === 0 ? (
-        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noData')}</p>
+        <p className="font-[weight:inherit] body-muted">{t('noData')}</p>
       ) : (
         <table className="w-full">
           <thead>
-            <tr className="text-left text-size-caption text-muted-foreground">
+            <tr className="text-left caption-muted">
               <th className="px-2 py-1 font-normal">{t('trCourse')}</th>
               <th className="px-2 py-1 font-normal">{t('colStatus')}</th>
               <th className="px-2 py-1 font-normal">{t('trDuration')}</th>

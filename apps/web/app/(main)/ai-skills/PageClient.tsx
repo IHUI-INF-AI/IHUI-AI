@@ -203,8 +203,8 @@ export default function AiSkillsPageClient() {
             {td('importBtn')}
           </Button>
         </div>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
-        <div className="flex flex-wrap items-center gap-2 pt-1 text-label text-muted-foreground">
+        <p className="meta-text">{t('subtitle')}</p>
+        <div className="flex flex-wrap items-center gap-2 pt-1 meta-text">
           <span>{t('totalCount', { total: data?.length ?? 0, available: availableCount })}</span>
           <Badge variant="success">{t('availableCount', { count: availableCount })}</Badge>
           <Badge variant="default">{t('comingCount', { count: comingCount })}</Badge>
@@ -279,7 +279,7 @@ export default function AiSkillsPageClient() {
       ) : (
         <>
           {isLoading && (
-            <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
+            <div className="flex items-center justify-center gap-2 py-8 body-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>{t('loading')}</span>
             </div>
@@ -292,7 +292,7 @@ export default function AiSkillsPageClient() {
           )}
 
           {!isLoading && !error && filtered.length === 0 && (
-            <div className="rounded-lg border bg-card py-8 text-center text-body text-muted-foreground">
+            <div className="rounded-lg border bg-card py-8 text-center body-muted">
               {t('empty')}
             </div>
           )}
@@ -372,7 +372,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
   return (
     <Link
       href={`/ai-skills/${skill.id}`}
-      className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-accent/30"
+      className="group flex flex-col gap-2 card-compact transition-colors hover:border-foreground/20 hover:bg-accent/30"
     >
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
@@ -422,7 +422,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
           {skill.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+              className="rounded-md bg-muted px-1.5 py-0.5 badge-muted"
             >
               {tag}
             </span>
@@ -480,13 +480,13 @@ function RecommendSection() {
           </div>
           <Link
             href="/ai-skills"
-            className="inline-flex items-center gap-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-0.5 caption-muted transition-colors hover:text-foreground"
           >
             {t('recommendHint')}
             <ChevronRight className="h-3 w-3" />
           </Link>
         </div>
-        <div className="flex items-center justify-center py-4 text-body text-muted-foreground">
+        <div className="flex items-center justify-center py-4 body-muted">
           <Loader2 className="h-4 w-4 animate-spin" />
         </div>
       </section>
@@ -508,7 +508,7 @@ function RecommendSection() {
         </div>
         <Link
           href="/ai-skills"
-          className="inline-flex items-center gap-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-0.5 caption-muted transition-colors hover:text-foreground"
         >
           {t('recommendHint')}
           <ChevronRight className="h-3 w-3" />
@@ -521,7 +521,7 @@ function RecommendSection() {
             <Link
               key={skill.skill_id}
               href={`/ai-skills/${skill.skill_id}`}
-              className="group flex min-w-[200px] max-w-[240px] shrink-0 snap-start flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-accent/30"
+              className="group flex min-w-[200px] max-w-[240px] shrink-0 snap-start flex-col gap-2 card-compact transition-colors hover:border-foreground/20 hover:bg-accent/30"
             >
               <div className="flex items-start gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
@@ -548,7 +548,7 @@ function RecommendSection() {
                   {skill.tags.slice(0, 2).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                      className="rounded-md bg-muted px-1.5 py-0.5 badge-muted"
                     >
                       {tag}
                     </span>

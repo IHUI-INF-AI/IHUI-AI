@@ -164,7 +164,7 @@ export default function EduQAPage() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <HelpCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -188,9 +188,9 @@ export default function EduQAPage() {
                   </span>
                 </div>
                 {item.answer && (
-                  <p className="ml-6 text-body text-muted-foreground">{item.answer}</p>
+                  <p className="ml-6 body-muted">{item.answer}</p>
                 )}
-                <div className="ml-6 flex items-center gap-3 text-label text-muted-foreground">
+                <div className="ml-6 flex items-center gap-3 meta-text">
                   <span>{item.author}</span>
                   {item.courseName && <span>· {item.courseName}</span>}
                   <span>· {fmt(item.createdAt)}</span>

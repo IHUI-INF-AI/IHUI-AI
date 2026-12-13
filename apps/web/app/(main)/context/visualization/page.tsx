@@ -39,19 +39,19 @@ export default function ContextVisualizationPage() {
         <div>
           <Link
             href="/context"
-            className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-3 w-3" />
             {t('backToOverview')}
           </Link>
           <h1 className="mt-1 text-heading font-bold tracking-tight">{t('vizTitle')}</h1>
-          <p className="mt-0.5 text-body text-muted-foreground">{t('vizSubtitle')}</p>
+          <p className="mt-0.5 body-muted">{t('vizSubtitle')}</p>
         </div>
         <Button
           variant="bare"
           type="button"
           onClick={() => void vizQ.refetch()}
-          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 meta-text transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
           {t('refresh')}
@@ -89,7 +89,7 @@ export default function ContextVisualizationPage() {
           </span>
         </div>
       ) : !data ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center body-muted">
           <p>{t('noData')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.visualization_empty' }} />
         </div>
@@ -123,7 +123,7 @@ export default function ContextVisualizationPage() {
             </CardHeader>
             <CardContent className="pt-0">
               {events.length === 0 ? (
-                <div className="py-8 text-center text-body text-muted-foreground">
+                <div className="py-8 text-center body-muted">
                   {t('noCompressEvents')}
                 </div>
               ) : (
@@ -147,7 +147,7 @@ export default function ContextVisualizationPage() {
                               minute: '2-digit',
                             }).format(new Date(e.timestamp))}
                           </p>
-                          <p className="text-label text-muted-foreground tabular-nums">
+                          <p className="meta-text tabular-nums">
                             {e.beforeTokens.toLocaleString()} → {e.afterTokens.toLocaleString()}{' '}
                             tokens
                           </p>

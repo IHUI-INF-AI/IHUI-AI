@@ -138,7 +138,7 @@ export default function ExamResultPage() {
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <Link
           href={`/exam/${id}`}
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
@@ -155,7 +155,7 @@ export default function ExamResultPage() {
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <Link
           href={`/exam/${id}`}
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
@@ -170,7 +170,7 @@ export default function ExamResultPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
       <Link
         href={`/exam/${id}`}
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('back')}
@@ -218,7 +218,7 @@ export default function ExamResultPage() {
           />
         </CardContent>
         <CardContent className="pt-0">
-          <div className="flex items-center gap-2 text-label text-muted-foreground">
+          <div className="flex items-center gap-2 meta-text">
             <Award className="h-3.5 w-3.5" />
             {t('result.submittedAt', { time: fmt(result.submittedAt) })}
           </div>

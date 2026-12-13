@@ -129,7 +129,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
                   className="max-h-80 w-full object-contain"
                 />
               </div>
-              <div className="flex items-center justify-between text-label text-muted-foreground">
+              <div className="flex items-center justify-between meta-text">
                 <span>{(imageUrl.length / 1024 / 1024).toFixed(2)} MB(data URI)</span>
                 <Button
                   variant="outline"
@@ -236,7 +236,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
                   {t(stepKey)}
                 </div>
               ))}
-              <p className="text-center text-label text-muted-foreground">{t('ai.slowNotice')}</p>
+              <p className="text-center meta-text">{t('ai.slowNotice')}</p>
             </div>
           )}
 
@@ -252,7 +252,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <StatusBadge status={p.status} />
-                <span className="text-label text-muted-foreground">
+                <span className="meta-text">
                   {t('ai.roundsConfidence', { rounds: String(p.aiRounds) })}{' '}
                   {p.aiConfidence !== null && p.aiConfidence !== undefined
                     ? `${Math.round(p.aiConfidence)}%`
@@ -342,7 +342,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               </div>
 
               {p.notes && (
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('detail.notesLabel')}
                   {p.notes}
                 </p>

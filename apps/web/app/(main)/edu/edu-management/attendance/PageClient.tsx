@@ -875,7 +875,7 @@ export default function AttendancePage() {
                 />
               </div>
               <div className="flex items-center gap-2">
-                <Label className="font-[weight:inherit] text-label text-muted-foreground">
+                <Label className="font-[weight:inherit] meta-text">
                   {t('classLabel')}
                 </Label>
                 <ClassSelect value={selectedClassId} onChange={setSelectedClassId} />
@@ -907,7 +907,7 @@ export default function AttendancePage() {
                 {t('batchCheckIn')}
               </Button>
               {attendanceQuery.isLoading && (
-                <div className="ml-auto flex items-center text-label text-muted-foreground">
+                <div className="ml-auto flex items-center meta-text">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   {t('loading')}
                 </div>
@@ -934,7 +934,7 @@ export default function AttendancePage() {
             </Card>
           ) : records.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center text-body text-muted-foreground">
+              <CardContent className="py-12 text-center body-muted">
                 {t('emptyRecords')}
               </CardContent>
             </Card>
@@ -984,7 +984,7 @@ export default function AttendancePage() {
                                 })}
                               </span>
                             ) : (
-                              <span className="text-label text-muted-foreground">-</span>
+                              <span className="meta-text">-</span>
                             )}
                           </td>
                           <td className="px-4 py-3">
@@ -997,7 +997,7 @@ export default function AttendancePage() {
                                 })}
                               </span>
                             ) : (
-                              <span className="text-label text-muted-foreground">-</span>
+                              <span className="meta-text">-</span>
                             )}
                           </td>
                           <td className="px-4 py-3">
@@ -1011,10 +1011,10 @@ export default function AttendancePage() {
                               {attendanceStatusLabel(r.status)}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
+                          <td className="px-4 py-3 meta-text">
                             {checkInMethodLabel(r.checkInMethod)}
                           </td>
-                          <td className="max-w-[120px] truncate px-4 py-3 text-label text-muted-foreground">
+                          <td className="max-w-[120px] truncate px-4 py-3 meta-text">
                             {r.remark ?? '-'}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -1022,7 +1022,7 @@ export default function AttendancePage() {
                               {r.checkInMethod === 'self' && (
                                 <Badge
                                   variant="secondary"
-                                  className="text-size-badge text-muted-foreground"
+                                  className="badge-muted"
                                 >
                                   {t('methodSelf')}
                                 </Badge>
@@ -1092,7 +1092,7 @@ export default function AttendancePage() {
                 ))}
               </div>
               <div className="flex items-center gap-2">
-                <Label className="font-[weight:inherit] text-label text-muted-foreground">
+                <Label className="font-[weight:inherit] meta-text">
                   {t('classLabel')}
                 </Label>
                 <ClassSelect value={selectedClassId} onChange={setSelectedClassId} />
@@ -1105,7 +1105,7 @@ export default function AttendancePage() {
                   onChange={(e) => setStatsStartDate(e.target.value)}
                   className="w-36"
                 />
-                <span className="text-label text-muted-foreground">~</span>
+                <span className="meta-text">~</span>
                 <Input
                   type="date"
                   value={statsEndDate}
@@ -1315,7 +1315,7 @@ export default function AttendancePage() {
                   onChange={(e) => setLeaveStartDate(e.target.value)}
                   className="w-36"
                 />
-                <span className="text-label text-muted-foreground">~</span>
+                <span className="meta-text">~</span>
                 <Input
                   type="date"
                   value={leaveEndDate}
@@ -1328,7 +1328,7 @@ export default function AttendancePage() {
                 {t('submitLeave')}
               </Button>
               {leaveQuery.isLoading && (
-                <div className="ml-auto flex items-center text-label text-muted-foreground">
+                <div className="ml-auto flex items-center meta-text">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                   {t('loading')}
                 </div>
@@ -1351,7 +1351,7 @@ export default function AttendancePage() {
             </Card>
           ) : leaves.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center text-body text-muted-foreground">
+              <CardContent className="py-12 text-center body-muted">
                 {t('emptyLeaves')}
               </CardContent>
             </Card>
@@ -1398,7 +1398,7 @@ export default function AttendancePage() {
                           <td className="px-4 py-3 text-label">
                             {t('daysWithUnit', { count: l.totalDays })}
                           </td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
+                          <td className="px-4 py-3 meta-text">
                             <TruncatedText value={l.reason} className="max-w-[150px]" />
                           </td>
                           <td className="px-4 py-3">

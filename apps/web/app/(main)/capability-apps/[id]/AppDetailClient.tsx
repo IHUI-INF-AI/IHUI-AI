@@ -55,14 +55,14 @@ export default function AppDetailClient() {
     <PageContainer className="space-y-4">
       <Link
         href="/apps"
-        className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground"
+        className="font-[weight:inherit] inline-flex items-center gap-1 body-muted hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         返回我的应用
       </Link>
 
       {loading ? (
-        <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           正在加载应用…
         </div>
@@ -82,7 +82,7 @@ export default function AppDetailClient() {
             </span>
             <div className="min-w-0">
               <h1 className="truncate text-heading font-bold leading-tight">{app.title}</h1>
-              <p className="font-[weight:inherit] truncate text-label text-muted-foreground">
+              <p className="font-[weight:inherit] truncate meta-text">
                 {app.id} · v{app.version} · {app.source === 'ai' ? 'AI 生成' : '手动创建'}
               </p>
             </div>

@@ -186,7 +186,7 @@ export default function ExportPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div
-              className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-body text-muted-foreground"
+              className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-3 body-muted"
               role="button"
               tabIndex={0}
               onClick={() => fileRef.current?.click()}

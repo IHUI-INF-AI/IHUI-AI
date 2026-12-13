@@ -76,7 +76,7 @@ export default function ManualBillingPage() {
           第 05 章 · 使用说明手册
         </div>
         <h1 className="text-display min-[768px]:text-3xl font-bold tracking-tight">积分与订阅</h1>
-        <p className="font-[weight:inherit] text-body text-muted-foreground min-[768px]:text-base">
+        <p className="font-[weight:inherit] body-muted min-[768px]:text-base">
           智汇 AI 用积分计费,一套积分全模型通用,无需每家厂商单独充值。
           本章教你查积分、充值、订阅套餐、开发票。
         </p>
@@ -85,7 +85,7 @@ export default function ManualBillingPage() {
       {/* 积分规则 */}
       <section id="credits-rule" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">5.1 积分消耗规则</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] card-compact space-y-3 body-muted">
           <p>
             <strong>1 积分 = 1 分钱（¥0.01）</strong>。LLM 按 token 计费：1 积分 ≈ 1000 token × 模型倍率；图片 / 视频 / 语音按次或按秒报价，价格直接来自模型定价表。
           </p>
@@ -116,7 +116,7 @@ export default function ManualBillingPage() {
       {/* 查积分 */}
       <section id="check-credits" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">5.2 查看积分余额与消耗</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] card-compact space-y-2 body-muted">
           <ul className="ml-4 list-disc space-y-1">
             <li>
               <strong>右上角</strong>:头像旁实时显示余额(如"1,234 积分")
@@ -141,14 +141,14 @@ export default function ManualBillingPage() {
       <section id="plans" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">5.3 套餐对比</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <p className="flex items-center section-title-sm">
               <Gift className="mr-1.5 inline h-4 w-4" />
               Free
             </p>
             <p className="mt-1 text-display font-bold">¥0</p>
-            <p className="font-[weight:inherit] text-label text-muted-foreground">永久免费</p>
-            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">永久免费</p>
+            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 meta-text">
               <li>每天赠送 100 积分(当天有效,跨日清零)</li>
               <li>全模型可用(含 GPT-4o / Claude)</li>
               <li>3 个 Agent / 1 个知识库(1GB)</li>
@@ -162,10 +162,10 @@ export default function ManualBillingPage() {
               Pro
             </p>
             <p className="mt-1 text-display font-bold">¥49/月</p>
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               按月订阅,随时取消
             </p>
-            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
+            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 meta-text">
               <li>按月发放 AI 预算 / 配额(不直接发积分,额度以订阅页为准)</li>
               <li>优先队列(高峰期不排队)</li>
               <li>无限 Agent / 10 个知识库(各 5GB)</li>
@@ -175,16 +175,16 @@ export default function ManualBillingPage() {
               <li>邮件 + 飞书群支持</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <p className="flex items-center section-title-sm">
               <Users className="mr-1.5 inline h-4 w-4" />
               Team
             </p>
             <p className="mt-1 text-display font-bold">¥299/月</p>
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               / 5 人(每加 1 人 +¥49)
             </p>
-            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
+            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 meta-text">
               <li>共享 AI 预算 / 配额(不直接发积分,额度以订阅页为准)</li>
               <li>5 个成员席位</li>
               <li>完整 RBAC(7 级角色)</li>
@@ -194,14 +194,14 @@ export default function ManualBillingPage() {
               <li>专属客户群</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <p className="flex items-center section-title-sm">
               <Building2 className="mr-1.5 inline h-4 w-4" />
               Enterprise
             </p>
             <p className="mt-1 text-display font-bold">定制</p>
-            <p className="font-[weight:inherit] text-label text-muted-foreground">联系销售</p>
-            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">联系销售</p>
+            <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 meta-text">
               <li>不限席位 / 不限积分</li>
               <li>私有化部署(数据 100% 自有)</li>
               <li>SSO + LDAP / AD 同步</li>
@@ -217,7 +217,7 @@ export default function ManualBillingPage() {
       {/* 充值 */}
       <section id="recharge" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">5.4 充值钱包并兑换 AI 积分</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] card-compact space-y-3 body-muted">
           <ol className="ml-4 list-decimal space-y-1">
             <li>设置 → 钱包 → "充值",选择档位并完成支付,到账金额进入钱包余额(单位:分)</li>
             <li>打开 设置 → 钱包 → "钱包余额兑换 AI 积分",输入要兑换的积分数(最低 100,即 ¥1)</li>
@@ -237,7 +237,7 @@ export default function ManualBillingPage() {
       {/* 发票 */}
       <section id="invoice" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">5.5 申请发票</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] card-compact space-y-2 body-muted">
           <ol className="ml-4 list-decimal space-y-1">
             <li>设置 → 积分 → "账单与发票"</li>
             <li>选择要开票的订单(可合并多单)</li>
@@ -261,7 +261,7 @@ export default function ManualBillingPage() {
       {/* 共享池 */}
       <section id="shared-pool" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">5.6 团队共享积分池(Team / Enterprise)</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] card-compact space-y-2 body-muted">
           <ul className="ml-4 list-disc space-y-1">
             <li>Admin 一次充值,全团队共享</li>
             <li>Admin 可设成员配额(月度上限)</li>

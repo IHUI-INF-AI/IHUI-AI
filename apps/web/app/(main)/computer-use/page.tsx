@@ -239,7 +239,7 @@ export default function ComputerUsePage() {
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
+            <label className="flex items-center gap-1 meta-text">
               <input
                 type="checkbox"
                 checked={fullPage}
@@ -274,7 +274,7 @@ export default function ComputerUsePage() {
           </span>
         </div>
         {openInfo && (
-          <p className="mt-2 truncate text-label text-muted-foreground">
+          <p className="mt-2 truncate meta-text">
             <code>{openInfo.url}</code>
           </p>
         )}
@@ -299,7 +299,7 @@ export default function ComputerUsePage() {
               className="w-full rounded-lg border bg-muted"
             />
           ) : (
-            <div className="flex h-52 items-center justify-center rounded-lg border border-dashed text-body text-muted-foreground">
+            <div className="flex h-52 items-center justify-center rounded-lg border border-dashed body-muted">
               {t('screenshotHint')}
             </div>
           )}
@@ -310,7 +310,7 @@ export default function ComputerUsePage() {
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <Keyboard className="h-4 w-4" /> {t('inputTextTitle')}
           </h2>
-          <p className="mb-3 text-label text-muted-foreground">
+          <p className="mb-3 meta-text">
             {t('targetElement')}
             {selectedRef === null ? (
               <span className="text-muted-foreground"> {t('notSelected')}</span>
@@ -328,7 +328,7 @@ export default function ComputerUsePage() {
             className="w-full resize-y rounded-md border bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-1.5 text-label text-muted-foreground">
+            <label className="flex items-center gap-1.5 meta-text">
               <input
                 type="checkbox"
                 checked={typeClear}
@@ -353,7 +353,7 @@ export default function ComputerUsePage() {
           <MousePointerClick className="h-4 w-4" /> {t('snapshotTitle', { count: elements.length })}
         </h2>
         {elements.length === 0 ? (
-          <div className="flex h-28 items-center justify-center rounded-lg border border-dashed text-body text-muted-foreground">
+          <div className="flex h-28 items-center justify-center rounded-lg border border-dashed body-muted">
             {openInfo ? t('snapshotEmptyOpen') : t('snapshotEmptyClosed')}
           </div>
         ) : (
@@ -385,7 +385,7 @@ export default function ComputerUsePage() {
                     {el.tag || 'element'}
                   </span>
                   {el.role && (
-                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 meta-text">
                       {el.role}
                     </span>
                   )}
@@ -399,7 +399,7 @@ export default function ComputerUsePage() {
                     </span>
                   )}
                   {el.disabled && (
-                    <span className="shrink-0 text-label text-muted-foreground">
+                    <span className="shrink-0 meta-text">
                       {t('disabled')}
                     </span>
                   )}

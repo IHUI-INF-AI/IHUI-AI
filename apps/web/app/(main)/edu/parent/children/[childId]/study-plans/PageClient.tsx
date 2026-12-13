@@ -76,7 +76,7 @@ export default function ChildStudyPlansPage() {
     <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('child.studyPlans')}</h1>
-        <p className="text-label text-muted-foreground">{t('child.studyPlansHint')}</p>
+        <p className="meta-text">{t('child.studyPlansHint')}</p>
       </header>
 
       {!allow ? (
@@ -95,7 +95,7 @@ export default function ChildStudyPlansPage() {
       ) : plans.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <ClipboardList className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('child.empty')}</p>
+          <p className="body-muted">{t('child.empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -126,7 +126,7 @@ export default function ChildStudyPlansPage() {
                 {p.description && (
                   <p className="line-clamp-2 text-muted-foreground">{p.description}</p>
                 )}
-                <div className="flex items-center gap-1 text-label text-muted-foreground">
+                <div className="flex items-center gap-1 meta-text">
                   {p.planType === 'monthly' ? t('child.monthlyPlan') : t('child.weeklyPlan')}
                 </div>
               </CardContent>

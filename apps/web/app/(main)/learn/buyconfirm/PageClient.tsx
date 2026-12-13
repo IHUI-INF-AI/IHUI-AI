@@ -104,7 +104,7 @@ function BuyConfirmContent() {
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
@@ -120,7 +120,7 @@ function BuyConfirmContent() {
       <button
         type="button"
         onClick={() => router.back()}
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -140,7 +140,7 @@ function BuyConfirmContent() {
           {(error as Error)?.message ?? t('loadFailed')}
         </div>
       ) : !course ? (
-        <div className="rounded-lg border border-dashed py-10 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-dashed py-10 text-center body-muted">
           {t('courseNotFound')}
         </div>
       ) : (
@@ -152,11 +152,11 @@ function BuyConfirmContent() {
             <CardContent className="space-y-2">
               <p className="break-words text-body font-medium">{course.title}</p>
               {course.description && (
-                <p className="line-clamp-2 text-label text-muted-foreground">
+                <p className="line-clamp-2 meta-text">
                   {course.description}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 meta-text">
                 {course.teacherName && <span>{t('instructor', { name: course.teacherName })}</span>}
                 {typeof course.lessonCount === 'number' && (
                   <span>{t('lessonCount', { n: course.lessonCount })}</span>

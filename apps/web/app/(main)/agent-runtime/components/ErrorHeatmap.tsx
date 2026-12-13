@@ -99,7 +99,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
             {t('loading')}
           </div>
         ) : cells.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center body-muted">
             <p>{error ? t('apiUnavailable') : t('noErrors')}</p>
             <AiAssistButton
               ctx={{
@@ -121,7 +121,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 <div />
                 {times.map((t) => (
                   <Tooltip content={t} key={t}>
-                    <div className="truncate text-center text-size-badge text-muted-foreground">
+                    <div className="truncate text-center badge-muted">
                       {t}
                     </div>
                   </Tooltip>
@@ -129,7 +129,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 {tools.map((tool) => (
                   <React.Fragment key={tool}>
                     <Tooltip content={tool}>
-                      <div className="flex items-center truncate pr-2 text-size-badge text-muted-foreground">
+                      <div className="flex items-center truncate pr-2 badge-muted">
                         {tool}
                       </div>
                     </Tooltip>
@@ -156,7 +156,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
+            <div className="flex items-center gap-3 badge-muted">
               <span>{t('errorDensity')}</span>
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-3 rounded-md bg-red-500/25" />

@@ -244,7 +244,7 @@ export function ModelsPricingContent(): React.JSX.Element {
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
           {t('title')}
         </h1>
-        <p className="mx-auto max-w-2xl text-label text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto max-w-2xl meta-text min-[768px]:text-base">
           {t('subtitle')}
         </p>
       </header>
@@ -264,7 +264,7 @@ export function ModelsPricingContent(): React.JSX.Element {
         <CurrencySwitcher className="h-9" />
       </div>
       {activeCurrency !== 'CNY' && (
-        <p className="mt-2 text-center text-label text-muted-foreground">
+        <p className="mt-2 text-center meta-text">
           金额按参考汇率折算为 {activeCurrency}，实际扣费以人民币结算
         </p>
       )}
@@ -296,7 +296,7 @@ export function ModelsPricingContent(): React.JSX.Element {
             </Button>
           </div>
         ) : grouped.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+          <div className="flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center body-muted">
             <span>{keyword.trim() ? t('noMatch', { keyword: keyword.trim() }) : t('empty')}</span>
             <AiAssistButton
               ctx={{
@@ -383,7 +383,7 @@ export function ModelsPricingContent(): React.JSX.Element {
                           )}
                           <TableCell className="text-muted-foreground">{activeCurrency}</TableCell>
                           {showRegionColumn && (
-                            <TableCell className="text-label text-muted-foreground">
+                            <TableCell className="meta-text">
                               {regions || '—'}
                             </TableCell>
                           )}

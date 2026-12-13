@@ -39,7 +39,7 @@ export default function GroupActionPlanCard({
           <Users className="h-4 w-4" />
           <span>预览影响面：{plan.chatTitle || '未命名群'}</span>
         </p>
-        <span className="font-[weight:inherit] text-label text-muted-foreground">
+        <span className="font-[weight:inherit] meta-text">
           {expired ? '预览已过期' : `剩余 ${remainingSeconds} 秒`}
         </span>
       </div>
@@ -50,7 +50,7 @@ export default function GroupActionPlanCard({
             <li key={target.memberId} className="flex items-baseline justify-between gap-2">
               <span>{target.name || target.memberId}</span>
               {target.reason ? (
-                <span className="font-[weight:inherit] text-label text-muted-foreground">
+                <span className="font-[weight:inherit] meta-text">
                   {target.reason}
                 </span>
               ) : null}

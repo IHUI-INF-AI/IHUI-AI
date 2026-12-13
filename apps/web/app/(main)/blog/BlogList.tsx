@@ -39,12 +39,12 @@ export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categor
           </h1>
         </div>
         <p className="text-base text-muted-foreground min-[768px]:text-lg">{t('subtitle')}</p>
-        <p className="text-label text-muted-foreground">{t('stats', { count: posts.length })}</p>
+        <p className="meta-text">{t('stats', { count: posts.length })}</p>
       </header>
 
       {categories.length > 0 && (
         <nav className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-body text-muted-foreground">
+          <span className="inline-flex items-center gap-1 body-muted">
             <Tag className="h-4 w-4" />
             {t('categoryLabel')}:
           </span>
@@ -75,7 +75,7 @@ export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categor
                   )}
                 >
                   <CardContent className="min-[640px]:p-3 flex h-full flex-col gap-3 p-3">
-                    <div className="flex items-center gap-2 text-label text-muted-foreground">
+                    <div className="flex items-center gap-2 meta-text">
                       <Badge variant="outline" className="whitespace-nowrap font-normal">
                         {post.category || t('uncategorized')}
                       </Badge>
@@ -88,13 +88,13 @@ export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categor
                     </h2>
 
                     {post.description && (
-                      <p className="line-clamp-3 text-body text-muted-foreground">
+                      <p className="line-clamp-3 body-muted">
                         {post.description}
                       </p>
                     )}
 
                     <div className="mt-auto flex items-center justify-between pt-2">
-                      <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 meta-text">
                         <Clock className="h-3.5 w-3.5" />
                         {t('readMinutes', { count: post.readMinutes })}
                       </span>

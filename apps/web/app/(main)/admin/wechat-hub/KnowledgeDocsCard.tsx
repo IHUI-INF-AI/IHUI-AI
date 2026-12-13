@@ -39,7 +39,7 @@ function DocRow({
     <div className="flex items-center justify-between gap-3 rounded-md border border-stroke-subtle px-3 py-2">
       <div className="min-w-0">
         <p className="truncate text-body font-medium">{doc.title}</p>
-        <p className="font-[weight:inherit] text-label text-muted-foreground">
+        <p className="font-[weight:inherit] meta-text">
           {doc.chunkCount} 个切片
           {doc.createdAt ? ` · ${new Date(doc.createdAt).toLocaleString()}` : ''}
         </p>
@@ -116,7 +116,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
             placeholder="粘贴制度、价格表、FAQ；入库后按切片检索。"
           />
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
+          <p className="font-[weight:inherit] meta-text">
             {text.length} / 200000
           </p>
         </div>
@@ -129,7 +129,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             <span>入库</span>
           </Button>
           {ingestMutation.data ? (
-            <span className="font-[weight:inherit] text-label text-muted-foreground">
+            <span className="font-[weight:inherit] meta-text">
               已切 {ingestMutation.data.chunkCount} 片
             </span>
           ) : null}
@@ -147,9 +147,9 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
 
         <div className="space-y-2">
           {docsQuery.isLoading ? (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">加载文档…</p>
+            <p className="font-[weight:inherit] body-muted">加载文档…</p>
           ) : docs.length === 0 ? (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">
+            <p className="font-[weight:inherit] body-muted">
               还没有文档，先入库一份。
             </p>
           ) : (
@@ -185,7 +185,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
         </div>
         {hits ? (
           hits.length === 0 ? (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">没有命中。</p>
+            <p className="font-[weight:inherit] body-muted">没有命中。</p>
           ) : (
             <div className="space-y-2">
               {hits.map((hit) => (
@@ -194,7 +194,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
                   className="font-[weight:inherit] rounded-md border border-stroke-subtle p-3 text-body"
                 >
                   <p className="whitespace-pre-wrap">{hit.content}</p>
-                  <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+                  <p className="font-[weight:inherit] mt-1 meta-text">
                     doc {hit.docId} · 切片 {hit.chunkIndex} · score {hit.score.toFixed(3)}
                   </p>
                 </div>

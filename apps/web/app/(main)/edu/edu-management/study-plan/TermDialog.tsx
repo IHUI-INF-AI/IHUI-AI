@@ -81,7 +81,7 @@ export function TermDialog({
 
         <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
           {terms.length === 0 ? (
-            <p className="py-4 text-center text-body text-muted-foreground">{t('noTerms')}</p>
+            <p className="py-4 text-center body-muted">{t('noTerms')}</p>
           ) : (
             terms.map((item) => (
               <div
@@ -102,7 +102,7 @@ export function TermDialog({
                     </Badge>
                   )}
                 </span>
-                <span className="text-label text-muted-foreground">
+                <span className="meta-text">
                   {item.startDate} ~ {item.endDate}
                 </span>
               </div>

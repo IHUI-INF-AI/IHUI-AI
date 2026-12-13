@@ -101,7 +101,7 @@ export default function ConversationExportButton({
         )}
         导出
       </Button>
-      {notice ? <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span> : null}
+      {notice ? <span className="font-[weight:inherit] meta-text">{notice}</span> : null}
     </div>
   )
 }

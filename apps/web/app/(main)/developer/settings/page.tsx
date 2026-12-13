@@ -114,7 +114,7 @@ export default function SettingsPage() {
           <Settings className="h-5 w-5 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="mt-0.5 body-muted">{t('subtitle')}</p>
       </div>
 
       <Card>
@@ -172,7 +172,7 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <Label className="block truncate text-body">{t('prefsDefaultVersion')}</Label>
-                <p className="text-label text-muted-foreground">{t('prefsDefaultVersionDesc')}</p>
+                <p className="meta-text">{t('prefsDefaultVersionDesc')}</p>
               </div>
               <Input
                 value={prefs.defaultVersion}
@@ -183,7 +183,7 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <Label className="block truncate text-body">{t('prefsSandboxAutoRun')}</Label>
-                <p className="text-label text-muted-foreground">{t('prefsSandboxAutoRunDesc')}</p>
+                <p className="meta-text">{t('prefsSandboxAutoRunDesc')}</p>
               </div>
               <Switch
                 checked={prefs.sandboxAutoRun}
@@ -194,7 +194,7 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <Label className="block truncate text-body">{t('prefsErrorReport')}</Label>
-                <p className="text-label text-muted-foreground">{t('prefsErrorReportDesc')}</p>
+                <p className="meta-text">{t('prefsErrorReportDesc')}</p>
               </div>
               <Switch
                 checked={prefs.errorReport}
@@ -223,7 +223,7 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-0.5">
               <Label className="block truncate text-body">{t('dangerDeleteLabel')}</Label>
-              <p className="text-label text-muted-foreground">{t('dangerDeleteDesc')}</p>
+              <p className="meta-text">{t('dangerDeleteDesc')}</p>
             </div>
             <Button
               size="sm"

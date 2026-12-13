@@ -58,7 +58,7 @@ export function ArchitectureSection() {
                     </div>
                     <div>
                       <h4 className="text-body font-medium">{item.title}</h4>
-                      <p className="text-label text-muted-foreground">{item.desc}</p>
+                      <p className="meta-text">{item.desc}</p>
                     </div>
                   </div>
                 )

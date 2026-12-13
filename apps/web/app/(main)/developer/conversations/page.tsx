@@ -154,7 +154,7 @@ export default function ConversationsPage() {
           <MessageSquare className="h-5 w-5 text-primary" />
           对话历史
         </h1>
-        <p className="mt-0.5 text-body text-muted-foreground">
+        <p className="mt-0.5 body-muted">
           通过 API Key 调用时附带的 conversation_id 自动归档的对话记录
         </p>
       </div>
@@ -175,7 +175,7 @@ export default function ConversationsPage() {
               加载中...
             </div>
           ) : items.length === 0 ? (
-            <p className="py-8 text-center text-body text-muted-foreground">暂无对话记录</p>
+            <p className="py-8 text-center body-muted">暂无对话记录</p>
           ) : (
             <div className="space-y-2 p-3">
               {items.map((c) => {
@@ -235,7 +235,7 @@ export default function ConversationsPage() {
                             </button>
                           </div>
                         )}
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 meta-text">
                           {c.model && (
                             <span className="rounded bg-muted px-1.5 py-0.5">{c.model}</span>
                           )}
@@ -267,12 +267,12 @@ export default function ConversationsPage() {
                     {isExpanded && (
                       <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3">
                         {messagesLoading ? (
-                          <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
+                          <div className="flex items-center gap-2 py-2 meta-text">
                             <Loader2 className="h-3 w-3 animate-spin" />
                             加载消息...
                           </div>
                         ) : (messagesData?.items ?? []).length === 0 ? (
-                          <p className="py-2 text-label text-muted-foreground">暂无消息</p>
+                          <p className="py-2 meta-text">暂无消息</p>
                         ) : (
                           (messagesData?.items ?? []).map((m) => (
                             <div
@@ -295,7 +295,7 @@ export default function ConversationsPage() {
                                       : '系统'}
                                 </span>
                                 {m.model && (
-                                  <span className="text-label text-muted-foreground">
+                                  <span className="meta-text">
                                     {m.model}
                                   </span>
                                 )}
@@ -309,7 +309,7 @@ export default function ConversationsPage() {
                                 >
                                   {m.status === 'success' ? '成功' : '错误'}
                                 </span>
-                                <span className="ml-auto text-label text-muted-foreground">
+                                <span className="ml-auto meta-text">
                                   {dateFmt.format(new Date(m.createdAt))}
                                 </span>
                               </div>
@@ -321,7 +321,7 @@ export default function ConversationsPage() {
                                   {m.errorMessage}
                                 </p>
                               )}
-                              <div className="mt-1 flex items-center gap-3 text-label text-muted-foreground">
+                              <div className="mt-1 flex items-center gap-3 meta-text">
                                 <span>{num.format(m.totalTokens)} token</span>
                                 {m.latencyMs !== null && <span>{m.latencyMs} ms</span>}
                                 {m.costCents > 0 && (

@@ -309,7 +309,7 @@ export default function AdminSkillMarketPage() {
 
       {(view === 'settlement' || view === 'sellerAccounts' || view === 'payoutManifest') && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-body text-muted-foreground" htmlFor="settlement-month">
+          <label className="body-muted" htmlFor="settlement-month">
             账期
           </label>
           <input
@@ -348,7 +348,7 @@ export default function AdminSkillMarketPage() {
             </Button>
           )}
           {exportError && <span className="text-body text-destructive">{exportError}</span>}
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             {month ? '按下单时间归期' : '全部账期'}
           </span>
         </div>
@@ -388,7 +388,7 @@ export default function AdminSkillMarketPage() {
               <option value="approved">已退款</option>
               <option value="rejected">已拒绝</option>
             </select>
-            <span className="text-body text-muted-foreground">共 {requestTotal} 条</span>
+            <span className="body-muted">共 {requestTotal} 条</span>
           </div>
 
           <RefundRequestsPanel
@@ -405,7 +405,7 @@ export default function AdminSkillMarketPage() {
           />
 
           <div className="flex items-center justify-between">
-            <span className="text-body text-muted-foreground">
+            <span className="body-muted">
               第 {requestPage} / {requestTotalPages} 页
             </span>
             <div className="flex items-center gap-2">
@@ -457,7 +457,7 @@ export default function AdminSkillMarketPage() {
                 搜索
               </Button>
             </form>
-            <span className="text-body text-muted-foreground">共 {total} 笔</span>
+            <span className="body-muted">共 {total} 笔</span>
           </div>
 
           <div className="table-shell">
@@ -502,13 +502,13 @@ export default function AdminSkillMarketPage() {
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="font-medium">{item.skillName}</div>
-                        <div className="font-mono text-label text-muted-foreground" title={item.id}>
+                        <div className="font-mono meta-text" title={item.id}>
                           {shortId(item.id)}
                         </div>
                       </td>
                       <td className="px-4 py-2.5">
                         <div>{item.buyerNickname ?? shortId(item.buyerUserId)}</div>
-                        <div className="text-label text-muted-foreground">
+                        <div className="meta-text">
                           卖家：
                           {item.sellerNickname ??
                             (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
@@ -524,7 +524,7 @@ export default function AdminSkillMarketPage() {
                       <td className="px-4 py-2.5">
                         <div>{STATUS_LABEL[item.status] ?? item.status}</div>
                         {item.status === 'refunded' && item.refundedAt && (
-                          <div className="text-label text-muted-foreground">
+                          <div className="meta-text">
                             退 {formatPrice(item.refundAmountCents)} · 扣回{' '}
                             {item.sellerClawbackCents === null
                               ? '未记录'
@@ -540,7 +540,7 @@ export default function AdminSkillMarketPage() {
                             退款
                           </Button>
                         ) : (
-                          <span className="text-label text-muted-foreground">已退款</span>
+                          <span className="meta-text">已退款</span>
                         )}
                       </td>
                     </tr>
@@ -566,11 +566,11 @@ export default function AdminSkillMarketPage() {
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">确认退款</h2>
-            <p className="mt-2 text-body text-muted-foreground">
+            <p className="mt-2 body-muted">
               技能「{target.skillName}」将全额退回 {formatPrice(target.priceCents)}；卖家已到账的{' '}
               {formatPrice(target.authorShareCents)} 会尽量扣回，余额不足部分由平台承担。
             </p>
-            <p className="mt-2 text-label text-muted-foreground">
+            <p className="mt-2 meta-text">
               买家 {target.buyerNickname ?? shortId(target.buyerUserId)} · 购买 {shortId(target.id)}
             </p>
             <textarea
@@ -613,17 +613,17 @@ export default function AdminSkillMarketPage() {
             <h2 className="text-title font-semibold">
               {reviewAction === 'approve' ? '通过退款申请' : '拒绝退款申请'}
             </h2>
-            <p className="mt-2 text-body text-muted-foreground">
+            <p className="mt-2 body-muted">
               {reviewAction === 'approve'
                 ? `批准后立即退回买家 ${formatPrice(reviewTarget.priceCents)}；卖家已到账分成会尽量扣回，余额不足部分由平台承担。`
                 : '拒绝只改申请状态，不改买家余额与购买状态。'}
             </p>
-            <p className="mt-2 text-label text-muted-foreground">
+            <p className="mt-2 meta-text">
               技能「{reviewTarget.skillName}」· 买家{' '}
               {reviewTarget.buyerNickname ?? shortId(reviewTarget.buyerUserId)} · 申请{' '}
               {shortId(reviewTarget.id)}
             </p>
-            <div className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
+            <div className="mt-2 rounded-md bg-muted/40 px-3 py-2 meta-text">
               申请原因：{reviewTarget.reason}
             </div>
             <textarea

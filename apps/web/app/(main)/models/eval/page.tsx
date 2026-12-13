@@ -182,7 +182,7 @@ export default function EvalPage() {
     <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('eval.title')}</h1>
-        <p className="text-label text-muted-foreground">{t('eval.subtitle')}</p>
+        <p className="meta-text">{t('eval.subtitle')}</p>
       </header>
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换个性化数据区 */}
@@ -214,7 +214,7 @@ export default function EvalPage() {
             <Card>
               <CardContent className="px-0">
                 {datasetsQ.isLoading ? (
-                  <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
+                  <div className="flex items-center justify-center gap-2 py-10 body-muted">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     {t('eval.datasets.loading')}
                   </div>
@@ -232,7 +232,7 @@ export default function EvalPage() {
                 ) : datasets.length === 0 ? (
                   <div className="flex flex-col items-center gap-2 py-10 text-center">
                     <Database className="h-8 w-8 text-muted-foreground/40" />
-                    <p className="text-body text-muted-foreground">{t('eval.datasets.empty')}</p>
+                    <p className="body-muted">{t('eval.datasets.empty')}</p>
                     <Button
                       size="sm"
                       variant="outline"
@@ -247,7 +247,7 @@ export default function EvalPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-body">
                       <thead>
-                        <tr className="text-left text-label text-muted-foreground">
+                        <tr className="text-left meta-text">
                           <th className="px-4 py-2 font-medium">{t('eval.datasets.table.name')}</th>
                           <th className="px-4 py-2 font-medium">
                             {t('eval.datasets.table.description')}
@@ -320,7 +320,7 @@ export default function EvalPage() {
             <Card>
               <CardContent className="px-0">
                 {runsQ.isLoading ? (
-                  <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
+                  <div className="flex items-center justify-center gap-2 py-10 body-muted">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     {t('eval.runs.loading')}
                   </div>
@@ -338,7 +338,7 @@ export default function EvalPage() {
                 ) : runs.length === 0 ? (
                   <div className="flex flex-col items-center gap-2 py-10 text-center">
                     <FlaskConical className="h-8 w-8 text-muted-foreground/40" />
-                    <p className="text-body text-muted-foreground">{t('eval.runs.empty')}</p>
+                    <p className="body-muted">{t('eval.runs.empty')}</p>
                     <Button
                       size="sm"
                       variant="outline"
@@ -353,7 +353,7 @@ export default function EvalPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-body">
                       <thead>
-                        <tr className="text-left text-label text-muted-foreground">
+                        <tr className="text-left meta-text">
                           <th className="px-4 py-2 font-medium">{t('eval.runs.table.id')}</th>
                           <th className="px-4 py-2 font-medium">{t('eval.runs.table.dataset')}</th>
                           <th className="px-4 py-2 font-medium">{t('eval.runs.table.model')}</th>
@@ -431,7 +431,7 @@ export default function EvalPage() {
               <div>
                 <p className="text-body font-medium">{viewDataset.name}</p>
                 {viewDataset.description && (
-                  <p className="mt-0.5 text-label text-muted-foreground">
+                  <p className="mt-0.5 meta-text">
                     {viewDataset.description}
                   </p>
                 )}
@@ -781,7 +781,7 @@ function CreateRunDialog({ open, onOpenChange, onSuccess, datasets }: CreateRunD
               className="h-9"
             />
             {datasets.length > 0 && (
-              <p className="text-size-badge text-muted-foreground">
+              <p className="badge-muted">
                 {t('eval.runs.form.datasetName')}: {datasets.join(', ')}
               </p>
             )}
@@ -886,7 +886,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
           </DialogTitle>
         </DialogHeader>
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 py-8 body-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
             {t('eval.runs.loading')}
           </div>
@@ -899,7 +899,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
               </h4>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
-                  <p className="text-size-badge text-muted-foreground">
+                  <p className="badge-muted">
                     {t('eval.runs.detail.avgScore')}
                   </p>
                   <p className="mt-0.5 text-lg font-bold">
@@ -911,7 +911,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                   </p>
                 </div>
                 <div>
-                  <p className="text-size-badge text-muted-foreground">
+                  <p className="badge-muted">
                     {t('eval.runs.detail.totalDuration')}
                   </p>
                   <p className="mt-0.5 flex items-center gap-1 text-lg font-bold">
@@ -920,13 +920,13 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                   </p>
                 </div>
                 <div>
-                  <p className="text-size-badge text-muted-foreground">
+                  <p className="badge-muted">
                     {t('eval.runs.table.model')}
                   </p>
                   <p className="mt-0.5 text-body font-medium">{detail.model}</p>
                 </div>
                 <div>
-                  <p className="text-size-badge text-muted-foreground">
+                  <p className="badge-muted">
                     {t('eval.runs.table.dataset')}
                   </p>
                   <p className="mt-0.5 text-body font-medium">{detail.dataset_name}</p>
@@ -941,7 +941,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
               </h4>
               <div className="max-h-80 space-y-2 overflow-y-auto">
                 {(detail.results ?? []).length === 0 ? (
-                  <p className="py-4 text-center text-label text-muted-foreground">
+                  <p className="py-4 text-center meta-text">
                     {t('eval.runs.empty')}
                   </p>
                 ) : (
@@ -957,7 +957,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                           >
                             {(result.score * 100).toFixed(0)}%
                           </span>
-                          <span className="text-size-badge text-muted-foreground">
+                          <span className="badge-muted">
                             {durationFmt(result.duration_ms)}
                           </span>
                         </div>
@@ -1001,7 +1001,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
             </div>
           </div>
         ) : (
-          <div className="py-8 text-center text-body text-muted-foreground">
+          <div className="py-8 text-center body-muted">
             {t('eval.runs.messages.loadFailed')}
           </div>
         )}

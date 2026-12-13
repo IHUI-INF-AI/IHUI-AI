@@ -129,7 +129,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
         <h2 className="section-title-sm">{t('expNew')}</h2>
         {vouchers.length > 0 ? (
           <button
-            className="font-[weight:inherit] text-label text-muted-foreground"
+            className="font-[weight:inherit] meta-text"
             onClick={() => setVouchers([])}
           >
             {t('expClearVouchers')}
@@ -185,7 +185,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
 
       <div className="mt-3">
         <div className="flex items-center gap-2">
-          <span className="font-[weight:inherit] text-label text-muted-foreground">
+          <span className="font-[weight:inherit] meta-text">
             {t('expVoucher')}
           </span>
           <label className="font-[weight:inherit] cursor-pointer text-label text-brand">
@@ -204,7 +204,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
             />
           </label>
         </div>
-        <p className="mt-1 text-size-caption text-muted-foreground">{t('expVoucherHint')}</p>
+        <p className="mt-1 caption-muted">{t('expVoucherHint')}</p>
         {vouchers.length > 0 ? (
           <ul className="mt-1 space-y-1">
             {vouchers.map((v) => (
@@ -227,10 +227,10 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
       </div>
 
       <div className="mt-3">
-        <span className="font-[weight:inherit] text-label text-muted-foreground">
+        <span className="font-[weight:inherit] meta-text">
           {t('expApprover')}
         </span>
-        <p className="mt-1 text-size-caption text-muted-foreground">{t('expApproverHint')}</p>
+        <p className="mt-1 caption-muted">{t('expApproverHint')}</p>
         {noApprover ? (
           <p className="font-[weight:inherit] mt-1 text-label text-destructive">
             {t('expNoApprover')}

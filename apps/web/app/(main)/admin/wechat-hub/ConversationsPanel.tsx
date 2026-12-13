@@ -198,12 +198,12 @@ export default function ConversationsPanel({
             全部消息
           </Button>
           {conversationsQuery.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 py-4 text-body text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-2 py-4 body-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
               加载会话…
             </div>
           ) : conversations.length === 0 ? (
-            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] py-4 body-muted">
               暂无会话。收到第一条消息后会自动归并到这里。
             </p>
           ) : (
@@ -231,7 +231,7 @@ export default function ConversationsPanel({
                       </span>
                     ) : null}
                   </span>
-                  <span className="font-[weight:inherit] mt-0.5 block text-label text-muted-foreground">
+                  <span className="font-[weight:inherit] mt-0.5 block meta-text">
                     {item.kind} · {formatTime(item.lastMessageAt)}
                   </span>
                 </TapTarget>
@@ -246,7 +246,7 @@ export default function ConversationsPanel({
           <div className="flex items-center justify-between">
             <div>
               <p className="section-title-sm">{selected?.title || '全部消息'}</p>
-              <p className="font-[weight:inherit] text-label text-muted-foreground">
+              <p className="font-[weight:inherit] meta-text">
                 {selected ? selected.platformChatId : '最近 200 条'}
               </p>
             </div>
@@ -281,7 +281,7 @@ export default function ConversationsPanel({
             </div>
           </div>
           {switchNotice ? (
-            <p className="font-[weight:inherit] text-label text-muted-foreground">{switchNotice}</p>
+            <p className="font-[weight:inherit] meta-text">{switchNotice}</p>
           ) : null}
           {messagesQuery.isError ? (
             <AiAlert
@@ -293,12 +293,12 @@ export default function ConversationsPanel({
               }
             />
           ) : messagesQuery.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 py-8 text-body text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-2 py-8 body-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
               加载消息…
             </div>
           ) : messages.length === 0 ? (
-            <p className="font-[weight:inherit] py-8 text-center text-body text-muted-foreground">
+            <p className="font-[weight:inherit] py-8 text-center body-muted">
               暂无消息。iLink 只收私聊；群聊请使用本地桥后端。
             </p>
           ) : (

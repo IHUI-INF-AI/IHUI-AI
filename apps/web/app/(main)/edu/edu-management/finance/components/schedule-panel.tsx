@@ -214,7 +214,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
                 />
               </div>
             ) : null}
-            <label className="flex items-center gap-2 text-label text-muted-foreground">
+            <label className="flex items-center gap-2 meta-text">
               <input
                 type="checkbox"
                 checked={replace}
@@ -236,18 +236,18 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
 
         {enrollmentId ? (
           listQuery.isLoading ? (
-            <div className="flex items-center gap-2 text-body text-muted-foreground">
+            <div className="flex items-center gap-2 body-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
               加载中…
             </div>
           ) : schedules.length === 0 ? (
-            <div className="text-body text-muted-foreground">该报名还没有账期</div>
+            <div className="body-muted">该报名还没有账期</div>
           ) : (
             <ul className="space-y-1">
               {schedules.map((s) => (
                 <li
                   key={s.id}
-                  className="flex items-center justify-between text-label text-muted-foreground"
+                  className="flex items-center justify-between meta-text"
                 >
                   <span>{`${s.periodLabel} · ${s.dueDate} · 应缴 ${s.amountDue}`}</span>
                   <span>{`${s.status} 已缴 ${s.paidAmount}${s.refundAmount ? ` 退 ${s.refundAmount}` : ''}`}</span>

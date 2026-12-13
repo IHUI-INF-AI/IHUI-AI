@@ -69,13 +69,13 @@ export function ExportButton({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="grid gap-1.5">
-        <Label className="font-[weight:inherit] text-label text-muted-foreground">
+        <Label className="font-[weight:inherit] meta-text">
           {t('classLabel')}
         </Label>
         <ClassSelect value={classId} onChange={setClassId} />
       </div>
       <div className="grid gap-1.5">
-        <Label className="font-[weight:inherit] text-label text-muted-foreground">
+        <Label className="font-[weight:inherit] meta-text">
           {t('startDate')}
         </Label>
         <Input
@@ -86,7 +86,7 @@ export function ExportButton({
         />
       </div>
       <div className="grid gap-1.5">
-        <Label className="font-[weight:inherit] text-label text-muted-foreground">
+        <Label className="font-[weight:inherit] meta-text">
           {t('endDate')}
         </Label>
         <Input

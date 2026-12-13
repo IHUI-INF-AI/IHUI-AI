@@ -43,7 +43,7 @@ export default function ApisPage() {
           {item.endpoints.map((ep) => (
             <span
               key={ep}
-              className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+              className="rounded bg-muted px-1.5 py-0.5 meta-text"
             >
               {ep}
             </span>

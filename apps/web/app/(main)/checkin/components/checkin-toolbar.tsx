@@ -193,7 +193,7 @@ export function CheckinToolbar({
                   {/* 平台名是品牌名,与平台徽章同规矩:不进 i18n(见账号表平台徽章) */}
                   <DropdownMenuItem onClick={onOpenWbWebLoginEntry}>
                     <span>WorkBuddy</span>
-                    <span className="ml-auto pl-3 text-label text-muted-foreground">
+                    <span className="ml-auto pl-3 meta-text">
                       {t('captureMethodWeb')}
                     </span>
                   </DropdownMenuItem>
@@ -201,13 +201,13 @@ export function CheckinToolbar({
                     <>
                       <DropdownMenuItem onClick={onOpenTraeCapture}>
                         <span>TRAE</span>
-                        <span className="ml-auto pl-3 text-label text-muted-foreground">
+                        <span className="ml-auto pl-3 meta-text">
                           {t('captureMethodLocal')}
                         </span>
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={onOpenQoderCapture}>
                         <span>Qoder</span>
-                        <span className="ml-auto pl-3 text-label text-muted-foreground">
+                        <span className="ml-auto pl-3 meta-text">
                           {t('captureMethodLocal')}
                         </span>
                       </DropdownMenuItem>
@@ -216,7 +216,7 @@ export function CheckinToolbar({
                         onClick={onRunMinimaxCapture}
                       >
                         <span>MiniMax Code</span>
-                        <span className="ml-auto pl-3 text-label text-muted-foreground">
+                        <span className="ml-auto pl-3 meta-text">
                           {t('captureMethodLocal')}
                         </span>
                       </DropdownMenuItem>

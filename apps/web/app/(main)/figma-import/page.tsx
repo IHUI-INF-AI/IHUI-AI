@@ -87,7 +87,7 @@ export default function FigmaImportPage() {
           <Palette className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <section className="space-y-3 rounded-lg border border-border bg-card p-3">
@@ -138,7 +138,7 @@ export default function FigmaImportPage() {
             )}
             {running ? t('running') : t('run')}
           </Button>
-          <p className="text-size-caption text-muted-foreground">{t('tokenHint')}</p>
+          <p className="caption-muted">{t('tokenHint')}</p>
         </div>
       </section>
 
@@ -179,7 +179,7 @@ export default function FigmaImportPage() {
           )}
 
           {result.warnings && result.warnings.length > 0 && (
-            <ul className="space-y-1 rounded-md bg-muted/40 px-3 py-2 text-size-caption text-muted-foreground">
+            <ul className="space-y-1 rounded-md bg-muted/40 px-3 py-2 caption-muted">
               {result.warnings.map((w, i) => (
                 <li key={i}>· {w}</li>
               ))}
@@ -187,7 +187,7 @@ export default function FigmaImportPage() {
           )}
 
           {summary && (
-            <p className="text-size-caption text-muted-foreground">
+            <p className="caption-muted">
               {t('metaNodes', {
                 nodes: summary.nodeCount ?? 0,
                 texts: summary.textCount ?? 0,

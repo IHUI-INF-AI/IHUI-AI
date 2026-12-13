@@ -264,7 +264,7 @@ export default function MessageTypePage() {
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                     )}
                   </div>
-                  <p className="mt-0.5 line-clamp-2 break-words text-label text-muted-foreground">
+                  <p className="mt-0.5 line-clamp-2 break-words meta-text">
                     {item.content}
                   </p>
                   <p className="mt-1 whitespace-nowrap text-label tabular-nums text-muted-foreground">

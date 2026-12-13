@@ -58,7 +58,7 @@ export default function AutoReplyPreview({
             )}
             生成预览
           </Button>
-          <span className="font-[weight:inherit] text-label text-muted-foreground">
+          <span className="font-[weight:inherit] meta-text">
             规则：{rule.name}
           </span>
         </div>

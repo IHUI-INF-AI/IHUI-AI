@@ -72,7 +72,7 @@ export default function LettersPage() {
           <Mail className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <Card className="h-[70vh] overflow-hidden">
@@ -138,7 +138,7 @@ export default function LettersPage() {
                               {formatLetterTime(m.letter.createdAt)}
                             </span>
                           </div>
-                          <p className="truncate text-label text-muted-foreground">
+                          <p className="truncate meta-text">
                             {m.letter.content}
                           </p>
                         </div>

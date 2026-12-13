@@ -66,7 +66,7 @@ export default function ApiDocsPage() {
       {/* Base URL + 认证 */}
       <section id="auth" className="space-y-6">
         <h2 className="page-title">基础信息</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="card-compact space-y-4">
           <div>
             <p className="section-title-sm">Base URL</p>
             <CodeBlock
@@ -78,7 +78,7 @@ http://localhost:8802/v1          # 自托管`}
           </div>
           <div>
             <p className="section-title-sm">认证方式</p>
-            <ul className="font-[weight:inherit] ml-4 mt-2 list-disc space-y-1 text-body text-muted-foreground">
+            <ul className="font-[weight:inherit] ml-4 mt-2 list-disc space-y-1 body-muted">
               <li>
                 <strong>JWT</strong>:用户登录态,
                 <code className="rounded bg-muted px-1">Authorization: Bearer &lt;jwt&gt;</code>
@@ -96,7 +96,7 @@ http://localhost:8802/v1          # 自托管`}
           </div>
           <div>
             <p className="section-title-sm">速率限制</p>
-            <p className="font-[weight:inherit] text-body text-muted-foreground">
+            <p className="font-[weight:inherit] body-muted">
               默认 60 req/min,Pro 200/min,Team 500/min。超限返回{' '}
               <code className="rounded bg-muted px-1">429</code>,响应头含:
             </p>
@@ -113,9 +113,9 @@ X-RateLimit-Reset: 1699900000`}
       {/* 对话 API */}
       <section id="chat" className="mt-16 space-y-6">
         <h2 className="page-title">AI 对话 API</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="card-compact space-y-4">
           <h3 className="section-title">POST /v1/chat/completions</h3>
-          <p className="font-[weight:inherit] text-body text-muted-foreground">OpenAI 兼容接口,支持流式(SSE)和非流式。</p>
+          <p className="font-[weight:inherit] body-muted">OpenAI 兼容接口,支持流式(SSE)和非流式。</p>
           <CodeBlock
             language="bash"
             code={`curl -X POST https://api.aizhs.top/v1/chat/completions \\
@@ -137,7 +137,7 @@ data: [DONE]`}
           />
 
           <h3 className="section-title pt-4">POST /v1/chat/agents/:agentId</h3>
-          <p className="font-[weight:inherit] text-body text-muted-foreground">
+          <p className="font-[weight:inherit] body-muted">
             调用指定 Agent(带知识库 + MCP 工具 + 工作流)。
           </p>
           <CodeBlock
@@ -195,8 +195,8 @@ data: [DONE]`}
       {/* 错误码 */}
       <section id="errors" className="mt-16 space-y-6">
         <h2 className="page-title">错误码</h2>
-        <div className="rounded-lg border bg-card p-3">
-          <p className="font-[weight:inherit] text-body text-muted-foreground">统一响应格式:</p>
+        <div className="card-compact">
+          <p className="font-[weight:inherit] body-muted">统一响应格式:</p>
           <CodeBlock
             language="json"
             code={`{
@@ -232,7 +232,7 @@ data: [DONE]`}
                 ].map(([http, code, desc], i) => (
                   <tr key={`${http}-${code}`} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
                     <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">{http}</td>
-                    <td className="font-[weight:inherit] p-3 font-mono text-label text-muted-foreground">{code}</td>
+                    <td className="font-[weight:inherit] p-3 font-mono meta-text">{code}</td>
                     <td className="p-3 text-muted-foreground">{desc}</td>
                   </tr>
                 ))}
@@ -246,7 +246,7 @@ data: [DONE]`}
       <section id="sdk" className="mt-16 space-y-6">
         <h2 className="page-title">SDK</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-3">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <h3 className="section-title">JavaScript</h3>
             <CodeBlock language="bash" code={`npm i @ihui/api-client`} />
             <CodeBlock
@@ -255,7 +255,7 @@ data: [DONE]`}
 await chat({ message: '你好' })`}
             />
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <h3 className="section-title">Python</h3>
             <CodeBlock language="bash" code={`pip install ihui-ai`} />
             <CodeBlock
@@ -265,7 +265,7 @@ client = IHUI(api_key='...')
 client.chat(message='你好')`}
             />
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <h3 className="section-title">Go</h3>
             <CodeBlock language="bash" code={`go get github.com/ihui/ihui-go`} />
             <CodeBlock

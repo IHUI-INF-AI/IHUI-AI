@@ -270,7 +270,7 @@ export default function BootStatusPage() {
                 已自愈 {healed} 次
               </span>
             ) : null}
-            <span className="boot-status-actions ml-auto flex items-center gap-2 text-size-badge text-muted-foreground">
+            <span className="boot-status-actions ml-auto flex items-center gap-2 badge-muted">
               <Clock3 className="h-3 w-3" />
               最近巡检 <span className="text-foreground">{fmtClock(lastCheckAt)}</span>
               <a
@@ -285,14 +285,14 @@ export default function BootStatusPage() {
           </header>
 
           <div className="boot-status-body p-3 pt-1">
-            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-size-badge text-muted-foreground">
+            <div className="mb-1.5 flex flex-wrap items-center gap-2 badge-muted">
               <ShieldCheck className="h-3 w-3" />
               开机自检
               <span className="text-foreground">{fmtDateTime(bootAt)}</span>
               <span className="text-muted-foreground/70">已运行 {fmtUptime(uptimeSec)}</span>
             </div>
             {steps.length === 0 ? (
-              <div className="rounded-md border border-dashed border-border px-2.5 py-2 text-size-caption text-muted-foreground">
+              <div className="rounded-md border border-dashed border-border px-2.5 py-2 caption-muted">
                 正在读取启动自检结果…
               </div>
             ) : (
@@ -316,7 +316,7 @@ export default function BootStatusPage() {
                       <div className="boot-status-service-name truncate text-size-caption font-medium text-foreground">
                         {businessStepName(s)}
                       </div>
-                      <div className="boot-status-service-detail truncate text-size-badge text-muted-foreground">
+                      <div className="boot-status-service-detail truncate badge-muted">
                         {businessStepDetail(s)}
                       </div>
                       {s.action ? (
@@ -330,7 +330,7 @@ export default function BootStatusPage() {
           </div>
 
           <div className="boot-status-deploy p-3 pt-2">
-            <div className="mb-1.5 flex items-center gap-2 text-size-badge text-muted-foreground">
+            <div className="mb-1.5 flex items-center gap-2 badge-muted">
               <Rocket className="h-3 w-3" />
               当前部署
             </div>
@@ -340,16 +340,16 @@ export default function BootStatusPage() {
                   <span className="text-size-strong font-semibold text-info-text">
                     {deployPhaseText(deploy?.phase)}
                   </span>
-                  <span className="truncate text-size-badge text-muted-foreground">
+                  <span className="truncate badge-muted">
                     {deploy?.runId ?? ''}
                   </span>
                   {deploy?.head ? (
-                    <span className="rounded border border-border bg-muted/50 px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                    <span className="rounded border border-border bg-muted/50 px-1.5 py-0.5 badge-muted">
                       {deploy.head.slice(0, 8)}
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-size-badge text-muted-foreground">
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 badge-muted">
                   <span>开始 {fmtClock(deploy?.startedAt)}</span>
                   <span>预计结束 {fmtClock(deploy?.expectedEndAt)}</span>
                   <span>心跳 {fmtClock(deploy?.heartbeatAt)}</span>
@@ -361,7 +361,7 @@ export default function BootStatusPage() {
                 ) : null}
               </div>
             ) : (
-              <div className="rounded-md border border-border bg-muted/30 px-2.5 py-2 text-size-caption text-muted-foreground">
+              <div className="rounded-md border border-border bg-muted/30 px-2.5 py-2 caption-muted">
                 当前没有进行中的部署，生产服务保持现有版本。
               </div>
             )}
@@ -388,7 +388,7 @@ export default function BootStatusPage() {
           </div>
 
           <div className="boot-status-problems p-3 pt-2">
-            <div className="mb-1 flex items-center gap-2 text-size-badge text-muted-foreground">
+            <div className="mb-1 flex items-center gap-2 badge-muted">
               <AlertTriangle className="h-3 w-3" />
               当前问题
             </div>
@@ -417,7 +417,7 @@ export default function BootStatusPage() {
           </div>
         </section>
 
-        <div className="boot-status-footer mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-size-badge text-muted-foreground">
+        <div className="boot-status-footer mt-2 flex flex-wrap items-center justify-between gap-2 px-1 badge-muted">
           <span>
             状态来自生产机开机自检与定期巡检；本页每 30 秒原地刷新，异常项会标红并说明原因。
           </span>

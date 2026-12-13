@@ -104,7 +104,7 @@ export default function WithdrawRecordsPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/distribution/withdraw"
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}

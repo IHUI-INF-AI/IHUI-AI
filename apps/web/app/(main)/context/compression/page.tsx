@@ -34,19 +34,19 @@ export default function ContextCompressionPage() {
         <div>
           <Link
             href="/context"
-            className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-3 w-3" />
             {t('backToOverview')}
           </Link>
           <h1 className="mt-1 text-heading font-bold tracking-tight">{t('compressTitle')}</h1>
-          <p className="mt-0.5 text-body text-muted-foreground">{t('compressSubtitle')}</p>
+          <p className="mt-0.5 body-muted">{t('compressSubtitle')}</p>
         </div>
         <Button
           variant="bare"
           type="button"
           onClick={() => void statsQ.refetch()}
-          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 meta-text transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
           {t('refresh')}
@@ -68,7 +68,7 @@ export default function ContextCompressionPage() {
           </span>
         </div>
       ) : !stats ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center body-muted">
           <p>{t('noData')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.compression_empty' }} />
         </div>
@@ -124,8 +124,8 @@ function StatCard({
         ? 'text-amber-600 dark:text-amber-400'
         : 'text-foreground'
   return (
-    <div className="rounded-lg border bg-card p-3">
-      <p className="text-label text-muted-foreground">{label}</p>
+    <div className="card-compact">
+      <p className="meta-text">{label}</p>
       <p className={`mt-1 section-title tabular-nums ${toneCls}`}>{value}</p>
     </div>
   )

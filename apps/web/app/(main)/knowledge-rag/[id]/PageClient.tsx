@@ -96,7 +96,7 @@ export default function KnowledgeRagDetailPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4">
         <Link
           href="/knowledge-rag"
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -112,7 +112,7 @@ export default function KnowledgeRagDetailPage() {
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
       <Link
         href="/knowledge-rag"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -122,7 +122,7 @@ export default function KnowledgeRagDetailPage() {
         <h1 className="page-heading">
           {data.title}
         </h1>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 body-muted">
           <span className="inline-flex items-center gap-1">
             <FileText className="h-4 w-4" />
             {t('sourceType')}: {sourceLabel(data.sourceType)}
@@ -157,13 +157,13 @@ export default function KnowledgeRagDetailPage() {
               <Link
                 key={h.id}
                 href={`/knowledge-rag/${h.docId}`}
-                className="block rounded-lg border bg-card p-3 text-body transition-colors hover:bg-accent/50"
+                className="block card-compact text-body transition-colors hover:bg-accent/50"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     {tList('chunkCount', { count: h.chunkIndex + 1 })}
                   </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                  <span className="rounded bg-muted px-1.5 py-0.5 meta-text">
                     {(h.score * 100).toFixed(1)}%
                   </span>
                 </div>
@@ -177,7 +177,7 @@ export default function KnowledgeRagDetailPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-md border border-dashed p-3 text-center text-body text-muted-foreground">
+          <div className="rounded-md border border-dashed p-3 text-center body-muted">
             {t('relatedEmpty')}
           </div>
         )}

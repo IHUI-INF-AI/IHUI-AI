@@ -65,7 +65,7 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
               </span>
             </div>
             {item.description ? <p className="text-muted-foreground">{item.description}</p> : null}
-            <div className="flex items-center gap-2 text-label text-muted-foreground">
+            <div className="flex items-center gap-2 meta-text">
               <Zap className="h-3 w-3" />
               {t(TRIGGER_KEY[item.triggerType] ?? 'trigger_unknown')}
               <span className="mx-1">·</span>

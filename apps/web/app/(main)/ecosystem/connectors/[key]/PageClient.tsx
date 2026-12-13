@@ -24,7 +24,7 @@ const CONNECTOR_TYPE_KEYS = ['yuque', 'feishu', 'wecom', 'dingtalk'] as const
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1.5">
-      <span className="text-label text-muted-foreground">{label}</span>
+      <span className="meta-text">{label}</span>
       <span className="min-w-0 break-words text-right text-label">{value}</span>
     </div>
   )
@@ -44,14 +44,14 @@ export default function ConnectorAuthDetailPageClient() {
 
   if (status === 'pending') {
     return (
-      <p className="mx-auto w-full max-w-3xl px-4 py-10 text-label text-muted-foreground">
+      <p className="mx-auto w-full max-w-3xl px-4 py-10 meta-text">
         {tc('loading')}
       </p>
     )
   }
   if (status === 'failed') {
     return (
-      <p className="mx-auto w-full max-w-3xl px-4 py-10 text-label text-muted-foreground">
+      <p className="mx-auto w-full max-w-3xl px-4 py-10 meta-text">
         {tc('loadFailed')}
       </p>
     )
@@ -59,7 +59,7 @@ export default function ConnectorAuthDetailPageClient() {
   if (!entry) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-10 text-center">
-        <p className="text-body text-muted-foreground">{t('connectorNotFound')}</p>
+        <p className="body-muted">{t('connectorNotFound')}</p>
         <Link
           href={MARKETS.connectors.href}
           className="mt-3 inline-flex items-center rounded-md bg-muted px-3 py-1.5 text-label transition-colors hover:bg-accent"
@@ -86,7 +86,7 @@ export default function ConnectorAuthDetailPageClient() {
           </span>
           <ViewMoreLink label={more('more')} href={ecosystemHubHref} className="ms-auto" />
         </div>
-        <p className="mt-1 text-label text-muted-foreground">{t('connectorAuthReadonlyHint')}</p>
+        <p className="mt-1 meta-text">{t('connectorAuthReadonlyHint')}</p>
       </header>
 
       <section
@@ -168,7 +168,7 @@ export default function ConnectorAuthDetailPageClient() {
           </span>
         </div>
         {docs.length === 0 ? (
-          <p className="text-label text-muted-foreground">{t('connectorNoDocs')}</p>
+          <p className="meta-text">{t('connectorNoDocs')}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {docs.map((doc) => (

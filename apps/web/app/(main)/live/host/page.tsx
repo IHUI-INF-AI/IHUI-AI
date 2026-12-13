@@ -130,7 +130,7 @@ export default function LiveHostPage() {
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
-            <p className="text-label text-muted-foreground">{t('obsHint')}</p>
+            <p className="meta-text">{t('obsHint')}</p>
           </CardContent>
         </Card>
       ) : null}
@@ -149,7 +149,7 @@ export default function LiveHostPage() {
             </div>
           ) : (myStreamsQ.data ?? []).length === 0 ? (
             <Card>
-              <CardContent className="flex items-center justify-center py-8 text-body text-muted-foreground">
+              <CardContent className="flex items-center justify-center py-8 body-muted">
                 {t('empty')}
               </CardContent>
             </Card>
@@ -160,7 +160,7 @@ export default function LiveHostPage() {
                   <CardContent className="min-[640px]:p-3 flex items-center justify-between gap-3 p-3">
                     <div className="min-w-0">
                       <h4 className="truncate text-body font-medium">{stream.title}</h4>
-                      <p className="mt-0.5 text-label text-muted-foreground">
+                      <p className="mt-0.5 meta-text">
                         {stream.status === 'active' ? t('statusActive') : t('statusInactive')}
                       </p>
                     </div>
@@ -179,7 +179,7 @@ export default function LiveHostPage() {
                         {t('endBtn')}
                       </Button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-body text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 body-muted">
                         <Play className="h-4 w-4" />
                         {t('statusInactive')}
                       </span>

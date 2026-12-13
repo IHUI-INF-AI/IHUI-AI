@@ -199,11 +199,11 @@ export default function EduAICoursesPage() {
                 </span>
               )}
             </div>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('gradeRange')}: {k.gradeRange ?? '-'}
             </p>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-label text-muted-foreground">
+              <span className="meta-text">
                 {t('hoursPerYear')}: {k.hoursPerYear ?? '-'}
               </span>
               <Button size="sm" variant="outline" onClick={() => setDetailId(k.id)}>
@@ -233,12 +233,12 @@ export default function EduAICoursesPage() {
               {required ? t('required') : t('elective')}
             </span>
           </div>
-          <p className="flex items-center gap-1.5 text-label text-muted-foreground">
+          <p className="flex items-center gap-1.5 meta-text">
             <Building2 className="h-3.5 w-3.5 shrink-0" />
             {u.university ?? '-'}
           </p>
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 text-label text-muted-foreground">
+            <div className="flex items-center gap-3 meta-text">
               <span className="flex items-center gap-1">
                 <Award className="h-3.5 w-3.5" />
                 {u.credits ?? '-'} {t('credits')}
@@ -300,7 +300,7 @@ export default function EduAICoursesPage() {
           <BookOpen className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <Tabs value={tab} onValueChange={handleTabChange} className="space-y-4">
@@ -339,7 +339,7 @@ export default function EduAICoursesPage() {
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
             <BookOpen className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('empty')}</p>
+            <p className="body-muted">{t('empty')}</p>
           </div>
         ) : (
           <div className="space-y-3">

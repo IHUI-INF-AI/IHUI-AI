@@ -22,7 +22,7 @@ export function CtaSection() {
           <h2 className="text-display font-bold leading-tight tracking-tight min-[768px]:text-3xl">
             {t('cta.title')}
           </h2>
-          <p className="text-body text-muted-foreground min-[768px]:text-base">
+          <p className="body-muted min-[768px]:text-base">
             {t('cta.subtitle')}
           </p>
         </div>

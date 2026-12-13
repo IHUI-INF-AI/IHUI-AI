@@ -95,7 +95,7 @@ export function CompareContent({
                 <td className="px-4 py-4">
                   <div className="text-body font-medium">{row.dimension}</div>
                   {(row.ihuiDetail || row.competitorDetail) && (
-                    <div className="mt-1 text-label text-muted-foreground">
+                    <div className="mt-1 meta-text">
                       {row.ihuiDetail && (
                         <div>
                           <span className="text-primary">IHUI:</span> {row.ihuiDetail}
@@ -120,7 +120,7 @@ export function CompareContent({
           </tbody>
         </table>
       </section>
-      <p className="mt-3 text-label text-muted-foreground">
+      <p className="mt-3 meta-text">
         对比信息依据各产品公开资料整理（2026-12），具体能力、价格与条款以官方最新说明为准。
       </p>
 
@@ -143,7 +143,7 @@ export function CompareContent({
         <h2 className="mt-4 page-heading">
           30 分钟体验 IHUI AI
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
           注册即得 1000 积分,所有模型、所有 6 端免费试用。
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

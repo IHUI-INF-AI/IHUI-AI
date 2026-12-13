@@ -284,7 +284,7 @@ export default function FinanceAiPage() {
                 placeholder={t('txPh')}
                 className="font-[weight:inherit] w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-label leading-relaxed focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
-              <p className="font-[weight:inherit] text-label text-muted-foreground">
+              <p className="font-[weight:inherit] meta-text">
                 {t('txHint')}
               </p>
             </div>
@@ -292,7 +292,7 @@ export default function FinanceAiPage() {
               <MessageSquare className="h-4 w-4" />
               <span>{busy === 'bookkeeping' ? t('starting') : t('bookkeepingCta')}</span>
             </Button>
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               {t('pluginHint')}
             </p>
           </CardContent>
@@ -400,7 +400,7 @@ export default function FinanceAiPage() {
               <MessageSquare className="h-4 w-4" />
               <span>{busy === 'taxFiling' ? t('starting') : t('taxCta')}</span>
             </Button>
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               {t('draftNote')}
             </p>
           </CardContent>
@@ -450,7 +450,7 @@ export default function FinanceAiPage() {
                 placeholder={t('reimbursementJsonPh')}
                 className="font-[weight:inherit] w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-label leading-relaxed focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
-              <p className="font-[weight:inherit] text-label text-muted-foreground">
+              <p className="font-[weight:inherit] meta-text">
                 {t('reimbursementHint')}
               </p>
             </div>
@@ -560,7 +560,7 @@ export default function FinanceAiPage() {
 
       <div className="space-y-1">
         <AutomationCard busy={busy !== null} onLaunch={launchAutomation} />
-        <p className="font-[weight:inherit] px-1 text-label text-muted-foreground">
+        <p className="font-[weight:inherit] px-1 meta-text">
           {t('automationTrust')}
         </p>
       </div>
@@ -574,7 +574,7 @@ export default function FinanceAiPage() {
           {planSteps.length > 0 ? (
             <PlanStepsCard steps={planSteps} isStreaming={isStreaming} />
           ) : (
-            <p className="text-body text-muted-foreground">{t('progressEmpty')}</p>
+            <p className="body-muted">{t('progressEmpty')}</p>
           )}
           <div className="flex items-center gap-2">
             <Button
@@ -590,7 +590,7 @@ export default function FinanceAiPage() {
               <MessageSquare className="h-4 w-4" />
               <span>{t('openChat')}</span>
             </Button>
-            <span className="font-[weight:inherit] text-label text-muted-foreground">
+            <span className="font-[weight:inherit] meta-text">
               {isStreaming ? t('streaming') : t('idle')}
             </span>
           </div>

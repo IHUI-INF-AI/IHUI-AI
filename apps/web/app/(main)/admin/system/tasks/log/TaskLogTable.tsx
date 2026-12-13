@@ -88,13 +88,13 @@ export function TaskLogTable({
                       onCheckedChange={() => onToggleOne(l.id)}
                     />
                   </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">{l.id}</td>
+                  <td className="px-4 py-2.5 meta-text">{l.id}</td>
                   <td className="px-4 py-2.5 font-medium">{l.jobName}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{l.jobGroup}</td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 meta-text">
                     <TruncatedText value={l.invokeTarget} className="max-w-[180px]" mono />
                   </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 meta-text">
                     <TruncatedText value={l.jobMessage || '-'} className="max-w-[180px]" />
                   </td>
                   <td className="px-4 py-2.5">
@@ -107,10 +107,10 @@ export function TaskLogTable({
                       {st ? t(st.label) : '-'}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
+                  <td className="whitespace-nowrap px-4 py-2.5 meta-text">
                     {l.startTime ? formatDate(l.startTime) : '-'}
                   </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">{l.costTime}ms</td>
+                  <td className="px-4 py-2.5 meta-text">{l.costTime}ms</td>
                   <td className="px-4 py-2.5">
                     <HasPermi code="monitor:job:query">
                       <Button size="sm" variant="ghost" onClick={() => onDetail(l)}>

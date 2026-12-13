@@ -85,13 +85,13 @@ export default function AgentRuntimePage() {
           <Zap className="h-6 w-6 text-primary" />
           {t('pageTitle')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('pageSubtitle')}</p>
+        <p className="meta-text">{t('pageSubtitle')}</p>
       </header>
 
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
           <div className="flex items-center gap-2">
-            <label htmlFor="rt-agent" className="text-body text-muted-foreground">
+            <label htmlFor="rt-agent" className="body-muted">
               Agent
             </label>
             <Select value={agentId} onValueChange={setAgentId}>
@@ -109,7 +109,7 @@ export default function AgentRuntimePage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="rt-time" className="text-body text-muted-foreground">
+            <label htmlFor="rt-time" className="body-muted">
               {t('timeRange')}
             </label>
             <Select value={timeRange} onValueChange={setTimeRange}>
@@ -132,7 +132,7 @@ export default function AgentRuntimePage() {
           </Button>
 
           <div className="ml-auto flex items-center gap-2">
-            <label htmlFor="rt-auto" className="text-body text-muted-foreground">
+            <label htmlFor="rt-auto" className="body-muted">
               {t('autoRefresh')}
             </label>
             <Switch id="rt-auto" checked={autoRefresh} onCheckedChange={setAutoRefresh} />

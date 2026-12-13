@@ -66,7 +66,7 @@ export default function BiDashboardPage() {
     <PageShell className="mx-auto w-full max-w-5xl space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('title')}</h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换个性化数据区 */}
@@ -88,7 +88,7 @@ export default function BiDashboardPage() {
                       <Icon className="h-5 w-5" />
                     </div>
                     <div className="space-y-0.5">
-                      <div className="text-body text-muted-foreground">{label}</div>
+                      <div className="body-muted">{label}</div>
                       <div className="page-title">{value}</div>
                     </div>
                   </CardContent>
@@ -100,7 +100,7 @@ export default function BiDashboardPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{t('coreMetricsTitle')}</CardTitle>
-              <p className="text-label text-muted-foreground">{t('coreMetricsHint')}</p>
+              <p className="meta-text">{t('coreMetricsHint')}</p>
             </CardHeader>
             <CardContent>
               <BarChart

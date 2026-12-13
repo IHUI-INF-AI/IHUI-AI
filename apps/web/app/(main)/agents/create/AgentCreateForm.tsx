@@ -228,7 +228,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-1.5 text-label text-muted-foreground">
+      <div className="flex items-center gap-1.5 meta-text">
         <Loader2 className="h-3 w-3 animate-spin" />
         {t('loading')}
       </div>
@@ -236,7 +236,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
   }
 
   if (skills.length === 0) {
-    return <p className="text-label text-muted-foreground">{ta('recommendEmpty')}</p>
+    return <p className="meta-text">{ta('recommendEmpty')}</p>
   }
 
   return (
@@ -264,7 +264,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
                   {skill.tags.slice(0, 3).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
+                      className="rounded-md bg-muted px-1 py-0.5 badge-muted"
                     >
                       {tag}
                     </span>

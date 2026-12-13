@@ -127,7 +127,7 @@ export function FreeTokenCards() {
           </p>
         </div>
         {cards && cards.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-size-badge text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 badge-muted">
             <span>{t('cardsStatTotal', { n: stats.total })}</span>
             {stats.rainbow > 0 && (
               <span className="text-fuchsia-300">
@@ -146,7 +146,7 @@ export function FreeTokenCards() {
       </div>
 
       {loading && !cards && (
-        <div className="flex items-center justify-center gap-2 py-6 text-label text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-6 meta-text">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('cardsTitle')}
         </div>
@@ -155,7 +155,7 @@ export function FreeTokenCards() {
       {cards && cards.length === 0 && (
         <div className="rounded-lg border border-dashed p-5 text-center">
           <Sparkles className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
-          <p className="text-label text-muted-foreground">{t('cardsEmpty')}</p>
+          <p className="meta-text">{t('cardsEmpty')}</p>
         </div>
       )}
 
@@ -170,7 +170,7 @@ export function FreeTokenCards() {
                 card.ended && 'opacity-70 grayscale-[0.6]',
               )}
             >
-              <div className="truncate text-size-badge text-muted-foreground">{card.provider}</div>
+              <div className="truncate badge-muted">{card.provider}</div>
               <div
                 className="mt-0.5 line-clamp-2 min-h-[2.4em] text-label font-semibold"
                 title={card.title}
@@ -178,7 +178,7 @@ export function FreeTokenCards() {
                 {card.title}
               </div>
               <div className="mt-2 flex items-end justify-between">
-                <span className="text-size-badge text-muted-foreground">
+                <span className="badge-muted">
                   {card.amountCents > 0 ? `¥${fmtYuan(card.amountCents)}` : card.amountText || '—'}
                 </span>
                 <span className={cn('text-size-badge font-medium', LEVEL_TEXT[card.level])}>
@@ -186,7 +186,7 @@ export function FreeTokenCards() {
                 </span>
               </div>
               {card.streakCount > 1 && (
-                <div className="mt-1 text-size-badge text-muted-foreground">
+                <div className="mt-1 badge-muted">
                   {t('cardsStreak', { n: card.streakCount })}
                 </div>
               )}

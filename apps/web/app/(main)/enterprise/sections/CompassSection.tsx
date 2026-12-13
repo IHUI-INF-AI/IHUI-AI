@@ -31,7 +31,7 @@ export function CompassSection() {
           <Compass className="h-5 w-5 text-primary" />
           <h2 className="text-heading font-bold tracking-tight">{t('compass.title')}</h2>
         </div>
-        <p className="text-body text-muted-foreground">{t('compass.subtitle')}</p>
+        <p className="body-muted">{t('compass.subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
@@ -69,7 +69,7 @@ export function CompassSection() {
                       style={{ width: `${adoption}%` }}
                     />
                   </div>
-                  <span className="text-label text-muted-foreground">
+                  <span className="meta-text">
                     {t('compass.adoptionLabel', { percent: adoption })}
                   </span>
                 </div>

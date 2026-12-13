@@ -159,7 +159,7 @@ export default function MemoryManagerPage() {
           </Button>
         </div>
       </div>
-      <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
+      <p className="mb-4 body-muted">{t('subtitle')}</p>
 
       {/* 过滤条 */}
       <div className="mb-4 flex flex-wrap items-center gap-3 text-body">
@@ -191,7 +191,7 @@ export default function MemoryManagerPage() {
             <option value={5}>5</option>
           </select>
         </label>
-        <span className="ml-auto text-label text-muted-foreground">
+        <span className="ml-auto meta-text">
           {data ? t('totalCount', { count: data.total }) : ''}
         </span>
       </div>
@@ -256,12 +256,12 @@ export default function MemoryManagerPage() {
       )}
 
       {loading && (
-        <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-16 body-muted">
           <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
         </div>
       )}
       {empty && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 body-muted">
           <Search className="h-5 w-5" /> {t('empty')}
         </div>
       )}
@@ -276,12 +276,12 @@ export default function MemoryManagerPage() {
                   <span className="rounded bg-cta/10 px-1.5 py-0.5 text-label font-medium text-primary">
                     {label}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 meta-text">
                     <Sparkles className="h-3 w-3" />{' '}
                     {t('importanceValue', { value: entry.importance })}
                   </span>
                   {entry.created_at && (
-                    <span className="text-label text-muted-foreground/70">{entry.created_at}</span>
+                    <span className="meta-text/70">{entry.created_at}</span>
                   )}
                   <span className="ml-auto flex items-center gap-2">
                     <Button
@@ -322,7 +322,7 @@ export default function MemoryManagerPage() {
                     {(entry.tags ?? []).map((tag) => (
                       <span
                         key={`t-${tag}`}
-                        className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                        className="rounded bg-muted px-1.5 py-0.5 meta-text"
                       >
                         #{tag}
                       </span>
@@ -330,7 +330,7 @@ export default function MemoryManagerPage() {
                     {(entry.keywords ?? []).map((kw) => (
                       <span
                         key={`k-${kw}`}
-                        className="rounded bg-background px-1.5 py-0.5 text-label text-muted-foreground/70 ring-1 ring-border"
+                        className="rounded bg-background px-1.5 py-0.5 meta-text/70 ring-1 ring-border"
                       >
                         {kw}
                       </span>

@@ -344,7 +344,7 @@ export function PluginMarketplace() {
           )}
         </div>
         <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
-          <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
+          <span className="meta-text">{t('sortLabel')}</span>
           <div className="flex rounded-md bg-muted/60 p-0.5">
             {(['default', 'name', 'installed'] as const).map((s) => (
               <TapTarget
@@ -390,7 +390,7 @@ export function PluginMarketplace() {
       </div>
 
       {/* 统计行 */}
-      <div className="text-label text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <div className="meta-text [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <span>{t('resultCount', { count: filtered.length })}</span>
       </div>
 
@@ -399,7 +399,7 @@ export function PluginMarketplace() {
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <Search className="mb-3 h-10 w-10 text-muted-foreground/40" />
           <p className="text-body font-medium text-muted-foreground">{t('emptyTitle')}</p>
-          <p className="mt-1 text-label text-muted-foreground/70">{t('emptyDesc')}</p>
+          <p className="mt-1 meta-text/70">{t('emptyDesc')}</p>
           <Button
             variant="bare"
             type="button"
@@ -650,7 +650,7 @@ function ProjectPluginCard({
             unpinLabel={unpinLabel}
           />
         </div>
-        <p className="line-clamp-2 min-h-[2.5rem] text-label text-muted-foreground">
+        <p className="line-clamp-2 min-h-[2.5rem] meta-text">
           {plugin.description}
         </p>
         <div className="mt-auto flex flex-wrap gap-1">
@@ -833,7 +833,7 @@ function MarketPluginCard({
           unpinLabel={unpinLabel}
         />
       </div>
-      <p className="line-clamp-2 min-h-[2.5rem] text-label text-muted-foreground">
+      <p className="line-clamp-2 min-h-[2.5rem] meta-text">
         {plugin.description}
       </p>
       <div className="mt-auto flex flex-wrap gap-1">

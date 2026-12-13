@@ -790,7 +790,7 @@ export default function CheckinPage() {
           </div>
           {/* 账号列表 */}
           {accounts.length === 0 ? (
-            <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
+            <div className="rounded-xl border p-10 text-center body-muted">
               {t('emptyAccounts')}
             </div>
           ) : (

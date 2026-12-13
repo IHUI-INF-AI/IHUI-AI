@@ -52,7 +52,7 @@ export default function CapabilitiesStrip({
                 {COMPLIANCE_LABELS[item.compliance]}
               </span>
             </div>
-            <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">
+            <p className="font-[weight:inherit] line-clamp-2 meta-text">
               {item.notes}
             </p>
             <div className="flex flex-wrap gap-1">

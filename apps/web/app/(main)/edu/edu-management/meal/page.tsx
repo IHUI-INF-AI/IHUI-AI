@@ -414,7 +414,7 @@ export default function MealPage() {
           </TapTarget>
         </div>
         {mealsForType.length === 0 ? (
-          <p className="py-2 text-center text-size-badge text-muted-foreground">
+          <p className="py-2 text-center badge-muted">
             {t('page.emptyMeal')}
           </p>
         ) : (
@@ -535,7 +535,7 @@ export default function MealPage() {
 
           {/* Loading indicator */}
           {mealsLoading && (
-            <div className="ml-auto flex items-center text-label text-muted-foreground">
+            <div className="ml-auto flex items-center meta-text">
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
               {t('page.loading')}
             </div>
@@ -619,7 +619,7 @@ export default function MealPage() {
                 <div className="min-w-[600px]">
                   {/* Header row */}
                   <div className="grid grid-cols-[60px_repeat(7,1fr)]">
-                    <div className="sticky left-0 bg-background p-2 text-label text-muted-foreground" />
+                    <div className="sticky left-0 bg-background p-2 meta-text" />
                     {WEEKDAY_KEYS.map((key, i) => {
                       const d = weekDays[i]
                       const isToday = d && formatDate(d) === formatDate(today)
@@ -814,7 +814,7 @@ export default function MealPage() {
                       <span className="text-display font-bold text-orange-500">
                         {nutritionQuery.data.summary.totalCalories}
                       </span>
-                      <span className="text-label text-muted-foreground">
+                      <span className="meta-text">
                         {t('nutrition.totalCalories')}
                       </span>
                     </CardContent>
@@ -824,7 +824,7 @@ export default function MealPage() {
                       <span className="text-display font-bold text-blue-500">
                         {nutritionQuery.data.summary.totalProtein}g
                       </span>
-                      <span className="text-label text-muted-foreground">
+                      <span className="meta-text">
                         {t('nutrition.totalProtein')}
                       </span>
                     </CardContent>
@@ -834,14 +834,14 @@ export default function MealPage() {
                       <span className="text-display font-bold text-green-500">
                         {nutritionQuery.data.summary.totalCarbs}g
                       </span>
-                      <span className="text-label text-muted-foreground">
+                      <span className="meta-text">
                         {t('nutrition.totalCarbs')}
                       </span>
                     </CardContent>
                   </Card>
                 </div>
 
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('nutrition.summary', {
                     meals: nutritionQuery.data.totalMeals,
                     start: dateRange.startDate,
@@ -860,7 +860,7 @@ export default function MealPage() {
                           <span className="text-body font-medium">
                             {typeLabelKey ? t(typeLabelKey) : type.mealType}
                           </span>
-                          <span className="text-label text-muted-foreground">
+                          <span className="meta-text">
                             {t('nutrition.mealCount', { count: type.count })}
                           </span>
                         </div>
@@ -886,7 +886,7 @@ export default function MealPage() {
                 </div>
               </>
             ) : (
-              <p className="py-4 text-center text-body text-muted-foreground">
+              <p className="py-4 text-center body-muted">
                 {t('nutrition.empty')}
               </p>
             )}
@@ -902,7 +902,7 @@ export default function MealPage() {
           </DialogHeader>
           {shoppingListData ? (
             <div className="space-y-3 py-2">
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {t('shopping.summary', {
                   start: dateRange.startDate,
                   end: dateRange.endDate,
@@ -910,7 +910,7 @@ export default function MealPage() {
                 })}
               </p>
               {shoppingListData.shoppingList.length === 0 ? (
-                <p className="py-4 text-center text-body text-muted-foreground">
+                <p className="py-4 text-center body-muted">
                   {t('shopping.empty')}
                 </p>
               ) : (

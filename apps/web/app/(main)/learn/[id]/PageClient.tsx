@@ -96,7 +96,7 @@ export default function CourseDetailPage() {
         <button
           type="button"
           onClick={() => router.push('/learn')}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{t('detail.back')}</span>
@@ -126,7 +126,7 @@ export default function CourseDetailPage() {
       {/* back-label-exempt: 返回箭头已由同一链接内的 <ArrowLeft /> 矢量图标承担,此处「返回」只是紧随其后的文案标签,不存在"箭头位放文字"的图标 affordance */}
       <Link
         href="/learn"
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>{t('detail.back')}</span>
@@ -169,8 +169,8 @@ export default function CourseDetailPage() {
             <h1 className="page-heading">
               {lesson.title}
             </h1>
-            <p className="text-body text-muted-foreground">{lesson.description}</p>
-            <div className="flex flex-wrap items-center gap-4 text-body text-muted-foreground">
+            <p className="body-muted">{lesson.description}</p>
+            <div className="flex flex-wrap items-center gap-4 body-muted">
               {lesson.instructor && (
                 <span className="font-medium text-foreground">{lesson.instructor}</span>
               )}
@@ -190,17 +190,17 @@ export default function CourseDetailPage() {
           <section className="space-y-3">
             <div className="flex items-center gap-2">
               <h2 className="section-title">{t('chapters')}</h2>
-              <span className="text-body text-muted-foreground">({totalSections})</span>
+              <span className="body-muted">({totalSections})</span>
             </div>
             {chapters.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('empty')}</p>
+              <p className="body-muted">{t('empty')}</p>
             ) : (
               <div className="space-y-2">
                 {chapters.map((chapter) => (
                   <details key={chapter.id} className="group rounded-lg border">
                     <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-body font-medium transition-colors hover:bg-accent">
                       <span>{chapter.title}</span>
-                      <span className="text-label text-muted-foreground">
+                      <span className="meta-text">
                         {chapter.sections.length}
                       </span>
                     </summary>
@@ -229,7 +229,7 @@ export default function CourseDetailPage() {
                             <span className="truncate">{sec.title}</span>
                           </span>
                           {sec.duration && (
-                            <span className="flex shrink-0 items-center gap-1 text-label text-muted-foreground">
+                            <span className="flex shrink-0 items-center gap-1 meta-text">
                               <Clock className="h-3 w-3" />
                               <span>{sec.duration}</span>
                             </span>
@@ -252,7 +252,7 @@ export default function CourseDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2 text-body text-muted-foreground">
+              <div className="space-y-2 body-muted">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <Users className="h-4 w-4" />
@@ -277,7 +277,7 @@ export default function CourseDetailPage() {
                   <Button className="w-full" size="lg" asChild>
                     <Link href={`/edu/courses/${lesson.id}/learn`}>{t('startLearning')}</Link>
                   </Button>
-                  <p className="text-center text-label text-muted-foreground">{t('signedUp')}</p>
+                  <p className="text-center meta-text">{t('signedUp')}</p>
                 </>
               ) : (
                 <Button

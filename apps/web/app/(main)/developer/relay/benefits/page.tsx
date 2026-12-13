@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function RelayBenefitsPage() {
   return (
-    <Suspense fallback={<div className="px-4 py-4 text-body text-muted-foreground">加载中...</div>}>
+    <Suspense fallback={<div className="px-4 py-4 body-muted">加载中...</div>}>
       <PageClient />
     </Suspense>
   )

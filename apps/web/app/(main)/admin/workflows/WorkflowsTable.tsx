@@ -89,7 +89,7 @@ export function WorkflowsTable({
                       <div className="min-w-0">
                         <div className="font-medium">{w.name}</div>
                         {w.description ? (
-                          <div className="text-label text-muted-foreground">{w.description}</div>
+                          <div className="meta-text">{w.description}</div>
                         ) : null}
                       </div>
                     </div>
@@ -105,7 +105,7 @@ export function WorkflowsTable({
                       {t(TRIGGER_KEY[w.triggerType] ?? 'trigger_unknown')}
                     </span>
                     {stepCount > 0 ? (
-                      <span className="ml-2 text-label text-muted-foreground">
+                      <span className="ml-2 meta-text">
                         {t('stepsCount', { count: stepCount })}
                       </span>
                     ) : null}

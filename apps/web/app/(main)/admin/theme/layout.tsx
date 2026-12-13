@@ -19,11 +19,11 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
-      <header className="flex items-center gap-3 rounded-lg border bg-card p-3">
+      <header className="flex items-center gap-3 card-compact">
         <Palette className="h-5 w-5 text-primary" />
         <div className="min-w-0 flex-1">
           <p className="section-title-sm">主题管理</p>
-          <p className="text-label text-muted-foreground">当前主题: {currentName || '未设置'}</p>
+          <p className="meta-text">当前主题: {currentName || '未设置'}</p>
         </div>
       </header>
       <div className="min-w-0 flex-1">{children}</div>

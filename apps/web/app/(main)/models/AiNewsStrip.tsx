@@ -64,7 +64,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
               <Newspaper className="h-3.5 w-3.5" />
             </div>
             <h2 className="section-title-sm">{t('aiNews.title')}</h2>
-            <span className="text-size-badge text-muted-foreground">
+            <span className="badge-muted">
               {t('aiNews.fallbackHint')}
             </span>
           </div>
@@ -84,7 +84,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
 
   if (isLoading && news.length === 0) {
     return (
-      <Card className="flex items-center gap-2 p-3 text-label text-muted-foreground">
+      <Card className="flex items-center gap-2 p-3 meta-text">
         <div className="h-3 w-3 animate-pulse rounded-full bg-muted-foreground/40" />
         <span>{t('aiNews.loading')}</span>
       </Card>
@@ -99,7 +99,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
             <Newspaper className="h-3.5 w-3.5" />
           </div>
           <h2 className="section-title-sm">{t('aiNews.title')}</h2>
-          <span className="text-size-badge text-muted-foreground">{t('aiNews.subtitle')}</span>
+          <span className="badge-muted">{t('aiNews.subtitle')}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
@@ -137,7 +137,7 @@ function NewsCard({ item }: { item: AiNewsItem }) {
       }
       className="group flex h-full flex-col gap-1.5 rounded-md border border-border bg-background p-2.5 transition-colors hover:border-stroke-strong hover:bg-accent/40"
     >
-      <div className="flex items-center gap-1 text-size-badge text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <div className="flex items-center gap-1 badge-muted [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Calendar className="h-2.5 w-2.5" />
         <span>{dateLabel}</span>
         {item.relatedModelIds.length > 0 && (
@@ -169,7 +169,7 @@ function FallbackNewsCard({ item }: { item: FallbackItem }) {
       href="/models"
       className="group flex h-full flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2.5 transition-colors hover:border-stroke-strong hover:bg-accent/40"
     >
-      <div className="flex items-center gap-1 text-size-badge text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <div className="flex items-center gap-1 badge-muted [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Calendar className="h-2.5 w-2.5" />
         <span>{item.date || '2026-07'}</span>
         <span className="text-muted-foreground/60">·</span>

@@ -54,21 +54,21 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
             {finished ? (ok ? t('resultOk') : t('resultFail')) : t('phaseStarted')}
           </span>
           {evt.iteration !== null && (
-            <span className="shrink-0 rounded-md border border-stroke-subtle bg-muted/40 px-1 py-0.5 text-size-badge text-muted-foreground">
+            <span className="shrink-0 rounded-md border border-stroke-subtle bg-muted/40 px-1 py-0.5 badge-muted">
               {t('iterationLabel', { n: evt.iteration })}
             </span>
           )}
-          <span className="ml-auto shrink-0 tabular-nums text-size-badge text-muted-foreground">
+          <span className="ml-auto shrink-0 tabular-nums badge-muted">
             {/* G-998099:ts 缺席即 wire 没带时间,禁止拿本地时钟兜底,缺席就不渲染 */}
             {evt.ts !== undefined && timeFmt.format(new Date(evt.ts))}
           </span>
         </div>
         <Tooltip content={evt.command}>
-          <div className="mt-1 truncate font-mono text-size-caption text-muted-foreground">
+          <div className="mt-1 truncate font-mono caption-muted">
             {evt.command}
           </div>
         </Tooltip>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 badge-muted">
           {evt.phase === 'started' && evt.failed !== null && evt.failed > 0 && (
             <span className="rounded-md bg-red-500/10 px-1 py-0.5 text-red-600">
               {t('failedLabel', { count: evt.failed })}
@@ -98,7 +98,7 @@ export function SelfHealTimeline({ events }: Props) {
       <div className="flex items-center gap-2 px-3 py-2 text-body">
         <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="font-medium">{t('title')}</span>
-        <span className="text-label text-muted-foreground">{events.length}</span>
+        <span className="meta-text">{events.length}</span>
       </div>
       <div className="flex-1 overflow-auto px-3 py-2">
         <div className="space-y-2">

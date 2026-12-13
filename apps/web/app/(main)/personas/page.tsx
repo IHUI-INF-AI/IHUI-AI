@@ -102,7 +102,7 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
                   {t('required')}
                 </span>
               ) : (
-                <span className="text-size-badge text-muted-foreground">{t('optional')}</span>
+                <span className="badge-muted">{t('optional')}</span>
               )}
             </div>
             {prop.description && (
@@ -111,7 +111,7 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
               </p>
             )}
             {prop.enum && prop.enum.length > 0 && (
-              <p className="mt-1 font-mono text-size-badge text-muted-foreground">
+              <p className="mt-1 font-mono badge-muted">
                 {prop.enum.map((v) => JSON.stringify(v)).join(' | ')}
               </p>
             )}
@@ -193,7 +193,7 @@ export default function PersonasPage() {
           <UserCircle className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <div className="relative">
@@ -262,7 +262,7 @@ export default function PersonasPage() {
                         )}
                       />
                     </div>
-                    <p className="mt-1.5 line-clamp-2 break-words text-label text-muted-foreground">
+                    <p className="mt-1.5 line-clamp-2 break-words meta-text">
                       {p.description || '—'}
                     </p>
                   </CardContent>

@@ -57,7 +57,7 @@ export function WithdrawalCompleteDialog(props: Props) {
                 <div className="font-medium">
                   {completeForm.user ?? completeForm.userName ?? '-'}
                 </div>
-                <div className="mt-0.5 text-label text-muted-foreground">
+                <div className="mt-0.5 meta-text">
                   ¥{(completeForm.amount / 100).toFixed(2)} ·{' '}
                   {t(CHANNEL_LABEL[completeForm.channel] ?? '')} · {completeForm.account}
                 </div>
@@ -74,7 +74,7 @@ export function WithdrawalCompleteDialog(props: Props) {
                   maxLength={64}
                 />
               </div>
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {t('withdrawals.detail.complete.warning')}
               </p>
             </div>

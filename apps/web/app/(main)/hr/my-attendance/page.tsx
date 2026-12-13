@@ -176,15 +176,15 @@ export default function MyAttendancePage() {
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-baseline gap-2">
                   <span className="text-heading font-semibold">{employee.name}</span>
-                  <span className="text-label text-muted-foreground">{employee.employeeNo}</span>
+                  <span className="meta-text">{employee.employeeNo}</span>
                   {employee.position && (
-                    <span className="text-label text-muted-foreground">· {employee.position}</span>
+                    <span className="meta-text">· {employee.position}</span>
                   )}
                 </div>
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('colDepartment')}: {employee.departmentName ?? '—'}
                 </p>
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   <span className="font-medium">{t('todayLabel')}</span> {bizToday()} ·{' '}
                   {t('colCheckIn')} {clock(today?.checkInTime ?? null)} · {t('colCheckOut')}{' '}
                   {clock(today?.checkOutTime ?? null)}
@@ -234,13 +234,13 @@ export default function MyAttendancePage() {
                 {(recordsQuery.error as Error).message}
               </div>
             ) : rows.length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 text-body text-muted-foreground">
+              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 body-muted">
                 {t('noData')}
               </div>
             ) : (
               <div className="table-shell">
                 <table className="w-full text-body">
-                  <thead className="bg-muted/50 text-label text-muted-foreground">
+                  <thead className="bg-muted/50 meta-text">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">{t('colDate')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('colCheckIn')}</th>
@@ -275,13 +275,13 @@ export default function MyAttendancePage() {
                 {t('loading')}
               </div>
             ) : (monthlyQuery.data?.list ?? []).length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 text-body text-muted-foreground">
+              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 body-muted">
                 {t('myMonthlyEmpty')}
               </div>
             ) : (
               <div className="table-shell">
                 <table className="w-full text-body">
-                  <thead className="bg-muted/50 text-label text-muted-foreground">
+                  <thead className="bg-muted/50 meta-text">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">{t('colMonth')}</th>
                       <th className="px-3 py-2 text-right font-medium">{t('colScheduledDays')}</th>

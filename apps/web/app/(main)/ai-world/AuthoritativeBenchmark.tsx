@@ -236,7 +236,7 @@ function OverallAllTable({ data }: { data: Data }) {
   const firstLongtail = shown.findIndex((row) => row.tier === 'longtail')
   if (all.length === 0) {
     return (
-      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 meta-text">
         全源平均总榜正在生成；九源快照刷新后自动出现。
       </div>
     )
@@ -352,7 +352,7 @@ function OverallAllTable({ data }: { data: Data }) {
             variant="outline"
             type="button"
             onClick={() => setVisible((value) => value + 50)}
-            className="font-[weight:inherit] rounded-md border border-stroke-default bg-card px-3 py-1.5 text-label text-muted-foreground hover:text-foreground"
+            className="font-[weight:inherit] rounded-md border border-stroke-default bg-card px-3 py-1.5 meta-text hover:text-foreground"
           >
             加载更多（还有 {rows.length - visible} 个）
           </Button>
@@ -691,7 +691,7 @@ function LmarenaTable({ data }: { data: Data }) {
           variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 meta-text transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {shown.length} / {rows.length}）
         </Button>
@@ -754,14 +754,14 @@ function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
     return <span className="text-caption text-muted-foreground">{value ? '是' : '否'}</span>
   }
   if (typeof value === 'string') {
-    return <span className="font-[weight:inherit] text-label text-muted-foreground">{value}</span>
+    return <span className="font-[weight:inherit] meta-text">{value}</span>
   }
   if (typeof value === 'boolean') {
     return <span className="text-caption text-muted-foreground">{value ? '是' : '否'}</span>
   }
   if (typeof value !== 'number') {
     return (
-      <span className="font-[weight:inherit] text-label text-muted-foreground">
+      <span className="font-[weight:inherit] meta-text">
         {String(value)}
       </span>
     )
@@ -806,7 +806,7 @@ function BoardsTable({ data }: { data: Data }) {
   }, [boardId])
   if (!active) {
     return (
-      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 meta-text">
         新增平台快照尚未就绪；接口恢复后会自动出现。
       </div>
     )
@@ -911,14 +911,14 @@ function BoardsTable({ data }: { data: Data }) {
         </Table>
       </div>
       {rows.length === 0 ? (
-        <p className="font-[weight:inherit] text-label text-muted-foreground">没有匹配的模型。</p>
+        <p className="font-[weight:inherit] meta-text">没有匹配的模型。</p>
       ) : null}
       {visible < rows.length ? (
         <Button
           variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 meta-text transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {visible} / {rows.length}）
         </Button>
@@ -1035,9 +1035,9 @@ export function AuthoritativeBenchmark() {
               <Trophy className="h-4 w-4" />
               <span>{displayTitle}</span>
             </h2>
-            <p className="mt-0.5 text-label text-muted-foreground">{data.subtitle}</p>
+            <p className="mt-0.5 meta-text">{data.subtitle}</p>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-1.5 text-label text-muted-foreground/70">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 meta-text/70">
             <span
               className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
                 data.refresh.mode === 'auto'

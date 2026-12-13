@@ -82,7 +82,7 @@ export function FreeAiContent() {
       {/* 三条路径 */}
       <div className="grid gap-4 md:grid-cols-3">
         {CARDS.map((card) => (
-          <div key={card.titleKey} className="flex flex-col rounded-lg border bg-card p-4">
+          <div key={card.titleKey} className="flex flex-col card-surface">
             <div className="mb-2 flex items-center gap-2">
               {card.icon === 'cloud' ? (
                 <Cloud className="h-5 w-5 text-primary" />
@@ -114,7 +114,7 @@ export function FreeAiContent() {
                 {t(card.linkLabelKey)}
                 <ExternalLink className="h-3 w-3" />
               </a>
-              <p className="flex items-start gap-1.5 text-label text-muted-foreground">
+              <p className="flex items-start gap-1.5 meta-text">
                 <KeyRound className="mt-0.5 h-3 w-3 shrink-0" />
                 {t(card.afterKey)}
                 <Link href="/settings" className="shrink-0 text-primary hover:underline">

@@ -192,7 +192,7 @@ export default function AdminSystemTasksPage() {
                       {TYPE_LABEL[task.type]}
                     </span>
                   </TableCell>
-                  <TableCell className="font-mono text-label text-muted-foreground">
+                  <TableCell className="font-mono meta-text">
                     {task.schedule}
                   </TableCell>
                   <TableCell>
@@ -206,7 +206,7 @@ export default function AdminSystemTasksPage() {
                       {STATUS_LABEL[task.status]}
                     </span>
                   </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
+                  <TableCell className="meta-text">
                     {task.lastRunAt ? (
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3" />
@@ -216,10 +216,10 @@ export default function AdminSystemTasksPage() {
                       '-'
                     )}
                   </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
+                  <TableCell className="meta-text">
                     {task.nextRunAt ? formatDate(task.nextRunAt) : '-'}
                   </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
+                  <TableCell className="meta-text">
                     {task.lastDuration !== null && task.lastDuration !== undefined
                       ? `${task.lastDuration}ms`
                       : '-'}

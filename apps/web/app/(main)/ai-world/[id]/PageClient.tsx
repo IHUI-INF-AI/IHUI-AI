@@ -178,7 +178,7 @@ export default function AiWorldDetailPage() {
                 </div>
                 <span className="line-clamp-2 text-body font-medium">{item.title}</span>
                 {item.summary && (
-                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{item.summary}</p>
+                  <p className="mt-1 line-clamp-2 meta-text">{item.summary}</p>
                 )}
               </Link>
             ))}

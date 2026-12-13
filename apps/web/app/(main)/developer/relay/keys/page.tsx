@@ -348,14 +348,14 @@ export default function RelayKeysPage() {
       {probeStats && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3">
           <div>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('probeRateTitle', { days: probeStats.days })}
             </p>
             <p className="text-display font-bold tabular-nums">
               {probeStats.rate === null ? '—' : `${probeStats.rate}%`}
             </p>
           </div>
-          <div className="text-label text-muted-foreground">
+          <div className="meta-text">
             {probeStats.total === 0 ? (
               <span>{t('probeEmpty')}</span>
             ) : (
@@ -396,7 +396,7 @@ export default function RelayKeysPage() {
             {td('loading')}
           </div>
         ) : list.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">{td('noData')}</p>
+          <p className="py-8 text-center body-muted">{td('noData')}</p>
         ) : (
           <div className="space-y-2 p-3">
             {list.map((k) => {
@@ -421,20 +421,20 @@ export default function RelayKeysPage() {
                             ? t('statusActive')
                             : td('capabilities.keyRevoked')}
                         </span>
-                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 meta-text">
                           {k.rateLimit}/min
                         </span>
                         {k.permissions.map((p) => (
                           <span
                             key={p}
-                            className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                            className="rounded-md bg-muted px-1.5 py-0.5 meta-text"
                           >
                             {p}
                           </span>
                         ))}
                       </div>
                       <div className="mt-1 flex items-center gap-2">
-                        <code className="text-label text-muted-foreground">
+                        <code className="meta-text">
                           {visible[k.id] ? k.key : maskKey(k.key)}
                         </code>
                         <button
@@ -456,7 +456,7 @@ export default function RelayKeysPage() {
                           <Copy className="h-3 w-3" />
                         </button>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-label text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 meta-text">
                         <span>
                           {t('tokenBalance')}
                           <span
@@ -492,7 +492,7 @@ export default function RelayKeysPage() {
                           </span>
                         </span>
                       </div>
-                      <p className="mt-1 text-label text-muted-foreground">
+                      <p className="mt-1 meta-text">
                         {t('createdOn', { time: dateFmt.format(new Date(k.createdAt)) })}
                         {k.lastUsedAt && (
                           <>
@@ -717,7 +717,7 @@ export default function RelayKeysPage() {
                     </SelectableChip>
                   ))}
                 </div>
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('scopesHint', { chat: t('scopeChat'), models: t('scopeModels') })}
                 </p>
               </div>
@@ -831,9 +831,9 @@ export default function RelayKeysPage() {
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
               </div>
-              <p className="text-label text-muted-foreground">{t('composedCredentialHint')}</p>
+              <p className="meta-text">{t('composedCredentialHint')}</p>
             </div>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('gatewayHintA')}{' '}
               <code className="rounded bg-muted px-1 py-0.5">
                 Authorization: Bearer {created ? `${created.apiKey.key}.${created.secret}` : '…'}
@@ -846,7 +846,7 @@ export default function RelayKeysPage() {
                 改为给出已验证可用的东西:完整接入凭证 + 接口地址 + 手册里写明的手工配置步骤。 */}
             <div className="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5">
               <p className="text-label font-medium">{t('oneClickSetupLabel')}</p>
-              <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
+              <p className="meta-text">{t('oneClickSetupHint')}</p>
               <a
                 href="/docs/manual/developer-access#other-clients"
                 className="inline-block text-label text-primary hover:underline"
@@ -935,7 +935,7 @@ export default function RelayKeysPage() {
               <DialogTitle>{t('rechargeTitle', { name: rechargeTarget.name })}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3 py-2">
-              <div className="text-body text-muted-foreground">
+              <div className="body-muted">
                 {t('walletBalance')}:
                 <span className="ml-1 font-medium text-foreground">
                   {walletBalance === null ? '...' : money.format(walletBalance / 100)}
@@ -951,7 +951,7 @@ export default function RelayKeysPage() {
                   onChange={(e) => setRechargeAmount(e.target.value)}
                 />
               </div>
-              <p className="text-label text-muted-foreground">{t('rechargeHint')}</p>
+              <p className="meta-text">{t('rechargeHint')}</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setRechargeTarget(null)}>

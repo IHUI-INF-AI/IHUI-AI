@@ -131,7 +131,7 @@ export function ClientConfigGenerator() {
         >
           {copied ? '已复制' : '复制配置'}
         </Button>
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           凭证只在本页拼装，不会上传；请勿把含密钥的配置发到公开仓库。
         </span>
       </div>

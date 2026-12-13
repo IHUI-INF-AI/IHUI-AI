@@ -73,7 +73,7 @@ export default function LearnTopicDetailPage() {
         <button
           type="button"
           onClick={() => router.push('/learn/topic')}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -94,7 +94,7 @@ export default function LearnTopicDetailPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <Link
         href="/learn/topic"
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -136,9 +136,9 @@ export default function LearnTopicDetailPage() {
           <div className="flex-1 min-w-0 space-y-2">
             <h1 className="page-title">{topic.title}</h1>
             {topic.description && (
-              <p className="text-body text-muted-foreground">{topic.description}</p>
+              <p className="body-muted">{topic.description}</p>
             )}
-            <div className="flex flex-wrap items-center gap-4 text-body text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-4 body-muted">
               <span className="flex items-center gap-1">
                 <BookOpen className="h-4 w-4" />
                 {t('lessonCount', { n: topic.lessonIds?.length ?? lessons.length })}
@@ -165,7 +165,7 @@ export default function LearnTopicDetailPage() {
         {lessons.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
             <PlayCircle className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">
+            <p className="body-muted">
               {source === 'premium' && premiumError ? t('premiumLoadFailed') : t('noLessons')}
             </p>
           </div>

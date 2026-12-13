@@ -15,7 +15,7 @@ export function AgentsHeader() {
         <Bot className="h-7 w-7 text-primary" />
         {t('marketTitle')}
       </h1>
-      <p className="text-label text-muted-foreground">{t('marketSubtitle')}</p>
+      <p className="meta-text">{t('marketSubtitle')}</p>
     </header>
   )
 }

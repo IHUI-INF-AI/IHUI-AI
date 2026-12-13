@@ -43,7 +43,7 @@ export default function ManualDeveloperAccessPage() {
           第 08 章 · 使用说明手册
         </div>
         <h1 className="text-display min-[768px]:text-3xl font-bold tracking-tight">开发者接入</h1>
-        <p className="font-[weight:inherit] text-body text-muted-foreground min-[768px]:text-base">
+        <p className="font-[weight:inherit] body-muted min-[768px]:text-base">
           把平台的模型接到你自己的工具里：创建 API Key、获取可用模型、一键接入 Codex 命令行。全程不需要写代码。
         </p>
       </header>
@@ -51,7 +51,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.1 创建 API Key */}
       <section id="create-key" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.1 创建 API Key</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] card-compact space-y-3 text-body">
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               在浏览器打开{' '}
@@ -81,7 +81,7 @@ export default function ManualDeveloperAccessPage() {
           现改为已验证可用的做法:填接口地址 + 完整接入凭证(与 8.2+ 客户端同源)。 */}
       <section id="one-click" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.2 接入 Codex（两步完成）</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] card-compact space-y-3 text-body">
           <p className="text-muted-foreground">
             Codex 支持自定义 OpenAI 兼容地址，所以不必另装工具，填两项就能用：<b>接口地址</b>
             <code className="mx-1 rounded bg-muted px-1 text-label">https://www.aizhs.top/v1</code>
@@ -89,7 +89,7 @@ export default function ManualDeveloperAccessPage() {
             <b>完整接入凭证</b>（创建 Key 时一次性展示的{' '}
             <code className="rounded bg-muted px-1 text-label">ihui_xxx.sk_yyy</code>）。
           </p>
-          <ol className="ml-4 list-decimal space-y-1 text-label text-muted-foreground">
+          <ol className="ml-4 list-decimal space-y-1 meta-text">
             <li>按 8.1 建一个 Key，复制「完整接入凭证」整段</li>
             <li>把接口地址与凭证填进 Codex 的 API 配置（命令行可导出为环境变量）</li>
             <li>
@@ -131,7 +131,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.2b 其他客户端(2026-12-06 新增):Cursor / Cline / 任何 OpenAI 兼容工具 */}
       <section id="other-clients" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.2+ 其他客户端（Cursor / Cline / 任何 OpenAI 兼容工具）</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-4 text-body">
+        <div className="font-[weight:inherit] card-compact space-y-4 text-body">
           <p className="text-muted-foreground">
             平台走标准 OpenAI 兼容接口，任何支持「自定义 Base URL」的工具只需填两项：<b>接口地址</b>
             <code className="mx-1 rounded bg-muted px-1 text-label">https://www.aizhs.top/v1</code>
@@ -143,7 +143,7 @@ export default function ManualDeveloperAccessPage() {
 
           <div className="space-y-2">
             <div className="text-label font-medium">Cursor（编辑器）</div>
-            <ol className="list-decimal space-y-1 pl-5 text-label text-muted-foreground">
+            <ol className="list-decimal space-y-1 pl-5 meta-text">
               <li>打开 设置（Settings）→ Models → OpenAI API Key，粘贴完整接入凭证</li>
               <li>展开 OpenAI 配置，勾选 Override OpenAI Base URL，填入 <code className="rounded bg-muted px-1">https://www.aizhs.top/v1</code></li>
               <li>在模型列表点「+ Add model」，输入 <code className="rounded bg-muted px-1">deepseek-v4.1-flash-1017</code>（或 <code className="rounded bg-muted px-1">/v1/models</code> 里的任意模型名）</li>
@@ -153,7 +153,7 @@ export default function ManualDeveloperAccessPage() {
 
           <div className="space-y-2">
             <div className="text-label font-medium">Cline / Roo Code（VS Code 插件）</div>
-            <ol className="list-decimal space-y-1 pl-5 text-label text-muted-foreground">
+            <ol className="list-decimal space-y-1 pl-5 meta-text">
               <li>插件设置里 API Provider 选「OpenAI Compatible」</li>
               <li>Base URL 填 <code className="rounded bg-muted px-1">https://www.aizhs.top/v1</code>，API Key 填完整接入凭证</li>
               <li>Model ID 填 <code className="rounded bg-muted px-1">deepseek-v4.1-flash-1017</code>，保存后直接对话</li>
@@ -171,7 +171,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.3 模型列表 */}
       <section id="models" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.3 获取平台可用模型列表</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] card-compact space-y-3 text-body">
           <p className="text-muted-foreground">
             平台所有对外的模型都通过标准接口下发，任何 OpenAI 兼容客户端都能自动读取。把下面命令里的凭证替换成你自己的：
           </p>
@@ -190,7 +190,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.4 调用示例 */}
       <section id="example" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.4 直接调用示例</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] card-compact space-y-3 text-body">
           <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
             <code>{`curl https://www.aizhs.top/v1/chat/completions \\
   -H "Authorization: Bearer <你的完整接入凭证>" \\
@@ -207,7 +207,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.5 常见问题 */}
       <section id="faq" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.5 常见问题</h2>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] card-compact space-y-3 text-body">
           <div className="space-y-1">
             <p className="font-medium">提示「余额不足」</p>
             <p className="text-muted-foreground">

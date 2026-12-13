@@ -134,7 +134,7 @@ export default function MyPayrollPage() {
           <h2 className="text-label font-semibold text-muted-foreground">{t('slipTitle')}</h2>
           <div className="table-shell">
             <table className="w-full text-body">
-              <thead className="bg-muted/50 text-label text-muted-foreground">
+              <thead className="bg-muted/50 meta-text">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">{th('colMonth')}</th>
                   <th className="px-3 py-2 text-left font-medium">{t('slipStatus')}</th>
@@ -221,7 +221,7 @@ export default function MyPayrollPage() {
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Wallet className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -233,12 +233,12 @@ export default function MyPayrollPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="font-medium">{r.periodMonth}</h3>
-                      <p className="text-label text-muted-foreground">
+                      <p className="meta-text">
                         {r.employeeNo ?? '-'} · {r.employeeName ?? '-'}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="text-label text-muted-foreground">{th('colNetPay')}</div>
+                      <div className="meta-text">{th('colNetPay')}</div>
                       <div className="font-semibold text-primary">¥{r.netPay}</div>
                     </div>
                   </div>

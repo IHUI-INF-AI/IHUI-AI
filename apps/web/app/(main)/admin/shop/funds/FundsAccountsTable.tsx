@@ -55,7 +55,7 @@ export function FundsAccountsTable({ accounts, isLoading }: Props) {
                   ¥{(a.totalRecharge / 100).toFixed(2)}
                 </TableCell>
                 <TableCell className="text-red-600">¥{(a.totalConsume / 100).toFixed(2)}</TableCell>
-                <TableCell className="text-label text-muted-foreground">
+                <TableCell className="meta-text">
                   {formatDate(a.updatedAt)}
                 </TableCell>
               </TableRow>

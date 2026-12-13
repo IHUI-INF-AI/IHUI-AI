@@ -103,13 +103,13 @@ export default function WorkflowDocsPage() {
       {/* 什么是工作流 */}
       <section id="what-is-workflow" className="mt-16 space-y-6">
         <h2 className="page-title">什么是工作流?</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
-          <p className="font-[weight:inherit] text-body text-muted-foreground">
+        <div className="card-compact space-y-3">
+          <p className="font-[weight:inherit] body-muted">
             <strong>工作流(Workflow)</strong>是把多个 AI 能力(对话 / 检索 / 工具调用 / 模型调用)
             按特定逻辑串联起来,完成单次对话无法完成的复杂任务。
           </p>
-          <p className="font-[weight:inherit] text-body text-muted-foreground">适用场景:</p>
-          <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
+          <p className="font-[weight:inherit] body-muted">适用场景:</p>
+          <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 body-muted">
             <li>
               <strong>多步骤任务</strong>:客服分流 → 工单创建 → 知识库检索 → 回复 → 满意度回访
             </li>
@@ -133,12 +133,12 @@ export default function WorkflowDocsPage() {
       <section id="nodes" className="mt-16 space-y-6">
         <h2 className="page-title">节点类型</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <p className="section-title-sm">
               <Zap className="mr-1 inline h-4 w-4" />
               触发器(Trigger)
             </p>
-            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 text-body text-muted-foreground">
+            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 body-muted">
               <li>
                 <strong>Manual</strong>:手动点击"运行"触发
               </li>
@@ -156,12 +156,12 @@ export default function WorkflowDocsPage() {
               </li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <p className="section-title-sm">
               <Bot className="mr-1 inline h-4 w-4" />
               AI 节点
             </p>
-            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 text-body text-muted-foreground">
+            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 body-muted">
               <li>
                 <strong>Chat</strong>:LLM 对话(单轮 / 多轮)
               </li>
@@ -182,12 +182,12 @@ export default function WorkflowDocsPage() {
               </li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <p className="section-title-sm">
               <Wrench className="mr-1 inline h-4 w-4" />
               工具节点
             </p>
-            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 text-body text-muted-foreground">
+            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 body-muted">
               <li>
                 <strong>HTTP Request</strong>:调用任意 API
               </li>
@@ -205,12 +205,12 @@ export default function WorkflowDocsPage() {
               </li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <p className="section-title-sm">
               <GitBranch className="mr-1 inline h-4 w-4" />
               控制流节点
             </p>
-            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 text-body text-muted-foreground">
+            <ul className="font-[weight:inherit] mt-2 ml-4 list-disc space-y-1 body-muted">
               <li>
                 <strong>If</strong>:条件分支(if / else if / else)
               </li>
@@ -237,8 +237,8 @@ export default function WorkflowDocsPage() {
       {/* 创建工作流 */}
       <section id="create-workflow" className="mt-16 space-y-6">
         <h2 className="page-title">创建第一个工作流</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
-          <p className="font-[weight:inherit] text-body text-muted-foreground">
+        <div className="card-compact space-y-4">
+          <p className="font-[weight:inherit] body-muted">
             示例:<strong>每日行业新闻 AI 摘要推送</strong>
           </p>
           <CodeBlock
@@ -254,7 +254,7 @@ export default function WorkflowDocsPage() {
                     │              │ → 否 → 跳过
                     └──────────────┘`}
           />
-          <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
+          <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 body-muted">
             <li>
               访问{' '}
               <a href="https://www.aizhs.top/workflows" className="text-primary underline">
@@ -289,12 +289,12 @@ export default function WorkflowDocsPage() {
       <section id="advanced" className="mt-16 space-y-6">
         <h2 className="page-title">高级特性</h2>
         <div className="space-y-4">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <h3 className="section-title">
               <Split className="mr-1.5 inline h-5 w-5" />
               并行执行
             </h3>
-            <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] mt-2 body-muted">
               多个独立分支同时执行,等所有分支完成后再汇聚 — 显著降低延迟。
             </p>
             <CodeBlock
@@ -308,12 +308,12 @@ export default function WorkflowDocsPage() {
             />
           </div>
 
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <h3 className="section-title">
               <RefreshCw className="mr-1.5 inline h-5 w-5" />
               循环 + 批处理
             </h3>
-            <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] mt-2 body-muted">
               Foreach 循环处理数组,自动限流避免触发 API Rate Limit。
             </p>
             <CodeBlock
@@ -326,12 +326,12 @@ export default function WorkflowDocsPage() {
             />
           </div>
 
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <h3 className="section-title">
               <Puzzle className="mr-1.5 inline h-5 w-5" />
               子工作流
             </h3>
-            <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] mt-2 body-muted">
               把常用流程封装为子工作流,主工作流调用 — 复用 + 维护性强。
             </p>
             <CodeBlock
@@ -345,12 +345,12 @@ export default function WorkflowDocsPage() {
             />
           </div>
 
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <h3 className="section-title">
               <PauseCircle className="mr-1.5 inline h-5 w-5" />
               人工审批
             </h3>
-            <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] mt-2 body-muted">
               AI 起草后暂停,等待人工审批通过后继续执行 — 关键场景必备。
             </p>
             <CodeBlock
@@ -368,8 +368,8 @@ export default function WorkflowDocsPage() {
       {/* 监控 */}
       <section id="monitoring" className="mt-16 space-y-6">
         <h2 className="page-title">监控与调试</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
-          <ul className="font-[weight:inherit] ml-4 list-disc space-y-2 text-body text-muted-foreground">
+        <div className="card-compact space-y-3">
+          <ul className="font-[weight:inherit] ml-4 list-disc space-y-2 body-muted">
             <li>
               <strong>实时执行日志</strong>:每个节点的输入 / 输出 / 耗时 / 状态实时显示
             </li>
@@ -398,21 +398,21 @@ export default function WorkflowDocsPage() {
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"
-            className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] card-compact text-body hover:bg-accent"
           >
             <Bot className="mr-1 inline h-4 w-4" />
             Agent 开发 →<br />
-            <span className="font-[weight:inherit] text-label text-muted-foreground">工作流内嵌 Agent 节点</span>
+            <span className="font-[weight:inherit] meta-text">工作流内嵌 Agent 节点</span>
           </Link>
-          <Link href="/docs/mcp" className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent">
+          <Link href="/docs/mcp" className="font-[weight:inherit] card-compact text-body hover:bg-accent">
             <Plug className="mr-1 inline h-4 w-4" />
             MCP 工具集成 →<br />
-            <span className="font-[weight:inherit] text-label text-muted-foreground">工作流调用 MCP 工具</span>
+            <span className="font-[weight:inherit] meta-text">工作流调用 MCP 工具</span>
           </Link>
-          <Link href="/docs/api" className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent">
+          <Link href="/docs/api" className="font-[weight:inherit] card-compact text-body hover:bg-accent">
             <Wrench className="mr-1 inline h-4 w-4" />
             API 参考 →<br />
-            <span className="font-[weight:inherit] text-label text-muted-foreground">通过 API 触发工作流</span>
+            <span className="font-[weight:inherit] meta-text">通过 API 触发工作流</span>
           </Link>
         </div>
       </section>

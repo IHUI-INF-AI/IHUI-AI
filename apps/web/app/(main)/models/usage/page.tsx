@@ -91,7 +91,7 @@ function TrendChart({
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <BarChart3 className="mb-2 h-8 w-8 text-muted-foreground/40" />
-        <p className="text-label text-muted-foreground">{t('usage.chart.noData')}</p>
+        <p className="meta-text">{t('usage.chart.noData')}</p>
       </div>
     )
   }
@@ -240,7 +240,7 @@ function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) 
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <AlertCircle className="mb-3 h-10 w-10 text-destructive" />
         <p className="mb-1 text-body font-medium">{error}</p>
-        <p className="mb-4 text-label text-muted-foreground">数据加载失败，请稍后重试</p>
+        <p className="mb-4 meta-text">数据加载失败，请稍后重试</p>
         <Button variant="outline" size="sm" onClick={onRetry}>
           <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
           重试
@@ -257,7 +257,7 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations> }) {
     <PageShell className="space-y-4">
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <BarChart3 className="mb-3 h-10 w-10 text-muted-foreground/40" />
-        <p className="text-body text-muted-foreground">{t('usage.chart.noData')}</p>
+        <p className="body-muted">{t('usage.chart.noData')}</p>
         {/* 无用量数据不再只有说明:让 AI 告诉用户怎么产生第一次调用与看板口径(§0b) */}
         <div className="mt-3">
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.usage_empty' }} />
@@ -400,8 +400,8 @@ export default function UsagePage() {
                 </div>
                 <div className="mt-3 page-title">{s.value}</div>
                 <div className="mt-0.5 flex items-center justify-between">
-                  <span className="text-label text-muted-foreground">{s.label}</span>
-                  <span className="text-label text-muted-foreground">{s.sub}</span>
+                  <span className="meta-text">{s.label}</span>
+                  <span className="meta-text">{s.sub}</span>
                 </div>
               </CardContent>
             </Card>
@@ -433,13 +433,13 @@ export default function UsagePage() {
           {models.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <BarChart3 className="mb-2 h-6 w-6 text-muted-foreground/40" />
-              <p className="text-label text-muted-foreground">{t('usage.chart.noData')}</p>
+              <p className="meta-text">{t('usage.chart.noData')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead>
-                  <tr className="text-left text-label text-muted-foreground">
+                  <tr className="text-left meta-text">
                     <th className="px-4 py-2 font-medium">{t('usage.byModel.model')}</th>
                     <th className="px-4 py-2 font-medium">{t('usage.byModel.calls')}</th>
                     <th className="px-4 py-2 font-medium">{t('usage.byModel.tokens')}</th>

@@ -318,7 +318,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
             )}
             {wizardStep === 0 && (
               <>
-                <p className="text-label text-muted-foreground">{t('wizardIntro')}</p>
+                <p className="meta-text">{t('wizardIntro')}</p>
                 <Button
                   variant="destructive"
                   size="sm"
@@ -333,15 +333,15 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
             {wizardStep === 2 && (
               <>
                 {wizardIpBefore ? (
-                  <p className="text-label text-muted-foreground">
+                  <p className="meta-text">
                     {wizardIpLoc
                       ? t('wizardIpBefore', { ip: wizardIpBefore, location: wizardIpLoc })
                       : t('wizardIpBeforeNoLoc', { ip: wizardIpBefore })}
                   </p>
                 ) : (
-                  <p className="text-label text-muted-foreground">{t('wizardRefetchHint')}</p>
+                  <p className="meta-text">{t('wizardRefetchHint')}</p>
                 )}
-                <p className="text-label text-muted-foreground">{t('wizardGuide')}</p>
+                <p className="meta-text">{t('wizardGuide')}</p>
                 {wizardIpFailCount >= 3 && (
                   <p className="text-label font-medium text-amber-700 dark:text-amber-400">
                     {t('wizardIpFailMany')}
@@ -379,7 +379,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                 <p className="text-label text-green-600 dark:text-green-400">
                   {t('wizardIpChanged', { ip: wizardIpNow })}
                 </p>
-                <p className="text-label text-muted-foreground">{t('wizardCooldown')}</p>
+                <p className="meta-text">{t('wizardCooldown')}</p>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -409,9 +409,9 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
               <div className="space-y-1 rounded border border-stroke-subtle bg-background p-2">
                 <p className="text-label font-medium">{t('wizardAuditTitle')}</p>
                 {wizardAuditing && (
-                  <p className="text-label text-muted-foreground">{t('wizardAuditScanning')}</p>
+                  <p className="meta-text">{t('wizardAuditScanning')}</p>
                 )}
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('wizardAuditScope', {
                     files: wizardAudit.scanned_files,
                     mb: Math.round(wizardAudit.scanned_mb * 10) / 10,
@@ -419,7 +419,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                   })}
                 </p>
                 {wizardAudit.blacklist_size === 0 ? (
-                  <p className="text-label text-muted-foreground">
+                  <p className="meta-text">
                     {t('wizardAuditNoHistory')}
                   </p>
                 ) : wizardAudit.ok ? (
@@ -484,7 +484,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                   {t('wizardCriticalFailNote')}
                 </p>
               ) : (
-                <p className="text-label text-muted-foreground">{t('wizardOptionalNote')}</p>
+                <p className="meta-text">{t('wizardOptionalNote')}</p>
               ))}
           </div>
           <div>
@@ -505,7 +505,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
             >
               {t('maintReset')}
             </Button>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
+            <label className="flex items-center gap-1 meta-text">
               <input
                 type="checkbox"
                 disabled={maintBusy || wizardBusy}
@@ -514,7 +514,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
               />
               {t('maintIncludeGuid')}
             </label>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
+            <label className="flex items-center gap-1 meta-text">
               <input
                 type="checkbox"
                 disabled={maintBusy || wizardBusy}
@@ -523,7 +523,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
               />
               {t('maintIncludeBrowser')}
             </label>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
+            <label className="flex items-center gap-1 meta-text">
               <input
                 type="checkbox"
                 disabled={maintBusy || wizardBusy}
@@ -532,7 +532,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
               />
               {t('maintDeepReset')}
             </label>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
+            <label className="flex items-center gap-1 meta-text">
               <input
                 type="checkbox"
                 disabled={maintBusy || wizardBusy}
@@ -558,7 +558,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
           <div>
             <p className="mb-1 text-body font-medium">{t('snapshotsTitle')}</p>
             {snapshots.length === 0 ? (
-              <p className="text-label text-muted-foreground">{t('snapshotsEmpty')}</p>
+              <p className="meta-text">{t('snapshotsEmpty')}</p>
             ) : (
               <ul className="space-y-1">
                 {snapshots.map((s) => (
@@ -567,7 +567,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                     className="flex items-center justify-between gap-2 text-body"
                   >
                     <span className="truncate font-mono text-label">{s.user_id}</span>
-                    <span className="text-label text-muted-foreground">{s.kinds.length}</span>
+                    <span className="meta-text">{s.kinds.length}</span>
                     <span className="flex shrink-0 gap-1">
                       <Button
                         variant="outline"

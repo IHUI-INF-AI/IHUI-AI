@@ -68,7 +68,7 @@ export function RefundsTab({
             申请退费
           </Button>
           {isLoading && (
-            <div className="ml-auto flex items-center text-label text-muted-foreground">
+            <div className="ml-auto flex items-center meta-text">
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
               加载中...
             </div>
@@ -91,7 +91,7 @@ export function RefundsTab({
         </Card>
       ) : refunds.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center text-body text-muted-foreground">
+          <CardContent className="py-12 text-center body-muted">
             暂无退费记录
           </CardContent>
         </Card>
@@ -125,10 +125,10 @@ export function RefundsTab({
                         {r.amount.toLocaleString()}
                       </td>
                       <td className="px-4 py-3 text-label">{r.refundDate}</td>
-                      <td className="px-4 py-3 text-label text-muted-foreground">
+                      <td className="px-4 py-3 meta-text">
                         {paymentMethodLabel(r.refundMethod)}
                       </td>
-                      <td className="px-4 py-3 text-label text-muted-foreground">
+                      <td className="px-4 py-3 meta-text">
                         <TruncatedText value={r.reason} className="max-w-[120px]" />
                       </td>
                       <td className="px-4 py-3">

@@ -141,14 +141,14 @@ export default function VisitTrendPage() {
             ))}
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-10 text-center text-body text-muted-foreground">
+          <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-10 text-center body-muted">
             <span>{tc('loadFailed')}</span>
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
               {tc('retry')}
             </Button>
           </div>
         ) : stats.trend.length === 0 ? (
-          <div className="rounded-md border border-dashed py-10 text-center text-body text-muted-foreground">
+          <div className="rounded-md border border-dashed py-10 text-center body-muted">
             暂无数据
           </div>
         ) : (
@@ -166,7 +166,7 @@ export default function VisitTrendPage() {
                     />
                   </Tooltip>
                 </div>
-                <span className="text-label text-muted-foreground tabular-nums">
+                <span className="meta-text tabular-nums">
                   {p.date.slice(5)}
                 </span>
                 <span className="text-label font-semibold tabular-nums">{numFmt.format(p.pv)}</span>
@@ -183,14 +183,14 @@ export default function VisitTrendPage() {
             来源占比
           </h2>
           {isError ? (
-            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center body-muted">
               <span>{tc('loadFailed')}</span>
               <Button variant="outline" size="sm" onClick={() => void refetch()}>
                 {tc('retry')}
               </Button>
             </div>
           ) : stats.bySource.length === 0 ? (
-            <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+            <div className="rounded-md border border-dashed py-8 text-center body-muted">
               暂无数据
             </div>
           ) : (
@@ -221,14 +221,14 @@ export default function VisitTrendPage() {
             热门页面
           </h2>
           {isError ? (
-            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center body-muted">
               <span>{tc('loadFailed')}</span>
               <Button variant="outline" size="sm" onClick={() => void refetch()}>
                 {tc('retry')}
               </Button>
             </div>
           ) : stats.topPages.length === 0 ? (
-            <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+            <div className="rounded-md border border-dashed py-8 text-center body-muted">
               暂无数据
             </div>
           ) : (
@@ -244,7 +244,7 @@ export default function VisitTrendPage() {
                     </span>
                     <span className="truncate font-mono text-label">{p.path}</span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 text-label text-muted-foreground tabular-nums">
+                  <div className="flex shrink-0 items-center gap-3 meta-text tabular-nums">
                     <span>{numFmt.format(p.pv)} PV</span>
                     <span>{numFmt.format(p.uv)} UV</span>
                   </div>

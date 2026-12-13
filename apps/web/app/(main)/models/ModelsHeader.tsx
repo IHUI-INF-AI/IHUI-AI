@@ -82,7 +82,7 @@ export function ModelsHeader({ total, freeCount, providerCount, highlightCount }
             <Bot className="h-7 w-7 text-primary" />
             <span>{t('title')}</span>
           </h1>
-          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+          <p className="meta-text">{t('subtitle')}</p>
         </div>
         {/* H4 Phase B:Provider 状态总览 */}
         <ProviderStatusSummary />
@@ -106,7 +106,7 @@ export function ModelsHeader({ total, freeCount, providerCount, highlightCount }
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-lg font-bold leading-tight">{s.value}</div>
-                <div className="truncate text-size-caption text-muted-foreground">{s.label}</div>
+                <div className="truncate caption-muted">{s.label}</div>
               </div>
             </div>
           )
@@ -158,7 +158,7 @@ function ProviderStatusSummary() {
               size="xs"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="px-2 text-size-caption text-muted-foreground"
+              className="px-2 caption-muted"
             >
               {isFetching ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -257,13 +257,13 @@ function ProviderStatusDialog({
                   model_count={p.model_count}
                   provider_name={p.display_name || resolveVendorDisplayName(p.provider, tChat)}
                 />
-                <span className="text-size-badge text-muted-foreground">
+                <span className="badge-muted">
                   {resolveVendorDisplayName(p.provider, tChat)}
                 </span>
               </div>
             ))}
             {data.providers.length === 0 && (
-              <p className="py-4 text-center text-label text-muted-foreground">暂无 Provider</p>
+              <p className="py-4 text-center meta-text">暂无 Provider</p>
             )}
           </div>
           {/* 重新检测按钮 */}

@@ -106,7 +106,7 @@ export default function FundDataPage() {
           <TrendingUp className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <Card>
@@ -142,13 +142,13 @@ export default function FundDataPage() {
           ) : funds.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
               <DollarSign className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('noFunds')}</p>
+              <p className="body-muted">{t('noFunds')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead>
-                  <tr className="bg-muted/40 text-left text-label text-muted-foreground">
+                  <tr className="bg-muted/40 text-left meta-text">
                     <th className="pb-2 pr-4 font-medium">{t('fundCode')}</th>
                     <th className="pb-2 pr-4 font-medium">{t('fundName')}</th>
                     <th className="pb-2 pr-4 font-medium">{t('fundType')}</th>
@@ -223,13 +223,13 @@ export default function FundDataPage() {
           ) : history.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-8">
               <Calendar className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('noFunds')}</p>
+              <p className="body-muted">{t('noFunds')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead>
-                  <tr className="bg-muted/40 text-left text-label text-muted-foreground">
+                  <tr className="bg-muted/40 text-left meta-text">
                     <th className="pb-2 pr-4 font-medium">{t('date')}</th>
                     <th className="pb-2 text-right font-medium">{t('netValue')}</th>
                   </tr>

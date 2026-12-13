@@ -89,7 +89,7 @@ export function TraeCaptureDialog({
                   }}
                 />
                 <span className="font-mono">{item.nickname || item.user_id}</span>
-                <span className="truncate text-label text-muted-foreground">{item.source}</span>
+                <span className="truncate meta-text">{item.source}</span>
               </label>
             ))}
           </div>
@@ -175,7 +175,7 @@ export function QoderCaptureDialog({
                     }}
                   />
                   <span className="font-mono">{item.nickname || item.uid || '本机会话'}</span>
-                  <span className="truncate text-label text-muted-foreground">
+                  <span className="truncate meta-text">
                     {item.edition}
                     {item.version ? ` · v${item.version}` : ''}
                     {item.machine_id ? ` · ${item.machine_id}` : ''}
@@ -272,7 +272,7 @@ export function WorkbuddyCaptureDialog({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-body font-medium">{t('captureWbWebTitle')}</p>
-              <p className="text-label text-muted-foreground">{t('captureWbWebDescription')}</p>
+              <p className="meta-text">{t('captureWbWebDescription')}</p>
             </div>
             {webLoginState === 'waiting' ? (
               // 等待态仍保留「系统浏览器打开」:内嵌窗里登录嫌麻烦(扫码/风控)时
@@ -330,7 +330,7 @@ export function WorkbuddyCaptureDialog({
             </p>
           )}
         </div>
-        <div className="flex items-center justify-center gap-2 pt-1 text-label text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 pt-1 meta-text">
           <span>{t('captureWbManualDivider')}</span>
         </div>
         {captured.length > 0 && (
@@ -354,7 +354,7 @@ export function WorkbuddyCaptureDialog({
                       }}
                     />
                     <span className="font-mono">{item.nickname || item.uid || '本机会话'}</span>
-                    <span className="truncate text-label text-muted-foreground">
+                    <span className="truncate meta-text">
                       {item.domain}
                       {item.expires_at > 0
                         ? ` · ${new Date(item.expires_at * 1000).toLocaleString()}`

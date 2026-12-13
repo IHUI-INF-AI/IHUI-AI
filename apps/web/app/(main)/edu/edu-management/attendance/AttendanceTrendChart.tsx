@@ -169,7 +169,7 @@ export function AttendanceTrendChart({
   )
 
   if (series.length === 0) {
-    return <p className="py-8 text-center text-body text-muted-foreground">{emptyLabel}</p>
+    return <p className="py-8 text-center body-muted">{emptyLabel}</p>
   }
 
   return (

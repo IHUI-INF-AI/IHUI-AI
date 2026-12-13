@@ -81,11 +81,11 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
         {t('approvalOpen')}
       </Button>
       {open && q.isLoading ? (
-        <span className="block text-label text-muted-foreground">{t('loading')}</span>
+        <span className="block meta-text">{t('loading')}</span>
       ) : open && q.error ? (
         <span className="block text-label text-destructive">{(q.error as Error).message}</span>
       ) : open && !inst ? (
-        <span className="block text-label text-muted-foreground">{t('approvalNone')}</span>
+        <span className="block meta-text">{t('approvalNone')}</span>
       ) : open && inst ? (
         <div className="space-y-0.5 text-label">
           <span className="block">
@@ -203,14 +203,14 @@ export default function MyLeavePage() {
             <CardContent className="space-y-3 p-3 min-[640px]:p-3">
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="text-heading font-semibold">{employee.name}</span>
-                <span className="text-label text-muted-foreground">{employee.employeeNo}</span>
-                <span className="text-label text-muted-foreground">
+                <span className="meta-text">{employee.employeeNo}</span>
+                <span className="meta-text">
                   · {employee.departmentName ?? '—'}
                 </span>
               </div>
               <div className="grid gap-3 min-[640px]:grid-cols-3">
                 <label className="space-y-1 text-body">
-                  <span className="block text-label text-muted-foreground">
+                  <span className="block meta-text">
                     {t('leaveTypeLabel')}
                   </span>
                   <input
@@ -221,7 +221,7 @@ export default function MyLeavePage() {
                   />
                 </label>
                 <label className="space-y-1 text-body">
-                  <span className="block text-label text-muted-foreground">{t('colStart')}</span>
+                  <span className="block meta-text">{t('colStart')}</span>
                   <input
                     className="w-full rounded-md border border-input bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     type="date"
@@ -233,7 +233,7 @@ export default function MyLeavePage() {
                   />
                 </label>
                 <label className="space-y-1 text-body">
-                  <span className="block text-label text-muted-foreground">{t('colEnd')}</span>
+                  <span className="block meta-text">{t('colEnd')}</span>
                   <input
                     className="w-full rounded-md border border-input bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     type="date"
@@ -244,7 +244,7 @@ export default function MyLeavePage() {
                 </label>
               </div>
               <label className="block space-y-1 text-body">
-                <span className="block text-label text-muted-foreground">{t('colReason')}</span>
+                <span className="block meta-text">{t('colReason')}</span>
                 <textarea
                   className="min-h-[72px] w-full rounded-md border border-input bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   placeholder={t('leaveReasonPh')}
@@ -253,7 +253,7 @@ export default function MyLeavePage() {
                 />
               </label>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-label text-muted-foreground">
+                <span className="meta-text">
                   {t('totalDaysLabel')}: {totalDays}
                 </span>
                 <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate()}>
@@ -280,13 +280,13 @@ export default function MyLeavePage() {
                 {(leavesQuery.error as Error).message}
               </div>
             ) : rows.length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 text-body text-muted-foreground">
+              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 body-muted">
                 {t('noData')}
               </div>
             ) : (
               <div className="table-shell">
                 <table className="w-full text-body">
-                  <thead className="bg-muted/50 text-label text-muted-foreground">
+                  <thead className="bg-muted/50 meta-text">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">{t('leaveTypeLabel')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('colStart')}</th>
