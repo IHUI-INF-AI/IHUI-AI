@@ -31,16 +31,7 @@ import {
 } from 'lucide-react'
 import type { RelayPeakWindow } from './helpers'
 
-import {
-  Button,
-  Card,
-  IconButton,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -355,7 +346,7 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
           </Select>
 
           <div className="flex items-center gap-0.5 rounded-md bg-muted/40 p-0.5">
-            <IconButton
+            <Button size="icon"
               aria-label={t('view.grid')}
               onClick={() => setViewMode('grid')}
               className={cn(
@@ -363,10 +354,10 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
-            >
+             variant="icon-muted">
               <Grid2x2 />
-            </IconButton>
-            <IconButton
+            </Button>
+            <Button size="icon"
               aria-label={t('view.list')}
               onClick={() => setViewMode('list')}
               className={cn(
@@ -374,9 +365,9 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
-            >
+             variant="icon-muted">
               <List />
-            </IconButton>
+            </Button>
           </div>
         </div>
       </div>
@@ -1060,7 +1051,7 @@ function FavoriteStar({
 }) {
   const t = useTranslations('models')
   return (
-    <IconButton
+    <Button size="icon"
       aria-label={
         isFavorite ? t('market.ariaLabel.removeFavorite') : t('market.ariaLabel.addFavorite')
       }
@@ -1069,9 +1060,9 @@ function FavoriteStar({
         isFavorite ? 'text-rose-500' : 'text-muted-foreground/60 hover:text-rose-500',
         className,
       )}
-    >
+     variant="icon-muted">
       <Heart className={cn('transition-transform hover:scale-110', isFavorite && 'fill-current')} />
-    </IconButton>
+    </Button>
   )
 }
 

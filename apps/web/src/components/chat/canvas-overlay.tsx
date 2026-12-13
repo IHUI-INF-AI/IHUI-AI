@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Check, Code2, Eye, History } from 'lucide-react'
-import { Button, CloseButton, IconButton, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, SelectableChip, TapTarget } from '@ihui/ui-react'
 
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
@@ -51,14 +51,13 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
   return (
     <div ref={rootRef} className="relative">
       <Tooltip content={t('canvasVersions')}>
-        <IconButton
-          size="compact"
+        <Button size="icon-3xs"
           onClick={() => setOpen((v) => !v)}
           aria-label={t('canvasVersions')}
           aria-expanded={open}
-        >
-          <History className="h-3.5 w-3.5" />
-        </IconButton>
+         variant="icon-muted">
+          <History />
+        </Button>
       </Tooltip>
       <PortalPanel
         open={open}

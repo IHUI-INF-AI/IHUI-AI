@@ -21,19 +21,7 @@
 import * as React from 'react'
 import { Plus, Pencil, Trash2, Loader2, Users, ChevronRight, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  Button,
-  Card,
-  CardContent,
-  IconButton,
-  Input,
-  Label,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { splitDisplayNameParts } from '@/lib/publish/display-name'
 import {
@@ -344,13 +332,13 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                                 {acc?.platform ?? ''}
                               </span>
                             </div>
-                            <IconButton
+                            <Button size="icon"
                               className="hover:text-destructive"
                               onClick={() => removeMember(aid)}
                               aria-label={t('groups.removeAccount')}
-                            >
+                             variant="icon-muted">
                               <X />
-                            </IconButton>
+                            </Button>
                           </div>
                         )
                       })

@@ -19,7 +19,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { CloseButton, IconButton, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
@@ -354,7 +354,7 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
       </span>
       <Tooltip content={t('searchPrev')}>
         <span className="inline-flex">
-          <IconButton
+          <Button size="icon"
             onClick={handlePrev}
             disabled={prevDisabled}
             aria-label={t('searchPrev')}
@@ -363,14 +363,14 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
               prevDisabled &&
                 'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
             )}
-          >
+           variant="icon-muted">
             <ChevronUp aria-hidden />
-          </IconButton>
+          </Button>
         </span>
       </Tooltip>
       <Tooltip content={t('searchNext')}>
         <span className="inline-flex">
-          <IconButton
+          <Button size="icon"
             onClick={handleNext}
             disabled={nextDisabled}
             aria-label={t('searchNext')}
@@ -379,9 +379,9 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
               nextDisabled &&
                 'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
             )}
-          >
+           variant="icon-muted">
             <ChevronDown aria-hidden />
-          </IconButton>
+          </Button>
         </span>
       </Tooltip>
       <Tooltip content={t('searchClose')}>

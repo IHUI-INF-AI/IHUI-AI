@@ -21,7 +21,7 @@
 import * as React from 'react'
 import { AudioLines, Volume2, VolumeX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useWebAuthStore } from '@/stores/auth-store'
@@ -310,16 +310,16 @@ export function VoicePlaybackToggle({ disabled }: { disabled?: boolean }) {
   }
 
   return (
-    <IconButton
+    <Button size="icon"
       onClick={toggle}
       disabled={disabled}
       aria-pressed={enabled}
       aria-label={enabled ? t('voicePlaybackOn') : t('voicePlaybackOff')}
       data-testid="voice-playback-toggle"
       className={cn(enabled && 'bg-primary/10 text-primary hover:bg-primary/20')}
-    >
+     variant="icon-muted">
       {enabled ? <Volume2 /> : <VolumeX />}
-    </IconButton>
+    </Button>
   )
 }
 
@@ -346,16 +346,16 @@ export function VoiceHandsFreeToggle({ disabled }: { disabled?: boolean }) {
   }
 
   return (
-    <IconButton
+    <Button size="icon"
       onClick={toggle}
       disabled={disabled}
       aria-pressed={enabled}
       aria-label={enabled ? t('voiceHandsFreeOn') : t('voiceHandsFreeOff')}
       data-testid="voice-handsfree-toggle"
       className={cn(enabled && 'bg-primary/10 text-primary hover:bg-primary/20')}
-    >
+     variant="icon-muted">
       <AudioLines />
-    </IconButton>
+    </Button>
   )
 }
 

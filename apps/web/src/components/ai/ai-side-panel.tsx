@@ -45,7 +45,7 @@ import {
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
-import { IconButton, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 import { toast } from '@/components/common'
 import {
@@ -3155,13 +3155,13 @@ export function AISidePanel() {
                     双击或去工具栏里翻图标。放右手边、紧贴手柄同一行,不额外占高度。 */}
                 <div className="absolute right-0 top-1/2 -translate-y-1/2">
                   <Tooltip content={tc('expandConversation')}>
-                    <IconButton
+                    <Button size="icon"
                       onClick={expandFromCollapsed}
                       aria-label={tc('expandConversation')}
                       data-testid="ai-panel-expand-collapsed"
-                    >
+                     variant="icon-muted">
                       <ChevronUp />
-                    </IconButton>
+                    </Button>
                   </Tooltip>
                 </div>
               </div>
@@ -3199,32 +3199,32 @@ export function AISidePanel() {
                         2026-09-08 用户反馈:折叠态展开按钮文案应为"展开对话",与 docked 头部的
                         "进入浮窗模式"按钮(floatMode)区分,故用独立 key expandConversation */}
                     <Tooltip content={tc('expandConversation')}>
-                      <IconButton
+                      <Button size="icon"
                         onClick={expandFromCollapsed}
                         aria-label={tc('expandConversation')}
-                      >
+                       variant="icon-muted">
                         <ChevronUp />
-                      </IconButton>
+                      </Button>
                     </Tooltip>
                     {/* 停靠位只在 docked(≥1280)存在:640–1279 / 手机档不渲染该按钮,
                         否则点了就是「面板凭空消失」(历史死态) */}
                     {bucket === 'docked' ? (
                       <Tooltip content={tc('dockPanel')}>
-                        <IconButton
+                        <Button size="icon"
                           onClick={() => {
                             setFloatMode(false)
                             setFloatCollapsed(false)
                           }}
                           aria-label={tc('dockPanel')}
-                        >
+                         variant="icon-muted">
                           <PanelRightRounded />
-                        </IconButton>
+                        </Button>
                       </Tooltip>
                     ) : null}
                     <Tooltip content={tc('minimize')}>
-                      <IconButton onClick={handleMinimize} aria-label={tc('minimize')}>
+                      <Button size="icon" onClick={handleMinimize} aria-label={tc('minimize')} variant="icon-muted">
                         <Minus />
-                      </IconButton>
+                      </Button>
                     </Tooltip>
                   </>
                 }
@@ -3468,13 +3468,13 @@ export function AISidePanel() {
                 data-testid="work-area-fullscreen-exit"
               >
                 <Tooltip content={tc('headerActions.exitWorkspaceFullscreen')}>
-                  <IconButton
+                  <Button size="icon"
                     onClick={() => setWorkAreaFullscreen(false)}
                     aria-label={tc('headerActions.exitWorkspaceFullscreen')}
                     className="border border-stroke-strong bg-popover shadow-elevation-sm"
-                  >
+                   variant="icon-muted">
                     <Minimize2 />
-                  </IconButton>
+                  </Button>
                 </Tooltip>
               </div>
             </TooltipProvider>,
@@ -3700,7 +3700,7 @@ export function AISidePanel() {
                 {floatMode && !isSheet && (
                   <>
                     <Tooltip content={tc('collapsePanel')}>
-                      <IconButton
+                      <Button size="icon"
                         aria-label={tc('collapsePanel')}
                         data-testid="ai-panel-collapse-button"
                         onClick={() => {
@@ -3708,28 +3708,28 @@ export function AISidePanel() {
                           setFloatMaximized(false)
                           setFloatCollapsed(true)
                         }}
-                      >
+                       variant="icon-muted">
                         <ChevronDown />
-                      </IconButton>
+                      </Button>
                     </Tooltip>
                     <Tooltip content={floatMaximized ? tc('restoreFloat') : tc('maximizeFloat')}>
-                      <IconButton
+                      <Button size="icon"
                         aria-label={floatMaximized ? tc('restoreFloat') : tc('maximizeFloat')}
                         aria-pressed={floatMaximized}
                         data-testid="ai-panel-float-maximize"
                         onClick={handleToggleFloatMaximize}
-                      >
+                       variant="icon-muted">
                         {floatMaximized ? <Minimize2 /> : <Maximize2 />}
-                      </IconButton>
+                      </Button>
                     </Tooltip>
                     <Tooltip content={tc('minimize')}>
-                      <IconButton
+                      <Button size="icon"
                         aria-label={tc('minimize')}
                         data-testid="ai-panel-minimize-button"
                         onClick={handleMinimize}
-                      >
+                       variant="icon-muted">
                         <Minus />
-                      </IconButton>
+                      </Button>
                     </Tooltip>
                   </>
                 )}
@@ -3737,12 +3737,12 @@ export function AISidePanel() {
                 <DropdownMenu.Root modal={false}>
                   <Tooltip content={tc('headerActions.overflowMenu')}>
                     <DropdownMenu.Trigger asChild>
-                      <IconButton
+                      <Button size="icon"
                         aria-label={tc('headerActions.overflowMenu')}
                         data-testid="ai-panel-overflow-trigger"
-                      >
+                       variant="icon-muted">
                         <MoreHorizontal />
-                      </IconButton>
+                      </Button>
                     </DropdownMenu.Trigger>
                   </Tooltip>
                   <DropdownMenu.Portal>
@@ -3995,13 +3995,13 @@ export function AISidePanel() {
                 {/* 2026-12-04 立:常驻关闭键(报告 P0-4:此前只能从 ⋯ 菜单关闭)。
                     放在 ⋯ 右侧,与标题同排,不占内容区。 */}
                 <Tooltip content={closeLabel}>
-                  <IconButton
+                  <Button size="icon"
                     aria-label={closeLabel}
                     data-testid="ai-panel-close-button"
                     onClick={() => handleClosePanel()}
-                  >
+                   variant="icon-muted">
                     <X />
-                  </IconButton>
+                  </Button>
                 </Tooltip>
                 {/* D176 回顾 Dialog 的宿主位:必须在 DropdownMenu 之外,菜单关闭(选中项)
                     后仍保持挂载;z-modal(2000)低于任何浮层但不会被 2200 的菜单盖住。 */}

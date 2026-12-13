@@ -22,7 +22,7 @@ import {
   Pencil,
 } from 'lucide-react'
 
-import { Button, IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
@@ -142,14 +142,13 @@ export function ContextReferencePanel({
                         />
                       </Tooltip>
                       {onRetry && (
-                        <IconButton
-                          size="compact"
+                        <Button size="icon-3xs"
                           className="shrink-0 text-destructive hover:text-destructive/80"
                           onClick={() => onRetry(ref.id)}
                           aria-label={t('attachRetry', { defaultValue: '重试上传' })}
-                        >
-                          <RotateCw className="h-3 w-3" />
-                        </IconButton>
+                         variant="icon-muted">
+                          <RotateCw />
+                        </Button>
                       )}
                     </span>
                   )}
@@ -208,14 +207,13 @@ export function ContextReferencePanel({
                     </Tooltip>
                   )}
                   {onRemove && (
-                    <IconButton
-                      size="compact"
+                    <Button size="icon-3xs"
                       aria-label="关闭"
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => onRemove(ref.id)}
-                    >
+                     variant="icon-muted">
                       <X className="h-3 w-3" />
-                    </IconButton>
+                    </Button>
                   )}
                 </div>
                 {hasThumbnail && isOpen && (

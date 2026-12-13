@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Check, Copy } from 'lucide-react'
-import { IconButton } from './icon-button'
+import { Button } from './button'
 import { cn } from '../lib/utils'
 
 /**
@@ -93,14 +93,15 @@ const CodeBlockImpl = ({
   const lang = (language ?? '').trim().toLowerCase()
 
   const copyButton = showCopy ? (
-    // 2026-09-17:统一样式 token 化 — IconButton md(32×32),尺寸/交互单一来源 icon-button.ts
-    <IconButton
+    <Button
+      size="icon"
+      variant="icon-muted"
       onClick={() => copy(code)}
       aria-label={copied ? '已复制' : '复制代码'}
       className="absolute right-2 top-2"
     >
       {copied ? <Check /> : <Copy />}
-    </IconButton>
+    </Button>
   ) : null
 
   const preClassName = cn(

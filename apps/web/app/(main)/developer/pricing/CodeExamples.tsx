@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Code2, Copy, Terminal, Check } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Card, CardContent, Button, IconButton } from '@ihui/ui-react'
+import { Card, CardContent, Button } from '@ihui/ui-react'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { cn } from '@/lib/utils'
 
@@ -88,18 +88,17 @@ export function CodeExamples(): React.JSX.Element {
           >
             <code className="font-mono">{t(codeKeys[active])}</code>
           </pre>
-          <IconButton
-            size="compact"
+          <Button size="icon-3xs"
             onClick={() => copyCode(active)}
             className="absolute right-2 top-2 bg-zinc-800 p-1.5 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"
             aria-label={t('copyAria')}
-          >
+           variant="icon-muted">
             {copied === active ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <Check className="text-emerald-400" />
             ) : (
-              <Copy className="h-3.5 w-3.5" />
+              <Copy />
             )}
-          </IconButton>
+          </Button>
         </div>
 
         <p className="text-label text-muted-foreground">

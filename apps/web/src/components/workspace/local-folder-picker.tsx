@@ -20,16 +20,7 @@ import {
   X,
 } from 'lucide-react'
 
-import {
-  Button,
-  IconButton,
-  SearchInput,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, SearchInput, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TapTarget } from '@ihui/ui-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import {
   browseDirectory,
@@ -318,13 +309,13 @@ function PathNav({
         <TooltipProvider delayDuration={200}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <IconButton
+              <Button size="icon"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={cancelInput}
                 aria-label={t('cancel')}
-              >
+               variant="icon-muted">
                 <X />
-              </IconButton>
+              </Button>
             </TooltipTrigger>
             <TooltipContent>Esc</TooltipContent>
           </Tooltip>
@@ -339,7 +330,7 @@ function PathNav({
       <TooltipProvider delayDuration={200}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <IconButton
+            <Button size="icon"
               onClick={() => onNavigate('')}
               className={cn(
                 isAtRoot
@@ -347,9 +338,9 @@ function PathNav({
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
               aria-label={t('computer')}
-            >
+             variant="icon-muted">
               <HardDrive />
-            </IconButton>
+            </Button>
           </TooltipTrigger>
           <TooltipContent>{t('computer')}</TooltipContent>
         </Tooltip>
@@ -400,9 +391,9 @@ function PathNav({
       <TooltipProvider delayDuration={200}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <IconButton onClick={() => setMode('input')} aria-label={t('advancedPath')}>
+            <Button size="icon" onClick={() => setMode('input')} aria-label={t('advancedPath')} variant="icon-muted">
               <Keyboard />
-            </IconButton>
+            </Button>
           </TooltipTrigger>
           <TooltipContent>{t('advancedPath')}</TooltipContent>
         </Tooltip>
@@ -414,9 +405,9 @@ function PathNav({
           <TooltipTrigger asChild>
             {/* disabled 的 IconButton 收不到 pointer 事件 → 由 span 承接 trigger */}
             <span className="inline-flex">
-              <IconButton onClick={onRefresh} disabled={isRefreshing} aria-label={t('refresh')}>
+              <Button size="icon" onClick={onRefresh} disabled={isRefreshing} aria-label={t('refresh')} variant="icon-muted">
                 <RefreshCw className={cn(isRefreshing && 'animate-spin')} />
-              </IconButton>
+              </Button>
             </span>
           </TooltipTrigger>
           <TooltipContent>{t('refresh')}</TooltipContent>

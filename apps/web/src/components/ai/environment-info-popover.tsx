@@ -154,14 +154,14 @@ function PopoverHeader({ onViewFull, t }: { onViewFull: () => void; t: EnvT }) {
         {t('title')}
       </span>
       <Tooltip content={t('viewFull')}>
-        <IconButton
+        <Button size="icon"
           onClick={onViewFull}
           aria-label={t('viewFull')}
           data-testid="env-info-view-full"
           className="rounded-md"
-        >
+         variant="icon-muted">
           <Plus aria-hidden />
-        </IconButton>
+        </Button>
       </Tooltip>
     </div>
   )

@@ -6,16 +6,7 @@
 
 import { Loader2, Trash2, Copy, Power } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-  IconButton,
-} from '@ihui/ui-react'
+import { Button, Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
 import { copyText } from './helpers'
 import type { ApiApp } from './types'
 
@@ -63,14 +54,13 @@ export function ApiAppTable({ apps, isLoading, locale, togglePending, onToggle, 
                 <TableCell>
                   <div className="flex items-center gap-1">
                     <span className="font-mono text-label">{a.appId}</span>
-                    <IconButton
-                      size="compact"
+                    <Button size="icon-3xs"
                       aria-label="复制"
 
                       onClick={() => copyText(a.appId)}
-                    >
-                      <Copy className="h-3 w-3" />
-                    </IconButton>
+                     variant="icon-muted">
+                      <Copy />
+                    </Button>
                   </div>
                 </TableCell>
                 <TableCell className="max-w-[220px]">

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Sparkles, Loader2, Target, Zap, Lock, FileText, Wrench } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { IconButton, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 // 2026-09-15 治理:定位/portal/Escape/外点关闭统一收敛到 PortalPanel(全项目浮层一套逻辑)
@@ -292,7 +292,7 @@ export function SlashCommandPalette({
        *  - 参数补全模式:返回按钮 + 标题 + 搜索框 + clear(键盘导航仍可用) */}
       <div className="relative flex items-center gap-2 bg-muted/30 px-3 py-2">
         {argMode && (
-          <IconButton
+          <Button size="icon"
             onClick={() => {
               setArgMode(null)
               setQuery('')
@@ -300,9 +300,9 @@ export function SlashCommandPalette({
             }}
             aria-label={t('backAriaLabel')}
             className="rounded-md"
-          >
+           variant="icon-muted">
             <ArrowLeft />
-          </IconButton>
+          </Button>
         )}
         {argMode && (
           <span className="shrink-0 text-label font-medium text-muted-foreground">

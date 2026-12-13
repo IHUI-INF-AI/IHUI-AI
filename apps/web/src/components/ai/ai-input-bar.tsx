@@ -22,7 +22,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Camera, Check, ChevronDown, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button, IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export interface AiInputImage {
   url: string
@@ -118,14 +118,13 @@ export function AiInputBar({
               {/* 缩略图是用户刚刚上传的受控资源:next/image 需要域名白名单,此处用原生 img 更稳 */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt={img.name ?? ''} className="h-full w-full object-cover" />
-              <IconButton
-                size="compact"
+              <Button size="icon-3xs"
                 aria-label={removeLabel}
                 onClick={() => onRemoveImage(index)}
                 className="absolute right-1 top-1 rounded-full bg-black/60 text-white hover:bg-black/70 hover:text-white"
-              >
+               variant="icon-muted">
                 <X />
-              </IconButton>
+              </Button>
             </div>
           ))}
           {uploading && (

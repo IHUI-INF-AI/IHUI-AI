@@ -10,40 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
-import {
-  Button,
-  CalendarCheck,
-  Checkbox,
-  Copy,
-  FileText,
-  Loader2,
-  LogIn,
-  MonitorDown,
-  PartyPopper,
-  Pencil,
-  Power,
-  RefreshCw,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  ShieldAlert,
-  ShieldCheck,
-  Switch,
-  Plus,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Trash2,
-  TriangleAlert,
-  Users,
-  Wallet,
-  Cpu,
-  IconButton,
-} from '@ihui/ui-react'
+import { Button, CalendarCheck, Checkbox, Copy, FileText, Loader2, LogIn, MonitorDown, PartyPopper, Pencil, Power, RefreshCw, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ShieldAlert, ShieldCheck, Switch, Plus, Tabs, TabsContent, TabsList, TabsTrigger, Trash2, TriangleAlert, Users, Wallet, Cpu } from '@ihui/ui-react'
 import { Globe } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ListPager, AdminPageContainer } from '@/components/common'
@@ -1252,13 +1219,12 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                                 <Tooltip content="复制 uid">
                                   <span className="inline-flex">
-                                    <IconButton
-                                      size="compact"
+                                    <Button size="icon-3xs"
 
                                       onClick={() => copyUid(k.uid!)}
-                                    >
-                                      <Copy className="h-3 w-3" />
-                                    </IconButton>
+                                     variant="icon-muted">
+                                      <Copy />
+                                    </Button>
                                   </span>
                                 </Tooltip>
                               </div>

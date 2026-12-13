@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Button, IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SquareTerminal, X } from 'lucide-react'
 
 export interface RemoteTerminalLine {
@@ -36,14 +36,13 @@ export function RemoteTerminalPanel({
           <SquareTerminal className="h-4 w-4" />
           远程终端
         </span>
-        <IconButton
-          size="compact"
+        <Button size="icon-3xs"
           onClick={onClose}
           aria-label="关闭终端"
           className="text-white/70 hover:bg-white/10 hover:text-white"
-        >
+         variant="icon-muted">
           <X />
-        </IconButton>
+        </Button>
       </div>
       <div className="flex-1 overflow-y-auto bg-black/40 px-3 py-2 font-mono text-label leading-relaxed">
         {lines.length === 0 ? (

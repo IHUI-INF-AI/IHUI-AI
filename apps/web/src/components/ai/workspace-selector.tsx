@@ -19,7 +19,7 @@ import {
 } from '@ihui/api-client/endpoints/workspace'
 
 import { cn } from '@/lib/utils'
-import { IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { toast } from '@/components/common'
 import { isTauri } from '@/lib/tauri-bridge'
@@ -272,7 +272,7 @@ export function WorkspaceSelector() {
     <>
       <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenu.Trigger asChild>
-          <IconButton
+          <Button size="icon"
             aria-label={triggerLabel}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
@@ -282,13 +282,13 @@ export function WorkspaceSelector() {
               const ws = useAiPanelStore.getState().activeWorkspace
               if (ws) ensureHandlePermission(ws.path)
             }}
-          >
+           variant="icon-muted">
             {hasActive ? (
               <Folder className="shrink-0 text-amber-500" />
             ) : (
               <FolderPlus className="shrink-0 text-primary" />
             )}
-          </IconButton>
+          </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content

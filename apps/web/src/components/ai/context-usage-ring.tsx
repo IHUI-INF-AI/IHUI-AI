@@ -26,7 +26,7 @@ import {
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { IconButton, TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -653,7 +653,7 @@ export function ContextUsageRing({
         </button>
       ) : (
         <Tooltip content={triggerLabel} side="top">
-          <IconButton
+          <Button size="icon"
             ref={triggerRef}
             onClick={() => setIsOpen((prev) => !prev)}
             // E2E 锚点(2026-09-14 补回):aria-label 是百分比动态插值,floating-panel-viewport
@@ -667,14 +667,14 @@ export function ContextUsageRing({
             // 焦点环常驻(此文件未显式 triggerRef.focus 归还,但 click-outside 关闭后 trigger
             // 仍可能短暂持有焦点,加 data-state 是零成本防御)。
             data-state={isOpen ? 'open' : 'closed'}
-          >
+           variant="icon-muted">
             <TriggerRing
               ratio={ratio}
               usedTokens={usedTokens}
               maxTokens={maxTokens}
               level={triggerLevel}
             />
-          </IconButton>
+          </Button>
         </Tooltip>
       )}
       {isOpen &&

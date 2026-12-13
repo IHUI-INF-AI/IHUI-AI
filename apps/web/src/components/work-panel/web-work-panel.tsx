@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, IconButton, TapTarget, Button } from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, TapTarget, Button } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -1163,8 +1163,7 @@ export function WebWorkPanel() {
       </TapTarget>
       <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
         <Tooltip content="站点权限">
-          <IconButton
-            size="compact"
+          <Button size="icon-3xs"
             aria-label="站点权限"
             onClick={openPermissions}
             className={
@@ -1172,12 +1171,12 @@ export function WebWorkPanel() {
                 ? 'relative bg-amber-500/15 text-amber-600 hover:bg-amber-500/25'
                 : 'text-muted-foreground hover:bg-background/60'
             }
-          >
+           variant="icon-muted">
             <ShieldCheck />
             {permissionHint ? (
               <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
             ) : null}
-          </IconButton>
+          </Button>
         </Tooltip>
         <Tooltip content={downloadingCount ? `${downloadingCount} 个下载进行中` : '下载'}>
           <TapTarget
@@ -1236,8 +1235,7 @@ export function WebWorkPanel() {
           </TapTarget>
         </Tooltip>
         <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
-          <IconButton
-            size="compact"
+          <Button size="icon-3xs"
             aria-label={panelLayout === 'float' ? '退出悬浮' : '悬浮'}
             aria-pressed={panelLayout === 'float'}
             onClick={() => setPanelLayout(panelLayout === 'float' ? 'dock' : 'float')}
@@ -1246,13 +1244,12 @@ export function WebWorkPanel() {
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-background/60'
             }
-          >
+           variant="icon-muted">
             <PictureInPicture2 />
-          </IconButton>
+          </Button>
         </Tooltip>
         <Tooltip content={panelLayout === 'full' ? '退出全屏' : '全屏'}>
-          <IconButton
-            size="compact"
+          <Button size="icon-3xs"
             aria-label={panelLayout === 'full' ? '退出全屏' : '全屏'}
             aria-pressed={panelLayout === 'full'}
             onClick={() => setPanelLayout(panelLayout === 'full' ? 'dock' : 'full')}
@@ -1261,9 +1258,9 @@ export function WebWorkPanel() {
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-background/60'
             }
-          >
+           variant="icon-muted">
             {panelLayout === 'full' ? <Minimize2 /> : <Maximize2 />}
-          </IconButton>
+          </Button>
         </Tooltip>
       </div>
     </div>

@@ -9,7 +9,7 @@ import { confirmDialog } from '@/components/feedback'
 import Image from 'next/image'
 import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react'
 
-import { Button, Card, CardContent, IconButton } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -175,13 +175,12 @@ export default function AssetsPage() {
                     className="object-cover"
                     unoptimized
                   />
-                  <IconButton
-                    size="compact"
+                  <Button size="icon-3xs"
                     onClick={() => remove(a.id)}
                     className="absolute right-1 top-1 bg-background opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </IconButton>
+                   variant="icon-muted">
+                    <Trash2 />
+                  </Button>
                 </div>
               ))}
             </div>

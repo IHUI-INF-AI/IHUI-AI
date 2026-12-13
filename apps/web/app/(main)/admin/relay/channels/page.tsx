@@ -24,31 +24,7 @@ import {
 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  Button,
-  Input,
-  Label,
-  Switch,
-  Badge,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  IconButton,
-} from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input, Label, Switch, Badge, Checkbox, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { Tooltip, confirmDialog } from '@/components/feedback'
@@ -511,18 +487,17 @@ export default function AdminRelayChannelsPage() {
                             onCheckedChange={() => toggleSelect(g.id)}
                             aria-label={`选择 ${g.name}`}
                           />
-                          <IconButton
-                            size="compact"
+                          <Button size="icon-3xs"
 
                             onClick={() => setExpanded(isOpen ? null : g.id)}
                             aria-label={isOpen ? '收起' : '展开'}
-                          >
+                           variant="icon-muted">
                             {isOpen ? (
-                              <ChevronDown className="h-4 w-4" />
+                              <ChevronDown />
                             ) : (
-                              <ChevronRight className="h-4 w-4" />
+                              <ChevronRight />
                             )}
-                          </IconButton>
+                          </Button>
                           <CardTitle className="min-w-0 flex-1 truncate text-base">
                             {g.name}
                           </CardTitle>

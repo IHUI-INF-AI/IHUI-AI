@@ -47,7 +47,7 @@ import { toast } from '@/components/common'
 
 import { Tooltip } from '@/components/feedback'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
-import { IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 // 浮层治理(2026-09-15):迁移到统一 PortalPanel(内置 portal/定位/clamp/翻转/外点与 Escape 关闭)
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { cn } from '@/lib/utils'
@@ -403,7 +403,7 @@ export function PermissionHistoryPanel({
 
   return (
     <>
-      <IconButton
+      <Button size="icon"
         ref={triggerRef}
         aria-label={t('historyOpenExternal')}
         data-testid="permission-history-trigger"
@@ -414,9 +414,9 @@ export function PermissionHistoryPanel({
         data-state={open ? 'open' : 'closed'}
         className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         onClick={() => setOpen(!open)}
-      >
+       variant="icon-muted">
         <Clock4 aria-hidden="true" />
-      </IconButton>
+      </Button>
       <PortalPanel
         open={open}
         anchorRef={triggerRef}

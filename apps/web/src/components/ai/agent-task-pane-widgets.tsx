@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Ban, Check, ChevronDown, ChevronRight, Loader2, Maximize2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { stepDecisionLabel, stepDecisionState } from '@ihui/shared/chat'
-import { IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import type { AgentPlanStepEvent } from '@/hooks/use-agent-runtime'
@@ -68,14 +68,14 @@ export function MinimizedSummaryBar({
         />
       </div>
       <Tooltip content={t('expand')}>
-        <IconButton
+        <Button size="icon"
           onClick={onExpand}
           aria-label={t('expand')}
           data-testid="pane-expand"
           className="ml-auto rounded-md hover:bg-accent/30 hover:text-foreground"
-        >
+         variant="icon-muted">
           <Maximize2 aria-hidden />
-        </IconButton>
+        </Button>
       </Tooltip>
     </div>
   )

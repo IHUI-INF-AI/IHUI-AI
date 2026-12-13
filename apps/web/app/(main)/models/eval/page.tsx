@@ -21,24 +21,7 @@ import {
   X,
 } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  Input,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-  Label,
-  IconButton,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Tabs, TabsList, TabsTrigger, TabsContent, Label } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -645,15 +628,14 @@ function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDatasetDia
                       {t('eval.datasets.detail.item', { index: i + 1 })}
                     </span>
                     {items.length > 1 && (
-                      <IconButton
-                        size="compact"
+                      <Button size="icon-3xs"
                         type="button"
                         className="text-muted-foreground hover:text-destructive"
                         onClick={() => removeItem(i)}
                         aria-label={t('eval.datasets.delete')}
-                      >
+                       variant="icon-muted">
                         <X className="h-3 w-3" />
-                      </IconButton>
+                      </Button>
                     )}
                   </div>
                   <textarea

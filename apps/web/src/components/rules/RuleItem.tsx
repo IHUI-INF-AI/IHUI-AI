@@ -11,7 +11,7 @@ import { BarChart3, FlaskConical, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { matchTypeLabel, priorityVariant, scopeLabel, useRulesStore } from '@/stores/rules'
 import type { Rule } from '@ihui/types'
-import { Badge, IconButton, Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 
 interface RuleItemProps {
   rule: Rule
@@ -96,39 +96,39 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         {rule.enabled ? t('enabled') : t('disabled')}
       </Button>
       <div className="flex shrink-0 items-center gap-0.5">
-        <IconButton onClick={onShowDetail} aria-label={t('detail')}>
+        <Button size="icon" onClick={onShowDetail} aria-label={t('detail')} variant="icon-muted">
           <BarChart3 />
-        </IconButton>
-        <IconButton onClick={() => openTestDialog(rule)} aria-label={t('test')}>
+        </Button>
+        <Button size="icon" onClick={() => openTestDialog(rule)} aria-label={t('test')} variant="icon-muted">
           <FlaskConical />
-        </IconButton>
-        <IconButton onClick={onEdit} aria-label={t('edit')}>
+        </Button>
+        <Button size="icon" onClick={onEdit} aria-label={t('edit')} variant="icon-muted">
           <Pencil />
-        </IconButton>
+        </Button>
         {confirmDel ? (
-          <IconButton
+          <Button size="icon"
             onClick={async () => {
               await onDelete()
               setConfirmDel(false)
             }}
             aria-label={t('confirmDelete')}
             className="bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
-          >
+           variant="icon-muted">
             <Trash2 />
-          </IconButton>
+          </Button>
         ) : (
-          <IconButton
+          <Button size="icon"
             onClick={() => setConfirmDel(true)}
             aria-label={tCommon('delete')}
             className="hover:bg-destructive/10 hover:text-destructive"
-          >
+           variant="icon-muted">
             <Trash2 />
-          </IconButton>
+          </Button>
         )}
         {confirmDel && (
-          <IconButton onClick={() => setConfirmDel(false)} aria-label={t('cancelDelete')}>
+          <Button size="icon" onClick={() => setConfirmDel(false)} aria-label={t('cancelDelete')} variant="icon-muted">
             <X />
-          </IconButton>
+          </Button>
         )}
       </div>
     </div>

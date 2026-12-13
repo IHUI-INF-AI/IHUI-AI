@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { IconButton, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { ChevronDown, LayoutGrid, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -49,14 +49,13 @@ export function CapabilityAppRail() {
             >
               {t('railManage')}
             </Link>
-            <IconButton
-              size="compact"
+            <Button size="icon-3xs"
               aria-label={t('railClose')}
               onClick={() => setOpen(false)}
               className="hover:bg-muted"
-            >
+             variant="icon-muted">
               <X className="h-4 w-4" aria-hidden />
-            </IconButton>
+            </Button>
           </div>
           <div className="flex gap-1 overflow-x-auto px-2 py-1.5">
             {railApps.map((app) => (

@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import SyntaxHighlighter from '@/components/media/SyntaxHighlighter'
 // P2 中期增强:按主题切换语法高亮样式(dark → oneDark,其他 → oneLight)
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
-import { IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 
 import { GenerationFrame, PromptInput, OptionSelect, useGeneration } from './generation-base'
@@ -36,12 +36,12 @@ function CodeBlockImpl({
 }): React.ReactElement {
   return (
     <div className="relative">
-      <IconButton
+      <Button size="icon"
         onClick={onCopy}
         className="absolute right-2 top-2 z-10 bg-float-indicator-bg text-foreground hover:bg-muted"
-      >
+       variant="icon-muted">
         {copied ? <Check /> : <Copy />}
-      </IconButton>
+      </Button>
       <SyntaxHighlighter
         language={language}
         style={syntaxStyle}

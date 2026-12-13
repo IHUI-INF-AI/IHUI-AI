@@ -30,7 +30,7 @@ import { fetchApi, getStreamBaseUrl } from '@/lib/api'
 import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { Button, IconButton, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface AgentRow {
   agentId: string
@@ -523,15 +523,14 @@ export function AgentPanel() {
                           : t('closed')}
                 </span>
                 <div className="flex items-center gap-1">
-                  <IconButton
-                    size="compact"
+                  <Button size="icon-3xs"
                     onClick={handleClear}
                     disabled={lines.length === 0}
                     className="border border-border text-muted-foreground hover:text-foreground"
                     title={t('clear')}
-                  >
+                   variant="icon-muted">
                     <RotateCcw />
-                  </IconButton>
+                  </Button>
                   <Button
                     type="button"
                     onClick={handleSend}

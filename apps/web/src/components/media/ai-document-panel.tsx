@@ -12,7 +12,7 @@ import { fetchApi } from '@/lib/api'
 import { streamOfficeAnalyze } from '@ihui/api-client'
 import { AI_ANALYZE_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { MarkdownBody } from '@/components/docs/markdown-body'
-import { Button, TapTarget, IconButton } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
 
@@ -461,15 +461,14 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
             maxLength={800}
           />
-          <IconButton
-            size="compact"
+          <Button size="icon-3xs"
             type="submit"
             disabled={!question.trim() || loading}
             className="inline-flex items-center justify-center rounded-md transition-opacity disabled:opacity-40"
             aria-label={t('aiSend')}
-          >
-            {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-          </IconButton>
+           variant="icon-muted">
+            {loading ? <Loader2 className="animate-spin" /> : <Send />}
+          </Button>
         </div>
       </form>
     </section>

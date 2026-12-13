@@ -24,16 +24,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Badge,
-  Button,
-  Checkbox,
-  IconButton,
-} from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Checkbox } from '@ihui/ui-react'
 import {
   type StudyPlan,
   type PlanItem,
@@ -528,13 +519,12 @@ export function StudyPlanDetail({
                             </Button>
                           )}
                           {!isStudentMode && (
-                            <IconButton
-                              size="compact"
+                            <Button size="icon-3xs"
                               className="text-destructive"
                               onClick={() => onDeleteChildItem(child.id)}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </IconButton>
+                             variant="icon-muted">
+                              <Trash2 />
+                            </Button>
                           )}
                         </div>
                       ))}

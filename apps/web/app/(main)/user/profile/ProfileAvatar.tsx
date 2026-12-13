@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Loader2, Camera } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { Tooltip } from '@/components/feedback'
 import { AvatarCropper } from './AvatarCropper'
@@ -65,14 +65,13 @@ export function ProfileAvatar({ avatar, nickname, uploading, fileInputRef, onCro
           className="hidden"
         />
         <Tooltip content={t('avatar')}>
-          <IconButton
-            size="compact"
+          <Button size="icon-3xs"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
             className="absolute -bottom-0.5 -right-0.5 border border-input bg-background shadow-elevation-sm hover:bg-accent"
-          >
+           variant="icon-muted">
             {uploading ? <Loader2 className="animate-spin" /> : <Camera />}
-          </IconButton>
+          </Button>
         </Tooltip>
       </div>
       <p className="text-label text-muted-foreground">{t('avatarHint')}</p>

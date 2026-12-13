@@ -8,16 +8,7 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, GitCompare, RotateCcw, Check } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  IconButton,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, Tooltip, TooltipContent, TooltipTrigger } from '@ihui/ui-react'
 import { rollbackSkill } from './helpers'
 import { VersionDiffDialog } from './VersionDiffDialog'
 import { confirmDialog } from '@/components/feedback'
@@ -191,16 +182,15 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                             {canCompare && isCompareTarget && selectedA && selectedB && (
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <IconButton
-                                    size="compact"
+                                  <Button size="icon-3xs"
 
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       openDiff(selectedA, selectedB)
                                     }}
-                                  >
-                                    <GitCompare className="h-3.5 w-3.5" />
-                                  </IconButton>
+                                   variant="icon-muted">
+                                    <GitCompare />
+                                  </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>对比选中版本</TooltipContent>
                               </Tooltip>
@@ -210,8 +200,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <span className="inline-flex">
-                                    <IconButton
-                                      size="compact"
+                                    <Button size="icon-3xs"
 
                                       disabled={rollbackMut.isPending}
                                       onClick={(e) => {
@@ -226,9 +215,9 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                                             })
                                         })
                                       }}
-                                    >
-                                      <RotateCcw className="h-3.5 w-3.5" />
-                                    </IconButton>
+                                     variant="icon-muted">
+                                      <RotateCcw />
+                                    </Button>
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent>回滚到该版本</TooltipContent>

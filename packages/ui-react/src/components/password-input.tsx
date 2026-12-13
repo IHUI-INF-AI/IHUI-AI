@@ -26,7 +26,7 @@
 import * as React from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 
-import { IconButton } from './icon-button'
+import { Button } from './button'
 import { Input } from './input'
 import { cn } from '../lib/utils'
 
@@ -133,7 +133,9 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
         {/* 32×32 是 @ihui/design-tokens 的图标按钮唯一尺寸;right-2 + 宽度 32 = pr-10 的 40px */}
         <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
           {endAdornment}
-          <IconButton
+          <Button
+            size="icon"
+            variant="icon-muted"
             type="button"
             aria-label={visible ? hideLabel : showLabel}
             aria-pressed={visible}
@@ -146,7 +148,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
             onClick={toggleVisible}
           >
             {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-          </IconButton>
+          </Button>
         </div>
       </div>
     )
