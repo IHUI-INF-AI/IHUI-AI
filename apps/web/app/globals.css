@@ -3131,4 +3131,77 @@ html.high-contrast .ink-scenery {
     line-height: var(--text-body--line-height);
     color: var(--color-muted-foreground);
   }
+
+  /* 空态：此前 294 处列表空态、225 处居中空态、168 处空态图标各写一串，
+     文案层级与留白不一致。统一为同一组语义类，页面可继续用 utility 覆盖。 */
+  .empty-state {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: var(--color-muted-foreground);
+  }
+  .empty-state-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 0;
+    color: var(--color-muted-foreground);
+  }
+  .empty-state-icon {
+    margin: 0 auto 0.5rem;
+    width: 2rem;
+    height: 2rem;
+    opacity: 0.4;
+  }
+
+  /* 表格容器：191 处页面各写 overflow-x-auto rounded-lg border。 */
+  .table-shell {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* 表单/接口错误提示：135 处无边框、89 处带边框，色值与留白不统一。 */
+  .form-error {
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
+    padding: 0.5rem 0.75rem;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-destructive);
+  }
+  .form-error-box {
+    border: 1px solid color-mix(in srgb, var(--color-destructive) 50%, transparent);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
+    padding: 0.75rem;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-destructive);
+  }
+
+  /* 区块标题：122 处 text-lg font-semibold、143 处 text-body font-semibold。 */
+  .section-title {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+  }
+  .section-title-sm {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 600;
+  }
+
+  /* 响应式页头：78 处 text-heading + 768px 升到 display。 */
+  .page-heading {
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  @media (min-width: 768px) {
+    .page-heading {
+      font-size: var(--text-display);
+      line-height: var(--text-display--line-height);
+    }
+  }
 }
