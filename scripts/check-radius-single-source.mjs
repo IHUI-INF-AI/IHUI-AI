@@ -319,6 +319,11 @@ export const OUT_OF_SCOPE = [
     why: '逆向研究用的独立重建沙箱(clean-room 复刻对照产品的 UI,不是本仓 8 端应用界面:不参与 pnpm workspace 构建、不进发布产物、无跨端视觉一致性要求)。2026-11-19 判据 C 报出 3 个文件未归类,按"贴本仓架构"口径声明为范围外;若该沙箱将来并入端内,本条须随批摘除',
   },
   {
+    re: /^apps\/web\/src\/components\/liquid-glass\//,
+    why: '液态玻璃组件储备集(glass-card/accordion/dialog/tabs/popover 等 20+ 件):圆角 18/20/24/28/38px 与 rounded-[inherit] 取自 iOS 液态玻璃的多层折射规格(内层玻璃必须比外层小一档才出高光边),压到通用档位上限 16px 会直接把玻璃折射画成方角 —— 与 gen-app 主题值同一口径:这不是端内 UI 的档位取用。2026-12-13 登记(并发会话 03554c829 把它从工作树一并收拢后,判据 B 当场报出 36 处绕档);实读全仓零 import(除自身与 .next 构建产物),未接入任何路由 —— 按「造好没装车 = 没有」,它不是生效中的界面。若将来接入路由或移植到 RN,本条须随该批改动摘除并先按档位表重新定标。',
+    bExempt: true,
+  },
+  {
     re: /^apps\/web\/src\/gen-app\//,
     why: '生成式应用的运行时渲染层:这里的圆角不是端内 UI 的档位取用,是用户/模型生成的 app spec 主题值 —— 值域单点定义在 gen-app/spec.ts 的 themeStyle(输出 --gen-radius),blocks/custom-sandbox 只是消费这一个 CSS 变量。硬落端内档位会把 10px/24px 这类主题值压成 6/16,改变已生成应用的外观,等于拿档位表改别人的成品。登记于 2026-12-01(实读 27 处 <var(--gen-radius)> 与 settings.tsx 一处 8px 量纲);若将来 gen-app 承载非 spec 驱动的端内固定 UI,本条须随该批改动摘除',
     bExempt: true,
