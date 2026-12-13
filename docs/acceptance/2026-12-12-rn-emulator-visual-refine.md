@@ -8,6 +8,7 @@
 
 
 
+
 <!-- ai-super-app-acceptance:v1 -->
 # 交付报告：RN 端美化细化收尾 —— 安卓模拟器实拍验收
 
@@ -677,9 +678,26 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 
 落地链：源码改动 `2076301a5a`，随后被并发会话的合并链带入 `f1ba0d0db`；生产机产物为手改补丁（有效等价），下一次 Web 全量构建会由源码自然覆盖，届时补丁文件 `*.bak-companyfloat` 可删。
 
-### 20.5 已知项（随下次 Web 全量构建一并修）
+### 20.5 窄屏右缘裁切：根因定性与修复（2026-12-14 补收）
 
-Chrome 开启「桌面版网站」时，真机 720px 宽下 `company-overview.tsx:78` 的 `grid grid-cols-3`（部门/能力/用户页面三卡）出现横向溢出，「583 个」被右边缘裁切；同一页面在模拟器 1080px 宽与 Chrome 移动模式下正常。修法：该栅格加窄屏断点（如 `grid-cols-1 min-[520px]:grid-cols-3`），页面容器补 `max-w-full overflow-x-hidden`。属排版边界，不影响去壳与内容完整性，不在本轮构建范围。
+现象：真机 Chrome 开启「桌面版网站 + 左侧快捷侧栏」后，720px 屏上「用户页面 583 个」被右边缘裁掉一截，同一页在模拟器 1080px 与 Chrome 移动模式下完整。
+
+根因不是三卡栅格，而是外层宽度口径：`apps/web/app/(float)/layout.tsx` 用 `w-screen`（即 `100vw`）。浏览器侧栏/多窗占位时 `100vw` 仍按整窗宽度计算，可视内容区已被占掉约 76px，再叠加本层 `overflow-hidden`，右边缘内容被直接裁住、且无法横向滚出。905px 视口实测 `docScrollW==clientW==905` 无溢出，可反证「只有被占位压缩时才触发」。
+
+修复两处，同一口径：
+
+- 源码（下次构建自然生效）：`w-screen` → `w-full max-w-full`，宽度跟父容器（= 可视内容区）走，不再跟整窗走。
+- 生产零构建补丁：真正被服务的是 `.next-blue` / `.next-green`（`IHUI-WEB-BLUE` / `IHUI-WEB-GREEN` 的 `IHUI_BUILD_DIST` 现值），HTML 实际引用 `/_next/static/css/724b2ee1bed1f150.css` 与 `ef08e0514503782d.css`；两份产物各追加 `.h-dvh.w-screen.overflow-hidden{width:100%}`（组合选择器特异性 3 > `.w-screen` 的 1，且落在 layer 外），原文件留 `.bak-floatw` 备份。
+
+三处实证（都是现读，不是推断）：
+
+| 位置 | CSS | 页面 |
+|---|---|---|
+| 内网 8851（BLUE） | 200 / `hasFix=True` / 576,088B | 200 / `aside=0` |
+| 内网 8852（GREEN） | 200 / `hasFix=True` / 576,088B | 200 / `aside=0` |
+| 公网 `?cb=` 穿透 CDN | 200 / `hasFix=True` | 200 / `aside=0`（`cf-cache-status=MISS`） |
+
+需要知道的一条：CSS 文件名带内容哈希、响应头是长缓存，**已经打开过该页的客户端在刷新或清缓存前仍是旧样式**；新访客与清过缓存后即为修好的版本。下一次 Web 全量构建会用源码产出新哈希文件，这个补丁和 `.bak-floatw` 备份届时可删。
 
 ### 20.6 三端同源
 
