@@ -190,7 +190,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },

@@ -358,8 +358,8 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     memberItem: {

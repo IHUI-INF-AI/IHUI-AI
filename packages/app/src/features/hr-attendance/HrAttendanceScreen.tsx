@@ -197,8 +197,8 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     sectionTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginTop: rnSpacing.sm,
     },

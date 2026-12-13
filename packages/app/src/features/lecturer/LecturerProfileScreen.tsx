@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     /* 频道卡 */

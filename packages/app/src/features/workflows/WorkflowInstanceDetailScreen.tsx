@@ -328,7 +328,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     skeletonRow: { height: 44, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sectionTitle: {
-      fontSize: rnType.body.size,
+      fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },

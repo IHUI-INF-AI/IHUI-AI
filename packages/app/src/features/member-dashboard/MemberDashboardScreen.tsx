@@ -188,8 +188,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     sectionTitle: {
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     sectionAction: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },

@@ -565,8 +565,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     sectionTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     hint: {

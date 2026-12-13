@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     sectionTitle: {
-      fontSize: rnType.subtitle.size,
+      fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,

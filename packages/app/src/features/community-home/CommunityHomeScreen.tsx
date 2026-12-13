@@ -271,10 +271,16 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginBottom: rnSpacing.md,
     },
+    /**
+     * 区段标题 2026-12-14 收口到唯一档:SectionHeader 那套 16/bold。
+     * 实测量化:全端 44 个屏的 sectionTitle 用了 14/15/16/18/20 五档字号 + semibold/bold 两种字重;
+     * 本屏原为 20/28/semibold,与"我的"页等裸页底组标题不同档,一屏内主标题 24-30 与组标题 20
+     * 只差 4-10 阶,层级读不出来。统一后:页面主标题 > 区段标题(16) > 正文(14) > 辅助(12)。
+     */
     sectionTitle: {
-      fontSize: rnType.heading.size,
-      lineHeight: 28,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
     },
     more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },

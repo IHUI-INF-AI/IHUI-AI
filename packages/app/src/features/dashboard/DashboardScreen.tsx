@@ -178,8 +178,8 @@ function createStyles(tk: AppThemeTokens) {
     retryBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     section: {},
     sectionTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },

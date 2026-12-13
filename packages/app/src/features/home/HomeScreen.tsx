@@ -435,7 +435,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       marginBottom: rnSpacing['sm-loose'],
       fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     card: {
