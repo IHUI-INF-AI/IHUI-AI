@@ -76,10 +76,7 @@ describe('办公能力单一真相源', () => {
   })
 
   it('已退役的 PdfFilePreview 不得被新入口引用', () => {
-    const violations = violationsOf(
-      /\bPdfFilePreview\b/,
-      new Set(),
-    )
+    const violations = violationsOf(/\bPdfFilePreview\b/, new Set())
     expect(violations).toEqual([])
   })
 
@@ -108,7 +105,10 @@ describe('办公能力单一真相源', () => {
   })
 
   it('Office 能力表只允许在 file-preview-kind 定义', () => {
-    const office = readFileSync(path.join(WEB_ROOT, 'src/components/media/office-preview.tsx'), 'utf8')
+    const office = readFileSync(
+      path.join(WEB_ROOT, 'src/components/media/office-preview.tsx'),
+      'utf8',
+    )
     expect(office).toContain('SUPPORTED_EXTS = OFFICE_RENDER_EXTS')
     expect(office).not.toMatch(/export const SUPPORTED_EXTS = new Set/)
 
@@ -136,7 +136,29 @@ describe('办公能力单一真相源', () => {
 
   it('media barrel 不得再导出 PDFViewer 给业务页直用', () => {
     const source = readFileSync(path.join(WEB_ROOT, 'src/components/media/index.ts'), 'utf8')
-    expect(source).not.toContain("export { PDFViewer }")
+    expect(source).not.toContain('export { PDFViewer }')
+  })
+
+  it('FilePreview 自动判型也必须走唯一判型表,不得再维护扩展名数组', () => {
+    const source = readFileSync(path.join(WEB_ROOT, 'src/components/media/FilePreview.tsx'), 'utf8')
+    expect(source).toContain('previewKindOf(normalizedExt || previewExtOf(url))')
+    expect(source).not.toMatch(/\[\s*'doc'\s*,\s*'docx'/)
+    expect(source).not.toMatch(/\[\s*'glb'\s*,\s*'gltf'/)
+    expect(source).not.toMatch(/\[\s*'png'\s*,\s*'jpg'/)
+  })
+
+  it('附件层不得再长出第二张扩展名判型表', () => {
+    const source = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-attachment.ts'), 'utf8')
+    expect(source).not.toMatch(
+      /RichPreviewKind|richPreviewKindOf|previewExtFromHref|OFFICEISH_EXTS/,
+    )
+  })
+
+  it('AI 正文里的文件链接判型也走唯一判型表,不得再写扩展名正则', () => {
+    const source = readFileSync(path.join(WEB_ROOT, 'src/components/ai/markdown-stream.tsx'), 'utf8')
+    expect(source).toContain('previewExtOf(href)')
+    expect(source).not.toMatch(/OFFICE_EXT|OFFICEISH_EXTS/)
+    expect(source).not.toMatch(/mp4\|webm\|ogg/)
   })
 
   it('AI 文档分析的前后端格式表必须同集,避免能预览却点不到 AI', () => {

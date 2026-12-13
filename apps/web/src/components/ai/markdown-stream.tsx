@@ -42,7 +42,7 @@ import { Tooltip } from '@/components/feedback'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { parseMarkdownFileLink } from '@/lib/markdown-file-link'
-import { previewKindOf } from '@/lib/file-preview-kind'
+import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 import { openWorkspaceFileInIde } from '@/lib/workspace-file-open'
 // D129:点开图片的唯一出口(外链 window.open / 其余进工作面板);助手侧与用户气泡共用一份判断
 import { openImageSource } from '@/lib/open-image-source'
@@ -934,11 +934,11 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   )
 }
 
-// 视频内嵌播放:支持 mp4/webm/ogg
+// 视频内嵌播放:判型走 lib/file-preview-kind.ts
 function MarkdownVideo({ src }: { src?: string }) {
   const srcStr = typeof src === 'string' ? src : undefined
   if (!srcStr) return null
-  const isVideo = /\.(mp4|webm|ogg|mov)(\?|$)/i.test(srcStr)
+  const isVideo = previewKindOf(previewExtOf(srcStr)) === 'video'
   if (!isVideo) return null
   return (
     <video
@@ -952,11 +952,19 @@ function MarkdownVideo({ src }: { src?: string }) {
   )
 }
 
-// Office 文件链接卡片:Word/Excel/PPT/PDF
-// V3 #70:补 tsv —— 原表把 CSV 放进来却没有 TSV,分隔符表格预览因此对 TSV 整型失明。
-const OFFICE_EXT = /\.(docx?|xlsx?|pptx?|pdf|csv|tsv|md|txt|rtf|odt|ods|odp)(\?|$)/i
+// Office 文件链接卡片:Word/Excel/PPT/PDF/表格/纯文本文档。
+// 判型仍走 lib/file-preview-kind.ts;md/txt 只是"按文档卡片展示"的呈现策略,不是第二张能力表。
 function isOfficeLink(href: string): boolean {
-  return OFFICE_EXT.test(href)
+  const ext = previewExtOf(href)
+  const kind = previewKindOf(ext)
+  return (
+    kind === 'pdf' ||
+    kind === 'office' ||
+    kind === 'delimited' ||
+    ext === 'md' ||
+    ext === 'markdown' ||
+    ext === 'txt'
+  )
 }
 
 /** 目标末段含扩展名才算"像文件"的链接(站内路由 / 锚点 / 目录链接不接管)。 */
@@ -1078,7 +1086,7 @@ function MarkdownLink({
   }
 
   // 视频链接(非内嵌):渲染为带 Play 图标的链接
-  if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(hrefStr)) {
+  if (fileKind === 'video') {
     return (
       <a
         href={hrefStr}

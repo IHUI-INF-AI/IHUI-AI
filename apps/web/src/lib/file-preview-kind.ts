@@ -11,9 +11,9 @@
  *
  * 与后端的对应关系:
  *  - apps/api/src/utils/file-type-validator.ts EXT_MIME_MAP 是上传准入表(image/audio/video);
- *  - apps/web/src/components/media/office-preview.tsx SUPPORTED_EXTS 是办公档真渲染表;
- *  - apps/web/src/components/media/FilePreview.tsx GALLERY_VIDEO_EXTENSIONS 是视频真播表。
- * 本表只做"档 → 渲染器"分流,不复制它们的判断。
+ *  - office-preview 的 SUPPORTED_EXTS 只是本表 OFFICE_RENDER_EXTS 的别名;
+ *  - FilePreview 画廊的视频判据直接用本表 VIDEO_EXTS。
+ * 本表是全仓唯一的"档 → 渲染器"判型/能力表,调用侧不得再写第二张支持表。
  */
 
 export type PreviewKind =

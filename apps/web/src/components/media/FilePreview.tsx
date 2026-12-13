@@ -121,12 +121,11 @@ export function FilePreview({
   const normalizedExt = ext?.replace(/^\./, '').toLowerCase() ?? ''
   const detectedType = React.useMemo(() => {
     if (type !== 'auto') return type
-    const ext = normalizedExt || previewExtOf(url)
-    if (ext === 'pdf') return 'pdf'
-    if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext ?? '')) return 'office'
-    if (['glb', 'gltf', 'obj', 'stl'].includes(ext ?? '')) return '3d'
-    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext ?? '')) return 'image'
-    if (['txt', 'md', 'json', 'csv', 'log'].includes(ext ?? '')) return 'text'
+    const kind = previewKindOf(normalizedExt || previewExtOf(url))
+    if (kind === 'image' || kind === 'video') return 'image'
+    if (kind === 'pdf') return 'pdf'
+    if (kind === 'office') return 'office'
+    if (kind === 'three') return '3d'
     return 'text'
   }, [url, type, normalizedExt])
 
@@ -182,9 +181,12 @@ export function FilePreview({
   }
 
   if (detectedType === '3d') {
-    const ext = url.split('.').pop()?.toLowerCase()
-    const format = (ext && ['glb', 'gltf', 'obj', 'stl'].includes(ext) ? ext : 'glb') as
-      'glb' | 'gltf' | 'obj' | 'stl'
+    // 判型已经由 previewKindOf 收口;这里只做类型收窄,不再维护第二张 3D 扩展名表。
+    const format = (normalizedExt || previewExtOf(url) || 'glb') as
+      | 'glb'
+      | 'gltf'
+      | 'obj'
+      | 'stl'
     return <ThreeDViewer url={url} format={format} className={className} />
   }
 
