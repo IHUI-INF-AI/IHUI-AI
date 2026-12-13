@@ -952,7 +952,7 @@
     "question": {
       "recommended": "おすすめ",
       "recommendedReasonLabel": "おすすめの理由：",
-      "recommendedHint": "おすすめの選択肢を初期選択しています。変更可能です。もう一度クリックすると解除できます。",
+      "recommendedHint": "初期選択済み。変更可、もう一度押すと解除。",
       "waitingForAnswer": "モデルは一時停止中です。回答をお待ちしています",
       "answerAllHint": "すべての質問に回答してから送信してください",
       "statusAnswered": "回答済み",

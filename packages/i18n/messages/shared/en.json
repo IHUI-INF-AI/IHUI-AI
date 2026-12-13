@@ -1066,7 +1066,7 @@
     "question": {
       "recommended": "Recommended",
       "recommendedReasonLabel": "Why recommended: ",
-      "recommendedHint": "The recommended option is preselected; change it, or click it again to clear and type your own answer.",
+      "recommendedHint": "Pre-selected. Change it, or click again to clear.",
       "waitingForAnswer": "Model paused — waiting for your answer",
       "answerAllHint": "Answer all questions before submitting",
       "statusAnswered": "Answered",

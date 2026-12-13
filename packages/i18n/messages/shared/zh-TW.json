@@ -1066,7 +1066,7 @@
     "question": {
       "recommended": "推薦",
       "recommendedReasonLabel": "推薦理由：",
-      "recommendedHint": "已預設選中推薦項，可改選；再點一次可取消選擇。",
+      "recommendedHint": "已預設選取，可改選；再點一次可取消。",
       "waitingForAnswer": "模型已暫停，等待你的回答",
       "answerAllHint": "請先回答所有問題再提交",
       "statusAnswered": "已回答",

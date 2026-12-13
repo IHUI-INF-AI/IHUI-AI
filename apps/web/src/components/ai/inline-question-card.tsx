@@ -82,6 +82,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
   const submitLockRef = React.useRef(false)
 
   const questionId = question?.questionId ?? null
+  const cardId = questionId ? `inline-question-card-${questionId}` : undefined
   const allowCustom = question?.allowCustom ?? false
 
   // 多题批 → 统一成子题数组;单题合成一条,渲染/提交只走一条路径,避免两套 UI 漂移。
@@ -155,8 +156,11 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
     const summary = question.header || subQuestions[0]?.prompt || ''
     return (
       <section
+        id={cardId}
         aria-label={t('title')}
         data-testid="inline-question-card"
+        data-question-id={question.questionId}
+        data-question-phase={phase}
         data-question-collapsed="true"
         className={cn(
           'mx-auto flex w-full max-w-3xl items-center gap-2 rounded-lg border border-stroke-strong bg-popover px-3 py-2 text-body shadow-elevation-xl ring-1 ring-stroke-subtle',
@@ -172,6 +176,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
           type="button"
           size="2xs"
           variant="ghost"
+          aria-expanded={false}
+          aria-controls={cardId}
           data-question-expand
           onClick={() => setCollapsed(false)}
         >
@@ -273,6 +279,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
 
   return (
     <section
+      id={cardId}
       aria-labelledby={titleId}
       data-testid="inline-question-card"
       data-question-id={question.questionId}
@@ -306,7 +313,9 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                 'rounded-full px-2 py-0.5 text-size-caption',
                 phase === 'timeout'
                   ? 'bg-destructive/10 text-destructive'
-                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                  : phase === 'withdrawn'
+                    ? 'bg-muted text-muted-foreground'
+                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
               )}
             >
               {terminalLabel}
@@ -318,6 +327,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
               size="icon-2xs"
               variant="ghost"
               aria-label={t('collapse')}
+              aria-expanded
+              aria-controls={cardId}
               data-question-collapse
               onClick={() => setCollapsed(true)}
             >
@@ -389,7 +400,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
               </p>
 
               {recommendedExists && recommendedReason && (
-                <div className="mt-1.5 rounded-md bg-primary/5 px-2 py-1.5 text-size-label text-muted-foreground">
+                <div className="mt-1.5 rounded-md border border-stroke-subtle bg-primary/5 px-2 py-1.5 text-size-label text-muted-foreground">
                   <p className="flex items-start gap-1.5">
                     <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
                     <span className="min-w-0 break-words">
@@ -469,6 +480,12 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                 </div>
               )}
 
+              {sub.allowMultiple && (
+                <p className="mt-1 text-size-caption text-muted-foreground">
+                  {t('multiSelectHint')}
+                </p>
+              )}
+
               {allowCustom && (
                 <Input
                   value={answer.customText}
@@ -478,6 +495,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                   disabled={disabled}
                   placeholder={t('customPlaceholder')}
                   aria-label={t('customPlaceholder')}
+                  aria-describedby={promptId(sub.id)}
                   data-question-custom-input
                   data-question-sub-id={sub.id}
                   className="mt-2"

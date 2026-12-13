@@ -952,7 +952,7 @@
     "question": {
       "recommended": "추천",
       "recommendedReasonLabel": "추천 이유: ",
-      "recommendedHint": "추천 항목이 기본 선택되어 있습니다. 변경하거나 다시 클릭해 선택을 해제할 수 있습니다.",
+      "recommendedHint": "기본 선택됨. 변경 가능, 다시 누르면 해제.",
       "waitingForAnswer": "모델이 일시 중지되었습니다. 답변을 기다리는 중입니다",
       "answerAllHint": "모든 질문에 답변한 후 제출하세요",
       "statusAnswered": "응답됨",
