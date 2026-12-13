@@ -50,7 +50,7 @@ export default function UserStatPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Users className="h-6 w-6 text-primary" />
           用户统计
         </AdminPageTitle>

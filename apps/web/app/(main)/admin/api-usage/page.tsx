@@ -107,7 +107,7 @@ export default function ApiUsagePage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <BarChart3 className="h-6 w-6 text-primary" />
           {t('apiUsage.title')}
         </AdminPageTitle>

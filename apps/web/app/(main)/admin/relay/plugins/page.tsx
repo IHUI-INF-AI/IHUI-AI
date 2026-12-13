@@ -133,7 +133,7 @@ export default function RelayPluginsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Blocks className="h-5 w-5" aria-hidden />
             插件系统
           </AdminPageTitle>

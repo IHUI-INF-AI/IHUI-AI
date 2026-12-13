@@ -65,7 +65,7 @@ export default function ThemeListPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="page-title">主题列表</AdminPageTitle>
+          <AdminPageTitle>主题列表</AdminPageTitle>
           <p className="page-subtitle">管理站点主题与外观配置</p>
         </div>
         <Button size="sm" asChild>

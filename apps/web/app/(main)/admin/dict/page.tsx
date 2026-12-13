@@ -200,7 +200,7 @@ export default function DictPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <BookMarked className="h-6 w-6 text-primary" />
             {t('dict.title')}
           </AdminPageTitle>

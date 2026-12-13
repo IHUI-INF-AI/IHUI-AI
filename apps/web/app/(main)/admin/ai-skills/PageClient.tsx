@@ -117,7 +117,7 @@ export default function AdminAiSkillStatsPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-6 w-6 text-primary" />
-          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>

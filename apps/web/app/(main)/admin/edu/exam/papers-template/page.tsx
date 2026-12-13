@@ -104,7 +104,7 @@ export default function EduExamPapersTemplatePage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex items-center gap-2">

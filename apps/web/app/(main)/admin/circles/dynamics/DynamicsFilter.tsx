@@ -31,7 +31,7 @@ export function DynamicsFilter({ filter, onFilterChange, onSearch, onReset }: Pr
   return (
     <div className="space-y-3">
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <MessageSquare className="h-6 w-6 text-primary" />
           {t('title')}
         </AdminPageTitle>

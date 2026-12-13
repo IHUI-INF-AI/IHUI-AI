@@ -97,7 +97,7 @@ export default function CreateThemePage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageTitle className="page-title">创建主题</AdminPageTitle>
+      <AdminPageTitle>创建主题</AdminPageTitle>
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>

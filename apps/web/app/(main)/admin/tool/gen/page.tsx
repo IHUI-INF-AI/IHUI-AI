@@ -101,7 +101,7 @@ export default function ToolGenPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <MagicIcon className="h-6 w-6 text-primary" />
           <span>{t('title')}</span>
         </AdminPageTitle>

@@ -115,7 +115,7 @@ export default function AdminDistributionPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">分销中心</AdminPageTitle>
+        <AdminPageTitle>分销中心</AdminPageTitle>
         <p className="page-subtitle">管理分销订单、佣金结算、规则配置与提现审核</p>
       </div>
 

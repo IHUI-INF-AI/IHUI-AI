@@ -109,7 +109,7 @@ export default function AdminTicketPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <LifeBuoy className="h-6 w-6 text-primary" />
           客服工单
         </AdminPageTitle>

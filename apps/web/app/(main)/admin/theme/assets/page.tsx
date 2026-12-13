@@ -67,7 +67,7 @@ export default function AssetsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">品牌资产</AdminPageTitle>
+        <AdminPageTitle>品牌资产</AdminPageTitle>
         <p className="page-subtitle">管理 Logo / Favicon / 品牌图片</p>
       </div>
 

@@ -75,7 +75,7 @@ export default function EduExamRankingPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

@@ -40,7 +40,7 @@ export function PermissionsHeader({ total, resourceCount, actionCount }: Props) 
   return (
     <>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Key className="h-6 w-6 text-primary" />
           {t('title')}
         </AdminPageTitle>

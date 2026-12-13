@@ -213,7 +213,7 @@ export default function ExamMarkingPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <AdminPageTitle className="page-title">考试答题批阅</AdminPageTitle>
+        <AdminPageTitle>考试答题批阅</AdminPageTitle>
         <div className="flex items-center gap-2">
           <SearchInput
             value={keyword}

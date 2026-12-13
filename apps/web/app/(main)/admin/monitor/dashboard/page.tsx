@@ -103,7 +103,7 @@ export default function AdminMonitorDashboardPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <LayoutDashboard className="h-6 w-6 text-primary" />
           系统监控概览
         </AdminPageTitle>

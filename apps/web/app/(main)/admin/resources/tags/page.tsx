@@ -128,7 +128,7 @@ export default function AdminResourceTagsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('tagsTitle')}</AdminPageTitle>
+        <AdminPageTitle>{t('tagsTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('tagsSubtitle')}</p>
       </div>
 

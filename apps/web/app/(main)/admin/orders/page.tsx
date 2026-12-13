@@ -28,7 +28,7 @@ export default function AdminOrdersPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         {/* 2026-12-11:退款原先在订单页内做了一份子集表,与独立退款管理页重复;

@@ -111,7 +111,7 @@ export default function TenantBackupsPage() {
         {/* 顶部标题 + 创建按钮 */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <AdminPageTitle className="flex items-center gap-2 page-title">
+            <AdminPageTitle className="flex items-center gap-2">
               <Database className="h-6 w-6 text-primary" />
               <CenteredText>{t('title', { slug })}</CenteredText>
             </AdminPageTitle>

@@ -259,7 +259,7 @@ export default function HomeSchemaEditorPage() {
       {/* 标题 + 操作按钮组 */}
       <div className="flex items-start justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <LayoutGrid className="h-6 w-6 text-primary" />
             首页布局编辑
           </AdminPageTitle>

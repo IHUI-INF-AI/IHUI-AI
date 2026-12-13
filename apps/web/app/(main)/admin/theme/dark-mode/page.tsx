@@ -106,7 +106,7 @@ export default function DarkModePage() {
     <form onSubmit={save} className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="page-title">暗色模式</AdminPageTitle>
+          <AdminPageTitle>暗色模式</AdminPageTitle>
           <p className="page-subtitle">配置站点暗色主题</p>
         </div>
         <Button type="submit" size="sm" disabled={saving}>

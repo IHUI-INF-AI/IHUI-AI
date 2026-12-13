@@ -171,7 +171,7 @@ export default function PresetsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">预设主题</AdminPageTitle>
+        <AdminPageTitle>预设主题</AdminPageTitle>
         <p className="page-subtitle">一键应用内置主题</p>
       </div>
 

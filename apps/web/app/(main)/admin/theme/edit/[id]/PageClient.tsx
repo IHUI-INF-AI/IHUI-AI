@@ -148,7 +148,7 @@ export default function EditThemePage() {
 
   return (
     <PageShell adminSurface className="space-y-4">
-      <AdminPageTitle className="page-title">编辑主题</AdminPageTitle>
+      <AdminPageTitle>编辑主题</AdminPageTitle>
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>

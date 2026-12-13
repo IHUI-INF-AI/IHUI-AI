@@ -903,7 +903,7 @@ export default function AdminRelayAccountPoolPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Users className="h-6 w-6 text-primary" />
             账号池管理
           </AdminPageTitle>
