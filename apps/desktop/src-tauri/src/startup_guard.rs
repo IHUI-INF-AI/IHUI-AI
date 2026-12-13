@@ -459,11 +459,28 @@ fn reap_orphan_webview2_processes() -> usize {
 
     let mut killed = 0usize;
     for pid in roots {
-        if kill_process_tree(pid) {
+        if kill_tree_for_reap(pid) {
             killed += 1;
         }
     }
     killed
+}
+
+/// `reap_orphan_webview2_processes` 用的整树终止(模块级)。
+/// 与 `preflight` 内的 `kill_process_tree` 同语义,但后者是函数内私有项,
+/// 外部清理函数拿不到,故这里单独保留一份最小实现。
+#[cfg(target_os = "windows")]
+fn kill_tree_for_reap(pid: u32) -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    std::process::Command::new("taskkill")
+        .args(["/T", "/F", "/PID", &pid.to_string()])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false)
 }
 
 /// 等待 `EBWebView\Lockfile` 释放(上限 `max_wait_ms`),返回实际等待毫秒数,
