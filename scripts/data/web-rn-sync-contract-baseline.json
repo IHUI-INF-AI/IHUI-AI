@@ -2,8 +2,8 @@
   "schema": "web-rn-sync-contract-baseline/v1",
   "capturedAt": "2026-12-14",
   "reviewBy": "2027-06-30",
-  "portalEntries": 12,
-  "knownDeadLinks": ["user/resource", "admin/dashboard-stat"],
+  "portalEntries": 10,
+  "knownDeadLinks": [],
   "deadLinksExpiry": "2026-12-31",
   "unmapped": 0,
   "gapRoutes": [

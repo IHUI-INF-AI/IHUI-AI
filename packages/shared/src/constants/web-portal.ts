@@ -178,13 +178,6 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'ai-generation',
         fallbackLabel: '短剧剧本',
       },
-      {
-        key: 'myResources',
-        titleKey: 'webViewPortal.myResources',
-        path: 'user/resource',
-        domain: 'resource',
-        fallbackLabel: '我的资源',
-      },
 
       {
         key: 'agentPlanProgress',
@@ -198,15 +191,7 @@ export const WEB_PORTAL_SECTIONS = [
   {
     titleKey: 'webViewPortal.sections.admin',
     fallbackLabel: '管理后台',
-    entries: [
-      {
-        key: 'admin-dashboard-stat',
-        titleKey: 'webViewPortal.admin.dashboardStat',
-        path: '/admin/dashboard-stat',
-        domain: 'admin',
-        fallbackLabel: '数据概览',
-      },
-    ],
+    entries: [],
   },
   {
     titleKey: 'webViewPortal.sections.docs',
