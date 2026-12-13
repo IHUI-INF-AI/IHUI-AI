@@ -411,11 +411,21 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 不采用 `pnpm patch`：`pnpm patch-commit` 对本 workspace 生成的 patch 目录报 `ERR_PNPM_INVALID_PATCH_DIR`，且引入 `patchedDependencies` 会让全量 `pnpm install` 变重。改走仓库既有单一真相源：扩展 `scripts/mobile/patch-rn-gradle-toolchain.mjs`，在 `postinstall` 里扫描 `node_modules/.pnpm/expo@57.*` 与根符号链接，向 `expo/android/build.gradle` 幂等注入 `implementation project(':expo-updates')`（附解释注释）。
 - 回归证据：把该文件恢复为 npm 官方 tarball（`expo-57.0.13.tgz`）原版 → 跑该脚本 → 补丁两行自动补回；重复跑 `patched 0`（幂等）。
 
+## 2026-12-14 能力边界实测与升级后无障碍重置（如实登记）
+
+本轮把「手机被接管」主线做到真机闭环后，逐条核对了文档里此前宣称「双端全部落地」的功能面。结论分三类，不掩饰：
+
+1. **真机已验证可用**：手机被电脑接管（画面 + 输入注入）、断线自动重连、被控端线程自愈、待命态持续出帧（探针每次 5~6 帧）。输入注入的前提是无障碍已连接，日志锚点 `IhuiTouch: accessibility attached（手势注入与文字输入已就绪）`。
+2. **存在但按账号分级准入**：Web 远程终端与 SSH 主机库（`/api/terminal/sessions`、`/api/remote/hosts`、`/api/remote/channel`、`/api/remote/probe`）。实测非管理员账号返回 `403 远程终端仅对管理员或已开通的账号开放`，`/api/remote/access` 返回 `{admin:false,enabled:false}`，`/api/terminal/sessions` 返回 `200 {"sessions":[]}` —— 能力真实存在，准入是设计而非缺陷。
+3. **未实现（此前表述过宽，此处纠正）**：文件传输、剪贴板同步、多屏切换、声音回传。手机端 `apps/mobile-rn` 只有「被接管」页与宿主状态模块，没有这四项 UI；后端 `remote-*.ts` 也没有对应路由（`upload` 仅见名片上传）。这四项在手机端与 Web 端都不具备，不能按「已落地」对外描述。
+
+另记一条升级副作用（1.33.1 真机实测）：**应用升级会让系统清空无障碍授权**（`settings get secure enabled_accessibility_services` 由有值变 `null`，`Enabled services:{}`），且 **`am force-stop` 也会关闭无障碍服务**（Android 8+ 既定行为）。正确顺序是先写无障碍设置、再开待命；验证锚点是 `dumpsys accessibility` 出现 `Bound services` 与 logcat 出现 `accessibility attached`；执行过 `am force-stop` 后必须重写设置。App 内已有「无障碍服务还没开，点这里去开启」入口提示，升级后按提示点一次即可。
+
 ## 后续工作
 
 
-- 本轮把 UU 远程的三块缺口补齐并真机复验：小窗模式（含系统级画中画增强）、游戏键位与手柄映射、远程开机 WOL。至此 UU 双端的主要功能面（画质、多屏、剪贴板、文件、声音、隐私屏、悬浮球、虚拟鼠标、P2P、连接码、远程终端、小窗、手柄、WOL）全部落地。
-- 真实 `host.py` 主循环本轮已实测：输入注入（鼠标/键盘/手柄）、游戏键位转换、WOL 代理广播、MAC/广播地址上报。仍待在真机上点一遍的分支是终端、剪贴板、文件传输、多屏切换、声音回传 —— 这些本轮各自都有函数级/端到端证据（终端三条命令实跑、声音 1403 包真实解码、剪贴板与文件此前用假被控端验过），差的是"真实主机在线时按按钮"这一层。
+- 本轮真机闭环的是「手机被接管」主线：三处线程自愈修复 + 1.33.1 装机 + 待命出帧（见上文 2026-12-14 两章）。此前「UU 双端主要功能面（画质、多屏、剪贴板、文件、声音、隐私屏、悬浮球、虚拟鼠标、P2P、连接码、远程终端、小窗、手柄、WOL）全部落地」这条表述过宽，按上文「能力边界实测」分三类如实登记，其中文件/剪贴板/多屏/声音仍未实现。
+- 真实 `host.py` 主循环已实测：输入注入（鼠标/键盘/手柄）、游戏键位转换、WOL 代理广播、MAC/广播地址上报。终端、剪贴板、文件传输、多屏切换、声音回传**无法在手机端点验**：手机端没有这四项 UI，Web 端只有终端且需管理员或开通账号。这四项要成为可用功能需单独立项开发，不计入本轮完成。
 - 系统级小窗（Document PiP）需要真实用户点一下才会弹出：浏览器规定 `requestWindow` 必须由用户手势触发，自动化脚本的合成点击不算激活（会按设计回退到页面内小窗）。上线后人工点一次确认弹窗尺寸即可。
 - 生产 web 已由部署环在 2026-12-14 00:08:36 重新构建上线（buildId `1ABYxvcvBWbG67q3kKCon`），终端／小窗／手柄／远程开机入口与「多设备直连」修复已在线；此前那条「线上仍是 21:19 那版（buildId `MOfObx-3reQ898icVTu41`）」的记录已被本次上线取代。
 - 部署环结构性冲突（多会话同工作区分叉 + converge 造 merge 提交）没有根治，本轮只做了 badRef 隔离与手动构建；这是运维层问题，不影响功能本身。
