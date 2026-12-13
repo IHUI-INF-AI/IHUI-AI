@@ -186,7 +186,9 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - Android 真机被控端（Redmi K90 Max，App `1.32.5`，设备号 `and-96hdh6lumxlp63uv`）已通过生产 `GET /api/remote/devices` 登记为 `platform=android`、`name=Redmi 2411DRN47C`，与 Windows 被控端同账号同时在线。
 - Android 整屏共享 + 生产端到端帧率（同一独立 viewer 探针，20 秒窗口）：`frames=386, avg_fps=19.08, mbps=0.25, first_frame_delay_sec=4.227`，首帧后滑窗 18.21 / 27.94 / 21.33 / 23.48 / 26.53fps；设备侧 MediaCodec `c2.qti.avc.encoder` 每 5 秒 `encode=110/119/111`（约 22–24fps），与探针收帧一致。
 - Android 屏幕静止时帧率只有 `0.47fps`（15 秒 7 帧）：虚拟显示只合成发生变化的画面，编码器不会为静止画面重复出帧；这是 Android 屏幕采集的固有行为，不是链路丢帧。交互滑动时即恢复到 19–28fps。
-- 已知限制：Android 被控端当前只完成「整屏共享 + 画面回传」，未开启无障碍服务时页面明确提示「电脑能看画面但点不动屏幕」；远程触控注入需要在真机开启无障碍服务后再复验，本轮未把它算作已验收。
+- Android 远程触控注入已验收：真机用 `adb shell settings put secure enabled_accessibility_services zh.ai.sq/zh.ai.sq.remotehost.RemoteControlService` + `accessibility_enabled=1` 开启 `RemoteControlService`，`dumpsys accessibility` 显示该服务已 Bound（capabilities=32、TYPE_WINDOW_STATE_CHANGED），App 页面不再出现「电脑能看画面但点不动屏幕」提示。
+- 注入链路端到端取证（2026-12-13 19:01）：独立 viewer 探针经生产 `wss://api.aizhs.top/ws/remote` 连接 Android 被控端，按 Web 控制端同款信封发送 `{"type":"input","event":{"type":"mouse_move","x":0.125,"y":0.104}}` 与 `mouse_button` 左键按下/抬起；手机屏幕由「远程控制」页返回上一屏（截图哈希由 `B394F419…` 变为 `67C9805A…`），证明生产服务端转发 → `TouchInjector` → 无障碍手势注入全链路生效。
+- 仍需说明的限制：键盘输入暂不支持（普通应用没有系统级按键注入权限），页面已明示；远程触控本身不再列为未验收项。
 
 ## 后续工作
 
