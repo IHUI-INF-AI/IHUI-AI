@@ -26,7 +26,7 @@ import { CodeExamples } from '../CodeExamples'
 const here = dirname(fileURLToPath(import.meta.url))
 const MESSAGES_ROOT = join(here, '../../../../../../../packages/i18n/messages/web')
 const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
-const KEYS_PATH = '/developer/keys'
+const KEYS_PATH = '/developer/relay/keys'
 
 function readMessages(locale: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(MESSAGES_ROOT, `${locale}.json`), 'utf8')) as Record<
@@ -36,7 +36,7 @@ function readMessages(locale: string): Record<string, unknown> {
 }
 
 describe('D04① examplesTip 词包腿产出真可点击链接(唯一渲染表)', () => {
-  it('五语言都渲染出 <a href="/developer/keys">(target=_blank + rel=noopener noreferrer)', () => {
+  it('五语言都渲染出 <a href="/developer/relay/keys">(target=_blank + rel=noopener noreferrer)', () => {
     for (const locale of LOCALES) {
       const { container, unmount } = render(
         <NextIntlClientProvider locale={locale} messages={readMessages(locale) as never}>

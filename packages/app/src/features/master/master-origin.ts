@@ -39,7 +39,7 @@ export const RN_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   Settings: { pathname: '/settings' },
   Favorites: { pathname: '/favorites' },
   Subscriptions: { pathname: '/subscriptions' },
-  MessageCenter: { pathname: '/messages' },
+  MessageCenter: { pathname: '/messages/notice' },
   ProfileEdit: { pathname: '/profile' },
   Exam: { pathname: '/exam' },
   LiveList: { pathname: '/live' },
@@ -66,9 +66,9 @@ export const RN_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
  */
 export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/agent-market/index': { pathname: '/agent-market' },
-  'pages/ask/create': { pathname: '/ask' },
-  'pages/ask/detail': { pathname: '/ask' },
-  'pages/ask/list': { pathname: '/ask' },
+  'pages/ask/create': { pathname: '/asks' },
+  'pages/ask/detail': { pathname: '/asks' },
+  'pages/ask/list': { pathname: '/asks' },
   'pages/circle/create': { pathname: '/circle', pageName: '圈子' },
   'pages/circle/detail': { pathname: '/circle', pageName: '圈子' },
   'pages/circle/index': { pathname: '/circle', pageName: '圈子' },

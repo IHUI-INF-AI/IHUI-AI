@@ -16,7 +16,7 @@ import { useHomeSchema } from '@/hooks/use-home-schema'
  * 营销首页(/)
  *
  * 2026-07-28 改造:7-section 主体抽到 HomeSections 共享组件。
- * 2026-12-07 收敛:工作区版 /home 已删除并 301 回 /,首页只保留这一份实现。
+ * 2026-12-07 收敛:工作区版 /home 已删除,首页只保留这一份实现。
  * 2026-08-01 P3-4.3:接入 Server-Driven UI,通过 useHomeSchema 加载后端 schema 配置,
  * section 顺序/显隐可由 admin 在 system_configs(category='home_schema')调整。
  *

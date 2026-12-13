@@ -206,18 +206,11 @@ const NAV_GROUP_KEY: Record<AdminGroupKey, string> = {
 }
 
 const STORAGE_KEY = 'adminNav.collapsed'
-/** 2026-12-12:同表重复页与已合一的资产页已改 301,动态菜单里也不再重复出现。 */
+/** 2026-12-13:旧后台别名页已物理删除,动态菜单只剩真实入口。 */
 const REDUNDANT_ADMIN_HREFS = new Set([
-  '/admin/member/users',
-  '/admin/member/roles',
-  '/admin/member/permissions',
   '/admin/user-agent-audio',
   '/admin/user-agent-context',
   '/admin/user-agent-image',
-  '/admin/zhs-activity',
-  '/admin/zhs-agent',
-  '/admin/zhs-user',
-  '/admin/relay/account-proxy',
 ])
 const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)))
 /** 2026-12-07:后台天天要点的入口固定在首屏,其余未归组入口收进「更多」。 */
@@ -284,7 +277,6 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     '/admin/visit-trend': '/admin/bi-dashboard',
     '/admin/statistics': '/admin/bi-dashboard',
     '/admin/members': '/admin/users',
-    '/admin/member/users': '/admin/users',
     '/admin/auth-user-vip': '/admin/users',
     '/admin/providers-health': '/admin/backend-health',
     '/admin/behavior': '/admin/behavior-analytics',
@@ -483,7 +475,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                     </div>
                   ))}
                   {visibleMoreFlatItems.length === 0 && (
-                    <p className="px-2 py-1.5 text-label text-muted-foreground">
+                    <p className="px-2 py-1.5 meta-text">
                       {t('common.empty')}
                     </p>
                   )}

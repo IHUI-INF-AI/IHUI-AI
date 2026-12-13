@@ -77,10 +77,10 @@ import type { NavItem } from '../types'
 
 const DummyIcon = () => <svg data-testid="icon" />
 
-// 2026-12-07:/models/keys 已 308 到 /developer/relay/keys 并清掉 nav.modelsKeys 词条,
+// 2026-12-13:旧 /models/keys 已删除并清掉 nav.modelsKeys 词条,
 // 本测试的两枚子项改用仍在词库里、且同属模型域的两条真实入口。
 const childA: NavItem = { href: '/models/usage', labelKey: 'modelsUsage', icon: DummyIcon }
-const childB: NavItem = { href: '/models/logs', labelKey: 'modelsLogs', icon: DummyIcon }
+const childB: NavItem = { href: '/developer/logs', labelKey: 'modelsLogs', icon: DummyIcon }
 const modelsParent: NavItem = {
   href: '/models',
   labelKey: 'models',

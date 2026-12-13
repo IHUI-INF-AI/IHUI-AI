@@ -168,7 +168,7 @@ const MODELS_CHILDREN: NavItem[] = [
   // /models/chats、/models/users、/models/groups、/models/billing、/models/redeem、
   // /models/referral、/models/skills 这 12 页全都不发请求,数字与名单写死在
   // 页面里(总览页的 ¥128.50 余额、users 页的 alice@example.com 与 Math.random() 余额)。
-  // 每页都已 308 到同语义真实现(见 redirects.config.ts),菜单不再留假入口。
+  // 旧页已全部删除,菜单只保留真实入口(见 redirects.config.ts 与 UI_ROUTES)。
   { href: '/models/usage', labelKey: 'modelsUsage', icon: BarChart3 },
   {
     href: '/models/trajectory',

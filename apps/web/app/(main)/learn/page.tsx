@@ -11,7 +11,6 @@ import { GraduationCap, PlayCircle, Search, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { SELECT_CLASS } from '@/lib/select-class'
 import {
-  Button,
   Input,
   Select,
   SelectTrigger,
@@ -95,11 +94,8 @@ export default function LearnPage() {
       icon={GraduationCap}
       domain="edu"
     >
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2">
-        <p className="text-body text-muted-foreground">{tEdu('subtitle')}</p>
-        <Button asChild variant="outline" size="sm" className="shrink-0">
-          <a href="/edu/courses">{tEdu('title')}</a>
-        </Button>
+      <div className="rounded-lg border border-border bg-card px-3 py-2">
+        <p className="body-muted">{tEdu('subtitle')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -146,7 +142,7 @@ export default function LearnPage() {
       ) : lessons.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <PlayCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

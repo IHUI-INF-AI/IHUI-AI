@@ -29,11 +29,10 @@ export const ANALYTICS_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/statistics', label: '统计快照' },
 ]
 
-/** 用户中心:全部用户、会员、组织成员、VIP 记录统一入口。 */
+/** 用户中心:全部用户、会员、VIP 记录统一入口;组织成员已并入全部用户。 */
 export const USER_CENTER_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/users', label: '全部用户' },
   { href: '/admin/members', label: '会员' },
-  { href: '/admin/member/users', label: '组织成员' },
   { href: '/admin/auth-user-vip', label: 'VIP 记录' },
 ]
 

@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
  * 技能市场规范页的 metadata 承载层（2026-12-09）。
  *
  * `/skills/market/page.tsx` 是 `'use client'` 的交互页，无法直接导出 metadata；
- * 旧根页 `/skills-market` 已 308 到这里，为保证 SEO 标题/描述/规范链接不丢，
+ * 旧根页 `/skills-market` 已删除，为保证 SEO 标题/描述/规范链接不丢，
  * 用服务端 layout 统一给出，页面本身保持纯客户端。
  */
 export async function generateMetadata(): Promise<Metadata> {

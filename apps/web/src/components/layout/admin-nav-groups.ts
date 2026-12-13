@@ -291,7 +291,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
   { href: '/admin/org-governance', labelKey: 'orgGovernance', icon: Building2 },
   // 2026-12-07 收敛:监控只留 /admin/monitor/wallboard 一张总墙;
-  // 旧的 monitoring-dashboard 已删除并 308 到总墙,backend-health 不再挂导航。
+  // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
   { href: '/admin/performance-dashboard', labelKey: 'performanceDashboard', icon: Gauge },
   { href: '/admin/error-dashboard', labelKey: 'errorDashboard', icon: AlertTriangle },
   { href: '/admin/database-optimization', labelKey: 'databaseOptimization', icon: Database },
@@ -407,9 +407,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/auth-find-info', labelKey: 'authFindInfo', icon: HelpCircle },
   { href: '/admin/auth-role', labelKey: 'authRole', icon: Shield },
   { href: '/admin/auth-veri-codes', labelKey: 'authVeriCodes', icon: Hash },
-  // 2026-12-07 去重:/admin/login-logs 已在 redirects.config 永久 308 到
-  // /admin/system/login-logs,且本清单 System 模块下已有同一目标条目。
-  // 保留旧路径那条会让后台菜单出现一个点进去必然跳走的死按钮,故删本条。
+  // 2026-12-07 去重:旧 /admin/login-logs 已删除,
+  // 本清单 System 模块下只保留 /admin/system/login-logs 一条真实入口。
   // 教育模块扩展
   { href: '/admin/edu/organization', labelKey: 'eduOrganization', icon: Building2 },
   { href: '/admin/edu/platform', labelKey: 'eduPlatform', icon: School },
@@ -1042,7 +1041,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         // 2026-12-11:旧 /admin/dashboard-stat 只有 3 张图,数据面比 BI 仪表板窄;
-        // 统一到 /admin/bi-dashboard,旧地址 308,不再维护两套数据概览。
+        // 统一到 /admin/bi-dashboard,不再维护两套数据概览。
         href: '/admin/bi-dashboard',
         labelKey: 'dashboard',
         icon: BarChart3,

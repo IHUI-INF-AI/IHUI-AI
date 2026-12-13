@@ -44,12 +44,12 @@ import {
   allHunkIds,
   buildRevisionDiff,
   exportRevision,
-  extOfRevisionName,
   inlineDiffSegments,
   mergeRevision,
   revisionStats,
   type InlineSegments,
 } from '@/lib/document-revision'
+import { previewExtOf } from '@/lib/file-preview-kind'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
 import { Button, TapTarget } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
@@ -143,7 +143,7 @@ export function AiRevisionPanel({
   fileId,
 }: Props) {
   const t = useTranslations('docs.projectFiles')
-  const ext = extOfRevisionName(name)
+  const ext = previewExtOf(name)
   const [instruction, setInstruction] = React.useState(
     () => initialInstruction?.trim() || t('reviseDefaultInstruction'),
   )

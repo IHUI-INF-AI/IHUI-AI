@@ -253,6 +253,22 @@ describe('办公能力单一真相源', () => {
     expect(page).not.toMatch(/format:\s*\n?\s*'markdown'/)
   })
 
+  it('AI 修订能力表只在 file-preview-kind 定义并驱动上下文入口', () => {
+    const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
+    const revision = readFileSync(path.join(WEB_ROOT, 'src/lib/document-revision.ts'), 'utf8')
+    const panel = readFileSync(
+      path.join(WEB_ROOT, 'src/components/ai/context-reference-panel.tsx'),
+      'utf8',
+    )
+    expect(kind).toContain('export const REVISE_EXTS')
+    expect(kind).toContain('export const TEXT_REVISION_EXTS')
+    expect(kind).toContain('export function canReviseDocumentName')
+    expect(revision).not.toMatch(/const (REVISE_EXTS|TEXT_REVISION_EXTS) = new Set/)
+    expect(revision).not.toMatch(/function extOfRevisionName/)
+    expect(panel).toContain("from '@/lib/file-preview-kind'")
+    expect(panel).not.toContain("from '@/lib/document-revision'")
+  })
+
   it('低层 FilePreview 只允许统一派发器直引', () => {
     const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
     const violations = violationsOf(

@@ -22,7 +22,7 @@ export const NAV_LITE_ENABLED = process.env.NEXT_PUBLIC_IHUI_NAV_LITE !== '0'
 
 /** 五项主导航。顺序即渲染顺序;labelKey 走 nav 命名空间(五语言词库已补齐)。 */
 export const NAV_LITE_PRIMARY: NavItem[] = [
-  { href: '/start', labelKey: 'start', icon: Play },
+  { href: '/master', labelKey: 'start', icon: Play },
   { href: '/publish/history', labelKey: 'tasks', icon: ListChecks },
   { href: '/assets', labelKey: 'assets', icon: FolderOpen },
   { href: '/messages/notice', labelKey: 'messagesShort', icon: Bell },

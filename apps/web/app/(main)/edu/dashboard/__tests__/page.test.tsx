@@ -140,7 +140,7 @@ describe('教育学习面板 × EduDashboardScreen 装配', () => {
       lastProps().onPressCourse?.('c1')
       lastProps().onPressViewAll?.()
     })
-    expect(mocks.pushes).toEqual(['/edu/courses/c1', '/edu/courses'])
+    expect(mocks.pushes).toEqual(['/learn/c1', '/learn'])
   })
 
   it('未登录时不发请求，并把登录文案塞进 error 槽', async () => {

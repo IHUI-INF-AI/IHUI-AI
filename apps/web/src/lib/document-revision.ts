@@ -17,6 +17,7 @@
 
 import { buildPartialContent, computeHunkDiff, type HunkDiff } from './hunk-diff'
 import { patchDocxParagraphTexts, type DocxPatchReason } from './docx-revision'
+import { TEXT_REVISION_EXTS, previewExtOf } from './file-preview-kind'
 
 /** 修订文本块(与服务端 /api/office/revise 的响应字段同名)。 */
 export interface RevisionDocument {
@@ -90,21 +91,6 @@ export function mergeRevision(
   return buildPartialContent(originalText, diff.hunks, accepted)
 }
 
-/** 保留原扩展名的文本类格式(能安全回写)。 */
-const TEXT_REVISION_EXTS = new Set([
-  'txt',
-  'text',
-  'md',
-  'markdown',
-  'csv',
-  'tsv',
-  'log',
-  'jsonl',
-  'json',
-  'html',
-  'htm',
-])
-
 const MIME_BY_EXT: Record<string, string> = {
   txt: 'text/plain;charset=utf-8',
   text: 'text/plain;charset=utf-8',
@@ -126,24 +112,6 @@ function bytesToBlobPart(bytes: Uint8Array): ArrayBuffer {
   const buffer = new ArrayBuffer(bytes.byteLength)
   new Uint8Array(buffer).set(bytes)
   return buffer
-}
-
-/** AI 修订入口可接的文档面:docx/pdf/纯文本。xlsx/pptx 由导出兜底,不在正文改写面。 */
-export const REVISE_EXTS: ReadonlySet<string> = new Set([
-  'doc',
-  'docx',
-  'pdf',
-  ...TEXT_REVISION_EXTS,
-])
-
-export function canReviseDocumentName(name: string): boolean {
-  const ext = extOfRevisionName(name)
-  return ext.length > 0 && REVISE_EXTS.has(ext)
-}
-
-export function extOfRevisionName(name: string): string {
-  const dot = name.lastIndexOf('.')
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
 }
 
 /** 去掉原扩展名后加 `-修订稿`,避免把 `报告.docx` 变成 `报告.docx-修订稿.md`。 */
@@ -177,7 +145,7 @@ export interface RevisionExportResult {
  *  - 其余(PDF/PPTX/XLSX) → Markdown 修订稿,不伪装成“原格式已改写”。
  */
 export async function exportRevision(input: RevisionExportInput): Promise<RevisionExportResult> {
-  const ext = extOfRevisionName(input.name)
+  const ext = previewExtOf(input.name)
 
   if (ext === 'docx' && input.originalBytes) {
     const patched = await patchDocxParagraphTexts(

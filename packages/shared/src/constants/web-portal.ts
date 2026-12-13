@@ -879,7 +879,7 @@ export const WEB_PORTAL_SECTIONS = [
       {
         key: 'admin-member-users',
         titleKey: 'webViewPortal.admin.memberUsers',
-        path: '/admin/member/users',
+        path: '/admin/users',
         domain: 'admin',
         fallbackLabel: '会员管理',
       },

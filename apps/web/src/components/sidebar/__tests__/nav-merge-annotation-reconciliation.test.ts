@@ -17,9 +17,9 @@
  *
  * HEAD 面(= 合并时 HEAD commit 的 nd-ours 快照)标注普查(脚本现读,非手抄):
  *  advancedOnly 直标 21 枚 = developer 5 + relayOps 5 + experimental 10 + advancedAi 1
- *  〔2026-12-07〕relayOps 由 16 降 5:`/models/keys`、`/models/api-docs` 已 308 到
- *  `/developer/relay/keys`、`/developer/api-docs`,模型域十二个假数据页(overview/logs/chats/
- *  users/groups/billing/redeem/referral/skills)也整族下线 —— 不是丢档而是入口下线。
+ *  〔2026-12-13〕relayOps 由 16 降 5:旧模型域名页(keys/api-docs/overview/logs/chats/
+ *  users/groups/billing/redeem/referral/skills)已整族删除,统一走 `/developer/relay/keys`、
+ *  `/developer/api-docs` 等真实页面 —— 不是丢档而是入口下线。
  *  adminOnly 静态 18 行(17 个唯一 href,/admin/theme 父+子各一行)
  *  permission 'edu:manage' 10 枚
  * 结果面直标 27 枚 developer→1:被剥掉自标的 4 枚(/developer/api-docs、/developer/relay、
@@ -112,7 +112,6 @@ const HEAD_ADMIN_ONLY_ROWS = [
   '/admin/theme/export',
   '/admin/theme/fonts',
   '/admin/theme/presets',
-  '/admin/user-center',
   '/admin/workflows',
   '/edu-ai/tbox',
   '/members',
@@ -212,7 +211,7 @@ describe('三方合并档位对账:advancedOnly', () => {
 })
 
 describe('三方合并档位对账:adminOnly 与 permission(不可继承层)', () => {
-  it('HEAD 17 枚唯一 adminOnly href 逐一在结果面仍带 adminOnly,且同名行无一裸奔', () => {
+  it('HEAD 16 枚唯一 adminOnly href 逐一在结果面仍带 adminOnly,且同名行无一裸奔', () => {
     const wanted = [...new Set(HEAD_ADMIN_ONLY_ROWS)]
     // 每个 href 至少有一行带 adminOnly(动态 AdminNav 行本就带 adminOnly:true,不干扰本判据)
     for (const h of wanted) {
@@ -228,7 +227,7 @@ describe('三方合并档位对账:adminOnly 与 permission(不可继承层)', (
     expect(bare).toEqual([])
   })
 
-  it('role 层实跑:非 admin 视角下 HEAD 的 17 枚唯一 adminOnly href 全部消失', () => {
+  it('role 层实跑:非 admin 视角下 HEAD 的 16 枚唯一 adminOnly href 全部消失', () => {
     // 取材面 = 侧边栏 + 管理域清单:2026-11-16 管理域收敛后 /admin/* 子清单已从侧边栏
     // 移入 ADMIN_HUB_ITEMS(由 /domains/admin 域入口页承载),只量 NAV_GROUPS 会把这批
     // 行误判成"已消失的空过"。两层都要过 role 判据 —— 立意不变:非 admin 全部不可见。

@@ -93,15 +93,15 @@ describe('/login 软路由导航决策', () => {
     expect(mocks.open).toHaveBeenCalledWith('login', undefined)
   })
 
-  it('直链带 ?redirect=/edu/courses:落点是该目标,不是 about:blank', async () => {
+  it('直链带 ?redirect=/learn:落点是该目标,不是 about:blank', async () => {
     setBrowserNavContext(2, '')
-    mocks.search.value = 'redirect=%2Fedu%2Fcourses'
+    mocks.search.value = 'redirect=%2Flearn'
 
     render(<LoginPageClient />)
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalled())
     expect(mocks.back).not.toHaveBeenCalled()
-    expect(mocks.replace.mock.calls[0][0]).toBe('/edu/courses')
+    expect(mocks.replace.mock.calls[0][0]).toBe('/learn')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
