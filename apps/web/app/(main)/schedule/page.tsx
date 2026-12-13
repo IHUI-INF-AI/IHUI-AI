@@ -123,7 +123,7 @@ export default function SchedulePage() {
       ) : tasks.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <CalendarClock className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -150,12 +150,12 @@ export default function SchedulePage() {
                   <span>{task.cronExpression}</span>
                 </div>
                 {task.targetService && (
-                  <p className="text-label text-muted-foreground">
+                  <p className="meta-text">
                     {task.targetService}
                     {task.targetMethod ? `.${task.targetMethod}` : ''}
                   </p>
                 )}
-                <div className="flex items-center justify-between mt-2 pt-2 text-label text-muted-foreground">
+                <div className="flex items-center justify-between mt-2 pt-2 meta-text">
                   <span className="flex items-center gap-1">
                     {statusIcon(task.lastRunStatus)}
                     {task.lastRunStatus ?? t('neverRun')}
@@ -163,7 +163,7 @@ export default function SchedulePage() {
                   <span>{t('priority', { priority: task.priority })}</span>
                 </div>
                 {task.lastRunTime && (
-                  <p className="text-label text-muted-foreground">{formatDate(task.lastRunTime)}</p>
+                  <p className="meta-text">{formatDate(task.lastRunTime)}</p>
                 )}
               </CardContent>
             </Card>

@@ -75,7 +75,7 @@ export default function MyCertificatesPage() {
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Award className="h-8 w-8 text-muted-foreground" />
-          <p className="text-label text-muted-foreground">{t('empty')}</p>
+          <p className="meta-text">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

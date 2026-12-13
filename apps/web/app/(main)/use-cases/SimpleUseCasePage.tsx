@@ -70,7 +70,7 @@ export function SimpleUseCasePage({
                 <div className="text-display font-bold text-primary min-[768px]:text-3xl">
                   {m.value}
                 </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
+                <div className="mt-1 meta-text min-[768px]:text-body">
                   {m.label}
                 </div>
               </div>
@@ -84,7 +84,7 @@ export function SimpleUseCasePage({
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
+              <div key={c.title} className="card-compact shadow-elevation-sm">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                   {i + 1}
                 </div>
@@ -101,7 +101,7 @@ export function SimpleUseCasePage({
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {steps.map((s) => (
-              <div key={s.step} className="rounded-lg border bg-card p-3">
+              <div key={s.step} className="card-compact">
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-cta text-base font-semibold text-cta-foreground">
                   {s.step}
                 </div>
@@ -112,12 +112,12 @@ export function SimpleUseCasePage({
           </div>
         </section>
 
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
+        <section className="mt-16 card-compact text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 page-heading">
             开始构建你的 AI {scenario}助手
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
             注册即得 1000 积分,从{ctaScenario ?? scenario}场景模板一键 fork,30 分钟体验。
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

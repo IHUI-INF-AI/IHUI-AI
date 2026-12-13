@@ -529,10 +529,10 @@ export function ConversationImportPanel() {
         <Card>
           <CardContent className="space-y-3 p-3 min-[640px]:p-3">
             <p className="text-body font-medium">{t('upload')}</p>
-            <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
+            <p className="meta-text">{t('uploadHint')}</p>
             <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-border p-3 text-center transition-colors hover:bg-accent">
               <FileUp className="h-6 w-6 text-muted-foreground" />
-              <span className="text-label text-muted-foreground">{t('dragDrop')}</span>
+              <span className="meta-text">{t('dragDrop')}</span>
               <input
                 type="file"
                 className="hidden"
@@ -542,7 +542,7 @@ export function ConversationImportPanel() {
               />
             </label>
             {file && (
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {t('fileSelected', { name: file.name, size: formatSize(file.size) })}
               </p>
             )}
@@ -563,7 +563,7 @@ export function ConversationImportPanel() {
         <Card>
           <CardContent className="space-y-3 p-3 min-[640px]:p-3">
             {!hasConversations ? (
-              <p className="text-label text-muted-foreground">{t('parseEmpty')}</p>
+              <p className="meta-text">{t('parseEmpty')}</p>
             ) : (
               <>
                 <div className="flex items-center justify-between">
@@ -578,7 +578,7 @@ export function ConversationImportPanel() {
                       : t('selectAll')}
                   </button>
                 </div>
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('selected', { count: selected.size, total: preview.conversations.length })}
                 </p>
 
@@ -636,7 +636,7 @@ export function ConversationImportPanel() {
                           </span>
                           {wechatInfo && (
                             <span
-                              className="block text-size-caption text-muted-foreground"
+                              className="block caption-muted"
                               data-testid="import-preview-wechat-info"
                             >
                               {t('previewSpeakers', {
@@ -740,7 +740,7 @@ export function ConversationImportPanel() {
                       </Button>
                     ) : c.knowledge?.state === 'done' || c.knowledge?.state === 'deduped' ? (
                       <span
-                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-size-caption text-muted-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 caption-muted"
                         data-testid="import-result-knowledge-done"
                       >
                         <BookOpen className="h-3 w-3" />
@@ -778,12 +778,12 @@ export function ConversationImportPanel() {
             {t('historyTitle')}
           </p>
           {historyLoading ? (
-            <div className="flex items-center text-label text-muted-foreground">
+            <div className="flex items-center meta-text">
               <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
               {t('parsing')}
             </div>
           ) : history.length === 0 ? (
-            <p className="text-label text-muted-foreground">{t('historyEmpty')}</p>
+            <p className="meta-text">{t('historyEmpty')}</p>
           ) : (
             <div className="space-y-2" data-testid="import-history-list">
               {history.map((h) => {
@@ -801,7 +801,7 @@ export function ConversationImportPanel() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{h.fileName || '—'}</span>
                         {sourceLabelKey && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                          <span className="rounded bg-muted px-1.5 py-0.5 badge-muted">
                             {t(sourceLabelKey)}
                           </span>
                         )}
@@ -834,7 +834,7 @@ export function ConversationImportPanel() {
                           {t('resultOpen')}
                         </Button>
                       )}
-                      <span className="text-size-caption text-muted-foreground">
+                      <span className="caption-muted">
                         {new Date(h.importedAt).toLocaleString()}
                       </span>
                     </div>

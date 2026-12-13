@@ -64,7 +64,7 @@ export default function RecruitmentPage() {
       <div className="px-4 flex flex-col items-center justify-center gap-2 ui-card rounded-lg border border-dashed py-8">
         <h1 className="sr-only">{t('defaultSubtitle')}</h1>
         <Users className="h-8 w-8 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('empty')}</p>
+        <p className="body-muted">{t('empty')}</p>
       </div>
     )
   }
@@ -86,7 +86,7 @@ export default function RecruitmentPage() {
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
           {data.title}
         </h1>
-        <p className="mx-auto max-w-2xl text-label text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto max-w-2xl meta-text min-[768px]:text-base">
           {data.description}
         </p>
       </header>
@@ -109,7 +109,7 @@ export default function RecruitmentPage() {
                   </div>
                   <div>
                     <div className="text-heading font-bold">{s.value}</div>
-                    <div className="text-label text-muted-foreground">{s.label}</div>
+                    <div className="meta-text">{s.label}</div>
                   </div>
                 </CardContent>
               </Card>
@@ -142,7 +142,7 @@ export default function RecruitmentPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-body text-muted-foreground">{t('emptyRequirements')}</p>
+              <p className="body-muted">{t('emptyRequirements')}</p>
             )}
           </CardContent>
         </Card>
@@ -168,7 +168,7 @@ export default function RecruitmentPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-body text-muted-foreground">{t('emptyBenefits')}</p>
+              <p className="body-muted">{t('emptyBenefits')}</p>
             )}
           </CardContent>
         </Card>
@@ -176,7 +176,7 @@ export default function RecruitmentPage() {
 
       <div className="flex flex-col items-center gap-3 rounded-lg border bg-muted/30 p-3 text-center">
         <h2 className="text-heading font-bold">{t('cta.title')}</h2>
-        <p className="text-body text-muted-foreground">{t('cta.subtitle')}</p>
+        <p className="body-muted">{t('cta.subtitle')}</p>
         <Button asChild size="lg">
           <Link href="/vip/trader">
             {t('cta.button')}

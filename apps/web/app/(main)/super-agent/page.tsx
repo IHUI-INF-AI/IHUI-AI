@@ -138,7 +138,7 @@ export default function SuperAgentPanelPage() {
           <h1 className="page-heading">
             {t('title')}
           </h1>
-          <p className="text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="body-muted">{t('subtitle')}</p>
         </div>
         <Button variant="outline" onClick={() => void panel.refetch()} disabled={panel.isFetching}>
           {panel.isFetching ? t('refreshing') : t('refresh')}

@@ -130,7 +130,7 @@ export function ResourceForm({
             placeholder={t('fields.cidList.placeholder')}
           />
           {categories.length > 0 && (
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('fields.cidList.available')}: {categories.map((c) => c.name).join(' / ')}
             </p>
           )}
@@ -209,7 +209,7 @@ export function ResourceForm({
               </button>
             </div>
           ) : (
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-input px-3 py-6 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-input px-3 py-6 body-muted transition-colors hover:bg-accent hover:text-primary">
               <Upload className="h-5 w-5" />
               {uploadPending ? t('fields.file.uploading') : t('fields.file.select')}
               <input

@@ -230,7 +230,7 @@ export default function KouboPage() {
                 placeholder={t('filePathPlaceholder')}
               />
               {result?.outputPath && (
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('latestOutput')}{' '}
                   <code className="rounded bg-muted px-1">{result.outputPath}</code>
                 </p>
@@ -284,7 +284,7 @@ export default function KouboPage() {
               </Button>
             </div>
             {running === 'all' && (
-              <p className="text-label text-muted-foreground">{t('pipelineRunning')}</p>
+              <p className="meta-text">{t('pipelineRunning')}</p>
             )}
           </CardContent>
         </Card>
@@ -333,7 +333,7 @@ export default function KouboPage() {
                   ` · ${result.articlesCount} ${t('articleUnit')}`}
               </div>
               {result.guide && (
-                <p className="rounded-md bg-muted px-2 py-1.5 text-label text-muted-foreground">
+                <p className="rounded-md bg-muted px-2 py-1.5 meta-text">
                   {result.guide}
                 </p>
               )}
@@ -408,7 +408,7 @@ export default function KouboPage() {
         </CardHeader>
         <CardContent className="min-[640px]:p-2 p-2">
           {history.length === 0 ? (
-            <p className="px-2 py-4 text-label text-muted-foreground">{t('historyEmpty')}</p>
+            <p className="px-2 py-4 meta-text">{t('historyEmpty')}</p>
           ) : (
             <div role="list" className="space-y-1">
               {history.map((h) => (

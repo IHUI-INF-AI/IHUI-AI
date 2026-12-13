@@ -119,7 +119,7 @@ export default function SubagentDetailClient() {
   })
 
   if (!id) {
-    return <div className="py-10 text-center text-body text-muted-foreground">缺少派单 ID 参数</div>
+    return <div className="py-10 text-center body-muted">缺少派单 ID 参数</div>
   }
 
   return (
@@ -127,7 +127,7 @@ export default function SubagentDetailClient() {
       <button
         type="button"
         onClick={() => router.push('/subagents')}
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回列表
@@ -140,7 +140,7 @@ export default function SubagentDetailClient() {
               <CardTitle className="truncate text-base" title={dispatch?.goal ?? `派单 ${id}`}>
                 {dispatch?.goal ?? `派单 ${id}`}
               </CardTitle>
-              <p className="text-label text-muted-foreground">ID: {id}</p>
+              <p className="meta-text">ID: {id}</p>
             </div>
             {dispatch && (
               <div className="flex gap-2">
@@ -182,13 +182,13 @@ export default function SubagentDetailClient() {
         </CardHeader>
         <CardContent className="min-[640px]:p-3 p-3 pt-0">
           {!dispatch ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {allQ.isLoading ? '加载中...' : '派单不存在'}
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[768px]:grid-cols-4">
               <div>
-                <p className="text-label text-muted-foreground">状态</p>
+                <p className="meta-text">状态</p>
                 <span
                   className={`mt-1 inline-block rounded px-1.5 py-0.5 text-label font-medium ${STATUS_BADGE[dispatch.status] ?? STATUS_BADGE_FALLBACK}`}
                 >
@@ -197,7 +197,7 @@ export default function SubagentDetailClient() {
               </div>
               {dispatch.metrics && (
                 <div>
-                  <p className="text-label text-muted-foreground">工具调用</p>
+                  <p className="meta-text">工具调用</p>
                   <p
                     className={`mt-1 text-body tabular-nums ${
                       typeof dispatch.metrics.toolCalls === 'number' &&
@@ -214,18 +214,18 @@ export default function SubagentDetailClient() {
               )}
               {dispatch.agentRole && (
                 <div>
-                  <p className="text-label text-muted-foreground">角色</p>
+                  <p className="meta-text">角色</p>
                   <p className="mt-1 text-body">{ROLE_LABEL[dispatch.agentRole]}</p>
                 </div>
               )}
               {dispatch.priority && (
                 <div>
-                  <p className="text-label text-muted-foreground">优先级</p>
+                  <p className="meta-text">优先级</p>
                   <p className="mt-1 text-body">{PRIORITY_LABEL[dispatch.priority]}</p>
                 </div>
               )}
               <div>
-                <p className="text-label text-muted-foreground">创建时间</p>
+                <p className="meta-text">创建时间</p>
                 <p className="mt-1 text-body tabular-nums">
                   {dateFmt.format(new Date(dispatch.createdAt))}
                 </p>
@@ -275,7 +275,7 @@ export default function SubagentDetailClient() {
           </CardHeader>
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {quotasQ.isLoading || !quotasQ.data ? (
-              <p className="py-6 text-center text-body text-muted-foreground">
+              <p className="py-6 text-center body-muted">
                 {quotasQ.isLoading ? '加载中...' : '无配额数据'}
               </p>
             ) : (

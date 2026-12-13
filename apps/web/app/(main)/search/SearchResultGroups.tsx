@@ -174,7 +174,7 @@ export function SearchResultGroups({ q, tab, isLoading, error, users, projects, 
                       <Highlight text={p.description} keyword={q} />
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="min-[640px]:p-3 p-3 pt-0 text-label text-muted-foreground">
+                  <CardContent className="min-[640px]:p-3 p-3 pt-0 meta-text">
                     {p.fileCount} files · {dateFmt.format(new Date(p.updatedAt))}
                   </CardContent>
                 </Card>
@@ -197,7 +197,7 @@ export function SearchResultGroups({ q, tab, isLoading, error, users, projects, 
                   <p className="break-words text-body font-medium">
                     <Highlight text={f.name} keyword={q} />
                   </p>
-                  <p className="text-label text-muted-foreground">
+                  <p className="meta-text">
                     {formatSize(f.size)} · {dateFmt.format(new Date(f.createdAt))}
                   </p>
                 </div>

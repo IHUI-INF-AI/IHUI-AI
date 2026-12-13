@@ -22,7 +22,7 @@ export function TeamInfoCard({ team }: { team: TeamDetail }) {
           <CardTitle className="text-heading">{team.name}</CardTitle>
           <CardDescription className="mt-1">{team.description || `@${team.slug}`}</CardDescription>
         </div>
-        <div className="hidden text-right text-label text-muted-foreground min-[640px]:block">
+        <div className="hidden text-right meta-text min-[640px]:block">
           <div>
             {t('owner')}: {team.ownerName}
           </div>

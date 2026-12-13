@@ -219,12 +219,12 @@ export default function VipPage() {
           <Crown className="h-7 w-7 text-amber-500" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
         {/* 展示币种切换：卡片金额由 formatCnyCents 统一换算，扣费仍以人民币结算 */}
         <div className="flex flex-col items-center gap-1 pt-1">
           <CurrencySwitcher />
           {getActiveCurrency() !== 'CNY' && (
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               金额按参考汇率折算为 {getActiveCurrency()}，实际扣费以人民币结算
             </p>
           )}
@@ -330,7 +330,7 @@ export default function VipPage() {
         <Card className="border-amber-500/40 bg-amber-50/40">
           <CardContent className="min-[640px]:p-3 flex flex-col gap-2 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
             <div className="space-y-1">
-              <p className="text-label text-muted-foreground">{t('currentLevel')}</p>
+              <p className="meta-text">{t('currentLevel')}</p>
               <p className="flex items-center gap-2 text-base font-semibold">
                 {myVip.levelName
                   ? vipLevelLabel(
@@ -350,7 +350,7 @@ export default function VipPage() {
                   {myVip.status === 1 ? t('active') : t('expired')}
                 </span>
               </p>
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {t('expireAt')}: {dateFmt.format(new Date(myVip.endTime))}
               </p>
             </div>
@@ -385,7 +385,7 @@ export default function VipPage() {
       ) : cardLevels.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Crown className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch">
@@ -436,7 +436,7 @@ export default function VipPage() {
                     <span className="text-display min-[768px]:text-3xl font-bold">
                       {formatCNY(level.price)}
                     </span>
-                    <span className="text-body text-muted-foreground">
+                    <span className="body-muted">
                       {isPermanent
                         ? t('permanentOnce')
                         : t('durationDays', { days: level.durationDays })}
@@ -517,7 +517,7 @@ export default function VipPage() {
         </div>
       )}
 
-      <div className="rounded-lg border bg-muted/30 p-3 text-center text-label text-muted-foreground">
+      <div className="rounded-lg border bg-muted/30 p-3 text-center meta-text">
         {t('faqHint')}
       </div>
       <div className="text-center">
@@ -548,7 +548,7 @@ export default function VipPage() {
       <div className="text-center">
         <Link
           href="/"
-          className="text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="body-muted transition-colors hover:text-foreground"
         >
           {tc('backHome')}
         </Link>

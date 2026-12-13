@@ -44,7 +44,7 @@ export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, 
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
         <CalendarClock className="h-8 w-8 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('empty')}</p>
+        <p className="body-muted">{t('empty')}</p>
       </div>
     )
   }
@@ -64,7 +64,7 @@ export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, 
                   {record.type}
                 </span>
                 {record.hours !== null && record.hours !== undefined && (
-                  <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 meta-text">
                     <Clock className="h-3 w-3" />
                     {record.hours}h
                   </span>
@@ -89,10 +89,10 @@ export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, 
             </div>
             <h3 className="font-medium">{record.title}</h3>
             {record.description && (
-              <p className="text-body text-muted-foreground">{record.description}</p>
+              <p className="body-muted">{record.description}</p>
             )}
             {record.occurredAt && (
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {formatDateOnly(record.occurredAt)}
               </p>
             )}

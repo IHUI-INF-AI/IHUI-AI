@@ -69,7 +69,7 @@ function WindowRow({ w }: { w: SubscriptionWindowStatus }) {
           <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
         </div>
       )}
-      <p className="text-size-caption text-muted-foreground">
+      <p className="caption-muted">
         {t('resetsIn')} {formatCountdown(w.resetsInSeconds)}
       </p>
     </div>
@@ -103,7 +103,7 @@ function PlanCard({
           <div className="rounded-md bg-muted p-1.5">{planIcon(plan.name)}</div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-body font-medium">{plan.name}</p>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('validityDays', { days: plan.validityDays })}
             </p>
           </div>
@@ -112,11 +112,11 @@ function PlanCard({
         <div className="flex items-baseline gap-2">
           <span className="text-display font-medium tabular-nums">{formatCents(plan.price)}</span>
           {hasOriginal && (
-            <span className="text-label text-muted-foreground line-through tabular-nums">
+            <span className="meta-text line-through tabular-nums">
               {formatCents(plan.originalPrice)}
             </span>
           )}
-          <span className="text-label text-muted-foreground">/{plan.billingPeriod}</span>
+          <span className="meta-text">/{plan.billingPeriod}</span>
         </div>
 
         {limits.length > 0 && (
@@ -143,7 +143,7 @@ function PlanCard({
           </ul>
         )}
 
-        <p className="text-label text-muted-foreground">
+        <p className="meta-text">
           {plan.modelWhitelist.length > 0
             ? t('modelWhitelist', { count: plan.modelWhitelist.length })
             : t('allModels')}
@@ -232,11 +232,11 @@ export function SubscribeTab() {
                 </span>
                 <span className="text-body font-medium">{subscription.planName}</span>
               </div>
-              <span className="text-label text-muted-foreground">
+              <span className="meta-text">
                 {t('expiresAt')} {formatDate(subscription.endAt)}
               </span>
             </div>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('remaining')}{' '}
               <span className="font-medium tabular-nums">
                 {status?.remainingTokens === -1
@@ -254,11 +254,11 @@ export function SubscribeTab() {
           </CardContent>
         </Card>
       ) : (
-        <p className="text-body text-muted-foreground">{t('noSubscription')}</p>
+        <p className="body-muted">{t('noSubscription')}</p>
       )}
 
       {plans.length === 0 ? (
-        <p className="py-10 text-center text-body text-muted-foreground">{t('noPlans')}</p>
+        <p className="py-10 text-center body-muted">{t('noPlans')}</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
           {plans.map((plan) => (

@@ -141,7 +141,7 @@ export default function ResourcesPage() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <FileText className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -163,7 +163,7 @@ export default function ResourcesPage() {
                 <CardHeader className="p-3 pb-2">
                   <CardTitle className="text-base">{item.title}</CardTitle>
                 </CardHeader>
-                <CardContent className="min-[640px]:p-3 space-y-1.5 p-3 pt-0 text-label text-muted-foreground">
+                <CardContent className="min-[640px]:p-3 space-y-1.5 p-3 pt-0 meta-text">
                   {item.fileType && <p>{item.fileType}</p>}
                   <div className="flex items-center gap-3">
                     <span className="flex items-center gap-1">

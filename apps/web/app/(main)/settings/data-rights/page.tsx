@@ -271,7 +271,7 @@ export default function DataRightsPage() {
 
       {!ready ? (
         /* ============ 登录态确认中(冷启动 bootstrap 未收束,不得当游客踢回登录页) ============ */
-        <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-8 body-muted">
           <Loader2 className="h-4 w-4 animate-spin" />
           {ct('loading')}
         </div>
@@ -285,7 +285,7 @@ export default function DataRightsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-body text-muted-foreground">{t('eraseDone')}</p>
+            <p className="body-muted">{t('eraseDone')}</p>
             <Button onClick={() => router.push('/login')}>
               <LogIn className="h-4 w-4" />
               {authT('backToLogin')}
@@ -306,7 +306,7 @@ export default function DataRightsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-body text-muted-foreground">{t('exportDesc')}</p>
+              <p className="body-muted">{t('exportDesc')}</p>
 
               <Button onClick={handleExport} disabled={exporting}>
                 {exporting ? (
@@ -375,7 +375,7 @@ export default function DataRightsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-body text-muted-foreground">{t('portabilityDesc')}</p>
+              <p className="body-muted">{t('portabilityDesc')}</p>
 
               <Button
                 onClick={handlePortability}

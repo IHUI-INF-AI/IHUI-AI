@@ -242,7 +242,7 @@ export default function PageClient({
       <header className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background px-4 py-3">
         <div className="mr-auto">
           <h1 className="text-base font-semibold text-foreground">{t('title')}</h1>
-          <p className="font-[weight:inherit] text-label text-muted-foreground">{t('subtitle')}</p>
+          <p className="font-[weight:inherit] meta-text">{t('subtitle')}</p>
         </div>
         <span
           className={`font-[weight:inherit] rounded-md border px-2 py-1 text-label transition-colors ${
@@ -347,12 +347,12 @@ export default function PageClient({
                   </p>
                 ) : null}
 
-                <p className="font-[weight:inherit] text-label text-muted-foreground">
+                <p className="font-[weight:inherit] meta-text">
                   {t('foldersList')}
                 </p>
                 <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
                   {(folders?.folders ?? []).length === 0 ? (
-                    <p className="font-[weight:inherit] rounded border border-dashed border-border px-2 py-1.5 text-label text-muted-foreground">
+                    <p className="font-[weight:inherit] rounded border border-dashed border-border px-2 py-1.5 meta-text">
                       {t('noFolders')}
                     </p>
                   ) : null}
@@ -405,7 +405,7 @@ export default function PageClient({
 
           <h2 className="section-title-sm text-foreground">{t('docsTitle')}</h2>
 
-          <label className="font-[weight:inherit] flex flex-col gap-1 text-label text-muted-foreground">
+          <label className="font-[weight:inherit] flex flex-col gap-1 meta-text">
             {t('docsPath')}
             <Input
               value={docPath}
@@ -415,7 +415,7 @@ export default function PageClient({
             />
           </label>
 
-          <label className="font-[weight:inherit] flex min-h-0 flex-1 flex-col gap-1 text-label text-muted-foreground">
+          <label className="font-[weight:inherit] flex min-h-0 flex-1 flex-col gap-1 meta-text">
             {t('docsContent')}
             <textarea
               value={docContent}
@@ -449,7 +449,7 @@ export default function PageClient({
             </p>
           ) : null}
 
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
+          <p className="font-[weight:inherit] meta-text">
             {t('documents')}: {status?.documents ?? 0} · {t('chunks')}: {status?.chunks ?? 0}
           </p>
         </section>
@@ -524,7 +524,7 @@ export default function PageClient({
 
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
             {rows.length === 0 ? (
-              <div className="font-[weight:inherit] flex h-full items-center justify-center rounded-lg border border-dashed border-border text-body text-muted-foreground">
+              <div className="font-[weight:inherit] flex h-full items-center justify-center rounded-lg border border-dashed border-border body-muted">
                 {busy ? t('loading') : t('emptyResult')}
               </div>
             ) : null}

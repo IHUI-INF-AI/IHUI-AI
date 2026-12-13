@@ -93,7 +93,7 @@ export default function MyArticlesPage() {
             <Newspaper className="h-7 w-7 text-primary" />
             {ta('title')}
           </h1>
-          <p className="text-label text-muted-foreground">{ta('subtitle')}</p>
+          <p className="meta-text">{ta('subtitle')}</p>
         </div>
         <Button size="sm" asChild>
           <Link href="/articles/edit">
@@ -117,7 +117,7 @@ export default function MyArticlesPage() {
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Newspaper className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <>
@@ -175,7 +175,7 @@ export default function MyArticlesPage() {
                       {article.summary && (
                         <p className="page-subtitle">{article.summary}</p>
                       )}
-                      <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-label text-muted-foreground">
+                      <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 meta-text">
                         <span className="flex items-center gap-1">
                           <Eye className="h-3.5 w-3.5" />
                           {article.viewCount}

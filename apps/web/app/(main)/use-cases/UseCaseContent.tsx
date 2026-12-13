@@ -360,7 +360,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
               <div className="text-display font-bold text-primary min-[768px]:text-3xl">
                 {m.value}
               </div>
-              <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
+              <div className="mt-1 meta-text min-[768px]:text-body">
                 {m.label}
               </div>
             </div>
@@ -369,7 +369,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
       </section>
 
       {/* 痛点 */}
-      <section className="mt-16 rounded-lg border bg-card p-3">
+      <section className="mt-16 card-compact">
         <h2 className="page-heading">
           {uc.problemTitle}
         </h2>
@@ -393,7 +393,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
         </h2>
         <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {uc.solutionPoints.map((sp, i) => (
-            <div key={i} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
+            <div key={i} className="card-compact shadow-elevation-sm">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                 {i + 1}
               </div>
@@ -411,7 +411,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
         </h2>
         <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-4">
           {uc.howItWorks.map((hw) => (
-            <div key={hw.step} className="rounded-lg border bg-card p-3">
+            <div key={hw.step} className="card-compact">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta text-base font-semibold text-cta-foreground">
                 {hw.step}
               </div>
@@ -444,12 +444,12 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
       </section>
 
       {/* CTA */}
-      <section className="mt-16 rounded-lg border bg-card p-3 text-center">
+      <section className="mt-16 card-compact text-center">
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
         <h2 className="mt-4 page-heading">
           开始你的 AI 用例
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
           注册即得 1000 积分,从用例模板一键 fork,5 分钟体验。
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

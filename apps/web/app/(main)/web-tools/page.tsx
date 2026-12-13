@@ -132,7 +132,7 @@ export default function WebToolsPage() {
           <Globe className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       <section className="space-y-3 rounded-lg border border-border bg-card p-3">
@@ -183,7 +183,7 @@ export default function WebToolsPage() {
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-4 meta-text">
           {tool !== 'map_site' && (
             <label className="flex items-center gap-1.5">
               {t('maxChars')}
@@ -232,7 +232,7 @@ export default function WebToolsPage() {
 
         {tool === 'extract_web' && (
           <div className="space-y-1">
-            <label className="text-label text-muted-foreground">{t('fieldsLabel')}</label>
+            <label className="meta-text">{t('fieldsLabel')}</label>
             <textarea
               value={fieldsText}
               onChange={(e) => setFieldsText(e.target.value)}
@@ -240,7 +240,7 @@ export default function WebToolsPage() {
               placeholder={t('fieldsPlaceholder')}
               className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-label outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
-            <p className="text-size-badge text-muted-foreground">{t('fieldsHint')}</p>
+            <p className="badge-muted">{t('fieldsHint')}</p>
           </div>
         )}
       </section>
@@ -260,7 +260,7 @@ export default function WebToolsPage() {
                 href={result.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1 truncate text-label text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-1 truncate meta-text hover:text-foreground"
               >
                 <ExternalLink className="h-3 w-3 shrink-0" />
                 {result.url}
@@ -273,7 +273,7 @@ export default function WebToolsPage() {
               </Button>
             )}
           </div>
-          <p className="text-size-caption text-muted-foreground">
+          <p className="caption-muted">
             {result.message}
             {elapsed > 0 && ` · ${elapsed}ms`}
             {result.rendered && ` · ${t('metaRendered')}`}

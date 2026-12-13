@@ -48,7 +48,7 @@ export function InstanceLogs({ logs, isLoading, logLevel, setLogLevel, fmt }: Pr
           {t('loading')}
         </div>
       ) : logs.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-dashed py-8 text-center body-muted">
           {t('instanceDetail.noLogs')}
         </div>
       ) : (

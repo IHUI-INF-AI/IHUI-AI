@@ -53,7 +53,7 @@ export function PlatformSelectorCard({
           </div>
         </div>
         {platformMap.size === 0 ? (
-          <p className="text-label text-muted-foreground">{t('accounts.noAccounts')}</p>
+          <p className="meta-text">{t('accounts.noAccounts')}</p>
         ) : (
           <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3">
             {Array.from(platformMap.keys()).map((p) => {
@@ -70,7 +70,7 @@ export function PlatformSelectorCard({
                 >
                   <Checkbox checked={checked} onCheckedChange={() => onToggle(p)} />
                   <span>{t(PLATFORM_KEY[p] ?? 'platforms.unknown')}</span>
-                  <span className="ml-auto text-label text-muted-foreground">
+                  <span className="ml-auto meta-text">
                     ×{platformMap.get(p)?.length}
                   </span>
                 </label>

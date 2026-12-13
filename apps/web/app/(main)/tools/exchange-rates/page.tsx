@@ -234,7 +234,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
           </span>{' '}
           {data.quote}
           {active ? (
-            <span className="ml-2 text-label text-muted-foreground">{formatDay(active.date)}</span>
+            <span className="ml-2 meta-text">{formatDay(active.date)}</span>
           ) : null}
         </div>
         <div
@@ -310,7 +310,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
         )}
       </svg>
 
-      <div className="flex justify-between text-label text-muted-foreground">
+      <div className="flex justify-between meta-text">
         <span>{formatDay(first?.date ?? '')}</span>
         <span>{formatDay(last?.date ?? '')}</span>
       </div>
@@ -609,7 +609,7 @@ export default function ExchangeRatesToolPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-6 pt-4">
-      <nav className="flex items-center gap-1 text-body text-muted-foreground">
+      <nav className="flex items-center gap-1 body-muted">
         <Link href="/tools" className="transition-colors hover:text-foreground">
           工具
         </Link>
@@ -623,7 +623,7 @@ export default function ExchangeRatesToolPage() {
         </div>
         <div className="min-w-0">
           <h1 className="page-title">汇率参考与换算</h1>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             25 个法币 + USDT · 参考汇率，不是交易报价
           </p>
         </div>
@@ -710,7 +710,7 @@ export default function ExchangeRatesToolPage() {
           <CardContent className="space-y-4">
             <div className="grid items-end gap-3 min-[560px]:grid-cols-[1fr_auto_1fr]">
               <label className="space-y-1.5">
-                <span className="text-label text-muted-foreground">从</span>
+                <span className="meta-text">从</span>
                 <div className="flex gap-2">
                   <Input
                     value={amount}
@@ -746,7 +746,7 @@ export default function ExchangeRatesToolPage() {
               </Button>
 
               <label className="space-y-1.5">
-                <span className="text-label text-muted-foreground">到</span>
+                <span className="meta-text">到</span>
                 <select
                   value={to}
                   onChange={(event) => setTo(event.target.value)}
@@ -763,7 +763,7 @@ export default function ExchangeRatesToolPage() {
             </div>
 
             <div className="rounded-lg bg-muted/40 p-4" aria-live="polite">
-              <div className="text-label text-muted-foreground">
+              <div className="meta-text">
                 {amountValid ? `${amountNumber} ${from} ≈` : '请输入有效金额'}
               </div>
               <div className="mt-1 flex flex-wrap items-baseline gap-2">
@@ -771,12 +771,12 @@ export default function ExchangeRatesToolPage() {
                   {toMeta?.symbol ?? ''}
                   {formatAmount(quote?.converted, toMeta?.decimals ?? 2)}
                 </span>
-                <span className="text-body text-muted-foreground">{to}</span>
+                <span className="body-muted">{to}</span>
                 {convertQuery.isFetching ? (
                   <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
                 ) : null}
               </div>
-              <div className="mt-2 text-label text-muted-foreground">
+              <div className="mt-2 meta-text">
                 1 {from} = {formatRate(quote?.rate)} {to}
                 {quote?.inverse ? ` · 1 ${to} = ${formatRate(quote.inverse)} ${from}` : ''}
               </div>
@@ -787,7 +787,7 @@ export default function ExchangeRatesToolPage() {
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 meta-text">
               <span className="inline-flex items-center gap-1">
                 <Info className="h-3.5 w-3.5" />
                 {status}
@@ -806,19 +806,19 @@ export default function ExchangeRatesToolPage() {
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-muted/40 p-3">
-                <div className="text-label text-muted-foreground">1 美元</div>
+                <div className="meta-text">1 美元</div>
                 <div className="mt-1 text-title font-semibold tabular-nums">
                   ¥{formatRate(live?.cnyPer.USD)}
                 </div>
               </div>
               <div className="rounded-lg bg-muted/40 p-3">
-                <div className="text-label text-muted-foreground">1 USDT</div>
+                <div className="meta-text">1 USDT</div>
                 <div className="mt-1 text-title font-semibold tabular-nums">
                   ¥{formatRate(live?.cnyPer.USDT)}
                 </div>
               </div>
             </div>
-            <div className="space-y-1 text-label text-muted-foreground">
+            <div className="space-y-1 meta-text">
               <p>市场状态：{STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown']}</p>
               <p>快照时间：{formatDateTime(live?.fetchedAt)}</p>
               {typeof live?.sourceDivergencePercent === 'number' ? (
@@ -849,7 +849,7 @@ export default function ExchangeRatesToolPage() {
         </CardHeader>
         <CardContent>
           {quickRows.length === 0 ? (
-            <p className="py-4 text-center text-label text-muted-foreground">
+            <p className="py-4 text-center meta-text">
               暂无可用的交叉参考价
             </p>
           ) : (
@@ -868,7 +868,7 @@ export default function ExchangeRatesToolPage() {
                       : 'bg-muted/40 hover:bg-muted/60'
                   }`}
                 >
-                  <div className="flex items-baseline justify-between gap-1 text-label text-muted-foreground">
+                  <div className="flex items-baseline justify-between gap-1 meta-text">
                     <span>{row.code}</span>
                     <span className="truncate">{row.nameZh}</span>
                   </div>
@@ -880,7 +880,7 @@ export default function ExchangeRatesToolPage() {
               ))}
             </div>
           )}
-          <p className="mt-2 text-label text-muted-foreground">
+          <p className="mt-2 meta-text">
             按美元基准交叉计算，仅作参考；不含兑换手续费、价差和税费。
           </p>
         </CardContent>
@@ -917,18 +917,18 @@ export default function ExchangeRatesToolPage() {
         </CardHeader>
         <CardContent>
           {!historyEnabled ? (
-            <p className="py-6 text-center text-label text-muted-foreground">
+            <p className="py-6 text-center meta-text">
               该币种对暂无历史参考；当前换算仍可用。
             </p>
           ) : historyQuery.isLoading ? (
-            <p className="py-6 text-center text-label text-muted-foreground">正在加载历史参考…</p>
+            <p className="py-6 text-center meta-text">正在加载历史参考…</p>
           ) : historyQuery.isError && historyErrorStatus === 404 ? (
-            <p className="py-6 text-center text-label text-muted-foreground">
+            <p className="py-6 text-center meta-text">
               该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
             </p>
           ) : historyQuery.isError ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="text-label text-muted-foreground">历史参考暂时加载失败，请稍后重试。</p>
+              <p className="meta-text">历史参考暂时加载失败，请稍后重试。</p>
               <Button
                 type="button"
                 variant="outline"
@@ -943,7 +943,7 @@ export default function ExchangeRatesToolPage() {
               </Button>
             </div>
           ) : !historyQuery.data ? (
-            <p className="py-6 text-center text-label text-muted-foreground">
+            <p className="py-6 text-center meta-text">
               该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
             </p>
           ) : (
@@ -973,7 +973,7 @@ export default function ExchangeRatesToolPage() {
         </CardHeader>
         <CardContent>
           {currenciesQuery.isLoading ? (
-            <p className="py-8 text-center text-label text-muted-foreground">正在加载币种…</p>
+            <p className="py-8 text-center meta-text">正在加载币种…</p>
           ) : currenciesQuery.isError ? (
             <div className="py-8 text-center">
               <p className="text-label text-destructive">币种目录暂时不可用，请稍后重试。</p>
@@ -988,7 +988,7 @@ export default function ExchangeRatesToolPage() {
               </Button>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="py-8 text-center text-label text-muted-foreground">没有匹配的币种</p>
+            <p className="py-8 text-center meta-text">没有匹配的币种</p>
           ) : (
             <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3">
               {filtered.map((item) => {
@@ -1012,7 +1012,7 @@ export default function ExchangeRatesToolPage() {
                         {item.code}
                       </span>
                     </div>
-                    <div className="mt-1 text-label text-muted-foreground">
+                    <div className="mt-1 meta-text">
                       {item.symbol} · {item.stablecoin ? '稳定币' : '法币'}
                     </div>
                     <div className="mt-2 text-label tabular-nums text-muted-foreground">
@@ -1026,7 +1026,7 @@ export default function ExchangeRatesToolPage() {
         </CardContent>
       </Card>
 
-      <p className="text-center text-label text-muted-foreground">
+      <p className="text-center meta-text">
         参考汇率，非交易报价 · 不提供人民币与虚拟币兑换 · 数据源可能延迟
       </p>
     </div>

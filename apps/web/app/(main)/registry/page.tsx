@@ -112,11 +112,11 @@ export default function RegistryPage() {
       </div>
 
       {error ? (
-        <div className="rounded-lg border bg-card p-3 text-body text-rose-600">{error}</div>
+        <div className="card-compact text-body text-rose-600">{error}</div>
       ) : loading ? (
-        <div className="py-8 text-center text-body text-muted-foreground">加载中…</div>
+        <div className="py-8 text-center body-muted">加载中…</div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-3 text-center text-body text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 card-compact text-center body-muted">
           <span>暂无资源</span>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'registry.empty' }} />
         </div>
@@ -160,7 +160,7 @@ export default function RegistryPage() {
               </Button>
             </div>
             {sync.result && (
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 同步完成:新增 {sync.result.stats.synced} · 失败 {sync.result.stats.failed} · 跳过{' '}
                 {sync.result.stats.skipped}
               </p>

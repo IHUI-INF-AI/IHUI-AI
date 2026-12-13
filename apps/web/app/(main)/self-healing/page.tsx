@@ -72,7 +72,7 @@ export default function SelfHealingPage() {
         <FlaskConical className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>
       </div>
-      <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
+      <p className="mb-4 body-muted">{t('subtitle')}</p>
 
       {/* 输入表单 */}
       <div className="mb-4 space-y-3 rounded-xl border p-4">
@@ -102,7 +102,7 @@ export default function SelfHealingPage() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-label text-muted-foreground">{t('durationHint')}</p>
+          <p className="meta-text">{t('durationHint')}</p>
           <Button
             onClick={() => void run()}
             disabled={loading || !task.trim() || !targetPath.trim()}
@@ -136,11 +136,11 @@ export default function SelfHealingPage() {
           {/* 结果概览 */}
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-xl border p-3">
-              <div className="mb-1 text-label text-muted-foreground">{t('attempts')}</div>
+              <div className="mb-1 meta-text">{t('attempts')}</div>
               <div className="text-heading font-bold">{outcome.attempts}</div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 text-label text-muted-foreground">{t('status')}</div>
+              <div className="mb-1 meta-text">{t('status')}</div>
               <div
                 className={cn(
                   'text-lg font-bold',
@@ -151,7 +151,7 @@ export default function SelfHealingPage() {
               </div>
             </div>
             <div className="rounded-xl border p-3">
-              <div className="mb-1 text-label text-muted-foreground">{t('lastRun')}</div>
+              <div className="mb-1 meta-text">{t('lastRun')}</div>
               <div className="text-heading font-bold">
                 <span className="text-emerald-600">{outcome.run_history.at(-1)?.passed ?? 0}</span>
                 {' / '}
@@ -164,7 +164,7 @@ export default function SelfHealingPage() {
           <div className="mt-4 rounded-xl border p-3">
             <p className="mb-2 section-title-sm">{t('history')}</p>
             {outcome.run_history.length === 0 ? (
-              <p className="py-4 text-center text-body text-muted-foreground">{t('noHistory')}</p>
+              <p className="py-4 text-center body-muted">{t('noHistory')}</p>
             ) : (
               <ul className="space-y-2">
                 {outcome.run_history.map((rec: SelfHealingAttemptRecord) => (
@@ -189,7 +189,7 @@ export default function SelfHealingPage() {
                     </div>
                     {rec.patch_applied !== null && rec.patch_applied !== undefined ? (
                       <details className="mt-2">
-                        <summary className="cursor-pointer text-label text-muted-foreground">
+                        <summary className="cursor-pointer meta-text">
                           <Wrench className="mr-1 inline h-3 w-3" />
                           {t('patchApplied')}
                         </summary>
@@ -198,7 +198,7 @@ export default function SelfHealingPage() {
                         </pre>
                       </details>
                     ) : (
-                      <p className="mt-1 text-label text-muted-foreground">{t('noPatch')}</p>
+                      <p className="mt-1 meta-text">{t('noPatch')}</p>
                     )}
                   </li>
                 ))}
@@ -212,7 +212,7 @@ export default function SelfHealingPage() {
               <p className="mb-2 flex items-center gap-1.5 section-title-sm">
                 <Sparkles className="h-4 w-4 text-amber-500" /> {t('suggestions')}
               </p>
-              <ul className="list-inside list-disc space-y-1 text-body text-muted-foreground">
+              <ul className="list-inside list-disc space-y-1 body-muted">
                 {outcome.suggestions.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}

@@ -126,12 +126,12 @@ export default function PublicUserProfilePage() {
               {user.nickname || 'User'}
             </h1>
             {isSelf && (
-              <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+              <span className="rounded-md bg-muted px-2 py-0.5 meta-text">
                 {t('isYou')}
               </span>
             )}
           </div>
-          {user.bio ? <p className="text-body text-muted-foreground">{user.bio}</p> : null}
+          {user.bio ? <p className="body-muted">{user.bio}</p> : null}
         </div>
         {canFollow && (
           <div className="flex shrink-0 gap-2">
@@ -171,7 +171,7 @@ export default function PublicUserProfilePage() {
             className="flex flex-col items-center justify-center rounded-lg border bg-card px-3 py-3"
           >
             <span className="text-heading font-bold tabular-nums">{item.value}</span>
-            <span className="mt-0.5 text-label text-muted-foreground">{item.label}</span>
+            <span className="mt-0.5 meta-text">{item.label}</span>
           </div>
         ))}
       </div>

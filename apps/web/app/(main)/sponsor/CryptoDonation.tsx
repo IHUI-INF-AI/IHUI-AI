@@ -125,7 +125,7 @@ export function CryptoDonation(): React.JSX.Element {
         <h2 className="page-heading">
           {t('title')}
         </h2>
-        <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto mt-2 max-w-2xl body-muted min-[768px]:text-base">
           {t('subtitle')}
         </p>
       </div>
@@ -152,7 +152,7 @@ export function CryptoDonation(): React.JSX.Element {
                       </span>
                     )}
                   </div>
-                  <p className="text-label text-muted-foreground">{t(`${w.id}.network`)}</p>
+                  <p className="meta-text">{t(`${w.id}.network`)}</p>
                 </div>
               </div>
 

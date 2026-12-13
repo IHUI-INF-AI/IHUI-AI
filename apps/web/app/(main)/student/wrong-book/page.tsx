@@ -66,7 +66,7 @@ export default function WrongBookPage() {
           <XCircle className="h-7 w-7 text-primary" />
           {t('wrongBookTitle')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
 
       {!allow ? (
@@ -83,7 +83,7 @@ export default function WrongBookPage() {
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <XCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
         </div>
       ) : (
         <>

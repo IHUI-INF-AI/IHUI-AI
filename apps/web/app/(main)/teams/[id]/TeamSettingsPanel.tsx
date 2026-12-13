@@ -82,7 +82,7 @@ export function TeamSettingsPanel({
         </form>
         <div className="mt-8 mt-6 pt-6">
           <h3 className="section-title-sm text-destructive">{t('dangerZone')}</h3>
-          <p className="mt-1 text-label text-muted-foreground">{t('deleteTeamDesc')}</p>
+          <p className="mt-1 meta-text">{t('deleteTeamDesc')}</p>
           <Button
             variant="outline"
             className="mt-3 border-destructive/50 text-destructive hover:bg-destructive/10"

@@ -95,7 +95,7 @@ export default function WorkspacePage() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold">{t('title')}</h2>
-          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+          <p className="meta-text">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -112,7 +112,7 @@ export default function WorkspacePage() {
             )}
             {t('exportCsv')}
           </Button>
-          <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+          <span className="rounded-md bg-muted px-2 py-0.5 meta-text">
             {t('readOnly')}
           </span>
         </div>
@@ -140,7 +140,7 @@ export default function WorkspacePage() {
               'h-auto',
               ws.tab === kind
                 ? 'rounded-md bg-card px-3 py-1.5 text-body font-medium shadow-elevation-sm'
-                : 'rounded-md px-3 py-1.5 text-body text-muted-foreground hover:text-foreground',
+                : 'rounded-md px-3 py-1.5 body-muted hover:text-foreground',
             )}
           >
             {kind === 'videos' ? t('videosTab') : t('favoritesTab')}

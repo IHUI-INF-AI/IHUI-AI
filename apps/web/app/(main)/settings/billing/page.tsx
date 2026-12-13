@@ -236,7 +236,7 @@ export default function BillingPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-label text-muted-foreground">{t('billing.rulesDesc')}</p>
+          <p className="meta-text">{t('billing.rulesDesc')}</p>
           {/* 透明性公式:每笔扣费的三个乘数一律可在下方规则里找到出处 */}
           <p
             data-testid="billing-formula"
@@ -253,14 +253,14 @@ export default function BillingPage() {
             />
           ) : null}
           {rulesQuery.isLoading ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {t('billingLoading')}
             </p>
           ) : (rulesQuery.data?.length ?? 0) === 0 ? (
             /* 空态 = 存量默认口径提示(没有自定义规则不代表不计费) */
             <div
               data-testid="billing-rules-empty"
-              className="py-6 text-center text-body text-muted-foreground"
+              className="py-6 text-center body-muted"
             >
               <p>{t('billing.emptyTitle')}</p>
               <p className="mt-1 text-label">{t('billing.emptyHint')}</p>
@@ -278,7 +278,7 @@ export default function BillingPage() {
                     <Badge variant="outline" data-testid={`pricing-rule-mode-${rule.id}`}>
                       {t(BILLING_MODE_KEY[rule.mode])}
                     </Badge>
-                    <span className="text-label text-muted-foreground">
+                    <span className="meta-text">
                       {t('billing.versionLabel')} v{rule.version}
                     </span>
                   </div>
@@ -294,7 +294,7 @@ export default function BillingPage() {
                   <div>
                     <p className="mb-1 text-label font-medium">{t('billing.tierTitle')}</p>
                     {Object.keys(rule.tierMultipliers ?? {}).length === 0 ? (
-                      <p className="text-label text-muted-foreground">{t('billing.tierNone')}</p>
+                      <p className="meta-text">{t('billing.tierNone')}</p>
                     ) : (
                       <Table>
                         <TableHeader>
@@ -323,18 +323,18 @@ export default function BillingPage() {
                     {rule.timeOfDayDescriptions.length > 0 ? (
                       <ul
                         data-testid={`pricing-rule-offpeak-${rule.id}`}
-                        className="list-disc space-y-0.5 pl-4 text-label text-muted-foreground"
+                        className="list-disc space-y-0.5 pl-4 meta-text"
                       >
                         {rule.timeOfDayDescriptions.map((desc) => (
                           <li key={desc}>{desc}</li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-label text-muted-foreground">{t('billing.offPeakNone')}</p>
+                      <p className="meta-text">{t('billing.offPeakNone')}</p>
                     )}
                   </div>
 
-                  <p className="text-label text-muted-foreground">
+                  <p className="meta-text">
                     {t('billing.effectiveLabel')}:{' '}
                     {Number.isNaN(Date.parse(rule.effectiveFrom))
                       ? '—'
@@ -351,7 +351,7 @@ export default function BillingPage() {
             </div>
           )}
           {/* 版本可追溯表述:结算历史里的 ruleId 永远可回查(后端软下线纪律) */}
-          <p data-testid="billing-version-trace" className="text-label text-muted-foreground">
+          <p data-testid="billing-version-trace" className="meta-text">
             {t('billing.versionTrace')}
           </p>
         </CardContent>
@@ -366,7 +366,7 @@ export default function BillingPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-label text-muted-foreground">{t('billing.usageDesc')}</p>
+          <p className="meta-text">{t('billing.usageDesc')}</p>
           {aiUsageQuery.error ? (
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.settings.billing.error' }}
@@ -380,11 +380,11 @@ export default function BillingPage() {
           <div>
             <p className="mb-2 text-body font-medium">{t('billing.dailyTitle')}</p>
             {dailyUsageQuery.isLoading ? (
-              <p className="py-4 text-center text-body text-muted-foreground">
+              <p className="py-4 text-center body-muted">
                 {t('billingLoading')}
               </p>
             ) : last30Buckets.length === 0 ? (
-              <p className="py-4 text-center text-body text-muted-foreground">
+              <p className="py-4 text-center body-muted">
                 {t('billing.usageEmpty')}
               </p>
             ) : (
@@ -412,7 +412,7 @@ export default function BillingPage() {
             {last30Buckets.length > 0 ? (
               <p
                 data-testid="billing-credits-total"
-                className="mt-2 text-label text-muted-foreground"
+                className="mt-2 meta-text"
               >
                 {t('billing.dailyTotal', { points: last30Points })}
               </p>
@@ -423,11 +423,11 @@ export default function BillingPage() {
           <div>
             <p className="mb-2 text-body font-medium">{t('billing.modelTitle')}</p>
             {aiUsageQuery.isLoading ? (
-              <p className="py-4 text-center text-body text-muted-foreground">
+              <p className="py-4 text-center body-muted">
                 {t('billingLoading')}
               </p>
             ) : modelEntries.length === 0 ? (
-              <p className="py-4 text-center text-body text-muted-foreground">
+              <p className="py-4 text-center body-muted">
                 {t('billing.usageEmpty')}
               </p>
             ) : (
