@@ -8515,5 +8515,15 @@
     "needs": "Requirements",
     "submit": "Submit inquiry",
     "submitted": "Received. We will contact you soon."
+  },
+  "fxScreen": {
+    "title": "Exchange Rates",
+    "live": "Live rates",
+    "from": "From",
+    "to": "To",
+    "amount": "Amount",
+    "convert": "Convert",
+    "asOf": "Effective at",
+    "amountInvalid": "Enter an amount greater than 0"
   }
 }

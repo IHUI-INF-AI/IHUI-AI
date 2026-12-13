@@ -8515,5 +8515,15 @@
     "needs": "需求說明",
     "submit": "送出諮詢",
     "submitted": "已收到，我們會盡快聯絡您"
+  },
+  "fxScreen": {
+    "title": "匯率換算",
+    "live": "即時牌價",
+    "from": "從",
+    "to": "到",
+    "amount": "金額",
+    "convert": "換算",
+    "asOf": "生效時間",
+    "amountInvalid": "請輸入大於 0 的金額"
   }
 }
