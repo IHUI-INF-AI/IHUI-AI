@@ -2776,7 +2776,7 @@ export function poolModelHiddenReason(
  */
 export async function listUserPoolModels(
   userId: string,
-  opts: { refresh?: boolean; includeOpsPool?: boolean; splitScopes?: boolean } = {},
+  opts: { refresh?: boolean; includeOpsPool?: boolean; splitScopes?: boolean; fast?: boolean } = {},
 ): Promise<UserPoolModelItem[]> {
   const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
   const includeOpsPool = opts.includeOpsPool ?? opts.splitScopes ?? false
@@ -2877,20 +2877,26 @@ export async function listUserPoolModels(
   }
 
   const upstreamByProvider = new Map<string, { ok: boolean; ids: string[] }>()
-  await Promise.all(
-    [...byProvider.entries()].map(async ([code, hit]) => {
-      const cacheKey = `${userId}:${cacheMode}:${code}`
-      const cached = poolModelCache.get(cacheKey)
-      if (!opts.refresh && cached && cached.expiresAt > Date.now()) {
-        upstreamByProvider.set(code, { ok: cached.ok, ids: cached.upstreamIds })
-        return
-      }
-      const info = isRelayProviderCode(code)
-        ? await fetchUpstreamModelIdsAcrossAccounts(code, hit.rows)
-        : { ok: false, ids: [] as string[] }
-      upstreamByProvider.set(code, info)
-    }),
-  )
+  // fast 档(2026-12-13):只读预置目录,不并发拉 12 个上游;聊天模型目录 3.5/6s 预算下
+  // 冷探测必超时,整份号池行会被切掉,随后发送端 409。fast 只服务“先让选择器看见”,
+  // 发送时仍由 isPoolChatModel 的完整目录复核;预置行本身就是平台登记的真实模型。
+  const fast = opts.fast === true
+  if (!fast) {
+    await Promise.all(
+      [...byProvider.entries()].map(async ([code, hit]) => {
+        const cacheKey = `${userId}:${cacheMode}:${code}`
+        const cached = poolModelCache.get(cacheKey)
+        if (!opts.refresh && cached && cached.expiresAt > Date.now()) {
+          upstreamByProvider.set(code, { ok: cached.ok, ids: cached.upstreamIds })
+          return
+        }
+        const info = isRelayProviderCode(code)
+          ? await fetchUpstreamModelIdsAcrossAccounts(code, hit.rows)
+          : { ok: false, ids: [] as string[] }
+        upstreamByProvider.set(code, info)
+      }),
+    )
+  }
 
   // 连通过滤(2026-11-11 立,用户要求后端统一过滤号池腿):
   // a. 交集 —— ok=true 的平台,预置行不在上游清单(归一比对)即隐藏;ok=false 照出;
@@ -2902,11 +2908,12 @@ export async function listUserPoolModels(
   // 本轮核对时刻(同一轮所有平台共用一个时间戳:它们都是这一次请求内现拉的清单)
   const verifiedAtMs = Date.now()
   for (const [code, hit] of byProvider) {
-    const info = upstreamByProvider.get(code) ?? { ok: false, ids: [] }
+    const info = upstreamByProvider.get(code) ?? { ok: fast, ids: [] }
     // 2026-11-18 立(用户定档「所有模型必须实时验证」):本轮拿不到上游清单的平台整块不出。
     // 「取不到 ≠ 没模型」这句话仍然成立,但它只能解释"为什么没显示",不能拿来当"照旧显示"的
     // 理由 —— 没有本轮证据的行一律不摆出来,选择器里因此不再有「未验证」这一档(fail-closed)。
-    if (!info.ok) {
+    // fast 例外:只给目录选择器先看见预置行,发送端仍走完整复核(见函数头注释)。
+    if (!info.ok && !fast) {
       hiddenByUnverified += presetByProvider.get(code)?.length ?? 0
       continue
     }
@@ -2919,7 +2926,7 @@ export async function listUserPoolModels(
       if (seen.has(preset.id)) continue
       seen.add(preset.id)
       seenNorm.add(normalizePoolUpstreamModelId(code, preset.id))
-      const hidden = poolModelHiddenReason(code, preset.id, upstreamSet)
+      const hidden = fast ? null : poolModelHiddenReason(code, preset.id, upstreamSet)
       if (hidden === 'intersection') {
         hiddenByIntersection += 1
         continue
