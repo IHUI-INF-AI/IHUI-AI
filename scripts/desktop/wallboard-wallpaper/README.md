@@ -108,3 +108,23 @@ cookie 没有写盘，下次启动仍是未登录。
 - 命令与热键与旧版一致：--stop / --toggle / --taskbar-black / --taskbar-restore，Ctrl+Alt+B 切换内嵌/普通窗口。
 - 开机自启 lnk 已改为 WallWebViewer.exe；旧 WallBoardWallpaper.exe 保留作后备，不再自启。
 - 编译：csc /nologo /target:winexe /out:WallWebViewer.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll /r:Microsoft.Web.WebView2.WinForms.dll WallWebViewer.cs
+
+## 2026-12-13：大屏专注默认布局
+- 壁纸首次加载注入 localStorage `sidebar-collapsed=true`（仅当用户从未手动调过），左侧导航默认收成 60px 图标条，之后尊重用户手动展开/收起。
+- 前端 `stores/ai-panel.ts` 调整：`?view=wallboard` 大屏视图默认不弹 AI 面板（壁纸/投屏首屏只有数据），用户仍可手动点开；其他页面维持原规则。
+- 生产 BUILD_ID=jyeH5K12cNgV6AYaHfTYG 已部署并验证（AI 面板不在、侧栏折叠）。
+
+## 2026-12-13：一键安装（迁移新电脑自动生效）
+新电脑克隆仓库后，一条命令完成全部配置（无需管理员）：
+```
+powershell -ExecutionPolicy Bypass -File scripts\desktop\wallboard-wallpaper\setup-wallpaper.ps1
+```
+脚本做的事：
+- 检查 WebView2 运行时，缺失时自动下载静默安装
+- 校验运行文件（WallWebViewer.exe + 3 个 WebView2 DLL，均已随仓库入库），缺失才从 NuGet 下载 SDK 本地编译
+- 写入 admin 10 年登录令牌（内嵌默认值，可用 -Token 覆盖）
+- 创建开机自启快捷方式（当前用户 Startup）
+- 任务栏设为纯黑（已是纯黑则跳过，避免重复重启资源管理器）
+- 启动壁纸并挂载到桌面，输出最近日志
+
+可选参数：`-Token <jwt>` 覆盖令牌；`-SkipTaskbar` 不改任务栏；`-NoStart` 只安装不启动；`-Uninstall` 卸载（停壁纸、恢复任务栏、删自启）。
