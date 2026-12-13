@@ -12696,6 +12696,9 @@
     "promptTemplate": "提示詞模板",
     "providerHealthTip": "延遲 {latency}ms · {count} 個模型可用",
     "question": {
+      "recommended": "推薦",
+      "recommendedReasonLabel": "推薦理由：",
+      "recommendedHint": "已預設選中推薦項，可改選；再點一次可取消選擇。",
       "customPlaceholder": "或輸入自定義回答...",
       "multiSelectHint": "可多選,完成後點擊提交",
       "selectHint": "選擇一項繼續",

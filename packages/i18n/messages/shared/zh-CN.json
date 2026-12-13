@@ -1064,6 +1064,9 @@
       "compression": "压缩"
     },
     "question": {
+      "recommended": "推荐",
+      "recommendedReasonLabel": "推荐理由：",
+      "recommendedHint": "已默认选中推荐项，可改选；再点一次可取消选择。",
       "statusAnswered": "已回答",
       "statusWithdrawn": "已撤回",
       "statusTimeout": "已超时",

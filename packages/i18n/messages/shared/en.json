@@ -1064,6 +1064,9 @@
       "compression": "Compression"
     },
     "question": {
+      "recommended": "Recommended",
+      "recommendedReasonLabel": "Why recommended: ",
+      "recommendedHint": "The recommended option is preselected; change it, or click it again to clear and type your own answer.",
       "statusAnswered": "Answered",
       "statusWithdrawn": "Withdrawn",
       "statusTimeout": "Timed out",

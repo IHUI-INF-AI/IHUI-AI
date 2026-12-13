@@ -92,6 +92,33 @@ class TestParseQuestionJson:
         assert "questionId" in d
         assert len(d["questionId"]) > 0
 
+    def test_description_and_recommendation_flow_to_dict(self):
+        """旧标记路径同样支持选项说明、推荐项与推荐理由。"""
+        raw = (
+            '{"prompt":"选一个","options":['
+            '{"id":"a","label":"A","description":"快"},'
+            '{"id":"b","label":"B","description":"稳"}],'
+            '"recommendedOptionId":"b","recommendedReason":"当前阶段先保稳定。"}'
+        )
+        q = parse_question_json(raw)
+        assert q is not None
+        d = q.to_dict()
+        assert d["options"][1]["description"] == "稳"
+        assert d["recommendedOptionId"] == "b"
+        assert d["recommendedReason"] == "当前阶段先保稳定。"
+
+    def test_invalid_recommendation_is_dropped(self):
+        """推荐 id 对不上选项时只丢弃推荐,不丢整题(旧标记路径尽力而为)。"""
+        raw = (
+            '{"prompt":"选一个","options":[{"id":"a","label":"A"}],'
+            '"recommendedOptionId":"missing","recommendedReason":"不存在"}'
+        )
+        q = parse_question_json(raw)
+        assert q is not None
+        d = q.to_dict()
+        assert "recommendedOptionId" not in d
+        assert "recommendedReason" not in d
+
 
 class TestQuestionStreamParserSingleChunk:
     """单 chunk 解析(无分片)。"""

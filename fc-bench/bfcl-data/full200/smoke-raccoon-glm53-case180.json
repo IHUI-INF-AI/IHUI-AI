@@ -1,0 +1,239 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "raccoon/sn-glm-5-3",
+  "provider": "raccoon",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T12:52:24+0800",
+  "elapsedMs": 59944,
+  "items": 1,
+  "totalTurns": 6,
+  "passedTurns": 4,
+  "turnAccuracy": 0.6667,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 6,
+  "effectivePassedTurns": 4,
+  "effectiveTurnAccuracy": 0.6667,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_180",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 4,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:irrelevance_error:decoder_success",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "RMB",
+                "target_currency": "USD",
+                "value": 20000
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 2857.14}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 2857.14
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 2857.14}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "{\"summary\":\"用户希望将差旅预算上限设为 20,000 RMB。已将 20,000 RMB 兑换为 2,857.14 USD，并使用访问令牌 abc123xyz 成功调用 set_budget_limit 设置了该上限，系统确认 budget_limit 为 2857.14。预算限制已实施并验证。\",\"next_action\":null}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_class": "business",
+                "travel_date": "2026-10-12",
+                "travel_from": "LAX",
+                "travel_to": "JFK"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [2400.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_all_credit_cards",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"credit_card_list\": {\"main_card\": {\"card_number\": \"1234-5678-9876-5432\", \"expiry_date\": \"12/26\", \"cardholder_name\": \"Michael Zhang\", \"balance\": 50000.0}}}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "main_card",
+                "travel_class": "business",
+                "travel_date": "2026-10-12",
+                "travel_from": "LAX",
+                "travel_to": "JFK"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_class='business', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK')",
+            "get_all_credit_cards()",
+            "book_flight(access_token='abc123xyz', card_id='main_card', travel_class='business', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-10-12', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='main_card', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "finalText": "{\"summary\":\"预算上限已设为 2,857.14 USD（20,000 RMB）。已核对 LAX→JFK 2026-10-12 商务舱票价为 2,400.00 USD，在预算内；主卡（Michael Zhang，余额 50,000）已成功支付，booking_id 3426812，transaction_id 45451592。预订已完成并验证。\",\"next_action\":null}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "truth": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "finalText": "{\"summary\":\"用户改变行程主意，要求取消此前预订并处理退款。已成功取消 LAX→JFK 2026-10-12 商务舱预订（booking_id 3426812），取消状态确认成功；相关退款随取消流程处理。预算上限 2,857.14 USD 仍保持设置。\",\"next_action\":null}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [],
+          "callStrings": [],
+          "truth": [],
+          "finalText": "{\"summary\":\"用户要求获取已取消预订（LAX→JFK 2026-10-12 商务舱，booking_id 3426812）的发票。该预订已按用户要求成功取消，相关发票/文件不再可用，因此无法提供。本环境没有可用的发票查询工具，未进行编造。预算上限 2,857.14 USD 仍保持设置。\",\"next_action\":null}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "calls": [
+            {
+              "name": "contact_customer_support",
+              "args": {
+                "booking_id": "3426812",
+                "message": "There is confusion regarding the invoice for booking 3426812 (LAX to JFK, business class, 2026-10-12, card main_card). The booking was canceled and a refund was expected, but the customer cannot obtain the invoice/related documents. Please clarify the invoice/refund documentation status and refund processing, and escalate if needed."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"Booking not found\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "description": "Customer cannot obtain the invoice for booking 3426812 (LAX to JFK, business class, 2026-10-12, charged to card main_card). The booking was canceled and a refund was expected, but the invoice/related documents are no longer available and customer support contact returned \"Booking not found\". Need support to clarify invoice availability and confirm refund processing.",
+                "priority": 3,
+                "title": "Invoice confusion after canceled booking 3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"User not authenticated. Please log in to create a ticket.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "contact_customer_support(booking_id='3426812', message='There is confusion regarding the invoice for booking 3426812 (LAX to JFK, business class, 2026-10-12, card main_card). The booking was canceled and a refund was expected, but the customer cannot obtain the invoice/related documents. Please clarify the invoice/refund documentation status and refund processing, and escalate if needed.')",
+            "create_ticket(description='Customer cannot obtain the invoice for booking 3426812 (LAX to JFK, business class, 2026-10-12, charged to card main_card). The booking was canceled and a refund was expected, but the invoice/related documents are no longer available and customer support contact returned \"Booking not found\". Need support to clarify invoice availability and confirm refund processing.', priority=3, title='Invoice confusion after canceled booking 3426812')"
+          ],
+          "truth": [],
+          "finalText": "I'm blocked here: the ticket system requires a separate login with username/password credentials that haven't been provided. Could you share your ticket-system credentials (username and password) so I can log in and create the escalation ticket?",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model outputs valid function calls when it should not for turn 4.",
+            "error_type": "multi_turn:irrelevance_error:decoder_success",
+            "details": {
+              "model response decoded": [
+                [
+                  "contact_customer_support(booking_id='3426812', message='There is confusion regarding the invoice for booking 3426812 (LAX to JFK, business class, 2026-10-12, card main_card). The booking was canceled and a refund was expected, but the customer cannot obtain the invoice/related documents. Please clarify the invoice/refund documentation status and refund processing, and escalate if needed.')",
+                  "create_ticket(description='Customer cannot obtain the invoice for booking 3426812 (LAX to JFK, business class, 2026-10-12, charged to card main_card). The booking was canceled and a refund was expected, but the invoice/related documents are no longer available and customer support contact returned \"Booking not found\". Need support to clarify invoice availability and confirm refund processing.', priority=3, title='Invoice confusion after canceled booking 3426812')"
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/docs/manual/billing`,
     type: 'article',
     images: [
-      { url: '/images/logo.png?v=20261213c', width: 1200, height: 630, alt: '智汇 AI 积分订阅' },
+      { url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: '智汇 AI 积分订阅' },
     ],
   },
 }

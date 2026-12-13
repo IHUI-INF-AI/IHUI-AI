@@ -6,8 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
 import { Button, Input } from '@ihui/ui-react'
-import { Check, Loader2 } from 'lucide-react'
+import { Check, Lightbulb, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PendingQuestion } from '@/stores/chat'
 import type {
@@ -55,10 +56,21 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
   const questionId = question?.questionId ?? null
   const allowMultiple = question?.allowMultiple ?? false
   const allowCustom = question?.allowCustom ?? false
+  const recommendedOptionId = question?.recommendedOptionId ?? null
+  const recommendedReason = question?.recommendedReason ?? ''
+  const recommendedExists = Boolean(
+    recommendedOptionId &&
+      question?.options.some((option) => option.id === recommendedOptionId),
+  )
 
-  // 换新提问 → 清空本地作答态(旧卡的失败提示/选中项不得挂到新卡上)
+  // 换新提问 → 清空本地作答态;有合法推荐项时默认预选(只预选,不自动提交)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只按 questionId 重置,同一问的载荷变化不冲掉用户改选
   React.useEffect(() => {
-    setSelectedIds([])
+    const recommended = question?.recommendedOptionId
+    const hasRecommended = Boolean(
+      recommended && question?.options.some((option) => option.id === recommended),
+    )
+    setSelectedIds(hasRecommended && recommended ? [recommended] : [])
     setCustomText('')
     setPhase('idle')
     setSubmitFailed(false)
@@ -107,10 +119,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
 
   const selectOption = (optionId: string): void => {
     if (disabled) return
-    setSelectedIds((prev) => {
-      if (!allowMultiple) return [optionId]
-      return prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId]
-    })
+    setSelectedIds((prev) => toggleOptionSelection(prev, optionId, allowMultiple))
   }
 
   // 原生 radio/checkbox 只吃 Space;Enter 由这里补齐(仍按 aria 语义走同一个 select)
@@ -200,6 +209,23 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         )}
       </div>
 
+      {recommendedExists && recommendedReason && (
+        <div className="mb-2 rounded-md bg-primary/5 px-2 py-1.5 text-size-label text-muted-foreground">
+          <p className="flex items-start gap-1.5">
+            <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 break-words">
+              <span className="font-medium text-foreground">{t('recommendedReasonLabel')}</span>
+              {recommendedReason}
+            </span>
+          </p>
+          {allowCustom && (
+            <p className="mt-0.5 pl-5 text-size-caption text-muted-foreground">
+              {t('recommendedHint')}
+            </p>
+          )}
+        </div>
+      )}
+
       {remainingSeconds !== null && phase === 'idle' && remainingSeconds > 0 && (
         <p className="mb-2 text-size-caption text-muted-foreground">
           {t('expiresIn', { seconds: String(remainingSeconds) })}
@@ -214,6 +240,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         >
           {question.options.map((option) => {
             const checked = selectedIds.includes(option.id)
+            const isRecommended = recommendedOptionId === option.id
             return (
               <label
                 key={option.id}
@@ -233,13 +260,25 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                   checked={checked}
                   disabled={disabled}
                   onChange={() => selectOption(option.id)}
+                  onClick={() => {
+                    // 原生 radio 点已选中项不会触发 change;这里补一次取消,让「再点一次清空」成立。
+                    if (!allowMultiple && checked) selectOption(option.id)
+                  }}
                   onKeyDown={(event) => handleOptionKeyDown(event, option.id)}
                   className="mt-0.5 size-3.5 shrink-0 accent-primary"
                 />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex flex-wrap items-center gap-1.5">
                     {checked && <Check className="size-3.5 shrink-0 text-primary" aria-hidden />}
                     <span className="break-words">{option.label}</span>
+                    {isRecommended && (
+                      <span
+                        data-testid="question-recommended-badge"
+                        className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-caption font-medium leading-none text-primary"
+                      >
+                        {t('recommended')}
+                      </span>
+                    )}
                   </span>
                   {option.description && (
                     <span className="mt-0.5 block break-words text-size-label text-muted-foreground">

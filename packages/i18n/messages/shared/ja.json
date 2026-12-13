@@ -950,6 +950,9 @@
       "compression": "圧縮"
     },
     "question": {
+      "recommended": "おすすめ",
+      "recommendedReasonLabel": "おすすめの理由：",
+      "recommendedHint": "おすすめの選択肢を初期選択しています。変更可能です。もう一度クリックすると解除できます。",
       "statusAnswered": "回答済み",
       "statusWithdrawn": "撤回済み",
       "statusTimeout": "時間切れ",

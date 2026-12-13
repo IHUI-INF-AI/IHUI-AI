@@ -12635,6 +12635,9 @@
     "promptTemplate": "プロンプトテンプレート",
     "providerHealthTip": "遅延 {latency}ms · {count} 個のモデルが利用可能",
     "question": {
+      "recommended": "おすすめ",
+      "recommendedReasonLabel": "おすすめの理由：",
+      "recommendedHint": "おすすめの選択肢を初期選択しています。変更可能です。もう一度クリックすると解除できます。",
       "customPlaceholder": "または自由入力...",
       "multiSelectHint": "複数選択可、終わったら送信",
       "selectHint": "一つ選んで続行",

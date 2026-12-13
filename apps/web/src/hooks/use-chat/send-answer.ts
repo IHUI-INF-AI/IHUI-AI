@@ -469,7 +469,12 @@ export function createSendAnswer(
         // 与首答(send-message.ts 的 onQuestion)同形落地,内联卡在续答面上同样可见。
         onQuestion: (q) => {
           if (q.sessionId) chatStore.getState().noteStreamSessionId(q.sessionId)
-          const ext = q as typeof q & { expiresAt?: string | number; header?: string }
+          const ext = q as typeof q & {
+            expiresAt?: string | number
+            header?: string
+            recommendedOptionId?: string
+            recommendedReason?: string
+          }
           chatStore.getState().setPendingQuestion({
             questionId: q.questionId,
             prompt: q.prompt,
@@ -478,6 +483,12 @@ export function createSendAnswer(
             allowMultiple: q.allowMultiple,
             ...(ext.header ? { header: ext.header } : {}),
             ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
+            ...(ext.recommendedOptionId
+              ? { recommendedOptionId: ext.recommendedOptionId }
+              : {}),
+            ...(ext.recommendedReason
+              ? { recommendedReason: ext.recommendedReason }
+              : {}),
             assistantMessageId: assistantId,
           })
           const convId = chatStore.getState().conversationId
@@ -488,6 +499,14 @@ export function createSendAnswer(
               options: q.options,
               allowCustom: q.allowCustom,
               allowMultiple: q.allowMultiple,
+              ...(ext.header ? { header: ext.header } : {}),
+              ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
+              ...(ext.recommendedOptionId
+                ? { recommendedOptionId: ext.recommendedOptionId }
+                : {}),
+              ...(ext.recommendedReason
+                ? { recommendedReason: ext.recommendedReason }
+                : {}),
             })
           }
         },

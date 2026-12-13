@@ -35,6 +35,8 @@ export interface ConversationDetail {
 export interface QuestionOption {
   id: string
   label: string
+  /** 选项的一句话说明(新帧可选;旧数据没有) */
+  description?: string
 }
 
 /** AI 主动提问载荷(持久化到 chat_messages.metadata.pendingQuestion) */
@@ -44,6 +46,14 @@ export interface PendingQuestionPayload {
   options: QuestionOption[]
   allowCustom: boolean
   allowMultiple: boolean
+  /** 卡片小标题(新帧可选;旧数据没有) */
+  header?: string
+  /** 答复截止时间(ISO 字符串或毫秒时间戳,新帧可选) */
+  expiresAt?: string | number
+  /** 模型推荐项 id(新帧可选;前端默认预选并显示「推荐」徽章,但不自动提交) */
+  recommendedOptionId?: string
+  /** 一句话推荐理由(新帧可选;与 recommendedOptionId 配套) */
+  recommendedReason?: string
   /** 关联的 assistant 消息 ID(DB id),用于持久化 metadata 到该消息 */
   assistantMessageId?: string
 }
@@ -725,6 +735,11 @@ export function persistQuestion(input: {
   options: QuestionOption[]
   allowCustom: boolean
   allowMultiple: boolean
+  /** 以下为 2026-12-13 扩展:旧服务端按未知键忽略,新服务端写入 metadata 并随 WS 广播 */
+  header?: string
+  expiresAt?: string | number
+  recommendedOptionId?: string
+  recommendedReason?: string
 }) {
   return fetchApi<{ ok: boolean; persisted: boolean }>('/api/ai/chat/questions', {
     method: 'POST',

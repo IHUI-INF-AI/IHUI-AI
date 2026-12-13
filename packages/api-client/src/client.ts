@@ -2839,6 +2839,12 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
             ...(typeof q.expiresAt === 'string' || typeof q.expiresAt === 'number'
               ? { expiresAt: q.expiresAt }
               : {}),
+            ...(typeof q.recommendedOptionId === 'string' && q.recommendedOptionId
+              ? { recommendedOptionId: q.recommendedOptionId }
+              : {}),
+            ...(typeof q.recommendedReason === 'string' && q.recommendedReason
+              ? { recommendedReason: q.recommendedReason }
+              : {}),
             ...(typeof q.sessionId === 'string' && q.sessionId ? { sessionId: q.sessionId } : {}),
           })
         }

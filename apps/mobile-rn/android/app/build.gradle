@@ -4,6 +4,7 @@ apply plugin: "com.facebook.react"
 
 repositories {
     maven { url 'https://developer.huawei.com/repo/' }
+    maven { url 'https://exp.host/--/api/v2/repo' }
 }
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()

@@ -22,6 +22,17 @@ vi.mock('next-intl', () => ({
     values ? `${ns}.${key}(${JSON.stringify(values)})` : `${ns}.${key}`,
 }))
 
+// 图标只做装饰,不参与断言;组件库用轻量透传替身,避免把整包登录/图标依赖拖进单测。
+vi.mock('lucide-react', () => {
+  const Icon = () => null
+  return { Check: Icon, Lightbulb: Icon, Loader2: Icon }
+})
+
+vi.mock('@ihui/ui-react', () => ({
+  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
+  Input: (props: any) => <input {...props} />,
+}))
+
 afterEach(() => cleanup())
 
 function makeQuestion(overrides: Partial<PendingQuestion> = {}): PendingQuestion {
@@ -147,6 +158,75 @@ describe('InlineQuestionCard / 多选与自由输入', () => {
       selectedOptionIds: [],
       customText: 'custom only',
     })
+  })
+})
+
+describe('InlineQuestionCard / 推荐项', () => {
+  it('合法推荐项默认预选,显示推荐徽章与理由,但不自动提交', () => {
+    const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})
+    const { container } = render(
+      <InlineQuestionCard
+        question={makeQuestion({
+          allowCustom: true,
+          recommendedOptionId: 'b',
+          recommendedReason: '最省时间',
+        })}
+        onSubmit={onSubmit}
+      />,
+    )
+    expect(optionInput(container, 'b').checked).toBe(true)
+    expect(
+      container.querySelector('[data-testid="question-recommended-badge"]')?.textContent,
+    ).toContain('recommended')
+    expect(container.textContent).toContain('chat.question.recommendedReasonLabel')
+    expect(container.textContent).toContain('最省时间')
+    expect(container.textContent).toContain('chat.question.recommendedHint')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('单选推荐项可再次点击取消,随后只提交自定义文本', () => {
+    const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})
+    const { container } = render(
+      <InlineQuestionCard
+        question={makeQuestion({
+          allowCustom: true,
+          recommendedOptionId: 'b',
+          recommendedReason: '最省时间',
+        })}
+        onSubmit={onSubmit}
+      />,
+    )
+    const recommended = optionInput(container, 'b')
+    expect(recommended.checked).toBe(true)
+    fireEvent.click(recommended)
+    expect(recommended.checked).toBe(false)
+    const custom = container.querySelector<HTMLInputElement>('[data-question-custom-input]')
+    if (!custom) throw new Error('missing custom input')
+    fireEvent.change(custom, { target: { value: '  自己填的  ' } })
+    fireEvent.click(submitButton(container))
+    expect(onSubmit.mock.calls[0]![0]).toEqual({
+      questionId: 'q_test',
+      action: 'answer',
+      selectedOptionIds: [],
+      customText: '自己填的',
+    })
+  })
+
+  it('非法推荐 id 不预选、不显示徽章与理由', () => {
+    const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})
+    const { container } = render(
+      <InlineQuestionCard
+        question={makeQuestion({
+          recommendedOptionId: 'missing',
+          recommendedReason: '不该显示',
+        })}
+        onSubmit={onSubmit}
+      />,
+    )
+    expect(optionInput(container, 'a').checked).toBe(false)
+    expect(optionInput(container, 'b').checked).toBe(false)
+    expect(container.querySelector('[data-testid="question-recommended-badge"]')).toBeNull()
+    expect(container.textContent).not.toContain('不该显示')
   })
 })
 

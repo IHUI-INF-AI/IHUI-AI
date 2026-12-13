@@ -11151,10 +11151,13 @@ class AgentLoopV2:
             prompt=args.get("question", ""),
             header=args.get("header"),
             options=args.get("options"),
+            recommended_option_id=args.get("recommendedOptionId", ""),
+            recommended_reason=args.get("recommendedReason", ""),
             allow_custom=bool(args.get("allowCustom", True)),
             allow_multiple=bool(args.get("multiSelect", False)),
             timeout_s=timeout_s,
             call_id=str(tc.id or ""),
+            questions=args.get("questions"),
         )
         if isinstance(item, dict):
             return ToolResult(

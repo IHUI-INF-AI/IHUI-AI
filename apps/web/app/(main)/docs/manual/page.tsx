@@ -109,7 +109,7 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'article',
       images: [
         {
-          url: '/images/logo.png?v=20261213c',
+          url: '/images/logo.png?v=20261021',
           width: 1200,
           height: 630,
           alt: '智汇 AI 使用说明手册',

@@ -190,9 +190,13 @@ export async function persistQuestionSafe(
   question: {
     questionId: string
     prompt: string
-    options: { id: string; label: string }[]
+    options: { id: string; label: string; description?: string }[]
     allowCustom: boolean
     allowMultiple: boolean
+    header?: string
+    expiresAt?: string | number
+    recommendedOptionId?: string
+    recommendedReason?: string
   },
 ) {
   const res = await persistQuestion({ conversationId, ...question })

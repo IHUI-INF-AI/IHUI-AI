@@ -15356,7 +15356,13 @@ _CORE_TOOL_EXAMPLES: Final[dict[str, list[dict[str, Any]]]] = {
     "ask_user_question": [
         {
             "question": "选哪个方案？",
-            "options": [{"label": "A", "description": "快但粗糙"}, {"label": "B", "description": "慢但完整"}],
+            "header": "方案选择",
+            "options": [
+                {"id": "a", "label": "A", "description": "快但粗糙"},
+                {"id": "b", "label": "B", "description": "慢但完整"},
+            ],
+            "recommendedOptionId": "a",
+            "recommendedReason": "当前更需要快速验证，粗糙可以后续迭代。",
         }
     ],
 }
@@ -19759,6 +19765,9 @@ _TOOLS: list[MCPTool] = [
             "向用户提一个结构化问题并等待答复(交互宿主会把问题帧下发到"
             "当前会话)。schema 对齐 CLI AskUserQuestion:"
             "单选默认、multiSelect=true 为多选、allowCustom=true 允许自由文本。"
+            "何时用:存在多个合理方案、需要用户取舍,或缺少关键信息会导致方向错误时使用;"
+            "不要替用户擅自决定。每次提问尽量给出 recommendedOptionId(必须是 options 中"
+            "某一项的 id)和 recommendedReason(一句话理由);推荐只做默认预选,不自动提交。"
             "可选 timeout_s 进入定时模式:前台等待到期后返回 pending(pending=true),"
             "模型继续推进;用户之后仍可答复并以 answer_to_pending_question 消息送达。"
             "省略 timeout_s 为阻塞等待(默认 300s),-1 表示等到答复/会话中断。"
@@ -19784,6 +19793,21 @@ _TOOLS: list[MCPTool] = [
                         "required": ["id", "label"],
                         "additionalProperties": False,
                     },
+                },
+                "recommendedOptionId": {
+                    "type": "string",
+                    "description": (
+                        "推荐选项的 id(必须是 options 中某一项的 id)。前端会默认预选并显示"
+                        "「推荐」徽章,但不会自动提交;用户仍可改选或自定义。"
+                    ),
+                },
+                "recommendedReason": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": (
+                        "一句话推荐理由(≤200 字),显示在问题下方;"
+                        "与 recommendedOptionId 配套。"
+                    ),
                 },
                 "multiSelect": {"type": "boolean", "description": "true=允许多选,默认 false(单选)"},
                 "allowCustom": {"type": "boolean", "description": "true=允许自由文本答复,默认 true"},

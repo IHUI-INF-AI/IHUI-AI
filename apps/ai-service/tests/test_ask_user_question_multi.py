@@ -115,4 +115,32 @@ def test_multi_answers_wrong_order_is_invalid() -> None:
         answers=[{"selectedOptionIds": ["o1"]}],
     )
     assert status == aq.STATUS_INVALID
+
+
+def test_multi_question_recommendation_fields() -> None:
+    """多题批逐题带推荐项/理由;第一题同时镜像到顶层,供只渲染首题的旧卡片使用。"""
+    batch = _batch()
+    batch[0]["recommendedOptionId"] = "o2"
+    batch[0]["recommendedReason"] = "英语先背单词,早上记忆更好。"
+    item = aq.create_question(
+        session_id=_SESSION, user_id=_USER, prompt="", options=None, questions=batch
+    )
+    assert not isinstance(item, dict), item
+    frame = item.to_dict()
+    assert frame["recommendedOptionId"] == "o2"
+    assert frame["recommendedReason"] == "英语先背单词,早上记忆更好。"
+    assert frame["questions"][0]["recommendedOptionId"] == "o2"
+    assert frame["questions"][0]["recommendedReason"] == "英语先背单词,早上记忆更好。"
+    assert "recommendedOptionId" not in frame["questions"][1]
+
+
+def test_multi_question_recommendation_must_be_sub_question_option() -> None:
+    """多题批里推荐 id 必须是该子题 options 的一项。"""
+    batch = _batch()
+    batch[0]["recommendedOptionId"] = "missing"
+    result = aq.create_question(
+        session_id=_SESSION, user_id=_USER, prompt="", options=None, questions=batch
+    )
+    assert isinstance(result, dict)
+    assert result["errorCode"] == "question_invalid_recommendation"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

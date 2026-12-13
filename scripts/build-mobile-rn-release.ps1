@@ -677,7 +677,12 @@ Write-Host "`n===== [2.7/5] expo prebuild: 把 OTA 配置写进 AndroidManifest 
 # 从这里开始才挂 Expo 的 Node 钩子:prebuild 与 Gradle 的 createExpoConfig 都用原生 node
 # 求值 app.config.js,SDK 57 的 TS 入口/无扩展名 ESM 没有钩子必挂;门链阶段不挂,以免污染 pnpm。
 if ([string]::IsNullOrWhiteSpace($env:NODE_ENV)) { $env:NODE_ENV = 'production' }
-$env:NODE_OPTIONS = "--require $NodeHooks"
+if ($env:IHUI_SKIP_NODE_HOOKS -eq '1') {
+  Remove-Item Env:NODE_OPTIONS -ErrorAction SilentlyContinue
+  Write-Host '  [env] IHUI_SKIP_NODE_HOOKS=1 ⇒ 不向 Gradle 注入 NODE_OPTIONS 钩子' -ForegroundColor Yellow
+} else {
+  $env:NODE_OPTIONS = "--require $NodeHooks"
+}
 $env:IHUI_VERSION_CODE = "$VersionCode"
 $env:CI = '1'
 $ExpoCli = Join-Path $RepoRoot 'apps/mobile-rn/node_modules/expo/bin/cli'

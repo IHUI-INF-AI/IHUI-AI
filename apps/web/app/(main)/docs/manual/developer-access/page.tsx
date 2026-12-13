@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     description: '创建 API Key、获取模型列表、一键接入 Codex。',
     url: `${SITE_URL}/docs/manual/developer-access`,
     type: 'article',
-    images: [{ url: '/images/logo.png?v=20261213c', width: 1200, height: 630, alt: '智汇 AI 开发者接入' }],
+    images: [{ url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: '智汇 AI 开发者接入' }],
   },
 }
 

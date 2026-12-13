@@ -4736,39 +4736,23 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // 落账闸拦下后,带失败证据同轮再修一次(2026-12-13 立,Q88 实证):
       // 首轮 AI 真写了盘,但把自测逐字断言的契约串改坏 ⇒ T0 红,票没落账。
       // 旧行为只会丢弃、等下一小时重派;这等于让"能修的小错"白烧一整班。
-      // 2026-12-13 Q37 追加:artifact-commit-failed 也走同一支——本次实测是
-      // lint-staged 的 eslint no-unused-vars 拦下(不是索引锁),AI 完全能在同轮修掉。
       // 这里只重派一次,且把失败层/退出码/末段输出原样交给会话;修不好仍按原路收口,不无限循环。
-      const retryableLandingFailure =
-        landed.action === 'artifact-code-regression' || landed.action === 'artifact-commit-failed'
-      if (retryableLandingFailure) {
+      if (landed.action === 'artifact-code-regression') {
         const failedLayers = Array.isArray(landed.layers) ? landed.layers : []
-        let evidence = (
+        const evidence = (
           failedLayers.length
             ? failedLayers
                 .map((l) => `### ${l.layer} ${l.label}(rc=${l.exitCode})\n${String(l.output ?? '').slice(-4000)}`)
                 .join('\n\n')
             : String(landed.why ?? '')
         ).slice(0, 12000)
-        if (landed.action === 'artifact-commit-failed') {
-          try {
-            const hookLog = readFileSync(
-              join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit.log'),
-              'utf8',
-            ).slice(-10000)
-            evidence = `### pre-commit.log 末段\n${hookLog}\n\n${evidence}`.slice(0, 16000)
-          } catch {
-            /* 没有钩子日志就只带 landed.why */
-          }
-        }
-        console.log(`↻ 落账闸拦下 ⇒ 带失败证据重派一次(票键 ${key}, 类型 ${landed.action})`)
+        console.log(`↻ 落账闸拦下 ⇒ 带失败证据重派一次(票键 ${key})`)
         record({
           mode: 'dispatch',
           action: 'gate-repair-retry',
           ticketKey: key,
           ticketLine: ticket.text.slice(0, 200),
           failedLayers: failedLayers.map((l) => l.layer),
-          retryOf: landed.action,
           why: landed.why,
         })
         const repair = dispatchSession(

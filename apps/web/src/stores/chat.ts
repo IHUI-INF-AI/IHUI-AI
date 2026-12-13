@@ -184,6 +184,10 @@ export interface PendingQuestion {
   allowMultiple: boolean
   /** 卡片小标题(新帧可选;旧数据没有) */
   header?: string
+  /** 模型推荐项 id(新帧可选;前端默认预选并显示「推荐」徽章,但不自动提交) */
+  recommendedOptionId?: string
+  /** 一句话推荐理由(新帧可选;与 recommendedOptionId 配套) */
+  recommendedReason?: string
   /** 答复截止时间(ISO 字符串或毫秒时间戳,新帧可选;有则卡片走倒计时/超时只读) */
   expiresAt?: string | number
   /** 关联的 assistant 消息 ID,用户回答后追加到该消息上下文 */

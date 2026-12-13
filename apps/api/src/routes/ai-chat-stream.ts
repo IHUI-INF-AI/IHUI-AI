@@ -3226,11 +3226,22 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     questionId: z.string().min(1),
     prompt: z.string().min(1),
     options: z
-      .array(z.object({ id: z.string(), label: z.string() }))
+      .array(
+        z.object({
+          id: z.string(),
+          label: z.string(),
+          description: z.string().optional(),
+        }),
+      )
       .max(100)
       .default([]),
     allowCustom: z.boolean().default(false),
     allowMultiple: z.boolean().default(false),
+    // 2026-12-13:挂起态恢复/多端同步需要带上小标题、截止时间与模型推荐项。
+    header: z.string().optional(),
+    expiresAt: z.union([z.string(), z.number()]).optional(),
+    recommendedOptionId: z.string().optional(),
+    recommendedReason: z.string().max(200).optional(),
   })
 
   server.post('/chat/questions', async (request, reply) => {
@@ -3238,16 +3249,41 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { conversationId, questionId, prompt, options, allowCustom, allowMultiple } = parsed.data
+    const {
+      conversationId,
+      questionId,
+      prompt,
+      options,
+      allowCustom,
+      allowMultiple,
+      header,
+      expiresAt,
+      recommendedOptionId,
+      recommendedReason,
+    } = parsed.data
     const userId = request.userId
     if (!userId) {
       return reply.status(401).send(error(401, '未登录'))
+    }
+    if (recommendedOptionId && !options.some((option) => option.id === recommendedOptionId)) {
+      return reply.status(400).send(error(400, 'recommendedOptionId 不在 options 中'))
+    }
+    const pendingQuestion = {
+      questionId,
+      prompt,
+      options,
+      allowCustom,
+      allowMultiple,
+      ...(header ? { header } : {}),
+      ...(expiresAt !== undefined ? { expiresAt } : {}),
+      ...(recommendedOptionId ? { recommendedOptionId } : {}),
+      ...(recommendedReason ? { recommendedReason } : {}),
     }
 
     // 1. 把 pendingQuestion 写入 conversation.metadata(merge 模式,不覆盖其他 key)
     //    若对话不存在或不属于该用户 → 返回 404(前端降级为仅本地弹窗,不影响主流程)
     const updated = await patchConversationMetadata(conversationId, userId, {
-      pendingQuestion: { questionId, prompt, options, allowCustom, allowMultiple },
+      pendingQuestion,
     })
     if (!updated) {
       return reply.status(404).send(error(404, '对话不存在或无权限'))
@@ -3262,7 +3298,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       ).pushNotification?.(userId, {
         type: 'ai_question',
         conversationId,
-        question: { questionId, prompt, options, allowCustom, allowMultiple },
+        question: pendingQuestion,
       })
     } catch {
       /* 推送失败不阻塞 */

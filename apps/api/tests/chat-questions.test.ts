@@ -321,6 +321,82 @@ describe('AI 主动提问多端同步持久化(P2)', () => {
       })
     })
 
+    it('推荐项、小标题、截止时间与选项说明 → 原样落 metadata 并随 WS 广播', async () => {
+      mockUser()
+      mockPatchConversationMetadata.mockResolvedValue({
+        id: 'conv-1',
+        userId: USER_ID,
+        metadata: {},
+      })
+      const res = await server.inject({
+        method: 'POST',
+        url: '/api/ai/chat/questions',
+        headers: { authorization: USER_TOKEN },
+        body: {
+          conversationId: 'conv-1',
+          questionId: 'q-1',
+          prompt: '请选择一种方式',
+          header: '本周重点',
+          expiresAt: 1760000000000,
+          options: [
+            { id: 'a', label: '选项A', description: '稳一点' },
+            { id: 'b', label: '选项B', description: '快一点' },
+          ],
+          allowCustom: true,
+          allowMultiple: false,
+          recommendedOptionId: 'b',
+          recommendedReason: '当前阶段先抢速度',
+        },
+      })
+
+      expect(res.statusCode).toBe(200)
+      const expectedQuestion = {
+        questionId: 'q-1',
+        prompt: '请选择一种方式',
+        header: '本周重点',
+        expiresAt: 1760000000000,
+        options: [
+          { id: 'a', label: '选项A', description: '稳一点' },
+          { id: 'b', label: '选项B', description: '快一点' },
+        ],
+        allowCustom: true,
+        allowMultiple: false,
+        recommendedOptionId: 'b',
+        recommendedReason: '当前阶段先抢速度',
+      }
+      const [, , callMerge] = mockPatchConversationMetadata.mock.calls[0]!
+      expect(callMerge).toEqual({ pendingQuestion: expectedQuestion })
+      const [, pushPayload] = pushSpy.mock.calls[0]!
+      expect(pushPayload).toEqual({
+        type: 'ai_question',
+        conversationId: 'conv-1',
+        question: expectedQuestion,
+      })
+    })
+
+    it('推荐 id 不在 options 中 → 400,不落库也不广播', async () => {
+      mockUser()
+      const res = await server.inject({
+        method: 'POST',
+        url: '/api/ai/chat/questions',
+        headers: { authorization: USER_TOKEN },
+        body: {
+          conversationId: 'conv-1',
+          questionId: 'q-1',
+          prompt: '请选择一种方式',
+          options: [{ id: 'a', label: '选项A' }],
+          allowCustom: true,
+          allowMultiple: false,
+          recommendedOptionId: 'missing',
+          recommendedReason: '无效推荐',
+        },
+      })
+
+      expect(res.statusCode).toBe(400)
+      expect(mockPatchConversationMetadata).not.toHaveBeenCalled()
+      expect(pushSpy).not.toHaveBeenCalled()
+    })
+
     it('options 默认为 [](Zod default)', async () => {
       mockUser()
       mockPatchConversationMetadata.mockResolvedValue({

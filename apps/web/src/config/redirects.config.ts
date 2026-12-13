@@ -96,6 +96,14 @@ export const vueToNextRedirects = [
   { source: '/admin/sensitive-words', destination: '/admin/sensitive-word', permanent: true },
   { source: '/admin/news/content', destination: '/admin/news', permanent: true },
   { source: '/admin/resource/list', destination: '/admin/resources', permanent: true },
+  { source: '/admin/resource/tag', destination: '/admin/resources/tags', permanent: true },
+  // 2026-12-08 同功能双页收敛：资源标签/资源商品/智能体规则各有一套新实现，
+  // 旧地址一律 308 到新页；旧页含“规则参数”跳转到不存在的 /admin/agent-rule-param，
+  // 新页 /admin/agent-rules 自带「规则/参数」双页签，功能不丢。
+  { source: '/admin/resource-tag', destination: '/admin/resources/tags', permanent: true },
+  { source: '/admin/resource-product', destination: '/admin/resources/products', permanent: true },
+  { source: '/admin/agent-rule', destination: '/admin/agent-rules', permanent: true },
+  { source: '/admin/agent-rule-param', destination: '/admin/agent-rules', permanent: true },
   { source: '/admin/point/list', destination: '/admin/point', permanent: true },
   { source: '/admin/point/record', destination: '/admin/point/records', permanent: true },
   {
@@ -119,6 +127,10 @@ export const vueToNextRedirects = [
   // 2026-12-11:工单回复页只是脱离工单上下文的只读回复表,不带 ticketId 时永远空态;
   // /admin/ticket 已内置回复表单与状态流转,旧地址 308 回工单管理。
   { source: '/admin/ticket-reply', destination: '/admin/ticket', permanent: true },
+  // 2026-12-11:用户中心与用户管理同调 /api/admin/users,但只剩基础增删改,
+  // 且“修改身份/分配用户”两个动作调用的 /identity、/assign 后端并不存在;
+  // 统一收敛到功能完整的 /admin/users,旧地址 308。
+  { source: '/admin/user-center', destination: '/admin/users', permanent: true },
   { source: '/edu/learn/detail/:courseId', destination: '/edu/courses/:courseId', permanent: true },
   { source: '/edu/learn/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/edu/member', destination: '/student', permanent: true },

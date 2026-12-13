@@ -465,6 +465,10 @@ export interface StreamChatOptions {
     header?: string
     /** 答复截止时间(ISO 字符串或毫秒时间戳,新帧可选) */
     expiresAt?: string | number
+    /** 模型推荐项 id(新帧可选;前端默认预选并显示「推荐」徽章,但不自动提交) */
+    recommendedOptionId?: string
+    /** 一句话推荐理由(新帧可选;与 recommendedOptionId 配套) */
+    recommendedReason?: string
     /** 2026-11-08 立:阻塞式提问所属的 ai-service 流会话 ID(旧帧没有)。
      *  前端据此把答复投到 `/llm/complete/stream/:sessionId/question-response`。 */
     sessionId?: string

@@ -12695,6 +12695,9 @@
     "promptTemplate": "Prompt Template",
     "providerHealthTip": "Latency {latency}ms · {count} models available",
     "question": {
+      "recommended": "Recommended",
+      "recommendedReasonLabel": "Why recommended: ",
+      "recommendedHint": "The recommended option is preselected; change it, or click it again to clear and type your own answer.",
       "customPlaceholder": "Or type your own answer...",
       "multiSelectHint": "Select multiple, then submit",
       "selectHint": "Select one to continue",

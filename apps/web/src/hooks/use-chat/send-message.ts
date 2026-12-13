@@ -1324,6 +1324,8 @@ export function createSendMessage(
           const extended = q as typeof q & {
             header?: string
             expiresAt?: string | number
+            recommendedOptionId?: string
+            recommendedReason?: string
             options: Array<{ id: string; label: string; description?: string }>
           }
           const questionPayload = {
@@ -1334,6 +1336,12 @@ export function createSendMessage(
             allowMultiple: q.allowMultiple,
             ...(extended.header ? { header: extended.header } : {}),
             ...(extended.expiresAt !== undefined ? { expiresAt: extended.expiresAt } : {}),
+            ...(extended.recommendedOptionId
+              ? { recommendedOptionId: extended.recommendedOptionId }
+              : {}),
+            ...(extended.recommendedReason
+              ? { recommendedReason: extended.recommendedReason }
+              : {}),
           }
           chatStore.getState().setPendingQuestion({
             ...questionPayload,
@@ -1343,13 +1351,22 @@ export function createSendMessage(
           // fire-and-forget,失败仅日志(当前端卡片仍正常,只是其他端不会同步)
           const convId = chatStore.getState().conversationId
           if (convId) {
-            // 落库只走旧字段(metadata/WS 契约未扩 header/description/expiresAt,多传会被严格校验拒收)
+            // 2026-12-13:metadata/WS 契约已同步扩展 header/expiresAt/推荐项,
+            // 刷新或换端恢复时不再丢掉小标题、倒计时和「推荐」徽章。
             void persistQuestionSafe(convId, {
               questionId: q.questionId,
               prompt: q.prompt,
               options: q.options,
               allowCustom: q.allowCustom,
               allowMultiple: q.allowMultiple,
+              ...(extended.header ? { header: extended.header } : {}),
+              ...(extended.expiresAt !== undefined ? { expiresAt: extended.expiresAt } : {}),
+              ...(extended.recommendedOptionId
+                ? { recommendedOptionId: extended.recommendedOptionId }
+                : {}),
+              ...(extended.recommendedReason
+                ? { recommendedReason: extended.recommendedReason }
+                : {}),
             })
           }
         },

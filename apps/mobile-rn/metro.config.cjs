@@ -487,6 +487,17 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     const target = require.resolve(moduleName, { paths: [rnDir] })
     return { type: 'sourceFile', filePath: realpathOrNull(target) }
   }
+  // lucide-react(web 版)在 RN 包里没有可用入口(2026-12-13 实测):
+  // lucide-react@1.37.0 的 package.json 声明 main=dist/cjs/lucide-react.js,但发布包
+  // 只带 dist/esm(无 cjs 目录)⇒ Metro 按 main 解析必然 "none of these files exist",
+  // 而出错方是共享组件 packages/app/src/components/PayButton.tsx(它 import 了 web 版图标)。
+  // RN 端本就应该用 lucide-react-native(同一套图标、RN 原生 SVG 实现、API 同名),
+  // 这里把裸包名与子路径整体重定向到 native 版,避免改共享源码也避免再被包发布缺陷绊倒。
+  if (moduleName === 'lucide-react' || moduleName.startsWith('lucide-react/')) {
+    const target = moduleName.replace(/^lucide-react/, 'lucide-react-native')
+    const local = require.resolve(target, { paths: [__dirname] })
+    return { type: 'sourceFile', filePath: realpathOrNull(local) }
+  }
   // lucide-react-native 单实例去重(2026-10-21):与上面同一类 monorepo + pnpm isolated 缺陷。
   // 上方 pnpm-isolated 分支只在"引用方自己位于 .pnpm 隔离目录"时收口,而 workspace 源码
   // (apps/mobile-rn/src 与 packages/app/src)不满足该前提 ⇒ 各自解析到自己那一份:

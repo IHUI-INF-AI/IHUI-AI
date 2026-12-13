@@ -950,6 +950,9 @@
       "compression": "압축"
     },
     "question": {
+      "recommended": "추천",
+      "recommendedReasonLabel": "추천 이유: ",
+      "recommendedHint": "추천 항목이 기본 선택되어 있습니다. 변경하거나 다시 클릭해 선택을 해제할 수 있습니다.",
       "statusAnswered": "응답됨",
       "statusWithdrawn": "철회됨",
       "statusTimeout": "시간 초과",

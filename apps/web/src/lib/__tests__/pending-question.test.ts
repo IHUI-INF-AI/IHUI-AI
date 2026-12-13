@@ -35,6 +35,20 @@ describe('parsePendingQuestion', () => {
     expect(result).toEqual({ ...valid, assistantMessageId: 'msg-1' })
   })
 
+  it('推荐项、推荐理由与选项说明 → 返回时保留', () => {
+    const withRecommendation = {
+      ...valid,
+      options: [
+        { id: 'a', label: '选项A', description: '说明A' },
+        { id: 'b', label: '选项B', description: '说明B' },
+      ],
+      recommendedOptionId: 'b',
+      recommendedReason: '最省时间',
+    }
+    const result = parsePendingQuestion(withRecommendation)
+    expect(result).toEqual(withRecommendation)
+  })
+
   it('options 默认空数组时仍合法', () => {
     const result = parsePendingQuestion({ ...valid, options: [] })
     expect(result).toEqual({ ...valid, options: [] })

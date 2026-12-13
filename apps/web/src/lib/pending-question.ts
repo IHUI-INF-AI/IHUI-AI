@@ -34,6 +34,10 @@ const PendingQuestionSchema = z.object({
   allowMultiple: z.boolean(),
   /** 卡片小标题(新帧可选,旧 metadata 没有) */
   header: z.string().optional(),
+  /** 模型推荐项 id(新帧可选,旧 metadata 没有) */
+  recommendedOptionId: z.string().optional(),
+  /** 一句话推荐理由(新帧可选,旧 metadata 没有) */
+  recommendedReason: z.string().optional(),
   /** 答复截止时间(ISO 字符串或毫秒时间戳,新帧可选,旧 metadata 没有) */
   expiresAt: z.union([z.string(), z.number()]).optional(),
   /** 关联的 assistant 消息 ID,用户回答后追加到该消息上下文 */

@@ -34,6 +34,8 @@ DEFAULT_TIMEOUT_S = 300.0
 #: 终态条目保留时长(秒):超过后登记新问题时顺手清理,防内存泄漏。
 STALE_RETENTION_S = 600
 MAX_OPTIONS = 8
+#: 推荐理由上限:只收一句话,避免把整段方案说明塞进卡片。
+MAX_RECOMMENDED_REASON = 200
 
 # 定时继续(2026-11-14 立,遵循统一工程规范):
 # `timeout_s` 显式传入时进入 timed 模式 —— 前台等待到期后**不把问题判死**,而是
@@ -72,6 +74,10 @@ class AskUserQuestionItem:
     allow_multiple: bool
     created_at: datetime
     expires_at: datetime
+    #: 模型推荐项(必须是 options 里的 id);前端默认预选并显示「推荐」徽章,但不自动提交。
+    recommended_option_id: str = ""
+    #: 一句话推荐理由(≤MAX_RECOMMENDED_REASON);与 recommended_option_id 配套。
+    recommended_reason: str = ""
     event: asyncio.Event = field(default_factory=asyncio.Event, repr=False)
     status: str = STATUS_PENDING
     selected_ids: list[str] = field(default_factory=list)
@@ -110,6 +116,12 @@ class AskUserQuestionItem:
             "sessionId": self.session_id,
             "expiresAt": _iso(self.expires_at),
         })
+        # 2026-12-13 立:模型推荐项与理由。旧客户端按未知键忽略;新客户端默认预选并显示徽章,
+        # 但**不自动提交** —— 推荐只是降低决策成本,不替用户做决定。
+        if self.recommended_option_id:
+            payload["recommendedOptionId"] = self.recommended_option_id
+        if self.recommended_reason:
+            payload["recommendedReason"] = self.recommended_reason
         if self.questions:
             # 2026-11-18:多题批随帧下发,旧客户端按未知键忽略(只看到第一题)。
             payload["questions"] = [
@@ -119,6 +131,16 @@ class AskUserQuestionItem:
                     **({"header": q["header"]} if q.get("header") else {}),
                     "options": [dict(opt) for opt in q["options"]],
                     "allowMultiple": q["allowMultiple"],
+                    **(
+                        {"recommendedOptionId": q["recommendedOptionId"]}
+                        if q.get("recommendedOptionId")
+                        else {}
+                    ),
+                    **(
+                        {"recommendedReason": q["recommendedReason"]}
+                        if q.get("recommendedReason")
+                        else {}
+                    ),
                 }
                 for q in self.questions
             ]
@@ -281,12 +303,32 @@ def _normalize_questions(
         if option_error is not None:
             return None, option_error
         header = raw.get("header")
+        raw_recommended_id = raw.get("recommendedOptionId")
+        recommended_id = (
+            raw_recommended_id.strip() if isinstance(raw_recommended_id, str) else ""
+        )
+        raw_recommended_reason = raw.get("recommendedReason")
+        recommended_reason = (
+            raw_recommended_reason.strip()[:MAX_RECOMMENDED_REASON]
+            if isinstance(raw_recommended_reason, str)
+            else ""
+        )
+        option_ids = {opt["id"] for opt in (options or [])}
+        if recommended_id and recommended_id not in option_ids:
+            return None, _error(
+                "question_invalid_recommendation",
+                f"recommendedOptionId 不在 options 中: {recommended_id}",
+            )
+        if not recommended_id:
+            recommended_reason = ""
         normalized.append({
             "id": f"s{idx}",
             "prompt": prompt.strip(),
             "header": header.strip() if isinstance(header, str) else "",
             "options": options or [],
             "allowMultiple": bool(raw.get("multiSelect", False)),
+            "recommendedOptionId": recommended_id,
+            "recommendedReason": recommended_reason,
         })
     return normalized, None
 
@@ -351,6 +393,8 @@ def create_question(
     prompt: str,
     header: str | None = None,
     options: object = None,
+    recommended_option_id: str = "",
+    recommended_reason: str = "",
     allow_custom: bool = True,
     allow_multiple: bool = False,
     timeout_s: object = None,
@@ -364,6 +408,9 @@ def create_question(
 
     `questions` 非空时按多题批登记(Claude-Code 风格),此时 prompt/options 只是第一题
     镜像,单题调用方行为不变。
+
+    `recommended_option_id` / `recommended_reason` 是模型给的建议答案:必须是 options
+    里的一项;前端只做默认预选和「推荐」徽章,不自动提交。
     """
     if not isinstance(session_id, str) or not session_id.strip():
         return _error("question_session_required", "session_id 必填")
@@ -379,11 +426,34 @@ def create_question(
         allow_multiple = first["allowMultiple"]
         if not header and first.get("header"):
             header = first["header"]
+        if first.get("recommendedOptionId"):
+            recommended_option_id = first["recommendedOptionId"]
+            recommended_reason = first.get("recommendedReason", "")
     if not isinstance(prompt, str) or not prompt.strip():
         return _error("question_invalid_prompt", "question(prompt) 必须是非空字符串")
+    recommended_option_id = (
+        recommended_option_id.strip()
+        if isinstance(recommended_option_id, str)
+        else ""
+    )
+    recommended_reason = (
+        recommended_reason.strip()[:MAX_RECOMMENDED_REASON]
+        if isinstance(recommended_reason, str)
+        else ""
+    )
     normalized, option_error = _normalize_options(options)
     if option_error is not None:
         return option_error
+    if recommended_option_id and recommended_option_id not in {
+        opt["id"] for opt in (normalized or [])
+    }:
+        return _error(
+            "question_invalid_recommendation",
+            f"recommendedOptionId 不在 options 中: {recommended_option_id}",
+        )
+    if not recommended_option_id:
+        # 没有推荐项时理由没有落点;静默丢弃,不让半截推荐漂到前端。
+        recommended_reason = ""
     effective_timeout, _timed, timeout_error = normalize_timeout_s(timeout_s)
     if timeout_error is not None:
         return timeout_error
@@ -401,6 +471,8 @@ def create_question(
         allow_multiple=bool(allow_multiple),
         created_at=now,
         expires_at=now + timedelta(seconds=budget),
+        recommended_option_id=recommended_option_id,
+        recommended_reason=recommended_reason,
         continued_call_id=call_id if isinstance(call_id, str) else "",
         questions=sub_questions,
     )
@@ -448,12 +520,24 @@ def _selection(
     if unknown:
         return [], "", _error("question_invalid_selection", f"未知选项: {unknown}")
     custom = custom_text.strip() if isinstance(custom_text, str) else ""
-    if not multi and len(ids) != 1:
-        return [], "", _error("question_invalid_selection", "单选必须且只能选 1 项")
-    if multi and not ids and not (custom and custom_allowed):
-        return [], "", _error("question_invalid_selection", "多选至少选 1 项或给出自定义文本")
     if custom and not custom_allowed:
         custom = ""  # allowCustom=false:自由文本被忽略,不影响选项答案
+    if not multi:
+        # 单选:要么恰好选 1 项,要么 allowCustom=true 且给出自定义文本。
+        # 2026-12-13 修复:此前要求 len(ids)==1,把"只填自定义"判成非法;
+        # 前端推荐项默认预选后,用户取消选择再只填自定义是完全合法的路径。
+        if len(ids) > 1:
+            return [], "", _error(
+                "question_invalid_selection", "单选最多只能选 1 项"
+            )
+        if not ids and not custom:
+            return [], "", _error(
+                "question_invalid_selection", "单选需选择 1 项或给出自定义文本"
+            )
+    elif not ids and not custom:
+        return [], "", _error(
+            "question_invalid_selection", "多选至少选 1 项或给出自定义文本"
+        )
     return ids, custom, None
 
 

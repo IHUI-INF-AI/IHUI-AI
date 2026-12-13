@@ -60,12 +60,12 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
       <Download className="h-4 w-4 shrink-0 text-primary" />
       <div className="flex-1 min-w-0">
         <p className="text-label font-medium leading-tight">{t('title')}</p>
-        <p className="truncate text-xs text-muted-foreground">{t('body')}</p>
+        <p className="font-[weight:inherit] truncate text-label text-muted-foreground">{t('body')}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <Button
           onClick={handleInstall}
-          className="h-6 rounded bg-cta px-2 text-xs font-medium text-cta-foreground hover:bg-cta/90"
+          className="h-6 rounded bg-cta px-2 text-label font-medium text-cta-foreground hover:bg-cta/90"
         >
           {t('action')}
         </Button>

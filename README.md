@@ -88,6 +88,15 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- 🐞 修复:lucide-react 1.x 只发 ESM，vitest 补 esm 入口解析 (15247fb04)
+- 🔧 工程/其他:再次按工作树面同步 web ui-routes (0ef13fc7b)
+- 🔧 工程/其他:收拢主智能体编辑器与评测产物 (549953ee5)
+- 🚀 新功能/改进:SelectableChip 补 muted 档 + 3 处页内 Tab 收编 (23f393b37)
+- 🚀 新功能/改进:按钮单源存量迁移批3——7 处 spec-panel 实底主按钮收编 Button (102fc2221)
+- 🔧 工程/其他:收口后按工作树面重生成 web ui-routes (ae87e3fa4)
+- 🐞 修复:补 RN 发布脚本 BOM 并登记 Expo/RN peer 碎片存量 (818145fa9)
+- 🚀 新功能/改进:按钮单源存量迁移批2——8 处选中态胶囊收编 SelectableChip (593e98c73)
+- ⚡ 性能:首屏字体按 unicode-range 分片，图片压到 1/5，营销页不再重复拉 Home 字体 (98123012b)
 - 🔧 工程/其他:总管驾驶舱测试跟上 2026-12-13 实现（工作台跳转 / 1536 定档 / 路由 mock） (9aa7a02da)
 - 🚀 新功能/改进:PWA 安装提示改右下角小卡片并 30 秒自动关闭 (2e5ae46b1)
 - 🚀 新功能/改进:定价页与会员页头部加展示币种切换，金额按参考汇率折算 (8ad1cd9b2)

@@ -40,6 +40,7 @@ class QuestionOption:
 
     id: str
     label: str
+    description: str = ""
 
 
 @dataclass
@@ -51,16 +52,30 @@ class Question:
     options: list[QuestionOption] = field(default_factory=list)
     allow_custom: bool = True
     allow_multiple: bool = False
+    recommended_option_id: str = ""
+    recommended_reason: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """转 SSE 推送格式。"""
-        return {
+        options: list[dict[str, str]] = []
+        for o in self.options:
+            item = {"id": o.id, "label": o.label}
+            if o.description:
+                item["description"] = o.description
+            options.append(item)
+        payload: dict[str, Any] = {
             "questionId": self.question_id,
             "prompt": self.prompt,
-            "options": [{"id": o.id, "label": o.label} for o in self.options],
+            "options": options,
             "allowCustom": self.allow_custom,
             "allowMultiple": self.allow_multiple,
         }
+        # 2026-12-13 立:旧标记路径也支持推荐项/理由,与 ask_user_question 阻塞路径同形。
+        if self.recommended_option_id:
+            payload["recommendedOptionId"] = self.recommended_option_id
+        if self.recommended_reason:
+            payload["recommendedReason"] = self.recommended_reason
+        return payload
 
 
 def _gen_question_id() -> str:
@@ -101,7 +116,33 @@ def parse_question_json(raw: str) -> Question | None:
             olabel = opt.get("label")
             if not isinstance(oid, str) or not isinstance(olabel, str):
                 continue
-            options.append(QuestionOption(id=oid, label=olabel))
+            description = opt.get("description")
+            options.append(
+                QuestionOption(
+                    id=oid,
+                    label=olabel,
+                    description=description.strip()
+                    if isinstance(description, str)
+                    else "",
+                )
+            )
+
+    # 推荐项只在能对上 options 时保留;旧标记路径是尽力而为,不因推荐项非法丢掉整题。
+    raw_recommended_id = data.get("recommendedOptionId")
+    recommended_id = (
+        raw_recommended_id.strip() if isinstance(raw_recommended_id, str) else ""
+    )
+    raw_recommended_reason = data.get("recommendedReason")
+    recommended_reason = (
+        raw_recommended_reason.strip()[:200]
+        if isinstance(raw_recommended_reason, str)
+        else ""
+    )
+    if recommended_id and recommended_id not in {o.id for o in options}:
+        recommended_id = ""
+        recommended_reason = ""
+    if not recommended_id:
+        recommended_reason = ""
 
     return Question(
         question_id=_gen_question_id(),
@@ -109,6 +150,8 @@ def parse_question_json(raw: str) -> Question | None:
         options=options,
         allow_custom=bool(data.get("allowCustom", True)),
         allow_multiple=bool(data.get("allowMultiple", False)),
+        recommended_option_id=recommended_id,
+        recommended_reason=recommended_reason,
     )
 
 

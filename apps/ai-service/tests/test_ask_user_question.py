@@ -258,4 +258,59 @@ def test_question_response_endpoint_rejects_unknown_and_withdraws(client: Any) -
     )
     assert withdrawn.status_code == 200
     assert withdrawn.json() == {"accepted": True, "status": "withdrawn"}
+
+
+def test_recommendation_fields_flow_to_downstream_shape() -> None:
+    """推荐项/理由随 question 帧下发;前端据此默认预选并显示徽章。"""
+    item = _make(
+        recommended_option_id="b",
+        recommended_reason="B 更稳,当前阶段先保稳定性。",
+    )
+    payload = item.to_dict()
+    assert payload["recommendedOptionId"] == "b"
+    assert payload["recommendedReason"] == "B 更稳,当前阶段先保稳定性。"
+
+
+def test_recommendation_must_be_an_existing_option() -> None:
+    """推荐 id 必须落在 options 内;否则结构化拒绝,不发半帧。"""
+    result = aq.create_question(
+        session_id=_SESSION,
+        user_id=_USER,
+        prompt="请选择",
+        options=[{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+        recommended_option_id="missing",
+        recommended_reason="不存在的推荐",
+    )
+    assert isinstance(result, dict)
+    assert result["errorCode"] == "question_invalid_recommendation"
+
+
+def test_single_select_custom_only_is_accepted() -> None:
+    """单选 + allowCustom=true + 只填自定义文本,是合法答复(2026-12-13 修复)。"""
+    item = _make()
+    status, resolved = aq.resolve_question(
+        item.question_id,
+        session_id=_SESSION,
+        user_id=_USER,
+        selected_ids=[],
+        custom_text="  我自己写的方案  ",
+    )
+    assert status == "answered"
+    assert resolved is item
+    assert item.selected_ids == []
+    assert item.custom_text == "我自己写的方案"
+
+
+def test_single_select_custom_only_rejected_when_custom_not_allowed() -> None:
+    """allowCustom=false 时,零选项 + 自定义文本仍应拒绝。"""
+    item = _make(allow_custom=False)
+    status, _ = aq.resolve_question(
+        item.question_id,
+        session_id=_SESSION,
+        user_id=_USER,
+        selected_ids=[],
+        custom_text="我自己写的",
+    )
+    assert status == "invalid"
+    assert item.status == "pending"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
