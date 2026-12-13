@@ -968,7 +968,11 @@
       "questionIndex": "質問 {index} / {total}",
       "withdraw": "撤回",
       "responseFailed": "送信失敗",
-      "submitting": "送信中..."
+      "submitting": "送信中...",
+      "customPlaceholder": "または自由入力で回答…",
+      "customOnlyPlaceholder": "回答を入力してください",
+      "multiSelectHint": "複数選択可、選択後に送信",
+      "selectHint": "1つ選んで続行"
     },
     "permission": {
       "axesSandboxReadOnly": "サンドボックス：読み取り専用",

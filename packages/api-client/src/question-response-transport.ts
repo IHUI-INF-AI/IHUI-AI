@@ -16,12 +16,21 @@
 
 import { getStreamBaseUrl, getToken } from './client.js'
 
+/** 多题批里单题的答复(与共享层 QuestionSubAnswer 逐字同形) */
+export interface QuestionSubAnswerRequest {
+  id: string
+  selectedOptionIds: string[]
+  customText?: string
+}
+
 /** 内联卡提交的结构化答复(与共享层 QuestionAnswerPayload 逐字同形) */
 export interface QuestionAnswerRequest {
   questionId: string
   action: 'answer' | 'withdraw'
   selectedOptionIds: string[]
   customText?: string
+  /** 多题批:与 question.questions 同序;单题不传 */
+  answers?: QuestionSubAnswerRequest[]
 }
 
 /**
@@ -42,6 +51,7 @@ export function questionAnswerBody(req: QuestionAnswerRequest): Record<string, u
     action: req.action,
     selectedOptionIds: req.selectedOptionIds,
     ...(req.customText ? { customText: req.customText } : {}),
+    ...(req.answers?.length ? { answers: req.answers } : {}),
   }
 }
 

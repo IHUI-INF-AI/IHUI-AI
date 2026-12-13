@@ -118,6 +118,40 @@ describe('buildLegacyAnswerText / 旧链路答复文本', () => {
     }
     expect(buildLegacyAnswerText(question, r)).toBe('')
   })
+
+  // 2026-12-14 上收自 web:多题批按子题顺序拼、分号分隔,不同题的答案不许粘成一串
+  const batch = {
+    options: [],
+    questions: [
+      { id: 's1', options: [{ id: 'a', label: '甲' }] },
+      { id: 's2', options: [{ id: 'b', label: '乙' }] },
+      { id: 's3', options: [] },
+    ],
+  }
+
+  it('多题批 → 按 questions 顺序拼 label/自定义,分号分隔', () => {
+    const r: QuestionAnswerPayload = {
+      questionId: 'q',
+      action: 'answer',
+      selectedOptionIds: ['a'],
+      answers: [
+        { id: 's1', selectedOptionIds: ['a'] },
+        { id: 's2', selectedOptionIds: ['b'], customText: ' 补充二 ' },
+        { id: 's3', selectedOptionIds: [], customText: '第三题自由填写' },
+      ],
+    }
+    expect(buildLegacyAnswerText(batch, r)).toBe('甲；乙, 补充二；第三题自由填写')
+  })
+
+  it('多题批缺答的子题跳过,不产生空段落', () => {
+    const r: QuestionAnswerPayload = {
+      questionId: 'q',
+      action: 'answer',
+      selectedOptionIds: [],
+      answers: [{ id: 's2', selectedOptionIds: ['b'] }],
+    }
+    expect(buildLegacyAnswerText(batch, r)).toBe('乙')
+  })
 })
 
 describe('questionResponsePath / 端点路径', () => {
