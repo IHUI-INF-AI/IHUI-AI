@@ -160,6 +160,11 @@ describe('办公能力单一真相源', () => {
     expect(listOf(web, 'AI_ANALYZE_EXTS')).toEqual(listOf(api, 'DOCUMENT_TEXT_EXTS'))
   })
 
+  it('media barrel 不得再导出低层 FilePreview', () => {
+    const source = readFileSync(path.join(WEB_ROOT, 'src/components/media/index.ts'), 'utf8')
+    expect(source).not.toMatch(/export \{ FilePreview \}/)
+  })
+
   it('退役的 PDF 包装文件必须从工作树消失,不得靠白名单留壳', () => {
     expect(
       existsSync(path.join(WEB_ROOT, 'src/components/file-preview/pdf-file-preview.tsx')),
