@@ -133,6 +133,11 @@ import {
 } from './lib/autonomy-quality.mjs'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+// Windows 系统工具的绝对路径:调度任务/最小 PATH 环境下 `cmd.exe`/`curl.exe` 不在 PATH,
+// 裸名 spawnSync 会 ENOENT,把“发起腿”误判成 provider-error(2026-12-13 实测)。
+const WINDOWS_SYSTEM32 = join(process.env.SystemRoot || 'C:\\Windows', 'System32')
+export const CMD_EXE = process.env.ComSpec || join(WINDOWS_SYSTEM32, 'cmd.exe')
+export const CURL_EXE = join(WINDOWS_SYSTEM32, 'curl.exe')
 /** 调度器接线的锚点(guardian 派发层 import 同一组路径,不另拼第二份 —— §0.6 单一真相源) */
 export const GATES_JSON = join(ROOT, 'scripts', 'data', 'auto-evolve-gates.json')
 /**
@@ -1885,7 +1890,7 @@ export function missingTicketTargets(text = '') {
 export function registryReachable(timeoutMs = 5_000) {
   try {
     const r = spawnSync(
-      'curl.exe',
+      CURL_EXE,
       ['-sS', '--max-time', '5', '-o', 'NUL', 'https://registry.npmjs.org/vm2'],
       { timeout: timeoutMs + 1_500, windowsHide: true, encoding: 'utf8' },
     )
@@ -2391,7 +2396,7 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
   // windowsVerbatimArguments 必带(同 probe:node 对 cmd.exe 的默认引用改写会毁模板内引号)
   let r
   try {
-    r = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
+    r = spawnSync(CMD_EXE, ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd: ROOT,
       windowsHide: true,
@@ -3156,6 +3161,62 @@ function gitRead(args) {
 }
 
 /**
+ * 近 14 天 git 历史里已结案的票(2026-12-13 立)。
+ * 立因:远端并发批次会把旧基线整段合并回来,把早已结清、按“完成即删”摘掉的票行
+ * 重新塞回 PROJECT_PLAN(O71 实测复活后又被派了一遍)。只判当前行不够,必须用历史
+ * 做结案记忆;缓存按 HEAD 失效,避免同一轮反复读 git。
+ */
+let _closedTicketCache = { sha: null, keys: null }
+export function ticketIdFromRow(text = '') {
+  const m = /^-\s*\[[ x]\]\s*([A-Z]{1,3}-?\d+)\b/.exec(String(text).trim())
+  return m ? m[1] : ''
+}
+export function closedTicketKeysFromHistory(days = 14) {
+  const head = headShaOf() || 'no-head'
+  if (_closedTicketCache.sha === head && _closedTicketCache.keys) return _closedTicketCache.keys
+  const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  const out = gitRead([
+    '-c',
+    'core.pager=cat',
+    'log',
+    `--since=${since}`,
+    '--format=__IHUI_DATE__%cs%n__IHUI_SUBJECT__%s',
+    '-p',
+    '--',
+    'PROJECT_PLAN.md',
+  ])
+  const keys = new Set()
+  if (out) {
+    let subject = ''
+    for (const line of out.split(/\r?\n/)) {
+      if (line.startsWith('__IHUI_SUBJECT__')) {
+        subject = line.slice('__IHUI_SUBJECT__'.length)
+        continue
+      }
+      if (line.startsWith('__IHUI_DATE__')) continue
+      const body = line.startsWith('+') ? line.slice(1) : line
+      if (/^-\s*\[x\]/.test(body)) {
+        const key = ticketKeyOf(body)
+        if (key) keys.add(key)
+        const id = ticketIdFromRow(body)
+        if (id) keys.add(`id:${id}`)
+        continue
+      }
+      // “完成即删”政策下,结清提交会直接删除 `- [ ]` 行而不先勾 [x];
+      // 只有提交主题明确是结清/交付/关闭时才把被删的开放行记入结案,避免把普通清理误判。
+      if (/^-\s*\[ \]/.test(body) && /(结清|完成|即删|关闭|已交付|已落地)/.test(subject)) {
+        const key = ticketKeyOf(body)
+        if (key) keys.add(key)
+        const id = ticketIdFromRow(body)
+        if (id) keys.add(`id:${id}`)
+      }
+    }
+  }
+  _closedTicketCache = { sha: head, keys }
+  return keys
+}
+
+/**
  * 带**退出码**的 git 只读探针(2026-11-05 立,给范围预解析用)。
  * 为什么不能再借 `gitRead`:它把"非 0"一律折成 null,而 `git grep`/`cat-file -e` 的
  * 退出码 1 是一句**可信的否定**("确实没有")—— 折成 null 就等于把"没有"说成"没判",
@@ -3655,7 +3716,7 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
       const legs = new Map()
       for (const [metric, field] of metrics) {
         const raw = execFileSync(
-          'curl.exe',
+          CURL_EXE,
           ['-s', '--max-time', '10', `${promUrl}/api/v1/query?query=${encodeURIComponent(metric)}`],
           { encoding: 'utf8', windowsHide: true, timeout: 12_000 },
         )
@@ -4229,8 +4290,25 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     let supplyHoldSkipped = 0
     let placeholderSkipped = 0
     let classCooled = 0
+    let closedHistorySkipped = 0
+    const closedTicketKeys = closedTicketKeysFromHistory()
     for (const ticket of rows) {
       const key = ticketKeyOf(ticket.text)
+      // 已结清的票被并发旧基线合并回派单面时,不再派第二遍;历史里的结案行是证据。
+      // ticketKeyOf 对题面改动不稳定,所以同时按票号(如 O71/Q97)判。
+      const rowId = ticketIdFromRow(ticket.text)
+      if (closedTicketKeys.has(key) || (rowId && closedTicketKeys.has(`id:${rowId}`))) {
+        closedHistorySkipped++
+        console.log(`⏭ L${ticket.line} 票在历史中已结清(${rowId || key})⇒ 跳过回潮重派`)
+        record({
+          mode: dryRun ? 'dryrun' : 'dispatch',
+          action: 'ticket-closed-history',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          why: '该票在近 14 天 git 历史里已有结案行/结清删除提交 ⇒ 当前行是并发旧基线回潮,不重派',
+        })
+        continue
+      }
       // 未取号占位行排在白名单判定**之前**:否则它会算进"命中白名单"里,
       // 把"池里没活可派"错报成"白名单太窄"(今夜实测就被它骗过一次方向)。
       if (isPlaceholderTicketRow(ticket.text)) {
@@ -4990,7 +5068,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     })
     const whitelistHitCount = whitelistCensus.filter((c) => c.hits > 0).length
     console.log(
-      `ℹ 本轮无派发(未命中白名单或在封;其中票类冷却 ${classCooled} 枚 ⇒ 该类近期零产出先停、已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
+      `ℹ 本轮无派发(未命中白名单或在封;其中历史已结清回潮 ${closedHistorySkipped} 枚 ⇒ 不重派、票类冷却 ${classCooled} 枚 ⇒ 该类近期零产出先停、已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
     )
     // 供给腿(2026-12-04 立;2026-12-13 扩):只要真轮**零派发**就跑,不再只在白名单零命中时跑。
     // 实测反例:派单面只剩“目标已删/风险硬阻断/票类冷却”的票时,旧条件让整环每小时空转,
@@ -5030,7 +5108,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       ),
       // 供给腿读数:造了哪张票/为什么没造。不是"本轮派了谁",下一轮才可能派。
       supply: supply ?? null,
-      note: `${summary} / 票类冷却跳过 ${classCooled} 枚 / 已落地待结清跳过 ${landedSkipped} 枚 / 账面挂账跳过 ${supplyHoldSkipped} 枚 / 未取号占位跳过 ${placeholderSkipped} 枚`,
+      note: `${summary} / 历史已结清回潮跳过 ${closedHistorySkipped} 枚 / 票类冷却跳过 ${classCooled} 枚 / 已落地待结清跳过 ${landedSkipped} 枚 / 账面挂账跳过 ${supplyHoldSkipped} 枚 / 未取号占位跳过 ${placeholderSkipped} 枚`,
     })
     // 轮级终局:同型连续 N 轮(缺省 6 轮;现读调度节拍约每小时一轮 ⇒ 6 小时无人管即响)。
     // 与 runner-face-parked-round 同一条纪律:去重按**串首**、邮件不带 ticketKey、不摘任何豁免。
@@ -5138,7 +5216,7 @@ async function probeSession({ gates, dryRun = false } = {}) {
       const t0leg = Date.now()
       // windowsVerbatimArguments 必带:node 对 cmd.exe 有默认引用改写,会把模板里的引号拼进
       // 模块路径(实测 'D:\IHUI-AI\"D:\...\"' 型报错);verbatim + 模板零内嵌引号 = 双保险
-      const rr = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
+      const rr = spawnSync(CMD_EXE, ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
         stdio: ['ignore', 'pipe', 'pipe'],
         cwd: ROOT,
         windowsHide: true,
