@@ -13,13 +13,19 @@
  *
  * 调用方零修改(RootNavigator/ProfileScreen/SettingsScreen/SharedDemoScreen 共 4 处)。
  */
-import { Appearance, AppState, useColorScheme } from 'react-native'
+import { Appearance, AppState } from 'react-native'
 import { useCallback, useEffect, type ReactNode } from 'react'
 import { getPreferences, updatePreferences } from '@ihui/api-client'
 import { createThemeStore, type ThemeMode } from '@ihui/shared/stores'
 import { AppColorSchemeProvider } from '@ihui/rn-app'
 import { createAsyncStorageTransport } from '../stores/storage-adapter'
-import { commitRnSkin, commitRnTheme, currentRnSkin, reloadForTheme } from '../theme/active-tokens'
+import {
+  commitRnSkin,
+  commitRnTheme,
+  currentRnSkin,
+  currentRnTheme,
+  reloadForTheme,
+} from '../theme/active-tokens'
 import { syncNativeWindColorScheme, syncWindowColorScheme } from '../theme/color-scheme-sync'
 import { tokenStore } from '../lib/token'
 
@@ -82,9 +88,19 @@ async function pullThemeFromCloud(): Promise<boolean> {
 export function useTheme() {
   const themeMode = themeStore.useThemeStore((s) => s.theme)
   const setTheme = themeStore.useThemeStore((s) => s.setTheme)
-  const systemScheme = useColorScheme()
-  const resolvedTheme: 'light' | 'dark' =
-    themeMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : themeMode
+  /**
+   * 单一真相源(2026-12-13,李总「四个 tab 页在暗色下还是白卡」根因):
+   * resolvedTheme 不再由 store + 系统外观**另算一遍**,直接取模块级已生效档。
+   *
+   * 旧实现两处各算各的:StyleSheet 取的是 active-tokens 的 applied,
+   * 页面/共享屏取的是这里按 store+useColorScheme 重算的 resolvedTheme。
+   * 两个来源只要有一次不同步(历史脏值、云端偏好、Appearance hook 与
+   * Appearance.getColorScheme 不同步),同一屏里就会「底栏玻璃暗、页面卡片白」
+   * —— 模拟器暗色实测:底栏玻璃 26~30、同屏社区页卡片 255。
+   *
+   * 调和二者的地方见 ThemeProvider 的挂载对齐 effect;这里只保证"画出来的等于已生效的"。
+   */
+  const resolvedTheme: 'light' | 'dark' = currentRnTheme()
   /**
    * 切主题必须同时落到模块级 token 单例(全端 86 个文件的 StyleSheet.create 在求值时
    * 一次性取色,只有重载 JS 才会重算),故这里在 store 写入之外 commit + reload。
@@ -132,9 +148,23 @@ export function useTheme() {
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const themeMode = themeStore.useThemeStore((s) => s.theme)
-  const systemScheme = useColorScheme()
-  const resolved: 'light' | 'dark' =
-    themeMode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : themeMode
+  /**
+   * 2026-12-13 同源:这里也取模块级已生效档(见 useTheme 说明)。
+   * `resolved` 只用于把档位递给共享层,必须与 StyleSheet 取到的值一致。
+   */
+  const resolved: 'light' | 'dark' = currentRnTheme()
+  /**
+   * 2026-12-13 挂载对齐(一次性):store 的偏好是**用户可见的权威意图**,模块级 applied 是
+   * **磁盘文件回填的历史档**,两者可能各说各话(旧实现把解析结果写进 AsyncStorage,
+   * 文件里存的却是偏好;任一侧被云端或手工改过就会分家)。
+   * 这里把 store 意图投影到模块级:`commitRnTheme` 返回 true(真的变了)才 reload,
+   * 保证下一帧起「页面、chrome、原生窗口」三处同一个档。稳定后冷启动返回 false,不重启。
+   */
+  useEffect(() => {
+    if (commitRnTheme(themeMode)) reloadForTheme()
+    // 只在挂载时跑一次:之后的变更由 setThemeMode / Appearance 监听各自负责
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   /**
    * 把 App 解析出的主题落到 NativeWind 的 store —— 不同步的话全端 `dark:*` 类只跟系统外观走,
    * 用户在设置里手动选深色时它们一条都不生效(而守门 83 的 R2 正是把"同行有 dark: 变体"记为已配对)。
