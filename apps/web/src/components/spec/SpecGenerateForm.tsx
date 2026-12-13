@@ -16,6 +16,7 @@ import {
   Label,
   Switch,
   Checkbox,
+  SelectableCard,
 } from '@ihui/ui-react'
 import {
   SPEC_BUILTIN_TEMPLATES,

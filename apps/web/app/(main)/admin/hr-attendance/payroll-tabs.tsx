@@ -156,9 +156,12 @@ interface InsuranceRateRow {
   enabled: boolean
 }
 
+/** 薪资配置区的子 Tab 键。提成别名前它是内联联合,在 state、数组、断言三处各抄一遍。 */
+type SubTabKey = 'emp' | 'ins' | 'tax'
+
 export function SalaryConfigTab({ t }: { t: TFunc }) {
   const qc = useQueryClient()
-  const [subTab, setSubTab] = React.useState<'emp' | 'ins' | 'tax'>('emp')
+  const [subTab, setSubTab] = React.useState<SubTabKey>('emp')
 
   // 员工列表(HR 选员工用,替代手填 UUID —— HR 不知道员工 UUID)
   const employeesQuery = useQuery({
@@ -299,7 +302,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
     }
   }, [taxQuery.data])
 
-  const subTabs: Array<{ key: 'emp' | 'ins' | 'tax'; label: string; icon: React.ReactNode }> = [
+  const subTabs: Array<{ key: SubTabKey; label: string; icon: React.ReactNode }> = [
     { key: 'emp', label: t('subTabEmpSalary'), icon: <Settings className="h-3 w-3" /> },
     { key: 'ins', label: t('subTabInsurance'), icon: <Settings className="h-3 w-3" /> },
     { key: 'tax', label: t('subTabTax'), icon: <Settings className="h-3 w-3" /> },
@@ -312,7 +315,10 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
         {t('tabSalaryConfig')}
       </h2>
       {/* 2026-12-13 收编:同页的子 Tab 组,原手写 <button> → Tabs underline 档。 */}
-      <Tabs value={subTab} onValueChange={setSubTab}>
+      {/* 2026-12-13 修类型:Tabs 的 onValueChange 是 (value: string) => void(Radix 固定),
+          不能直接透传 Dispatch<SetStateAction<SubTabKey>>。回传值只来自本组 TabsTrigger
+          (value 全取自 subTabs 数组),断言回 SubTabKey 安全。 */}
+      <Tabs value={subTab} onValueChange={(v) => setSubTab(v as SubTabKey)}>
         <TabsList variant="underline" className="border-b-0">
           {subTabs.map((st) => (
             <TabsTrigger

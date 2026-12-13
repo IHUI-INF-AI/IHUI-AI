@@ -95,7 +95,10 @@ export default function HrDataPage() {
       {/* 2026-12-13 收编:原 useState + 手写 <button> 的下划线 Tab → Tabs underline 档。
           受控 value 与 setTab 一一对应,内容区仍是 {tab === 'x' && <XTab/>},不动。
           border-b-0 压掉 underline 档自带的容器底边线(本页原本没有)。 */}
-      <Tabs value={tab} onValueChange={setTab}>
+      {/* 2026-12-13 修类型:Tabs 的 onValueChange 是 (value: string) => void(Radix 固定),
+          不能直接透传 Dispatch<SetStateAction<TabKey>>。回传值只来自本组 TabsTrigger
+          (value 全取自 tabs 数组),断言回 TabKey 安全。 */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
         <TabsList variant="underline" className="flex-wrap border-b-0">
           {tabs.map((tb) => (
             <TabsTrigger

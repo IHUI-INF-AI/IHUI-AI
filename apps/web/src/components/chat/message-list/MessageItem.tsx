@@ -204,6 +204,11 @@ interface MessageItemProps {
  * 点一下只广播定义 id，由总管智能体库的只读抽屉就地接管。
  */
 function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['toolCalls'] }) {
+  // 2026-12-13 修运行时崩溃:本组件 2026-12-12 加入时只在 MessageItem 里写了
+  // `const tQuickKey = useTranslations('quickKey')`,而那行不在本组件作用域 ⇒
+  // 231 行的 tQuickKey('openFullConfig') 在渲染时必然抛 ReferenceError
+  // (任何带 registry-inspect 命中的总管答复下方都会崩)。声明归本组件自己持有。
+  const tQuickKey = useTranslations('quickKey')
   const target = React.useMemo(() => {
     for (const call of toolCalls ?? []) {
       const hit = resolveRegistryInspectTarget(call.toolName, call.status, call.result)
@@ -258,8 +263,6 @@ const MessageItem = React.memo(function MessageItem({
   turnFinalTextConfirmed = false,
 }: MessageItemProps) {
   const t = useTranslations('chat')
-  // 总管答复下方的「打开完整配置」复用 quickKey 既有词条(零新增键)
-  const tQuickKey = useTranslations('quickKey')
   // D125:评论开关按钮取词走既有 `comments` 顶层命名空间(零新增键)
   const tComments = useTranslations('comments')
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。

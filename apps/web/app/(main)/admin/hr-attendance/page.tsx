@@ -79,7 +79,10 @@ export default function HrAttendancePage() {
           TabsList 当时只有胶囊一档,只能手写。Tabs 补上 underline 档后,mount 进来:
           受控 value 与 setTab 一一对应,内容区仍走各自的 {tab === 'x' && <XTab/>} 不变。
           border-b-0 压掉 underline 档自带的容器底边线 —— 本页 Tab 组原本没有那条线。 */}
-      <Tabs value={tab} onValueChange={setTab}>
+      {/* 2026-12-13 修类型:Tabs 的 onValueChange 签名是 (value: string) => void(Radix 固定),
+          而 setTab 是 Dispatch<SetStateAction<TabKey>> —— 直接透传会被 string 拓宽后判不兼容。
+          回传值只可能来自本组 TabsTrigger(value 全取自 tabs 数组),故断言回 TabKey 是安全的。 */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
         <TabsList variant="underline" className="flex-wrap border-b-0">
           {tabs.map((tb) => (
             <TabsTrigger
