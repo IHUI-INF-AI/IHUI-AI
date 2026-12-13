@@ -3806,14 +3806,33 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
     (Array.isArray(gates.blockedSessionModels) ? gates.blockedSessionModels : []).map((x) => String(x)),
   )
   const avail = poolLegs({ promUrl }).filter((x) => !blocked.has(x.model))
+  const now = Date.now()
+  // 2026-12-13 实测:Q39 连撞 kimi-k3.1-pro 429“额度已用尽”,而 pinSessionModel 的早退
+  // 排在限流集合之前 ⇒ 永远选同一条枯竭腿,下一轮继续 429。限流集合必须先算,钉住的腿
+  // 也要给一次性让路;否则“钉住唯一可用腿”会退化成“钉住唯一坏腿”。
+  const limited = new Set(
+    rows
+      .filter(
+        (r) =>
+          r &&
+          r.model &&
+          (r.action === 'provider-limited' ||
+            /429|rate limit|上游.*繁忙|provider-limited:/i.test(String(r.why ?? ''))) &&
+          now - Date.parse(r.ts) < 6 * 3600_000,
+      )
+      .map((r) => String(r.model)),
+  )
   // 2026-12-13:闸门声明的腿是实测肯动手的那条时,不再让“6h 零写入降权”把它换掉;
-  // 只有它被显式列入 blockedSessionModels 才让位。今天的代价是 agnes-3.0-flash
-  // 被评分顶上来却返回 409“不在号池清单”,整轮直接 runner-unavailable。
-  if (gates.pinSessionModel === true && gates.sessionModel && !blocked.has(gates.sessionModel)) {
+  // 只有它被显式列入 blockedSessionModels,或刚被上游限流,才让位。
+  if (
+    gates.pinSessionModel === true &&
+    gates.sessionModel &&
+    !blocked.has(gates.sessionModel) &&
+    !limited.has(gates.sessionModel)
+  ) {
     return gates.sessionModel
   }
   if (!avail.length) return gates.sessionModel
-  const now = Date.now()
   // 2026-12-09 二次收口:只读不写的班次(no-write)与零产出(no-progress)同等降权 ——
   // 实证:deepseek-v4-flash ratio=1.0 却被顶上主位,连跑两轮各 16 万 token、writeTried=0,
   // 整班只读。成功率只说明"这条腿不报错",不说明"肯动手";两条证据(真写过 + 没只读)才可重用。
@@ -3824,21 +3843,6 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
           r &&
           r.model &&
           ['session-no-progress', 'session-no-write'].includes(String(r.action)) &&
-          now - Date.parse(r.ts) < 6 * 3600_000,
-      )
-      .map((r) => String(r.model)),
-  )
-  // 2026-12-09:上游 429/限流过的腿冷却;否则零写入重试会反复撞同一张 429。
-  // 2026-12-11 补:probe-fail 也带 `provider-limited:` 前缀(见 --probe 的 why),原先只认
-  // 字面 "429/rate limit" ⇒ 探针判出的限流腿抓不进集合,下一轮照旧顶在第一位。
-  const limited = new Set(
-    rows
-      .filter(
-        (r) =>
-          r &&
-          r.model &&
-          (r.action === 'provider-limited' ||
-            /429|rate limit|上游.*繁忙|provider-limited:/i.test(String(r.why ?? ''))) &&
           now - Date.parse(r.ts) < 6 * 3600_000,
       )
       .map((r) => String(r.model)),
