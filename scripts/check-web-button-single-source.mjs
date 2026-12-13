@@ -350,6 +350,36 @@ function scanTaptarget(rel, text, sink) {
 }
 
 /**
+ * <IconButton> 消费面判据(2026-12-13 新增第四组)。
+ *
+ * 2026-12-13 起全项目图标按钮只有一条写法:`<Button size="icon-*" variant="icon-muted">`。
+ * `IconButton` 组件本身已收编成 Button 的薄壳(size 别名 default→icon-sm / compact→icon-3xs /
+ * large→icon-xl),保留它只为「换名入口」;web 端 73 处消费者已全部迁走,实测消费量 0。
+ * 本组存在的意义是**拦住回潮**:有人凭旧记忆写 `<IconButton>` 时当场报红并给出正解,
+ * 而不是又攒出第三套外观再回头拆(那一轮拆解动过 44 个文件)。
+ *
+ * 射程 = TARGETS(web app/src + ui-react/src),排除定义文件 icon-button.tsx 自身;
+ * 注释里的写法不算(走 maskComments)。
+ */
+const ICON_BUTTON_CONSUMER_RE = /<IconButton\b/g
+const ICON_BUTTON_DEF_FILE = /(^|\/)components\/icon-button\.tsx$/
+
+function scanIconButtonConsumer(rel, text, sink) {
+  if (ICON_BUTTON_DEF_FILE.test(rel)) return
+  const masked = maskComments(text)
+  ICON_BUTTON_CONSUMER_RE.lastIndex = 0
+  let m
+  while ((m = ICON_BUTTON_CONSUMER_RE.exec(masked))) {
+    sink.push({
+      file: rel,
+      line: lineAt(masked, m.index),
+      kind: 'iconButtonConsumer',
+      value: masked.slice(m.index, Math.min(m.index + 44, masked.length)).split('\n')[0].trim(),
+    })
+  }
+}
+
+/**
  * 裸 `focus-visible:outline` 扫描(与按钮判据同一份取材面;逐行定位,豁免标记同口径)。
  * 为什么单独成组:这些行多数是 input/textarea 等聚焦控件;但同一串写法一旦进了
  * cn(),tailwind-merge 会把它吞掉 —— 新增写法必须用 `outline-solid`。
@@ -877,6 +907,41 @@ function selfTest() {
       )
     }
   }
+  // IconButton 消费面(2026-12-13 立第四组):web 端迁完后零容忍,回潮即红。
+  // 判据要能区分「消费」与「定义文件自身」—— 后者是薄壳本体,永不判红。
+  const iconCases = [
+    {
+      name: '<IconButton> 消费 ⇒ 红(改 Button size="icon-*")',
+      text: '<IconButton onClick={f} aria-label="x">\n  <Copy />\n</IconButton>',
+      want: 1,
+    },
+    {
+      name: '<Button size="icon"> ⇒ 放行',
+      text: '<Button size="icon" variant="icon-muted" aria-label="x">\n  <Copy />\n</Button>',
+      want: 0,
+    },
+    {
+      name: '注释里的 <IconButton> 不判',
+      text: '// 历史上此处是 <IconButton size="compact">…</IconButton>\nconst a = 1',
+      want: 0,
+    },
+    {
+      name: 'IconButton 定义文件自身不判(薄壳本体)',
+      file: 'packages/ui-react/src/components/icon-button.tsx',
+      text: '<Button size={SIZE_TO_BUTTON_SIZE[size]}>{children}</Button>',
+      want: 0,
+    },
+  ]
+  for (const c of iconCases) {
+    const sink = []
+    scanIconButtonConsumer(c.file ?? 'self-test.tsx', c.text, sink)
+    if (sink.length !== c.want) {
+      bad += 1
+      console.error(
+        `SELF_TEST=FAIL case=${c.name} want=${c.want} got=${sink.length} ${JSON.stringify(sink)}`,
+      )
+    }
+  }
   const ratchet = [
     {
       name: '棘轮:逐文件持平不判新增',
@@ -1012,7 +1077,7 @@ function selfTest() {
   }
   if (bad) process.exit(1)
   console.log(
-    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + ratchet.length + crossCases.length + SELF_FILES.length + 2} cases;含 SELF_FILES 孤儿探针 ${SELF_FILES.length} 条 + 定向提示正反探针 2 条)`,
+    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + iconCases.length + ratchet.length + crossCases.length + SELF_FILES.length + 2} cases;含 SELF_FILES 孤儿探针 ${SELF_FILES.length} 条 + 定向提示正反探针 2 条)`,
   )
   process.exit(0)
 }
@@ -1079,6 +1144,7 @@ function main() {
   const outlined = []
   const outlineSuspects = []
   const tapAsButton = []
+  const iconButtonUses = []
   const unjudged = []
   for (const rel of files) {
     const text = texts.get(specOf(face, rel))
@@ -1090,6 +1156,7 @@ function main() {
     scanTsx(rel, text, judged)
     scanBareOutline(rel, text, outlined, outlineSuspects)
     scanTaptarget(rel, text, tapAsButton)
+    scanIconButtonConsumer(rel, text, iconButtonUses)
   }
 
   // 焦点判据的额外射程:共享 UI 包(已在 TARGETS 内,这里只剩空表)。
@@ -1166,11 +1233,21 @@ function main() {
     // 原写法只看 judged/outlined —— 自搓按钮一清零就直接 exit 0,后面
     // TAPTARGET_AS_BUTTON 那一段(当时 90 处「TapTarget 实为按钮形态」)整段被跳过,
     // 屏幕上只剩一行 PASS。这不是通过,是没判(AGENTS §0.3「没判绝不写成判过」)。
-    if (!judged.length && !outlined.length && !tapAsButton.length) {
+    if (!judged.length && !outlined.length && !tapAsButton.length && !iconButtonUses.length) {
       console.log(
-        `WEB_BUTTON_SINGLE_SOURCE=PASS (全量档:0 自搓按钮 / 0 裸 outline / 0 TapTarget 误用, face=${face})`,
+        `WEB_BUTTON_SINGLE_SOURCE=PASS (全量档:0 自搓按钮 / 0 裸 outline / 0 TapTarget 误用 / 0 IconButton 消费, face=${face})`,
       )
       process.exit(0)
+    }
+    if (iconButtonUses.length) {
+      console.error(
+        `ICON_BUTTON_CONSUMER=FAIL (全量档:${iconButtonUses.length} 处 <IconButton> —— 全项目图标按钮唯一写法是 <Button size="icon-*" variant="icon-muted">,IconButton 仅作薄壳别名不再被消费, face=${face})`,
+      )
+      if (listMode)
+        for (const v of iconButtonUses) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+      console.error(
+        '  正解:default(32px)→ size="icon" / compact(24px)→ size="icon-3xs" / large(40px)→ size="icon-xl",一律加 variant="icon-muted";图标尺寸要偏离档位默认时用 [&_svg]:size-* 补偿。',
+      )
     }
     if (judged.length) {
       console.error(
@@ -1202,7 +1279,8 @@ function main() {
       if (listMode)
         for (const v of outlineSuspects) console.error(`  ${v.file}:${v.line}  ${v.value}`)
     }
-    if (!judged.length && !outlined.length && !tapAsButton.length) process.exit(0)
+    if (!judged.length && !outlined.length && !tapAsButton.length && !iconButtonUses.length)
+      process.exit(0)
     process.exit(1)
   }
 
@@ -1243,7 +1321,9 @@ function main() {
   const outlineFail = oc.added > 0
   const tc = compareWithAnchor(tapAsButton, anchorTapSink)
   const tapFail = tc.added > 0
-  if (added === 0 && !outlineFail && !tapFail) {
+  // IconButton 消费是零容忍(2026-12-13 起 web 端实测 0):不比锚点 —— 存量归零后任何出现即回潮。
+  const iconFail = iconButtonUses.length > 0
+  if (added === 0 && !outlineFail && !tapFail && !iconFail) {
     const top = [...countByFile(judged)].sort((a, b) => b[1] - a[1]).slice(0, 8)
     console.log(
       `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 ${stock} 处按文件对 ${anchorRev} 棘轮只报数,不阻塞;face=${face})`,
@@ -1254,6 +1334,7 @@ function main() {
     console.log(
       `TAPTARGET_AS_BUTTON=PASS (新增 0 处;存量 ${tc.stock} 处按文件对 ${anchorRev} 棘轮只报数;face=${face})`,
     )
+    console.log(`ICON_BUTTON_CONSUMER=PASS (0 处;face=${face})`)
     if (jsonMode) console.log(`__JSON__${JSON.stringify(judged)}`)
     if (stock > 0) {
       console.log('  存量前 8 个文件(`--full` 看全量、`--list` 看明细):')
@@ -1301,6 +1382,15 @@ function main() {
     if (listMode) for (const v of outlined) console.error(`  ${v.file}:${v.line}  ${v.value}`)
     console.error(
       '改用 focus-visible:outline-solid,或直接引 FOCUS_RING_CLASS / <TapTarget>(裸 outline 会被 tailwind-merge 吞掉)。',
+    )
+  }
+  if (iconFail) {
+    console.error(
+      `ICON_BUTTON_CONSUMER=FAIL (${iconButtonUses.length} 处 <IconButton>,零容忍 —— web 端实测 0 后任何出现即回潮;face=${face})`,
+    )
+    for (const v of iconButtonUses) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    console.error(
+      '  正解:default(32px)→ size="icon" / compact(24px)→ size="icon-3xs" / large(40px)→ size="icon-xl",一律加 variant="icon-muted";图标尺寸要偏离档位默认时用 [&_svg]:size-* 补偿。',
     )
   }
   process.exit(1)
