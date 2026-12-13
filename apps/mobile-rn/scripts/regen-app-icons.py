@@ -57,12 +57,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "assets/images/logo.png"
 AST = ROOT / "assets"
 BLACK = (0, 0, 0, 255)
-# 开屏画布两档(2026-12-11 启动屏重构):
-#   亮档 = 品牌纸白 #F5F5F5(与 App 默认页底同值),暗档 = 品牌墨黑 #0A0A0C。
+# 开屏画布两档(2026-12-13 同一纸色收口):
+#   亮档 = 品牌纸白 #F5F5F5(与 App 默认页底同值),暗档 = App 页面底 #242424。
 # 三个消费方必须逐值一致 —— 本脚本、plugins/withSplash.cjs(SPLASH_COLOR/SPLASH_COLOR_DARK)、
 # app.json(splash.backgroundColor / splash.dark.backgroundColor)与 JS 启动屏
 # src/components/LaunchScreen.tsx 的 paletteFor()。
-SPLASH_BG = {"light": (245, 245, 245), "dark": (10, 10, 12)}
+SPLASH_BG = {"light": (245, 245, 245), "dark": (36, 36, 36)}
 # logo.png 画布 2534 见方,方板本体 alpha 外接框为 79..2455,先裁掉自带留边再缩放
 BBOX = (79, 79, 2455, 2455)
 # Android 开屏画布固定 288dp;logo 宽度上限 200dp(Expo legacy 的 imageWidth 语义),

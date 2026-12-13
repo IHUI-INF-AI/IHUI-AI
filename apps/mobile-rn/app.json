@@ -17,7 +17,7 @@
       "dark": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",
-        "backgroundColor": "#0A0A0C"
+        "backgroundColor": "#242424"
       }
     },
     "ios": {

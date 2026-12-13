@@ -28,10 +28,13 @@
  *      windowSplashScreenBackground 用品牌底色,windowSplashScreenAnimatedIcon 用
  *      res/drawable/splashscreen_transparent.xml 全透明 shape —— 系统不再显示第二枚 logo。
  *
- * 画布配色单一来源(2026-12-11 启动屏重构):亮档 #F5F5F5(= tokens.surface.bg)、
- * 暗档 #0A0A0C,与 app.json splash.dark 及 JS 启动屏
+ * 画布配色单一来源(2026-12-13 同一纸色收口):亮档 #F5F5F5(= tokens.surface.bg)、
+ * 暗档 #242424(= tokens.surface.bg),与 app.json splash.dark 及 JS 启动屏
  * src/components/LaunchScreen.tsx 的 paletteFor() 逐值一致 —— 改一处必须四处同改,
  * 否则原生图与 JS 首帧之间会闪一条色差。
+ *
+ * 暗档不再用 #0A0A0C:JS 启动屏淡出后是登录页/主应用的 surface.bg #242424,
+ * 开屏若仍是墨黑,真机上会看到「黑一下再灰一下」的第二道拼贴。
  *
  * 源图由 scripts/regen-app-icons.py 生成,换 logo 后重跑脚本 + 重新出包即可。
  */
@@ -51,11 +54,11 @@ const DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']
 const STYLE_NAME = 'Theme.App.SplashScreen'
 // 2026-10-27 机主否决**整屏黑**开屏("你是用户你会愿意看?"):亮色设备上不压黑底,
 // 品牌飘带直接落在与页面同色的纸白上,由浅紫→浅蓝的柔光衬出层次。
-// 2026-12-11 启动屏重构:亮档取 App 页面底 #F5F5F5(不再用纯白 —— 纯白与页面浅灰之间
-// 会闪一条边);暗档跟随系统深色模式用墨黑 #0A0A0C,由 values-night/colors.xml 切换,
+// 2026-12-13 同一纸色收口:亮档取 App 页面底 #F5F5F5(不再用纯白 —— 纯白与页面浅灰之间
+// 会闪一条边);暗档同样取 App 页面底 #242424,由 values-night/colors.xml 切换,
 // 与 JS 启动屏 paletteFor() 的暗档同值。三处同值见头注。
 const SPLASH_COLOR = '#F5F5F5'
-const SPLASH_COLOR_DARK = '#0A0A0C'
+const SPLASH_COLOR_DARK = '#242424'
 
 // 2026-12-13 机主定案:原生层只做纯色过渡,不再画品牌标。
 // 用户点图标后到 JS 首帧之间,系统启动窗口只铺纸白/墨黑,避免"小标 → 完整页"两段式;

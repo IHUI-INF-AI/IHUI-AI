@@ -255,12 +255,12 @@
     },
     {
       "component": "launch-palette",
-      "value": "#0a0a0c",
+      "value": "#242424",
       "file": "apps/mobile-rn/src/theme/launch-palette.ts",
       "owner": "rn-ui",
       "expires": "2027-06-30",
-      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
-      "evidence": "launch-palette.ts paletteFor(#0a0a0c)"
+      "reason": "启动屏画布必须与登录页/主应用 surface.bg 逐值同色（暗档 #242424），design-tokens 值会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#242424)"
     },
     {
       "component": "launch-palette",
