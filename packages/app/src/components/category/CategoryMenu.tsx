@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
@@ -124,7 +124,7 @@ export function CategoryMenu({
   testID,
 }: CategoryMenuProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
+  const styles = useMemo(() => createStyles(tk), [tk])
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
   const triggerRef = useRef<View>(null)
   const [internalOpen, setInternalOpen] = useState(false)
@@ -347,7 +347,7 @@ export function CategoryMenu({
   )
 }
 
-function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
+function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     trigger: {
       height: 32,
@@ -399,11 +399,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
       // 浮层立体感:安卓靠 elevation,其余靠软阴影(不参与配色,只给层次)
-      elevation: 8,
-      shadowColor: '#000000',
-      shadowOpacity: colorScheme === 'dark' ? 0.4 : 0.12,
-      shadowRadius: 16,
-      shadowOffset: { width: 0, height: 6 },
+      ...ELEVATION_STEPS.lg,
     },
     panelGrid: {
       flexDirection: 'row',

@@ -396,7 +396,12 @@ const nextConfig: NextConfig = {
       // 本项目内部 barrel(workspace 包,已列入 transpilePackages 才会被编译)
       '@ihui/ui-react',
       '@ihui/api-client',
-      'lucide-react',
+      // 2026-12-13 摘除 lucide-react：Next 16.4.6 的 barrel 优化对「node_modules 里的
+      // 第三方包」同样生效，@lobehub/ui 的 Collapse/Select 从 lucide-react 取
+      // ChevronDown / ChevronDownIcon 时被改写成 __barrel_optimize__ 虚拟模块，
+      // 该虚拟模块在 1.x 别名集合下取不到这两个名字，构建直接失败（本仓无源码可改）。
+      // lucide-react 的 package.json 声明 sideEffects:false，具名导入仍可摇树，
+      // 摘掉只影响 dev 冷编译粒度，不影响产物正确性与包体大小。
       '@radix-ui/react-dialog',
       '@radix-ui/react-dropdown-menu',
       '@radix-ui/react-tooltip',

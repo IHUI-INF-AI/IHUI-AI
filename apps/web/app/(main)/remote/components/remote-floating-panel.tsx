@@ -167,7 +167,7 @@ export function RemoteFloatingPanel({
           if (fabDrag.current.moved > 8) return
           onPanelOpenChange(!panelOpen)
         }}
-        className="absolute z-[80] flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/70 text-white shadow-[0_4px_16px_rgba(0,0,0,0.5)] backdrop-blur active:cursor-grabbing"
+        className="absolute z-[80] flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/70 text-white shadow-elevation-xl backdrop-blur active:cursor-grabbing"
         style={{ right: 14 - fabPos.x, bottom: 88 - fabPos.y }}
       >
         {panelOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
@@ -176,7 +176,7 @@ export function RemoteFloatingPanel({
       {panelOpen && (
         <div
           className={
-            'absolute z-[79] flex max-h-[calc(100dvh-170px)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-white/20 bg-black/85 p-2.5 text-label text-white shadow-2xl backdrop-blur'
+            'absolute z-[79] flex max-h-[calc(100dvh-170px)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-white/20 bg-black/85 p-2.5 text-label text-white shadow-elevation-xl backdrop-blur'
           }
           style={{ right: 12 - fabPos.x, bottom: 150 - fabPos.y }}
         >
