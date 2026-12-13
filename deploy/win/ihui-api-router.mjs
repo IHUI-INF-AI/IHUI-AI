@@ -20,6 +20,7 @@ import http from 'node:http'
 import net from 'node:net'
 import fs from 'node:fs'
 import path from 'node:path'
+import zlib from 'node:zlib'
 
 import { createIpRateLimiter, isLoopbackAddress, resolveRateLimitConfig } from './lib/ip-rate-limit.mjs'
 import { decideEdgeGuard, resolveEdgeGuardMode } from './lib/edge-origin-guard.mjs'
@@ -680,6 +681,22 @@ const server = http.createServer(async (req, res) => {
       /* 解析失败按原请求转发，不在这里改判 */
     }
   }
+  // 立因(2026-12-13 真机):Next 把 polyfills 放在文档中段的**同步**脚本位,它一日不
+  // 回来,解析器就停在那一行,后面的 50 多个 async chunk 连请求都发不出去 —— 实测
+  // 公网弱网下这一支会卡 60s+,页面永远 readyState=loading。WebView2/Chrome 131
+  // 原生支持这些 API,polyfills 对它是空需求;这里直接回同 URL 的空实现,既解开
+  // 解析器,又省掉一个 112KB 的阻塞请求。老浏览器仍走正常 Next 产物(路由只服务
+  // 本项目的现代 WebView2/Chrome)。
+  if (req.method === 'GET' && /^\/_next\/static\/chunks\/polyfills-[^/]+\.js$/.test(req.url.split('?')[0])) {
+    res.writeHead(200, {
+      'content-type': 'application/javascript; charset=utf-8',
+      'content-length': '0',
+      'cache-control': 'public, max-age=31536000, immutable',
+      'x-ihui-polyfills': 'modern-webview-shim',
+    })
+    res.end()
+    return
+  }
   // 证据核验。放在回源鉴权之前(核验者拿不到边缘密钥),因此自己补一遍 WAF。
   if (req.url.startsWith(EVIDENCE_PREFIX)) {
     const wafV = inspectRequest({ method: req.method, url: req.url, headers: req.headers })
@@ -855,6 +872,160 @@ server.requestTimeout = 120_000
 // 连接数硬顶(2026-10-29):常量见文件上方 MAX_CONNECTIONS(启动日志已报出)。
 server.maxConnections = MAX_CONNECTIONS
 
+// ── 静态资源压缩(2026-12-13,桌面端启动速度)──────────────────────────────
+// 立因:Next 侧为了不让 SSE 被 gzip 缓冲而 `compress:false`,结果连 `_next/static`
+// 的 JS/CSS 也裸传。首页首屏 93 个脚本约 5MB,桌面端每次冷启动都要把这 5MB 从
+// 云端搬一遍,这是「打开半天、卡得要命」的直接来源之一。
+// 出口放在 router:只压**可压缩的静态/文档响应**,`/api/` 与 `text/event-stream`
+// 一律绕开,SSE 的逐条 flush 语义不被破坏;静态文件按 URL 缓存压缩结果,命中后
+// 不再重复压。`content-length` 必须随压缩体改写,否则浏览器会一直等到超时。
+const COMPRESSIBLE_TYPE_RE =
+  /^(?:text\/html|text\/css|text\/plain|text\/javascript|application\/javascript|application\/x-javascript|application\/json|application\/manifest\+json|application\/xml|text\/xml|image\/svg\+xml)(?:;|$)/i
+const COMPRESS_MIN_BYTES = 1024
+const COMPRESS_MAX_BYTES = 8 * 1024 * 1024
+const COMPRESS_CACHE_MAX_BYTES = 96 * 1024 * 1024
+const COMPRESS_CACHE = new Map()
+let compressCacheBytes = 0
+
+function pickEncoding(req) {
+  const accept = String(req.headers['accept-encoding'] || '')
+  if (/\bbr\b/i.test(accept)) return 'br'
+  if (/\bgzip\b/i.test(accept)) return 'gzip'
+  return ''
+}
+
+function compressBuffer(buf, encoding) {
+  if (encoding === 'br') {
+    return zlib.brotliCompressSync(buf, {
+      params: {
+        [zlib.constants.BROTLI_PARAM_QUALITY]: 4,
+        [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length,
+      },
+    })
+  }
+  return zlib.gzipSync(buf, { level: 5 })
+}
+
+function cacheCompressed(key, buf) {
+  if (buf.length > COMPRESS_CACHE_MAX_BYTES) return
+  const old = COMPRESS_CACHE.get(key)
+  if (old) compressCacheBytes -= old.length
+  COMPRESS_CACHE.set(key, buf)
+  compressCacheBytes += buf.length
+  while (compressCacheBytes > COMPRESS_CACHE_MAX_BYTES && COMPRESS_CACHE.size > 0) {
+    const firstKey = COMPRESS_CACHE.keys().next().value
+    const first = COMPRESS_CACHE.get(firstKey)
+    COMPRESS_CACHE.delete(firstKey)
+    compressCacheBytes -= first?.length || 0
+  }
+}
+
+function shouldCompress(req, upRes) {
+  if (req.method !== 'GET') return false
+  if (String(req.url || '').startsWith('/api/')) return false
+  if (/\b(?:no-transform)\b/i.test(String(upRes.headers['cache-control'] || ''))) return false
+  if (upRes.headers['content-encoding']) return false
+  const type = String(upRes.headers['content-type'] || '')
+  if (!COMPRESSIBLE_TYPE_RE.test(type)) return false
+  if (/text\/event-stream/i.test(type)) return false
+  const len = Number(upRes.headers['content-length'] || 0)
+  if (!Number.isFinite(len) || len > COMPRESS_MAX_BYTES) return false
+  // Next 的动态 HTML 常以 chunked 下发(没有 content-length)。这类文档也必须压:
+  // 首页 HTML 约 700KB,是整个冷启动里仅次于 JS 的大头。其余无长度响应(流式接口)
+  // 保持原样,避免把无限流读进内存。
+  if (len < COMPRESS_MIN_BYTES && !/^text\/html/i.test(type)) return false
+  if (len > 0 && len < COMPRESS_MIN_BYTES) return false
+  return pickEncoding(req) !== ''
+}
+
+function applyStaticCachePolicy(req, headers) {
+  const url = String(req.url || '')
+  // 立因(2026-12-13 真机):Next 对整站下发 `no-store, must-revalidate`,连带哈希的
+  // `_next/static` 也不例外。于是桌面端每次冷启动都要把 93 个脚本/5MB 从云端重搬
+  // 一遍,弱网下单请求可拖到 30~60s,窗口一直黑。带哈希的静态文件内容永不变,
+  // 必须允许浏览器磁盘缓存;字体/图片给一天并允许后台续期;HTML 仍保持上游的
+  // no-store,保证发版后首屏引用的是新构建。
+  if (/^\/_next\/static\//.test(url)) {
+    headers['cache-control'] = 'public, max-age=31536000, immutable'
+    delete headers.pragma
+    delete headers.expires
+  } else if (/^\/(?:fonts|images|footer)\//.test(url)) {
+    headers['cache-control'] = 'public, max-age=86400, stale-while-revalidate=604800'
+    delete headers.pragma
+    delete headers.expires
+  }
+  return headers
+}
+
+function sendUpstreamResponse(req, res, upRes) {
+  if (!shouldCompress(req, upRes)) {
+    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+    res.writeHead(upRes.statusCode || 502, headers)
+    upRes.pipe(res)
+    return
+  }
+  const encoding = pickEncoding(req)
+  const cacheable = String(req.url || '').startsWith('/_next/static/')
+  const cacheKey = cacheable ? `${encoding}:${req.url}` : ''
+  const cached = cacheKey ? COMPRESS_CACHE.get(cacheKey) : null
+  if (cached) {
+    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+    headers['content-encoding'] = encoding
+    headers['content-length'] = String(cached.length)
+    headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding'
+    res.writeHead(upRes.statusCode || 200, headers)
+    res.end(cached)
+    upRes.resume()
+    return
+  }
+
+  const chunks = []
+  let size = 0
+  let abandoned = false
+  upRes.on('data', (chunk) => {
+    if (abandoned) return
+    chunks.push(chunk)
+    size += chunk.length
+    if (size > COMPRESS_MAX_BYTES) {
+      // 上游声明的长度不可信时退回原样流式转发;已经读到的字节先补回下游。
+      abandoned = true
+      const headers = applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS)
+      res.writeHead(upRes.statusCode || 200, headers)
+      for (const c of chunks) res.write(c)
+      upRes.pipe(res)
+    }
+  })
+  upRes.on('end', () => {
+    if (abandoned) return
+    const body = Buffer.concat(chunks, size)
+    let out
+    try {
+      out = compressBuffer(body, encoding)
+    } catch {
+      const headers = applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS)
+      res.writeHead(upRes.statusCode || 200, headers)
+      res.end(body)
+      return
+    }
+    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+    headers['content-encoding'] = encoding
+    headers['content-length'] = String(out.length)
+    headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding'
+    res.writeHead(upRes.statusCode || 200, headers)
+    res.end(out)
+    if (cacheKey) cacheCompressed(cacheKey, out)
+  })
+  upRes.on('error', () => {
+    if (!res.headersSent) {
+      try {
+        res.destroy()
+      } catch {
+        /* 已断开 */
+      }
+    }
+  })
+}
+
 function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodyScanner = null, fixed = null) {
   const ports = fixed ? [fixed.port] : upstreams()
   const port = ports[attempt]
@@ -950,9 +1121,9 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
       return
     }
     settled = true
-    // 补安全响应头(变更 C):只补上游没设的,不覆盖 api 自身已设的安全头。
-    res.writeHead(upRes.statusCode || 502, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
-    upRes.pipe(res)
+    // 静态资源/HTML 在这里按 Accept-Encoding 压缩(SSE/API 走原样 pipe,见
+    // sendUpstreamResponse 头注);安全响应头由同一函数补。
+    sendUpstreamResponse(req, res, upRes)
   })
 
   upReq.on('error', (err) => {
