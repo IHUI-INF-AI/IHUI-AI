@@ -645,6 +645,54 @@ function loadEvidence(now) {
   return evidenceCache
 }
 
+/**
+ * 国内零成本提速:把 `www.aizhs.top` 的 HTML 导航 301 到已备案的 fast 同源入口。
+ *
+ * 立因(2026-12-14 实测):`www` 走 Cloudflare 洛杉矶边缘,广州移动 TTFB 1.04–1.33s;
+ * `fast.aizhs.top:8443` 是家宽公网直连,同一线路 TTFB 0.46–0.48s。两者后端同一套,
+ * `COOKIE_DOMAIN=.aizhs.top` 让登录 Cookie 跨子域共享,所以 301 后登录态不丢。
+ * 只重定向 HTML 导航:API、静态资源、RSC 预取、OAuth 回调、下载与 well-known 一律原样,
+ * 避免把接口/回调/预取打乱。本机边缘带 `x-ihui-local-edge: 1`,不重定向(否则本机会
+ * 被送到 fast:8443,而家宽 NAT 无 hairpin,桌面端反而打不开)。
+ */
+const PUBLIC_FAST_ORIGIN = String(process.env.IHUI_PUBLIC_FAST_ORIGIN || 'https://fast.aizhs.top:8443').replace(/\/+$/, '')
+const PUBLIC_FAST_EXEMPT_PREFIXES = [
+  '/api/',
+  '/_next/',
+  '/images/',
+  '/icons/',
+  '/assets/',
+  '/static/',
+  '/dl/',
+  '/callback',
+  '/favicon',
+  '/apple-touch-icon',
+  '/og-image',
+  '/robots.txt',
+  '/sitemap',
+  '/manifest',
+  '/sw.js',
+  '/workbox',
+  '/.well-known/',
+]
+
+function shouldRedirectToPublicFast(req) {
+  const host = String(req.headers.host || '').split(':')[0].trim().toLowerCase()
+  if (host !== 'www.aizhs.top') return false
+  // 本机边缘与 Cloudflare 隧道共用 127.0.0.1:443:前者带 x-ihui-local-edge 且没有 CF 头,
+  // 后者同样经过本机边缘但一定带 cf-ray/cf-connecting-ip。只对「没有 CF 头的本机请求」跳过,
+  // 否则公网 www 也会被误判成本机而永远拿不到 301。
+  const fromCloudflare = Boolean(req.headers['cf-ray'] || req.headers['cf-connecting-ip'] || req.headers['cdn-loop'])
+  if (String(req.headers['x-ihui-local-edge'] || '') === '1' && !fromCloudflare) return false
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false
+  if (req.headers.rsc || req.headers['next-router-prefetch']) return false
+  const accept = String(req.headers.accept || '')
+  if (!accept.includes('text/html')) return false
+  const path = String(req.url || '/').split('?')[0]
+  if (PUBLIC_FAST_EXEMPT_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix))) return false
+  return true
+}
+
 const server = http.createServer(async (req, res) => {
   // 运维探针：给部署脚本确认「路由在跑、当前是哪一色」。
   //
@@ -658,6 +706,17 @@ const server = http.createServer(async (req, res) => {
       return
     }
     sendJson(res, 200, { ok: true, active: state.active, upstream: state[state.active] })
+    return
+  }
+  // 国内零成本提速:HTML 导航在回源前先 301,不再让 www 的首屏陪 Cloudflare 洛杉矶绕一圈。
+  if (shouldRedirectToPublicFast(req)) {
+    const location = `${PUBLIC_FAST_ORIGIN}${req.url === '/' ? '/' : req.url}`
+    res.writeHead(301, {
+      location,
+      'cache-control': 'public, max-age=86400',
+      'x-ihui-public-fast': '301',
+    })
+    res.end()
     return
   }
   // 支付宝网页授权回调的参数名是 auth_code，而 /callback 页面历史上只认 code

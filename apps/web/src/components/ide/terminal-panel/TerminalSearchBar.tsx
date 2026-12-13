@@ -5,7 +5,6 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
-import { cn } from '@/lib/utils'
 import { ChevronUp, ChevronDown, X } from 'lucide-react'
 import { SearchInput, SelectableChip, TapTarget } from '@ihui/ui-react'
 import type { SearchOptions } from './types'

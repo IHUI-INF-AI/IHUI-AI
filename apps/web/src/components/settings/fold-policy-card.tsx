@@ -27,7 +27,6 @@ import {
   FOLD_POLICY_EVENT,
   type FoldPolicyMode,
 } from '@/components/chat/message-list/fold-policy'
-import { cn } from '@/lib/utils'
 
 /** 三选一项,与 i18n key chat.foldPolicy.{auto|collapsed|expanded} 对齐 */
 const FOLD_POLICY_MODES: FoldPolicyMode[] = ['auto', 'collapsed', 'expanded']

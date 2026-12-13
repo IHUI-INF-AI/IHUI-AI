@@ -53,7 +53,6 @@ import {
   MessageSquareReply,
   Smartphone,
   AlertTriangle,
-  MonitorCog,
   Receipt,
   Banknote,
   Ban,

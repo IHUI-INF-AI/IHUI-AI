@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 
 import { PointsSummary } from './PointsSummary'

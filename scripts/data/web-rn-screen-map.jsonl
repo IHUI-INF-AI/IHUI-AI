@@ -348,7 +348,7 @@
 {"web":"edu-ai/outbound","status":"pending","at":"2026-12-14","rn":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx","note":"同名原生屏存在，数据面待逐屏核对（2026-12-14 门户债清理）；原门户条目摘除","state":"pending","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx:19"}}
 {"web":"edu-ai/tbox","status":"pending","at":"2026-12-14","rn":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx","note":"同名原生屏存在，数据面待逐屏核对（2026-12-14 门户债清理）；原门户条目摘除","state":"pending","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx:19"}}
 {"web":"edu-ai/voice","status":"pending","at":"2026-12-14","rn":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx","note":"同名原生屏存在，数据面待逐屏核对（2026-12-14 门户债清理）；原门户条目摘除","state":"pending","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx:19"}}
-{"web":"edu/edu-management/procurement","status":"portal","reason":"门户承载(web-portal.ts 推导@2026-10-27):原在册 excluded","at":"2026-10-27"}
+{"web":"edu/edu-management/procurement","status":"excluded","reason":"学校食堂采购管理端（四 Tab：拍照记账/采购台账/供应商/统计），侧栏 permission=edu:manage，属 edu-management 管理控制台；与 admin/** 同口径，RN 普通用户端不原生承载","at":"2026-12-14","reviewBy":"2027-06-30"}
 {"web":"api-test","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
 {"web":"capability-market","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
 {"web":"cost-dashboard","status":"excluded","reason":"桌面工作台/数据工具，App 不承载","at":"2026-12-14"}
