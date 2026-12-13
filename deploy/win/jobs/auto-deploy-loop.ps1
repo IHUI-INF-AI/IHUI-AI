@@ -102,8 +102,12 @@ function Test-ContentContract {
     } catch { $fail += ('compare EXC ' + $_.Exception.Message) }
 
     $compareRoot = Join-Path $Repo 'apps\web\app\(main)\compare'
-    if (Test-Path -LiteralPath (Join-Path $compareRoot 'ihui-vs-dify\compare-content')) {
-        $fail += 'old compare-content still exists'
+    $difyShell = Join-Path $compareRoot 'ihui-vs-dify\page.tsx'
+    if (Test-Path -LiteralPath $difyShell) {
+        $shellText = Get-Content -LiteralPath $difyShell -Raw -ErrorAction SilentlyContinue
+        if ($shellText -match 'compare-content|CompareContent') {
+            $fail += 'dify shell still imports old compare-content'
+        }
     }
     $slugs = @(Get-ChildItem -LiteralPath $compareRoot -Directory -Filter 'ihui-vs-*' -ErrorAction SilentlyContinue |
         Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'page.tsx') } |
