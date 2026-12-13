@@ -23,7 +23,18 @@
  * 退出码:0 = 全部在位或已修好;1 = 有文件找不到可恢复的历史版本。
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -109,6 +120,57 @@ function commitFile(file, content, message) {
   return { head, commit }
 }
 
+function syncWorktree(file, headContent) {
+  const p = join(ROOT, file)
+  let wt = ''
+  try {
+    wt = readFileSync(p, 'utf8')
+  } catch {
+    wt = ''
+  }
+  if (wt.includes(PROTECTED.find((x) => x.file === file)?.marker ?? '')) {
+    return { action: 'worktree-ok' }
+  }
+  if (!headContent) return { action: 'worktree-no-head' }
+  writeFileSync(p, headContent, 'utf8')
+  return { action: 'worktree-synced' }
+}
+
+/**
+ * 根目录已知临时物的定期清偿(只清本链自己会产生的那几型):
+ *   - `.land-snap-old-*`:land-file 的落盘快照目录，超过 10 分钟即视为遗物；
+ *   - `.seg-old.txt` / `.write-probe.txt`:段落切分与写探针的旧产物。
+ * 只删超过 10 分钟的，避免把正在落盘的那一份删掉。
+ */
+function cleanRootJunk(maxAgeMs = 10 * 60 * 1000) {
+  const now = Date.now()
+  const removed = []
+  for (const name of ['.seg-old.txt', '.write-probe.txt']) {
+    const p = join(ROOT, name)
+    try {
+      if (now - statSync(p).mtimeMs > maxAgeMs) {
+        rmSync(p, { force: true })
+        removed.push(name)
+      }
+    } catch {
+      /* 不存在 */
+    }
+  }
+  for (const name of readdirSync(ROOT)) {
+    if (!name.startsWith('.land-snap-old-')) continue
+    const p = join(ROOT, name)
+    try {
+      if (now - statSync(p).mtimeMs > maxAgeMs) {
+        rmSync(p, { recursive: true, force: true })
+        removed.push(name)
+      }
+    } catch {
+      /* 下一轮再清 */
+    }
+  }
+  return removed
+}
+
 function main() {
   const apply = process.argv.includes('--apply')
   const json = process.argv.includes('--json')
@@ -116,7 +178,8 @@ function main() {
   for (const item of PROTECTED) {
     const current = headBlob(item.file)
     if (current.includes(item.marker)) {
-      results.push({ ...item, action: 'ok' })
+      const sync = apply ? syncWorktree(item.file, current) : { action: 'worktree-preview' }
+      results.push({ ...item, action: 'ok', worktree: sync.action })
       continue
     }
     const good = goodVersion(item.file, item.marker)
@@ -136,19 +199,21 @@ function main() {
     results.push({ ...item, action: 'repaired', from: good.sha.slice(0, 10), ...c })
   }
 
+  const rootJunk = apply ? cleanRootJunk() : []
   const failed = results.some((r) => r.action === 'cannot-repair')
   mkdirSync(dirname(LOG), { recursive: true })
   appendFileSync(
     LOG,
-    JSON.stringify({ ts: new Date().toISOString(), apply, ok: !failed, results }) + '\n',
+    JSON.stringify({ ts: new Date().toISOString(), apply, ok: !failed, rootJunk, results }) + '\n',
     'utf8',
   )
-  if (json) console.log(JSON.stringify({ ok: !failed, apply, results }))
+  if (json) console.log(JSON.stringify({ ok: !failed, apply, rootJunk, results }))
   else {
     for (const r of results) {
       const detail = r.action === 'ok' ? '' : ` ← ${r.from ?? r.reason ?? ''}`
       console.log(`${r.action.padEnd(14)} ${r.file}${detail}`)
     }
+    if (rootJunk.length) console.log(`root-junk-cleaned ${rootJunk.join(', ')}`)
   }
   process.exit(failed ? 1 : 0)
 }
