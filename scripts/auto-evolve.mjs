@@ -2415,38 +2415,21 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     exitCode = null
     why = r.error.message
   } else if (r.status !== 0) {
-    // 2026-12-13 Q96 实证:会话可能已经把文件与合法清单写完,却在收尾时以非零码退出
-    // (模型侧的 end_turn/工具结算错误)。此时再按 session-failed 重派,下一班只会零写入,
-    // 还把已写好的产物留在工作树里没人落账。清单是交付契约:票键相符且有文件 ⇒ 按成功交落账,
-    // 原退出码只进 why 作告警;清单不合法才走原来的失败/重试分支。
-    let manifest = null
-    try {
-      manifest = parseArtifactManifest(readFileSync(join(ROOT, manifestPathOf(key)), 'utf8'), key)
-    } catch {
-      /* 清单不存在/读不到 ⇒ 按原失败分支 */
-    }
-    if (manifest && manifest.state === 'ok' && manifest.files.length > 0) {
-      action = 'session-ok'
-      failureKind = 'ok'
-      exitCode = 0
-      why = `exit=${r.status} 但已写有效清单(${manifest.files.length} 个文件)⇒ 按成功交落账;原退出码仅告警`
-    } else {
-      // 真因常在头部(ERR_MODULE_NOT_FOUND 的前两行),只截尾会把 "der:639:32" 这类
-      // 中段残渣当成原因寄出去 —— 比没有原因更贵。各取头尾并标来源。
-      const errText = excerptBothEnds(stderr, stdout)
-      const kind = classifySessionFailure({
-        status: r.status,
-        stderr: `${stderr}\n${stdout}`,
-        signal,
-      })
-      // 2026-11-05:退出码含义排在文本签名之前。exit=3 是 CLI 自己的 `no_progress` 终态
-      // (整班无工具调用 + 空正文),把它记成 session-failed 会走连败封票,记成
-      // runner-unavailable 又成了"我的腿断了"的借口 —— 两向都是错的归因。
-      action = kind.kind === 'no-progress' ? 'session-no-progress' : 'session-failed'
-      failureKind = kind.kind
-      exitCode = r.status
-      why = `exit=${r.status} ${errText}`
-    }
+    // 真因常在头部(ERR_MODULE_NOT_FOUND 的前两行),只截尾会把 "der:639:32" 这类
+    // 中段残渣当成原因寄出去 —— 比没有原因更贵。各取头尾并标来源。
+    const errText = excerptBothEnds(stderr, stdout)
+    const kind = classifySessionFailure({
+      status: r.status,
+      stderr: `${stderr}\n${stdout}`,
+      signal,
+    })
+    // 2026-11-05:退出码含义排在文本签名之前。exit=3 是 CLI 自己的 `no_progress` 终态
+    // (整班无工具调用 + 空正文),把它记成 session-failed 会走连败封票,记成
+    // runner-unavailable 又成了"我的腿断了"的借口 —— 两向都是错的归因。
+    action = kind.kind === 'no-progress' ? 'session-no-progress' : 'session-failed'
+    failureKind = kind.kind
+    exitCode = r.status
+    why = `exit=${r.status} ${errText}`
   } else {
     action = 'session-ok'
     const w = classifySessionWrites(stdout)
@@ -4753,39 +4736,23 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // 落账闸拦下后,带失败证据同轮再修一次(2026-12-13 立,Q88 实证):
       // 首轮 AI 真写了盘,但把自测逐字断言的契约串改坏 ⇒ T0 红,票没落账。
       // 旧行为只会丢弃、等下一小时重派;这等于让"能修的小错"白烧一整班。
-      // 2026-12-13 Q37 追加:artifact-commit-failed 也走同一支——本次实测是
-      // lint-staged 的 eslint no-unused-vars 拦下(不是索引锁),AI 完全能在同轮修掉。
       // 这里只重派一次,且把失败层/退出码/末段输出原样交给会话;修不好仍按原路收口,不无限循环。
-      const retryableLandingFailure =
-        landed.action === 'artifact-code-regression' || landed.action === 'artifact-commit-failed'
-      if (retryableLandingFailure) {
+      if (landed.action === 'artifact-code-regression') {
         const failedLayers = Array.isArray(landed.layers) ? landed.layers : []
-        let evidence = (
+        const evidence = (
           failedLayers.length
             ? failedLayers
                 .map((l) => `### ${l.layer} ${l.label}(rc=${l.exitCode})\n${String(l.output ?? '').slice(-4000)}`)
                 .join('\n\n')
             : String(landed.why ?? '')
         ).slice(0, 12000)
-        if (landed.action === 'artifact-commit-failed') {
-          try {
-            const hookLog = readFileSync(
-              join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit.log'),
-              'utf8',
-            ).slice(-10000)
-            evidence = `### pre-commit.log 末段\n${hookLog}\n\n${evidence}`.slice(0, 16000)
-          } catch {
-            /* 没有钩子日志就只带 landed.why */
-          }
-        }
-        console.log(`↻ 落账闸拦下 ⇒ 带失败证据重派一次(票键 ${key}, 类型 ${landed.action})`)
+        console.log(`↻ 落账闸拦下 ⇒ 带失败证据重派一次(票键 ${key})`)
         record({
           mode: 'dispatch',
           action: 'gate-repair-retry',
           ticketKey: key,
           ticketLine: ticket.text.slice(0, 200),
           failedLayers: failedLayers.map((l) => l.layer),
-          retryOf: landed.action,
           why: landed.why,
         })
         const repair = dispatchSession(

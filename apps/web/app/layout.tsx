@@ -34,6 +34,7 @@ import { QueryProvider } from '@/providers/query-provider'
 import { GlobalHooksProvider } from '@/providers/global-hooks-provider'
 import { I18nProvider } from '@/providers/i18n-provider'
 import { mergeMessages } from '@ihui/i18n/loader'
+import { routeMessageKeys, pickMessages } from '@/i18n/route-messages'
 import type { Messages } from '@ihui/i18n/types'
 import { LoginDialog } from '@/components/login/LoginDialog'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
@@ -124,7 +125,7 @@ const baseMetadata: Metadata = {
     //   theme_color/background_color=#000000 与图标黑底统一, PWA 启动闪屏无色差
     icon: [
       { url: '/favicon.ico', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
-      { url: '/images/logo.png?v=20261021', sizes: '512x512', type: 'image/png' },
+      { url: '/images/logo.png?v=20261213c', sizes: '512x512', type: 'image/png' },
       { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
     shortcut: [{ url: '/favicon.ico', type: 'image/x-icon' }],
@@ -248,6 +249,10 @@ export const dynamic = 'force-dynamic'
  */
 async function loadLocaleMessages(locale: LocaleCode): Promise<AbstractIntlMessages | null> {
   const loaders: Record<string, () => Promise<[Messages, Messages]>> = {
+    'zh-CN': async () => [
+      (await import('@ihui/i18n/messages/shared/zh-CN.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/zh-CN.json')).default as Messages,
+    ],
     en: async () => [
       (await import('@ihui/i18n/messages/shared/en.json')).default as Messages,
       (await import('@ihui/i18n/messages/web/en.json')).default as Messages,
@@ -309,11 +314,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : isSupportedLocale(cookieLocale)
       ? cookieLocale
       : DEFAULT_LOCALE
-  // 2026-12-11:非中文 locale 由服务端直接带上词库(RSC payload),客户端首帧即正确语言;
-  // 不再依赖 1MB 语言包 chunk 的异步 fetch(公网实测 5s 仍未到)与首帧守卫兜底。
-  // 静态导出(EXPORT_STATIC)不支持 cookies(),退回客户端动态加载。
+  // 2026-12-13 首屏词库裁剪：所有路由只下发全局壳 + 当前路径前缀匹配的命名空间，
+  // 其余命名空间由客户端空闲时补全；避免每个路由的 RSC payload 都带 1.5MB 全量词库。
+  const fullMessages = isStaticExport ? null : await loadLocaleMessages(locale)
+  const routeKeys = fullMessages
+    ? routeMessageKeys(requestPathname || '/', fullMessages)
+    : null
   const initialMessages =
-    isStaticExport || locale === 'zh-CN' ? undefined : ((await loadLocaleMessages(locale)) ?? undefined)
+    fullMessages && routeKeys ? pickMessages(fullMessages, routeKeys) : fullMessages ?? undefined
+  const messagesComplete = false
   // 逐请求 CSP nonce 的**消费端**(2026-10-30 立机制,2026-10-31 补消费):proxy.ts 把同一份
   // nonce 同时写进请求头 x-nonce 与响应头 CSP;Next 只给**它自己**生成的脚本打标,本文件里
   // 手写的 bootstrap 与 next-themes 的注入脚本必须自己消费 —— 否则 nonce 分支(按 CSP3 不带
@@ -390,7 +399,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   url: 'https://www.aizhs.top',
                   logo: {
                     '@type': 'ImageObject',
-                    url: 'https://www.aizhs.top/images/logo.png?v=20261021',
+                    url: 'https://www.aizhs.top/images/logo.png?v=20261213c',
                     width: 512,
                     height: 512,
                   },
@@ -479,7 +488,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   },
                   featureList:
                     '8 端同源分发 (Web / API / AI Service / CLI / Desktop / Browser Extension / Mobile / Miniapp),AI Agent 市场,可视化拖拽 Agent 构建器,知识库 RAG,多模型统一调度(OpenAI/Claude/通义/DeepSeek/智谱/文心/豆包/Kimi/Ollama/Mistral/Llama),MCP 工具协议,工作流编排,团队协作,积分通兑,SSO/OAuth,Apache 2.0 开源,私有化部署,Docker Compose 一键部署',
-                  screenshot: 'https://www.aizhs.top/images/logo.png?v=20261021',
+                  screenshot: 'https://www.aizhs.top/images/logo.png?v=20261213c',
                   softwareRequirements: 'Node.js 20+, PostgreSQL 18+, Redis 7+',
                   memoryRequirements: '4GB RAM minimum, 8GB recommended',
                   storageRequirements: '20GB available disk space',
@@ -490,6 +499,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               ],
             }),
           }}
+        />
+        {/* 2026-12-13 首屏字体预加载：CSS 解析前就开始拉三档核心片，减少首屏换字闪烁与延迟。 */}
+        <link
+          rel="preload"
+          href="/fonts/HarmonyOS_SansSC_Regular.core.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/HarmonyOS_SansSC_Medium.core.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/HarmonyOS_SansSC_Bold.core.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
         />
         {/*
           Feed 自动发现(2026-07-26 立,SEO 强化):
@@ -665,7 +696,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               ——它要 useTheme() 才能读到并改写 next-themes 的当前值。 */}
           <ThemeCloudSync />
           <AppearanceProvider>
-            <I18nProvider initialLocale={locale} initialMessages={initialMessages}>
+            <I18nProvider initialLocale={locale} initialMessages={initialMessages} messagesComplete={messagesComplete}>
               <QueryProvider>
                 <TooltipProvider>
                   <GlobalHooksProvider>
@@ -725,7 +756,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           id="sw-register"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator && !location.host.includes('localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})})}`,
+            __html: `if('serviceWorker' in navigator && !location.host.includes('localhost')){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
           }}
         />
       </body>

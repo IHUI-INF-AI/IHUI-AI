@@ -41,18 +41,18 @@ import { makeMessageFallback, reportI18nError } from '@/i18n/fallback'
 // (`nav.hrGroup` / `appearanceSettings.autoContrastHint`)原样画到界面上。静态门在提交链上拦,
 // 这里再挂一层 getMessageFallback —— 漏网时显示「文案暂不可用」而不是键名,并在控制台点名。
 
-// 默认语言(服务端恒按 zh-CN 渲染)静态保留;其余四种改为**按需动态加载**。
-// 现读:改前 10 份 JSON 全静态 import,构建出单个 4,972KB 的客户端 chunk —— 每个访客都要
-// 下五种语言,而其中四种永远不会被用到。改为动态 import 后首屏只带当前语言那一份。
-import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
-import webZhCN from '@ihui/i18n/messages/web/zh-CN.json'
-
-const ZH_CN = mergeMessages(
-  sharedZhCN as Messages,
-  webZhCN as Messages,
-) as unknown as AbstractIntlMessages
+// 默认语言不再静态 import 全量词库（2026-12-13）：
+// 旧实现 `sharedZhCN + webZhCN` 会把约 1.5MB JSON 打进所有路由的公共 JS chunk。
+// 现在首帧词库由服务端按路由裁剪后经 RSC 下发；客户端只保留按需加载器，
+// 空闲时再补全量，首页首包因此不再携带整份词库。
+const EMPTY_MESSAGES: AbstractIntlMessages = {}
 
 const LOADERS: Record<string, () => Promise<AbstractIntlMessages>> = {
+  'zh-CN': async () =>
+    mergeMessages(
+      (await import('@ihui/i18n/messages/shared/zh-CN.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/zh-CN.json')).default as Messages,
+    ) as unknown as AbstractIntlMessages,
   en: async () =>
     mergeMessages(
       (await import('@ihui/i18n/messages/shared/en.json')).default as Messages,
@@ -92,12 +92,15 @@ export function I18nProvider({
   children,
   initialLocale,
   initialMessages,
+  messagesComplete = true,
 }: {
   children: React.ReactNode
   /** 服务端按 cookie 解析出的语言(2026-12-11);与 <html lang> 同源 */
   initialLocale?: string
-  /** 服务端直出的词库(RSC payload);非中文 locale 才有,中文仍用静态 ZH_CN */
+  /** 服务端直出的词库(RSC payload);首页为裁剪集,非首页为全量 */
   initialMessages?: AbstractIntlMessages
+  /** 服务端下发的词库是否完整；首页裁剪集为 false，客户端空闲时补全 */
+  messagesComplete?: boolean
 }) {
   const locale = useLanguageStore((s) => s.locale)
   const setInitialized = useLanguageStore((s) => s.setInitialized)
@@ -134,28 +137,17 @@ export function I18nProvider({
     setWindowTitle(brand).catch(() => {})
   }, [locale])
 
-  // 非默认语言:按需取那一份(取回前先用 zh-CN,与服务端首屏一致,不产生 hydration 分歧;
-  // 取失败就停在 zh-CN,不白屏 —— 词典缺失不该把页面打死)
-  // 非默认语言:2026-12-11 起服务端已把当前 locale 的词库随 RSC payload 直出,
-  // 首帧即正确语言,不再等 1MB chunk(公网实测 5s 仍未到);客户端切换语言时才走 LOADERS。
-  const [messages, setMessages] = useState<AbstractIntlMessages>(initialMessages ?? ZH_CN)
-  // 已就位的消息对应的语言:与 store.locale 一致时说明无需重新加载
+  // 首帧优先用服务端下发的词库；静态导出无服务端词库时先空，挂载后立即按需加载。
+  // 首页的裁剪集在首帧足够渲染全局壳与营销区，其余命名空间由下方空闲补全。
+  const [messages, setMessages] = useState<AbstractIntlMessages>(initialMessages ?? EMPTY_MESSAGES)
+  // 已就位的消息对应的语言；无首帧词库时置空，让下方 effect 立即加载。
   const [loadedLocale, setLoadedLocale] = useState<string>(
-    initialMessages ? (initialLocale ?? 'zh-CN') : 'zh-CN',
+    initialMessages ? (initialLocale ?? 'zh-CN') : '',
   )
   useEffect(() => {
-    if (locale === loadedLocale) return
-    if (locale === 'zh-CN') {
-      setMessages(ZH_CN)
-      setLoadedLocale('zh-CN')
-      return
-    }
+    if (!locale || locale === loadedLocale) return
     const load = LOADERS[locale]
-    if (!load) {
-      setMessages(ZH_CN)
-      setLoadedLocale('zh-CN')
-      return
-    }
+    if (!load) return
     let cancelled = false
     load()
       .then((m) => {
@@ -173,16 +165,50 @@ export function I18nProvider({
     }
   }, [locale, loadedLocale])
 
+  // 裁剪词库的空闲补全：先让首屏完成解析与首帧绘制，再拉全量词库。
+  // 3s 内用户开始点击/键盘操作时立刻补全，避免首屏后马上跳页时短暂缺词。
+  useEffect(() => {
+    if (messagesComplete || !locale || loadedLocale !== locale) return
+    const load = LOADERS[locale]
+    if (!load) return
+    let cancelled = false
+    let started = false
+    const timer = window.setTimeout(run, 3000)
+    function run() {
+      if (started) return
+      started = true
+      window.clearTimeout(timer)
+      load()
+        .then((m) => {
+          if (!cancelled) {
+            setMessages(m)
+            setLoadedLocale(locale)
+          }
+        })
+        .catch((err: unknown) => {
+          reportI18nError(err instanceof Error ? err : new Error(String(err)))
+        })
+    }
+    window.addEventListener('pointerdown', run, { once: true, capture: true })
+    window.addEventListener('keydown', run, { once: true, capture: true })
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      window.removeEventListener('pointerdown', run, { capture: true })
+      window.removeEventListener('keydown', run, { capture: true })
+    }
+  }, [locale, loadedLocale, messagesComplete])
+
   // 2026-12-11 首帧语言守卫收尾：layout 的 bootstrap 脚本对非中文偏好挂了
   // data-i18n-pending（避免先看到中文）。服务端已直出词库时 messages 首帧就是目标语言
   // （非 ZH_CN 对象）⇒ 挂载即摘；客户端切换语言时等 LOADERS 取回后摘；取失败保持原有
   // 语言，由脚本的 4 秒兜底摘除(2026-12-11 由 8 秒收紧)；守卫现在只兜
   // 「cookie 与 localStorage 被手工改乱」的边缘态，不会永久隐藏页面。
   useEffect(() => {
-    if (locale.startsWith('zh') || messages !== ZH_CN) {
+    if (locale.startsWith('zh') || initialMessages || messagesComplete) {
       document.documentElement.removeAttribute('data-i18n-pending')
     }
-  }, [locale, messages])
+  }, [locale, messagesComplete, initialMessages])
 
   // 重点页 <title> 按语言覆写(非 Tauri、非中文偏好、精确匹配才动)
   useEffect(() => {
