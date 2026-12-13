@@ -32,8 +32,8 @@ import {
   Switch,
   Trash2,
 } from '@ihui/ui-react'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -109,7 +109,153 @@ export default function AdminRelayKeyPoolPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const columns: Column<KeyRow>[] = [
+    {
+      key: 'name',
+      title: '名称',
+      render: (k) => (
+        <div>
+          <div className="font-medium">{k.name}</div>
+          {k.remark && <div className="text-label text-muted-foreground">{k.remark}</div>}
+        </div>
+      ),
+    },
+    { key: 'provider', title: 'Provider', render: (k) => <span className="text-label">{k.providerCode}</span> },
+    {
+      key: 'keyPrefix',
+      title: 'Key 前缀',
+      render: (k) => <span className="font-mono text-label">{k.keyPrefix}</span>,
+    },
+    {
+      key: 'priority',
+      title: '优先级',
+      align: 'right',
+      render: (k) => <span className="tabular-nums">{k.priority}</span>,
+    },
+    {
+      key: 'weight',
+      title: '权重',
+      align: 'right',
+      render: (k) => <span className="tabular-nums">{k.weight}</span>,
+    },
+    {
+      key: 'isEnabled',
+      title: '启用',
+      render: (k) => (
+        <span
+          className={`rounded-md px-2 py-0.5 text-label ${
+            k.isEnabled
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              : 'bg-muted text-muted-foreground'
+          }`}
+        >
+          {k.isEnabled ? '启用' : '禁用'}
+        </span>
+      ),
+    },
+    {
+      key: 'health',
+      title: '健康',
+      render: (k) => (
+        <span
+          className={`rounded-md px-2 py-0.5 text-label ${
+            HEALTH_CLASS[k.healthStatus ?? 'unknown'] ?? 'bg-muted text-muted-foreground'
+          }`}
+        >
+          {k.healthStatus ?? 'unknown'}
+        </span>
+      ),
+    },
+    {
+      key: 'balance',
+      title: '余额(¥)',
+      align: 'right',
+      render: (k) => (
+        <span className="tabular-nums">
+          {k.balanceCents !== null && k.balanceCents !== undefined
+            ? (k.balanceCents / 100).toFixed(2)
+            : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'updatedAt',
+      title: '更新',
+      render: (k) => (
+        <span className="text-label text-muted-foreground">
+          {k.updatedAt ? fmt.format(new Date(k.updatedAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (k) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="健康检查">
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={act.isPending}
+                onClick={() =>
+                  act.mutate({
+                    url: `/api/admin/relay/key-pool/${k.id}/health`,
+                    method: 'POST',
+                  })
+                }
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content="切换启用">
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={act.isPending}
+                onClick={() =>
+                  act.mutate({
+                    url: `/api/admin/relay/key-pool/${k.id}/toggle`,
+                    method: 'POST',
+                  })
+                }
+              >
+                <Power className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content="删除">
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={act.isPending}
+                onClick={() => {
+                  void confirm({
+                    title: `删除 Key "${k.name}"?`,
+                    variant: 'destructive',
+                  }).then((ok) => {
+                    if (ok) {
+                      act.mutate({
+                        url: `/api/admin/relay/key-pool/${k.id}`,
+                        method: 'DELETE',
+                      })
+                    }
+                  })
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
 
   const act = useMutation({
@@ -222,253 +368,16 @@ export default function AdminRelayKeyPoolPage() {
         </Select>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-              <tr>
-                <th className="px-3 py-2 text-left">名称</th>
-                <th className="px-3 py-2 text-left">Provider</th>
-                <th className="px-3 py-2 text-left">Key 前缀</th>
-                <th className="px-3 py-2 text-right">优先级</th>
-                <th className="px-3 py-2 text-right">权重</th>
-                <th className="px-3 py-2 text-left">启用</th>
-                <th className="px-3 py-2 text-left">健康</th>
-                <th className="px-3 py-2 text-right">余额(¥)</th>
-                <th className="px-3 py-2 text-left">更新</th>
-                <th className="px-3 py-2 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td colSpan={10} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : list.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无数据
-                  </td>
-                </tr>
-              ) : (
-                list.map((k) => (
-                  <tr key={k.id}>
-                    <td className="px-3 py-2">
-                      <div className="font-medium">{k.name}</div>
-                      {k.remark && (
-                        <div className="text-label text-muted-foreground">{k.remark}</div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-label">{k.providerCode}</td>
-                    <td className="px-3 py-2 font-mono text-label">{k.keyPrefix}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{k.priority}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{k.weight}</td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-label ${
-                          k.isEnabled
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {k.isEnabled ? '启用' : '禁用'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-label ${
-                          HEALTH_CLASS[k.healthStatus ?? 'unknown'] ??
-                          'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {k.healthStatus ?? 'unknown'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {k.balanceCents !== null && k.balanceCents !== undefined
-                        ? (k.balanceCents / 100).toFixed(2)
-                        : '-'}
-                    </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
-                      {k.updatedAt ? fmt.format(new Date(k.updatedAt)) : '-'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-1">
-                        <Tooltip content="健康检查">
-                          <span className="inline-flex">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={act.isPending}
-                              onClick={() =>
-                                act.mutate({
-                                  url: `/api/admin/relay/key-pool/${k.id}/health`,
-                                  method: 'POST',
-                                })
-                              }
-                            >
-                              <RefreshCw className="h-4 w-4" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                        <Tooltip content="切换启用">
-                          <span className="inline-flex">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={act.isPending}
-                              onClick={() =>
-                                act.mutate({
-                                  url: `/api/admin/relay/key-pool/${k.id}/toggle`,
-                                  method: 'POST',
-                                })
-                              }
-                            >
-                              <Power className="h-4 w-4" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                        <Tooltip content="删除">
-                          <span className="inline-flex">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={act.isPending}
-                              onClick={() => {
-                                void confirm({
-                                  title: `删除 Key "${k.name}"?`,
-                                  variant: 'destructive',
-                                }).then((ok) => {
-                                  if (ok) {
-                                    act.mutate({
-                                      url: `/api/admin/relay/key-pool/${k.id}`,
-                                      method: 'DELETE',
-                                    })
-                                  }
-                                })
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(k) => k.id}
+        loading={isLoading}
+        loadingRows={8}
+        emptyState={<span className="text-muted-foreground">暂无数据</span>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
-
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
-          <form onSubmit={submitAdd} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>添加 Key</DialogTitle>
-            </DialogHeader>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="k-provider">Provider 编码</Label>
-                <Input
-                  id="k-provider"
-                  value={form.providerCode}
-                  onChange={(e) => setForm({ ...form, providerCode: e.target.value })}
-                  placeholder="stepfun"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="k-name">名称</Label>
-                <Input
-                  id="k-name"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="主账号"
-                  required
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="k-key">API Key</Label>
-              <PasswordInput
-                id="k-key"
-                value={form.apiKey}
-                onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
-                placeholder="sk-..."
-                required
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="k-priority">优先级</Label>
-                <Input
-                  id="k-priority"
-                  type="number"
-                  value={form.priority}
-                  onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="k-weight">权重</Label>
-                <Input
-                  id="k-weight"
-                  type="number"
-                  min="1"
-                  value={form.weight}
-                  onChange={(e) => setForm({ ...form, weight: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Switch
-                id="k-enabled"
-                checked={form.isEnabled}
-                onCheckedChange={(v) => setForm({ ...form, isEnabled: v })}
-              />
-              <Label htmlFor="k-enabled" className="text-body text-muted-foreground">
-                {form.isEnabled ? '启用' : '禁用'}
-              </Label>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="k-remark">备注</Label>
-              <Input
-                id="k-remark"
-                value={form.remark}
-                onChange={(e) => setForm({ ...form, remark: e.target.value })}
-                placeholder="可选"
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>
-                取消
-              </Button>
-              <Button type="submit" disabled={addMutation.isPending}>
-                {addMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                添加
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialogRenderer />
     </AdminPageContainer>
   )
 }
