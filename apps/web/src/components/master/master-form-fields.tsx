@@ -75,49 +75,56 @@ export function TokenListField({
               className="inline-flex items-center gap-1 rounded-md bg-master-soft-3 px-2 py-1 text-size-caption text-master-ink-muted"
             >
               {name}
-              <button
-                type="button"
-                aria-label={`移除 ${name}`}
-                disabled={disabled}
-                onClick={() => onChange(value.filter((item) => item !== name))}
-                className="text-master-ink-faint transition hover:text-master-red disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <X className="h-3 w-3" />
-              </button>
+              {/* 只读态不画叉:叉号即使置灰,也会让人以为"这里能改" —— 查看模式只做展示。 */}
+              {!disabled && (
+                <button
+                  type="button"
+                  aria-label={`移除 ${name}`}
+                  onClick={() => onChange(value.filter((item) => item !== name))}
+                  className="text-master-ink-faint transition hover:text-master-red"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
             </span>
           ))}
         </div>
       )}
-      <div className="flex gap-1.5">
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          disabled={disabled}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              add()
-            }
-          }}
-          list={listId}
-          placeholder="输名字后回车添加"
-          className={inputClass}
-        />
-        <datalist id={listId}>
-          {options.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-        <Button variant="outline"
-          type="button"
-          onClick={add}
-          disabled={disabled}
-          aria-label={`添加${label}`}
-          className="inline-flex shrink-0 items-center rounded-md border border-master-line px-2.5 text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </Button>
-      </div>
+      {/* 只读态收掉输入框与添加键:抽屉是"看配置",不是"填表单"。 */}
+      {disabled ? (
+        value.length === 0 ? (
+          <p className="text-size-caption text-master-ink-faint">无</p>
+        ) : null
+      ) : (
+        <div className="flex gap-1.5">
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                add()
+              }
+            }}
+            list={listId}
+            placeholder="输名字后回车添加"
+            className={inputClass}
+          />
+          <datalist id={listId}>
+            {options.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          <Button variant="outline"
+            type="button"
+            onClick={add}
+            aria-label={`添加${label}`}
+            className="inline-flex shrink-0 items-center rounded-md border border-master-line px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      )}
       <p className="mt-1 text-size-badge text-master-ink-faint">{hint}</p>
     </div>
   )
