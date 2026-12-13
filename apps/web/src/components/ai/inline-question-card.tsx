@@ -338,7 +338,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                             ? 'border-stroke-selected bg-primary/5'
                             : 'border-stroke-subtle hover:border-stroke-strong hover:bg-accent/40',
                           disabled && 'cursor-default opacity-80',
-                          'focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-stroke-focus',
+                          'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-stroke-focus',
                         )}
                       >
                         <input

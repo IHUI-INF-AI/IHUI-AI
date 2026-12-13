@@ -54,12 +54,38 @@ import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const TARGETS = ['apps/web/app', 'apps/web/src']
-// 焦点判据的额外射程(2026-12-12):共享 UI 包是所有按钮/输入/开关的源头,
-// 它内部写成裸 `focus-visible:outline` 会让**每一个引用它的地方**都失去焦点环,
-// 比 apps/web 里的单点缺陷严重得多。实测 11 个文件 13 处(cva 与 cn 实参都会过 twMerge)。
-// 只扩焦点维度、不扩形状维度:形状判据管「自搓一套按钮外观」,基座包本该自己定义外观。
-const FOCUS_EXTRA_TARGETS = ['packages/ui-react/src']
+const TARGETS = ['apps/web/app', 'apps/web/src', 'packages/ui-react/src']
+/**
+ * 形状维度扩到基座包(2026-12-13)。
+ *
+ * 此前的取舍是「只扩焦点维度、不扩形状维度」,理由是「基座包本该自己定义外观」。
+ * 现读把这条理由证伪了一半:它只对**族根文件**成立(button、icon-button、tap-target、
+ * close-button、selectable-card、selectable-chip、tabs —— 那些文件的裸 button 就是按钮本体),
+ * 对**复合组件**不成立。实测基座包 48 处可判裸 button 里 13 处命中「≥3 类外观」,
+ * 其中 work-panel 的三处标签钮(rounded-md + px-2 + py-1 + 激活态底)与 apps/web
+ * 里已收编的是同一形态 —— 基座包自己先乱,下游每一处引用都跟着乱。
+ *
+ * 因此:形状维度一并扩到基座包,族根文件走 SELF_FILES 白名单。
+ */
+// 焦点维度已并入 TARGETS(基座包现在两维都判),此表保留为空以防重复扫描。
+const FOCUS_EXTRA_TARGETS = []
+/**
+ * 族根文件白名单:这些文件的裸 <button> 是按钮本体,外观由它们定义,
+ * 不得反过来用 Button/IconButton(会自我递归)。只免「自搓」判据,
+ * 焦点判据照跑(scanBareOutline 走独立通道)。
+ */
+const SELF_FILES = [
+  'packages/ui-react/src/components/button.tsx',
+  'packages/ui-react/src/components/icon-button.tsx',
+  'packages/ui-react/src/components/tap-target.tsx',
+  'packages/ui-react/src/components/close-button.tsx',
+  'packages/ui-react/src/components/selectable-card.tsx',
+  'packages/ui-react/src/components/selectable-chip.tsx',
+  'packages/ui-react/src/components/tabs.tsx',
+]
+const SELF_FILE_RE = new RegExp(
+  `^(?:${SELF_FILES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`,
+)
 const FILE_RE = /\.tsx$/
 // 测试/快照/工作台生成器语料不算 UI 源码面;`gen-app` 是可视化搭建器的宿主壳,同样有独立约定。
 const EXCLUDE_RE =
@@ -88,7 +114,7 @@ const BASE_EVIDENCE = /\bbuttonVariants\b/
  *  tool-approval-dialog 7 / message-input 6 ...),此前全被算成"自搓按钮"。
  */
 const SEMANTIC_ROLE_RE =
-  /\brole\s*=\s*["'](?:switch|tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|checkbox|separator|slider|treeitem)["']/
+  /\brole\s*=\s*["'](?:switch|tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|checkbox|separator|slider|treeitem|combobox)["']/
 const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
 /**
  * 整文件豁免(2026-12-12 立,同日被并发 merge 覆盖过一版,已重建)。
@@ -227,6 +253,8 @@ function lineAt(text, idx) {
 
 /** 判一个文件;sink 由调用方给,被审面与锚点面共用这一份(禁止两处各写一遍)。 */
 function scanTsx(rel, text, sink) {
+  // 族根文件:裸 <button> 就是按钮本体,外观由它们定义(见 SELF_FILES 头注)
+  if (SELF_FILE_RE.test(rel)) return
   const rawLines = text.split('\n')
   const masked = maskComments(text)
   if (masked.split('\n').length !== rawLines.length) throw new Error(`mask line drift ${rel}`)
@@ -544,17 +572,31 @@ function wrapperArgHits(masked, name) {
 function scanCrossFileConstOutline(entries) {
   const bodies = []
   const defsAll = []
+  const seenDef = new Set()
   for (const [rel, text] of entries) {
+    // rescue/ 是生产外来改动的历史快照(AGENTS §14),不是当次源码面:
+    // 里面的同名文件写的是旧写法,拿它当常量源会报出"定义在 rescue/…"的假红。
+    // 同族门已登记过同一条排除(check-radius-single-source 判据 C)。
+    if (rel.startsWith('rescue/')) continue
     if (!text) continue
     const masked = maskComments(text)
     bodies.push({ rel, masked })
-    for (const d of constDefsIn(masked)) defsAll.push({ rel, ...d })
+    for (const d of constDefsIn(masked)) {
+      const key = `${rel}:${d.name}:${d.line}`
+      if (seenDef.has(key)) continue
+      seenDef.add(key)
+      defsAll.push({ rel, ...d })
+    }
   }
   const out = []
+  const seenHit = new Set()
   for (const d of defsAll) {
     for (const other of bodies) {
       if (other.rel === d.rel) continue // 定义文件内部由 owningVarName 那一层负责,不双报
       for (const h of wrapperArgHits(other.masked, d.name)) {
+        const key = `${other.rel}:${h.line}:${d.name}`
+        if (seenHit.has(key)) continue
+        seenHit.add(key)
         out.push({
           file: other.rel,
           line: h.line,
@@ -985,18 +1027,22 @@ function main() {
     scanTaptarget(rel, text, tapAsButton)
   }
 
-  // 焦点判据的额外射程:共享 UI 包(只跑裸 outline,不跑自搓按钮判据)。
+  // 焦点判据的额外射程:共享 UI 包(已在 TARGETS 内,这里只剩空表)。
+  // **空射程不得等于全仓**:listFaceFiles 收到空 paths 会退化成 `git ls-files`(全仓),
+  // 实测把 15109 个 ts/tsx(含 rescue/ 历史快照)全卷进来。故必须显式守卫。
   let focusExtraFiles = []
-  try {
-    focusExtraFiles = listFaceFiles(ROOT, face, { paths: FOCUS_EXTRA_TARGETS }).filter(
-      (p) => FILE_RE.test(p) && !EXCLUDE_RE.test(p),
-    )
-  } catch (e) {
-    if (e instanceof Undetermined) {
-      console.error(`FOCUS_BARE_OUTLINE=UNDETERMINED 额外射程枚举失败(face=${face}):${e.message}`)
-      process.exit(2)
+  if (FOCUS_EXTRA_TARGETS.length > 0) {
+    try {
+      focusExtraFiles = listFaceFiles(ROOT, face, { paths: FOCUS_EXTRA_TARGETS }).filter(
+        (p) => FILE_RE.test(p) && !EXCLUDE_RE.test(p),
+      )
+    } catch (e) {
+      if (e instanceof Undetermined) {
+        console.error(`FOCUS_BARE_OUTLINE=UNDETERMINED 额外射程枚举失败(face=${face}):${e.message}`)
+        process.exit(2)
+      }
+      throw e
     }
-    throw e
   }
   if (focusExtraFiles.length > 0) {
     const extraTexts = faceTexts(face, focusExtraFiles)
@@ -1020,9 +1066,13 @@ function main() {
     try {
       const srcTexts = faceTexts(face, srcAll)
       for (const rel of srcAll) entries.push([rel, srcTexts.get(specOf(face, rel))])
-      const extraAll = listFaceFiles(ROOT, face, { paths: FOCUS_EXTRA_TARGETS }).filter(
-        (p) => /\.(tsx?|mts)$/.test(p) && !EXCLUDE_RE.test(p),
-      )
+      // 同上:空射程不得退化成全仓枚举(见 focusExtraFiles 处的守卫注释)
+      const extraAll =
+        FOCUS_EXTRA_TARGETS.length > 0
+          ? listFaceFiles(ROOT, face, { paths: FOCUS_EXTRA_TARGETS }).filter(
+              (p) => /\.(tsx?|mts)$/.test(p) && !EXCLUDE_RE.test(p),
+            )
+          : []
       if (extraAll.length > 0) {
         const extraAllTexts = faceTexts(face, extraAll)
         for (const rel of extraAll) entries.push([rel, extraAllTexts.get(specOf(face, rel))])
