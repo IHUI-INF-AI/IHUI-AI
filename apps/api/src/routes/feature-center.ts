@@ -166,25 +166,6 @@ function extOfName(name: string): string {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
 }
 
-/** 文件档 → 文档中心列表的 format 徽章(与 apps/web 的 previewKindOf 同义,只做展示分组)。 */
-function docFormatOf(
-  ext: string,
-): 'pdf' | 'office' | 'delimited' | 'text' | 'image' | 'audio' | 'video' | 'three' | 'download' {
-  if (ext === 'pdf') return 'pdf'
-  if (
-    ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'epub'].includes(ext)
-  ) {
-    return 'office'
-  }
-  if (ext === 'csv' || ext === 'tsv') return 'delimited'
-  if (['txt', 'json', 'jsonl', 'log', 'html', 'htm'].includes(ext)) return 'text'
-  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif'].includes(ext)) return 'image'
-  if (['mp3', 'm4a', 'wav', 'aac', 'flac'].includes(ext)) return 'audio'
-  if (['mp4', 'webm', 'ogg', 'mov', 'm4v'].includes(ext)) return 'video'
-  if (['glb', 'gltf', 'obj', 'stl'].includes(ext)) return 'three'
-  return 'download'
-}
-
 /** 文件档 Content-Type:已登记档走上表白名单的 canonical MIME,svg/html 单独兜底。 */
 function docMimeOf(ext: string): string {
   if (ext === 'svg') return 'image/svg+xml'
@@ -235,25 +216,14 @@ function deriveCategory(relPath: string): string {
 // Markdown 按正文索引;其余文档型文件(pdf/office/表格/文本/图片/归档)按文件直出,
 // 前端用同一套 UniversalFilePreview 预览。
 // admin=true 返回全部,admin=false 只返回公开文档(子目录全公开 + 顶层白名单)
-type DocListFormat =
-  | 'markdown'
-  | 'pdf'
-  | 'office'
-  | 'delimited'
-  | 'text'
-  | 'image'
-  | 'audio'
-  | 'video'
-  | 'three'
-  | 'download'
-
 interface DocListItem {
   id: string
   title: string
   description: string
   excerpt: string
   category: string
-  format: DocListFormat
+  /** 是否 Markdown 正文;其余格式由 Web 端 documentFormatOf 统一判型,API 不再分型。 */
+  markdown: boolean
   url: string
   updatedAt: string
 }
@@ -280,7 +250,7 @@ async function readFileDocs(admin: boolean): Promise<DocListItem[]> {
             description: '',
             excerpt: extractExcerpt(content),
             category: deriveCategory(relPath),
-            format: 'markdown',
+            markdown: true,
             url: '',
             updatedAt: stats.mtime.toISOString(),
           }
@@ -294,14 +264,13 @@ async function readFileDocs(admin: boolean): Promise<DocListItem[]> {
       visibleDocs.map(async (relPath): Promise<DocListItem | null> => {
         try {
           const stats = await stat(join(DOCS_DIR, relPath))
-          const ext = extOfName(basename(relPath))
           return {
             id: `file:${relPath}`,
             title: basename(relPath).replace(/\.[^.]+$/, ''),
             description: relPath,
             excerpt: '',
             category: deriveCategory(relPath),
-            format: docFormatOf(ext),
+            markdown: false,
             url: `/api/feature-center/documents/file/${relPath
               .split('/')
               .map(encodeURIComponent)

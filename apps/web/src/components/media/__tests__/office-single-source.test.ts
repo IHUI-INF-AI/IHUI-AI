@@ -22,6 +22,7 @@ const SRC_ROOT = path.join(WEB_ROOT, 'src')
 const APP_ROOT = path.join(WEB_ROOT, 'app')
 
 const MEDIA_DIR = 'src/components/media/'
+const API_FEATURE_CENTER = path.resolve(WEB_ROOT, '..', 'api/src/routes/feature-center.ts')
 const ALLOWED_PDF_VIEWER_IMPORTERS = new Set([
   `${MEDIA_DIR}FilePreview.tsx`,
   `${MEDIA_DIR}office-convert-preview.tsx`,
@@ -236,6 +237,20 @@ describe('办公能力单一真相源', () => {
       expect(src, rel).toContain('OFFICE_CONVERT_INPUT_EXTS')
       expect(src, rel).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
     }
+  })
+
+  it('文档中心只在 Web 唯一判型表算展示档,API 不再复制预览分型表', () => {
+    const api = readFileSync(API_FEATURE_CENTER, 'utf8')
+    expect(api).not.toContain('function docFormatOf')
+    expect(api).not.toMatch(/format:\s*'office'/)
+    expect(api).toContain('markdown: boolean')
+
+    const page = readFileSync(
+      path.join(APP_ROOT, '(main)/feature-center/documents/page.tsx'),
+      'utf8',
+    )
+    expect(page).toContain('documentFormatOf')
+    expect(page).not.toMatch(/format:\s*\n?\s*'markdown'/)
   })
 
   it('低层 FilePreview 只允许统一派发器直引', () => {

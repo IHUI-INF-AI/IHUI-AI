@@ -27,13 +27,14 @@ afterAll(async () => {
 })
 
 describe('feature-center 文档中心非 Markdown 文件直出', () => {
-  it('列表把公开非 md 文件按真实 format 收进文档中心', async () => {
+  it('列表把公开非 md 文件收进文档中心,只回报 markdown 标记', async () => {
     const res = await app.inject({ method: 'GET', url: '/documents' })
     expect(res.statusCode).toBe(200)
-    const items = (res.json() as { data: Array<{ id: string; format: string; url: string }> }).data
+    const items = (res.json() as { data: Array<{ id: string; markdown: boolean; url: string }> })
+      .data
     const item = items.find((i) => i.id === `file:${PUBLIC_PNG}`)
     expect(item).toBeTruthy()
-    expect(item?.format).toBe('image')
+    expect(item?.markdown).toBe(false)
     expect(item?.url).toBe(`/api/feature-center/documents/file/${PUBLIC_PNG}`)
   })
 

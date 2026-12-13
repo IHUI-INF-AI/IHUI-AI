@@ -214,7 +214,7 @@ describe('feature-center-routes — 路由层真实 DB 集成测试', () => {
     expect(dbDoc).toBeDefined()
     expect(dbDoc.title).toBe('API 文档')
     expect(dbDoc.category).toBe('api')
-    expect(dbDoc.format).toBe('markdown')
+    expect(dbDoc.markdown).toBe(true)
     const draft = body.data.find((d: { title: string }) => d.title === '草稿')
     expect(draft).toBeUndefined()
   })

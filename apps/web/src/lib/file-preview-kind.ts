@@ -167,6 +167,18 @@ export function previewKindOf(ext: string): PreviewKind {
 }
 
 /**
+ * 文档中心的展示档:markdown 单列,其余一律取 previewKindOf。
+ * 文档中心/列表徽章/筛选项只认这一处,API 不再自行分型。
+ */
+export type DocumentFormat = 'markdown' | PreviewKind
+
+export function documentFormatOf(nameOrPath: string): DocumentFormat {
+  const ext = previewExtOf(nameOrPath)
+  if (ext === 'md' || ext === 'markdown') return 'markdown'
+  return previewKindOf(ext)
+}
+
+/**
  * 该档是否应该交给"文件查看器"打开(IDE 文件树、工作区文件列表用)。
  * 文本/代码档仍进编辑器;未知无扩展名档也保持编辑器(可能是无后缀的文本);
  * 只有明确判为媒体/文档/表格/3D 或 zip 归档案才换查看器。
