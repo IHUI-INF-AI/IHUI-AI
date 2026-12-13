@@ -148,11 +148,26 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.lg,
   },
   heroRow: { flexDirection: 'row', alignItems: 'flex-end' },
-  heroNumber: { fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 34 },
+  heroNumber: {
+    fontSize: rnType.displayLg.size,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    lineHeight: rnType.displayLg.lineHeight,
+  },
   heroUnit: { fontSize: rnType.bodySm.size, marginLeft: rnSpacing['xs-loose'], marginBottom: 3 },
   heroTitle: { fontSize: rnType.title.size, fontWeight: '600', marginTop: rnSpacing.sm },
-  heroDesc: { fontSize: 12.5, lineHeight: 19, marginTop: rnSpacing['xs-loose'] },
-  sectionTitle: { fontSize: rnType.strong.size, fontWeight: '600', marginTop: rnSpacing.xl, marginBottom: rnSpacing['sm-loose'] },
+  heroDesc: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    marginTop: rnSpacing['xs-loose'],
+  },
+  // 区段标题 2026-12-14 收口到唯一档 16/bold(与 34 个 feature 屏同源):原 15/600 是全端唯一的端壳偏移档。
+  sectionTitle: {
+    fontSize: rnType.title.size,
+    fontWeight: '700',
+    marginTop: rnSpacing.xl,
+    marginBottom: rnSpacing['sm-loose'],
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
     width: '48.6%',
@@ -165,9 +180,15 @@ const styles = StyleSheet.create({
     // 行内两张卡由自身内容定高,摘要长短不一时会一行齐一行不齐;定一个下限让同排等形。
     minHeight: 116,
   },
-  cardIndex: { fontSize: 10.5, fontWeight: '600', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
-  cardName: { fontSize: 14.5, fontWeight: '600', marginTop: rnSpacing.xs },
-  cardSummary: { fontSize: 11.5, lineHeight: 17, marginTop: 5 },
+  // 小数像素档 2026-12-14 收编到 token 整数档(全端仅此屏 5 处):10.5→badge(10) / 14.5→strong(15) / 11.5→label(12)。
+  cardIndex: {
+    fontSize: rnType.badge.size,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.5,
+  },
+  cardName: { fontSize: rnType.strong.size, fontWeight: '600', marginTop: rnSpacing.xs },
+  cardSummary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: 5 },
   cta: {
     marginTop: rnSpacing.sm,
     // 主按钮档取 touch(44):无障碍最小边,不写裸数(门 331 CONTROL_HEIGHT_TOKEN)
@@ -176,7 +197,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaText: { fontSize: 14.5, fontWeight: '600' },
-  footnote: { fontSize: 11, lineHeight: 17, marginTop: rnSpacing.md },
+  ctaText: { fontSize: rnType.body.size, fontWeight: '600' },
+  footnote: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    marginTop: rnSpacing.md,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
