@@ -1146,6 +1146,16 @@ export function AISidePanel() {
     applyDiffSelection,
   } = useChat()
 
+  // 2026-12-13:提问是阻塞式的,模型已停在工具调用处等答复。面板被用户收起时
+  // 卡片在消息流尾部根本不可见,必须把面板叫回来;只按 questionId 触发,
+  // 用户看清后主动收起不会被反复弹开。
+  const pendingQuestionId = pendingQuestion?.questionId ?? null
+  React.useEffect(() => {
+    if (!pendingQuestionId) return
+    const state = useAiPanelStore.getState()
+    if (!state.open) openPanel()
+  }, [pendingQuestionId, openPanel])
+
   // 2026-11-27 立:MessageInput 的 onSend 第二参是「服务端提正文的文档附件」。
   // 直接传 sendMessage 会把附件数组错当成 SendMessageOptions;这里做唯一适配,
   // 主面板/浮窗两处输入区共用,避免两份接线漂移。

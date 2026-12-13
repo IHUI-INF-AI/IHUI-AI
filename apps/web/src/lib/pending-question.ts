@@ -26,12 +26,24 @@ const QuestionOptionSchema = z.object({
   description: z.string().optional(),
 })
 
+const PendingSubQuestionSchema = z.object({
+  id: z.string(),
+  prompt: z.string(),
+  header: z.string().optional(),
+  options: z.array(QuestionOptionSchema),
+  allowMultiple: z.boolean(),
+  recommendedOptionId: z.string().optional(),
+  recommendedReason: z.string().optional(),
+})
+
 const PendingQuestionSchema = z.object({
   questionId: z.string(),
   prompt: z.string(),
   options: z.array(QuestionOptionSchema),
   allowCustom: z.boolean(),
   allowMultiple: z.boolean(),
+  /** 多题批(新帧可选,旧 metadata 没有) */
+  questions: z.array(PendingSubQuestionSchema).optional(),
   /** 卡片小标题(新帧可选,旧 metadata 没有) */
   header: z.string().optional(),
   /** 模型推荐项 id(新帧可选,旧 metadata 没有) */

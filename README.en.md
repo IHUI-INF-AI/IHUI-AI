@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- 📚 Docs:校正cd父目录误拦的战场读数 (fdf258035)
+- 🔧 Chore/Other:关闭 Q96(回归测试已落库 16f5fb0b89,6/6 全绿) (df3f95551)
+- 🔧 Chore/Other:Q96 为 isolated-git 两处锁/privDir 自愈补回归 (16f5fb0b8)
+- 📚 Docs:旧地址与无效路由零保留，禁止兼容壳和回潮 (c931c4131)
+- 🔧 Chore/Other:按HEAD面重生成 i18n 与 ui-routes 产物并收编并发改动 (07a36f95f)
+- ♻️ Refactor:基座包内 6 处自搓按钮收编到 Button bare 档(批23) (9f6fff76a)
 - 📚 Docs:GLASS-15 圆角统一与顶底材质单源取证（构建链阻塞如实记录） (4d539ffe5)
 - 🐞 Fix:Button 上残留的 35 处 h-* 覆盖改回国标 size 档(批22) (7aaaaeeb6)
 - 📚 Docs:全量200第二轮38%与差距拆解 (96625c94d)

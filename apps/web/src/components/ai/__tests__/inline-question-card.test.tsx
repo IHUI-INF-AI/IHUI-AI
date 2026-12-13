@@ -230,6 +230,89 @@ describe('InlineQuestionCard / 推荐项', () => {
   })
 })
 
+describe('InlineQuestionCard / 多题批', () => {
+  const batchQuestion = makeQuestion({
+    questionId: 'q_batch',
+    prompt: 'Scope?',
+    options: [
+      { id: 'a', label: 'A' },
+      { id: 'b', label: 'B' },
+    ],
+    questions: [
+      {
+        id: 'scope',
+        prompt: 'Scope?',
+        header: '范围',
+        options: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' },
+        ],
+        allowMultiple: false,
+        recommendedOptionId: 'b',
+        recommendedReason: '最小改动',
+      },
+      {
+        id: 'timeline',
+        prompt: 'Timeline?',
+        header: '节奏',
+        options: [
+          { id: 'c', label: 'C' },
+          { id: 'd', label: 'D' },
+        ],
+        allowMultiple: true,
+      },
+    ],
+  })
+
+  function subInput(container: HTMLElement, subId: string, value: string): HTMLInputElement {
+    const input = container.querySelector<HTMLInputElement>(
+      `[data-question-sub-id="${subId}"] input[value="${value}"]`,
+    )
+    if (!input) throw new Error(`missing ${subId}/${value} input`)
+    return input
+  }
+
+  it('逐题渲染,每题推荐项独立预选;答案全部齐了才允许提交,answers[] 与 questions[] 同序', () => {
+    const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})
+    const { container } = render(
+      <InlineQuestionCard question={batchQuestion} onSubmit={onSubmit} />,
+    )
+
+    expect(container.querySelectorAll('[data-question-sub-id]')).toHaveLength(2)
+    expect(subInput(container, 'scope', 'b').checked).toBe(true)
+    expect(subInput(container, 'timeline', 'c').checked).toBe(false)
+    expect(submitButton(container).disabled).toBe(true)
+
+    fireEvent.click(subInput(container, 'timeline', 'c'))
+    expect(submitButton(container).disabled).toBe(false)
+    fireEvent.click(subInput(container, 'timeline', 'd'))
+    fireEvent.click(submitButton(container))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSubmit.mock.calls[0]![0]).toEqual({
+      questionId: 'q_batch',
+      action: 'answer',
+      selectedOptionIds: ['b'],
+      answers: [
+        { id: 'scope', selectedOptionIds: ['b'] },
+        { id: 'timeline', selectedOptionIds: ['c', 'd'] },
+      ],
+    })
+  })
+
+  it('多题批每题的推荐理由/徽章只落在对应子题', () => {
+    const { container } = render(
+      <InlineQuestionCard question={batchQuestion} onSubmit={vi.fn()} />,
+    )
+    const scope = container.querySelector('[data-question-sub-id="scope"]')
+    const timeline = container.querySelector('[data-question-sub-id="timeline"]')
+    expect(scope?.textContent).toContain('最小改动')
+    expect(scope?.querySelector('[data-testid="question-recommended-badge"]')).not.toBeNull()
+    expect(timeline?.textContent).not.toContain('最小改动')
+    expect(timeline?.querySelector('[data-testid="question-recommended-badge"]')).toBeNull()
+  })
+})
+
 describe('InlineQuestionCard / 超时', () => {
   it('expiresAt 已过 → 超时只读态,禁用提交与选择', async () => {
     const onSubmit = vi.fn(async (_response: QuestionAnswerPayload) => {})

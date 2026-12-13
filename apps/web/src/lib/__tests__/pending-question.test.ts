@@ -124,7 +124,45 @@ describe('parsePendingQuestion', () => {
     expect(warnSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('额外字段被 Zod strip 默认剥离(不影响校验)', () => {
+  it('questions 多题批 → 返回时保留逐题选项、说明与推荐', () => {
+    const withQuestions = {
+      ...valid,
+      questions: [
+        {
+          id: 'scope',
+          prompt: '先做哪块?',
+          header: '范围',
+          options: [{ id: 'a', label: '选项A', description: '说明A' }],
+          allowMultiple: false,
+          recommendedOptionId: 'a',
+          recommendedReason: '最小改动',
+        },
+        {
+          id: 'pace',
+          prompt: '节奏?',
+          options: [
+            { id: 'c', label: '选项C' },
+            { id: 'd', label: '选项D' },
+          ],
+          allowMultiple: true,
+        },
+      ],
+    }
+    const result = parsePendingQuestion(withQuestions)
+    expect(result).toEqual(withQuestions)
+  })
+
+  it('questions 内部缺 prompt → 返回 null(触发 warn)', () => {
+    expect(
+      parsePendingQuestion({
+        ...valid,
+        questions: [{ id: 'scope', options: [], allowMultiple: false }],
+      }),
+    ).toBeNull()
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('extra 字段被 Zod strip 默认剥离(不影响校验)', () => {
     // Zod object schema 默认 strip 模式:未知字段被移除,result.data 只含 schema 声明的字段
     const result = parsePendingQuestion({ ...valid, extra: 'unknown-field' })
     expect(result).toEqual(valid)

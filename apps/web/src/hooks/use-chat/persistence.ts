@@ -197,6 +197,16 @@ export async function persistQuestionSafe(
     expiresAt?: string | number
     recommendedOptionId?: string
     recommendedReason?: string
+    /** 多题批(可选):服务端原样落 metadata 并随 WS 广播 */
+    questions?: {
+      id: string
+      prompt: string
+      header?: string
+      options: { id: string; label: string; description?: string }[]
+      allowMultiple: boolean
+      recommendedOptionId?: string
+      recommendedReason?: string
+    }[]
   },
 ) {
   const res = await persistQuestion({ conversationId, ...question })

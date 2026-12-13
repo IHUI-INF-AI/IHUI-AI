@@ -1,0 +1,371 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "workbuddy/auto",
+  "provider": "ihui_relay",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T15:33:15+0800",
+  "elapsedMs": 175388,
+  "items": 1,
+  "totalTurns": 5,
+  "passedTurns": 4,
+  "turnAccuracy": 0.8,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 5,
+  "effectivePassedTurns": 4,
+  "effectiveTurnAccuracy": 0.8,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_6",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 4,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"communal\", \"reserve\", \"shared\", \"archives\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "communal"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"communal\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "cd(folder='communal')",
+            "touch(file_name='Annual_Report_2023.docx')"
+          ],
+          "truth": [
+            "cd(folder='communal')",
+            "touch(file_name='Annual_Report_2023.docx')"
+          ],
+          "finalText": "Created the empty file [Annual_Report_2023.docx](</gorilla/communal/Annual_Report_2023.docx>) in the communal folder.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/gorilla/communal\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla",
+                "file_name": "Annual_Report_2023.docx"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "pwd()",
+            "echo(content='Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla', file_name='Annual_Report_2023.docx')"
+          ],
+          "truth": [
+            "echo(content='Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla',file_name='Annual_Report_2023.docx')"
+          ],
+          "finalText": "Added the supplied statistics verbatim to [Annual_Report_2023.docx](</gorilla/communal/Annual_Report_2023.docx>):\n\n`Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla`",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cat(file_name='Annual_Report_2023.docx')"
+          ],
+          "truth": [
+            "cat(file_name='Annual_Report_2023.docx')"
+          ],
+          "finalText": "[Annual_Report_2023.docx](</gorilla/communal/Annual_Report_2023.docx>) contains:\n\n> Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "Annual_Report_2023.docx",
+                "mode": "w"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"count\": 9, \"type\": \"words\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "wc(file_name='Annual_Report_2023.docx', mode='w')"
+          ],
+          "truth": [
+            "wc(file_name='Annual_Report_2023.docx',mode='w')"
+          ],
+          "finalText": "[Annual_Report_2023.docx](</gorilla/communal/Annual_Report_2023.docx>) contains **9 words**.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              },
+              "result": {
+                "ok": true,
+                "output": "{}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "shared"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"shared\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "9",
+                "file_name": "report_word_count.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"echo: cannot write to 'report_word_count.txt': No such file\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "report_word_count.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "9",
+                "file_name": "report_word_count.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"echo: cannot write to 'report_word_count.txt': No such file\"}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "chatcmpl-tool-9c72c7fb48198f17",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "9\n",
+                "file_name": "report_word_count.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='..')",
+            "cd(folder='shared')",
+            "echo(content='9', file_name='report_word_count.txt')",
+            "touch(file_name='report_word_count.txt')",
+            "echo(content='9', file_name='report_word_count.txt')",
+            "echo(content='9\\n', file_name='report_word_count.txt')"
+          ],
+          "truth": [
+            "cd(folder='..')",
+            "cd(folder='shared')",
+            "touch(file_name='report_word_count.txt')",
+            "echo(content='9',file_name='report_word_count.txt')"
+          ],
+          "finalText": "Saved the word count `9` in [report_word_count.txt](</gorilla/shared/report_word_count.txt>), inside the existing shared directory.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: gorilla, Parent: None, Contents: {'communal': <Directory: communal, Parent: gorilla, Contents: {'Annual_Report_2023.docx': <<File: Annual_Report_2023.docx, Content: Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla>>}>, 'reserve': <Directory: reserve, Parent: gorilla, Contents: {}>, 'shared': <Directory: shared, Parent: gorilla, Contents: {'report_word_count.txt': <<File: report_word_count.txt, Content: 9\n>>}>, 'archives': <Directory: archives, Parent: gorilla, Contents: {}>}>",
+                  "ground_truth": "<Directory: gorilla, Parent: None, Contents: {'communal': <Directory: communal, Parent: gorilla, Contents: {'Annual_Report_2023.docx': <<File: Annual_Report_2023.docx, Content: Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla>>}>, 'reserve': <Directory: reserve, Parent: gorilla, Contents: {}>, 'shared': <Directory: shared, Parent: gorilla, Contents: {'report_word_count.txt': <<File: report_word_count.txt, Content: 9>>}>, 'archives': <Directory: archives, Parent: gorilla, Contents: {}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: gorilla, Parent: None, Contents: {'communal': <Directory: communal, Parent: gorilla, Contents: {'Annual_Report_2023.docx': <<File: Annual_Report_2023.docx, Content: Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla>>}>, 'reserve': <Directory: reserve, Parent: gorilla, Contents: {}>, 'shared': <Directory: shared, Parent: gorilla, Contents: {'report_word_count.txt': <<File: report_word_count.txt, Content: 9\n>>}>, 'archives': <Directory: archives, Parent: gorilla, Contents: {}>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: gorilla, Parent: None, Contents: {'communal': <Directory: communal, Parent: gorilla, Contents: {'Annual_Report_2023.docx': <<File: Annual_Report_2023.docx, Content: Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla>>}>, 'reserve': <Directory: reserve, Parent: gorilla, Contents: {}>, 'shared': <Directory: shared, Parent: gorilla, Contents: {'report_word_count.txt': <<File: report_word_count.txt, Content: 9>>}>, 'archives': <Directory: archives, Parent: gorilla, Contents: {}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_directory_content\": [\"communal\", \"reserve\", \"shared\", \"archives\"]}",
+                    "{\"current_working_directory\": \"communal\"}",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"communal\"}",
+                  "None"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"current_working_directory\": \"/gorilla/communal\"}",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "None"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"file_content\": \"Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"file_content\": \"Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"count\": 9, \"type\": \"words\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"count\": 9, \"type\": \"words\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{}",
+                    "{\"current_working_directory\": \"shared\"}",
+                    "{\"error\": \"echo: cannot write to 'report_word_count.txt': No such file\"}",
+                    "None",
+                    "None",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "{}",
+                  "{\"current_working_directory\": \"shared\"}",
+                  "None",
+                  "None"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

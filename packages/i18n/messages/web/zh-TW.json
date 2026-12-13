@@ -12701,7 +12701,8 @@
       "selectHint": "選擇一項繼續",
       "skip": "跳過提問",
       "submit": "提交回答",
-      "title": "AI 需要你的回答"
+      "title": "AI 需要你的回答",
+      "waitingForAnswer": "模型已暫停，等待你的回答"
     },
     "quotaExhaustedNotice": "該模型所屬廠商的帳號額度已用完(不是你的帳戶問題),平臺已自動嘗試改道其他通道仍未成功。請稍後再試,或改選帶「免費」標識的模型。",
     "quotaExhaustedTitle": "廠商帳號額度已用盡",

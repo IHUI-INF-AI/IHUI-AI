@@ -111,7 +111,11 @@
     ".next-8877/types/**/*.ts",
     ".next-8877/dev/types/**/*.ts",
     ".next-8878/types/**/*.ts",
-    ".next-8878/dev/types/**/*.ts"
+    ".next-8878/dev/types/**/*.ts",
+    ".next-8878b/types/**/*.ts",
+    ".next-8878b/dev/types/**/*.ts",
+    ".next-8879/types/**/*.ts",
+    ".next-8879/dev/types/**/*.ts"
   ],
   "exclude": [
     "**/node_modules.*",

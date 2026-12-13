@@ -39,6 +39,17 @@ export interface QuestionOption {
   description?: string
 }
 
+/** 多题批里的单个子题(服务端 questions[] 原样形状) */
+export interface QuestionSubQuestion {
+  id: string
+  prompt: string
+  header?: string
+  options: QuestionOption[]
+  allowMultiple: boolean
+  recommendedOptionId?: string
+  recommendedReason?: string
+}
+
 /** AI 主动提问载荷(持久化到 chat_messages.metadata.pendingQuestion) */
 export interface PendingQuestionPayload {
   questionId: string
@@ -46,6 +57,8 @@ export interface PendingQuestionPayload {
   options: QuestionOption[]
   allowCustom: boolean
   allowMultiple: boolean
+  /** 多题批(可选):非空时前端逐题渲染,answers[] 与 questions[] 同序提交 */
+  questions?: QuestionSubQuestion[]
   /** 卡片小标题(新帧可选;旧数据没有) */
   header?: string
   /** 答复截止时间(ISO 字符串或毫秒时间戳,新帧可选) */
@@ -740,6 +753,8 @@ export function persistQuestion(input: {
   expiresAt?: string | number
   recommendedOptionId?: string
   recommendedReason?: string
+  /** 多题批(可选):与 SSE question 帧同形,服务端原样落 metadata 并广播 */
+  questions?: QuestionSubQuestion[]
 }) {
   return fetchApi<{ ok: boolean; persisted: boolean }>('/api/ai/chat/questions', {
     method: 'POST',

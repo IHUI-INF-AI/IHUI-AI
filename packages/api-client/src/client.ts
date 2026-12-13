@@ -2819,11 +2819,11 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
         const json = JSON.parse(data)
         if (json?.type === 'question' && json?.question?.questionId) {
           const q = json.question
-          opts.onQuestion!({
-            questionId: String(q.questionId),
-            prompt: String(q.prompt ?? ''),
-            options: Array.isArray(q.options)
-              ? q.options
+          const parseQuestionOptions = (
+            raw: unknown,
+          ): Array<{ id: string; label: string; description?: string }> =>
+            Array.isArray(raw)
+              ? raw
                   .filter((o: unknown) => o && typeof o === 'object' && 'id' in o && 'label' in o)
                   .map((o: { id: unknown; label: unknown; description?: unknown }) => ({
                     id: String(o.id),
@@ -2832,9 +2832,47 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
                       ? { description: o.description }
                       : {}),
                   }))
-              : [],
+              : []
+          // 多题批(Claude-Code 风格):服务端 questions[] 已校验过 id/推荐项,
+          // 这里只做结构收敛;坏子题丢弃,不影响主题继续渲染。
+          const parsedQuestions = Array.isArray(q.questions)
+            ? q.questions.flatMap((item: unknown) => {
+                if (!item || typeof item !== 'object') return []
+                const sub = item as Record<string, unknown>
+                if (
+                  typeof sub.id !== 'string' ||
+                  !sub.id ||
+                  typeof sub.prompt !== 'string' ||
+                  !sub.prompt
+                ) {
+                  return []
+                }
+                return [
+                  {
+                    id: sub.id,
+                    prompt: sub.prompt,
+                    ...(typeof sub.header === 'string' && sub.header
+                      ? { header: sub.header }
+                      : {}),
+                    options: parseQuestionOptions(sub.options),
+                    allowMultiple: sub.allowMultiple === true,
+                    ...(typeof sub.recommendedOptionId === 'string' && sub.recommendedOptionId
+                      ? { recommendedOptionId: sub.recommendedOptionId }
+                      : {}),
+                    ...(typeof sub.recommendedReason === 'string' && sub.recommendedReason
+                      ? { recommendedReason: sub.recommendedReason }
+                      : {}),
+                  },
+                ]
+              })
+            : []
+          opts.onQuestion!({
+            questionId: String(q.questionId),
+            prompt: String(q.prompt ?? ''),
+            options: parseQuestionOptions(q.options),
             allowCustom: q.allowCustom !== false,
             allowMultiple: q.allowMultiple === true,
+            ...(parsedQuestions.length > 0 ? { questions: parsedQuestions } : {}),
             ...(typeof q.header === 'string' && q.header ? { header: q.header } : {}),
             ...(typeof q.expiresAt === 'string' || typeof q.expiresAt === 'number'
               ? { expiresAt: q.expiresAt }

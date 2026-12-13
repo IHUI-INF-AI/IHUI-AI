@@ -374,6 +374,100 @@ describe('AI 主动提问多端同步持久化(P2)', () => {
       })
     })
 
+    it('多题批 questions[] 原样落 metadata 并广播', async () => {
+      mockUser()
+      mockPatchConversationMetadata.mockResolvedValue({
+        id: 'conv-1',
+        userId: USER_ID,
+        metadata: {},
+      })
+      const questions = [
+        {
+          id: 'scope',
+          prompt: '先做哪块?',
+          header: '范围',
+          options: [
+            { id: 'a', label: '选项A', description: '稳一点' },
+            { id: 'b', label: '选项B' },
+          ],
+          allowMultiple: false,
+          recommendedOptionId: 'b',
+          recommendedReason: '最小改动',
+        },
+        {
+          id: 'pace',
+          prompt: '节奏?',
+          options: [
+            { id: 'c', label: '选项C' },
+            { id: 'd', label: '选项D' },
+          ],
+          allowMultiple: true,
+        },
+      ]
+      const res = await server.inject({
+        method: 'POST',
+        url: '/api/ai/chat/questions',
+        headers: { authorization: USER_TOKEN },
+        body: {
+          conversationId: 'conv-1',
+          questionId: 'q-batch',
+          prompt: '先做哪块?',
+          options: questions[0]!.options,
+          allowCustom: true,
+          allowMultiple: false,
+          questions,
+        },
+      })
+
+      expect(res.statusCode).toBe(200)
+      const expectedQuestion = {
+        questionId: 'q-batch',
+        prompt: '先做哪块?',
+        options: questions[0]!.options,
+        allowCustom: true,
+        allowMultiple: false,
+        questions,
+      }
+      const [, , callMerge] = mockPatchConversationMetadata.mock.calls[0]!
+      expect(callMerge).toEqual({ pendingQuestion: expectedQuestion })
+      const [, pushPayload] = pushSpy.mock.calls[0]!
+      expect(pushPayload).toEqual({
+        type: 'ai_question',
+        conversationId: 'conv-1',
+        question: expectedQuestion,
+      })
+    })
+
+    it('子题推荐 id 不在该题 options 中 → 400,不落库也不广播', async () => {
+      mockUser()
+      const res = await server.inject({
+        method: 'POST',
+        url: '/api/ai/chat/questions',
+        headers: { authorization: USER_TOKEN },
+        body: {
+          conversationId: 'conv-1',
+          questionId: 'q-batch',
+          prompt: '先做哪块?',
+          options: [{ id: 'a', label: '选项A' }],
+          allowCustom: true,
+          allowMultiple: false,
+          questions: [
+            {
+              id: 'scope',
+              prompt: '先做哪块?',
+              options: [{ id: 'a', label: '选项A' }],
+              allowMultiple: false,
+              recommendedOptionId: 'missing',
+            },
+          ],
+        },
+      })
+
+      expect(res.statusCode).toBe(400)
+      expect(mockPatchConversationMetadata).not.toHaveBeenCalled()
+      expect(pushSpy).not.toHaveBeenCalled()
+    })
+
     it('推荐 id 不在 options 中 → 400,不落库也不广播', async () => {
       mockUser()
       const res = await server.inject({

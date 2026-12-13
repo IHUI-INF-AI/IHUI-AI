@@ -10,7 +10,7 @@ import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
 import { Button, Input } from '@ihui/ui-react'
 import { Check, Lightbulb, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { PendingQuestion } from '@/stores/chat'
+import type { PendingQuestion, PendingSubQuestion } from '@/stores/chat'
 import type {
   QuestionAnswerPayload,
   QuestionResponseAction,
@@ -19,6 +19,30 @@ import type {
 
 /** 卡片终态:answered/withdrawn 由本地提交决定;timeout 由 expiresAt 倒计时决定 */
 type CardPhase = 'idle' | 'submitting' | 'answered' | 'withdrawn' | 'timeout'
+
+/** 单个子题的本地作答态 */
+interface DraftAnswer {
+  selectedIds: string[]
+  customText: string
+}
+
+const EMPTY_DRAFT: DraftAnswer = { selectedIds: [], customText: '' }
+
+/** 换题时按推荐项生成初始作答:只默认预选,绝不自动提交 */
+function buildInitialAnswers(subQuestions: PendingSubQuestion[]): Record<string, DraftAnswer> {
+  const next: Record<string, DraftAnswer> = {}
+  for (const sub of subQuestions) {
+    const recommended = sub.recommendedOptionId
+    next[sub.id] = {
+      selectedIds:
+        recommended && sub.options.some((option) => option.id === recommended)
+          ? [recommended]
+          : [],
+      customText: '',
+    }
+  }
+  return next
+}
 
 export interface InlineQuestionCardProps {
   /** 挂起中的提问;null 时不渲染(两种聊天面共用同一组件) */
@@ -39,6 +63,9 @@ export interface InlineQuestionCardProps {
  * 交互:Tab 顺序自然;原生 radio/checkbox 提供 Space 选择,Enter 由本组件补齐;
  * 提交按钮原生可 Enter 触发;Esc(焦点在卡内时)等价「撤回」。
  *
+ * 多题批(2026-12-13):服务端 `questions[]` 非空时逐题渲染,每题独立选项与自定义输入;
+ * 提交时 `answers[]` 与 `questions[]` 同序,单题仍走旧的 `selectedOptionIds/customText` 形状。
+ *
  * 防重:提交中禁用 + `submitLockRef` 同步锁 —— 双击/连按 Enter 只发一次请求。
  *
  * 生命周期:提交后进入本地只读终态,卡片**不消失**;直到 SSE `question-resolved`
@@ -46,32 +73,38 @@ export interface InlineQuestionCardProps {
  */
 export function InlineQuestionCard({ question, onSubmit, className }: InlineQuestionCardProps) {
   const t = useTranslations('chat.question')
-  const [selectedIds, setSelectedIds] = React.useState<string[]>([])
-  const [customText, setCustomText] = React.useState('')
+  const [answers, setAnswers] = React.useState<Record<string, DraftAnswer>>({})
   const [phase, setPhase] = React.useState<CardPhase>('idle')
   const [submitFailed, setSubmitFailed] = React.useState(false)
   // 同步锁:React 状态更新是异步的,两次点击落在同一批次时只能靠 ref 拦住第二发
   const submitLockRef = React.useRef(false)
 
   const questionId = question?.questionId ?? null
-  const allowMultiple = question?.allowMultiple ?? false
   const allowCustom = question?.allowCustom ?? false
-  const recommendedOptionId = question?.recommendedOptionId ?? null
-  const recommendedReason = question?.recommendedReason ?? ''
-  const recommendedExists = Boolean(
-    recommendedOptionId &&
-      question?.options.some((option) => option.id === recommendedOptionId),
-  )
 
-  // 换新提问 → 清空本地作答态;有合法推荐项时默认预选(只预选,不自动提交)
+  // 多题批 → 统一成子题数组;单题合成一条,渲染/提交只走一条路径,避免两套 UI 漂移。
+  const subQuestions = React.useMemo<PendingSubQuestion[]>(() => {
+    if (!question) return []
+    if (question.questions?.length) return question.questions
+    return [
+      {
+        id: question.questionId,
+        prompt: question.prompt,
+        header: question.header,
+        options: question.options,
+        allowMultiple: question.allowMultiple,
+        recommendedOptionId: question.recommendedOptionId,
+        recommendedReason: question.recommendedReason,
+      },
+    ]
+  }, [question])
+
+  const isBatch = Boolean(question?.questions?.length)
+
+  // 换新提问 → 清空本地作答态;每题有合法推荐项时默认预选(只预选,不自动提交)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 只按 questionId 重置,同一问的载荷变化不冲掉用户改选
   React.useEffect(() => {
-    const recommended = question?.recommendedOptionId
-    const hasRecommended = Boolean(
-      recommended && question?.options.some((option) => option.id === recommended),
-    )
-    setSelectedIds(hasRecommended && recommended ? [recommended] : [])
-    setCustomText('')
+    setAnswers(buildInitialAnswers(subQuestions))
     setPhase('idle')
     setSubmitFailed(false)
     submitLockRef.current = false
@@ -107,7 +140,13 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
   if (!question) return null
 
   const disabled = phase !== 'idle'
-  const canAnswer = selectedIds.length > 0 || (allowCustom && customText.trim().length > 0)
+  const canAnswer =
+    subQuestions.length > 0 &&
+    subQuestions.every((sub) => {
+      const answer = answers[sub.id]
+      if (!answer) return false
+      return answer.selectedIds.length > 0 || (allowCustom && answer.customText.trim().length > 0)
+    })
   const terminalLabel =
     phase === 'answered'
       ? t('statusAnswered')
@@ -117,16 +156,30 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
           ? t('statusTimeout')
           : null
 
-  const selectOption = (optionId: string): void => {
+  const updateAnswer = (subId: string, update: (prev: DraftAnswer) => DraftAnswer): void => {
+    setAnswers((prev) => {
+      const current = prev[subId] ?? EMPTY_DRAFT
+      return { ...prev, [subId]: update(current) }
+    })
+  }
+
+  const selectOption = (sub: PendingSubQuestion, optionId: string): void => {
     if (disabled) return
-    setSelectedIds((prev) => toggleOptionSelection(prev, optionId, allowMultiple))
+    updateAnswer(sub.id, (prev) => ({
+      ...prev,
+      selectedIds: toggleOptionSelection(prev.selectedIds, optionId, sub.allowMultiple),
+    }))
   }
 
   // 原生 radio/checkbox 只吃 Space;Enter 由这里补齐(仍按 aria 语义走同一个 select)
-  const handleOptionKeyDown = (event: React.KeyboardEvent<HTMLElement>, optionId: string): void => {
+  const handleOptionKeyDown = (
+    event: React.KeyboardEvent<HTMLElement>,
+    sub: PendingSubQuestion,
+    optionId: string,
+  ): void => {
     if (event.key !== 'Enter') return
     event.preventDefault()
-    selectOption(optionId)
+    selectOption(sub, optionId)
   }
 
   const respond = async (action: QuestionResponseAction): Promise<void> => {
@@ -135,13 +188,23 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
     submitLockRef.current = true
     setSubmitFailed(false)
     setPhase('submitting')
-    const trimmedCustom = customText.trim()
+    const draftAnswers = subQuestions.map((sub) => {
+      const answer = answers[sub.id] ?? EMPTY_DRAFT
+      const customText = action === 'withdraw' ? '' : answer.customText.trim()
+      return {
+        id: sub.id,
+        selectedOptionIds: action === 'withdraw' ? [] : answer.selectedIds,
+        ...(customText ? { customText } : {}),
+      }
+    })
+    const first = draftAnswers[0]
     try {
       const serverStatus = await onSubmit({
         questionId: question.questionId,
         action,
-        selectedOptionIds: action === 'withdraw' ? [] : selectedIds,
-        ...(action === 'answer' && trimmedCustom ? { customText: trimmedCustom } : {}),
+        selectedOptionIds: action === 'withdraw' ? [] : (first?.selectedOptionIds ?? []),
+        ...(action === 'answer' && first?.customText ? { customText: first.customText } : {}),
+        ...(isBatch && action === 'answer' ? { answers: draftAnswers } : {}),
       })
       // 服务端终态优先(如 accepted 但已超时);旧链路/失败回退时返回 void → 按本地动作收尾
       setPhase(serverStatus ?? (action === 'withdraw' ? 'withdrawn' : 'answered'))
@@ -162,7 +225,8 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
   }
 
   const titleId = `inline-question-title-${question.questionId}`
-  const promptId = `inline-question-prompt-${question.questionId}`
+  const promptId = (subId: string): string =>
+    `inline-question-prompt-${question.questionId}-${subId}`
 
   return (
     <section
@@ -170,6 +234,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       data-testid="inline-question-card"
       data-question-id={question.questionId}
       data-question-phase={phase}
+      data-question-batch={isBatch ? 'true' : undefined}
       // Esc 只拦卡内按键,不注册全局快捷键
       onKeyDownCapture={handleCardKeyDown}
       className={cn(
@@ -179,20 +244,12 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       )}
     >
       <div className="mb-2 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p
-            id={titleId}
-            className="text-size-caption font-medium uppercase tracking-wide text-muted-foreground"
-          >
-            {question.header || t('title')}
-          </p>
-          <p
-            id={promptId}
-            className="mt-1 whitespace-pre-wrap break-words font-medium leading-relaxed"
-          >
-            {question.prompt}
-          </p>
-        </div>
+        <p
+          id={titleId}
+          className="min-w-0 text-size-caption font-medium uppercase tracking-wide text-muted-foreground"
+        >
+          {question.header || t('title')}
+        </p>
         {terminalLabel && (
           <span
             role="status"
@@ -209,106 +266,149 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         )}
       </div>
 
-      {recommendedExists && recommendedReason && (
-        <div className="mb-2 rounded-md bg-primary/5 px-2 py-1.5 text-size-label text-muted-foreground">
-          <p className="flex items-start gap-1.5">
-            <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
-            <span className="min-w-0 break-words">
-              <span className="font-medium text-foreground">{t('recommendedReasonLabel')}</span>
-              {recommendedReason}
-            </span>
-          </p>
-          {allowCustom && (
-            <p className="mt-0.5 pl-5 text-size-caption text-muted-foreground">
-              {t('recommendedHint')}
-            </p>
+      {phase === 'idle' && (
+        <div
+          data-question-waiting
+          className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden />
+            {t('waitingForAnswer')}
+          </span>
+          {remainingSeconds !== null && remainingSeconds > 0 && (
+            <span>{t('expiresIn', { seconds: String(remainingSeconds) })}</span>
           )}
         </div>
       )}
 
-      {remainingSeconds !== null && phase === 'idle' && remainingSeconds > 0 && (
-        <p className="mb-2 text-size-caption text-muted-foreground">
-          {t('expiresIn', { seconds: String(remainingSeconds) })}
-        </p>
-      )}
-
-      {question.options.length > 0 && (
-        <div
-          role={allowMultiple ? 'group' : 'radiogroup'}
-          aria-labelledby={promptId}
-          className="space-y-1.5"
-        >
-          {question.options.map((option) => {
-            const checked = selectedIds.includes(option.id)
-            const isRecommended = recommendedOptionId === option.id
-            return (
-              <label
-                key={option.id}
-                className={cn(
-                  'flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 transition-colors',
-                  checked
-                    ? 'border-stroke-selected bg-primary/5'
-                    : 'border-stroke-subtle hover:border-stroke-strong hover:bg-accent/40',
-                  disabled && 'cursor-default opacity-80',
-                  'focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-stroke-focus',
-                )}
+      <div className="space-y-3">
+        {subQuestions.map((sub) => {
+          const answer = answers[sub.id] ?? EMPTY_DRAFT
+          const recommendedOptionId = sub.recommendedOptionId ?? null
+          const recommendedReason = sub.recommendedReason ?? ''
+          const recommendedExists = Boolean(
+            recommendedOptionId && sub.options.some((option) => option.id === recommendedOptionId),
+          )
+          const showSubHeader = Boolean(sub.header && sub.header !== question.header)
+          return (
+            <div key={sub.id} data-question-sub-id={sub.id}>
+              {showSubHeader && (
+                <p className="mb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground">
+                  {sub.header}
+                </p>
+              )}
+              <p
+                id={promptId(sub.id)}
+                className="whitespace-pre-wrap break-words font-medium leading-relaxed"
               >
-                <input
-                  type={allowMultiple ? 'checkbox' : 'radio'}
-                  name={`inline-question-${question.questionId}`}
-                  value={option.id}
-                  checked={checked}
-                  disabled={disabled}
-                  onChange={() => selectOption(option.id)}
-                  onClick={() => {
-                    // 原生 radio 点已选中项不会触发 change;这里补一次取消,让「再点一次清空」成立。
-                    if (!allowMultiple && checked) selectOption(option.id)
-                  }}
-                  onKeyDown={(event) => handleOptionKeyDown(event, option.id)}
-                  className="mt-0.5 size-3.5 shrink-0 accent-primary"
-                />
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    {checked && <Check className="size-3.5 shrink-0 text-primary" aria-hidden />}
-                    <span className="break-words">{option.label}</span>
-                    {isRecommended && (
-                      <span
-                        data-testid="question-recommended-badge"
-                        className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-caption font-medium leading-none text-primary"
-                      >
-                        {t('recommended')}
-                      </span>
-                    )}
-                  </span>
-                  {option.description && (
-                    <span className="mt-0.5 block break-words text-size-label text-muted-foreground">
-                      {option.description}
-                    </span>
-                  )}
-                </span>
-              </label>
-            )
-          })}
-        </div>
-      )}
+                {sub.prompt}
+              </p>
 
-      {allowCustom && (
-        <Input
-          value={customText}
-          onChange={(event) => setCustomText(event.target.value)}
-          disabled={disabled}
-          placeholder={t('customPlaceholder')}
-          aria-label={t('customPlaceholder')}
-          data-question-custom-input
-          className="mt-2"
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              void respond('answer')
-            }
-          }}
-        />
-      )}
+              {recommendedExists && recommendedReason && (
+                <div className="mt-1.5 rounded-md bg-primary/5 px-2 py-1.5 text-size-label text-muted-foreground">
+                  <p className="flex items-start gap-1.5">
+                    <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+                    <span className="min-w-0 break-words">
+                      <span className="font-medium text-foreground">
+                        {t('recommendedReasonLabel')}
+                      </span>
+                      {recommendedReason}
+                    </span>
+                  </p>
+                  {allowCustom && !isBatch && (
+                    <p className="mt-0.5 pl-5 text-size-caption text-muted-foreground">
+                      {t('recommendedHint')}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {sub.options.length > 0 && (
+                <div
+                  role={sub.allowMultiple ? 'group' : 'radiogroup'}
+                  aria-labelledby={promptId(sub.id)}
+                  className="mt-1.5 space-y-1.5"
+                >
+                  {sub.options.map((option) => {
+                    const checked = answer.selectedIds.includes(option.id)
+                    const isRecommended = recommendedOptionId === option.id
+                    return (
+                      <label
+                        key={option.id}
+                        className={cn(
+                          'flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 transition-colors',
+                          checked
+                            ? 'border-stroke-selected bg-primary/5'
+                            : 'border-stroke-subtle hover:border-stroke-strong hover:bg-accent/40',
+                          disabled && 'cursor-default opacity-80',
+                          'focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-stroke-focus',
+                        )}
+                      >
+                        <input
+                          type={sub.allowMultiple ? 'checkbox' : 'radio'}
+                          name={`inline-question-${question.questionId}-${sub.id}`}
+                          value={option.id}
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => selectOption(sub, option.id)}
+                          onClick={() => {
+                            // 原生 radio 点已选中项不会触发 change;这里补一次取消,让「再点一次清空」成立。
+                            if (!sub.allowMultiple && checked) selectOption(sub, option.id)
+                          }}
+                          onKeyDown={(event) => handleOptionKeyDown(event, sub, option.id)}
+                          className="mt-0.5 size-3.5 shrink-0 accent-primary"
+                        />
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            {checked && (
+                              <Check className="size-3.5 shrink-0 text-primary" aria-hidden />
+                            )}
+                            <span className="break-words">{option.label}</span>
+                            {isRecommended && (
+                              <span
+                                data-testid="question-recommended-badge"
+                                className="shrink-0 rounded-md bg-primary px-1.5 py-0.5 text-size-caption font-medium leading-tight text-primary-foreground"
+                              >
+                                {t('recommended')}
+                              </span>
+                            )}
+                          </span>
+                          {option.description && (
+                            <span className="mt-0.5 block break-words text-size-label text-muted-foreground">
+                              {option.description}
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
+
+              {allowCustom && (
+                <Input
+                  value={answer.customText}
+                  onChange={(event) =>
+                    updateAnswer(sub.id, (prev) => ({ ...prev, customText: event.target.value }))
+                  }
+                  disabled={disabled}
+                  placeholder={t('customPlaceholder')}
+                  aria-label={t('customPlaceholder')}
+                  data-question-custom-input
+                  data-question-sub-id={sub.id}
+                  className="mt-2"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                      event.preventDefault()
+                      void respond('answer')
+                    }
+                  }}
+                />
+              )}
+            </div>
+          )
+        })}
+      </div>
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <Button
@@ -344,4 +444,4 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
     </section>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -19,12 +19,21 @@ import { fetchAiServiceJson } from '@/lib/api'
 export type QuestionResponseAction = 'answer' | 'withdraw'
 export type QuestionResponseStatus = 'answered' | 'timeout' | 'withdrawn'
 
+/** 多题批里单题的答复(与 ai-service `answers[]` 同序同形) */
+export interface QuestionSubAnswer {
+  id: string
+  selectedOptionIds: string[]
+  customText?: string
+}
+
 /** 内联卡提交的结构化答复(与端点 body 同形,便于直接透传/单测断言) */
 export interface QuestionAnswerPayload {
   questionId: string
   action: QuestionResponseAction
   selectedOptionIds: string[]
   customText?: string
+  /** 多题批:与 question.questions 同序;单题不传 */
+  answers?: QuestionSubAnswer[]
 }
 
 /** 端点响应体(字段全部可选:旧服务端/异常体不假设形状) */
@@ -83,10 +92,26 @@ export function interpretQuestionResponse(
 
 /** 旧链路的答复文本:选项 label(按 id 顺序)+ 自由输入,逗号合并(与旧弹窗同形) */
 export function buildLegacyAnswerText(
-  question: Pick<PendingQuestion, 'options'>,
+  question: Pick<PendingQuestion, 'options' | 'questions'>,
   response: QuestionAnswerPayload,
 ): string {
   if (response.action === 'withdraw') return ''
+  // 多题批:按子题顺序逐条拼 label/自由文本,用分号分隔,避免不同题的答案粘在一起
+  if (question.questions?.length) {
+    const byId = new Map((response.answers ?? []).map((answer) => [answer.id, answer]))
+    return question.questions
+      .map((sub, index) => {
+        const answer = byId.get(sub.id) ?? response.answers?.[index]
+        if (!answer) return ''
+        const labels = sub.options
+          .filter((opt) => answer.selectedOptionIds.includes(opt.id))
+          .map((opt) => opt.label)
+        const custom = (answer.customText ?? '').trim()
+        return [...labels, custom].filter(Boolean).join(', ')
+      })
+      .filter(Boolean)
+      .join('；')
+  }
   const labels = question.options
     .filter((opt) => response.selectedOptionIds.includes(opt.id))
     .map((opt) => opt.label)
@@ -106,6 +131,7 @@ export async function postQuestionResponse(
       action: response.action,
       selectedOptionIds: response.selectedOptionIds,
       ...(response.customText ? { customText: response.customText } : {}),
+      ...(response.answers?.length ? { answers: response.answers } : {}),
     }),
   })
   if (!result.success) {

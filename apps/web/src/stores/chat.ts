@@ -175,6 +175,20 @@ export interface QuestionOption {
   description?: string
 }
 
+/** 多题批里的单个子题(Claude-Code 风格 questions[],服务端已支持) */
+export interface PendingSubQuestion {
+  id: string
+  prompt: string
+  /** 子题小标题(可选;与卡片总标题不同才展示) */
+  header?: string
+  options: QuestionOption[]
+  allowMultiple: boolean
+  /** 子题推荐项 id(可选;只默认预选,不自动提交) */
+  recommendedOptionId?: string
+  /** 子题一句话推荐理由(可选) */
+  recommendedReason?: string
+}
+
 /** AI 主动提问(挂起对话,等用户回答后继续) */
 export interface PendingQuestion {
   questionId: string
@@ -182,6 +196,8 @@ export interface PendingQuestion {
   options: QuestionOption[]
   allowCustom: boolean
   allowMultiple: boolean
+  /** 多题批(可选):非空时逐题作答,提交 answers[] 与 questions[] 同序 */
+  questions?: PendingSubQuestion[]
   /** 卡片小标题(新帧可选;旧数据没有) */
   header?: string
   /** 模型推荐项 id(新帧可选;前端默认预选并显示「推荐」徽章,但不自动提交) */

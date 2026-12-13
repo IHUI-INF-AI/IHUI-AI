@@ -2225,6 +2225,12 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- 📚 문서:校正cd父目录误拦的战场读数 (fdf258035)
+- 🔧 기타:关闭 Q96(回归测试已落库 16f5fb0b89,6/6 全绿) (df3f95551)
+- 🔧 기타:Q96 为 isolated-git 两处锁/privDir 自愈补回归 (16f5fb0b8)
+- 📚 문서:旧地址与无效路由零保留，禁止兼容壳和回潮 (c931c4131)
+- 🔧 기타:按HEAD面重生成 i18n 与 ui-routes 产物并收编并发改动 (07a36f95f)
+- ♻️ 리팩터:基座包内 6 处自搓按钮收编到 Button bare 档(批23) (9f6fff76a)
 - 📚 문서:GLASS-15 圆角统一与顶底材质单源取证（构建链阻塞如实记录） (4d539ffe5)
 - 🐞 수정:Button 上残留的 35 处 h-* 覆盖改回国标 size 档(批22) (7aaaaeeb6)
 - 📚 문서:全量200第二轮38%与差距拆解 (96625c94d)

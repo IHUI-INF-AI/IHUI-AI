@@ -88,6 +88,12 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- 📚 文档:校正cd父目录误拦的战场读数 (fdf258035)
+- 🔧 工程/其他:关闭 Q96(回归测试已落库 16f5fb0b89,6/6 全绿) (df3f95551)
+- 🔧 工程/其他:Q96 为 isolated-git 两处锁/privDir 自愈补回归 (16f5fb0b8)
+- 📚 文档:旧地址与无效路由零保留，禁止兼容壳和回潮 (c931c4131)
+- 🔧 工程/其他:按HEAD面重生成 i18n 与 ui-routes 产物并收编并发改动 (07a36f95f)
+- ♻️ 重构:基座包内 6 处自搓按钮收编到 Button bare 档(批23) (9f6fff76a)
 - 📚 文档:GLASS-15 圆角统一与顶底材质单源取证（构建链阻塞如实记录） (4d539ffe5)
 - 🐞 修复:Button 上残留的 35 处 h-* 覆盖改回国标 size 档(批22) (7aaaaeeb6)
 - 📚 文档:全量200第二轮38%与差距拆解 (96625c94d)

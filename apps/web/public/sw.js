@@ -31,7 +31,7 @@
  * 这里比较的是哨兵串 SW_BUILD_ID_PLACEHOLDER,
  * 它与构建脚本替换的目标字面量**不是同一个字符串**,所以替换不会破坏本判断。
  */
-const SW_BUILD_ID = 'perf-20261213-gPJ'
+const SW_BUILD_ID = 'bmxlj090zjodmny'
 const CACHE_VERSION =
   SW_BUILD_ID === 'SW_BUILD_ID_PLACEHOLDER' ? 'dev-' + Date.now() : SW_BUILD_ID
 const CORE_CACHE = `ihui-core-${CACHE_VERSION}`
@@ -39,32 +39,7 @@ const STATIC_CACHE = `ihui-static-${CACHE_VERSION}`
 // 注意:这里**不放 '/'**。首页 HTML 若进 precache,install 那一刻的快照会被永久留在
 // CORE_CACHE 里,而页面请求虽走 network-first,离线兜底却会翻出这份陈旧 HTML,
 // 其内引用的 chunk hash 可能已被新构建取代 ⇒ 白屏。只预缓存与业务内容无关的静态壳。
-// 2026-12-13 根因修复：原列表含 `/offline.html`，但 Next 生产环境不会把 public 下的
-// `.html` 当静态文件发（实测 404）⇒ cache.addAll 整体 reject ⇒ SW 永不 install/activate。
-// 离线页改为下方内联字符串，不再依赖任何文件。
-const CORE_ASSETS = ['/manifest.json']
-const HOTFIX_MARK = 'IHUI 2026-12-13 hotfix'
-// 2026-12-13 根治布局漂移：这里曾把工作区强制 right/bottom=8px、padding=0，
-// 会覆盖页面自己的壳层留白，导致每次修好布局后老客户端又被这段 CSS 拽回去。
-// 布局只允许由组件样式决定，SW 不再注入任何几何规则；只保留动画降耗。
-const HOTFIX_CSS = `
-.pointer-events-none.opacity-0 .animate-pulse{animation:none!important}
-[class*="animate-[pulse"]{animation:none!important}
-[class*="animate-mag-value-glow"]{animation:none!important}
-.animate-pulse{animation:none!important}
-`
-async function cssWithHotfix(response) {
-  try {
-    if (!response || response.status !== 200) return response
-    const text = await response.text()
-    if (text.includes(HOTFIX_MARK)) return new Response(text, response)
-    const headers = new Headers(response.headers)
-    headers.delete('content-length')
-    headers.set('content-type', 'text/css; charset=utf-8')
-    return new Response(text + HOTFIX_CSS, { status: 200, statusText: response.statusText, headers })
-  } catch { return response }
-}
-const OFFLINE_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智汇AI · 网络暂时不可用</title><style>html,body{height:100%}body{margin:0;background:#f5f5f5;color:#111;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center;padding:24px}main{width:min(520px,100%);background:#fff;border:1px solid #e5e5e5;border-radius:16px;padding:40px 36px;text-align:center;box-shadow:0 12px 40px rgb(0 0 0/.08)}.logo{font-size:30px;font-weight:800;margin:0 0 4px}.logo i{font-style:normal;color:#0b6bcb}.sub{color:#666;margin:0 0 28px;font-size:13px}h1{font-size:20px;margin:0 0 10px}p{color:#666;margin:0 0 24px}button{appearance:none;border:0;border-radius:10px;background:#0b6bcb;color:#fff;font:inherit;font-weight:600;padding:11px 22px;cursor:pointer}</style></head><body><main><div class="logo">智汇<i>AI</i></div><div class="sub">不止于办公</div><h1>网络暂时不可用</h1><p>页面已经保存在本机，恢复网络后会自动加载最新内容。</p><button onclick="location.reload()">重新加载</button></main></body></html>`
+const CORE_ASSETS = ['/offline.html', '/manifest.json']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -109,20 +84,6 @@ self.addEventListener('fetch', (event) => {
   const accept = request.headers.get('accept') ?? ''
   if (accept.includes('text/event-stream')) return
 
-  // 工作区热修复：样式响应追加修正，CDN 缓存旧 CSS 也能立即生效
-  if (request.destination === 'style' || url.pathname.endsWith('.css')) {
-    event.respondWith((async () => {
-      const cached = await caches.match(request)
-      if (cached) return cssWithHotfix(cached)
-      const response = await fetch(request)
-      if (response && response.status === 200 && response.type === 'basic') {
-        caches.open(STATIC_CACHE).then((cache) => cache.put(request, response.clone()))
-      }
-      return cssWithHotfix(response)
-    })().catch(() => fetch(request)))
-    return
-  }
-
   // 静态资源:cache-first
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
@@ -141,40 +102,22 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 页面请求：网络优先，但最多等 350ms；超时先回本机缓存，网络返回后继续刷新缓存。
-  // 根因：公网某个 Cloudflare 边缘 IP 会“TCP/TLS 成功但响应悬挂”，network-first
-  // 会把冷启动硬生生拖到 3~15s。缓存只用于已经成功打开过一次的页面。
+  // 页面请求:network-first,失败回退缓存 / offline.html
   const isPageRequest = request.mode === 'navigate' || accept.includes('text/html')
   if (!isPageRequest) return
 
   event.respondWith(
-    (async () => {
-      const cached = await caches.match(request)
-      const network = fetch(request)
-        .then(async (response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            // 关键：必须等正文真正下载完，不能只等响应头。
-            // 旧实现 fetch 一拿到 200 头就 resolve，Cloudflare 边缘“头快、正文悬挂”时
-            // 350ms 竞速会把这条半截流当成功返回，缓存里的完整页面反而永远用不上，
-            // 冷启动依旧卡 3~15s。这里先把正文读满，再交给缓存/页面。
-            await response.clone().arrayBuffer()
-            await caches.open(CORE_CACHE).then((cache) => cache.put(request, response.clone()))
-          }
-          return response
-        })
-        .catch(() => null)
-      if (!cached) {
-        const response = await network
-        if (response) return response
-        return new Response(OFFLINE_HTML, {
-          status: 200,
-          headers: { 'Content-Type': 'text/html; charset=utf-8' },
-        })
-      }
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 350))
-      const first = await Promise.race([network, timeout])
-      return first || cached
-    })(),
+    fetch(request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone()
+          caches.open(CORE_CACHE).then((cache) => cache.put(request, clone))
+        }
+        return response
+      })
+      .catch(() =>
+        caches.match(request).then((cached) => cached || caches.match('/offline.html')),
+      ),
   )
 })
 
@@ -260,4 +203,3 @@ self.addEventListener('notificationclick', (event) => {
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

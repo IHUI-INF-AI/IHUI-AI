@@ -3221,20 +3221,25 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
   //   是前端 UUID(占位),DB id 要等 ai-callback 完成后才落地,无法立即持久化到 message.metadata
   // - 缺点:用户 A 关闭浏览器前未调本端点 → 挂起状态不持久化(罕见场景,可接受)
   // - 优点:架构简单,不改 ai-service + ai-callback 链路,工作量最小
+  const questionOptionSchema = z.object({
+    id: z.string(),
+    label: z.string(),
+    description: z.string().optional(),
+  })
+  const questionSubSchema = z.object({
+    id: z.string().min(1),
+    prompt: z.string().min(1),
+    header: z.string().optional(),
+    options: z.array(questionOptionSchema).max(100).default([]),
+    allowMultiple: z.boolean().default(false),
+    recommendedOptionId: z.string().optional(),
+    recommendedReason: z.string().max(200).optional(),
+  })
   const questionSchema = z.object({
     conversationId: z.string().min(1),
     questionId: z.string().min(1),
     prompt: z.string().min(1),
-    options: z
-      .array(
-        z.object({
-          id: z.string(),
-          label: z.string(),
-          description: z.string().optional(),
-        }),
-      )
-      .max(100)
-      .default([]),
+    options: z.array(questionOptionSchema).max(100).default([]),
     allowCustom: z.boolean().default(false),
     allowMultiple: z.boolean().default(false),
     // 2026-12-13:挂起态恢复/多端同步需要带上小标题、截止时间与模型推荐项。
@@ -3242,6 +3247,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     expiresAt: z.union([z.string(), z.number()]).optional(),
     recommendedOptionId: z.string().optional(),
     recommendedReason: z.string().max(200).optional(),
+    // 多题批:与 SSE question 帧同形,逐题带选项与推荐;上限防脏数据撑爆 metadata。
+    questions: z.array(questionSubSchema).max(20).optional(),
   })
 
   server.post('/chat/questions', async (request, reply) => {
@@ -3260,6 +3267,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       expiresAt,
       recommendedOptionId,
       recommendedReason,
+      questions,
     } = parsed.data
     const userId = request.userId
     if (!userId) {
@@ -3267,6 +3275,16 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     }
     if (recommendedOptionId && !options.some((option) => option.id === recommendedOptionId)) {
       return reply.status(400).send(error(400, 'recommendedOptionId 不在 options 中'))
+    }
+    const badSubQuestion = questions?.find(
+      (sub) =>
+        sub.recommendedOptionId &&
+        !sub.options.some((option) => option.id === sub.recommendedOptionId),
+    )
+    if (badSubQuestion) {
+      return reply
+        .status(400)
+        .send(error(400, `questions[${badSubQuestion.id}].recommendedOptionId 不在该题 options 中`))
     }
     const pendingQuestion = {
       questionId,
@@ -3278,6 +3296,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       ...(expiresAt !== undefined ? { expiresAt } : {}),
       ...(recommendedOptionId ? { recommendedOptionId } : {}),
       ...(recommendedReason ? { recommendedReason } : {}),
+      ...(questions?.length ? { questions } : {}),
     }
 
     // 1. 把 pendingQuestion 写入 conversation.metadata(merge 模式,不覆盖其他 key)

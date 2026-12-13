@@ -218,7 +218,6 @@ pub fn healthy_main_window_present() -> bool {
     false
 }
 
-/// 查询本应用当前是否已注册为系统默认浏览器。
 #[tauri::command]
 pub fn default_browser_status() -> serde_json::Value {
     serde_json::json!({
@@ -228,13 +227,11 @@ pub fn default_browser_status() -> serde_json::Value {
     })
 }
 
-/// 把本应用注册为系统默认浏览器（写用户级注册表）。
 #[tauri::command]
 pub fn default_browser_register() -> Result<(), String> {
     register()
 }
 
-/// 打开系统「默认应用」设置页，由用户手动确认默认浏览器。
 #[tauri::command]
 pub fn default_browser_open_settings() -> Result<(), String> {
     register()?;

@@ -19771,12 +19771,15 @@ _TOOLS: list[MCPTool] = [
             "可选 timeout_s 进入定时模式:前台等待到期后返回 pending(pending=true),"
             "模型继续推进;用户之后仍可答复并以 answer_to_pending_question 消息送达。"
             "省略 timeout_s 为阻塞等待(默认 300s),-1 表示等到答复/会话中断。"
+            "一次要问多个互不依赖的问题时用 questions[](1-4 题,每题独立 options/"
+            "recommendedOptionId),前端会逐题渲染并同序提交 answers[];"
+            "不要为了凑批把无关问题塞进来。"
             "无交互宿主的执行面会直接返回 question_host_unsupported,不会等待。"
         ),
         input_schema={
             "type": "object",
             "properties": {
-                "question": {"type": "string", "description": "要问用户的完整问题文本(必填)"},
+                "question": {"type": "string", "description": "要问用户的完整问题文本(单题必填)"},
                 "header": {"type": "string", "description": "短标题(可选,≤12 字,用于问题卡片标题)"},
                 "options": {
                     "type": "array",
@@ -19819,8 +19822,61 @@ _TOOLS: list[MCPTool] = [
                         "省略则阻塞等待(默认 300s)。"
                     ),
                 },
+                "questions": {
+                    "type": "array",
+                    "description": (
+                        "多题批(可选,1-4 题):每题独立 options/推荐项,前端逐题渲染;"
+                        "提交时 answers[] 与本题数组同序。给了 questions 时顶层 question/"
+                        "options 可省略(服务端按第一题镜像)。"
+                    ),
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "子题稳定标识(唯一)"},
+                            "question": {"type": "string", "description": "子题完整问题文本"},
+                            "header": {"type": "string", "description": "子题短标题(可选)"},
+                            "options": {
+                                "type": "array",
+                                "description": "子题选项(1-8 项)",
+                                "minItems": 1,
+                                "maxItems": 8,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {"type": "string", "description": "选项稳定标识(唯一)"},
+                                        "label": {"type": "string", "description": "选项展示文本"},
+                                        "description": {
+                                            "type": "string",
+                                            "description": "选项补充说明(可选)",
+                                        },
+                                    },
+                                    "required": ["id", "label"],
+                                    "additionalProperties": False,
+                                },
+                            },
+                            "multiSelect": {
+                                "type": "boolean",
+                                "description": "true=该子题允许多选,默认 false(单选)",
+                            },
+                            "recommendedOptionId": {
+                                "type": "string",
+                                "description": "该子题推荐选项 id(必须是该子题 options 之一)",
+                            },
+                            "recommendedReason": {
+                                "type": "string",
+                                "maxLength": 200,
+                                "description": "该子题一句话推荐理由(≤200 字)",
+                            },
+                        },
+                        "required": ["id", "question", "options"],
+                        "additionalProperties": False,
+                    },
+                },
             },
-            "required": ["question"],
+            "required": [],
+            "anyOf": [{"required": ["question"]}, {"required": ["questions"]}],
             "additionalProperties": False,
         },
     ),

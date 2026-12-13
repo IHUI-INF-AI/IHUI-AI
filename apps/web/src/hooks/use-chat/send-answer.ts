@@ -474,6 +474,15 @@ export function createSendAnswer(
             header?: string
             recommendedOptionId?: string
             recommendedReason?: string
+            questions?: Array<{
+              id: string
+              prompt: string
+              header?: string
+              options: Array<{ id: string; label: string; description?: string }>
+              allowMultiple: boolean
+              recommendedOptionId?: string
+              recommendedReason?: string
+            }>
           }
           chatStore.getState().setPendingQuestion({
             questionId: q.questionId,
@@ -489,6 +498,7 @@ export function createSendAnswer(
             ...(ext.recommendedReason
               ? { recommendedReason: ext.recommendedReason }
               : {}),
+            ...(ext.questions?.length ? { questions: ext.questions } : {}),
             assistantMessageId: assistantId,
           })
           const convId = chatStore.getState().conversationId
@@ -507,6 +517,7 @@ export function createSendAnswer(
               ...(ext.recommendedReason
                 ? { recommendedReason: ext.recommendedReason }
                 : {}),
+              ...(ext.questions?.length ? { questions: ext.questions } : {}),
             })
           }
         },
