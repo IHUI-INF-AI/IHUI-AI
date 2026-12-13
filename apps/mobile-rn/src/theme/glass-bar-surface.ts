@@ -58,6 +58,7 @@ export const GLASS_FLOAT_SHADOW: ViewStyle = {
   ...ELEVATION_STEPS.lg,
   shadowOpacity: 0.14,
   shadowRadius: 18,
+  // 豁免类别:玻璃悬浮提示效果影(浓度减半)
   elevation: 10,
 }
 

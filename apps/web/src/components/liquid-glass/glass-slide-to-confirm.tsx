@@ -1079,7 +1079,7 @@ export function GlassSlideToConfirm({
       >
         <span
           data-glass-slide="disc"
-          className={`absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.14),0_3px_8px_rgb(0_0_0/0.12)] [[data-glass-moving]_&]:opacity-0`}
+          className={`absolute inset-0 rounded-full bg-white shadow-elevation-md [[data-glass-moving]_&]:opacity-0`}
         />
         <span data-glass-slide="mark" className={`relative flex ${mirror ? MARK_GLOW : ''}`}>
           <span data-glass-slide="glyph" className="flex">

@@ -718,7 +718,7 @@ export function GlassAccordionItem({ children, className = '', style, value, ...
         {/* The glass layer must be the host's first child. */}
         <GlassLayer material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={SLACK} except={TILES} optics={glass?.optics ?? OPTICS} />
         {/* A slight shadow, under the glass: an outer box-shadow never paints inside its own box. */}
-        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]" style={{ zIndex: -2 }} />
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-elevation-sm" style={{ zIndex: -2 }} />
         {children}
       </AccordionItem>
     )
@@ -727,7 +727,7 @@ export function GlassAccordionItem({ children, className = '', style, value, ...
       {/* The glass layer must be the host's first child. */}
       <GlassLayer material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={ROOM} except={PILLS} optics={glass?.optics ?? OPTICS} />
       {/* A slight shadow, under the glass: an outer box-shadow never paints inside its own box. */}
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]" style={{ zIndex: -2 }} />
+      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-elevation-sm" style={{ zIndex: -2 }} />
       {/* What the pill shows is cut to its shape while it grows. (Not the pill itself: its glass reaches past its edge.) */}
       <div data-glass-accordion-clip="" className="relative size-full overflow-hidden rounded-[inherit]">
         {children}

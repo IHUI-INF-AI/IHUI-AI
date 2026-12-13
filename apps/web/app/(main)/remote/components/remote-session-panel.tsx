@@ -68,7 +68,7 @@ export function RemoteSessionPanel({
   if (!menu) return null
 
   return (
-    <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-xl border border-white/20 bg-black/80 p-3 text-white shadow-xl backdrop-blur">
+    <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-xl border border-white/20 bg-black/80 p-3 text-white shadow-elevation-lg backdrop-blur">
       {menu === 'quality' && (
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">

@@ -674,7 +674,7 @@ export function GlassToast({ children, icon, className = '', ...rest }: GlassToa
       {/* The glass layer must be the host's first child. */}
       <GlassLayer material="clear" tint={glass.tint} blur={glass.blur} swell={false} slack={SLACK} optics={glass.optics} />
       {/* A soft shadow under the glass: the toast stands off the page. An outer box-shadow never paints inside its own box. */}
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_10px_30px_rgb(0_0_0/0.1)]" style={{ zIndex: -2 }} />
+      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-elevation-lg" style={{ zIndex: -2 }} />
       {/* What the toast says. It is cut to the toast's height: a toast behind the newest is as tall as the newest, and says nothing until the pile is opened into a list. (It goes quiet a moment late: by then the newer toast has come up over it.) As the toast goes it blurs away, and the blur begins a fifth of the way in: one that grew from nothing would be under a pixel on its first frame, which WebKit draws badly on an element that is also cut. */}
       <div
         ref={inner}
@@ -735,6 +735,7 @@ export function GlassToastClose({ className = '', ...rest }: { className?: strin
  * It is gone the moment the toast begins to leave.
  */
 function ToastCorner() {
+  // 豁免类别:零模糊硬边按键浮起
   return (
     <ToastClose
       aria-label="Close"

@@ -14,6 +14,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  ELEVATION_STEPS,
   withAlpha,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -384,11 +385,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius['2xl'],
       borderWidth: 0,
       borderColor: 'transparent',
-      shadowColor: '#000000',
-      shadowOpacity: 0.12,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: 10 },
-      elevation: 12,
+      ...ELEVATION_STEPS.lg,
       padding: rnSpacing['2xl'],
       gap: rnSpacing.md,
       overflow: 'hidden',
