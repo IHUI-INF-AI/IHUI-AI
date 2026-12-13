@@ -76,10 +76,11 @@ describe('办公能力单一真相源', () => {
     expect(violations).toEqual([])
   })
 
-  it('RichFilePreview 别名层已删除且不得回潮', () => {
+  it('RichFilePreview 别名层与 file-preview barrel 已删除且不得回潮', () => {
     expect(
       existsSync(path.join(WEB_ROOT, 'src/components/file-preview/rich-file-preview.tsx')),
     ).toBe(false)
+    expect(existsSync(path.join(WEB_ROOT, 'src/components/file-preview/index.ts'))).toBe(false)
     expect(violationsOf(/\bRichFilePreview\b/, new Set())).toEqual([])
   })
 
