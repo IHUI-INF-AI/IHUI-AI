@@ -411,6 +411,55 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+// 0e2. 收编屏行数回涨(2026-12-13 立)──────────────────────────────
+// 立因(真实事故):`41bf6dfc5` 基于早于 `a38587ae0` 的旧基线合并,把设备屏整块盖回
+// 916 行自包含屏、删掉共享屏的 renderTopSlot 插槽、削掉端内 7 例测试与 5 语言词条;
+// 门 344 判不出这一型(旧版自包含屏本身不违反 R1–R24,但第二条出口又回来了)。
+// 判据单源 `scripts/check-rn-screen-collapse-regression.mjs`:登记过的收编屏只许降不许涨,
+// 回滚级回涨必红,并点出 collapsedBy / restoredBy 两个笔号。
+// 面取索引面(--staged):与本次真带走的内容同面。
+// 基线只有「重新收编」才允许手改,刻意不提供 --update-baseline(否则回滚后能一键抹平)。
+// 应急:HUSKY_SKIP_RN_SCREEN_COLLAPSE=1(判据误报时用,须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_RN_SCREEN_COLLAPSE) {
+  // 只在本次真暂存了登记文件时才判:不碰这些屏的提交一律放行。
+  // 若某一笔回滚已落库成存量,本门不因此变恒红(恒红门只会逼人 --no-verify,连带废掉整条链)。
+  let collapseHit = true
+  try {
+    const fsLocal = require('node:fs')
+    const baseline = JSON.parse(
+      fsLocal.readFileSync(path.join(process.cwd(), 'scripts/data/rn-screen-collapse-baseline.json'), 'utf8'),
+    )
+    const registered = (baseline.entries || []).map((e) => e.file)
+    const stagedList = execSync('git diff --cached --name-only --diff-filter=ACMRT', {
+      encoding: 'utf8',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+    collapseHit = stagedList.some((f) => registered.includes(f))
+  } catch {
+    collapseHit = true // 取不到输入就判(多跑一次比漏判安全;门体自己会给 exit 2)
+  }
+  if (collapseHit) {
+    try {
+      execSync('node scripts/check-rn-screen-collapse-regression.mjs --staged', {
+        stdio: 'inherit',
+        cwd: process.cwd(),
+        windowsHide: true,
+      })
+    } catch {
+      console.error(
+        '❌ Pre-commit 收编屏回涨守门失败:本次改动把已收编为共享薄壳的 RN 屏整块退回旧版' +
+          '(行数暴涨 / 共享插槽被删 / 关键形态丢失)。按基线 entries[].collapsedBy 的产物恢复;' +
+          '确属重新收编才允许手改 scripts/data/rn-screen-collapse-baseline.json 并在提交信息写明。',
+      )
+      process.exit(1)
+    }
+  }
+}
+
 function run(label, cmd) {
   console.log(label)
   try {
