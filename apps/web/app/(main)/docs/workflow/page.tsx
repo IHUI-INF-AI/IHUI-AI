@@ -71,7 +71,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${SITE_URL}/docs/workflow`,
       type: 'article',
       images: [
-        { url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: '智汇 AI 工作流' },
+        { url: '/images/logo.png?v=20261213c', width: 1200, height: 630, alt: '智汇 AI 工作流' },
       ],
     },
   }

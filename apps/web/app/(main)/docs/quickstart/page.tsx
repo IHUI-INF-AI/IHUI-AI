@@ -234,7 +234,7 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'article',
       images: [
         {
-          url: '/images/logo.png?v=20261021',
+          url: '/images/logo.png?v=20261213c',
           width: 1200,
           height: 630,
           alt: 'IHUI AI 快速开始',
@@ -245,7 +245,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title: t('meta.quickstart.title'),
       description: t('meta.quickstart.description'),
-      images: ['/images/logo.png?v=20261021'],
+      images: ['/images/logo.png?v=20261213c'],
     },
   }
 }

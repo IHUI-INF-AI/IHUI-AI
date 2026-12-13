@@ -3,21 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 主动巡逻 Agent 屏(mobile-rn 原生实现,对应 Web 端 /patrol)。
+ * 主动巡逻 Agent 屏(mobile-rn 宿主壳)。
  *
  * 平台说明:
- * - 消费 @ihui/api-client/endpoints/patrol 的 listPatrolTasks / createPatrolTask /
- *   updatePatrolTask / deletePatrolTask / runPatrolTaskNow / listPatrolRuns,不跨端 import web 文件。
- * - 该组端点内部已 assertOk 收敛:**成功直接返回载荷、失败抛 Error**,
- *   所以这里一律 try/catch 取 e.message,不读 res.error(读不到,也没有 res.success)。
- * - 删除会 cascade 掉巡检历史 ⇒ 二次确认走 appAlert(AGENTS §4 禁原生弹窗)。
- * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
+ * - 展示层由 @ihui/rn-app 的共享 PatrolScreen 同源渲染(RN 与 Web 共用一份),本文件只做宿主职责:
+ *   数据编排(listPatrolTasks / create / update / delete / runNow / listPatrolRuns)、NavBar、
+ *   危险动作二次确认(appAlert)、/chat 深链。
+ * - 共享屏内部已对每个动作 try/catch 并落行内错误文案,故这里只要把失败往上抛,不重复弹窗。
+ * - 端点内部已 assertOk 收敛:成功直接返回载荷、失败抛 Error ⇒ 一律 try/catch 取 e.message。
+ * - 样式与暗色适配由共享屏用设计令牌统一渲染,宿主只负责页面底色。
  */
-import { TYPE_OPTIONS } from '@ihui/rn-app/features/patrol/patrol-types'
+import {
+  PatrolScreen as SharedPatrolScreen,
+  type PatrolFormValues,
+  type PatrolRunView,
+  type PatrolTaskView,
+} from '@ihui/rn-app/features/patrol/PatrolScreen'
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
-import { appAlert } from '../components/BottomPops'
+import { View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
 import {
   createPatrolTask,
   deletePatrolTask,
@@ -26,86 +30,37 @@ import {
   runPatrolTaskNow,
   updatePatrolTask,
   type PatrolRun,
-  type PatrolRunStatus,
+  type PatrolStatus,
   type PatrolTask,
-  type PatrolType,
 } from '@ihui/api-client/endpoints/patrol'
+import { appAlert } from '../components/BottomPops'
 import NavBar from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
-import { TextField } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 
-type Translate = (key: string, params?: Record<string, string | number>) => string
-
-/** 巡检类型 → i18n 键(静态映射,新增类型必须同步补五语言) */
-const TYPE_LABEL_KEYS: Record<PatrolType, string> = {
-  ci: 'patrol.typeCi',
-  dependency: 'patrol.typeDependency',
-  log: 'patrol.typeLog',
-  deadlink: 'patrol.typeDeadlink',
-  workspace: 'patrol.typeWorkspace',
-  custom: 'patrol.typeCustom',
-}
-
-/** 单次巡检结论 → i18n 键 */
-const RESULT_LABEL_KEYS: Record<PatrolRunStatus, string> = {
-  ok: 'patrol.resultOk',
-  issue: 'patrol.resultIssue',
-  error: 'patrol.resultError',
-}
-
-const DEFAULT_RRULE = 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0'
-
-/**
- * rrule → 人读计划描述(对齐 web 端 rruleToParts 的语义,但只覆盖 patrol 实际会下发的
- * HOURLY/DAILY/WEEKLY 三档;解析不出就原样回显 rrule,不臆造频率)。
- */
-function describeRrule(rrule: string, t: Translate): string {
-  const hour = /BYHOUR=(\d{1,2})/.exec(rrule)?.[1] ?? '0'
-  const minute = /BYMINUTE=(\d{1,2})/.exec(rrule)?.[1] ?? '0'
-  const time = `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`
-  if (rrule.includes('FREQ=HOURLY')) return t('patrol.freqHourly')
-  if (rrule.includes('FREQ=WEEKLY')) return t('patrol.freqWeekly', { time })
-  if (rrule.includes('FREQ=DAILY')) return t('patrol.freqDaily', { time })
-  return rrule
-}
+type NavLike = { navigate: (name: string, params?: object) => void }
 
 export function PatrolScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
+  const navigation = useNavigation<NavLike>()
 
-  const [items, setItems] = useState<PatrolTask[]>([])
+  const [tasks, setTasks] = useState<PatrolTask[]>([])
   const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
-  const [busyId, setBusyId] = useState('')
-
-  const [formOpen, setFormOpen] = useState(false)
-  const [formName, setFormName] = useState('')
-  const [formType, setFormType] = useState<PatrolType>('ci')
-  const [formTarget, setFormTarget] = useState('')
-  const [formRrule, setFormRrule] = useState(DEFAULT_RRULE)
-  const [submitting, setSubmitting] = useState(false)
-
-  const [historyId, setHistoryId] = useState('')
-  const [runs, setRuns] = useState<PatrolRun[]>([])
-  const [runsLoading, setRunsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    setError('')
+    setError(null)
     try {
       const data = await listPatrolTasks({ limit: 100 })
-      setItems(data.items ?? [])
+      setTasks(data.items ?? [])
     } catch (e) {
-      setError(toFriendlyOr(e, t('patrol.loadFailed')))
-      setItems([])
+      setError(toFriendlyOr(e, t('patrol.toast.loadFailed')))
+      setTasks([])
     } finally {
       setLoading(false)
-      setRefreshing(false)
     }
   }, [t])
 
@@ -113,387 +68,116 @@ export function PatrolScreen() {
     void load()
   }, [load])
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true)
-    void load()
-  }, [load])
-
-  const onSubmit = useCallback(() => {
-    if (!formName.trim()) {
-      appAlert(t('patrol.formTitle'), t('patrol.nameRequired'))
-      return
-    }
-    if (!formRrule.trim()) {
-      appAlert(t('patrol.formTitle'), t('patrol.rruleRequired'))
-      return
-    }
-    setSubmitting(true)
-    void (async () => {
-      try {
-        await createPatrolTask({
-          name: formName.trim(),
-          patrolType: formType,
-          rrule: formRrule.trim(),
-          ...(formTarget.trim() ? { target: formTarget.trim() } : {}),
+  const onSave = useCallback(
+    async (values: PatrolFormValues, id?: string) => {
+      if (id) {
+        await updatePatrolTask(id, {
+          name: values.name,
+          patrolType: values.patrolType,
+          target: values.target || null,
+          prompt: values.prompt || null,
+          rrule: values.rrule,
         })
-        setFormOpen(false)
-        setFormName('')
-        setFormTarget('')
-        setFormRrule(DEFAULT_RRULE)
-        await load()
-      } catch (e) {
-        appAlert(t('patrol.formFailed'), toFriendlyOr(e, t('patrol.formFailed')))
-      } finally {
-        setSubmitting(false)
+      } else {
+        await createPatrolTask({
+          name: values.name,
+          patrolType: values.patrolType,
+          rrule: values.rrule,
+          ...(values.target ? { target: values.target } : {}),
+          ...(values.prompt ? { prompt: values.prompt } : {}),
+        })
       }
-    })()
-  }, [formName, formRrule, formTarget, formType, load, t])
+      await load()
+    },
+    [load],
+  )
 
   const onRunNow = useCallback(
-    (task: PatrolTask) => {
-      setBusyId(task.id)
-      void (async () => {
-        try {
-          const res = await runPatrolTaskNow(task.id)
-          appAlert(
-            t('patrol.toast.runDone'),
-            res.status === 'issue'
-              ? t('patrol.runNowIssue')
-              : res.summary.slice(0, 120) || t('patrol.resultOk'),
-          )
-          await load()
-        } catch (e) {
-          appAlert(t('patrol.runNowFailed'), toFriendlyOr(e, t('patrol.runNowFailed')))
-        } finally {
-          setBusyId('')
-        }
-      })()
+    async (id: string) => {
+      await runPatrolTaskNow(id)
+      await load()
     },
-    [load, t],
+    [load],
   )
 
   const onToggleStatus = useCallback(
-    (task: PatrolTask) => {
-      const next = task.status === 'active' ? 'paused' : 'active'
-      setBusyId(task.id)
-      void (async () => {
-        try {
-          await updatePatrolTask(task.id, { status: next })
-          appAlert(next === 'active' ? t('patrol.toast.resumed') : t('patrol.toast.paused'))
-          await load()
-        } catch (e) {
-          appAlert(t('patrol.updateFailed'), toFriendlyOr(e, t('patrol.updateFailed')))
-        } finally {
-          setBusyId('')
-        }
-      })()
+    async (id: string, next: PatrolStatus) => {
+      await updatePatrolTask(id, { status: next })
+      await load()
     },
-    [load, t],
+    [load],
   )
 
   const onDelete = useCallback(
-    (task: PatrolTask) => {
-      appAlert(t('patrol.action.delete'), t('patrol.confirmDelete', { name: task.name }), [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.delete'),
-          style: 'destructive',
-          onPress: () => {
-            setBusyId(task.id)
-            void (async () => {
-              try {
-                await deletePatrolTask(task.id)
-                appAlert(t('patrol.deleteDone'))
-                await load()
-              } catch (e) {
-                appAlert(t('patrol.deleteFailed'), toFriendlyOr(e, t('patrol.deleteFailed')))
-              } finally {
-                setBusyId('')
-              }
-            })()
+    async (id: string) => {
+      await deletePatrolTask(id)
+      await load()
+    },
+    [load],
+  )
+
+  const onLoadRuns = useCallback(async (id: string): Promise<PatrolRunView[]> => {
+    const data = await listPatrolRuns(id, { limit: 20 })
+    return (data.items ?? []).map((run: PatrolRun) => ({
+      id: run.id,
+      status: run.status,
+      summary: run.summary,
+      conversationId: run.conversationId,
+      createdAt: run.createdAt,
+    }))
+  }, [])
+
+  const onConfirm = useCallback(
+    (options: { title: string; message: string; destructive?: boolean }) =>
+      new Promise<boolean>((resolve) => {
+        appAlert(options.title, options.message, [
+          { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
+          {
+            text: options.destructive ? t('common.delete') : t('common.confirm'),
+            style: options.destructive ? 'destructive' : 'default',
+            onPress: () => resolve(true),
           },
-        },
-      ])
-    },
-    [load, t],
+        ])
+      }),
+    [t],
   )
 
-  const onToggleHistory = useCallback(
-    (task: PatrolTask) => {
-      if (historyId === task.id) {
-        setHistoryId('')
-        setRuns([])
-        return
-      }
-      setHistoryId(task.id)
-      setRuns([])
-      setRunsLoading(true)
-      void (async () => {
-        try {
-          const data = await listPatrolRuns(task.id, { limit: 20 })
-          setRuns(data.items ?? [])
-        } catch (e) {
-          appAlert(t('patrol.loadFailed'), toFriendlyOr(e, t('patrol.loadFailed')))
-        } finally {
-          setRunsLoading(false)
-        }
-      })()
-    },
-    [historyId, t],
-  )
-
-  const inputClass =
-    'rounded-md border px-3 py-2 text-sm border-neutral-300 bg-white text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100'
+  const views: PatrolTaskView[] = tasks.map((task) => ({
+    id: task.id,
+    name: task.name,
+    patrolType: task.patrolType,
+    target: task.target,
+    prompt: task.prompt,
+    rrule: task.rrule,
+    status: task.status,
+    nextRunAt: task.nextRunAt,
+    lastResult: task.lastResult,
+  }))
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className={`flex-1 ${resolvedTheme === 'dark' ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
       <NavChrome>
         <NavBar title={t('patrol.title')} subtitle={t('patrol.subtitle')} />
       </NavChrome>
-
-      <View className="flex-row items-center px-4 pb-2">
-        <Tappable
-          onPress={() => {
-            setFormOpen((v) => !v)
-          }}
-          className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
-        >
-          <Text className="text-xs text-neutral-50 dark:text-neutral-900">
-            {t('patrol.create')}
-          </Text>
-        </Tappable>
-        <Tappable
-          disabled={loading}
-          onPress={onRefresh}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
-        >
-          <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-            {t('patrol.refresh')}
-          </Text>
-        </Tappable>
-      </View>
-
-      {formOpen ? (
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
-          <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-            {t('patrol.formTitle')}
-          </Text>
-          <Text className="mb-1 text-xs text-neutral-600 dark:text-neutral-400">
-            {t('patrol.formName')}
-          </Text>
-          <TextField
-            colorScheme={resolvedTheme}
-            value={formName}
-            onChangeText={setFormName}
-            placeholder={t('patrol.formNamePlaceholder')}
-            className={inputClass}
-          />
-          <Text className="mb-1 mt-2 text-xs text-neutral-600 dark:text-neutral-400">
-            {t('patrol.formType')}
-          </Text>
-          <View className="flex-row flex-wrap">
-            {TYPE_OPTIONS.map((k) => {
-              const active = formType === k
-              return (
-                <Tappable
-                  key={k}
-                  onPress={() => setFormType(k)}
-                  className={`mb-1 mr-1 rounded-md px-2 py-1 ${
-                    active
-                      ? 'bg-neutral-900 dark:bg-neutral-100'
-                      : 'bg-neutral-200 dark:bg-neutral-800'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs ${
-                      active
-                        ? 'text-neutral-50 dark:text-neutral-900'
-                        : 'text-neutral-700 dark:text-neutral-300'
-                    }`}
-                  >
-                    {t(TYPE_LABEL_KEYS[k])}
-                  </Text>
-                </Tappable>
-              )
-            })}
-          </View>
-          <Text className="mb-1 mt-2 text-xs text-neutral-600 dark:text-neutral-400">
-            {t('patrol.formTarget')}
-          </Text>
-          <TextField
-            colorScheme={resolvedTheme}
-            value={formTarget}
-            onChangeText={setFormTarget}
-            placeholder={t('patrol.formTargetPlaceholder')}
-            className={inputClass}
-          />
-          <Text className="mb-1 mt-2 text-xs text-neutral-600 dark:text-neutral-400">
-            {t('patrol.formRrule')}
-          </Text>
-          <TextField
-            colorScheme={resolvedTheme}
-            value={formRrule}
-            onChangeText={setFormRrule}
-            placeholder={t('patrol.formRrulePlaceholder')}
-            className={inputClass}
-          />
-          <Tappable
-            disabled={submitting}
-            onPress={onSubmit}
-            className="mt-3 self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
-          >
-            <Text className="text-xs text-neutral-50 dark:text-neutral-900">
-              {t('patrol.formSubmit')}
-            </Text>
-          </Tappable>
-        </View>
-      ) : null}
-
-      {loading ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-sm text-neutral-500">{t('patrol.loading')}</Text>
-        </View>
-      ) : error ? (
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
-          <Tappable onPress={() => void load()} className="rounded-md bg-neutral-900 px-4 py-2">
-            <Text className="text-sm text-neutral-50">{t('common.retry')}</Text>
-          </Tappable>
-        </View>
-      ) : (
-        <ScrollView
-          className="flex-1"
-          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        >
-          {items.length === 0 ? (
-            <View className="items-center py-16">
-              <Text className="text-sm text-neutral-500">{t('patrol.empty')}</Text>
-            </View>
-          ) : (
-            items.map((task) => (
-              <View
-                key={task.id}
-                className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
-              >
-                <View className="flex-row flex-wrap items-center">
-                  <Text className="mr-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                    {task.name}
-                  </Text>
-                  <View className="mr-2 rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                      {t(TYPE_LABEL_KEYS[task.patrolType])}
-                    </Text>
-                  </View>
-                  <View
-                    className={`rounded-xs px-2 py-0.5 ${
-                      task.status === 'active'
-                        ? 'bg-emerald-500/15'
-                        : 'bg-neutral-200 dark:bg-neutral-800'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs ${
-                        task.status === 'active'
-                          ? 'text-emerald-600'
-                          : 'text-neutral-600 dark:text-neutral-300'
-                      }`}
-                    >
-                      {t(task.status === 'active' ? 'patrol.statusActive' : 'patrol.statusPaused')}
-                    </Text>
-                  </View>
-                </View>
-
-                <Text className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
-                  {describeRrule(task.rrule, t)} · {t('patrol.nextRunAt')}:{' '}
-                  {formatDateTimeYmdHm(task.nextRunAt)}
-                </Text>
-
-                {task.lastResult ? (
-                  <View className="mt-2 flex-row flex-wrap items-center">
-                    <View className="mr-2 rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
-                      <Text
-                        className={`text-xs ${
-                          task.lastResult.status === 'ok'
-                            ? 'text-emerald-600'
-                            : task.lastResult.status === 'issue'
-                              ? 'text-amber-600'
-                              : 'text-red-600'
-                        }`}
-                      >
-                        {t(RESULT_LABEL_KEYS[task.lastResult.status] ?? 'patrol.resultOk')}
-                      </Text>
-                    </View>
-                    <Text className="flex-1 text-xs text-neutral-600 dark:text-neutral-400">
-                      {task.lastResult.summary}
-                    </Text>
-                  </View>
-                ) : null}
-
-                <View className="mt-3 flex-row flex-wrap items-center">
-                  <Tappable
-                    disabled={busyId === task.id}
-                    onPress={() => onRunNow(task)}
-                    className="mb-1 mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
-                  >
-                    <Text className="text-xs text-neutral-50 dark:text-neutral-900">
-                      {t('patrol.action.runNow')}
-                    </Text>
-                  </Tappable>
-                  <Tappable
-                    disabled={busyId === task.id}
-                    onPress={() => onToggleStatus(task)}
-                    className="mb-1 mr-2 rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
-                  >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                      {t(task.status === 'active' ? 'patrol.actionPause' : 'patrol.actionResume')}
-                    </Text>
-                  </Tappable>
-                  <Tappable
-                    disabled={busyId === task.id}
-                    onPress={() => onToggleHistory(task)}
-                    className="mb-1 mr-2 rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
-                  >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                      {t('patrol.action.history')}
-                    </Text>
-                  </Tappable>
-                  <Tappable
-                    disabled={busyId === task.id}
-                    onPress={() => onDelete(task)}
-                    className="mb-1 rounded-md border border-red-300 px-3 py-1.5 dark:border-red-800"
-                  >
-                    <Text className="text-xs text-red-600 dark:text-red-400">
-                      {t('patrol.action.delete')}
-                    </Text>
-                  </Tappable>
-                </View>
-
-                {historyId === task.id ? (
-                  <View className="mt-2 pt-2">
-                    <Text className="mb-1 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-                      {t('patrol.historyTitle')}
-                    </Text>
-                    {runsLoading ? (
-                      <Text className="text-xs text-neutral-500">{t('common.loading')}</Text>
-                    ) : runs.length === 0 ? (
-                      <Text className="text-xs text-neutral-500">{t('patrol.historyEmpty')}</Text>
-                    ) : (
-                      runs.map((run) => (
-                        <View key={run.id} className="mb-1">
-                          <Text className="text-xs text-neutral-600 dark:text-neutral-400">
-                            {formatDateTimeYmdHm(run.createdAt)} ·{' '}
-                            {t(RESULT_LABEL_KEYS[run.status] ?? 'patrol.resultOk')} · {run.summary}
-                          </Text>
-                        </View>
-                      ))
-                    )}
-                  </View>
-                ) : null}
-              </View>
-            ))
-          )}
-        </ScrollView>
-      )}
+      <SharedPatrolScreen
+        t={t}
+        colorScheme={resolvedTheme}
+        tasks={views}
+        loading={loading}
+        error={error}
+        onRefresh={async () => {
+          await load()
+        }}
+        onSave={onSave}
+        onRunNow={onRunNow}
+        onToggleStatus={onToggleStatus}
+        onDelete={onDelete}
+        onLoadRuns={onLoadRuns}
+        onOpenConversation={(conversationId) => {
+          navigation.navigate('Chat', { conversationId })
+        }}
+        onConfirm={onConfirm}
+      />
     </View>
   )
 }

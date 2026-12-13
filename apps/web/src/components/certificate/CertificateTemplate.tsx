@@ -8,6 +8,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Award } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 
@@ -222,17 +223,16 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
 
         {showActions && (
           <div className="flex items-center gap-2 print:hidden">
-            <button
-              type="button"
+            <Button
               onClick={onPrint}
               className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90',
+                'gap-1.5 px-3 text-body',
                 '[&>span]:translate-y-[var(--text-vcenter-offset)]',
               )}
             >
               <Award className="h-4 w-4" />
               <span>{t('printAction')}</span>
-            </button>
+            </Button>
           </div>
         )}
 

@@ -16,7 +16,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { Switch, Label } from '@ihui/ui-react'
+import { Button, Label, Switch } from '@ihui/ui-react'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { ContentEditorCard, type UploadResult, type Format } from './ContentEditorCard'
@@ -271,14 +271,14 @@ function NewPublishPage() {
           {tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1 rounded-md border px-3 py-2">
               {tags.map((tag) => (
-                <button
+                <Button
                   key={tag}
-                  type="button"
-                  className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
+                  variant="ghost"
+                  className="h-auto bg-muted px-2 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
                 >
                   #{tag} ×
-                </button>
+                </Button>
               ))}
             </div>
           )}

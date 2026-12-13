@@ -57,7 +57,7 @@ export async function localizedMeta(input: LocalizedMetaInput): Promise<Metadata
       title,
       description,
       type: 'website',
-      images: [{ url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: title }],
+      images: [{ url: '/images/logo.png?v=20261213c', width: 1200, height: 630, alt: title }],
     }
   }
   if (input.canonical) metadata.alternates = { canonical: input.canonical }

@@ -5748,12 +5748,62 @@
     "toast": {
       "runDone": "巡检完成",
       "resumed": "已恢复",
-      "paused": "已暂停"
+      "paused": "已暂停",
+      "deleteFailed": "删除失败",
+      "loadFailed": "加载失败",
+      "runFailed": "立即巡检失败",
+      "saveFailed": "保存失败",
+      "updateFailed": "更新失败"
     },
     "action": {
       "delete": "删除",
       "runNow": "立即巡检",
-      "history": "历史"
+      "history": "历史",
+      "edit": "编辑",
+      "openConversation": "查看对话",
+      "pause": "暂停",
+      "resume": "恢复"
+    },
+    "cancel": "取消",
+    "save": "保存",
+    "weekdayMo": "周一",
+    "weekdayTu": "周二",
+    "weekdayWe": "周三",
+    "weekdayTh": "周四",
+    "weekdayFr": "周五",
+    "weekdaySa": "周六",
+    "weekdaySu": "周日",
+    "deleteConfirm": {
+      "title": "删除巡检任务",
+      "content": "将删除「{name}」及其全部巡检记录，删除后不可恢复。"
+    },
+    "form": {
+      "createTitle": "新建巡检任务",
+      "editTitle": "编辑巡检任务",
+      "desc": "到点自动执行巡检，发现问题会主动建会话",
+      "errName": "请填写任务名称",
+      "errRrule": "请填写执行计划",
+      "errDays": "每周巡检至少要选一天",
+      "frequency": "频率",
+      "freqHourly": "每小时",
+      "freqDaily": "每天",
+      "freqWeekly": "每周",
+      "time": "执行时间",
+      "weekdays": "执行日",
+      "name": "任务名称",
+      "namePlaceholder": "例如：主干分支 CI 巡检",
+      "patrolType": "巡检类型",
+      "target": "巡检目标",
+      "targetPlaceholder": "仓库地址 / 网址 / 目录（可选）",
+      "prompt": "附加指令",
+      "promptPlaceholder": "留空则按类型默认规则巡检（可选）",
+      "rrule": "原始执行计划",
+      "rrulePlaceholder": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0"
+    },
+    "runs": {
+      "title": "巡检记录",
+      "loading": "正在加载巡检记录…",
+      "empty": "还没有巡检记录"
     }
   },
   "selfHealing": {

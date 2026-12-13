@@ -5748,12 +5748,62 @@
     "toast": {
       "runDone": "巡検が完了しました",
       "resumed": "再開しました",
-      "paused": "一時停止しました"
+      "paused": "一時停止しました",
+      "deleteFailed": "削除に失敗しました",
+      "loadFailed": "読み込みに失敗しました",
+      "runFailed": "今すぐ実行に失敗しました",
+      "saveFailed": "保存に失敗しました",
+      "updateFailed": "更新に失敗しました"
     },
     "action": {
       "delete": "削除",
       "runNow": "今すぐ実行",
-      "history": "履歴"
+      "history": "履歴",
+      "edit": "編集",
+      "openConversation": "会話を見る",
+      "pause": "一時停止",
+      "resume": "再開"
+    },
+    "cancel": "キャンセル",
+    "save": "保存",
+    "weekdayMo": "月曜日",
+    "weekdayTu": "火曜日",
+    "weekdayWe": "水曜日",
+    "weekdayTh": "木曜日",
+    "weekdayFr": "金曜日",
+    "weekdaySa": "土曜日",
+    "weekdaySu": "日曜日",
+    "deleteConfirm": {
+      "title": "巡回タスクを削除",
+      "content": "「{name}」とその実行履歴をすべて削除します。元に戻せません。"
+    },
+    "form": {
+      "createTitle": "巡回タスクを作成",
+      "editTitle": "巡回タスクを編集",
+      "desc": "定刻に自動実行し、問題を検出すると会話を作成します",
+      "errName": "タスク名を入力してください",
+      "errRrule": "スケジュールを入力してください",
+      "errDays": "週次巡回は曜日を1日以上選択してください",
+      "frequency": "頻度",
+      "freqHourly": "毎時",
+      "freqDaily": "毎日",
+      "freqWeekly": "毎週",
+      "time": "実行時刻",
+      "weekdays": "実行曜日",
+      "name": "タスク名",
+      "namePlaceholder": "例：main ブランチ CI 巡回",
+      "patrolType": "巡回タイプ",
+      "target": "巡回対象",
+      "targetPlaceholder": "リポジトリURL / サイト / ディレクトリ（任意）",
+      "prompt": "追加指示",
+      "promptPlaceholder": "空欄ならタイプ既定の観点で巡回します（任意）",
+      "rrule": "元のスケジュール",
+      "rrulePlaceholder": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0"
+    },
+    "runs": {
+      "title": "実行履歴",
+      "loading": "実行履歴を読み込み中…",
+      "empty": "実行履歴はまだありません"
     }
   },
   "selfHealing": {
