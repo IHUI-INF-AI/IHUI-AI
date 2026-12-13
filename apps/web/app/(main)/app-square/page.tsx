@@ -27,7 +27,7 @@ import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { usePrompt } from '@/hooks/use-confirm'
-import { SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 import { toast } from 'sonner'
 
 const SORTS = [
@@ -229,13 +229,12 @@ export default function AppSquarePage() {
             placeholder="搜索应用名、简介、标签"
             className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 py-1.5 text-body text-slate-800 outline-none"
           />
-          <button
-            type="button"
+          <Button
             onClick={() => void load()}
-            className="rounded-md bg-slate-900 px-4 py-2 text-body font-medium text-white"
+            className="bg-slate-900 px-4 py-2 text-body font-medium text-white shadow-none hover:bg-slate-900/90 hover:text-white"
           >
             搜索
-          </button>
+          </Button>
         </div>
       </header>
 

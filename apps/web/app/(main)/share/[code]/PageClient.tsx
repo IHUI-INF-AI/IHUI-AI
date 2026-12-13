@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, Loader2 } from 'lucide-react'
 
 import { fetchShareContent } from '@ihui/api-client'
+import { Button } from '@ihui/ui-react'
 import { useClipboard } from '@/hooks/use-clipboard'
 import { ShareContent } from './ShareContent'
 
@@ -40,12 +41,12 @@ export default function ShareCodePage() {
         <p className="mb-8 text-body text-muted-foreground">
           {(error as Error)?.message || '分享链接无效'}
         </p>
-        <button
+        <Button
           onClick={() => refetch()}
-          className="rounded-md bg-primary px-7 py-2.5 text-body text-white transition-colors hover:bg-primary/90"
+          className="h-auto bg-primary px-7 py-2.5 text-body text-white shadow-none hover:bg-primary/90 hover:text-white"
         >
           重试
-        </button>
+        </Button>
       </div>
     )
   }

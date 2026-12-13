@@ -6,6 +6,7 @@
 
 import { ExternalLink, Link as LinkIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@ihui/ui-react'
 import { MINI_PROGRAM_LINK } from './helpers'
 
 export function BottomBar({
@@ -36,13 +37,13 @@ export function BottomBar({
         <ExternalLink className="h-4 w-4" />
         打开小程序
       </button>
-      <button
+      <Button
         onClick={copyLink}
-        className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-primary py-3 text-body text-white transition-colors hover:bg-primary/90"
+        className="h-auto flex-1 gap-1.5 bg-primary py-3 text-body text-white shadow-none hover:bg-primary/90 hover:text-white"
       >
         <LinkIcon className="h-4 w-4" />
         {copied ? '已复制' : '复制链接'}
-      </button>
+      </Button>
     </div>
   )
 }

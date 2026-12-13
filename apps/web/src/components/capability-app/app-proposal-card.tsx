@@ -17,6 +17,7 @@ import {
 } from '@ihui/types'
 import { toast } from '@/components/common'
 import { saveCapabilityApp } from '@ihui/api-client'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { CapabilityAppIcon, CapabilityAppRenderer } from './app-renderer'
@@ -143,15 +144,15 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <button
-          type="button"
+        <Button
+          size="sm"
           disabled={saving}
           onClick={() => void handleCreate()}
-          className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
+          className="h-auto gap-1.5 px-3 py-1.5 text-body"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
           {saving ? t('creating') : t('createAndOpen')}
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => setPreview((value) => !value)}
