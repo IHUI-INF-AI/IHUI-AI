@@ -298,17 +298,6 @@ export function buildWebPortalUrl(webBase: string, entry: WebPortalEntry): strin
 }
 
 /**
- * 记忆详情页 URL(web `/memory/[id]`)—— 路径形状住在门户同源里,端内不许各拼一份。
- *
- * 为什么移动端要承它而不是自己再画一张屏:那张页带**编辑 + 保存**,而移动端原生记忆列表
- * 只有新建与删除(packages/app/src/features/memory/MemoryScreen.tsx 现读无 update 通道),
- * 补原生等于把 web 的一张页在两端各写一遍(§3 共享层优先 + §4 跨端同形)。
- */
-export function buildMemoryDetailUrl(webBase: string, id: string): string {
-  return `${webBase}/memory/${encodeURIComponent(id)}`
-}
-
-/**
  * 把门户 URL 压成 SSO `redirectUri` 的合规形态(2026-10-13 真机实测立因,别删注释里的因)
  *
  * 真机取证(Redmi flame / Android 16 / 已登录态):App 内点开「AI 对话 / 工具」,
