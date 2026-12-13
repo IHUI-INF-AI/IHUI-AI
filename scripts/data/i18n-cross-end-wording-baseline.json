@@ -2,14 +2,15 @@
   "version": 1,
   "owner": "cross-end-i18n",
   "expires": "2027-06-30",
-  "generatedAt": "2026-12-05T16:19:40.558Z",
+  "generatedAt": "2026-12-13T05:09:18.682Z",
   "face": "HEAD",
   "why": "小程序↔RN 同名键文案漂移的存量固化基线(回归制):存量漂移只报数,只有相对基线新增未裁/形态坏/过期/腐烂或已裁净减才在 push 面阻断。",
   "evidence": [
     "scripts/check-i18n-cross-end-wording.mjs:227(--worktree/HEAD 面取值)",
     "scripts/data/i18n-cross-end-waivers.jsonl:securitySettings.readOnlyHint(platform-adaptation,expires 2027-06-30)",
     "packages/i18n/messages/miniapp-taro/zh-CN.json:securitySettings.readOnlyHint(本页只展示当前状态，不提供修改入口。)",
-    "packages/i18n/messages/mobile-rn/zh-CN.json:securitySettings.readOnlyHint(本页只展示当前状态，不提供修改入口。两步验证请在「安全中心」开启或关闭)"
+    "packages/i18n/messages/mobile-rn/zh-CN.json:securitySettings.readOnlyHint(本页只展示当前状态，不提供修改入口。两步验证请在「安全中心」开启或关闭)",
+    "packages/i18n/messages/mobile-rn/{zh-CN,zh-TW,en,ja,ko}.json:spec.applyTitle|diffTitle|historyEmpty|historyTitle|reviewTitle|tasksEmpty|tasksFailed|tasksTitle|aiAssistantChat.empty|studyIndex.catDouyin|vip.subtitle 共 11 键 × 5 语言 = 55 条已删除(三证:apps 与 packages/app 源码对 t('spec.*') 等 11 键 0 处调用;无动态拼接;check-i18n-keys --target=mobile-rn 删后仍 0 缺失,397 文件 3511 键 5 语言 parity OK)"
   ],
   "refreshProcedure": {
     "trigger": "等其余各线全部落 main 后,在最终尖(origin/main 现读)上一次性刷新;严禁在旧尖或本特性分支上刷新",
@@ -30,12 +31,12 @@
     "guard": "刷新只允许把每个 dim 重置为最终尖现读值;若某维相对旧基线是恶化,必须在同枚提交说明里逐维给出 file:line 证据,否则保持旧值让 303p 拦住,不许借刷新抹平。"
   },
   "dims": {
-    "driftTotal": 34,
-    "cleared": 34,
+    "driftTotal": 33,
+    "cleared": 33,
     "uncleared": 0,
     "invalid": 0,
     "expired": 0,
     "rot": 0
   },
-  "note": "2026-12-05 在 530425367d5 后的尖上按现读刷新:新增 1 条 securitySettings.readOnlyHint 为已裁定的 platform-adaptation(小程序无 SecurityCenter 页,RN 有该页故多点名两步验证入口,见 scripts/data/i18n-cross-end-waivers.jsonl 同键行),其余 33 条维持 2026-12-03 口径;未裁定/形态坏/过期/腐烂均为 0。"
+  "note": "2026-12-13 刷新:mobile-rn 词条包删掉 11 个零调用僵尸键(5 语言共 55 条),同名键漂移 44→33、未裁定 11→0、已裁 33(其中 1 条原在册键随删除离场,故 cleared 由 34 落到 33,属总池收缩而非裁定退回)。逐维:driftTotal 34→33 与 cleared 34→33 均因僵尸键离场,uncleared 0→0、invalid/expired/rot 全 0;门面自证 worktree 与 HEAD 现读一致。其余 33 条维持 2026-12-05 口径。"
 }
