@@ -161,11 +161,12 @@ describe('办公能力单一真相源', () => {
     expect(source).not.toMatch(/mp4\|webm\|ogg/)
   })
 
-  it('AI 文档分析的前后端格式表必须同集,避免能预览却点不到 AI', () => {
+  it('AI 文档分析的前后端格式表必须同集,且前端只在 file-preview-kind 定义', () => {
     const web = readFileSync(
       path.join(WEB_ROOT, 'src/components/media/ai-document-panel.tsx'),
       'utf8',
     )
+    const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
     const api = readFileSync(
       path.join(WEB_ROOT, '..', 'api', 'src', 'services', 'document-text-extract.ts'),
       'utf8',
@@ -178,7 +179,11 @@ describe('办公能力单一真相源', () => {
       const body = source.slice(bodyStart + 'new Set(['.length, bodyEnd)
       return [...body.matchAll(/'([^']+)'/g)].map((m) => m[1] as string).sort()
     }
-    expect(listOf(web, 'AI_ANALYZE_EXTS')).toEqual(listOf(api, 'DOCUMENT_TEXT_EXTS'))
+    expect(web).toContain("from '@/lib/file-preview-kind'")
+    expect(web).toContain('AI_ANALYZE_EXTS')
+    expect(web).not.toMatch(/const AI_ANALYZE_EXTS = new Set/)
+    expect(kind).toContain('export const AI_ANALYZE_EXTS')
+    expect(listOf(kind, 'AI_ANALYZE_EXTS')).toEqual(listOf(api, 'DOCUMENT_TEXT_EXTS'))
   })
 
   it('media barrel 不得再导出低层 FilePreview', () => {
@@ -186,11 +191,12 @@ describe('办公能力单一真相源', () => {
     expect(source).not.toMatch(/export \{ FilePreview \}/)
   })
 
-  it('工作区“转 Markdown”前端可点格式必须与后端支持面同集', () => {
+  it('工作区“转 Markdown”前端只在 file-preview-kind 定义,且与后端支持面同集', () => {
     const web = readFileSync(
       path.join(WEB_ROOT, 'src/components/workspace/file-list.tsx'),
       'utf8',
     )
+    const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
     const api = readFileSync(
       path.join(WEB_ROOT, '..', 'api', 'src', 'services', 'markdown-converter-service.ts'),
       'utf8',
@@ -203,13 +209,44 @@ describe('办公能力单一真相源', () => {
       const body = source.slice(bodyStart + 'new Set(['.length, bodyEnd)
       return [...body.matchAll(/'([^']+)'/g)].map((m) => m[1] as string).sort()
     }
-    const expected = [...listOf(api, 'ANYDOC_EXTS'), '.txt', '.md', '.markdown'].sort()
-    expect(listOf(web, 'CONVERTIBLE_EXTS')).toEqual(expected)
+    expect(web).toContain('MARKDOWN_CONVERT_EXTS')
+    expect(web).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
+    expect(kind).toContain('export const MARKDOWN_CONVERT_EXTS')
+    const expected = [
+      ...listOf(api, 'ANYDOC_EXTS').map((ext) => ext.replace(/^\./, '')),
+      'txt',
+      'md',
+      'markdown',
+    ].sort()
+    expect(listOf(kind, 'MARKDOWN_CONVERT_EXTS')).toEqual(expected)
   })
 
   it('退役的 PDF 包装文件必须从工作树消失,不得靠白名单留壳', () => {
     expect(
       existsSync(path.join(WEB_ROOT, 'src/components/file-preview/pdf-file-preview.tsx')),
     ).toBe(false)
+  })
+
+  it('API 旧版 Office 转换输入表只在 office-converter 一份', () => {
+    const apiRoot = path.join(WEB_ROOT, '..', 'api', 'src')
+    const converter = readFileSync(path.join(apiRoot, 'services', 'office-converter.ts'), 'utf8')
+    expect(converter).toContain('export const OFFICE_CONVERT_INPUT_EXTS')
+    for (const rel of ['routes/office-preview.ts', 'services/document-text-extract.ts']) {
+      const src = readFileSync(path.join(apiRoot, rel), 'utf8')
+      expect(src, rel).toContain('OFFICE_CONVERT_INPUT_EXTS')
+      expect(src, rel).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
+    }
+  })
+
+  it('低层 FilePreview 只允许统一派发器与聊天工具卡内联壳直引', () => {
+    const allowed = new Set([
+      'src/components/media/universal-file-preview.tsx',
+      'src/components/ai/tool-call-card.tsx',
+    ])
+    const violations = violationsOf(
+      /import\s*\{[^}]*\bFilePreview\b[^}]*\}\s*from\s*['"][^'"]*FilePreview['"]/s,
+      allowed,
+    )
+    expect(violations, '只允许 ' + [...allowed].join(', ')).toEqual([])
   })
 })

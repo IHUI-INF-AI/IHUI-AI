@@ -8,24 +8,11 @@ import { FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
 import { requireAuth } from '../plugins/require-permission.js'
 import {
   convertOfficeToPdf,
+  OFFICE_CONVERT_INPUT_EXTS,
   OFFICE_CONVERT_MAX_BYTES,
   OfficeConversionError,
 } from '../services/office-converter.js'
 import { error } from '../utils/response.js'
-
-const CONVERTIBLE_EXTS = new Set([
-  'doc',
-  'docx',
-  'ppt',
-  'pptx',
-  'xls',
-  'xlsx',
-  'odt',
-  'odp',
-  'ods',
-  'rtf',
-  'txt',
-])
 
 function statusOf(code: OfficeConversionError['code']): number {
   switch (code) {
@@ -72,7 +59,7 @@ export const officePreviewRoutes: FastifyPluginAsync = async (server) => {
 
       const name = file.filename || 'document.docx'
       const ext = extname(name).slice(1).toLowerCase()
-      if (!CONVERTIBLE_EXTS.has(ext)) {
+      if (!OFFICE_CONVERT_INPUT_EXTS.has(ext)) {
         // 拒稿也要把流排空,否则大文件在 keep-alive 连接上可能留下未消费的 body。
         file.file.resume()
         return reply.status(415).send(error(415, `不支持的转换格式:${ext || '未知'}`))

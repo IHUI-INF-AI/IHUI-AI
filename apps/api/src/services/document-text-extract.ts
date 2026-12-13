@@ -16,7 +16,11 @@
 import { createHash } from 'node:crypto'
 import { extname } from 'node:path'
 import { parseDocument, FileTooLargeError, UnsupportedFormatError } from './document-parser.js'
-import { convertOfficeToPdf, OfficeConversionError } from './office-converter.js'
+import {
+  convertOfficeToPdf,
+  OFFICE_CONVERT_INPUT_EXTS,
+  OfficeConversionError,
+} from './office-converter.js'
 
 /** 可提取正文的文档扩展名(小写、无点)。新增格式只改这里。 */
 export const DOCUMENT_TEXT_EXTS = new Set([
@@ -40,20 +44,6 @@ export const DOCUMENT_TEXT_EXTS = new Set([
   'json',
   'html',
   'htm',
-])
-
-/** 解析失败时可交给 LibreOffice 转 PDF 再解析的旧版/复杂 Office 格式。 */
-const CONVERTIBLE_EXTS = new Set([
-  'doc',
-  'docx',
-  'ppt',
-  'pptx',
-  'xls',
-  'xlsx',
-  'odt',
-  'odp',
-  'ods',
-  'rtf',
 ])
 
 export function extOfDocumentName(name: string): string {
@@ -92,7 +82,8 @@ async function extractDocumentTextUncached(
   try {
     return await parseDocument({ buffer, mimeType, filename: name })
   } catch (error) {
-    if (!CONVERTIBLE_EXTS.has(ext)) throw error
+    // txt 直接读;其余旧版 Office/ODF 才交给 LibreOffice 转 PDF 再解析。
+    if (ext === 'txt' || !OFFICE_CONVERT_INPUT_EXTS.has(ext)) throw error
     const pdf = await convertOfficeToPdf(buffer, name)
     return await parseDocument({
       buffer: pdf,
