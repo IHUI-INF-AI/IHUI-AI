@@ -9,8 +9,6 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 
-import { rnRadius } from '@ihui/design-tokens'
-
 /**
  * 同族页面横向切换条(2026-12-10 立)
  *
@@ -334,24 +332,33 @@ function findFamily(pathname: string): Family | null {
   return null
 }
 
-/** 字号/字重走项目档名（2026-12-10 单源收口）：13 号 = text-body-sm，
- *  字重交回 font-semibold / font-medium；原来 inline 裸写 fontSize:13 + fontWeight:600/500 判红门 332。 */
-const SEGMENT_BASE: CSSProperties = {
-  borderRadius: rnRadius.md, // 分段控件内段=control/chip 档(md),不再用 2xl 药丸
-  padding: '5px 12px',
+/**
+ * 2026-12-13 二次定档：族导航从「分段控件」改为「下划线标签页」。
+ *
+ * 上一版是单容器分段控件(容器 lg 圆角+描边、选中段铺品牌底)。实测在 34px 高的条上，
+ * 8px 容器圆角 + 整条同色底仍被读成「一枚胶囊」，用户再次判为缺陷。
+ * 现改为业界最不容易读成胶囊的形态：一排纯文字标签，选中项只靠底部指示线 + 加粗区分，
+ * 没有底色、没有描边、没有圆角容器；指示线用内阴影画（不用单边 border，
+ * 避开「单边边框当分隔线」判据），hover 只改文字色。
+ *
+ * 字号/字重走项目档名：13 号 = text-body-sm；字重交回 font-semibold / font-medium
+ * （inline 裸写 fontSize + fontWeight 判红门 332）。
+ */
+const TAB_BASE: CSSProperties = {
+  padding: '7px 12px',
   textDecoration: 'none',
   whiteSpace: 'nowrap',
-  transition: 'background-color 120ms ease, color 120ms ease',
+  transition: 'color 120ms ease',
 }
 
-const SEGMENT_ACTIVE: CSSProperties = {
-  ...SEGMENT_BASE,
-  color: '#fff',
-  background: 'var(--color-brand-accent-deep, #4A7A96)',
+const TAB_ACTIVE: CSSProperties = {
+  ...TAB_BASE,
+  color: 'var(--color-text-primary, #0d1117)',
+  boxShadow: 'inset 0 -2px 0 0 var(--color-brand-accent-deep, #4A7A96)',
 }
 
-const SEGMENT_IDLE: CSSProperties = {
-  ...SEGMENT_BASE,
+const TAB_IDLE: CSSProperties = {
+  ...TAB_BASE,
   color: 'var(--color-text-secondary, #66727d)',
 }
 
@@ -364,23 +371,38 @@ export function FamilyNavBar() {
   const tr = (key: string | undefined, fallback: string) =>
     key && tn.has(key) ? tn(key) : fallback
 
+  /**
+   * 2026-12-13：一族里同一时刻只许点亮一个标签。
+   * 病灶：`/vip/trader` 既命中 `/vip`（前缀匹配）又命中 `/vip/trader`，
+   * 旧写法按「每项各自判 active」⇒ 「会员中心」和「交易者方案」同时带下划线，
+   * 用户看不出自己在哪一页（实测 /vip/trader 截图两项同时高亮）。
+   * 改为整族先选出**最长匹配前缀**那一项，其余一律按未选中渲染。
+   */
+  const activeHref = family.items
+    .filter((item) => isActive(pathname, item))
+    .reduce<string | null>(
+      (best, item) => (best === null || item.href.length > best.length ? item.href : best),
+      null,
+    )
+
   return (
     <nav
       aria-label={tr(family.ariaLabelKey, family.ariaLabel)}
       className="flex shrink-0 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
     >
-      {/* 2026-12-13 定档：五个标签各自带底带描边 = 一排药丸，用户判为缺陷。
-          改为单容器分段控件：容器一层描边+lg 圆角，段内 md 圆角、只有选中段铺品牌色。 */}
-      <div className="inline-flex items-center gap-0.5 rounded-lg border border-stroke-default bg-[var(--color-muted-soft)] p-0.5">
+      {/* 2026-12-13 二次定档：去掉「一层描边容器 + 段内圆角底」的分段控件形态，
+          （那版在 34px 条上仍被读成胶囊）；改成一排纯文字标签，选中项只留底部指示线。
+          容器只保留整条导航的下边界（结构性收口，不是分隔线）。 */}
+      <div className="inline-flex items-center gap-1">
         {family.items.map((item) => {
-          const active = isActive(pathname, item)
+          const active = item.href === activeHref
           const text = tr(item.labelKey, item.label)
           return active ? (
             <span
               key={item.href}
               aria-current="page"
               className="text-body-sm font-semibold"
-              style={SEGMENT_ACTIVE}
+              style={TAB_ACTIVE}
             >
               {text}
             </span>
@@ -388,8 +410,8 @@ export function FamilyNavBar() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-body-sm font-medium hover:bg-[var(--color-muted)]"
-              style={SEGMENT_IDLE}
+              className="text-body-sm font-medium hover:text-foreground"
+              style={TAB_IDLE}
             >
               {text}
             </Link>
