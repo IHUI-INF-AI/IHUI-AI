@@ -3,57 +3,128 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
+import { rnRadius } from '@ihui/design-tokens'
+import { GlassPage } from '@ihui/rn-app'
+import { Tappable } from '@ihui/ui-native'
 import { BlurTargetView } from '@/platform/blur'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tokens as tk } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
-import { WebViewScreen } from './WebViewScreen'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 /**
- * 「公司」一级入口（2026-12-09 李总定稿）。
+ * 「公司」一级入口（2026-12-13 改原生屏，取代 WebView 承载）。
  *
- * 不另做一份部门/能力副本：直接承载真实 Web `/company` 页，SSO 会话由 WebViewScreen
- * 统一打通。这样 RN 与 Web 看到的是同一份 10 部门 / 100 能力 / 559 页面目录，
- * 不存在“手机端另一套公司数据”漂移。
+ * 为什么不再嵌 Web `/company`（三轮取值定谳，证据在验收文档第 18 节）：
+ *  1. Web 端鉴权是后端下发的 **httpOnly cookie**（`apps/web/src/lib/cookie-utils.ts`：
+ *     `setAuthCookie` 已是空操作，前端 JS 读不到也写不了），而 RN 的登录态在 AsyncStorage。
+ *     两个仓库不通 ⇒ WebView 里永远是「正在验证登录状态…」，公司页对用户=不可用。
+ *  2. 站点壳（侧栏图标条 / TagsView）与 App 的玻璃顶栏、胶囊底栏叠成双重导航，
+ *     压制成 CSS 隐藏只能盖住已知 DOM，盖不住后续新增。
+ *  3. Android 13+ 的玻璃取样层按 RenderNode 取子树，子树根是 WebView（硬 SurfaceView）
+ *     时整屏不参与合成（白屏/黑屏两态都出现过）。
  *
- * 2026-12-10 真机定谳两处缺口的收口：
- *  - 补 TabBar：它和其他四个主 Tab 一样挂 `docked` 胶囊，进公司页后仍可切 Tab；
- *    此前只有裸 WebView，底部胶囊消失，用户无法离开。
- *  - 传 fixedBackToTab="AiMain"：栈里没有上一页时返回键切回 AI应用，
- *    否则 H5 站内下钻先退一站、根页再回主 Tab（配合 WebViewScreen 的判据）。
+ * 现在的形态：部门目录取自 `@ihui/shared/constants` 的 `COMPANY_DEPARTMENT_META`
+ * —— 与 Web 公司大厅同一份数据源，改名不会一端漏改；详情与页面清单在系统浏览器打开，
+ * 不把整站搬进 App。整个页面只用 tokens 上色，暗色下与其余四 tab 同档。
  */
 export function CompanyMainScreen(): React.JSX.Element {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const blurTargetRef = useRef<View | null>(null)
+  const { resolvedTheme } = useTheme()
 
-        const handleTabChange = useCallback(
-      (key: TabBarKey) => {
-        navigateTabBar(navigation, key, 'company')
-      },
-      [navigation],
-    )
+  const handleTabChange = useCallback(
+    (key: TabBarKey) => {
+      navigateTabBar(navigation, key, 'company')
+    },
+    [navigation],
+  )
+
+  /** 详情只在浏览器里看：公司页的 991 条路由目录是桌面信息架构，搬进手机没有收益。 */
+  const openCompanyPortal = useCallback(() => {
+    void Linking.openURL(`${WEB_BASE_URL}/company`)
+  }, [])
 
   return (
     <View style={[styles.root, { backgroundColor: tk.surface.bg }]}>
-      {/* 取样源只铺一层页底色（2026-12-13 模拟器 + 真机取证）:
-          Android 13+ 的 BlurTargetView 会换成 GlassBackdropSource,按 RenderNode 取样子树。
-          子树根一旦是 WebView(硬 SurfaceView),整屏不参与合成 —— 公司页因此出现
-          「白屏 → 黑屏 → 无内容」三种形态,而同一 URL 用系统浏览器打开完全正常。
-          玻璃取样只需要知道"背后是什么颜色",于是把 WebView 移出取样层:
-          TabBar 退成均匀磨砂玻璃(厚度、受光、圆角、去蓝都在),Web 内容恢复渲染。 */}
+      {/* 玻璃取样只铺页底色：TabBar 需要知道"背后是什么颜色"才磨得匀，
+          而取样层里放任何内容都会有被整层吞掉的风险（历史三种白/黑屏都是这么来的）。 */}
       <BlurTargetView ref={blurTargetRef} style={StyleSheet.absoluteFill} />
-      <View style={styles.webWrap}>
-        <WebViewScreen
-          fixedUrl={`${WEB_BASE_URL}/company`}
-          fixedTitle="我的公司"
-          fixedBackToTab="AiMain"
-        />
-      </View>
+
+      <GlassPage style={styles.page} title="我的公司" colorScheme={resolvedTheme}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          overScrollMode="never"
+        >
+          <View
+            style={[
+              styles.hero,
+              { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+            ]}
+          >
+            <View style={styles.heroRow}>
+              <Text style={[styles.heroNumber, { color: tk.text.primary }]}>
+                {COMPANY_DEPARTMENT_META.length}
+              </Text>
+              <Text style={[styles.heroUnit, { color: tk.text.secondary }]}>大部门</Text>
+            </View>
+            <Text style={[styles.heroTitle, { color: tk.text.primary }]}>一条链路一个部门</Text>
+            <Text style={[styles.heroDesc, { color: tk.text.secondary }]}>
+              从经营决策到交付售后，每个部门各管一段业务，结果统一汇总到总经办。
+            </Text>
+          </View>
+
+          <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>部门目录</Text>
+
+          <View style={styles.grid}>
+            {COMPANY_DEPARTMENT_META.map((department, index) => (
+              <Tappable
+                key={department.id}
+                onPress={openCompanyPortal}
+                accessibilityRole="button"
+                accessibilityLabel={`${department.name}：在浏览器查看完整业务能力`}
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
+                <Text style={[styles.cardIndex, { color: tk.text.tertiary }]}>
+                  {String(index + 1).padStart(2, '0')}
+                </Text>
+                <Text style={[styles.cardName, { color: tk.text.primary }]} numberOfLines={1}>
+                  {department.name}
+                </Text>
+                <Text style={[styles.cardSummary, { color: tk.text.secondary }]} numberOfLines={3}>
+                  {department.cardSummary}
+                </Text>
+              </Tappable>
+            ))}
+          </View>
+
+          <Tappable
+            onPress={openCompanyPortal}
+            accessibilityRole="button"
+            accessibilityLabel="在浏览器打开完整公司页"
+            style={[styles.cta, { backgroundColor: tk.brand.cta }]}
+          >
+            <Text style={[styles.ctaText, { color: tk.brand.ctaForeground }]}>
+              在浏览器打开完整公司页
+            </Text>
+          </Tappable>
+
+          <Text style={[styles.footnote, { color: tk.text.tertiary }]}>
+            部门名与摘要与官网同一份数据源；能力清单、页面目录与 991 条路由在官网维护。
+          </Text>
+        </ScrollView>
+      </GlassPage>
+
       <TabBar activeTab="company" onChange={handleTabChange} blurTarget={blurTargetRef} docked />
     </View>
   )
@@ -61,6 +132,45 @@ export function CompanyMainScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  webWrap: { flex: 1 },
+  page: { flex: 1, backgroundColor: 'transparent' },
+  // paddingBottom 要给胶囊底栏让位：TabBar docked 在文档流里,但它浮在页底,
+  // 24 只够露半行脚注(实拍 v51-02 脚注最后一行被压住)。108 = 胶囊高 + 安全间距。
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 108 },
+  hero: {
+    borderRadius: rnRadius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  heroNumber: { fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 34 },
+  heroUnit: { fontSize: 13, marginLeft: 6, marginBottom: 3 },
+  heroTitle: { fontSize: 16, fontWeight: '600', marginTop: 8 },
+  heroDesc: { fontSize: 12.5, lineHeight: 19, marginTop: 6 },
+  sectionTitle: { fontSize: 15, fontWeight: '600', marginTop: 20, marginBottom: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  card: {
+    width: '48.6%',
+    borderRadius: rnRadius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 12,
+    marginBottom: 10,
+    // 行内两张卡由自身内容定高,摘要长短不一时会一行齐一行不齐;定一个下限让同排等形。
+    minHeight: 116,
+  },
+  cardIndex: { fontSize: 10.5, fontWeight: '600', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
+  cardName: { fontSize: 14.5, fontWeight: '600', marginTop: 4 },
+  cardSummary: { fontSize: 11.5, lineHeight: 17, marginTop: 5 },
+  cta: {
+    marginTop: 8,
+    height: 46,
+    borderRadius: rnRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaText: { fontSize: 14.5, fontWeight: '600' },
+  footnote: { fontSize: 11, lineHeight: 17, marginTop: 12 },
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍

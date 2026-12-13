@@ -5,6 +5,7 @@
 -->
 
 
+
 <!-- ai-super-app-acceptance:v1 -->
 # 交付报告：RN 端美化细化收尾 —— 安卓模拟器实拍验收
 
@@ -499,5 +500,78 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 - x86_64:`BUILD SUCCESSFUL in 3m 53s`(纯 JS 改动,只重打 bundle + 重签)
 - arm64-v8a:真机 `192.168.1.250:37673`(mDNS 自动重连,arm64-v8a / 2411DRN47C / Android 16 / 原装 1.31.7 versionCode 26160186)在本轮重新上线,用同一份代码重打后装机实拍
 - 代码提交:`7c8f6e9f7`
+
+## 18. 暗色「半截暗」与公司 Tab 三连缺陷（2026-12-13 收口）
+
+李总「都去做完 / 全都要做完」之后暴露出来的三条，全部在模拟器上量到根因并修掉；公司 Tab 最终不再用 WebView 承载。
+
+### 18.1 暗色下只有顶底变暗、页面内容仍是白卡
+
+**现象（v44 实测，页面正中取像素）**：社区 245 / 公司 147 / 资讯 255 / 我的 26 / 首页 38 —— 同一个屏幕里，底栏玻璃已经是暗的、社区与资讯的卡片仍是亮的。
+
+**根因**：两套状态各算各的。
+
+- `StyleSheet` 取 `apps/mobile-rn/src/theme/active-tokens.ts` 的模块级 `applied`（冷启动时由落盘偏好解析一次）；
+- 页面与共享屏取 `useTheme()` 里的 `resolvedTheme`，它是「store 的 themeMode + `useColorScheme()`」重算出来的。
+
+两个来源一分家，就是「底栏玻璃暗、同屏卡片白」。这不是某一个屏漏改样式，是取色有两份真相。
+
+**修法**（`apps/mobile-rn/src/context/ThemeContext.tsx`）：
+
+- `useTheme()` 与 `ThemeProvider` 的 `resolved` 都直接取 `currentRnTheme()`；
+- `ThemeProvider` 增加一次性挂载对齐 `if (commitRnTheme(themeMode)) reloadForTheme()`，把 store 的意图投影到模块级；
+- 删掉 `useColorScheme` import，系统档只由 `active-tokens` 的 `systemMode()` 解析。
+
+**修后实测（v45 暗色五页）**：首页 26~38、社区 26~36、资讯 23~26、我的 26~36 —— 整屏一致暗，白卡消失。
+
+**踩过的坑**：该文件改动一度 tsc exit 0 且已写入工作树，随后被并发会话的 `git-sync-converge` 回写成旧版（11984 B / 18:07:12），v44 构建实际用的是旧代码。此后凡改工作树立刻落地提交，只要进了 HEAD，别的会话 sync 回写的也是新版本。
+
+### 18.2 公司 Tab：WebView 承载是错的架构，改原生屏
+
+三轮取证，三连缺陷逐个定位：
+
+**① 白屏 / 黑屏**。`CompanyMainScreen` 用 `BlurTargetView` 包 `WebViewScreen`。Android 13+ 的 `BlurTargetView` 会换成 `GlassBackdropSource`，按 RenderNode 取样子树；子树根是 WebView（硬 SurfaceView）时整屏不参与合成 —— v45-11 全白 255、v45-14 等 30 秒后全黑 26、无任何内容。对照：系统浏览器打开 `https://aizhs.top/company` 完全正常（200 / 1,426,571 B）。
+
+修法：取样层只铺页底色（`<BlurTargetView style={StyleSheet.absoluteFill} />`），`WebViewScreen` 移出取样层；容器底与 loading/failed 遮罩统一成 `tokens.surface.bg`。
+
+**② 主题不同步**。Web 端 `next-themes` 的 storageKey 是 `theme`，而 Android WebView 的 `prefers-color-scheme` 不跟系统夜间档走 —— App 深色、套进来的 Web 页整块亮白。注入 `localStorage.setItem('theme', …)` 只写一次不够：Web 端 `theme-cloud-sync.tsx` 会在登录态就绪后把账号偏好写回 `html` 的 class。
+
+**二版的错**：改用 `MutationObserver` 钉 `html.class` 续钉。结果与 next-themes 抢同一个状态，两边互相改写，WebView 渲染进程直接 ANR —— 模拟器实测弹「Chrome 没有响应」，`dumpsys` 里 `Reason: Input dispatching timed out` 等 17.28s。三版改成**只写一次 localStorage + 一次 class 对齐、不监听**，ANR 消失（v50-01/02 首页正常、无弹窗）。
+
+**③ 双重导航 / 站点壳**。WebView 里进来的是完整站点：左侧图标条侧栏 + 顶部 TagsView + 工作区卡片，与 RN 玻璃顶栏、胶囊底栏叠成两层导航。注入嵌入模式 CSS 可压制已知 DOM（`#sidebar-nav-desktop` / `#sidebar-nav-mobile` / `aside` / `[data-tagsview]` / `[data-testid="mobile-tab-bar"]` 隐藏，`[data-workspace-card]` 整屏接管），v48 实拍确实去掉了壳 —— 但这是盖住已知节点，盖不住后续新增。
+
+**真正定谳的第四条（决定性）**：Web 端鉴权是后端下发的 **httpOnly cookie**（`apps/web/src/lib/cookie-utils.ts` 明写 `setAuthCookie` 已是空操作、前端 JS 无法读取/覆盖 httpOnly cookie）；RN 的登录态在 AsyncStorage。两个仓库不通 ⇒ WebView 里永远停在「正在验证登录状态…」（文案来自 `packages/i18n/messages/web/zh-CN.json` 的 `processing`）。这条路无论怎么打补丁都不会让公司页可用。
+
+**最终改法（v51）**：公司 Tab 不再承载 Web 站点，改成 RN 原生屏。
+
+- 部门目录取自 `@ihui/shared/constants` 的 `COMPANY_DEPARTMENT_META` —— 与 Web 公司大厅**同一份数据源**（10 个部门：id / name / summary / cardSummary），不存在“手机端另一套公司数据”；
+- 版式：玻璃顶栏「我的公司」+ 概览卡（10 大部门 · 一条链路一个部门）+ 两列部门卡（序号 01–10、部门名、`cardSummary`）+ 黑白反转品牌 CTA「在浏览器打开完整公司页」；
+- 详情与 991 条路由目录留在官网（系统浏览器打开），不把桌面信息架构搬进手机；
+- 整页只用 tokens 上色（`surface.bg` / `surface.card` / `stroke.subtle` / `text.primary·secondary·tertiary` / `brand.cta·ctaForeground`），暗色下与其余四 tab 同档；
+- 玻璃取样层仍只铺页底色，`TabBar docked` 照常挂。
+
+**实拍**：`v51-01-gongsi.png`（部门目录两列，暗色）、`v51-02-gongsi-bottom.png`（滚到底，CTA + 脚注）。首版脚注最后一行被胶囊底栏压住，`paddingBottom` 24 → 108、卡片 `minHeight: 116` 让同排等形（v52 复拍）。
+
+### 18.3 `GlassBarShadow` 死文件
+
+全仓 grep 零 import，`check-rn-ui-single-source.mjs` 的 `ALLOW_FILES` 与 `scripts/data/mobile-rn-hex-allowlist.json` 各有一条为它开的登记。修法：删文件 + 删两处登记。落地时被「陈旧落地守卫」判“消失 1 行”可疑，用 `LAND_ALLOW_STALE=1` 显式留痕放行。此后该文件被并发自愈恢复过一次（已无引用、登记已删），再次删除并纳入本批提交。
+
+### 18.4 两个历史红门
+
+`check-mobile-api-base-guard-parity.mjs` 与 `check-cross-end-ui-parity.mjs` 复核通过；`check-rn-ui-single-source.mjs --self-test` 152 例通过、正式面 R1–R24 全 0；`check-orphan-deletion-refs.mjs` 0 条；`gen-ui-routes.mjs --check` exit 0。
+
+### 18.5 构建与提交清单
+
+| 版本 | 产物 | 内容 |
+|---|---|---|
+| v45 | 99,277,024 B | 主题单一真相源 |
+| v46 | 99,281,600 B | 取样层与 WebView 解耦 |
+| v47 | 99,287,940 B | 主题 localStorage 注入（一版） |
+| v48 | 99,286,224 B | 嵌入模式 CSS 去壳 |
+| v49 | 99,287,964 B | 钉 class + MutationObserver（ANR，已废弃） |
+| v50 | 99,287,788 B | 去 observer，只写一次 |
+| v51 | 99,291,500 B | 公司 Tab 原生屏 |
+
+提交：`34547b18d`（主题单一真相源）、`db9658856`（公司页取样层解耦）、`a474ffe02`（删 GlassBarShadow 与两处登记）、`44720180b`（WebView 嵌入模式 + `/company-float`）、`7c8f6e9f7`（GLAS-16 单弧）。本批新增：公司 Tab 原生屏 + 主题注入收敛为只写一次。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

@@ -183,7 +183,7 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
  * - 工作区卡片去掉描边/圆角/阴影,内容直接贴 RN 自己的玻璃容器。
  * 普通 push 进来看详情页的 WebView 不注入这一段(它们没有原生 TabBar,需要 Web 自己的导航)。
  */
-const FIXED_URL_HIDE_WEB_TABBAR = `(function () {
+const FIXED_URL_HIDE_WEB_TABBAR = (theme: 'light' | 'dark') => `(function () {
   try {
     var style = document.createElement('style');
     style.setAttribute('data-ihui-embed', '1');
@@ -191,6 +191,27 @@ const FIXED_URL_HIDE_WEB_TABBAR = `(function () {
       '[data-workspace-card]{position:fixed!important;inset:0!important;z-index:9000!important;' +
       'border:0!important;border-radius:0!important;margin:0!important;box-shadow:none!important;}';
     document.head.appendChild(style);
+  } catch (e) {}
+  /**
+   * 主题透传(2026-12-13 三版,取证订正)。
+   * 只写一次 localStorage + 一次 class 对齐 —— **不做 MutationObserver 续钉**:
+   * 二版用 observer 盯 html.class 与 Web 端 next-themes 抢状态,两边互相改写,
+   * WebView 渲染进程直接 ANR(模拟器实测「Chrome 没有响应」)。
+   * 首屏因此跟随 App 档;若 Web 端登录态同步把档位回写,以 Web 自己为准(不再抢)。
+   */
+  try {
+    var want = '${theme}';
+    var d = document.documentElement;
+    try {
+      localStorage.setItem('theme', want);
+      if (want === 'dark') {
+        d.classList.add('dark');
+        d.style.colorScheme = 'dark';
+      } else {
+        d.classList.remove('dark');
+        d.style.colorScheme = 'light';
+      }
+    } catch (e) {}
   } catch (e) {}
 })();`
 
@@ -416,8 +437,8 @@ export function WebViewScreen({
     webViewRef.current?.injectJavaScript(buildWebviewBridgeRuntimeScript())
     webViewRef.current?.injectJavaScript(ADMIN_WEBVIEW_MOBILE_FIX)
     // 只有固定 URL 一级入口才有原生 TabBar 叠在下面,压掉 H5 自带手机底栏避免双排(见常量注释)
-    if (fixedUrl) webViewRef.current?.injectJavaScript(FIXED_URL_HIDE_WEB_TABBAR)
-  }, [fixedUrl])
+    if (fixedUrl) webViewRef.current?.injectJavaScript(FIXED_URL_HIDE_WEB_TABBAR(resolvedTheme))
+  }, [fixedUrl, resolvedTheme])
 
   const onError = useCallback(() => {
     setLoading(false)
