@@ -3224,7 +3224,10 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         // 2026-09-01 修复"窗口过窄":旧版本遗留的 window-state.json 可能保存过
         // 比当前 minWidth 还小的尺寸,直接恢复会让窗口异常窄;同时屏幕分辨率变化
         // 后旧尺寸可能超屏。统一 clamp 到 [min_inner_size, 屏幕可用区 92%]。
-        let (cw, ch) = clamp_dynamic(&window, w as u32, h as u32);
+        // 2026-12-14 根治启动“右侧先缺 77px 再补满”:restore 不能用自适应
+        // clamp_dynamic 的 96% 上限(1920×0.96=1843),否则每次启动都会先恢复成
+        // 1843 宽、再由 2s 后的铺满线程补到 1920。恢复只允许按真实可用区夹取。
+        let (cw, ch) = clamp_to_work_area(&window, w as u32, h as u32);
         let mut geometry_corrected = false;
         if cw != w as u32 || ch != h as u32 {
             log::info!(
@@ -7876,6 +7879,13 @@ pub fn run() {
             // 应用启动时恢复上次窗口状态(位置/尺寸/最大化)
             // 2026-07-27 立:仅恢复 main 窗口,admin 窗口在 open_admin_window 时恢复
             let _ = restore_window_state(Some("main".to_string()), app.handle().clone());
+            // 2026-12-14 根治启动烟囱:restore 之后立刻按物理可用区铺满，不能等
+            // 2s 兜底线程——那一等会让用户先看到 1843 宽(右侧露出其他窗口/桌面)，
+            // 再“漂移”到 1920。这里在首次 show 之前把几何一次定死。
+            #[cfg(target_os = "windows")]
+            if let Some(main) = app.get_webview_window("main") {
+                fit_main_to_work_area(&main);
+            }
             // 2026-12-09 立(任务栏被盖死的根因):restore_window_state 发生在 setup
             // 末尾，比上面 6 秒线程更晚；它会把窗口恢复成历史非最大化尺寸（如
             // 1489×824），从而把刚做好的最大化/裁剪全部推翻。这里在恢复之后
