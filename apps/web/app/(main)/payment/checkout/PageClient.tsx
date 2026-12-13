@@ -238,7 +238,7 @@ function CheckoutContent() {
         {t('checkout.back')}
       </Link>
 
-      <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+      <h1 className="page-heading">
         {t('checkout.title')}
       </h1>
 
@@ -467,7 +467,7 @@ function ExistingOrderCheckout({ orderNo }: { orderNo: string }) {
         <ArrowLeft className="h-4 w-4" />
         {t('checkout.back')}
       </Link>
-      <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+      <h1 className="page-heading">
         {t('checkout.title')}
       </h1>
       <Card>
@@ -512,7 +512,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('checkout.loading')}
         </div>

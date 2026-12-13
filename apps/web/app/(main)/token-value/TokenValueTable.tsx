@@ -52,7 +52,7 @@ export function TokenValueTable({
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {tc('loading')}
                 </TableCell>
@@ -65,8 +65,8 @@ export function TokenValueTable({
               </TableRow>
             ) : items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <Coins className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                <TableCell colSpan={5} className="empty-state">
+                  <Coins className="empty-state-icon" />
                   {tc('empty')}
                 </TableCell>
               </TableRow>

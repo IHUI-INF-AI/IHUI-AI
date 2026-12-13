@@ -52,7 +52,7 @@ export function SettlementPanel({
   if (!data || data.items.length === 0) {
     return (
       <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
-        <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <BarChart3 className="empty-state-icon" />
         暂无可结算的交易
       </div>
     )
@@ -108,7 +108,7 @@ export function SettlementPanel({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <table className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>

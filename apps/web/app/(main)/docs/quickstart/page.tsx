@@ -300,7 +300,7 @@ export default function QuickstartPage() {
                 1
               </span>
               <div className="flex-1 min-w-0 space-y-2">
-                <h3 className="text-lg font-semibold">注册账号</h3>
+                <h3 className="section-title">注册账号</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   访问{' '}
                   <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
@@ -325,7 +325,7 @@ export default function QuickstartPage() {
                 2
               </span>
               <div className="flex-1 min-w-0 space-y-2">
-                <h3 className="text-lg font-semibold">浏览 Agent 市场</h3>
+                <h3 className="section-title">浏览 Agent 市场</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   打开{' '}
                   <a href="https://www.aizhs.top/agents" className="text-primary underline">
@@ -354,7 +354,7 @@ export default function QuickstartPage() {
                 3
               </span>
               <div className="flex-1 min-w-0 space-y-2">
-                <h3 className="text-lg font-semibold">配置 AI 模型</h3>
+                <h3 className="section-title">配置 AI 模型</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
                   <a href="https://www.aizhs.top/models" className="text-primary underline">
@@ -393,7 +393,7 @@ export default function QuickstartPage() {
                 4
               </span>
               <div className="flex-1 min-w-0 space-y-2">
-                <h3 className="text-lg font-semibold">上传知识库(可选)</h3>
+                <h3 className="section-title">上传知识库(可选)</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
                   <a href="https://www.aizhs.top/knowledge-base" className="text-primary underline">
@@ -425,7 +425,7 @@ export default function QuickstartPage() {
                 5
               </span>
               <div className="flex-1 min-w-0 space-y-2">
-                <h3 className="text-lg font-semibold">一键发布到六端</h3>
+                <h3 className="section-title">一键发布到六端</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在 Agent 编排页面点击「发布」,选择目标客户端:
                 </p>

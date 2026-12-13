@@ -22,7 +22,7 @@ export function AsksList({ list, isLoading, error }: Props) {
   const t = useTranslations('asks')
   if (isLoading)
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -32,7 +32,7 @@ export function AsksList({ list, isLoading, error }: Props) {
       // 身份必须走到文案这一层:helpers.api() 交出的 Error 带着 status/errorCode,
       // 而这里若直读 `error.message` 就把服务端原文(如 "Invalid or expired token")直接摊给用户;
       // 判序唯一出口 = toUserFriendlyMessage(与 /plaza 的 AsksPanel、RN 端 PlazaScreen 同一份)。
-      <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+      <div className="form-error-box">
         {toUserFriendlyMessage(error)}
       </div>
     )

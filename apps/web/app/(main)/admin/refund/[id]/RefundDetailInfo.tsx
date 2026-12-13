@@ -68,7 +68,7 @@ export function RefundDetailInfo({
     <>
       <div className="rounded-lg border p-3">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t('detailTitle')}</h2>
+          <h2 className="section-title">{t('detailTitle')}</h2>
           <span
             className={cn(
               'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-label font-medium',

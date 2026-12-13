@@ -459,7 +459,7 @@ export function Leaderboard({ entries }: Props) {
       {/* 头部 */}
       <div className="flex items-center gap-2 bg-cta/5 px-5 py-3">
         <Trophy className="h-4 w-4 text-primary" />
-        <h2 className="text-body font-semibold">{t('leaderboard.title')}</h2>
+        <h2 className="section-title-sm">{t('leaderboard.title')}</h2>
         <span className="ml-auto text-size-badge text-muted-foreground">
           {t('leaderboard.subtitle')}
         </span>

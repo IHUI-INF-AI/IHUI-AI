@@ -246,7 +246,7 @@ export default function OutboundPage() {
           {t('title')}
         </h2>
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {tc('loading')}
           </div>
@@ -354,7 +354,7 @@ export default function OutboundPage() {
               {statItems.map((s) => (
                 <div key={s.label} className="flex flex-col gap-1 rounded-lg border p-3">
                   <span className="text-label text-muted-foreground">{s.label}</span>
-                  <span className="text-lg font-semibold">{s.value}</span>
+                  <span className="section-title">{s.value}</span>
                 </div>
               ))}
             </div>

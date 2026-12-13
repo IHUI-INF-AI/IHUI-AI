@@ -140,7 +140,7 @@ export function UnsubscribePanel() {
             </Button>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label text-muted-foreground">
                 <tr>
@@ -163,7 +163,7 @@ export function UnsubscribePanel() {
                 ) : items.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">
-                      <Ban className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                      <Ban className="empty-state-icon" />
                       {t('unsub.empty')}
                     </td>
                   </tr>

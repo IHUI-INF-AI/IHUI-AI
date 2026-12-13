@@ -89,7 +89,7 @@ export function FreeAiContent() {
               ) : (
                 <Cpu className="h-5 w-5 text-primary" />
               )}
-              <h2 className="text-body font-semibold">{t(card.titleKey)}</h2>
+              <h2 className="section-title-sm">{t(card.titleKey)}</h2>
             </div>
             <p className="mb-3 text-label leading-relaxed text-muted-foreground">
               {t(card.descKey)}

@@ -184,7 +184,7 @@ export default function CreateThemePage() {
                 fontFamily: form.font,
               }}
             >
-              <p className="text-lg font-semibold">示例标题</p>
+              <p className="section-title">示例标题</p>
               <p className="text-body opacity-80">这是一段示例正文,展示当前主题的视觉效果。</p>
               <div className="flex gap-2">
                 <span

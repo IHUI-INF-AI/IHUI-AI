@@ -66,7 +66,7 @@ export function MyKeysPanel(): React.JSX.Element {
         <div className="flex items-center gap-2">
           <KeyRound className="h-4 w-4 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0">
-            <h2 className="text-body font-semibold">{t('keysTitle')}</h2>
+            <h2 className="section-title-sm">{t('keysTitle')}</h2>
             <p className="text-label text-muted-foreground">{t('keysSubtitle')}</p>
           </div>
         </div>

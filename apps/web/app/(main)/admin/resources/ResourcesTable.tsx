@@ -178,7 +178,7 @@ export function ResourcesTable({
           <div className="text-destructive">{(error as Error).message}</div>
         ) : (
           <div className="py-3">
-            <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            <FileText className="empty-state-icon" />
             {t('noData')}
           </div>
         )

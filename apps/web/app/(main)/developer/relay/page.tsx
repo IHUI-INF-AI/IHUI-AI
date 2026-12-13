@@ -189,7 +189,7 @@ export default function RelayOverviewPage() {
       </Card>
 
       <div className="flex items-center justify-between">
-        <h2 className="text-body font-semibold">我的 Key</h2>
+        <h2 className="section-title-sm">我的 Key</h2>
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href="/developer/relay/keys">
@@ -208,7 +208,7 @@ export default function RelayOverviewPage() {
 
       <div className="rounded-lg border border-border bg-card">
         {keysLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             加载中...
           </div>

@@ -136,7 +136,7 @@ export function ServicesContent(): React.JSX.Element {
       {/* 询价表单 */}
       <section id="inquiry" className="mt-12 scroll-mt-20">
         <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             {t('inquiry.title')}
           </h2>
           <p className="text-body text-muted-foreground">{t('inquiry.subtitle')}</p>

@@ -157,7 +157,7 @@ export default function DistributionHomePage() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold">{t('quickEntry')}</h2>
+            <h2 className="section-title">{t('quickEntry')}</h2>
             <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-5">
               {entries.map((e) => {
                 const Icon = e.icon

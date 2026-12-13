@@ -98,7 +98,7 @@ export default function LivePlayPage() {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-4">
         {backLink}
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
@@ -142,7 +142,7 @@ export default function LivePlayPage() {
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-lg font-semibold">{channel.title}</h1>
+                  <h1 className="section-title">{channel.title}</h1>
                   <div className="mt-1 flex items-center gap-2 text-body text-muted-foreground">
                     <span>{channel.lecturerName || '—'}</span>
                     <span>·</span>

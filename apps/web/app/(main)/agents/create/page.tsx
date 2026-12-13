@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:
 
 'use client'
 
@@ -13,6 +13,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { AgentCreateForm } from './AgentCreateForm'
+import { CreatedAgentNextSteps } from './CreatedAgentNextSteps'
 import { EMPTY_FORM, api } from './helpers'
 import type { AgentForm, CategoriesData } from './types'
 
@@ -33,6 +34,7 @@ export default function CreateAgentPage() {
     setForm((f) => (f.skillIds.includes(skillId) ? f : { ...f, skillIds: [skillId] }))
   }, [])
   const [err, setErr] = React.useState<string | null>(null)
+  const [created, setCreated] = React.useState<{ id: string; name: string } | null>(null)
 
   const { data: catData } = useQuery({
     queryKey: ['agents', 'categories'],
@@ -61,9 +63,13 @@ export default function CreateAgentPage() {
     },
     onSuccess: (created) => {
       toast.success(t('createSuccess'))
-      // 2026-12-06：建完直达编辑页（补提示词/模型/头像/定价），不再回列表找自己。
       const id = created?.agentId
-      router.push(id ? `/agents/edit/${encodeURIComponent(id)}` : '/agents')
+      if (id) {
+        // 创建完成页直接提供首个任务入口，不再把用户送到另一个配置流程。
+        setCreated({ id, name: form.name.trim() })
+      } else {
+        router.push('/agents')
+      }
     },
     onError: (e: Error) => setErr(e.message),
   })
@@ -94,22 +100,25 @@ export default function CreateAgentPage() {
       </div>
 
       <div>
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="page-heading">
           {t('createTitle')}
         </h1>
         <p className="mt-0.5 text-label text-muted-foreground">{t('createSubtitle')}</p>
       </div>
 
-      <AgentCreateForm
-        form={form}
-        update={update}
-        categories={categories}
-        err={err}
-        isPending={createMut.isPending}
-        onSubmit={submit}
-        onCancel={() => router.push('/agents')}
-      />
+      {created ? (
+        <CreatedAgentNextSteps agentId={created.id} agentName={created.name} />
+      ) : (
+        <AgentCreateForm
+          form={form}
+          update={update}
+          categories={categories}
+          err={err}
+          isPending={createMut.isPending}
+          onSubmit={submit}
+          onCancel={() => router.push('/agents')}
+        />
+      )}
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

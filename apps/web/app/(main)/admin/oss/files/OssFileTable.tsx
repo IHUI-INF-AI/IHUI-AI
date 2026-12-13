@@ -29,7 +29,7 @@ interface Props {
 
 export function OssFileTable({ list, isLoading, deletePending, onPreview, onDelete }: Props) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>
@@ -44,14 +44,14 @@ export function OssFileTable({ list, isLoading, deletePending, onPreview, onDele
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={6} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 加载中...
               </TableCell>
             </TableRow>
           ) : list.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={6} className="empty-state">
                 暂无文件
               </TableCell>
             </TableRow>

@@ -134,7 +134,7 @@ export default function AnomaliesPage() {
                 ) : list.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
-                      <ShieldAlert className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                      <ShieldAlert className="empty-state-icon" />
                       {t('empty')}
                     </td>
                   </tr>

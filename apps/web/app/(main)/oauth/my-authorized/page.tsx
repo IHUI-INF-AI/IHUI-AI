@@ -79,7 +79,7 @@ export default function MyAuthorizedPage() {
       </div>
 
       {error && (
-        <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+        <div className="form-error">
           {error}
         </div>
       )}
@@ -87,7 +87,7 @@ export default function MyAuthorizedPage() {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : loading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {tc('search')}...
         </div>

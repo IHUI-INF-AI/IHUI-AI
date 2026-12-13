@@ -287,7 +287,7 @@ export function RemindersTab({
 
       {/* 催缴触达统计：delivery.buckets 是逐收件人回执聚合，“送达”才计入真触达。 */}
       <div className="space-y-2">
-        <h2 className="text-body font-semibold">催缴触达统计（近 30 天）</h2>
+        <h2 className="section-title-sm">催缴触达统计（近 30 天）</h2>
         {statsError ? (
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
@@ -296,7 +296,7 @@ export function RemindersTab({
           />
         ) : statsLoading ? (
           <Card>
-            <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+            <CardContent className="empty-state-center">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               加载统计...
             </CardContent>
@@ -349,7 +349,7 @@ export function RemindersTab({
 
       {/* 催费记录 */}
       <div className="space-y-2">
-        <h2 className="text-body font-semibold">催费记录</h2>
+        <h2 className="section-title-sm">催费记录</h2>
         <Card>
           <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
             <Select

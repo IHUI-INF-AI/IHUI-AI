@@ -1007,7 +1007,7 @@ export default function ExchangeRatesToolPage() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-body font-semibold">{item.nameZh}</span>
+                      <span className="section-title-sm">{item.nameZh}</span>
                       <span className="text-label tabular-nums text-muted-foreground">
                         {item.code}
                       </span>

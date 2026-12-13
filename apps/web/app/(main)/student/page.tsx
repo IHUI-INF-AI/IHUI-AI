@@ -122,12 +122,12 @@ export default function StudentCenterPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看学习报告" />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error).message}
         </div>
       ) : (
@@ -136,7 +136,7 @@ export default function StudentCenterPage() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <BookOpen className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">{t('lessons')}</h2>
+              <h2 className="section-title">{t('lessons')}</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
               <Card>
@@ -186,7 +186,7 @@ export default function StudentCenterPage() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">{t('exams')}</h2>
+              <h2 className="section-title">{t('exams')}</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
               <Card>
@@ -225,7 +225,7 @@ export default function StudentCenterPage() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">{t('certificates')}</h2>
+              <h2 className="section-title">{t('certificates')}</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
               <Card>
@@ -244,7 +244,7 @@ export default function StudentCenterPage() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <ScrollText className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">{t('quickLinks')}</h2>
+              <h2 className="section-title">{t('quickLinks')}</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
               {quickLinks.map(({ href, key, icon: Icon }) => (

@@ -18,7 +18,7 @@ interface Props {
 export function FundsAccountsTable({ accounts, isLoading }: Props) {
   const t = useTranslations('admin.shop')
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">

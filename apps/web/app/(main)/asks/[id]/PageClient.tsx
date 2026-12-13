@@ -106,7 +106,7 @@ export default function AskDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -120,7 +120,7 @@ export default function AskDetailPage() {
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           {tc('back')}
         </Button>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error)?.message ?? t('empty')}
         </div>
       </div>
@@ -217,14 +217,14 @@ export default function AskDetailPage() {
 
       {/* 回答列表 */}
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title">
           {tc('answers')}
           <span className="ml-2 text-body font-normal text-muted-foreground">
             ({answers.length})
           </span>
         </h2>
         {answersLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {t('loading')}
           </div>
@@ -257,9 +257,9 @@ export default function AskDetailPage() {
 
       {/* 提交回答 */}
       <form onSubmit={handleSubmit} className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('answerQuestion')}</h2>
+        <h2 className="section-title">{t('answerQuestion')}</h2>
         {formError && (
-          <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+          <div className="form-error">
             {formError}
           </div>
         )}

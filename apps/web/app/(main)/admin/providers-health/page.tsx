@@ -110,9 +110,9 @@ export default function ProvidersHealthPage() {
 
       {/* Provider 列表 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Provider 明细</h2>
+        <h2 className="section-title">Provider 明细</h2>
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             加载中...
           </div>
@@ -121,7 +121,7 @@ export default function ProvidersHealthPage() {
             暂无 Provider 数据
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
                 <tr>

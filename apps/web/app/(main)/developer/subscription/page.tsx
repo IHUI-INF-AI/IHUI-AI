@@ -111,7 +111,7 @@ export default function SubscriptionPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看开发者订阅" />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
@@ -196,7 +196,7 @@ export default function SubscriptionPage() {
                   >
                     <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                       <div className="flex items-center justify-between">
-                        <p className="text-body font-semibold">{p.name}</p>
+                        <p className="section-title-sm">{p.name}</p>
                         {p.isCurrent && (
                           <span className="rounded bg-primary/10 px-1.5 py-0.5 text-label text-primary">
                             {t('current')}

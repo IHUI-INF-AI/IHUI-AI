@@ -151,7 +151,7 @@ export default function AdminSearchHotWordsPage() {
             </div>
           ) : (
             <div className="py-3">
-              <Search className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <Search className="empty-state-icon" />
               {t('noData')}
             </div>
           )

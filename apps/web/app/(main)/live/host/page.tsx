@@ -143,7 +143,7 @@ export default function LiveHostPage() {
           <h3 className="mb-3 text-body font-medium">{t('myStreams')}</h3>
 
           {myStreamsQ.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               <span>{t('loading')}</span>
             </div>

@@ -251,7 +251,7 @@ export default function EduAiLearnMapPage() {
         </h2>
 
         {mapQuery.isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>
@@ -337,7 +337,7 @@ export default function EduAiLearnMapPage() {
         </div>
 
         {topicQuery.isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>

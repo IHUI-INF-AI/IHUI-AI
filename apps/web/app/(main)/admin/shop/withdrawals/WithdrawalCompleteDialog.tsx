@@ -47,7 +47,7 @@ export function WithdrawalCompleteDialog(props: Props) {
             <DialogDescription>{t('withdrawals.detail.complete.description')}</DialogDescription>
           </DialogHeader>
           {completeErr && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="form-error">
               {completeErr}
             </div>
           )}

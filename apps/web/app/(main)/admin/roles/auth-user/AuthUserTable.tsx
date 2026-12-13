@@ -33,7 +33,7 @@ export function AuthUserTable({
   onCancel,
 }: AuthUserTableProps) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
@@ -55,13 +55,13 @@ export function AuthUserTable({
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={8} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               </td>
             </tr>
           ) : list.length === 0 ? (
             <tr>
-              <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={8} className="empty-state">
                 暂无数据
               </td>
             </tr>

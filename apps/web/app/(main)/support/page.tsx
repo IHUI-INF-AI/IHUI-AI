@@ -49,7 +49,7 @@ export default function SupportPage() {
       {/* 页头由 Web 画:回滚版标题是 text-heading/display,屏内标题只有 24px,
           直接交给屏等于把 Web 降级;屏侧 hideHeader 让出页头位,标题口径保持与其它子功能页一致。 */}
       <div>
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="page-heading">
           {t('supportPage.title')}
         </h1>
         <p className="page-subtitle">{t('supportPage.subtitle')}</p>

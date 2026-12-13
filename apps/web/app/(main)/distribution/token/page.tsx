@@ -128,7 +128,7 @@ export default function TokenWalletPage() {
                   {(balanceQ.error as Error).message}
                 </div>
               ) : (
-                <div className="text-heading font-bold tracking-tight min-[768px]:text-display">
+                <div className="page-heading">
                   {balanceQ.data?.balance ?? 0}
                 </div>
               )}
@@ -137,7 +137,7 @@ export default function TokenWalletPage() {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{t('tokenFlows')}</h2>
+              <h2 className="section-title">{t('tokenFlows')}</h2>
               <Select value={opType} onValueChange={onOpTypeChange}>
                 <SelectTrigger className="w-40">
                   <SelectValue />
@@ -168,7 +168,7 @@ export default function TokenWalletPage() {
                     <TableRow>
                       <TableCell
                         colSpan={5}
-                        className="px-4 py-10 text-center text-muted-foreground"
+                        className="empty-state"
                       >
                         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                         {t('loading')}
@@ -184,9 +184,9 @@ export default function TokenWalletPage() {
                     <TableRow>
                       <TableCell
                         colSpan={5}
-                        className="px-4 py-10 text-center text-muted-foreground"
+                        className="empty-state"
                       >
-                        <Wallet className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                        <Wallet className="empty-state-icon" />
                         {t('empty')}
                       </TableCell>
                     </TableRow>

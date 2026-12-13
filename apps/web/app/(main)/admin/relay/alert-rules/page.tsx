@@ -249,7 +249,7 @@ export default function AlertRulesPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
@@ -318,7 +318,7 @@ export default function AlertRulesPage() {
       </div>
 
       <h2 className="pt-2 text-base font-medium">最近告警事件</h2>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>

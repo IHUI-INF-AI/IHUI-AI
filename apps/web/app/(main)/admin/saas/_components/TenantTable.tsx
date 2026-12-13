@@ -47,7 +47,7 @@ export function TenantTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body" dir={isRtl ? 'rtl' : 'ltr'}>
         <thead className="bg-muted/40 text-label uppercase text-muted-foreground">
           <tr>

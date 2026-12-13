@@ -27,7 +27,7 @@ export function StatisticsTable({ list }: Props) {
     )
   }
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>

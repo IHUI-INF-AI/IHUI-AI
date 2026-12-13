@@ -44,7 +44,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
   }
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -53,7 +53,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
   if (grouped.length === 0) {
     return (
       <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
-        <Lock className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <Lock className="empty-state-icon" />
         {t('noData')}
       </div>
     )
@@ -64,7 +64,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
         <section key={resource} className="overflow-hidden rounded-lg border">
           <header className="flex items-center gap-2 bg-muted/40 px-4 py-2">
             <Lock className="h-4 w-4 text-muted-foreground" />
-            <span className="text-body font-semibold">{resource}</span>
+            <span className="section-title-sm">{resource}</span>
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
               {t('count', { count: list.length })}
             </span>

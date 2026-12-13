@@ -326,7 +326,7 @@ export default function EduAICoursesPage() {
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>
@@ -374,7 +374,7 @@ export default function EduAICoursesPage() {
 
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
             {detailQuery.isLoading ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t('loading')}
               </div>
@@ -385,7 +385,7 @@ export default function EduAICoursesPage() {
                 description={(detailQuery.error as Error).message}
               />
             ) : !detail ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 {t('noDetail')}
               </div>
             ) : (

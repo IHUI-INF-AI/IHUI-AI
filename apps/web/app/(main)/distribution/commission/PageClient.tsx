@@ -150,7 +150,7 @@ export default function MyCommissionPage() {
                   {summaryQ.isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   ) : (
-                    <div className="text-heading font-bold tracking-tight min-[768px]:text-display">
+                    <div className="page-heading">
                       {s.value}
                     </div>
                   )}
@@ -160,7 +160,7 @@ export default function MyCommissionPage() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold">{t('commissionFlows')}</h2>
+            <h2 className="section-title">{t('commissionFlows')}</h2>
             <div className="overflow-hidden rounded-lg border">
               <Table>
                 <TableHeader>
@@ -178,7 +178,7 @@ export default function MyCommissionPage() {
                     <TableRow>
                       <TableCell
                         colSpan={6}
-                        className="px-4 py-10 text-center text-muted-foreground"
+                        className="empty-state"
                       >
                         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                         {t('loading')}
@@ -194,9 +194,9 @@ export default function MyCommissionPage() {
                     <TableRow>
                       <TableCell
                         colSpan={6}
-                        className="px-4 py-10 text-center text-muted-foreground"
+                        className="empty-state"
                       >
-                        <DollarSign className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                        <DollarSign className="empty-state-icon" />
                         {t('empty')}
                       </TableCell>
                     </TableRow>

@@ -133,14 +133,14 @@ export default function EduPointsPage() {
 
       {/* 渠道列表 */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">{t('channelsTitle')}</h2>
+        <h2 className="section-title">{t('channelsTitle')}</h2>
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>
         ) : error ? (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="form-error-box">
             {(error as Error).message}
           </div>
         ) : list.length === 0 ? (
@@ -171,7 +171,7 @@ export default function EduPointsPage() {
 
       {/* 积分兑换(调用方:GET/POST /api/points/mall/redeem,余额与库存以后端为准) */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">{t('channelsTitle')}</h2>
+        <h2 className="section-title">{t('channelsTitle')}</h2>
         {/* 2026-09-30 登录态门 */}
         {allow ? (
           <>
@@ -181,17 +181,17 @@ export default function EduPointsPage() {
               </div>
             )}
             {redeemErr && (
-              <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+              <div className="form-error-box">
                 {redeemErr}
               </div>
             )}
             {redeemLoading ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t('loading')}
               </div>
             ) : redeemListError ? (
-              <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+              <div className="form-error-box">
                 {(redeemListError as Error).message}
               </div>
             ) : goods.length === 0 ? (

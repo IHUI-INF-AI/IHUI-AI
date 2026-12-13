@@ -53,7 +53,7 @@ export function SellerAccountsPanel({
   if (!data || data.items.length === 0) {
     return (
       <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
-        <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <Users className="empty-state-icon" />
         暂无可对账的卖家
       </div>
     )
@@ -109,7 +109,7 @@ export function SellerAccountsPanel({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <table className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>

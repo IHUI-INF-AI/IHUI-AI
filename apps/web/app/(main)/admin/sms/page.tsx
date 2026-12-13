@@ -242,7 +242,7 @@ export default function SmsTemplatesPage() {
         onPageChange={setPage}
         emptyState={
           <div className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
-            <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            <MessageSquare className="empty-state-icon" />
             {search ? '没有匹配的短信模板' : '还没有短信模板，点右上角新增'}
           </div>
         }

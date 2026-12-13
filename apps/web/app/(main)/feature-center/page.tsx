@@ -100,7 +100,7 @@ export default function FeatureCenterPage() {
       <FeatureCenterNav />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>

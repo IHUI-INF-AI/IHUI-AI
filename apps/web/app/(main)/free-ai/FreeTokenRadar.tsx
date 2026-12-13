@@ -343,7 +343,7 @@ export function FreeTokenRadar() {
             <Sparkles className="h-3.5 w-3.5" />
             {t('radarBadge')}
           </div>
-          <h2 className="text-body font-semibold">{t('radarTitle')}</h2>
+          <h2 className="section-title-sm">{t('radarTitle')}</h2>
           <p className="mt-1 max-w-2xl text-label leading-relaxed text-muted-foreground">
             {t('radarSub')}
           </p>

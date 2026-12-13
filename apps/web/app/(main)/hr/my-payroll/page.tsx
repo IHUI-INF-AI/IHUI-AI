@@ -132,7 +132,7 @@ export default function MyPayrollPage() {
       {allow && slips.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-label font-semibold text-muted-foreground">{t('slipTitle')}</h2>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-label text-muted-foreground">
                 <tr>
@@ -210,12 +210,12 @@ export default function MyPayrollPage() {
       {!allow ? (
         <AuthGatePrompt message={t('subtitle')} />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {th('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error).message}
         </div>
       ) : rows.length === 0 ? (

@@ -87,7 +87,7 @@ export default function AgentCategoryDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -104,7 +104,7 @@ export default function AgentCategoryDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error)?.message ?? t('notExists')}
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function AgentCategoryDetailPage() {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t('agentsTitle')}</h2>
+          <h2 className="section-title">{t('agentsTitle')}</h2>
           <span className="text-body text-muted-foreground">
             {t('total', { count: agentsData?.total ?? 0 })}
           </span>

@@ -24,7 +24,7 @@ export function CirclesPanel({ isLoading, error, circles }: Props) {
   return (
     <section className="space-y-4">
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {tc('loading')}
         </div>
@@ -33,7 +33,7 @@ export function CirclesPanel({ isLoading, error, circles }: Props) {
         // 而带着 status 的身份在这一步又被丢一次(守门 135 的第二半)。
         // 容器沿用既有的"染色底 + 完整描边"(bg-destructive/10 + border-destructive/50),
         // 不是实底黑块;图标位刻意留空 —— §4 禁止把告警图形当错误态的唯一表达。
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {toUserFriendlyMessage(error)}
         </div>
       ) : circles.length === 0 ? (

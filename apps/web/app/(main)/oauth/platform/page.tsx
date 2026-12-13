@@ -64,7 +64,7 @@ export default function OauthPlatformPage() {
       {/* Features */}
       <section className="space-y-6">
         <div className="space-y-1 text-center">
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             {t('featuresTitle')}
           </h2>
           <p className="text-body text-muted-foreground">{t('featuresSubtitle')}</p>
@@ -90,7 +90,7 @@ export default function OauthPlatformPage() {
       {/* Steps */}
       <section className="space-y-6">
         <div className="space-y-1 text-center">
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             {t('stepsTitle')}
           </h2>
           <p className="text-body text-muted-foreground">{t('stepsSubtitle')}</p>
@@ -116,7 +116,7 @@ export default function OauthPlatformPage() {
 
       {/* Bottom CTA */}
       <section className="rounded-2xl bg-primary/5 px-6 py-8 text-center">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="page-heading">
           {t('ctaTitle')}
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">{t('ctaSubtitle')}</p>

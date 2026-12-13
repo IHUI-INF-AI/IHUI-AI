@@ -218,7 +218,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
       >
         {/* 头部 */}
         <div className="flex items-center gap-2 bg-muted/30 px-5 py-3">
-          <h3 className="text-body font-semibold">{t('compare.label')}</h3>
+          <h3 className="section-title-sm">{t('compare.label')}</h3>
           <span className="text-size-badge text-muted-foreground">
             {t('compare.selected', { count: entries.length })}
           </span>

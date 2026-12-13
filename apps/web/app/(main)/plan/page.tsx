@@ -43,7 +43,7 @@ export default function PlanListPage() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             Plan 模式
           </h1>
           <p className="page-subtitle">

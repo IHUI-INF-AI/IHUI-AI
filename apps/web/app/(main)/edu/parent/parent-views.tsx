@@ -272,7 +272,7 @@ export function CoursesView({ childId }: { childId: string }) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+        <CardContent className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loadingCourses')}
         </CardContent>
@@ -368,7 +368,7 @@ export function MealsView({ childId }: { childId: string }) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+        <CardContent className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loadingMeals')}
         </CardContent>
@@ -473,7 +473,7 @@ export function BillsView({ childId }: { childId: string }) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+        <CardContent className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loadingBills')}
         </CardContent>
@@ -580,7 +580,7 @@ export function StudyPlansView({ childId }: { childId: string }) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+        <CardContent className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loadingStudyPlans')}
         </CardContent>
@@ -675,7 +675,7 @@ export function GradesView({ childId }: { childId: string }) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+        <CardContent className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loadingGrades')}
         </CardContent>
@@ -817,7 +817,7 @@ export function AttendanceView({ childId }: { childId: string }) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+        <CardContent className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loadingAttendance')}
         </CardContent>

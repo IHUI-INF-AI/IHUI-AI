@@ -72,7 +72,7 @@ export default function AccountsPanel({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold">微信账号</h2>
+          <h2 className="section-title-sm">微信账号</h2>
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             一个账号一条长连接；凭据加密存储，前端只看到状态与脱敏信息。
           </p>

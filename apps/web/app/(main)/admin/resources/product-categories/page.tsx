@@ -128,15 +128,15 @@ export default function AdminProductCategoriesPage() {
 
       <div className="rounded-lg border bg-card">
         {isLoading ? (
-          <div className="px-4 py-10 text-center text-muted-foreground">
+          <div className="empty-state">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
             {t('loading')}
           </div>
         ) : error ? (
           <div className="px-4 py-10 text-center text-destructive">{(error as Error).message}</div>
         ) : tree.length === 0 ? (
-          <div className="px-4 py-10 text-center text-muted-foreground">
-            <Package className="mx-auto mb-2 h-8 w-8 opacity-40" />
+          <div className="empty-state">
+            <Package className="empty-state-icon" />
             {t('noData')}
           </div>
         ) : (

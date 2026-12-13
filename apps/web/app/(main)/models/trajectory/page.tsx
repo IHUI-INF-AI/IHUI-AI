@@ -240,7 +240,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations<'models'>
     <PageShell className="space-y-4">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5" />
-        <h1 className="text-lg font-semibold">{t('trajectory.title')}</h1>
+        <h1 className="section-title">{t('trajectory.title')}</h1>
       </div>
       <div className="h-9 w-full animate-pulse rounded-lg bg-muted" />
       <div className="space-y-3">
@@ -278,7 +278,7 @@ function ErrorState({
     <PageShell className="space-y-4">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5" />
-        <h1 className="text-lg font-semibold">{t('trajectory.title')}</h1>
+        <h1 className="section-title">{t('trajectory.title')}</h1>
       </div>
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <AlertCircle className="mb-3 h-10 w-10 text-destructive" />
@@ -300,7 +300,7 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) 
     <PageShell className="space-y-4">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5" />
-        <h1 className="text-lg font-semibold">{t('trajectory.title')}</h1>
+        <h1 className="section-title">{t('trajectory.title')}</h1>
       </div>
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <Activity className="mb-3 h-10 w-10 text-muted-foreground/40" />
@@ -363,7 +363,7 @@ export default function TrajectoryPage() {
         {/* 标题 */}
         <div className="flex items-center gap-2">
           <History className="h-5 w-5" />
-          <h1 className="text-lg font-semibold">{t('trajectory.title')}</h1>
+          <h1 className="section-title">{t('trajectory.title')}</h1>
         </div>
 
         {/* 搜索框 */}

@@ -102,7 +102,7 @@ export default function SubagentTopologyPage() {
         </CardHeader>
         <CardContent className="min-[640px]:p-3 p-3 pt-0">
           {topoQ.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               加载中...
             </div>

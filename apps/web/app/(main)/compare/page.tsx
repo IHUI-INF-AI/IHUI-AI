@@ -356,7 +356,7 @@ export default function CompareIndexPage() {
 
         {/* 综合对比表格 */}
         <section className="mt-12">
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             综合对比表
           </h2>
           <p className="page-subtitle">7 大平台 12 项指标一目了然</p>
@@ -408,7 +408,7 @@ export default function CompareIndexPage() {
 
         {/* 其余 31 个深度对比（顶部已展示 Dify / FastGPT） */}
         <section className="mt-12">
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             更多深度对比
           </h2>
           <p className="page-subtitle">

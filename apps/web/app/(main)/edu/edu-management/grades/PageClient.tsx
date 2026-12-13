@@ -994,7 +994,7 @@ export default function GradesPage() {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="flex items-center justify-center py-8 text-muted-foreground">
+                <div className="empty-state-center">
                   <p className="text-body">{t('emptyStats')}</p>
                 </div>
               )}

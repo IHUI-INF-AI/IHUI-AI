@@ -31,7 +31,7 @@ interface Props {
 export function ProductTable({ list, isLoading, error, deletePending, onEdit, onDelete }: Props) {
   const t = useTranslations('admin.resources')
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>
@@ -46,7 +46,7 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={6} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </TableCell>
@@ -59,8 +59,8 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
             </TableRow>
           ) : list.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                <Package className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <TableCell colSpan={6} className="empty-state">
+                <Package className="empty-state-icon" />
                 {t('noData')}
               </TableCell>
             </TableRow>

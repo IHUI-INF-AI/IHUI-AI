@@ -101,7 +101,7 @@ export default function MyAgentsPage() {
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {t('title')}
           </h1>
           <p className="mt-0.5 text-label text-muted-foreground">{t('subtitle')}</p>
@@ -134,12 +134,12 @@ export default function MyAgentsPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看我的智能体" />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error).message}
         </div>
       ) : agents.length === 0 ? (

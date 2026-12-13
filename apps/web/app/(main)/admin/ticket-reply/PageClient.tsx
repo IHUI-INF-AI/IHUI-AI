@@ -53,20 +53,20 @@ export default function AdminTicketReplyPage() {
           <tbody>
             {!ticketId ? (
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={4} className="empty-state">
                   请通过工单页面进入查看回复
                 </td>
               </tr>
             ) : isLoading ? (
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={4} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   加载中...
                 </td>
               </tr>
             ) : list.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={4} className="empty-state">
                   暂无回复
                 </td>
               </tr>

@@ -64,7 +64,7 @@ export function AffiliatesContent(): React.JSX.Element {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                 <Icon className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="text-lg font-semibold">{t(`cards.${id}.name`)}</h3>
+              <h3 className="section-title">{t(`cards.${id}.name`)}</h3>
             </div>
             <p className="mt-3 text-body text-muted-foreground">{t(`cards.${id}.desc`)}</p>
             <p className="mt-3 text-label leading-relaxed text-muted-foreground">

@@ -110,7 +110,7 @@ export default function MemberCouponsPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看我的优惠券" />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>

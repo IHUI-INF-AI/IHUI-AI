@@ -232,7 +232,7 @@ export default function EditThemePage() {
                 fontFamily: form.font,
               }}
             >
-              <p className="text-lg font-semibold">示例标题</p>
+              <p className="section-title">示例标题</p>
               <p className="text-body opacity-80">这是一段示例正文,展示当前主题的视觉效果。</p>
               <span
                 className="inline-block rounded-md px-3 py-1 text-label font-medium"

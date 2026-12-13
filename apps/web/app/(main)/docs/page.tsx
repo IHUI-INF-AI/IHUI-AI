@@ -248,7 +248,7 @@ export default function DocsIndexPage() {
                   <section.icon className="h-6 w-6" />
                 )}
               </span>
-              <h2 className="text-lg font-semibold">{section.title}</h2>
+              <h2 className="section-title">{section.title}</h2>
             </div>
             <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               {section.description}

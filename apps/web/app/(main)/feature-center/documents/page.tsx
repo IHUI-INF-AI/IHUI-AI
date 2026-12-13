@@ -644,7 +644,7 @@ export default function DocumentsPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
@@ -861,14 +861,14 @@ export default function DocumentsPage() {
                     onAnnotationsMutated={handleAnnotationsMutated}
                   />
                 ) : (
-                  <div className="flex items-center justify-center py-8 text-muted-foreground">
+                  <div className="empty-state-center">
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {t('loading')}
                   </div>
                 )}
               </div>
             ) : displayLoading ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('loading')}
               </div>

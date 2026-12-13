@@ -144,7 +144,7 @@ export function DevelopersContent(): React.JSX.Element {
 
       {/* 限流策略 */}
       <section className="space-y-4">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">限流策略</h2>
+        <h2 className="page-heading">限流策略</h2>
         <Card>
           <CardContent className="p-0">
             <div className="grid grid-cols-2 gap-2 text-body min-[640px]:grid-cols-4">
@@ -172,7 +172,7 @@ export function DevelopersContent(): React.JSX.Element {
 
       {/* 支持厂商 */}
       <section className="space-y-4">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="page-heading">
           支持的厂商
         </h2>
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
@@ -189,7 +189,7 @@ export function DevelopersContent(): React.JSX.Element {
 
       {/* SDK 计划 */}
       <section className="space-y-4">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">SDK 计划</h2>
+        <h2 className="page-heading">SDK 计划</h2>
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           {data.sdks.map((sdk) => (
             <Card key={sdk.language}>
@@ -222,7 +222,7 @@ export function DevelopersContent(): React.JSX.Element {
 
       {/* 鉴权说明 */}
       <section className="space-y-4">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">鉴权说明</h2>
+        <h2 className="page-heading">鉴权说明</h2>
         <Card>
           <CardHeader className="p-3 pb-2">
             <CardTitle className="flex items-center gap-2 text-base">

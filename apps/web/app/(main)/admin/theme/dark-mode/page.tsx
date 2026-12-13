@@ -154,7 +154,7 @@ export default function DarkModePage() {
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
           <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-slate-900">
-            <p className="text-body font-semibold">亮色模式</p>
+            <p className="section-title-sm">亮色模式</p>
             <p className="text-label opacity-80">示例正文内容</p>
             <span className="inline-block rounded-md bg-cta px-2 py-1 text-label text-cta-foreground">
               主按钮
@@ -169,7 +169,7 @@ export default function DarkModePage() {
               borderWidth: 1,
             }}
           >
-            <p className="text-body font-semibold">暗色模式</p>
+            <p className="section-title-sm">暗色模式</p>
             <p className="text-label opacity-80">示例正文内容</p>
             <span
               className="inline-block rounded-md px-2 py-1 text-label text-white"

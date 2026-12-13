@@ -142,7 +142,7 @@ export default function AgentRuntimePage() {
 
       {!agentId ? (
         <Card>
-          <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
+          <CardContent className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loadingAgents')}
           </CardContent>

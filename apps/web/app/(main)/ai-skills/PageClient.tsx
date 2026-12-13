@@ -476,7 +476,7 @@ function RecommendSection() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 text-amber-500" />
-            <h2 className="text-body font-semibold">{t('recommendTitle')}</h2>
+            <h2 className="section-title-sm">{t('recommendTitle')}</h2>
           </div>
           <Link
             href="/ai-skills"
@@ -504,7 +504,7 @@ function RecommendSection() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-4 w-4 text-amber-500" />
-          <h2 className="text-body font-semibold">{t('recommendTitle')}</h2>
+          <h2 className="section-title-sm">{t('recommendTitle')}</h2>
         </div>
         <Link
           href="/ai-skills"

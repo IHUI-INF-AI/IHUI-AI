@@ -184,7 +184,7 @@ export default function DeepResearchPage() {
       {state?.markdown ? (
         <div className="mb-6 rounded-xl border bg-background">
           <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
-            <h2 className="text-body font-semibold">{t('reportTitle')}</h2>
+            <h2 className="section-title-sm">{t('reportTitle')}</h2>
             <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
               {t('sourceCount', { count: state.sources?.length ?? 0 })}
             </span>

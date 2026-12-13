@@ -95,7 +95,7 @@ export default function KBEditByIdPage() {
 
   if (isLoading)
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -111,7 +111,7 @@ export default function KBEditByIdPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error)?.message ?? t('notFound')}
         </div>
       </div>
@@ -122,7 +122,7 @@ export default function KBEditByIdPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Edit className="h-6 w-6 text-primary" />
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {t('title')}
           </h1>
         </div>

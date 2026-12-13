@@ -61,7 +61,7 @@ export default function EarningsPage() {
               <KeyRound className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
-              <p className="text-body font-semibold">{t('configureByok')}</p>
+              <p className="section-title-sm">{t('configureByok')}</p>
               <p className="mt-0.5 text-label text-muted-foreground">{t('configureByokDesc')}</p>
             </div>
           </div>

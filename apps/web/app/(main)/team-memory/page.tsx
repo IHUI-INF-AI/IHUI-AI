@@ -153,7 +153,7 @@ export default function TeamMemoryPage() {
     <PageShell className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       
       <div>
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
+        <h1 className="section-title">{t('title')}</h1>
         <p className="text-muted-foreground mt-0.5 text-body">{t('description')}</p>
       </div>
 
