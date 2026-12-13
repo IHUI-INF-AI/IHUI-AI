@@ -183,7 +183,7 @@ export default function AiMetricsPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Activity className="h-6 w-6 text-primary" />
             {t('title')}
           </AdminPageTitle>
@@ -308,7 +308,7 @@ export default function AiMetricsPage() {
                 <p className="py-4 text-center text-body text-muted-foreground">{t('fimNoData')}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table className="admin-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t('fimModel')}</TableHead>

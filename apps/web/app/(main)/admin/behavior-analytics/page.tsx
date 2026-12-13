@@ -340,7 +340,7 @@ export default function BehaviorAnalyticsPage() {
               <CardTitle className="text-body font-medium">最近事件明细</CardTitle>
             </CardHeader>
             <CardContent>
-              <Table>
+              <Table className="admin-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>事件</TableHead>

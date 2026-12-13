@@ -143,7 +143,7 @@ export default function EduFinancePage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => setPayOpen(true)}>

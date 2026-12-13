@@ -34,7 +34,7 @@ export default function AdminRefundPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

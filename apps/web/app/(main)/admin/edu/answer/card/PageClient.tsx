@@ -82,7 +82,7 @@ function CardContent2() {
     <PageShell adminSurface className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button asChild variant="ghost" size="sm">
@@ -119,7 +119,7 @@ function CardContent2() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead className="px-4 py-2.5">{t('colRecord')}</TableHead>

@@ -77,7 +77,7 @@ export default function AdminDistributionOrdersPage() {
       </Link>
 
       <div>
-        <AdminPageTitle className="page-title">分销订单</AdminPageTitle>
+        <AdminPageTitle>分销订单</AdminPageTitle>
         <p className="page-subtitle">查看佣金订单明细与状态</p>
       </div>
 

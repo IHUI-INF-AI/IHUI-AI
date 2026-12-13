@@ -143,7 +143,7 @@ function TypeQuestionsContent() {
   return (
     <PageShell adminSurface className="space-y-4 py-6">
       <div>
-        <AdminPageTitle className="page-title">
+        <AdminPageTitle>
           {t('titleWithType', { type: label })}
         </AdminPageTitle>
         <p className="page-subtitle">{t('subtitleWithType', { type: label })}</p>

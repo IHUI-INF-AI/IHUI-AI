@@ -107,7 +107,7 @@ export default function EduLearnMapsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <MapsFilter onCreate={openCreate} />

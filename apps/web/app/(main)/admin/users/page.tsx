@@ -280,7 +280,7 @@ export default function AdminUsersPage() {
         <PageShell className="min-w-0 space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <AdminPageTitle className="flex items-center gap-2 page-title">
+              <AdminPageTitle className="flex items-center gap-2">
                 <Users className="h-6 w-6 text-primary" />
                 <CenteredText>{t('title')}</CenteredText>
               </AdminPageTitle>

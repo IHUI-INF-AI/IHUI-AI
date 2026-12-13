@@ -73,7 +73,7 @@ export default function BackendHealthPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Activity className="h-6 w-6 text-primary" />
           {t('backendHealth.title')}
         </AdminPageTitle>

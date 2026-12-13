@@ -106,7 +106,7 @@ export default function AdminApiPlatformUsagePage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <BarChart3 className="h-6 w-6 text-primary" />
             {t('title')}
           </AdminPageTitle>
@@ -151,7 +151,7 @@ export default function AdminApiPlatformUsagePage() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="text-label uppercase">{t('colApp')}</TableHead>

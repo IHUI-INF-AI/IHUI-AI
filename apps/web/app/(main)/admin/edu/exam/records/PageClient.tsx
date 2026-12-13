@@ -97,7 +97,7 @@ function RecordsContent() {
   return (
     <PageShell adminSurface className="space-y-4 py-6">
       <div>
-        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex items-center gap-2">
@@ -116,7 +116,7 @@ function RecordsContent() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead className="px-4 py-2.5">{t('colUser')}</TableHead>

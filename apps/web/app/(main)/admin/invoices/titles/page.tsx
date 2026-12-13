@@ -137,7 +137,7 @@ export default function AdminInvoiceTitlesPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="page-title">发票抬头管理</AdminPageTitle>
+          <AdminPageTitle>发票抬头管理</AdminPageTitle>
           <p className="page-subtitle">管理用户与企业发票抬头信息</p>
         </div>
         <Button onClick={openCreate} size="sm">
@@ -147,7 +147,7 @@ export default function AdminInvoiceTitlesPage() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead className="px-4 py-2.5">抬头名称</TableHead>

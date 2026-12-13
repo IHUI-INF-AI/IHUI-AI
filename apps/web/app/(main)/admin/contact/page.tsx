@@ -111,7 +111,7 @@ export default function ContactPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Phone className="h-6 w-6 text-primary" />
             {t('title')}
           </AdminPageTitle>

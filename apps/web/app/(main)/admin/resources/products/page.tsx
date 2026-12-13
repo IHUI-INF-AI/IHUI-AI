@@ -142,7 +142,7 @@ export default function AdminResourceProductsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('productsTitle')}</AdminPageTitle>
+        <AdminPageTitle>{t('productsTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('productsSubtitle')}</p>
       </div>
 

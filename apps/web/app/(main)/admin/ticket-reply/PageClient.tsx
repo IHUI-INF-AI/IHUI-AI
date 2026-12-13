@@ -33,7 +33,7 @@ export default function AdminTicketReplyPage() {
 
   return (
     <PageShell adminSurface className="space-y-4">
-      <AdminPageTitle className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2">
         <MessageSquare className="h-6 w-6 text-primary" />
         工单回复
       </AdminPageTitle>

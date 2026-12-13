@@ -223,7 +223,7 @@ export default function VisitTrackingPage() {
   return (
     <AdminPageContainer>
       <header className="space-y-1">
-        <AdminPageTitle className="page-title">访问追踪统计</AdminPageTitle>
+        <AdminPageTitle>访问追踪统计</AdminPageTitle>
         <p className="text-label text-muted-foreground">
           日期范围筛选 · 前台/后台/登录页口径切换 · 排行可按端(网站/移动端/小程序)筛选 · PV/UV 趋势
           · 页面使用排行 · 访问明细
@@ -373,7 +373,7 @@ export default function VisitTrackingPage() {
             <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
             <div className="table-shell">
-              <Table>
+              <Table className="admin-table">
                 <TableHeader className="bg-muted/50">
                   <TableRow>
                     <TableHead className="px-3 py-2">页面</TableHead>
@@ -457,7 +457,7 @@ export default function VisitTrackingPage() {
         </CardHeader>
         <CardContent>
           <div className="table-shell">
-            <Table>
+            <Table className="admin-table">
               <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead className="px-3 py-2">IP 地址</TableHead>

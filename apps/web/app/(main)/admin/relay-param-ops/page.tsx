@@ -283,7 +283,7 @@ export default function AdminRelayParamOpsPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-border">
-            <Table>
+            <Table className="admin-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('name')}</TableHead>

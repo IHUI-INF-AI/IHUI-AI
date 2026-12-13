@@ -556,7 +556,7 @@ export default function OrgGovernancePage() {
               </p>
             ) : (
               <div className="table-shell">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('memberUser')}</TableHead>
@@ -601,7 +601,7 @@ export default function OrgGovernancePage() {
               </p>
             ) : (
               <div className="table-shell">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('modelName')}</TableHead>
@@ -634,7 +634,7 @@ export default function OrgGovernancePage() {
               ) : null}
               {agentModels.length > 0 ? (
                 <div className="table-shell">
-                  <Table>
+                  <Table className="admin-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t('modelName')}</TableHead>
@@ -665,7 +665,7 @@ export default function OrgGovernancePage() {
                 <p className="py-2 text-label text-muted-foreground">{t('emptyModels')}</p>
               ) : (
                 <div className="mt-2 table-shell">
-                  <Table>
+                  <Table className="admin-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t('date')}</TableHead>
@@ -744,7 +744,7 @@ export default function OrgGovernancePage() {
               </p>
             ) : (
               <div className="table-shell">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('policyKey')}</TableHead>

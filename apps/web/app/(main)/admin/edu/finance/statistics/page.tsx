@@ -56,7 +56,7 @@ export default function EduFinanceStatisticsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{tc('title')}</AdminPageTitle>
+        <AdminPageTitle>{tc('title')}</AdminPageTitle>
         <p className="page-subtitle">{tc('subtitle')}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export default function EduFinanceStatisticsPage() {
             <div>
               <h2 className="mb-3 section-title">{tc('byType')}</h2>
               <div className="table-shell">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead className="px-4 py-2.5">{tc('colType')}</TableHead>
@@ -186,7 +186,7 @@ export default function EduFinanceStatisticsPage() {
             <div>
               <h2 className="mb-3 section-title">{tc('monthlyTrend')}</h2>
               <div className="table-shell">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead className="px-4 py-2.5">{tc('colMonth')}</TableHead>

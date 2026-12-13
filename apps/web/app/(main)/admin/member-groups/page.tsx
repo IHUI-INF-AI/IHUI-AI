@@ -103,7 +103,7 @@ export default function AdminMemberGroupsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Users className="h-6 w-6 text-primary" />
           会员分组
         </AdminPageTitle>

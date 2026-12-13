@@ -59,7 +59,7 @@ export default function JobLogPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageTitle className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2">
         <ScrollText className="h-6 w-6 text-primary" />
         {t('tasksLog.title')}
       </AdminPageTitle>

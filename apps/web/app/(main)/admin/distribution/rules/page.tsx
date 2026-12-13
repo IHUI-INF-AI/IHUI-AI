@@ -119,7 +119,7 @@ export default function AdminDistributionRulesPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="page-title">佣金规则</AdminPageTitle>
+          <AdminPageTitle>佣金规则</AdminPageTitle>
           <p className="page-subtitle">配置分级佣金比例</p>
         </div>
         <Button onClick={openCreate}>
@@ -138,7 +138,7 @@ export default function AdminDistributionRulesPage() {
       )}
 
       <div className="overflow-hidden rounded-lg border">
-        <Table>
+        <Table className="admin-table">
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead className="px-4 py-2.5">规则名称</TableHead>

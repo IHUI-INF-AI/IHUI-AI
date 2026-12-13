@@ -138,7 +138,7 @@ export default function AdminAgentsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Bot className="h-6 w-6 text-primary" />
             {t('title')}
           </AdminPageTitle>

@@ -131,7 +131,7 @@ export default function AdminPointPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <AdminPageTitle className="page-title">{t('channelsTitle')}</AdminPageTitle>
+          <AdminPageTitle>{t('channelsTitle')}</AdminPageTitle>
           <p className="page-subtitle">{t('channelsSubtitle')}</p>
         </div>
         <div className="flex items-center gap-2">

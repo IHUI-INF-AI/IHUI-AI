@@ -213,7 +213,7 @@ export default function ExamMarkingPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <AdminPageTitle className="page-title">考试答题批阅</AdminPageTitle>
+        <AdminPageTitle>考试答题批阅</AdminPageTitle>
         <div className="flex items-center gap-2">
           <SearchInput
             value={keyword}
@@ -231,7 +231,7 @@ export default function ExamMarkingPage() {
       </div>
 
       <div className="table-shell">
-        <Table>
+        <Table className="admin-table">
           <TableHeader className="bg-muted/50">
             <TableRow>
               {['学生', '试卷', '当前得分', '合格分', '提交时间', '操作'].map((h) => (
