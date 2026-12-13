@@ -90,6 +90,10 @@ export { Upload } from './components/Upload'
 export type { UploadProps, UploadLabels } from './components/Upload'
 export { Badge, badgeVariants } from './components/badge'
 export { SelectableChip } from './components/selectable-chip'
+// SelectableCard 整块可点的卡片选择器(2026-12-13 立):与 Button(单行动作)、
+// SelectableChip(单行小片)三者不可互换,理由见组件头注。
+export { SelectableCard, selectableCardVariants } from './components/selectable-card'
+export type { SelectableCardProps } from './components/selectable-card'
 export type { BadgeProps } from './components/badge'
 export { Collapsible, CollapsibleTrigger, CollapsibleContent } from './components/collapsible'
 export type {

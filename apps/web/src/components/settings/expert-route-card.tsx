@@ -23,7 +23,7 @@ import { useTranslations } from 'next-intl'
 import { Check, Sparkles } from 'lucide-react'
 
 import { fetchAiServiceJson, type ExpertAutoRouteMode } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, SelectableCard } from '@ihui/ui-react'
 
 import { useChatStore } from '@/stores/chat'
 import { cn } from '@/lib/utils'
@@ -82,18 +82,15 @@ export function ExpertRouteCard() {
           {EXPERT_ROUTE_MODES.map((m) => {
             const isActive = active === m
             return (
-              <button
+              <SelectableCard
                 key={m}
-                type="button"
+                layout="column"
+                selected={isActive}
                 onClick={() => setExpertAutoRoute(m)}
                 disabled={envLocked}
-                aria-pressed={isActive}
                 data-testid={`expert-route-option-${m}`}
                 className={cn(
-                  'font-[weight:inherit] flex flex-col items-center gap-1.5 rounded-md border p-3 text-body transition-colors',
-                  isActive
-                    ? 'border-brand-accent-deep bg-primary/5 text-primary'
-                    : 'hover:bg-accent hover:text-accent-foreground',
+                  'gap-1.5 font-[weight:inherit] text-body',
                   envLocked && 'cursor-not-allowed opacity-60',
                 )}
               >
@@ -109,7 +106,7 @@ export function ExpertRouteCard() {
                 <span className="text-center text-size-caption leading-snug text-muted-foreground">
                   {t(MODE_DESC_KEY[m])}
                 </span>
-              </button>
+              </SelectableCard>
             )
           })}
         </div>

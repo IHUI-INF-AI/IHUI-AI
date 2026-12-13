@@ -12,7 +12,7 @@ import { Check, CheckCircle2, Loader2, Sparkles } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, SelectableCard } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -256,17 +256,12 @@ export default function VipCreditsPage() {
                 const active = p.id === product?.id
                 const pointsText = new Intl.NumberFormat(locale).format(p.pointsIncluded ?? 0)
                 return (
-                  <button
+                  <SelectableCard
                     key={p.id}
-                    type="button"
-                    aria-pressed={active}
+                    variant="outline"
+                    selected={active}
                     onClick={() => setSelectedId(p.id)}
-                    className={cn(
-                      'rounded-md border p-3 text-left transition-colors',
-                      active
-                        ? 'border-stroke-selected bg-brand/5'
-                        : 'border-stroke-default hover:border-stroke-strong',
-                    )}
+                    className="text-left"
                   >
                     <div className="text-label text-muted-foreground">
                       {isZh ? p.name : t('creditsPackName', { points: pointsText })}
@@ -280,7 +275,7 @@ export default function VipCreditsPage() {
                         {t('creditsFirstBuy')}
                       </div>
                     ) : null}
-                  </button>
+                  </SelectableCard>
                 )
               })}
             </div>

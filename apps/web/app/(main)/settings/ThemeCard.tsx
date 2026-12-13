@@ -5,7 +5,7 @@
 'use client'
 
 import { Sun, Moon, Monitor } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, SelectableCard } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -36,19 +36,16 @@ export function ThemeCard({ t, mounted, theme, onSelect }: Props) {
             const Icon = item.icon
             const active = mounted && theme === item.key
             return (
-              <button
+              <SelectableCard
                 key={item.key}
+                layout="column"
+                selected={active}
                 onClick={() => onSelect(item.key)}
-                className={cn(
-                  'flex flex-col items-center gap-2 rounded-md border p-3 text-body transition-colors',
-                  active
-                    ? 'border-brand-accent-deep bg-primary/5 text-primary'
-                    : 'hover:bg-accent hover:text-accent-foreground',
-                )}
+                className="text-body"
               >
                 <Icon className="h-5 w-5 shrink-0" />
                 <span className="whitespace-nowrap">{t(item.labelKey)}</span>
-              </button>
+              </SelectableCard>
             )
           })}
         </div>

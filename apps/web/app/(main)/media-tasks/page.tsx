@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button, SelectableChip } from '@ihui/ui-react'
+import { Button, SelectableCard, SelectableChip } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -323,17 +323,12 @@ export default function MediaTasksPage() {
                 },
               ] as const
             ).map((c) => (
-              <button
+              <SelectableCard
                 key={c.key}
-                type="button"
-                aria-pressed={statusFilter === c.filter}
+                variant="outline"
+                selected={statusFilter === c.filter}
                 onClick={() => switchFilter(setStatusFilter)(c.filter)}
-                className={cn(
-                  'rounded-md border bg-card p-3 text-left transition-colors',
-                  statusFilter === c.filter
-                    ? 'border-stroke-selected bg-primary/10'
-                    : 'border-stroke-subtle hover:bg-muted/40',
-                )}
+                className="bg-card"
               >
                 <p className="text-size-caption text-muted-foreground">{c.label}</p>
                 <p
@@ -351,7 +346,7 @@ export default function MediaTasksPage() {
                     <span className="ml-auto inline-flex h-2 w-2 animate-pulse rounded-full bg-blue-500" />
                   )}
                 </p>
-              </button>
+              </SelectableCard>
             ))}
           </section>
 

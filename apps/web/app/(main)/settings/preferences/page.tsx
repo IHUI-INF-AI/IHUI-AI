@@ -10,7 +10,15 @@ import { useTheme } from 'next-themes'
 import { Sun, Moon, Monitor, Globe, Languages, Check, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Card, CardHeader, CardTitle, CardContent, Switch, Button } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  SelectableCard,
+  Switch,
+} from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 import { Container } from '@/components/layout'
 import { useDesktop } from '@/hooks/use-desktop'
@@ -111,19 +119,16 @@ export default function PreferencesPage() {
                 const Icon = item.icon
                 const active = mounted && theme === item.key
                 return (
-                  <button
+                  <SelectableCard
                     key={item.key}
+                    layout="column"
+                    selected={active}
                     onClick={() => setTheme(item.key)}
-                    className={cn(
-                      'flex flex-col items-center gap-2 rounded-md border p-3 text-body transition-colors',
-                      active
-                        ? 'border-brand-accent-deep bg-primary/5 text-primary'
-                        : 'hover:bg-accent hover:text-accent-foreground',
-                    )}
+                    className="text-body"
                   >
                     <Icon className="h-5 w-5" />
                     {item.label}
-                  </button>
+                  </SelectableCard>
                 )
               })}
             </div>
@@ -142,20 +147,17 @@ export default function PreferencesPage() {
               {locales.map((item) => {
                 const active = locale === item.key
                 return (
-                  <button
+                  <SelectableCard
                     key={item.key}
+                    layout="row"
+                    selected={active}
                     onClick={() => switchLocale(item.key)}
-                    className={cn(
-                      'flex items-center justify-center gap-2 rounded-md border p-3 text-body transition-colors',
-                      active
-                        ? 'border-brand-accent-deep bg-primary/5 text-primary'
-                        : 'hover:bg-accent hover:text-accent-foreground',
-                    )}
+                    className="justify-center text-body"
                   >
                     <Globe className="h-4 w-4" />
                     {item.label}
                     {active && <Check className="h-4 w-4" />}
-                  </button>
+                  </SelectableCard>
                 )
               })}
             </div>
