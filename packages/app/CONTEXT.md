@@ -76,7 +76,15 @@ RN 侧**共享屏层**:`src/features/`(现读 194 个特性目录)装整屏级�
    小程序原生 tabBar + PayPopup,见 miniapp 适配器 README 二批"不落地");PayButton 的 web 版 lucide-react
    已实测致 Metro 打包报错(metro.config.cjs 重定向注释)。门 128 因与端内**不同名**而看不见它们 —— 留着
    只会让下一个人误以为它是现役单一源。出口摘除位置:`components/index.ts` 与 `src/index.ts` 两处。
-6. **storage 面已核,判为合理例外族(2026-12-13 现读,不是缺口)**:端内 `AsyncStorage` 直取剥注释后
+6. ~~`features/community/NewsCategoryScreen.tsx`(339 行)与 `features/news/NewsCategoryScreen.tsx` 同名两份~~
+   **已终(2026-12-13 逐条取证后摘除死副本)**:community 那份是 RN 形态(`ScrollView/StyleSheet/View`)但
+   **零消费者**——端内 `apps/mobile-rn/src/screens/NewsCategoryScreen.tsx:38` 有注释自述"2026-10-30 契约修正:
+   此前这里**误接**了 `NewsCategoryArticleRow`(community 分类屏的..)",其后只按 `features/news/` 那份的契约接;
+   `src/index.ts` 对 community 那份只有一条型别出口 `NewsCategoryArticleRow`,而该型别全仓除定义与自身
+   props 外**零引用**;miniapp 的 `pkg-mirror/news-category` 走自己的 `@rn-shells/NewsCategoryScreen`,不 import 本包。
+   现役唯一实现 = `features/news/NewsCategoryScreen.tsx`(被 `src/index.ts:360` 具名导出、web 腿经
+   `@ihui/rn-app/pilot` 消费)。
+7. **storage 面已核,判为合理例外族(2026-12-13 现读,不是缺口)**:端内 `AsyncStorage` 直取剥注释后
    41 文件 / 66 处调用。其中 adapter/平台层 4 处(合法出口)、测试 2 处;3 处自造 transport
    (`lib/notice-log-storage.ts` / `screens/MasterScreen.tsx` / `screens/PlanScreen.tsx`)各按共享层契约收窄
    类型(`NoticeLogStorage` 纯 Promise 返回、`PlanStorage` 无 removeItem),统一成 `PersistTransport`
