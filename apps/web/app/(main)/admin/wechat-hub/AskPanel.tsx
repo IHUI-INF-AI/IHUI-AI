@@ -305,7 +305,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                         </p>
                       ) : null}
                       <div className="overflow-x-auto rounded-md border border-stroke-subtle">
-                        <table className="admin-table w-full text-size-label">
+                        <table className="w-full text-size-label">
                           <thead>
                             <tr className="text-left text-muted-foreground even:bg-muted/30">
                               {sqlColumns.map((column) => (

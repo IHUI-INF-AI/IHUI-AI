@@ -119,7 +119,7 @@ export default function I18nComparePage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="admin-table w-full text-body">
+              <table className="w-full text-body">
                 <thead className="bg-muted/30">
                   <tr>
                     <th className="px-4 py-2 text-left font-medium text-muted-foreground">Key</th>

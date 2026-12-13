@@ -41,7 +41,7 @@ export default function AdminTicketReplyPage() {
         工单 ID:{ticketId || '—'} · 共 {total} 条回复
       </p>
       <div className="table-shell bg-card">
-        <table className="admin-table w-full text-body">
+        <table className="w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">回复人</th>

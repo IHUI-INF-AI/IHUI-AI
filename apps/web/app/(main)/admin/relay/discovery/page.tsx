@@ -247,7 +247,7 @@ export default function AdminRelayDiscoveryPage() {
 
       <div className="rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="admin-table w-full text-body">
+          <table className="w-full text-body">
             <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">模型</th>

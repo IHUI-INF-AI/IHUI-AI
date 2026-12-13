@@ -63,7 +63,7 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
       ) : d.periods.length === 0 ? (
         <Empty text={t('noClosedPeriods')} />
       ) : (
-        <table className="admin-table w-full">
+        <table className="w-full">
           <thead>
             <tr>
               <th className={th}>{t('period')}</th>

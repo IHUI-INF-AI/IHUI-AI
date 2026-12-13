@@ -78,6 +78,13 @@ describe('办公能力单一真相源', () => {
     expect(violations).toEqual([])
   })
 
+  it('旧别名测试文件名也不得残留', () => {
+    expect(
+      existsSync(
+        path.join(WEB_ROOT, 'src/components/file-preview/__tests__/rich-file-preview.test.tsx'),
+      ),
+    ).toBe(false)
+  })
   it('RichFilePreview 别名层已删除且不得回潮', () => {
     expect(
       existsSync(path.join(WEB_ROOT, 'src/components/file-preview/rich-file-preview.tsx')),
@@ -354,6 +361,22 @@ describe('办公能力单一真相源', () => {
     for (const ext of [...OFFICE_RENDER_EXTS, ...OFFICE_CONVERT_EXTS]) {
       expect(shared, ext).toContain(`  ${ext}:`)
     }
+  })
+  it('扩展名解析全仓只留 fileExtOf 一份', () => {
+    const fileExt = readFileSync(
+      path.resolve(WEB_ROOT, '..', '..', 'packages/shared/src/utils/file-ext.ts'),
+      'utf8',
+    )
+    const artifact = readFileSync(
+      path.resolve(WEB_ROOT, '..', '..', 'packages/shared/src/chat/artifact-turn.ts'),
+      'utf8',
+    )
+    const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
+    expect(fileExt).toContain('export function fileExtOf')
+    expect(artifact).toContain('fileExtOf(nameOrPath)')
+    expect(artifact).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
+    expect(kind).toContain('return fileExtOf(src)')
+    expect(kind).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
   })
   it('低层 FilePreview 只允许统一派发器直引', () => {
     const allowed = new Set(['src/components/media/universal-file-preview.tsx'])

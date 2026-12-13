@@ -103,7 +103,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
       ) : list.length === 0 ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <table className="admin-table w-full text-body">
+        <table className="w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('leaveType')}</th>

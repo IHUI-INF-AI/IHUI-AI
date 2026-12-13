@@ -228,7 +228,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
         <Empty text={t('filingEmpty')} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('colPeriod')}</th>

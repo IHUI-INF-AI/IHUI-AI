@@ -250,7 +250,7 @@ export default function AlertRulesPage() {
       </div>
 
       <div className="table-shell">
-        <table className="admin-table w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则名</th>
@@ -319,7 +319,7 @@ export default function AlertRulesPage() {
 
       <h2 className="pt-2 text-base font-medium">最近告警事件</h2>
       <div className="table-shell">
-        <table className="admin-table w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则</th>

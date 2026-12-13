@@ -19,7 +19,7 @@ interface Props {
 export function DepartmentTable({ list, isLoading, onEdit, onDelete }: Props) {
   return (
     <div className="table-shell">
-      <table className="admin-table w-full text-body">
+      <table className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>ID</th>

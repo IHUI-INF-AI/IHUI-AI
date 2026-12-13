@@ -156,7 +156,7 @@ export function AiModelsTable({
   return (
     <div className="rounded-md border border-border">
       <div ref={scrollRef} className="overflow-x-auto">
-        <table className="admin-table w-full text-body">
+        <table className="w-full text-body">
           <thead className="bg-muted/50">
             <tr>
               <th className="px-3 py-2 text-left font-medium">名称</th>

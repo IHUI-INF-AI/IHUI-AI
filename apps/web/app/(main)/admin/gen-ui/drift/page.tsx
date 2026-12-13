@@ -397,7 +397,7 @@ export default function GenUiDriftPage() {
               </label>
             </div>
             <div className="overflow-x-auto">
-              <table className="admin-table font-[weight:inherit] w-full min-w-[860px] text-left text-body">
+              <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-body">
                 <thead className="font-[weight:inherit] bg-muted/40 text-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 font-medium">specId</th>

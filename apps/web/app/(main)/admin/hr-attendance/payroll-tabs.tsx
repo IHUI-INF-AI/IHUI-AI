@@ -598,7 +598,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
 function EmpSalaryList({ data, t }: { data: SalaryConfigRow[]; t: TFunc }) {
   if (data.length === 0) return <p className="text-muted-foreground">{t('noData')}</p>
   return (
-    <table className="admin-table font-[weight:inherit] w-full text-body">
+    <table className="font-[weight:inherit] w-full text-body">
       <thead>
         <tr className="text-left text-muted-foreground">
           <th className="px-2 py-1">{t('colBaseSalary')}</th>
@@ -638,7 +638,7 @@ function InsRateList({
 }) {
   if (data.length === 0) return <p className="text-muted-foreground">{t('noData')}</p>
   return (
-    <table className="admin-table font-[weight:inherit] w-full text-body">
+    <table className="font-[weight:inherit] w-full text-body">
       <thead>
         <tr className="text-left text-muted-foreground">
           <th className="px-2 py-1">{t('colRegion')}</th>
@@ -1016,7 +1016,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             {t('handoffHeadcount', { count: handoff.headcount })} · {t('handoffDisclaimer')}
           </p>
-          <table className="admin-table font-[weight:inherit] w-full text-body">
+          <table className="font-[weight:inherit] w-full text-body">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="px-2 py-1">{t('handoffGroup')}</th>
@@ -1077,7 +1077,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
       ) : items.length === 0 ? (
         <p className="text-muted-foreground">{t('noPayrollHint')}</p>
       ) : (
-        <table className="admin-table font-[weight:inherit] w-full text-body">
+        <table className="font-[weight:inherit] w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colEmployeeNo')}</th>

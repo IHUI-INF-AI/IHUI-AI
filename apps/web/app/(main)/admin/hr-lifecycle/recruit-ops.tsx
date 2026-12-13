@@ -100,7 +100,7 @@ export function RecruitOps() {
         {openings.length === 0 ? (
           <Empty text={t('noOpenings')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('openingCode')}</th>

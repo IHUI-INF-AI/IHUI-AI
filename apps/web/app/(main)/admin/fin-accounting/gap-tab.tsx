@@ -28,7 +28,7 @@ function SimpleTable({ rows, cols }: { rows: Row[]; cols: Array<[string, string]
   if (rows.length === 0) return <Empty text="暂无数据" />
   return (
     <div className="overflow-auto">
-      <table className="admin-table w-full">
+      <table className="w-full">
         <thead>
           <tr>
             {cols.map(([k, label]) => (
