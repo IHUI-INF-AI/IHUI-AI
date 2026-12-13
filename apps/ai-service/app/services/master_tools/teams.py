@@ -31,6 +31,7 @@ from typing import Any
 
 import httpx
 
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
@@ -167,7 +168,9 @@ class AgentTeamsTool:
         payload: dict[str, Any] = {"action": action}
         allowed = _ACTION_FIELDS[action]
         for key, value in arguments.items():
-            if key in _ALLOWED_ARGS and key in allowed and value is not None:
+            # 与 registry/ops/schedule 同一判据(core.tool_argument_hygiene):
+            # 模型 strict 面填的 "None"/空串/全零 UUID 一律当「没给」。
+            if key in _ALLOWED_ARGS and key in allowed and not _is_blank_tool_value(value):
                 payload[key] = value
 
         if action == "handoff":

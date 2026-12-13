@@ -29,6 +29,7 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from ..agent_run_cancel_bus import (
     request_remote_cancel,
     request_remote_steer,
@@ -95,6 +96,29 @@ def _definition_ref(payload: dict[str, Any]) -> str:
     return "" if name.lower() in _NON_REFERENCE_TOKENS else name
 
 
+def _ops_timeout_budget(payload: dict[str, Any]) -> float:
+    """本次 agent_ops 调用的预算(秒),与 MCP 守卫、循环守卫同一判据。"""
+    from ...core.tool_timeout_policy import resolve_tool_timeout_budget
+
+    return float(resolve_tool_timeout_budget("agent_ops", payload).tool_budget_s)
+
+
+def _cancel_outcome(*, elapsed_s: float, budget_s: float) -> tuple[str, str]:
+    """被取消时判「超时掐断」还是「用户停止」(2026-12-14 立)。
+
+    病灶:工具超时由外层 `asyncio.wait_for` 取消 handler task,handler 只能看到
+    `CancelledError`,旧实现一律记成「用户取消执行」—— 驾驶舱里一条超时被读成
+    用户自己的操作,分诊直接错。按「已跑时长是否逼近预算」区分:95% 以上视为超时,
+    其余仍算用户停止。1 分钟以内的预算不参与判定(测试与亚分钟档会误伤)。
+    """
+    if budget_s >= 60 and elapsed_s >= budget_s * 0.95:
+        return (
+            "AGENT_RUN_TIMEOUT",
+            f"工具执行超时被中止（等了 {int(elapsed_s)} 秒，预算 {int(budget_s)} 秒）",
+        )
+    return ("AGENT_RUN_CANCELED", "用户取消执行")
+
+
 ACTION_VALUES = [
     "dispatch",
     "run_list",
@@ -139,8 +163,22 @@ INPUT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
     "properties": {
         "action": {"type": "string", "enum": ACTION_VALUES},
-        "definitionId": {"type": "string", "format": "uuid"},
-        "name": {"type": "string"},
+        "definitionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": (
+                "目标智能体的定义 id。必须原样使用 agent_registry.list / inspect 返回的 "
+                "definitionId，不要自己编 UUID。全零 UUID 与字符串 None 会被当成「没给」。"
+            ),
+        },
+        "name": {
+            "type": "string",
+            "description": (
+                "目标智能体的名字。必须原样使用 agent_registry 返回的 name（英文机器名，例如 "
+                "devops）或中文 displayName（例如「DevOps 工程师」），不要自造 slug 或缩写。"
+                "与 definitionId 同时给出时以 definitionId 为准。"
+            ),
+        },
         "mode": {
             "type": "string",
             "enum": [
@@ -464,6 +502,12 @@ def _dispatch_view(result: dict[str, Any], display_name: str = "") -> dict[str, 
         "durationMs": result.get("durationMs"),
         "iterations": result.get("iterations"),
     }
+    # 2026-12-14:模型失败后想重试,只能拿 requestId 去试 run_retry ⇒ 400 VALIDATION_FAILED
+    # (实测 req_xxx 不是 runId)。runId 必须回给模型,但要明说「只用于重试/查账」——
+    # 否则它又会把 UUID 抄进给用户的答复(这才是当初剥 id 的原因)。
+    run_id = str(result.get("runId") or "").strip()
+    if run_id:
+        view["runId"] = run_id
     if not output and status in ("succeeded", "completed"):
         view["outputNote"] = (
             "这次运行结束了，但没有返回正文结果，不能当成办成了。"
@@ -637,7 +681,11 @@ class AgentOpsTool:
             )
         payload = {"action": action}
         for key, value in arguments.items():
-            if key in _ALLOWED_ARGS and key != "action" and value is not None:
+            # 判据与 registry/teams/schedule/workspace_agents/subagent_roles 同一份
+            # (core.tool_argument_hygiene):模型 strict 面会给每个字段填值,缺的写
+            # 字符串 "None";此前这里只判 `is not None`,于是 definitionId="None"
+            # 漏进 payload,先于 name 命中解析,还会攒进 agent_runs.metadata。
+            if key in _ALLOWED_ARGS and key != "action" and not _is_blank_tool_value(value):
                 payload[key] = value
         return payload
 
@@ -1892,6 +1940,9 @@ class AgentOpsTool:
             task = asyncio.current_task()
             register_task(run_task_key(run_id), task)
             watcher = start_remote_cancel_watch(run_id, session_id)
+            # 取消分诊要两个数:开始时刻与本次预算(判据见 _cancel_outcome)。
+            exec_started = time.monotonic()
+            budget_s = _ops_timeout_budget(payload)
             try:
                 try:
                     result = await orchestrator.invoke(
@@ -1908,14 +1959,20 @@ class AgentOpsTool:
                 except asyncio.CancelledError:
                     # 硬取消走的是 task.cancel()，这条路径不能落成 failed；落 canceled。
                     # canceled 事件由控制任务在任务结束后补写，这里只保证 run 行收口。
+                    # 2026-12-14:超时掐断与用户停止在这里是同一个 CancelledError,
+                    # 按已跑时长分诊 —— 只改 errorCode/errorMessage,status 仍是 canceled
+                    # (DB 枚举与前端状态色零改动)。
+                    cancel_code, cancel_message = _cancel_outcome(
+                        elapsed_s=time.monotonic() - exec_started, budget_s=budget_s
+                    )
                     with contextlib.suppress(Exception):
                         await asyncio.shield(
                             ledger.update_run(
                                 run_id,
                                 {
                                     "status": "canceled",
-                                    "errorCode": "AGENT_RUN_CANCELED",
-                                    "errorMessage": "用户取消执行",
+                                    "errorCode": cancel_code,
+                                    "errorMessage": cancel_message,
                                     "endedAt": _now_iso(),
                                 },
                             )
@@ -1989,6 +2046,9 @@ class AgentOpsTool:
         run_id: str | None = None,
     ) -> dict[str, Any]:
         """多参与者模式的父 run + 子步骤执行；debate/vote/critique 复用同一父账本。"""
+        # 取消分诊要两个数(判据见 _cancel_outcome);子任务也用同一组。
+        multi_started = time.monotonic()
+        budget_s = _ops_timeout_budget(payload)
         from ..agent_definition_provider import AgentDefinitionProvider
         from ..agent_orchestrator import AgentOrchestrator, to_run_registry_status
         from ..agent_registry_client import AgentRegistryClient
@@ -2359,12 +2419,20 @@ class AgentOpsTool:
                             namespace=f"conv-{index + 1}",
                         )
                     except asyncio.CancelledError:
+                        # 父 run 被取消：超时掐断时子任务跟着停，文案要说清是超时不是用户操作。
+                        child_code, _ = _cancel_outcome(
+                            elapsed_s=time.monotonic() - multi_started, budget_s=budget_s
+                        )
                         with contextlib.suppress(Exception):
                             await asyncio.shield(
                                 child_session.status(
                                     "canceled",
-                                    error_code="AGENT_RUN_CANCELED",
-                                    error_message="父运行被取消",
+                                    error_code=child_code,
+                                    error_message=(
+                                        "父运行超时被中止，子任务一起停下"
+                                        if child_code == "AGENT_RUN_TIMEOUT"
+                                        else "父运行被取消"
+                                    ),
                                 )
                             )
                         raise
@@ -2515,12 +2583,17 @@ class AgentOpsTool:
                 result = _team_round_to_orchestration(team)
         except asyncio.CancelledError:
             # 硬取消：先写终态事件和 run 行，再把取消向上抛；不能让父 run 停在 running。
+            # 2026-12-14:超时掐断与用户停止同为 CancelledError,按已跑时长分诊,
+            # 只改 errorCode/errorMessage,status 仍是 canceled。
+            multi_code, multi_message = _cancel_outcome(
+                elapsed_s=time.monotonic() - multi_started, budget_s=budget_s
+            )
             with contextlib.suppress(Exception):
                 await asyncio.shield(
                     session.status(
                         "canceled",
-                        error_code="AGENT_RUN_CANCELED",
-                        error_message="用户取消执行",
+                        error_code=multi_code,
+                        error_message=multi_message,
                     )
                 )
             with contextlib.suppress(Exception):
@@ -2529,8 +2602,8 @@ class AgentOpsTool:
                         run_id,
                         {
                             "status": "canceled",
-                            "errorCode": "AGENT_RUN_CANCELED",
-                            "errorMessage": "用户取消执行",
+                            "errorCode": multi_code,
+                            "errorMessage": multi_message,
                             "endedAt": _now_iso(),
                         },
                     )
