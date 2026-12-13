@@ -8,6 +8,7 @@ import * as React from 'react'
 
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { fetchApi } from '@/lib/api'
+import { previewKindOf } from '@/lib/file-preview-kind'
 import { rememberChatAttachment } from '@/lib/chat-attachment-registry'
 
 /** 引用类型(2026-07-29 从 message-input.tsx 迁移至此) */
@@ -88,14 +89,17 @@ export const CHAT_ATTACHMENT_MAX_SIZE_BYTES = 50 * 1024 * 1024
 /** 单条消息附件数量上限:30 —— G-833 票验收口径("31 个附件 ⇒ 收到前 30 个并回报被拒 1 个") */
 export const CHAT_ATTACHMENT_MAX_FILES = 30
 /** 媒体类扩展名(accept 侧由 image 与 video 的 MIME 通配前缀覆盖,不再逐列) */
-const MEDIA_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov', 'm4v'])
+function isMediaExt(ext: string): boolean {
+  const kind = previewKindOf(ext)
+  return kind === 'image' || kind === 'video'
+}
 /** DOM input accept 派生值 —— 与 UPLOADABLE_EXTENSIONS 单一白名单同源
  *  (message-input.tsx 原写死串已改为引用本派生值,两处漂移即由它消除) */
 export const CHAT_ATTACHMENT_ACCEPT = [
   'image/*',
   'video/*',
   ...Array.from(UPLOADABLE_EXTENSIONS)
-    .filter((ext) => !MEDIA_EXTENSIONS.has(ext))
+    .filter((ext) => !isMediaExt(ext))
     .map((ext) => `.${ext}`),
 ].join(',')
 
