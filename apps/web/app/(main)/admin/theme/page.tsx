@@ -110,7 +110,7 @@ export default function ThemeListPage() {
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
-                  <p className="line-clamp-2 text-body font-semibold">{t.name}</p>
+                  <p className="line-clamp-2 section-title-sm">{t.name}</p>
                   {t.description && (
                     <p className="truncate text-label text-muted-foreground">{t.description}</p>
                   )}

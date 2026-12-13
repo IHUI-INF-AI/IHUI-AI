@@ -91,7 +91,7 @@ export function FundingSection({ items }: Props) {
     >
       <div className="flex flex-row items-center justify-between gap-3 p-3 pb-3">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <h2 className="flex items-center gap-2 section-title">
             <TrendingUp className="h-5 w-5 text-emerald-500" />
             {t('funding.title')}
           </h2>
@@ -157,7 +157,7 @@ export function FundingSection({ items }: Props) {
                   {fmt.dateOnlyFormatter.format(new Date(item.date))}
                 </span>
               </div>
-              <h3 className="text-body font-semibold leading-tight">{item.title}</h3>
+              <h3 className="section-title-sm leading-tight">{item.title}</h3>
               <p className="line-clamp-3 text-label text-muted-foreground">{item.summary}</p>
               <div className="flex items-center gap-1.5 pt-1 text-label text-muted-foreground">
                 <Building2 className="h-3 w-3" />

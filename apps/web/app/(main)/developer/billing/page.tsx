@@ -116,7 +116,7 @@ export default function BillingPage() {
           <Card>
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
               <div className="flex items-center justify-between">
-                <p className="flex items-center gap-2 text-body font-semibold">
+                <p className="flex items-center gap-2 section-title-sm">
                   <CreditCard className="h-4 w-4" />
                   {t('paymentMethods')}
                 </p>
@@ -161,7 +161,7 @@ export default function BillingPage() {
 
           <Card>
             <CardContent className="p-0">
-              <div className="px-4 py-2.5 text-body font-semibold">{t('billRecords')}</div>
+              <div className="px-4 py-2.5 section-title-sm">{t('billRecords')}</div>
               {isLoading ? (
                 <div className="empty-state-center">
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

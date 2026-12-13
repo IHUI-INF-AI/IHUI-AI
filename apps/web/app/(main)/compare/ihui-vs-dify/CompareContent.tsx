@@ -82,11 +82,11 @@ export function CompareContent({
         <table className="w-full">
           <thead>
             <tr className="bg-muted/30">
-              <th className="px-4 py-4 text-left text-body font-semibold">对比维度</th>
-              <th className="px-4 py-4 text-center text-body font-semibold text-primary">
+              <th className="px-4 py-4 text-left section-title-sm">对比维度</th>
+              <th className="px-4 py-4 text-center section-title-sm text-primary">
                 IHUI AI
               </th>
-              <th className="px-4 py-4 text-center text-body font-semibold">{config.name}</th>
+              <th className="px-4 py-4 text-center section-title-sm">{config.name}</th>
             </tr>
           </thead>
           <tbody>
@@ -140,7 +140,7 @@ export function CompareContent({
       {/* CTA */}
       <section className="mt-12 ui-hero rounded-2xl border bg-card p-3 text-center">
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
-        <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="mt-4 page-heading">
           30 分钟体验 IHUI AI
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

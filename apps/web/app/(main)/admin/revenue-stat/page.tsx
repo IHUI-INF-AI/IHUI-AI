@@ -182,7 +182,7 @@ export default function RevenueStatPage() {
                     style={{ width: `${(c.amount / totalChannel) * 100}%` }}
                   />
                 </div>
-                <div className="text-body font-semibold tabular-nums">
+                <div className="section-title-sm tabular-nums">
                   {curFmt.format(c.amount)}
                 </div>
               </div>

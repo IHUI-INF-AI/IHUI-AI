@@ -113,7 +113,7 @@ export default function AgentTeamsPage() {
       <div className="mb-4 grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
         {statChips.map((chip) => (
           <div key={chip.label} className="rounded-lg border bg-card p-3">
-            <div className="text-lg font-semibold tabular-nums">{chip.value}</div>
+            <div className="section-title tabular-nums">{chip.value}</div>
             <div className="text-label text-muted-foreground">{chip.label}</div>
           </div>
         ))}

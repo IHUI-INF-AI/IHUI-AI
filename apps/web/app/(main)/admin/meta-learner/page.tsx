@@ -295,7 +295,7 @@ export default function MetaLearnerPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <h2 className="flex items-center gap-2 section-title tracking-tight">
           <Activity className="h-5 w-5 text-primary" />
           {t('systemStatus')}
         </h2>
@@ -364,7 +364,7 @@ export default function MetaLearnerPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <h2 className="flex items-center gap-2 section-title tracking-tight">
           <Activity className="h-5 w-5 text-primary" />
           {t('agentFailures')}
         </h2>
@@ -487,7 +487,7 @@ export default function MetaLearnerPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <h2 className="flex items-center gap-2 section-title tracking-tight">
           <Brain className="h-5 w-5 text-primary" />
           {t('lessons')}
         </h2>
@@ -612,7 +612,7 @@ export default function MetaLearnerPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <h2 className="flex items-center gap-2 section-title tracking-tight">
           <Clock className="h-5 w-5 text-primary" />
           {t('history')}
         </h2>

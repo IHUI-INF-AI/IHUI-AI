@@ -191,7 +191,7 @@ export function AgentDetailCard({ agent }: DetailProps) {
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 space-y-1">
-            <h2 className="truncate text-lg font-semibold">{agent.name || t('card.unnamed')}</h2>
+            <h2 className="truncate section-title">{agent.name || t('card.unnamed')}</h2>
             <p className="text-label text-muted-foreground">
               {roleKey ? t(roleKey) : agent.role} · {agent.model}
             </p>

@@ -235,7 +235,7 @@ export function GenAppsPanel() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="truncate text-body font-semibold">{app.name}</h3>
+                  <h3 className="truncate section-title-sm">{app.name}</h3>
                   <p className="mt-1 line-clamp-2 min-h-[2.4em] text-caption text-muted-foreground">
                     {app.description || t('noDesc')}
                   </p>

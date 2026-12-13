@@ -472,19 +472,19 @@ export default function AdminTopupConfigPage() {
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
               <div className="rounded-md border border-border bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">命中倍率</div>
-                <div className="text-lg font-semibold tabular-nums">
+                <div className="section-title tabular-nums">
                   ×{previewResult.multiplier}
                 </div>
               </div>
               <div className="rounded-md border border-border bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">额外赠送</div>
-                <div className="text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                <div className="section-title tabular-nums text-emerald-600 dark:text-emerald-400">
                   +{previewResult.bonus}
                 </div>
               </div>
               <div className="rounded-md border border-border bg-primary/5 p-3">
                 <div className="text-label text-muted-foreground">实际到账</div>
-                <div className="text-lg font-semibold tabular-nums text-primary">
+                <div className="section-title tabular-nums text-primary">
                   {previewResult.actualCredit}
                 </div>
               </div>

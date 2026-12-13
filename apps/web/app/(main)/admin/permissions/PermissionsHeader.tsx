@@ -29,7 +29,7 @@ function StatCard({
         <Icon className="h-3.5 w-3.5" />
         {label}
       </div>
-      <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
+      <div className="mt-1 section-title tabular-nums">{value}</div>
     </div>
   )
 }

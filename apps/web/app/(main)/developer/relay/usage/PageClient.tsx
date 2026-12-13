@@ -122,7 +122,7 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
       <p className="text-label text-muted-foreground">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 section-title tabular-nums">{value}</p>
     </div>
   )
 }
@@ -528,7 +528,7 @@ export default function RelayUsagePage() {
           <>
             {/* 成本卡 */}
             <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
-              <h3 className="flex items-center gap-2 text-body font-semibold text-muted-foreground">
+              <h3 className="flex items-center gap-2 section-title-sm text-muted-foreground">
                 <TrendingUp className="h-4 w-4" aria-hidden />
                 {t('analytics.costCard')}
               </h3>
@@ -562,7 +562,7 @@ export default function RelayUsagePage() {
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
               {/* 缓存命中率(条形) */}
               <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
-                <h3 className="flex items-center gap-2 text-body font-semibold text-muted-foreground">
+                <h3 className="flex items-center gap-2 section-title-sm text-muted-foreground">
                   <Zap className="h-4 w-4" aria-hidden />
                   {t('analytics.cacheCard')}
                 </h3>
@@ -592,14 +592,14 @@ export default function RelayUsagePage() {
 
               {/* 延迟卡 */}
               <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
-                <h3 className="flex items-center gap-2 text-body font-semibold text-muted-foreground">
+                <h3 className="flex items-center gap-2 section-title-sm text-muted-foreground">
                   <Gauge className="h-4 w-4" aria-hidden />
                   {t('analytics.latencyCard')}
                 </h3>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <div>
                     <p className="text-label text-muted-foreground">{t('analytics.avg')}</p>
-                    <p className="mt-1 text-lg font-semibold tabular-nums">
+                    <p className="mt-1 section-title tabular-nums">
                       {num.format(analytics.latency.avgMs)}
                       <span className="ml-0.5 text-label font-normal text-muted-foreground">
                         ms
@@ -608,7 +608,7 @@ export default function RelayUsagePage() {
                   </div>
                   <div>
                     <p className="text-label text-muted-foreground">{t('analytics.p50')}</p>
-                    <p className="mt-1 text-lg font-semibold tabular-nums">
+                    <p className="mt-1 section-title tabular-nums">
                       {num.format(analytics.latency.p50Ms)}
                       <span className="ml-0.5 text-label font-normal text-muted-foreground">
                         ms
@@ -617,7 +617,7 @@ export default function RelayUsagePage() {
                   </div>
                   <div>
                     <p className="text-label text-muted-foreground">{t('analytics.p95')}</p>
-                    <p className="mt-1 text-lg font-semibold tabular-nums">
+                    <p className="mt-1 section-title tabular-nums">
                       {num.format(analytics.latency.p95Ms)}
                       <span className="ml-0.5 text-label font-normal text-muted-foreground">
                         ms
@@ -630,7 +630,7 @@ export default function RelayUsagePage() {
 
             {/* 端点分布(条形列表,call_type 维度替代) */}
             <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
-              <h3 className="text-body font-semibold text-muted-foreground">
+              <h3 className="section-title-sm text-muted-foreground">
                 {t('analytics.endpointsCard')}
               </h3>
               <div className="mt-3 space-y-2">
@@ -655,7 +655,7 @@ export default function RelayUsagePage() {
 
             {/* 日趋势(mini 柱状图,div 高度映射) */}
             <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
-              <h3 className="text-body font-semibold text-muted-foreground">
+              <h3 className="section-title-sm text-muted-foreground">
                 {t('analytics.dailyTrend')}
               </h3>
               <div className="mt-3 flex h-16 items-end gap-0.5 overflow-x-auto">
@@ -676,7 +676,7 @@ export default function RelayUsagePage() {
 
             {/* 模型分解 */}
             <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
-              <h3 className="text-body font-semibold text-muted-foreground">
+              <h3 className="section-title-sm text-muted-foreground">
                 {t('analytics.modelsCard')}
               </h3>
               <div className="mt-3 space-y-1">

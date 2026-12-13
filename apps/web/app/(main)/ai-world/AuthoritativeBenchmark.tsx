@@ -208,7 +208,7 @@ function MetricCard({ label, value, detail }: { label: string; value: string; de
       <div className="text-badge font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
-      <div className="mt-1 truncate text-body font-semibold" title={value}>
+      <div className="mt-1 truncate section-title-sm" title={value}>
         {value}
       </div>
       <div className="mt-0.5 truncate text-badge text-muted-foreground" title={detail}>
@@ -304,7 +304,7 @@ function OverallAllTable({ data }: { data: Data }) {
                     />
                   </TableCell>
                   <TableCell>
-                    <span className="text-body font-semibold tabular-nums">
+                    <span className="section-title-sm tabular-nums">
                       {row.averagePercentile.toFixed(1)}
                     </span>
                     <span className="ml-1 text-badge text-muted-foreground">/100</span>
@@ -439,7 +439,7 @@ function DetailMetric({ label, value }: { label: string; value: string | null })
   return (
     <div className="rounded-md border bg-muted/20 px-2.5 py-2">
       <div className="text-badge text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-body font-semibold tabular-nums">{value ?? '—'}</div>
+      <div className="mt-0.5 section-title-sm tabular-nums">{value ?? '—'}</div>
     </div>
   )
 }

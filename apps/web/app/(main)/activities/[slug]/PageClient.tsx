@@ -172,7 +172,7 @@ export default function ActivityDetailPage() {
 
         {a.description && (
           <div>
-            <h2 className="mb-1.5 text-body font-semibold text-muted-foreground">
+            <h2 className="mb-1.5 section-title-sm text-muted-foreground">
               {t('descriptionLabel')}
             </h2>
             <p className="whitespace-pre-line text-body leading-relaxed">{a.description}</p>
@@ -181,7 +181,7 @@ export default function ActivityDetailPage() {
 
         {a.rules && Object.keys(a.rules).length > 0 && (
           <div>
-            <h2 className="mb-1.5 text-body font-semibold text-muted-foreground">
+            <h2 className="mb-1.5 section-title-sm text-muted-foreground">
               {t('rulesLabel')}
             </h2>
             <pre className="overflow-x-auto rounded-md border bg-muted/30 p-3 text-label leading-relaxed">

@@ -85,7 +85,7 @@ export default function EduFinanceStatisticsPage() {
           {tc('loading')}
         </div>
       ) : noEndpoint ? (
-        <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
+        <div className="rounded-lg border empty-state">
           <BarChart3 className="empty-state-icon" />
           {tc('endpointNotConfigured')}
         </div>
@@ -148,7 +148,7 @@ export default function EduFinanceStatisticsPage() {
 
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
             <div>
-              <h2 className="mb-3 text-lg font-semibold">{tc('byType')}</h2>
+              <h2 className="mb-3 section-title">{tc('byType')}</h2>
               <div className="table-shell">
                 <Table>
                   <TableHeader className="bg-muted/50">
@@ -184,7 +184,7 @@ export default function EduFinanceStatisticsPage() {
               </div>
             </div>
             <div>
-              <h2 className="mb-3 text-lg font-semibold">{tc('monthlyTrend')}</h2>
+              <h2 className="mb-3 section-title">{tc('monthlyTrend')}</h2>
               <div className="table-shell">
                 <Table>
                   <TableHeader className="bg-muted/50">
@@ -225,7 +225,7 @@ export default function EduFinanceStatisticsPage() {
             <CardContent className="min-[640px]:p-3 p-3">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-body font-medium">{tc('avgOrderAmount')}</span>
-                <span className="text-lg font-semibold text-primary">
+                <span className="section-title text-primary">
                   ¥{stats.avgOrderAmount.toFixed(2)}
                 </span>
               </div>

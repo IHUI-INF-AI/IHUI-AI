@@ -113,7 +113,7 @@ export default function NotificationsPage() {
 
   if (!loaded) {
     return (
-      <div className="px-4 flex items-center justify-center py-8 text-muted-foreground">
+      <div className="px-4 empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>

@@ -380,7 +380,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
         </div>
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-body font-semibold leading-tight text-foreground">
+            <span className="section-title-sm leading-tight text-foreground">
               {skill.name}
             </span>
             <Badge variant={skill.available ? 'success' : 'default'}>
@@ -528,7 +528,7 @@ function RecommendSection() {
                   <Icon className="h-4.5 w-4.5" />
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <span className="text-body font-semibold leading-tight text-foreground">
+                  <span className="section-title-sm leading-tight text-foreground">
                     {skill.name}
                   </span>
                   <div className="text-size-badge uppercase tracking-wide text-muted-foreground/70">

@@ -110,7 +110,7 @@ export default function AnomaliesPage() {
             </Button>
           </form>
 
-          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          <div className="table-shell border-border bg-card">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>

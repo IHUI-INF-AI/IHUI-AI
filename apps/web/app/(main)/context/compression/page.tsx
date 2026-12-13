@@ -126,7 +126,7 @@ function StatCard({
   return (
     <div className="rounded-lg border bg-card p-3">
       <p className="text-label text-muted-foreground">{label}</p>
-      <p className={`mt-1 text-lg font-semibold tabular-nums ${toneCls}`}>{value}</p>
+      <p className={`mt-1 section-title tabular-nums ${toneCls}`}>{value}</p>
     </div>
   )
 }

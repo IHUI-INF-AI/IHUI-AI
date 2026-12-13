@@ -34,7 +34,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
 
   if (!classId) {
     return (
-      <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
+      <div className="rounded-lg border empty-state">
         <Users className="empty-state-icon" />
         {t('enterClassId')}
       </div>
@@ -42,7 +42,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
   }
   if (isLoading) {
     return (
-      <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
+      <div className="rounded-lg border empty-state">
         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -50,7 +50,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
   }
   if (noEndpoint) {
     return (
-      <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
+      <div className="rounded-lg border empty-state">
         <Users className="empty-state-icon" />
         {t('endpointNotConfigured')}
       </div>
@@ -58,7 +58,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
   }
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
+      <div className="rounded-lg border empty-state">
         <Users className="empty-state-icon" />
         {t('noMembers')}
       </div>

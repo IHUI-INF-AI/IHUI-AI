@@ -111,7 +111,7 @@ export function ContactContent({
       {/* 联系方式 */}
       <section className="mt-16 grid grid-cols-1 gap-6 min-[640px]:grid-cols-2">
         {isLoading && (
-          <div className="col-span-full flex items-center justify-center py-8 text-muted-foreground">
+          <div className="col-span-full empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>

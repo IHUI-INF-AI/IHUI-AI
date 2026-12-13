@@ -79,7 +79,7 @@ export function MonthlyTab({ t }: { t: TFunc }) {
 
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
+      <h2 className="flex items-center gap-2 section-title">
         <Play className="h-4 w-4 text-primary" />
         {t('tabMonthly')}
       </h2>
@@ -307,7 +307,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
 
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
+      <h2 className="flex items-center gap-2 section-title">
         <Settings className="h-4 w-4 text-primary" />
         {t('tabSalaryConfig')}
       </h2>
@@ -853,7 +853,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
 
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
+      <h2 className="flex items-center gap-2 section-title">
         <Calculator className="h-4 w-4 text-primary" />
         {t('tabPayroll')}
       </h2>
@@ -984,7 +984,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
       {/* 财务交割凭证(算薪→记账联动,纯产出不入账) */}
       {handoff && (
         <div className="space-y-2 rounded-lg border bg-muted/30 p-4 text-body">
-          <div className="flex items-center gap-2 text-body font-semibold">
+          <div className="flex items-center gap-2 section-title-sm">
             <BookOpen className="h-4 w-4 text-primary" />
             {t('handoffTitle', { month })}
             <span

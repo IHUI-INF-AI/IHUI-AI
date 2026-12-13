@@ -106,7 +106,7 @@ export default function AgentStatsPage() {
       </Link>
 
       <div>
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <BarChart3 className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>

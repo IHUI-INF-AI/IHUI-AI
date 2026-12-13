@@ -60,7 +60,7 @@ export function IntegrationTable({
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-body font-semibold text-primary">
+                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 section-title-sm text-primary">
                   {PROVIDER_INITIAL[i.provider] ?? i.provider[0]?.toUpperCase()}
                 </div>
                 <div>

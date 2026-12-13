@@ -90,7 +90,7 @@ export default function LimitsPage() {
               <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
                 <div>
                   <p className="text-label text-muted-foreground">当前套餐</p>
-                  <p className="mt-0.5 text-lg font-semibold">{data.planName}</p>
+                  <p className="mt-0.5 section-title">{data.planName}</p>
                 </div>
                 <Link
                   href="/developer/subscription"

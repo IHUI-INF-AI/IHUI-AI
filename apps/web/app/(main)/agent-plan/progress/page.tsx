@@ -252,7 +252,7 @@ export default function AgentPlanProgressPage() {
 
         {/* 任务进度 */}
         <div className="mt-4 rounded-xl border p-3">
-          <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <ListChecks className="h-4 w-4" /> 任务进度
           </h2>
           <div className="mb-3 flex items-center gap-3 text-body">
@@ -315,7 +315,7 @@ export default function AgentPlanProgressPage() {
 
         {/* 版本历史 */}
         <div className="mt-4 rounded-xl border p-3">
-          <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <Layers className="h-4 w-4" /> 版本历史(点击切换查看差异)
           </h2>
           {versionsData && versionsData.versions.length === 0 ? (
@@ -412,7 +412,7 @@ export default function AgentPlanProgressPage() {
       )}
 
       <div className="rounded-xl border p-3">
-        <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+        <h2 className="mb-3 flex items-center gap-2 section-title-sm">
           <ListChecks className="h-4 w-4" /> 最近查看({recent.length})
         </h2>
         {recent.length === 0 ? (

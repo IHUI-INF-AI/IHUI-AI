@@ -132,7 +132,7 @@ export default function EduTeacherDetailPage() {
         </Card>
       </div>
       <div>
-        <h2 className="mb-3 text-lg font-semibold">{t('courseList')}</h2>
+        <h2 className="mb-3 section-title">{t('courseList')}</h2>
         <div className="table-shell">
           <Table>
             <TableHeader className="bg-muted/50">

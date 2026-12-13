@@ -67,7 +67,7 @@ function StatCard({
           {icon}
           <span>{label}</span>
         </div>
-        <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
+        <p className="mt-1 section-title tabular-nums">{value}</p>
         {hint && <p className="text-label text-amber-600 dark:text-amber-400">{hint}</p>}
       </CardContent>
     </Card>

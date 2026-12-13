@@ -210,7 +210,7 @@ export default function CostDashboardPage() {
 
           {/* 时间走势 */}
           <div className="mt-4 rounded-xl border p-3">
-            <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+            <h2 className="mb-3 flex items-center gap-2 section-title-sm">
               <TrendingUp className="h-4 w-4" />{' '}
               {t('costTokenTrend', { granularity: granularity === 'day' ? t('day') : t('hour') })}
             </h2>
@@ -256,7 +256,7 @@ export default function CostDashboardPage() {
           {/* by_tool / by_model */}
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border p-3">
-              <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+              <h2 className="mb-3 flex items-center gap-2 section-title-sm">
                 <Wrench className="h-4 w-4" /> {t('byTool')}
               </h2>
               {byToolEntries.length === 0 ? (
@@ -280,7 +280,7 @@ export default function CostDashboardPage() {
               )}
             </div>
             <div className="rounded-xl border p-3">
-              <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+              <h2 className="mb-3 flex items-center gap-2 section-title-sm">
                 <Cpu className="h-4 w-4" /> {t('byModel')}
               </h2>
               {byModelEntries.length === 0 ? (
@@ -310,7 +310,7 @@ export default function CostDashboardPage() {
       {/* 预算事件时间线(独立于成本账本;端点不可用时 null → 静默隐藏) */}
       {budgetEvents !== null && (
         <div className="mt-4 rounded-xl border p-3">
-          <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <AlertTriangle className="h-4 w-4" /> {t('budgetEvents')}
             <Tooltip content={t('budgetEventsHint')}>
               <span className="cursor-help rounded-md border px-1.5 text-size-badge font-normal leading-4 text-muted-foreground">

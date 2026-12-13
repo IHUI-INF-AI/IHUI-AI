@@ -236,7 +236,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
       <div className="space-y-3 p-3 pb-3">
         <div className="flex flex-row items-center justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <h2 className="flex items-center gap-2 section-title">
               <Rss className="h-4 w-4 text-primary" />
               {t('feed.title')}
             </h2>
@@ -417,7 +417,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                           ) : null}
                         </div>
 
-                        <h3 className="line-clamp-2 text-body font-semibold leading-tight transition-colors group-hover:text-primary">
+                        <h3 className="line-clamp-2 section-title-sm leading-tight transition-colors group-hover:text-primary">
                           {it.url ? (
                             <a
                               href={it.url}

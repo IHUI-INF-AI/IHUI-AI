@@ -238,7 +238,7 @@ export default function DeveloperHomePageClient() {
                 <Icon className={cn('h-5 w-5', s.cls)} />
                 <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
-              <p className="mt-2 truncate text-lg font-semibold tabular-nums">{s.fmt(s.value)}</p>
+              <p className="mt-2 truncate section-title tabular-nums">{s.fmt(s.value)}</p>
               <p className="text-label text-muted-foreground">{s.label}</p>
             </Link>
           )
@@ -250,7 +250,7 @@ export default function DeveloperHomePageClient() {
           <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
             <div>
               <p className="text-label text-muted-foreground">{t('currentPlan')}</p>
-              <p className="mt-0.5 text-body font-semibold">{summary.planName}</p>
+              <p className="mt-0.5 section-title-sm">{summary.planName}</p>
             </div>
             <div className="flex items-center gap-3">
               <div className="text-right">
@@ -292,7 +292,7 @@ export default function DeveloperHomePageClient() {
       {/* 余额窗口:日/周/月额度进度 + 重置倒计时,复用订阅接口 windows */}
       <Card>
         <CardContent className="min-[640px]:p-3 p-3">
-          <p className="mb-3 text-body font-semibold">{tDash('dashboard.balanceWindows')}</p>
+          <p className="mb-3 section-title-sm">{tDash('dashboard.balanceWindows')}</p>
           {windows.length === 0 ? (
             <p className="text-label text-muted-foreground">{tDash('dashboard.noSubscription')}</p>
           ) : (
@@ -336,7 +336,7 @@ export default function DeveloperHomePageClient() {
       {/* 快捷操作入口 */}
       <Card>
         <CardContent className="min-[640px]:p-3 p-3">
-          <p className="mb-3 text-body font-semibold">{tDash('dashboard.quickActions')}</p>
+          <p className="mb-3 section-title-sm">{tDash('dashboard.quickActions')}</p>
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
             <Link
               href="/developer/relay/keys"
@@ -374,7 +374,7 @@ export default function DeveloperHomePageClient() {
 
       <Card>
         <CardContent className="p-0">
-          <div className="px-4 py-2.5 text-body font-semibold">{t('quickEntries')}</div>
+          <div className="px-4 py-2.5 section-title-sm">{t('quickEntries')}</div>
           <div className="grid grid-cols-2 gap-px bg-border/40 min-[1024px]:grid-cols-5">
             {quickEntries.map((q) => {
               const Icon = q.icon
@@ -401,7 +401,7 @@ export default function DeveloperHomePageClient() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 [&>span]:translate-y-[0.5px]">
                 <KeyRound className="h-4 w-4 shrink-0 text-primary" />
-                <span className="whitespace-nowrap text-body font-semibold">
+                <span className="whitespace-nowrap section-title-sm">
                   {tByok('cardTitle')}
                 </span>
               </div>

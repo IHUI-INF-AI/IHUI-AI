@@ -247,7 +247,7 @@ export default function EduStudentDetailPage() {
         </Card>
       </div>
       <div>
-        <h2 className="mb-3 text-lg font-semibold">{t('lessonProgress')}</h2>
+        <h2 className="mb-3 section-title">{t('lessonProgress')}</h2>
         <div className="table-shell">
           <Table>
             <TableHeader className="bg-muted/50">
