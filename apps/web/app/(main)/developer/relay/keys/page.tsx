@@ -391,7 +391,7 @@ export default function RelayKeysPage() {
 
       <div className="rounded-lg border border-border bg-card">
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {td('loading')}
           </div>

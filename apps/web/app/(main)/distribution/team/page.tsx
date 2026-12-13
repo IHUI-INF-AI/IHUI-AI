@@ -130,7 +130,7 @@ export default function DistributionTeamPage() {
                     {teamQ.isLoading ? (
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     ) : (
-                      <div className="text-heading font-bold tracking-tight min-[768px]:text-display">
+                      <div className="page-heading">
                         {s.value}
                       </div>
                     )}
@@ -141,7 +141,7 @@ export default function DistributionTeamPage() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold">{t('subordinates')}</h2>
+            <h2 className="section-title">{t('subordinates')}</h2>
             <div className="overflow-hidden rounded-lg border">
               <Table>
                 <TableHeader>
@@ -156,7 +156,7 @@ export default function DistributionTeamPage() {
                     <TableRow>
                       <TableCell
                         colSpan={3}
-                        className="px-4 py-10 text-center text-muted-foreground"
+                        className="empty-state"
                       >
                         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                         {t('loading')}
@@ -172,9 +172,9 @@ export default function DistributionTeamPage() {
                     <TableRow>
                       <TableCell
                         colSpan={3}
-                        className="px-4 py-10 text-center text-muted-foreground"
+                        className="empty-state"
                       >
-                        <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                        <Users className="empty-state-icon" />
                         {t('empty')}
                       </TableCell>
                     </TableRow>

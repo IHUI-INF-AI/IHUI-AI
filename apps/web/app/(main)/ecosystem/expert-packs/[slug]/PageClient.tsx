@@ -89,7 +89,7 @@ export default function ExpertPackDetailPageClient() {
       <header className="mb-4">
         <div className="flex items-center gap-2">
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <h1 className="text-lg font-semibold">{t(`bundles.${pack.titleKey}.title`)}</h1>
+          <h1 className="section-title">{t(`bundles.${pack.titleKey}.title`)}</h1>
           <ViewMoreLink label={more('more')} href={expertPackListHref()} className="ms-auto" />
         </div>
         <p className="mt-1 text-label leading-relaxed text-muted-foreground">

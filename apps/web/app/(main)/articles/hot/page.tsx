@@ -64,7 +64,7 @@ export default function HotArticlesPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Flame className="h-6 w-6 text-orange-500" />
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {t('hotTitle')}
           </h1>
         </div>
@@ -80,12 +80,12 @@ export default function HotArticlesPage() {
       </Link>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error).message}
         </div>
       ) : items.length === 0 ? (

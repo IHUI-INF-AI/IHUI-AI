@@ -132,7 +132,7 @@ export default function LogsPage() {
         <Card>
           <CardContent className="p-0">
             {isLoading ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
                 <span className="whitespace-nowrap">{t('loading')}</span>
               </div>

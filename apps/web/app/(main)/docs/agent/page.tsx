@@ -131,7 +131,7 @@ export default function AgentDocsPage() {
       <section id="prompt" className="mt-16 space-y-6">
         <h2 className="page-title">提示词工程最佳实践</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
-          <h3 className="text-lg font-semibold">CRISPE 框架</h3>
+          <h3 className="section-title">CRISPE 框架</h3>
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>
               <strong>C</strong>apacity(能力):明确 Agent 能做什么、不能做什么

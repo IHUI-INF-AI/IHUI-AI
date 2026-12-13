@@ -26,7 +26,7 @@ export default function ErrorCodesPageClient() {
 
       <Card>
         <CardContent className="p-4 space-y-3">
-          <p className="text-body font-semibold">{t('errorCodes.relatedDocs')}</p>
+          <p className="section-title-sm">{t('errorCodes.relatedDocs')}</p>
           <div className="space-y-2">
             <Link
               href="/developer/api-docs"

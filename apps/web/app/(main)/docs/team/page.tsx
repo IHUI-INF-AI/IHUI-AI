@@ -134,7 +134,7 @@ export default function TeamDocsPage() {
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             基于角色的权限控制(Role-Based Access Control),7 级角色覆盖企业全部场景:
           </p>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="font-[weight:inherit] w-full text-body">
               <thead>
                 <tr className="bg-muted/60 text-left text-label font-semibold">
@@ -360,7 +360,7 @@ export default function TeamDocsPage() {
         <h2 className="page-title">团队版套餐</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
           <div className="rounded-lg border bg-card p-3">
-            <p className="text-body font-semibold"> Starter</p>
+            <p className="section-title-sm"> Starter</p>
             <p className="mt-2 text-display font-bold">¥299/月</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 5 人</p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -372,7 +372,7 @@ export default function TeamDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-primary/5 p-3 ring-1 ring-stroke-selected/30">
-            <p className="text-body font-semibold"> Business</p>
+            <p className="section-title-sm"> Business</p>
             <p className="mt-2 text-display font-bold">¥1299/月</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 20 人</p>
             <ul className="font-[weight:inherit] mt-3 ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -408,7 +408,7 @@ export default function TeamDocsPage() {
 
       {/* 下一步 */}
       <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3">
-        <h2 className="text-lg font-semibold">下一步</h2>
+        <h2 className="section-title">下一步</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"

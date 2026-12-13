@@ -126,7 +126,7 @@ export default function BusinessCardPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <CreditCard className="h-6 w-6 text-primary" />
-            <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h1 className="page-heading">
               {t('title')}
             </h1>
           </div>
@@ -155,7 +155,7 @@ export default function BusinessCardPage() {
             {t('loading')}
           </div>
         ) : mineErr ? (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="form-error-box">
             {(mineErr as Error).message}
           </div>
         ) : (mine ?? []).length === 0 ? (
@@ -231,7 +231,7 @@ export default function BusinessCardPage() {
             {t('loading')}
           </div>
         ) : favErr ? (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="form-error-box">
             {(favErr as Error).message}
           </div>
         ) : (favs ?? []).length === 0 ? (

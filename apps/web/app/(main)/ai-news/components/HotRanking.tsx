@@ -73,7 +73,7 @@ export function HotRanking({ items, sources }: Props) {
     >
       <div className="flex items-center gap-2 bg-orange-500/5 px-5 py-3">
         <Flame className="h-4 w-4 text-orange-500" />
-        <h2 className="text-body font-semibold">{t('hotRanking.title')}</h2>
+        <h2 className="section-title-sm">{t('hotRanking.title')}</h2>
         <span className="ml-auto text-size-badge text-muted-foreground">
           {t('hotRanking.subtitle')}
         </span>

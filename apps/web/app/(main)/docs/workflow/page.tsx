@@ -134,7 +134,7 @@ export default function WorkflowDocsPage() {
         <h2 className="page-title">节点类型</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
-            <p className="text-body font-semibold">
+            <p className="section-title-sm">
               <Zap className="mr-1 inline h-4 w-4" />
               触发器(Trigger)
             </p>
@@ -157,7 +157,7 @@ export default function WorkflowDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="text-body font-semibold">
+            <p className="section-title-sm">
               <Bot className="mr-1 inline h-4 w-4" />
               AI 节点
             </p>
@@ -183,7 +183,7 @@ export default function WorkflowDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="text-body font-semibold">
+            <p className="section-title-sm">
               <Wrench className="mr-1 inline h-4 w-4" />
               工具节点
             </p>
@@ -206,7 +206,7 @@ export default function WorkflowDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="text-body font-semibold">
+            <p className="section-title-sm">
               <GitBranch className="mr-1 inline h-4 w-4" />
               控制流节点
             </p>
@@ -290,7 +290,7 @@ export default function WorkflowDocsPage() {
         <h2 className="page-title">高级特性</h2>
         <div className="space-y-4">
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="text-lg font-semibold">
+            <h3 className="section-title">
               <Split className="mr-1.5 inline h-5 w-5" />
               并行执行
             </h3>
@@ -309,7 +309,7 @@ export default function WorkflowDocsPage() {
           </div>
 
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="text-lg font-semibold">
+            <h3 className="section-title">
               <RefreshCw className="mr-1.5 inline h-5 w-5" />
               循环 + 批处理
             </h3>
@@ -327,7 +327,7 @@ export default function WorkflowDocsPage() {
           </div>
 
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="text-lg font-semibold">
+            <h3 className="section-title">
               <Puzzle className="mr-1.5 inline h-5 w-5" />
               子工作流
             </h3>
@@ -346,7 +346,7 @@ export default function WorkflowDocsPage() {
           </div>
 
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="text-lg font-semibold">
+            <h3 className="section-title">
               <PauseCircle className="mr-1.5 inline h-5 w-5" />
               人工审批
             </h3>
@@ -394,7 +394,7 @@ export default function WorkflowDocsPage() {
 
       {/* 下一步 */}
       <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3">
-        <h2 className="text-lg font-semibold">下一步</h2>
+        <h2 className="section-title">下一步</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"

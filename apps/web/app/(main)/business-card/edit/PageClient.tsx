@@ -170,7 +170,7 @@ export default function BusinessCardEditPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <CreditCard className="h-6 w-6 text-primary" />
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {editId ? t('editTitle') : t('createTitle')}
           </h1>
         </div>
@@ -186,7 +186,7 @@ export default function BusinessCardEditPage() {
       </Link>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
@@ -198,7 +198,7 @@ export default function BusinessCardEditPage() {
           <CardContent>
             <form onSubmit={submit} className="space-y-4">
               {err && (
-                <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+                <div className="form-error">
                   {err}
                 </div>
               )}

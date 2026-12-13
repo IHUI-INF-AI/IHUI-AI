@@ -270,7 +270,7 @@ function Pager({
 }
 
 function TableShell({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-x-auto rounded-lg border">{children}</div>
+  return <div className="table-shell">{children}</div>
 }
 
 export default function PageClient() {
@@ -910,7 +910,7 @@ export default function PageClient() {
                 ) : (
                   (mealsQuery.data?.weeks ?? []).map((week) => (
                     <div key={week.weekIndex} className="space-y-2">
-                      <p className="text-body font-semibold">第 {week.weekIndex} 周</p>
+                      <p className="section-title-sm">第 {week.weekIndex} 周</p>
                       <TableShell>
                         <table className="font-[weight:inherit] w-full table-fixed text-label">
                           <thead className="bg-muted/50">

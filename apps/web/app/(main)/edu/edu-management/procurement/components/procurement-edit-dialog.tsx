@@ -266,7 +266,7 @@ export function ProcurementEditDialog({
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <h4 className="text-body font-semibold">{t('edit.itemsTitle')}</h4>
+                <h4 className="section-title-sm">{t('edit.itemsTitle')}</h4>
                 <Button
                   variant="outline"
                   size="xs"

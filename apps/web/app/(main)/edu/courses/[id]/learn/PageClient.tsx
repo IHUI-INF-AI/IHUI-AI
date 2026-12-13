@@ -138,7 +138,7 @@ export default function EduCourseLearnPage() {
 
   if (isLoading)
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -199,7 +199,7 @@ export default function EduCourseLearnPage() {
             <p className="text-label text-destructive">{t('loadFailed')}</p>
           )}
           <div className="space-y-1">
-            <h1 className="text-lg font-semibold">{active?.title ?? courseTitle}</h1>
+            <h1 className="section-title">{active?.title ?? courseTitle}</h1>
             {active?.duration && (
               <p className="flex items-center gap-1 text-label text-muted-foreground">
                 <Clock className="h-3 w-3" />

@@ -145,7 +145,7 @@ export function ContactContent({
             <MapPin className="h-5 w-5 text-primary" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-lg font-semibold">{t('addressTitle')}</h2>
+            <h2 className="section-title">{t('addressTitle')}</h2>
             <p className="text-body text-muted-foreground">{company.name}</p>
             {company.merchantId && (
               <p className="text-body text-muted-foreground">
@@ -161,7 +161,7 @@ export function ContactContent({
 
       {/* CTA */}
       <section className="mt-12 rounded-2xl border bg-primary/5 p-3 text-center">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="page-heading">
           {t('ctaTitle')}
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

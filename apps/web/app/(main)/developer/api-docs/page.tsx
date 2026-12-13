@@ -125,7 +125,7 @@ function Section({
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-center gap-2">
           <Icon className="h-4 w-4 text-primary" />
-          <p className="text-body font-semibold">{title}</p>
+          <p className="section-title-sm">{title}</p>
         </div>
         {children}
       </CardContent>
@@ -322,7 +322,7 @@ export default function ApiDocsPage() {
                 <p className="text-body text-muted-foreground">{selected.summary}</p>
                 {selected.params && selected.params.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-body font-semibold">{t('requestParams')}</p>
+                    <p className="section-title-sm">{t('requestParams')}</p>
                     {selected.params.map((p) => (
                       <div
                         key={p.name}

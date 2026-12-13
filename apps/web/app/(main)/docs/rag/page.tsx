@@ -234,26 +234,26 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
           </p>
           <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
             <div className="rounded-lg border bg-background p-3">
-              <p className="text-body font-semibold">① 向量检索</p>
+              <p className="section-title-sm">① 向量检索</p>
               <p className="font-[weight:inherit] page-subtitle">
                 bge-m3 编码 query → pgvector HNSW 查询 → 返回 Top-20 语义相似片段
               </p>
             </div>
             <div className="rounded-lg border bg-background p-3">
-              <p className="text-body font-semibold">② BM25 关键词</p>
+              <p className="section-title-sm">② BM25 关键词</p>
               <p className="font-[weight:inherit] page-subtitle">
                 jieba 中文分词 + ts_vector → PostgreSQL 全文检索 → 返回 Top-20 关键词匹配片段
               </p>
             </div>
             <div className="rounded-lg border bg-background p-3">
-              <p className="text-body font-semibold">③ 知识图谱</p>
+              <p className="section-title-sm">③ 知识图谱</p>
               <p className="font-[weight:inherit] page-subtitle">
                 LLM 抽取实体 + 关系 → Neo4j 图查询 → 返回关联实体片段(解决多跳推理)
               </p>
             </div>
           </div>
           <div className="rounded-lg border bg-background p-3">
-            <p className="text-body font-semibold">RRF 融合公式</p>
+            <p className="section-title-sm">RRF 融合公式</p>
             <CodeBlock
               language="text"
               code={`score(d) = Σ 1 / (k + rank_i(d))    # k=60, rank_i = 文档在第 i 路结果中的排名`}
@@ -456,7 +456,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
 
       {/* 下一步 */}
       <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3">
-        <h2 className="text-lg font-semibold">下一步</h2>
+        <h2 className="section-title">下一步</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"

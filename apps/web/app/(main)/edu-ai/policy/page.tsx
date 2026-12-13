@@ -209,7 +209,7 @@ export default function EduAiPolicyPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
@@ -296,7 +296,7 @@ export default function EduAiPolicyPage() {
           </DialogHeader>
 
           {detailLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('loading')}
             </div>
@@ -323,7 +323,7 @@ export default function EduAiPolicyPage() {
               ) : (
                 contentSections.map((s) => (
                   <section key={s.label} className="space-y-1">
-                    <h3 className="text-body font-semibold">{s.label}</h3>
+                    <h3 className="section-title-sm">{s.label}</h3>
                     <p className="whitespace-pre-line text-body leading-relaxed text-muted-foreground">
                       {s.value}
                     </p>

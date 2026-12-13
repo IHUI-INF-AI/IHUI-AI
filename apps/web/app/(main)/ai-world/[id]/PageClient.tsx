@@ -155,7 +155,7 @@ export default function AiWorldDetailPage() {
       )}
       {related.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-body font-semibold">{isNews ? '相关情报' : '同类推荐'}</h2>
+          <h2 className="section-title-sm">{isNews ? '相关情报' : '同类推荐'}</h2>
           <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
             {related.map((item) => (
               <Link

@@ -97,7 +97,7 @@ export default function SelfHostPage() {
             适合个人开发者、小团队、PoC 验证。一台服务器即可运行全部服务。
           </p>
 
-          <h3 className="text-lg font-semibold">环境要求</h3>
+          <h3 className="section-title">环境要求</h3>
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>
               <strong>CPU</strong>:2 核(推荐 4 核)
@@ -119,7 +119,7 @@ export default function SelfHostPage() {
             </li>
           </ul>
 
-          <h3 className="text-lg font-semibold">部署步骤</h3>
+          <h3 className="section-title">部署步骤</h3>
           <CodeBlock
             language="bash"
             code={`# 1. 克隆仓库
@@ -178,7 +178,7 @@ open http://localhost:8801
             适合企业生产环境,支持水平扩展、滚动升级、自动备份、监控告警。
           </p>
 
-          <h3 className="text-lg font-semibold">集群要求</h3>
+          <h3 className="section-title">集群要求</h3>
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>Kubernetes 1.28+</li>
             <li>至少 3 节点(控制面 + 2 工作节点)</li>
@@ -188,7 +188,7 @@ open http://localhost:8801
             <li> cert-manager(自动 HTTPS)</li>
           </ul>
 
-          <h3 className="text-lg font-semibold">Helm 部署</h3>
+          <h3 className="section-title">Helm 部署</h3>
           <CodeBlock
             language="bash"
             code={`# 1. 添加 Helm 仓库

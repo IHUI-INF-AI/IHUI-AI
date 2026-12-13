@@ -56,7 +56,7 @@ export function InquiryContent(): React.JSX.Element {
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Headphones className="h-5 w-5" />
               </div>
-              <h3 className="text-body font-semibold">
+              <h3 className="section-title-sm">
                 {t('enterpriseInquiry.sidebar.salesTitle')}
               </h3>
               <p className="text-label text-muted-foreground">
@@ -69,7 +69,7 @@ export function InquiryContent(): React.JSX.Element {
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Clock className="h-5 w-5" />
               </div>
-              <h3 className="text-body font-semibold">
+              <h3 className="section-title-sm">
                 {t('enterpriseInquiry.sidebar.workHoursTitle')}
               </h3>
               <p className="text-label text-muted-foreground">
@@ -82,7 +82,7 @@ export function InquiryContent(): React.JSX.Element {
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h3 className="text-body font-semibold">{t('enterpriseInquiry.sidebar.slaTitle')}</h3>
+              <h3 className="section-title-sm">{t('enterpriseInquiry.sidebar.slaTitle')}</h3>
               <p className="text-label text-muted-foreground">
                 {t('enterpriseInquiry.sidebar.sla')}
               </p>

@@ -66,7 +66,7 @@ export default function ArticlesPageClient() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Newspaper className="h-6 w-6 text-primary" />
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {t('title')}
           </h1>
         </div>

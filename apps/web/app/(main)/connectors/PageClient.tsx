@@ -210,7 +210,7 @@ export default function ConnectorsPageClient() {
         >
           <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border bg-card p-4 shadow-elevation-lg">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-body font-semibold">{actions.docDialog.title}</h2>
+              <h2 className="section-title-sm">{actions.docDialog.title}</h2>
               <Button variant="outline" size="sm" onClick={() => actions.setDocDialog(null)}>
                 {t('cancel')}
               </Button>

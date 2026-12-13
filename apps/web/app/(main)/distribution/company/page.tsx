@@ -158,7 +158,7 @@ export default function DistributionCompanyPage() {
                   <Avatar src={user?.avatar} fallback={initials} name={user?.nickname} size="lg" />
                 )}
                 <div className="space-y-1">
-                  <div className="text-lg font-semibold">{user?.nickname ?? '-'}</div>
+                  <div className="section-title">{user?.nickname ?? '-'}</div>
                   <span
                     className={cn(
                       'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',

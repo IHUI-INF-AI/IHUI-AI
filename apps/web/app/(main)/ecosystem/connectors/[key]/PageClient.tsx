@@ -80,7 +80,7 @@ export default function ConnectorAuthDetailPageClient() {
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
       <header className="mb-4">
         <div className="flex items-center gap-2">
-          <h1 className="text-lg font-semibold">{entry.name}</h1>
+          <h1 className="section-title">{entry.name}</h1>
           <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
             {typeLabel}
           </span>

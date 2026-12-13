@@ -211,7 +211,7 @@ export default function CommissionPlanPage() {
                 {rateRows.map((row) => (
                   <div key={row.level} className="rounded-lg border p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-body font-semibold">{row.level}</span>
+                      <span className="section-title-sm">{row.level}</span>
                       <span className="text-lg font-bold text-primary">{row.rate}</span>
                     </div>
                     <p className="mt-1 text-label text-muted-foreground">{t('commissionRate')}</p>

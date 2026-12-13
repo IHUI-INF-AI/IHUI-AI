@@ -801,7 +801,7 @@ export default function MealPage() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             {nutritionQuery.isFetching ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t('page.loading')}
               </div>
@@ -951,7 +951,7 @@ export default function MealPage() {
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('shopping.generating')}
             </div>

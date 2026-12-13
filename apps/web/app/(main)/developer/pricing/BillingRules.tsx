@@ -19,7 +19,7 @@ export function BillingRules(): React.JSX.Element {
       <CardContent className="min-[640px]:p-3 space-y-4 p-3">
         <div className="flex items-center gap-2">
           <Calculator className="h-4 w-4 text-primary" />
-          <p className="text-body font-semibold">{t('rulesTitle')}</p>
+          <p className="section-title-sm">{t('rulesTitle')}</p>
         </div>
 
         <p className="text-label text-muted-foreground">{t('rulesSubtitle')}</p>
