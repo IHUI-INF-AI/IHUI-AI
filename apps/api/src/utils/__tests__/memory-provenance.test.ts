@@ -13,10 +13,13 @@
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   classifyMemorySource,
   internalSessionPrefixesPath,
   isInternalSessionId,
+  listInternalSessionLikePatterns,
   listInternalSessionPrefixes,
   sessionIdOfMetadata,
 } from '../memory-provenance.js'
@@ -80,6 +83,29 @@ describe('classifyMemorySource', () => {
     expect(classifyMemorySource(null, '标题').kind).toBe('unknown')
     expect(classifyMemorySource(undefined, '标题').kind).toBe('unknown')
     expect(classifyMemorySource('  ', '标题').kind).toBe('unknown')
+  })
+})
+
+describe('listInternalSessionLikePatterns', () => {
+  // 2026-12-13 事故：SQL 里写成 sql`${prefix}%` 会渲染成 `$1%`，PostgreSQL 只认 $1，
+  // 紧跟的 % 直接 syntax error at or near ","，GET /memory/layers 整页 500。
+  // 这里把"百分号必须在参数值内部"钉成契约，回退即红。
+  it('每个模式串都以 % 结尾，前缀与判据真相源逐条对应', () => {
+    const patterns = listInternalSessionLikePatterns()
+    expect(patterns).toEqual(truth.prefixes.map((prefix) => `${prefix}%`))
+    expect(patterns.length).toBe(truth.prefixes.length)
+    expect(patterns.every((pattern) => pattern.endsWith('%'))).toBe(true)
+    expect(patterns.every((pattern) => !pattern.startsWith('%'))).toBe(true)
+  })
+
+  it('路由源码里不再出现「占位符后面直接挂 %」的写法（PG 不认 $1%）', () => {
+    // drizzle 的 sql 片段结构在 3.x 里不是公开稳定面，断言内部形状容易假红；
+    // 这里直接盯源码：sql`${x}%` 渲染出来就是 `$1%`，PG 报 syntax error at or near ","，
+    // 2026-12-13 实测让 GET /memory/layers 整页 500。要写 LIKE，百分号必须进参数值。
+    const memoryRoutePath = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'routes', 'memory.ts')
+    const source = readFileSync(memoryRoutePath, 'utf8')
+    expect(source).not.toMatch(/sql`\$\{[^`]*\}%`/)
+    expect(source).toContain('listInternalSessionLikePatterns')
   })
 })
 

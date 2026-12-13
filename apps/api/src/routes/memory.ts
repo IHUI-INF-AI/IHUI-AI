@@ -51,6 +51,7 @@ import { countNoiseMemories, isLikelyEmptyMemory } from '../utils/empty-memory-d
 import {
   classifyMemorySource,
   isInternalSessionId,
+  listInternalSessionLikePatterns,
   listInternalSessionPrefixes,
 } from '../utils/memory-provenance.js'
 
@@ -722,8 +723,10 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
 
     // 评测来源同样是全量口径：面板要能说清「这些不是你的记忆」，并能一键清。
     // ARRAY[…]::text[] 的 cast 不能省 —— 参数化后 PG 推断不出 $n 的类型。
+    // 百分号必须进参数值（listInternalSessionLikePatterns 给 'task-suite-%'），
+    // 若把 % 拼在占位符外面，渲染成 `$1%`，PG 直接 syntax error（2026-12-13 实测）。
     const internalPrefixArray = sql`ARRAY[${sql.join(
-      listInternalSessionPrefixes().map((p) => sql`${p}%`),
+      listInternalSessionLikePatterns().map((pattern) => sql`${pattern}`),
       sql`, `,
     )}]::text[]`
     const internalSourceCount = await db
@@ -815,9 +818,10 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
     }
     const userId = request.userId!
     const prefixes = listInternalSessionPrefixes()
-    // ARRAY[…]::text[] 的 cast 不能省，否则 PG 推断不出参数类型。
+    // ARRAY[…]::text[] 的 cast 不能省，否则 PG 推断不出参数类型；
+    // 百分号同样必须在参数值内部（见上方 internalPrefixArray 的注释）。
     const prefixArray = sql`ARRAY[${sql.join(
-      prefixes.map((p) => sql`${p}%`),
+      listInternalSessionLikePatterns().map((pattern) => sql`${pattern}`),
       sql`, `,
     )}]::text[]`
 
