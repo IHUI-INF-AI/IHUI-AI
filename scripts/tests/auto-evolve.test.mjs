@@ -1736,10 +1736,19 @@ test('Ⓛ 工序第 0 步:第 1 轮就要发出工具调用本身,且排在第 1
   )
 })
 
+test('Ⓟ 已结清票回潮不重派:历史结案必须挡在已落地重派闸之前(2026-12-13 立)', () => {
+  const src = readFileSync(new URL('../auto-evolve.mjs', import.meta.url), 'utf8')
+  assert.ok(src.includes('closedTicketKeysFromHistory'), '缺历史结案索引 ⇒ O71 回潮会被重派')
+  assert.ok(src.includes('ticket-closed-history'), '缺回潮跳过台账动作 ⇒ 无法归因')
+  const iSkip = src.indexOf('closedTicketKeys.has(key)')
+  const iLanded = src.indexOf('const alreadyLanded = landedCommitOfTicket')
+  assert.ok(iSkip > 0 && iLanded > 0 && iSkip < iLanded, '回潮判定必须排在已落地重派闸之前')
+})
+
 test('Ⓠ 会话单通道排队闸:派发前抢槽、起会话后必放、等不到归施工级故障(2026-12-06 立)', () => {
   const src = readFileSync(new URL('../auto-evolve.mjs', import.meta.url), 'utf8')
   const iAcq = src.indexOf('acquireSessionSlot({')
-  const iSpawn = src.indexOf("spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)]")
+  const iSpawn = src.indexOf("spawnSync(CMD_EXE, ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)]")
   assert.ok(iAcq > 0, '抢槽调用被摘掉了 ⇒ 并发撞墙会重新出现')
   assert.ok(iSpawn > iAcq, '抢槽必须排在起会话之前(事后抢等于没抢)')
   const tail = src.slice(iSpawn, iSpawn + 1500)
