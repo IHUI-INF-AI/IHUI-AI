@@ -40,7 +40,7 @@ export default function CapabilitiesStrip({
         <Card key={item.backend}>
           <CardContent className="space-y-2 p-3 min-[640px]:p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-body font-semibold">{item.label}</p>
+              <p className="section-title-sm">{item.label}</p>
               <span
                 className={cn(
                   'rounded-md px-1.5 py-0.5 text-size-badge',

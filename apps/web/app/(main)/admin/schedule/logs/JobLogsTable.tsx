@@ -47,7 +47,7 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
@@ -64,15 +64,15 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={8} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </td>
             </tr>
           ) : list.length === 0 ? (
             <tr>
-              <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
-                <FileClock className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <td colSpan={8} className="empty-state">
+                <FileClock className="empty-state-icon" />
                 {t('empty')}
               </td>
             </tr>

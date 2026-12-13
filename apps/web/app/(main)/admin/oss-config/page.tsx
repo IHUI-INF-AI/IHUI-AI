@@ -134,13 +134,13 @@ export default function AdminOssConfigPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={7} className="empty-state">
                   加载中...
                 </td>
               </tr>
             ) : list.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={7} className="empty-state">
                   暂无配置
                 </td>
               </tr>

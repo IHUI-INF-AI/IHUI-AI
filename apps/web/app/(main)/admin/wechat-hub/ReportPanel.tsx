@@ -167,7 +167,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                     className="rounded-md border border-stroke-subtle bg-muted/20 px-3 py-2"
                   >
                     <p className="text-size-caption text-muted-foreground">{item.label}</p>
-                    <p className="text-body font-semibold">{item.value}</p>
+                    <p className="section-title-sm">{item.value}</p>
                   </div>
                 ))}
               </div>

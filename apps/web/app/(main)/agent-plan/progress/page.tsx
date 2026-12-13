@@ -202,7 +202,7 @@ export default function AgentPlanProgressPage() {
         {/* 计划元信息 */}
         <div className="rounded-xl border p-3">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <span className="text-body font-semibold">{detail.goal}</span>
+            <span className="section-title-sm">{detail.goal}</span>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2.5 py-0.5 text-label font-medium">
               <span
                 className={`h-2 w-2 rounded-full ${

@@ -227,7 +227,7 @@ interface BackupsTableProps {
 function BackupsTable({ backups, dateFmt, pending, onRestore, onDelete }: BackupsTableProps) {
   const t = useTranslations('admin.saas.backups')
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/40 text-label uppercase text-muted-foreground">
           <tr>

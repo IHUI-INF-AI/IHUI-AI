@@ -64,7 +64,7 @@ export function RefundRequestsPanel({
   if (!data || data.items.length === 0) {
     return (
       <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
-        <Inbox className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <Inbox className="empty-state-icon" />
         当前筛选下没有退款申请
       </div>
     )

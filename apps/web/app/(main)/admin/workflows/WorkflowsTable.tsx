@@ -42,7 +42,7 @@ export function WorkflowsTable({
   const th = 'px-4 py-2.5 font-medium'
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
@@ -56,7 +56,7 @@ export function WorkflowsTable({
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={5} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </td>
@@ -69,8 +69,8 @@ export function WorkflowsTable({
             </tr>
           ) : list.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                <Workflow className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <td colSpan={5} className="empty-state">
+                <Workflow className="empty-state-icon" />
                 {t('noData')}
               </td>
             </tr>

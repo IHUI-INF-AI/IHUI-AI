@@ -177,7 +177,7 @@ export default function ConversationsPanel({
       <Card>
         <CardContent className="space-y-2 p-3 min-[640px]:p-3">
           <div className="flex items-center justify-between">
-            <p className="text-body font-semibold">会话</p>
+            <p className="section-title-sm">会话</p>
             <Button
               size="sm"
               variant="ghost"
@@ -245,7 +245,7 @@ export default function ConversationsPanel({
         <CardContent className="space-y-3 p-3 min-[640px]:p-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-body font-semibold">{selected?.title || '全部消息'}</p>
+              <p className="section-title-sm">{selected?.title || '全部消息'}</p>
               <p className="font-[weight:inherit] text-label text-muted-foreground">
                 {selected ? selected.platformChatId : '最近 200 条'}
               </p>

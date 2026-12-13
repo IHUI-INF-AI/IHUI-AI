@@ -38,7 +38,7 @@ export function OperationLogsTable({
   const sortIcon = (col: string) => (sort.col === col ? (sort.dir === 'desc' ? '↓' : '↑') : '')
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
@@ -70,13 +70,13 @@ export function OperationLogsTable({
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={12} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={12} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               </td>
             </tr>
           ) : list.length === 0 ? (
             <tr>
-              <td colSpan={12} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={12} className="empty-state">
                 {t('common.noData')}
               </td>
             </tr>

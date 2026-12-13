@@ -152,7 +152,7 @@ export default function AdminTicketPage() {
               ))
             ) : list.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={6} className="empty-state">
                   暂无工单
                 </td>
               </tr>

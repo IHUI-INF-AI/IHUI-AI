@@ -83,7 +83,7 @@ export default function PrivateLettersPage() {
         loading={isLoading}
         emptyState={
           <div className="py-3">
-            <Mail className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            <Mail className="empty-state-icon" />
             {t('noData')}
           </div>
         }

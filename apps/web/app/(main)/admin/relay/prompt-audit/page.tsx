@@ -254,7 +254,7 @@ export default function PromptAuditPage() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
@@ -327,7 +327,7 @@ export default function PromptAuditPage() {
       </div>
 
       <h2 className="pt-2 text-base font-medium">最近命中记录(最近 50 条)</h2>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>

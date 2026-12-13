@@ -372,7 +372,7 @@ export default function VisitTrackingPage() {
           ) : (pageUsage?.list.length ?? 0) === 0 ? (
             <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="table-shell">
               <Table>
                 <TableHeader className="bg-muted/50">
                   <TableRow>
@@ -456,7 +456,7 @@ export default function VisitTrackingPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <Table>
               <TableHeader className="bg-muted/50">
                 <TableRow>
