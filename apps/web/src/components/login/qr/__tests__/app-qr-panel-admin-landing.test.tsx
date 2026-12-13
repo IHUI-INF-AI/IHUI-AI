@@ -109,7 +109,7 @@ describe('AppQrPanel 扫码登录落点', () => {
     render(<AppQrPanel refreshKey={0} agreementAccepted />)
     await flush()
     expect(h.dialogState.close).toHaveBeenCalled()
-    expect(h.requestChoice).toHaveBeenCalledWith('/admin/monitor/wallboard')
+    expect(h.requestChoice).toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard')
     expect(h.push).not.toHaveBeenCalled()
   })
 

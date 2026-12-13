@@ -44,7 +44,7 @@ const ROLE_SETTLE_GRACE_MS = 10_000
 const RECOVER_GRACE_MS = 3_000
 
 /** 全出血页面:自己要「填满工作区 + 内部滚动」,不能再被 max-w-7xl + 四边 padding 包住。 */
-const FULL_BLEED_PREFIXES = ['/admin/monitor/panels', '/admin/monitor/wallboard'] as const
+const FULL_BLEED_PREFIXES = ['/admin/monitor/panels'] as const
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -196,7 +196,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div
-      className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-7xl px-4 py-4'}
+      className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-7xl px-4 py-4 has-[[data-page-shell]]:px-0 has-[[data-page-shell]]:py-0'}
     >
       <AdminWorkspaceTabs />
       {children}

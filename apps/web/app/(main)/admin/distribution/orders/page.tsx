@@ -8,7 +8,6 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, SearchInput } from '@ihui/ui-react'
@@ -17,6 +16,7 @@ import { OrdersTable } from './OrdersTable'
 import { PAGE_SIZE } from './types'
 import type { ListData } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
   try {
@@ -67,12 +67,12 @@ export default function AdminDistributionOrdersPage() {
   }
 
   return (
+    <AdminPageContainer padded={false}>
     <div className="space-y-4 px-4 py-4">
       <Link
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
         返回分销中心
       </Link>
 
@@ -110,6 +110,7 @@ export default function AdminDistributionOrdersPage() {
         onPageChange={setPage}
       />
     </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

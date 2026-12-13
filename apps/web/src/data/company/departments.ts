@@ -1023,7 +1023,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
           {
             name: '监控大屏',
             summary: '监控大屏、告警、漏斗、面板与系统监控。',
-            href: '/admin/monitor/wallboard',
+            href: '/admin/monitor/panels?view=wallboard',
             adminOnly: true,
             pages: [
               p('告警', '/admin/monitor/alerts'),

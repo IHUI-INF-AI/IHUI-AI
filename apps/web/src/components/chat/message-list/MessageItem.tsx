@@ -230,7 +230,7 @@ function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['toolCalls
             return
           }
           // 不在总管页时没有抽屉可接管，同页跳到智能体库，由 ?edit= 打开。
-          window.location.assign(`/master/agents?edit=${encodeURIComponent(target.id)}`)
+          window.location.assign(`/master?edit=${encodeURIComponent(target.id)}`)
         }}
       >
         {tQuickKey('openFullConfig')}

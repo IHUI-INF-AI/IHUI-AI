@@ -92,7 +92,7 @@ describe('/sso/login 对 admin 的默认落点', () => {
     const { getByRole } = render(<SsoLoginPage />)
     getByRole('button').click()
     await waitFor(() => {
-      expect(h.push).toHaveBeenCalledWith('/admin/monitor/wallboard?sso_code=SSOCODE')
+      expect(h.push).toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard?sso_code=SSOCODE')
     })
   })
 
@@ -104,7 +104,7 @@ describe('/sso/login 对 admin 的默认落点', () => {
     await waitFor(() => {
       expect(h.push).toHaveBeenCalledWith('/chat/history?sso_code=SSOCODE')
     })
-    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/wallboard?sso_code=SSOCODE')
+    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard?sso_code=SSOCODE')
   })
 
   it('无显式 redirect + 普通用户 ⇒ 维持首页', async () => {
@@ -115,7 +115,7 @@ describe('/sso/login 对 admin 的默认落点', () => {
     await waitFor(() => {
       expect(h.push).toHaveBeenCalledWith('/?sso_code=SSOCODE')
     })
-    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/wallboard?sso_code=SSOCODE')
+    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard?sso_code=SSOCODE')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

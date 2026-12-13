@@ -7410,6 +7410,36 @@ pub fn run() {
             if let Some(w) = app.get_webview_window("main") {
                 borderless_main::strip_resize_frame(&w);
             }
+            // 2026-12-13 立(真机黑屏收口):配置里的首跳在少数启动序列下没有发出,
+            // WebView2 停在 about:blank,窗口已是黑底、CDP 也只看得到空文档 —— 用户
+            // 看到的就是"打开黑屏"。这里在窗口建好 1.5s 后复核一次:只要主文档仍是
+            // about:blank/空 URL,就按配置 URL 补一次导航。正常启动首跳已完成,本支
+            // 不动作,不会造成二次刷新。
+            #[cfg(target_os = "windows")]
+            {
+                let nav_app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    let Some(w) = nav_app.get_webview_window("main") else {
+                        return;
+                    };
+                    let is_blank = w
+                        .url()
+                        .map(|u| u.as_str().is_empty() || u.as_str() == "about:blank")
+                        .unwrap_or(true);
+                    if !is_blank {
+                        return;
+                    }
+                    if let Some(url) = crate::auto_refresh::configured_main_window_url(nav_app.config())
+                    {
+                        log::warn!(
+                            "[desktop] 主窗首跳未发出(about:blank),补导航到 {}",
+                            url
+                        );
+                        let _ = w.navigate(url);
+                    }
+                });
+            }
             // 再补一次:窗口 show、window-state 恢复、越界夹取都会重设样式与尺寸。
             // 2.6s 后按真实屏幕再归一一次,确保最终落定"客户区=外框=屏幕"。
             #[cfg(target_os = "windows")]

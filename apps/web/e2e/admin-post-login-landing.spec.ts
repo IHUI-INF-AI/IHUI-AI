@@ -10,7 +10,7 @@ import type { Page } from '@playwright/test'
  *
  * 业务契约(单一真相源 `apps/web/src/lib/post-login-landing.ts`):
  *   - admin 账号(`roleId >= 1`)在**无显式 redirect** 时,登录完成后落到生产在线监控大屏
- *     `/admin/monitor/wallboard`;
+ *     `/admin/monitor/panels?view=wallboard`;
  *   - 带**显式 redirect** 时,原样回到该目标(大屏落点绝不旁路显式目标)。
  *
  * 与 vitest 单测互补:单测覆盖各落点的判据分支,本 spec 用真实浏览器验证
@@ -28,7 +28,7 @@ import type { Page } from '@playwright/test'
  *       让守卫真放行,断言**最终 URL** 真落到大屏。
  */
 
-// 大屏落点有两个等价形态:路由 `/admin/monitor/wallboard`,与它入库后的同页呈现
+// 大屏落点有两个等价形态:路由 `/admin/monitor/panels?view=wallboard`,与它入库后的同页呈现
 // `/admin/monitor/panels?view=wallboard`(前者现在是客户端 replace 过去)。
 // 只认前者的话,`toHaveURL` 必须抢在 replace 之前那一瞬才命中 ⇒ 用例随时翻红;两形态都收才稳。
 const WALLBOARD = /\/admin\/monitor\/(wallboard|panels\?view=wallboard)/
@@ -114,13 +114,13 @@ test.describe('admin 登录落点(真实浏览器)', () => {
     // 的真实浏览器可观测证据(与本机 cookie 域是否匹配无关)。
     const probe = page.waitForRequest(
       (req) =>
-        req.url().includes('/admin/monitor/wallboard') &&
+        req.url().includes('/admin/monitor/panels?view=wallboard') &&
         (req.method() === 'HEAD' || req.method() === 'GET'),
       { timeout: 40_000 },
     )
     await submitLogin(page)
     const req = await probe
-    expect(req.url(), 'admin 登录后的落点目标应为大屏').toContain('/admin/monitor/wallboard')
+    expect(req.url(), 'admin 登录后的落点目标应为大屏').toContain('/admin/monitor/panels?view=wallboard')
 
     // 登录确实成功:页面转入"已登录"授权卡(而非仍是登录表单)
     await expect(page.getByRole('button', { name: AUTHORIZE_BUTTON }).first()).toBeVisible({

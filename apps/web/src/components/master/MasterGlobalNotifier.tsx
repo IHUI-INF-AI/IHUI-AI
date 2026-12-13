@@ -94,7 +94,7 @@ export function MasterGlobalNotifier() {
     if (!latest) return
     advanceReportWatermark(storage, GLOBAL_REPORT_KEY, latest.endedAt ?? new Date().toISOString())
     const title = stripInternalIds(latest.goal || latest.definitionName || '') || t('untitled')
-    const goTasks = () => router.push('/master/tasks')
+    const goTasks = () => router.push('/master?view=tasks')
     const action = { label: t('view'), onClick: goTasks }
     if (latest.status === 'succeeded') {
       toast.success(title, { description: t('runDone'), action })

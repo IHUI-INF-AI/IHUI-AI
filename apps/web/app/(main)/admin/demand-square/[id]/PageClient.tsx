@@ -10,7 +10,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ArrowLeft, CheckCircle2, Trash2, XCircle } from 'lucide-react'
+import { CheckCircle2, Trash2, XCircle } from 'lucide-react'
 
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
@@ -107,7 +107,6 @@ export default function DemandSquareDetailPage() {
           href="/admin/demand-square"
           className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
         >
-          <ArrowLeft className="h-4 w-4" />
           {tc('back')}
         </Link>
         <p className="font-[weight:inherit] rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-body text-destructive">
@@ -125,7 +124,6 @@ export default function DemandSquareDetailPage() {
         href="/admin/demand-square"
         className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
       >
-        <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
       </Link>
 

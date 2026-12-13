@@ -284,7 +284,7 @@ describe('MasterCreatedAgentsPanel', () => {
     // 页头那条“跑过的任务去「我的任务」看”不能只是死文字，也不能被两行截断。
     expect(
       screen.getByRole('link', { name: /跑过的任务去「我的任务」看/ }).getAttribute('href'),
-    ).toBe('/master/tasks')
+    ).toBe('/master?view=tasks')
 
     const definitionsCall = calls.find((call) => call.url.includes('/definitions?mine=1'))
     expect(definitionsCall?.url).toContain('mine=1')

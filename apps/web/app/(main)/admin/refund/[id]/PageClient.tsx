@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ArrowLeft } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import { RefundDetailInfo } from './RefundDetailInfo'
 import { RefundDetailDialog } from './RefundDetailDialog'
@@ -94,7 +94,6 @@ export default function RefundDetailPage() {
         href="/admin/refund"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
         {t('back')}
       </Link>
 

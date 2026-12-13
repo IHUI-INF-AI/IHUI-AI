@@ -81,7 +81,7 @@ describe('OAuth 回调落点(第三方登录)', () => {
     render(<OAuthCallbackHandler provider="generic" />)
     await waitFor(
       () =>
-        expect(h.requestChoice).toHaveBeenCalledWith('/admin/monitor/wallboard', {
+        expect(h.requestChoice).toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard', {
           stayFallback: '/',
         }),
       { timeout: 3000 },
@@ -94,7 +94,7 @@ describe('OAuth 回调落点(第三方登录)', () => {
     render(<OAuthCallbackHandler provider="generic" />)
     await waitFor(() => expect(h.push).toHaveBeenCalledWith('/'), { timeout: 3000 })
     expect(h.requestChoice).not.toHaveBeenCalled()
-    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/wallboard')
+    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard')
   })
 
   it('身份缺失 → 仍走原有根路径(不误判为 admin)', async () => {
@@ -102,7 +102,7 @@ describe('OAuth 回调落点(第三方登录)', () => {
     render(<OAuthCallbackHandler provider="generic" />)
     await waitFor(() => expect(h.push).toHaveBeenCalledWith('/'), { timeout: 3000 })
     expect(h.requestChoice).not.toHaveBeenCalled()
-    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/wallboard')
+    expect(h.push).not.toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard')
   })
 
   it('认证子域 → 保持整页跳回主域原语义(admin 不弹窗,跨域导航)', async () => {

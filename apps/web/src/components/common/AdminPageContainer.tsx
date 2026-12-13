@@ -21,12 +21,15 @@ import { PageShell } from './PageShell'
 export function AdminPageContainer({
   children,
   className,
+  padded = true,
 }: {
   children: React.ReactNode
   className?: string
+  /** 页面自身已带留白时传 false，避免与外壳重复。 */
+  padded?: boolean
 }) {
   return (
-    <PageShell adminSurface className={className}>
+    <PageShell adminSurface padded={padded} className={className}>
       {children}
     </PageShell>
   )

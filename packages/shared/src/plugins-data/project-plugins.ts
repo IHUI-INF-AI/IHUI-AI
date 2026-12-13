@@ -147,7 +147,7 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     id: 'publish',
     name: '多平台发布',
     description: '一键多平台发布工具,支持 md / docx / html / pdf / 图片 / 视频 → 14 平台',
-    href: '/publish',
+    href: '/publish/history',
     icon: Send,
     tags: ['发布', '多平台'],
     category: 'creation',

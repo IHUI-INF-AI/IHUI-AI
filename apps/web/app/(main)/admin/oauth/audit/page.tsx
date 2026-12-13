@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, ScrollText, ShieldAlert } from 'lucide-react'
+import { ShieldAlert } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import {
   SearchInput,
@@ -15,16 +15,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminTablePage, DataTable, type Column } from '@/components/common'
 
 interface AuthRecord {
   id: string
@@ -67,110 +61,107 @@ export default function AdminOAuthAuditPage() {
     },
   })
 
+  const columns: Column<AuthRecord>[] = [
+    { key: 'user', title: '用户', render: (r) => <span className="font-medium">{r.user}</span> },
+    {
+      key: 'appName',
+      title: '应用',
+      render: (r) => (
+        <div>
+          <div className="font-medium">{r.appName}</div>
+          <div className="font-mono text-label text-muted-foreground">{r.clientId}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'scopes',
+      title: '权限',
+      render: (r) => (
+        <div className="flex flex-wrap gap-1">
+          {(r.scopes ?? []).map((s) => (
+            <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-label">
+              {s}
+            </span>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'ip',
+      title: 'IP',
+      render: (r) => <span className="font-mono text-label text-muted-foreground">{r.ip}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (r) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+            STATUS_STYLE[r.status],
+          )}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+          {STATUS_LABEL[r.status]}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '授权时间',
+      render: (r) => (
+        <span className="text-label text-muted-foreground">{formatDate(r.createdAt)}</span>
+      ),
+    },
+    {
+      key: 'expiresAt',
+      title: '过期时间',
+      render: (r) => (
+        <span className="text-label text-muted-foreground">
+          {r.expiresAt ? formatDate(r.expiresAt) : '永久'}
+        </span>
+      ),
+    },
+  ]
+
   return (
-    <AdminPageContainer>
-      <div>
-        <h1 className="flex items-center gap-2 page-title">
-          <ShieldAlert className="h-6 w-6 text-primary" />
-          授权记录审计
-        </h1>
-        <p className="page-subtitle">审计用户授权 OAuth 应用的历史记录</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索用户/应用"
-          size="lg"
-          wrapperClassName="w-full max-w-xs"
-        />
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className={selectClass} aria-label="状态">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">全部状态</SelectItem>
-            {Object.entries(STATUS_LABEL).map(([k, v]) => (
-              <SelectItem key={k} value={k}>
-                {v}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="table-shell">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-label uppercase">用户</TableHead>
-              <TableHead className="text-label uppercase">应用</TableHead>
-              <TableHead className="text-label uppercase">权限</TableHead>
-              <TableHead className="text-label uppercase">IP</TableHead>
-              <TableHead className="text-label uppercase">状态</TableHead>
-              <TableHead className="text-label uppercase">授权时间</TableHead>
-              <TableHead className="text-label uppercase">过期时间</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  <ScrollText className="empty-state-icon" />
-                  暂无授权记录
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.user}</TableCell>
-                  <TableCell>
-                    <div className="font-medium">{r.appName}</div>
-                    <div className="font-mono text-label text-muted-foreground">{r.clientId}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {(r.scopes ?? []).map((s) => (
-                        <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-label">
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-mono text-label text-muted-foreground">
-                    {r.ip}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
-                        STATUS_STYLE[r.status],
-                      )}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                      {STATUS_LABEL[r.status]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {formatDate(r.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {r.expiresAt ? formatDate(r.expiresAt) : '永久'}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-    </AdminPageContainer>
+    <AdminTablePage
+      icon={ShieldAlert}
+      title="授权记录审计"
+      subtitle="审计用户授权 OAuth 应用的历史记录"
+      toolbar={
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜索用户/应用"
+            size="lg"
+            wrapperClassName="w-full max-w-xs"
+          />
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger className={selectClass} aria-label="状态">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部状态</SelectItem>
+              {Object.entries(STATUS_LABEL).map(([k, v]) => (
+                <SelectItem key={k} value={k}>
+                  {v}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      }
+    >
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        emptyState="暂无授权记录"
+      />
+    </AdminTablePage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -86,7 +86,8 @@ export function pickMessages(
   const picked: AbstractIntlMessages = {}
   for (const key of keys) {
     if (Object.prototype.hasOwnProperty.call(messages, key)) {
-      picked[key] = messages[key]
+      const value = messages[key]
+      if (value !== undefined) picked[key] = value
     }
   }
   return picked
@@ -111,7 +112,8 @@ export function pickHomeMessages(
   const picked: AbstractIntlMessages = { ...sharedMessages }
   for (const key of WEB_SHELL_KEYS) {
     if (Object.prototype.hasOwnProperty.call(fullMessages, key)) {
-      picked[key] = fullMessages[key]
+      const value = fullMessages[key]
+      if (value !== undefined) picked[key] = value
     }
   }
   return picked

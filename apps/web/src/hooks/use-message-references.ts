@@ -8,7 +8,7 @@ import * as React from 'react'
 
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { fetchApi } from '@/lib/api'
-import { previewKindOf } from '@/lib/file-preview-kind'
+import { previewExtOf, previewKindOf, UPLOADABLE_EXTS } from '@/lib/file-preview-kind'
 import { rememberChatAttachment } from '@/lib/chat-attachment-registry'
 
 /** 引用类型(2026-07-29 从 message-input.tsx 迁移至此) */
@@ -40,42 +40,6 @@ export interface ReferenceItem {
 
 const MAX_LABEL_LENGTH = 30
 
-/**
- * 可上传扩展名集合(矩阵 A #19)。
- * 与 apps/api/src/utils/file-type-validator.ts 的 EXT_MIME_MAP 白名单对齐:
- * 图片/视频之外放开文档与纯文本类型,其余扩展名仍静默忽略。
- * 服务端以 EXT_MIME_MAP + magic number 为准,此处仅做前端预筛。
- */
-const UPLOADABLE_EXTENSIONS = new Set([
-  'jpg',
-  'jpeg',
-  'png',
-  'gif',
-  'webp',
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'txt',
-  'csv',
-  'md',
-  'json',
-  'zip',
-  'odt',
-  'rtf',
-  'epub',
-  'mp4',
-  'webm',
-  'mov',
-  // 2026-11-04(格式对账尺 ③ 桶收口):m4v 与 mp4 同 MP4 容器,后端 EXT_MIME_MAP 已收,
-  // 小程序(AGENT 对话 VIDEO_EXTS)与 RN(ChatRoomScreen VIDEO_EXT)早已按视频档处理它,
-  // 唯独 web 聊天附件不列 ⇒ 同一文件三端行为不一致。
-  'm4v',
-])
-
 /** 上传端点(与 AttachmentsUpload 默认端点一致) */
 const UPLOAD_ENDPOINT = '/api/files/upload/form'
 
@@ -93,12 +57,12 @@ function isMediaExt(ext: string): boolean {
   const kind = previewKindOf(ext)
   return kind === 'image' || kind === 'video'
 }
-/** DOM input accept 派生值 —— 与 UPLOADABLE_EXTENSIONS 单一白名单同源
+/** DOM input accept 派生值 —— 与 UPLOADABLE_EXTS 单一白名单同源
  *  (message-input.tsx 原写死串已改为引用本派生值,两处漂移即由它消除) */
 export const CHAT_ATTACHMENT_ACCEPT = [
   'image/*',
   'video/*',
-  ...Array.from(UPLOADABLE_EXTENSIONS)
+  ...Array.from(UPLOADABLE_EXTS)
     .filter((ext) => !isMediaExt(ext))
     .map((ext) => `.${ext}`),
 ].join(',')
@@ -115,12 +79,6 @@ export interface AttachmentRejection {
   fileNames: string[]
 }
 
-/** 取小写无点扩展名;名字里不含点 ⇒ 空串(剪贴板粘贴出来的 File 常无扩展名)。 */
-function extOfName(name: string): string {
-  const dotIndex = name.lastIndexOf('.')
-  return dotIndex >= 0 ? name.slice(dotIndex + 1).toLowerCase() : ''
-}
-
 /**
  * 附件准入判据。服务端闸 = apps/api 的 EXT_MIME_MAP(按扩展名)+ 魔数,预筛的意义就是
  * "服务端会拒的我先拒",所以**有扩展名一律按表判**。
@@ -130,8 +88,8 @@ function extOfName(name: string): string {
  * 用户看到的是"传失败"而不是"这种文件不收"。改后只在文件名不含扩展名时退回 MIME 前缀。
  */
 function isAttachmentTypeAllowed(file: File): boolean {
-  const ext = extOfName(file.name)
-  if (ext !== '') return UPLOADABLE_EXTENSIONS.has(ext)
+  const ext = previewExtOf(file.name)
+  if (ext !== '') return UPLOADABLE_EXTS.has(ext)
   return file.type.startsWith('image/') || file.type.startsWith('video/')
 }
 

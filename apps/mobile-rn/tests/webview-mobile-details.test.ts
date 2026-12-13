@@ -95,7 +95,7 @@ describe('WebView 手机承载细节', () => {
     ).toBe(true)
     expect(canStepBackInAdminHistory([`${base}/domains/admin`, `${base}/admin`], base)).toBe(true)
     expect(
-      canStepBackInAdminHistory([`${base}/domains/admin`, `${base}/admin/monitor/wallboard`], base),
+      canStepBackInAdminHistory([`${base}/domains/admin`, `${base}/admin/monitor/panels?view=wallboard`], base),
     ).toBe(true)
     expect(
       canStepBackInAdminHistory(

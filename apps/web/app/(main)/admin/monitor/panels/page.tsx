@@ -26,7 +26,7 @@ import { Button, Tabs, TabsContent, TabsList, TabsTrigger, TapTarget } from '@ih
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import type { QueryResult } from './panel-render'
-import { WallboardView } from '../wallboard/page'
+import { WallboardView } from '../wallboard/wallboard-view'
 
 // ---------- 时间窗与步长 ----------
 

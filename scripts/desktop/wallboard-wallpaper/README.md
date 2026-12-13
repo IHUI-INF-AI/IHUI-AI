@@ -12,7 +12,7 @@
 
 | 模式                 | 页面                       | 谁能用                      | 令牌                     | 热键         | CDP  |
 | -------------------- | -------------------------- | --------------------------- | ------------------------ | ------------ | ---- |
-| admin 大屏（默认）   | `/admin/monitor/wallboard` | 仅 admin（令牌 `roleId=1`） | 本机注入长期令牌         | `Ctrl+Alt+B` | 9224 |
+| admin 大屏（默认）   | `/admin/monitor/panels?view=wallboard` | 仅 admin（令牌 `roleId=1`） | 本机注入长期令牌         | `Ctrl+Alt+B` | 9224 |
 | 首页常驻（`--user`） | 站点首页                   | 任意已登录用户              | 不注入令牌，用户自行登录 | `Ctrl+Alt+H` | 9225 |
 
 两种模式互斥：同一时刻只挂一种。互斥锁分别为 `Local\IHUI.Wallboard.WebView2.Host` 与 `...Host.User`，进程不会互相踢掉。

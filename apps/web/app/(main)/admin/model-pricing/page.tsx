@@ -12,10 +12,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-react'
+import { BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 
 interface PriceEntry {
   model: string
@@ -56,13 +57,14 @@ export default function ModelPricingPage() {
         : Object.entries(data?.overrides ?? {}).map(([model, p]) => ({ model, ...p }))
 
   return (
+    <AdminPageContainer>
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex items-center gap-2">
         <Link
           href="/admin/ai-cost"
           className="inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> {t('backToCost')}
+          {t('backToCost')}
         </Link>
       </div>
       <div className="flex items-center gap-2">
@@ -176,6 +178,7 @@ export default function ModelPricingPage() {
         </>
       )}
     </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
