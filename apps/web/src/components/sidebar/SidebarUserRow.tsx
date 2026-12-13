@@ -377,7 +377,7 @@ export function SidebarUserRow({
               </span>
             </span>
             {n.description && (
-              <span className="mt-0.5 block truncate text-label text-muted-foreground">
+              <span className="mt-0.5 block truncate meta-text">
                 {n.description}
               </span>
             )}
@@ -402,7 +402,7 @@ export function SidebarUserRow({
 
   /** 子菜单父项右侧的当前值:不展开也能看见"现在是什么档" */
   const subValue = (value: string) => (
-    <span className="pr-1 text-label text-muted-foreground">{value}</span>
+    <span className="pr-1 meta-text">{value}</span>
   )
   /** 子菜单选项的当前项勾选 */
   const checkMark = (active: boolean) => (active ? <Check className="h-4 w-4" /> : null)
@@ -435,7 +435,7 @@ export function SidebarUserRow({
               key: 'messages-empty',
               // 不设 disabled:空态只是占位文案,禁用态的半透明反而更脏
               itemClassName:
-                'cursor-default justify-center px-2.5 py-6 text-label text-muted-foreground focus:bg-transparent',
+                'cursor-default justify-center px-2.5 py-6 meta-text focus:bg-transparent',
               label: (
                 <span className="flex items-center gap-1.5">
                   <Bell className="h-3.5 w-3.5" />
@@ -700,7 +700,7 @@ export function SidebarUserRow({
           <div className="min-w-0">
             <div className="truncate text-body font-medium">{user?.nickname ?? 'User'}</div>
             {user?.phone && (
-              <div className="font-[weight:inherit] truncate text-label text-muted-foreground">
+              <div className="font-[weight:inherit] truncate meta-text">
                 {user.phone}
               </div>
             )}

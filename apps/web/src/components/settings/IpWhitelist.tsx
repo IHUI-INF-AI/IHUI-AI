@@ -135,7 +135,7 @@ export function IpWhitelist() {
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         ) : ips.length === 0 ? (
-          <p className="font-[weight:inherit] py-4 text-center text-body text-muted-foreground">
+          <p className="font-[weight:inherit] py-4 text-center body-muted">
             {t('ip.empty')}
           </p>
         ) : (

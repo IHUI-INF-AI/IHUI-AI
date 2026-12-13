@@ -151,7 +151,7 @@ export function CustomThemeCard() {
               <span className="text-label opacity-70">{t('themePreviewText')}</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-size-caption text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 caption-muted">
               <span className="flex items-center gap-1.5">
                 {t('contrastPrimary')}
                 <ContrastBadge ratio={contrastRatio(primaryFg, palette.primary)} threshold={3} />

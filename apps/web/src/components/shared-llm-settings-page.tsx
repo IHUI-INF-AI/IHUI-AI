@@ -498,7 +498,7 @@ export function SharedLlmSettingsPage() {
         <AiAssistButton ctx={{ channel: 'list', errorCode: 'settings.llm_no_provider' }} />
         {quickStartTemplates.length > 0 ? (
           <div className="w-full">
-            <p className="mb-2 text-center text-label text-muted-foreground">
+            <p className="mb-2 text-center meta-text">
               {t('llmSettings.v2.quickStartTitle')}
             </p>
             <div className="flex flex-wrap justify-center gap-2">
@@ -799,7 +799,7 @@ export function SharedLlmSettingsPage() {
                     <Card key={name} className={name === 'LLM7' ? 'min-[640px]:col-span-2' : ''}>
                       <CardContent className="space-y-0.5 p-3">
                         <p className="text-label font-medium">{name}</p>
-                        <p className="text-size-caption text-muted-foreground">{t(descKey)}</p>
+                        <p className="caption-muted">{t(descKey)}</p>
                       </CardContent>
                     </Card>
                   ))}

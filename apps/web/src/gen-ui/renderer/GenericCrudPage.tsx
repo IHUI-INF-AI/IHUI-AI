@@ -67,7 +67,7 @@ function SpecFallback({ result }: { result: ValidateResult }) {
         ))}
       </ul>
       {result.warnings.length > 0 && (
-        <ul className="font-[weight:inherit] mt-3 space-y-1 text-label text-muted-foreground">
+        <ul className="font-[weight:inherit] mt-3 space-y-1 meta-text">
           {result.warnings.slice(0, 12).map((warning) => (
             <li key={warning}>· {warning}</li>
           ))}
@@ -94,7 +94,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
     case 'truncate':
       return (
         <span
-          className="font-[weight:inherit] line-clamp-2 text-body text-muted-foreground"
+          className="font-[weight:inherit] line-clamp-2 body-muted"
           title={String(raw)}
         >
           {String(raw)}
@@ -350,7 +350,7 @@ export function GenericCrudPage({
     !permissions.includes(compiled.permission)
   if (denied) {
     return (
-      <div className="font-[weight:inherit] rounded-lg border border-stroke-field bg-muted/30 p-6 text-body text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-lg border border-stroke-field bg-muted/30 p-6 body-muted">
         当前账号没有访问此页的权限（{compiled.permission}）。
       </div>
     )
@@ -375,7 +375,7 @@ export function GenericCrudPage({
         <div className="space-y-1">
           <h1 className="text-title font-semibold text-foreground">{compiled.title}</h1>
           {compiled.subtitle && (
-            <p className="text-body text-muted-foreground">{compiled.subtitle}</p>
+            <p className="body-muted">{compiled.subtitle}</p>
           )}
         </div>
         {createAction && (
@@ -586,7 +586,7 @@ export function GenericCrudPage({
       </div>
 
       {compiled.pagination.mode === 'client' && totalPages > 1 && (
-        <div className="font-[weight:inherit] flex items-center justify-end gap-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] flex items-center justify-end gap-2 body-muted">
           <span className="tabular-nums">
             {page + 1} / {totalPages}
           </span>

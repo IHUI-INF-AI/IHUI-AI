@@ -46,12 +46,12 @@ export function NavTierCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('desc')}</p>
+        <p className="font-[weight:inherit] body-muted">{t('desc')}</p>
 
         <div className="flex items-start justify-between gap-3">
           <span className="min-w-0 flex-1">
             <span className="font-[weight:inherit] block text-body">{t('simpleMode')}</span>
-            <span className="font-[weight:inherit] mt-0.5 block text-label text-muted-foreground">
+            <span className="font-[weight:inherit] mt-0.5 block meta-text">
               {t('simpleModeDesc')}
             </span>
           </span>
@@ -69,7 +69,7 @@ export function NavTierCard() {
             <div key={tier} className="flex items-start justify-between gap-3">
               <span className="min-w-0 flex-1">
                 <span className="font-[weight:inherit] block text-body">{t(tier)}</span>
-                <span className="font-[weight:inherit] mt-0.5 block text-label text-muted-foreground">
+                <span className="font-[weight:inherit] mt-0.5 block meta-text">
                   {t(`${tier as NavAdvancedTier}Desc`)}
                 </span>
               </span>

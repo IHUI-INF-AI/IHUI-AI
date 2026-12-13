@@ -38,7 +38,7 @@ export const Default: Story = {
         <CardDescription>卡片描述文本，用于补充说明</CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="font-[weight:inherit] text-body text-muted-foreground">
+        <p className="font-[weight:inherit] body-muted">
           这是卡片正文内容区域，可放置任意子元素。
         </p>
       </CardContent>
