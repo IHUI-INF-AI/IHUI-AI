@@ -174,7 +174,18 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 改后首轮结果：`--ff-only` 合并成功，构建首次打出 `源码面=净面:D:\DevEnv\ihui-deploy-build\clean-build-wt`，说明隔离面真正生效；但该轮在 `[CACHE-SEED] 复用活跃色构建缓存(.next-green)` 之后 20 分钟零输出、守护心跳也停更（11:52:45 后日志再无写入），判定为构建停摆，已终止进程树并重启服务。未切流，线上仍由 blue 旧实例服务，无损。
 - 净面缓存复用开关（`IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off` 可关）与净面路径的兼容性尚未验证成功：跨路径移植 `.next-*` 缓存可能带绝对路径依赖，这是下一轮要观察的唯一变量。
 
+## 2026-12-13 生产链路复验：CSRF 换票、默认画质与真实帧率
+
+- 连不上根因：非浏览器被控端只带 Bearer 调 `POST /ws/ticket`，被 CSRF 插件以 403「CSRF 令牌缺失或无效」拦下；`apps/api/src/plugins/csrf.ts` 的公开前缀没有 `/ws/ticket`。修复为精确放行该路径（路由自身仍 `await authenticate(request)`），桌面被控端 `host.py` 同时补 `GET /api/csrf-token` 领票并带 `X-CSRF-Token`/`X-Requested-With`/`Cookie`；提交 `cd2914793`。
+- 画面不动根因：Web 默认「原画」把 2560×1440/20Mbps 直接推到公网 WS，实测只有约 1fps；公网单 lane 实际吞吐约 0.7–1.2Mbps。默认档已改为「流畅」= 960×540 / 30fps / 1.2Mbps（提交 `7c7b48116`），四档为流畅 960/1.2、高清 1280/3、超清 1920/8、原画 30Mbps/60fps，单测 `remote-shared.test.ts` 19 项全绿。
+- 生产上线：`IHUI-WEB-GREEN` 已切为活跃槽，构建 ID `lvGzlK_oXmgd1RGOs0J6P`、构建标记 `a5f85110430728d81f4bc3edaabf3fbf508a5f9d`；`https://www.aizhs.top/api/health` 返回 200，`https://www.aizhs.top/remote` 返回 200（1,396,727 字节）。
+- 产物实证：生产 `.next-green/static/chunks/236n87jj8qizo.js` 含 `smooth:{label:"流畅",fps:30,bitrateMbps:1.2,width:960,hint:"弱网 / 手机流量"}`，确认默认画质不是只改在源码层。
+- 生产端到端帧率（真实被控端 `host.py` → `wss://api.aizhs.top/ws/remote` → 独立 viewer 探针，30 秒窗口）：`frames=737, avg_fps=24.0, mbps=0.95, first_frame_delay_sec=4.638`；同链路上一轮 30 秒为 `frames=833, avg_fps=27.72, mbps=1.1, first_frame_delay_sec=2.528`。低码率单 lane 稳定在 24–28fps，多 lane/高码率在公网会掉到 1fps 以下，默认档保持单 lane 流畅档。
+- 收尾门：投影唯一源守门由 37 处违规清零到 0（`node scripts/check-shadow-single-source.mjs` 违规 0 处）；根护栏三处治理文件复核后重封，`node scripts/root-guard.mjs --check` 10/10 通过；本地 HEAD、origin/main、gitee/main 同为 `fafe14705`（随后生产本地 PageShell 批次构建为 `a5f85110`，不影响本报告的功能证据）。
+- 尚未覆盖：Android 真机被控端的 `ScreenEncoder` sent/dropped 日志仍需无线调试开启后采集；本轮帧率证据为 Windows 被控端 + 生产服务端 + 独立 viewer 的真实链路，不是模拟器。
+
 ## 后续工作
+
 
 - 本轮把 UU 远程的三块缺口补齐并真机复验：小窗模式（含系统级画中画增强）、游戏键位与手柄映射、远程开机 WOL。至此 UU 双端的主要功能面（画质、多屏、剪贴板、文件、声音、隐私屏、悬浮球、虚拟鼠标、P2P、连接码、远程终端、小窗、手柄、WOL）全部落地。
 - 真实 `host.py` 主循环本轮已实测：输入注入（鼠标/键盘/手柄）、游戏键位转换、WOL 代理广播、MAC/广播地址上报。仍待在真机上点一遍的分支是终端、剪贴板、文件传输、多屏切换、声音回传 —— 这些本轮各自都有函数级/端到端证据（终端三条命令实跑、声音 1403 包真实解码、剪贴板与文件此前用假被控端验过），差的是"真实主机在线时按按钮"这一层。
