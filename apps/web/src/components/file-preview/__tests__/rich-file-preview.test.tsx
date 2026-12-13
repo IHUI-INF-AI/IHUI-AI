@@ -159,13 +159,6 @@ describe('W 组:派发器装车与判型分流', () => {
     )
   })
 
-  it('反向锁:pdf-file-preview 必须 import 真 PDFViewer 且不自立第二个 worker 路径', () => {
-    const src = readFileSync(path.join(HERE, '..', 'pdf-file-preview.tsx'), 'utf8')
-    expect(src).toContain("from '@/components/media/PDFViewer'")
-    // worker 真相源在 PDFViewer;这里出现第二个 workerSrc 就是两份真相
-    expect(src).not.toContain('workerSrc')
-  })
-
   it('反向锁:会话流渲染位必须真的引用派发器(改了判据没接线 = 一路绿灯)', () => {
     const wired = readFileSync(path.join(HERE, '..', '..', 'ai', 'markdown-stream.tsx'), 'utf8')
     expect(wired).toContain("from '@/components/file-preview'")

@@ -78,7 +78,7 @@ describe('办公能力单一真相源', () => {
   it('已退役的 PdfFilePreview 不得被新入口引用', () => {
     const violations = violationsOf(
       /\bPdfFilePreview\b/,
-      new Set(['src/components/file-preview/pdf-file-preview.tsx']),
+      new Set(),
     )
     expect(violations).toEqual([])
   })
