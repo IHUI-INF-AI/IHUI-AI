@@ -15,6 +15,7 @@ import {
   SelectItem,
   SelectValue,
   type CategoryBarItem,
+  Button,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { STATUS_TABS, TYPE_TABS, selectClass } from './helpers'
@@ -64,9 +65,11 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
       </Select>
       <CategoryBar items={statusItems} value={status} onChange={setStatus} />
       <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg border p-1">
-        <button
+        <Button
+          variant="bare"
           onClick={() => setView('table')}
           className={cn(
+            'h-auto',
             'rounded-md p-1.5 transition-colors',
             view === 'table'
               ? 'bg-accent text-foreground'
@@ -75,10 +78,12 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
           aria-label="Table view"
         >
           <Table className="h-4 w-4" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
           onClick={() => setView('card')}
           className={cn(
+            'h-auto',
             'rounded-md p-1.5 transition-colors',
             view === 'card'
               ? 'bg-accent text-foreground'
@@ -87,7 +92,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
           aria-label="Card view"
         >
           <LayoutGrid className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     </div>
   )

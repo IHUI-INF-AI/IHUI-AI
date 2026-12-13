@@ -181,14 +181,15 @@ export function ByokWizard() {
   return (
     <>
       {/* 浮动触发按钮 */}
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-md bg-emerald-600 px-4 py-3 text-body font-medium text-white shadow-elevation-lg transition-colors hover:bg-emerald-700"
+        className="h-auto fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-md bg-emerald-600 px-4 py-3 text-body font-medium text-white shadow-elevation-lg transition-colors hover:bg-emerald-700"
       >
         <MagicIcon className="h-4 w-4" />
         {t('trigger')}
-      </button>
+      </Button>
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : closeDialog())}>
         <DialogContent className="max-w-lg gap-0 p-0 min-[640px]:rounded-lg">

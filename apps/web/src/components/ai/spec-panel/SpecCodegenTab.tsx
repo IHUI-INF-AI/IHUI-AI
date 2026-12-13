@@ -32,11 +32,13 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
           <span>{p.applyLoading ? '生成中' : '生成 patch'}</span>
         </Button>
         {p.applyResult?.patch && (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={p.handleApplyConfirm}
             disabled={p.confirmLoading}
             className={cn(
+              'h-auto',
               'flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md border border-border bg-background px-3 text-label text-foreground hover:bg-muted/60',
               p.confirmLoading && 'cursor-not-allowed opacity-60',
             )}
@@ -47,7 +49,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
               <CheckCircle className="h-3 w-3" />
             )}
             <span>应用 patch</span>
-          </button>
+          </Button>
         )}
         {p.applyResult?.summary && (
           <span className="text-label text-muted-foreground">{p.applyResult.summary}</span>

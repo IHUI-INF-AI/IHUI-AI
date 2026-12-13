@@ -22,7 +22,7 @@ import {
 } from '@/stores/agent-progress-pane'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 // 2026-11-16 用户定档:ChatMode 手动入口全部移除,进度条标题恒按"构建"语义展示
 // (发送链固定全工具开放,由 AI 自主决定是否使用工具)。
@@ -162,7 +162,8 @@ export function AgentProgressTrigger({
   if (variant === 'status') {
     const StatusIcon = leftIcon ?? ListTodo
     return (
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => {
           togglePane()
@@ -176,6 +177,7 @@ export function AgentProgressTrigger({
         aria-expanded={paneOpen}
         aria-haspopup="dialog"
         className={cn(
+          'h-auto',
           'flex h-8 max-w-[11rem] shrink-0 items-center gap-1.5 rounded-md border border-stroke-subtle bg-muted/40 px-2 text-label text-muted-foreground transition-colors duration-150 ease-out hover:bg-accent hover:text-accent-foreground',
           hasLiveActivity && 'border-stroke-selected text-primary',
           className,
@@ -201,7 +203,7 @@ export function AgentProgressTrigger({
             {String(currentStepNumber).padStart(2, '0')}/{String(totalSteps).padStart(2, '0')}
           </span>
         )}
-      </button>
+      </Button>
     )
   }
 

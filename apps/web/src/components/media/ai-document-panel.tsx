@@ -384,7 +384,8 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
       <div className="flex flex-wrap gap-1.5 px-3 py-2">
         {tabs.map((tab) => (
-          <button
+          <Button
+            variant="bare"
             key={tab.id}
             type="button"
             disabled={loading}
@@ -393,6 +394,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               if (tab.id !== 'qa') void run(tab.id)
             }}
             className={cn(
+              'h-auto',
               'rounded-full border px-2.5 py-1 text-size-caption font-medium transition-colors',
               mode === tab.id
                 ? 'border-violet-500 bg-violet-600 text-white'
@@ -400,7 +402,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             )}
           >
             {tab.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -415,7 +417,8 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         {error ? (
           <div className="font-[weight:inherit] rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label text-destructive">
             <p>{error}</p>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
@@ -437,7 +440,8 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               <span>{t('aiSource', { chars: answer.extractedChars })}</span>
               {answer.truncated ? <span>{t('aiTruncated')}</span> : null}
               {answer.model ? <span className="truncate">{answer.model}</span> : null}
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 className="ml-auto inline-flex items-center gap-1 rounded border border-stroke-subtle px-2 py-1 hover:bg-muted"
                 onClick={() => void copy()}
@@ -452,7 +456,8 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         {!loading && !answer && !error ? (
           <div className="font-[weight:inherit] space-y-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
             <p>{t('aiHint')}</p>
-            <Button variant="brand-ai"
+            <Button
+              variant="brand-ai"
               type="button"
               className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-size-caption font-medium"
               onClick={() => void run('summary')}
@@ -480,7 +485,8 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
             maxLength={800}
           />
-          <Button variant="brand-ai"
+          <Button
+            variant="brand-ai"
             type="submit"
             disabled={!question.trim() || loading}
             className="inline-flex h-6 w-6 items-center justify-center rounded-md transition-opacity disabled:opacity-40"

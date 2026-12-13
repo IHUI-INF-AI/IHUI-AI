@@ -6,10 +6,24 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, IconButton, TapTarget } from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, IconButton, TapTarget, Button } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Maximize2, Minimize2, PictureInPicture2, Plus, X, Search, ChevronUp, ChevronDown, Download, Printer, ShieldCheck, FolderOpen, FileText } from 'lucide-react'
+import {
+  Maximize2,
+  Minimize2,
+  PictureInPicture2,
+  Plus,
+  X,
+  Search,
+  ChevronUp,
+  ChevronDown,
+  Download,
+  Printer,
+  ShieldCheck,
+  FolderOpen,
+  FileText,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
@@ -56,7 +70,12 @@ import {
   setDockedBrowserPageVisible,
   isTauri,
 } from '@/lib/tauri-bridge'
-import type { DockedBrowserStore, DockedBrowserTab, DockDownload, DockedBrowserPermissions } from '@/lib/tauri-bridge'
+import type {
+  DockedBrowserStore,
+  DockedBrowserTab,
+  DockDownload,
+  DockedBrowserPermissions,
+} from '@/lib/tauri-bridge'
 import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
 import { parseEmbedMessage } from '@/lib/embed-message-trust'
 import { Tooltip } from '@/components/feedback'
@@ -65,6 +84,7 @@ import { useTauriIpcReady } from '@/hooks/use-desktop'
 import { CdpBrowserView } from './cdp-browser-view'
 import { PipWall } from './pip-wall'
 import { AiPipMonitor } from '@/components/browser-pip/ai-pip-monitor'
+import { cn } from '@/lib/utils'
 
 /** 两组停靠标签是否等价(字段级逐项比对,避免无意义的状态替换)。 */
 function dockTabsEqual(a: DockedBrowserTab[], b: DockedBrowserTab[]): boolean {
@@ -110,7 +130,8 @@ function dockTabLabel(t: { title?: string; url: string }): string {
 }
 
 const DOCK_SESSION_KEY = 'ihui.dock.session.v1'
-const PERMISSION_LABELS: Record<string, string> = {  camera: '摄像头',
+const PERMISSION_LABELS: Record<string, string> = {
+  camera: '摄像头',
   microphone: '麦克风',
   geolocation: '位置',
   notifications: '通知',
@@ -1607,7 +1628,10 @@ export function WebWorkPanel() {
                       : d.state === 'completed'
                         ? 100
                         : 0
-                  const size = d.total > 0 ? `${Math.round(d.received / 1024 / 1024)} / ${Math.round(d.total / 1024 / 1024)} MB` : ''
+                  const size =
+                    d.total > 0
+                      ? `${Math.round(d.received / 1024 / 1024)} / ${Math.round(d.total / 1024 / 1024)} MB`
+                      : ''
                   return (
                     <div
                       key={d.id}
@@ -1618,19 +1642,37 @@ export function WebWorkPanel() {
                         <div className="truncate text-label text-foreground" title={d.fileName}>
                           {d.fileName}
                         </div>
-                        <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={d.path}>
+                        <div
+                          className="mt-0.5 truncate text-[10px] text-muted-foreground"
+                          title={d.path}
+                        >
                           {d.path}
                         </div>
                         {d.state === 'progress' ? (
                           <div className="mt-1.5 flex items-center gap-2">
                             <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-                              <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${percent}%` }} />
+                              <div
+                                className="h-full rounded-full bg-brand transition-all"
+                                style={{ width: `${percent}%` }}
+                              />
                             </div>
-                            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{percent}%</span>
-                            {size ? <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{size}</span> : null}
+                            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                              {percent}%
+                            </span>
+                            {size ? (
+                              <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                                {size}
+                              </span>
+                            ) : null}
                           </div>
                         ) : (
-                          <div className={d.state === 'completed' ? 'mt-1 text-[10px] text-emerald-600' : 'mt-1 text-[10px] text-red-500'}>
+                          <div
+                            className={
+                              d.state === 'completed'
+                                ? 'mt-1 text-[10px] text-emerald-600'
+                                : 'mt-1 text-[10px] text-red-500'
+                            }
+                          >
                             {d.state === 'completed' ? '已完成' : '下载中断'}
                           </div>
                         )}
@@ -1642,7 +1684,11 @@ export function WebWorkPanel() {
                               <TapTarget
                                 type="button"
                                 aria-label="打开下载文件"
-                                onClick={() => void openDockedBrowserDownload(d.path).then((err) => err && toast.error(err))}
+                                onClick={() =>
+                                  void openDockedBrowserDownload(d.path).then(
+                                    (err) => err && toast.error(err),
+                                  )
+                                }
                                 className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                               >
                                 <FileText className="h-3.5 w-3.5" />
@@ -1652,7 +1698,11 @@ export function WebWorkPanel() {
                               <TapTarget
                                 type="button"
                                 aria-label="打开下载所在文件夹"
-                                onClick={() => void revealDockedBrowserDownload(d.path).then((err) => err && toast.error(err))}
+                                onClick={() =>
+                                  void revealDockedBrowserDownload(d.path).then(
+                                    (err) => err && toast.error(err),
+                                  )
+                                }
                                 className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                               >
                                 <FolderOpen className="h-3.5 w-3.5" />
@@ -1692,45 +1742,63 @@ export function WebWorkPanel() {
               </TapTarget>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <div className="mb-3 truncate text-label text-muted-foreground" title={permissionData?.origin}>
+              <div
+                className="mb-3 truncate text-label text-muted-foreground"
+                title={permissionData?.origin}
+              >
                 {permissionData?.origin || '当前页面'}
               </div>
               {permissionData ? (
                 <div className="space-y-1">
-                  {['camera', 'microphone', 'geolocation', 'notifications', 'clipboard'].map((kind) => {
-                    const allowed = !!permissionData.permissions[kind]
-                    return (
-                      <div key={kind} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted/50">
-                        <span className="text-label text-foreground">{PERMISSION_LABELS[kind] || kind}</span>
-                        <button
-                          type="button"
-                          aria-pressed={allowed}
-                          onClick={() => {
-                            void setDockedBrowserPermission(permissionData.origin, kind, !allowed).then((err) => {
-                              if (err) {
-                                toast.error(err)
-                                return
-                              }
-                              setPermissionData({
-                                ...permissionData,
-                                permissions: { ...permissionData.permissions, [kind]: !allowed },
-                              })
-                            })
-                          }}
-                          className={
-                            allowed
-                              ? 'rounded-full bg-brand px-2.5 py-1 text-[10px] text-white'
-                              : 'rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground'
-                          }
+                  {['camera', 'microphone', 'geolocation', 'notifications', 'clipboard'].map(
+                    (kind) => {
+                      const allowed = !!permissionData.permissions[kind]
+                      return (
+                        <div
+                          key={kind}
+                          className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted/50"
                         >
-                          {allowed ? '允许' : '阻止'}
-                        </button>
-                      </div>
-                    )
-                  })}
+                          <span className="text-label text-foreground">
+                            {PERMISSION_LABELS[kind] || kind}
+                          </span>
+                          <Button
+                            variant="bare"
+                            type="button"
+                            aria-pressed={allowed}
+                            onClick={() => {
+                              void setDockedBrowserPermission(
+                                permissionData.origin,
+                                kind,
+                                !allowed,
+                              ).then((err) => {
+                                if (err) {
+                                  toast.error(err)
+                                  return
+                                }
+                                setPermissionData({
+                                  ...permissionData,
+                                  permissions: { ...permissionData.permissions, [kind]: !allowed },
+                                })
+                              })
+                            }}
+                            className={cn(
+                              'h-auto',
+                              allowed
+                                ? 'rounded-full bg-brand px-2.5 py-1 text-[10px] text-white'
+                                : 'rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground',
+                            )}
+                          >
+                            {allowed ? '允许' : '阻止'}
+                          </Button>
+                        </div>
+                      )
+                    },
+                  )}
                 </div>
               ) : (
-                <div className="py-8 text-center text-label text-muted-foreground">正在读取站点权限…</div>
+                <div className="py-8 text-center text-label text-muted-foreground">
+                  正在读取站点权限…
+                </div>
               )}
               <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
                 默认阻止摄像头、麦克风、位置、通知和剪贴板读取。放行后页面重新请求即可生效；只对当前站点生效。
