@@ -181,6 +181,10 @@ export function childEnv(indexFile, baseEnv = process.env) {
   const priorPath = String(env.PATH ?? env.Path ?? '')
   env.PATH = priorPath ? `${nodeDir}${delimiter}${priorPath}` : nodeDir
   env.Path = env.PATH
+  // 2026-12-14 立:git commit 全程持有私有索引锁(`<idx>.lock`);钩子里的只读 git 命令若做
+  // optional lock(门 89 的 `git write-tree` 即此型)会抢同一把锁 ⇒ exit 2「索引树固化失败」
+  // ⇒ 自治代提交每轮空转到超时。只关可选锁;git add/commit 的 required 锁语义不变。
+  env.GIT_OPTIONAL_LOCKS = '0'
   return env
 }
 

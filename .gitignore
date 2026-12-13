@@ -1295,3 +1295,9 @@ $null
 
 # BFCL 官方评测包（本地依赖，不入库）
 fc-bench/.deps/
+
+# 2026-12-14: 本机 Rust/前端构建缓存(根级 .build/.cargo-target/.cargo-target2,未跟踪、非忽略;
+# 不忽略时根目录守门 44 在 --staged 面 exit 2，自治代提交被永久阻断。只登记忽略层，不放松任何检测)
+.build/
+.cargo-target/
+.cargo-target2/
