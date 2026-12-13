@@ -86,26 +86,59 @@ function hasOpen(marker) {
 }
 
 /**
- * 已结案行的近期判重(2026-12-13 立,Q88→Q89/Q38 实证)。
+ * 已结案判重(2026-12-13 立,Q88→Q89/Q38 实证)。
  * 只判 open 不够:同一条待办结案后,挖掘器仍会看到原缺口(例如契约串 TODO),
- * 下一轮会把同一件事重新发一张新号。这里对“结案注记带日期”的行做 14 天冷却:
- * 同一 marker 近期已结案 ⇒ 不再发;超过冷却期仍复发,才算缺口真的又出现。
+ * 下一轮会把同一件事重新发一张新号。
+ *
+ * 这里**不能只读 HEAD 的 `[x]` 行**:本仓政策是「完成即删,不留档」
+ * (`check-plan-closed-stock.mjs` 会主动摘掉已完成行),Q88 的结案行在 10:30 被
+ * 清扫轮删掉后,HEAD 面再也看不到它,判重就失效。真正的完成账本在 **git 历史**:
+ * 近期提交里新增过的 `- [x]` 行就是结案证据。用 `git log -p` 一次取 14 天,
+ * 行没了也仍能判重,且不另建归档文件。
  */
-function closedRows() {
-  const text = headText(PLAN) ?? ''
-  return text
-    .split(/\r?\n/)
-    .map((l) => /^-\s*\[x\]\s*(.*)$/.exec(l)?.[1]?.trim())
-    .filter(Boolean)
+let _closedHistory = null
+function closedFromHistory(days = 14) {
+  if (_closedHistory && _closedHistory.days === days) return _closedHistory.rows
+  const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  const r = git([
+    '-c',
+    'core.pager=cat',
+    'log',
+    `--since=${since}`,
+    '--format=__IHUI_DATE__%cs',
+    '--unified=0',
+    '-p',
+    '--',
+    PLAN,
+  ])
+  const rows = []
+  if (r.ok) {
+    let date = ''
+    for (const line of r.out.split(/\r?\n/)) {
+      if (line.startsWith('__IHUI_DATE__')) {
+        date = line.slice('__IHUI_DATE__'.length).trim()
+        continue
+      }
+      if (line.startsWith('+') && /^-\s*\[x\]/.test(line.slice(1))) {
+        rows.push({ date, text: line.slice(1) })
+      }
+    }
+  }
+  _closedHistory = { days, rows }
+  return rows
 }
 
 function hasClosedSince(marker, days = 14) {
   const cutoff = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
-  return closedRows().some((t) => {
-    if (!t.includes(marker)) return false
-    const m = /〔(\d{4}-\d{2}-\d{2})/.exec(t) ?? /(\d{4}-\d{2}-\d{2})/.exec(t)
-    return Boolean(m && m[1] >= cutoff)
-  })
+  const fromHistory = closedFromHistory(days).some(
+    (r) => r.date >= cutoff && r.text.includes(marker),
+  )
+  if (fromHistory) return true
+  // 兜底:工作树里刚翻勾、还没进历史的行(同轮预览场景)
+  const text = headText(PLAN) ?? ''
+  return text
+    .split(/\r?\n/)
+    .some((l) => /^-\s*\[x\]/.test(l) && l.includes(marker))
 }
 
 function auditTicketText(date) {
