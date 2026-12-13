@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -66,13 +67,64 @@ def is_likely_empty_memory(text: str | None) -> bool:
 # 提炼提示词唯一实现：两处调用（routers/llm.py 的 memoryUpdates、
 # services/memory_service.py 的 consolidate）原本各写一份且不一致
 # （后者缺「只输出:无」的兜底句），统一到这里。
+#
+# 2026-12-13 原子化：从「1-3 句整段摘要」改成「每条一个事实、独立成行」。
+# 原因：整段摘要被检索命中后是整段塞进上下文，一条里混着多个事实，
+# 既费 token 又容易被当成一整句误读。原子化后每条记忆只讲一件事。
 SUMMARIZE_SYSTEM_PROMPT = (
-    "你是记忆提炼助手。从对话中提炼值得长期记住的用户信息,包括:\n"
-    "- 用户长期事实:职业、所在城市、技术栈、身份背景等\n"
-    "- 用户偏好:喜欢/不喜欢的风格、工具、语言、使用习惯\n"
-    "- 已完成事项:重要决策、项目结论、双方确认过的约定\n\n"
-    "只提炼明确、可复用、有价值的信息,忽略一次性任务细节和临时上下文。\n"
-    "用 1-3 句简洁中文概括,直接输出文本,不要 JSON,不要任何前缀。\n"
-    "若本轮对话确实没有值得长期记住的信息,只输出:无"
+    "你是记忆提炼助手。从对话中提炼值得长期记住的用户信息，每条只讲一个事实或偏好。\n\n"
+    "要求：\n"
+    "- 每条不超过 30 字，独立成行，行首用「- 」\n"
+    "- 最多 5 条；只写明确、可复用、有价值的信息（长期事实/偏好/已确认的约定），"
+    "忽略一次性任务细节、临时上下文和操作失败记录\n"
+    "- 不要编号、不要标题、不要任何解释\n"
+    "- 若本轮对话确实没有值得长期记住的信息，只输出：无"
 )
+
+# 原子事实的硬边界：最多 5 条、单条 60 字（提示词要 30 字，这里留一倍余量给模型不守格式）
+ATOMIC_FACT_MAX_ITEMS = 5
+ATOMIC_FACT_MAX_CHARS = 60
+
+# 行首项目符号/序号：`- `、`* `、`· `、`1. `、`1、`、`(1)` 都要剥掉
+_BULLET_PREFIX = re.compile(r"^\s*(?:[-*·•]|\d+[.、)]|\(\d+\))\s*")
+
+
+def split_atomic_facts(
+    summary: str,
+    *,
+    max_items: int = ATOMIC_FACT_MAX_ITEMS,
+    max_chars: int = ATOMIC_FACT_MAX_CHARS,
+) -> list[str]:
+    """把提炼结果拆成原子事实（一条一个事实），去重保序，最多 max_items 条。
+
+    模型偶尔仍回整段、不带换行：此时先按「；」「。」拆句；如果还是拆不出多条
+    且原文超长，整段保留 —— 宁可留一段长记忆，也不硬截断丢信息。
+    """
+    text = (summary or "").strip()
+    if not text:
+        return []
+
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if len(lines) <= 1:
+        parts = [p for p in re.split(r"[；;。]\s*", text) if p.strip()]
+        if len(parts) <= 1 and len(text) > max_chars:
+            return [text]
+        lines = parts or [text]
+
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in lines:
+        fact = _BULLET_PREFIX.sub("", raw).strip()
+        if not fact:
+            continue
+        if len(fact) > max_chars:
+            fact = fact[: max_chars - 1].rstrip() + "…"
+        key = fact.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(fact)
+        if len(out) >= max_items:
+            break
+    return out
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

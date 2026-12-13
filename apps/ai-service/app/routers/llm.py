@@ -2613,7 +2613,11 @@ async def _extract_memory_updates(
 
     try:
         from ..core.llm_gateway import LLMGateway
-        from ..services.memory_noise import SUMMARIZE_SYSTEM_PROMPT, is_likely_empty_memory
+        from ..services.memory_noise import (
+            SUMMARIZE_SYSTEM_PROMPT,
+            is_likely_empty_memory,
+            split_atomic_facts,
+        )
         from ..services.memory_service import memory_service
 
         # 1. stub 模式零成本短路(与 consolidate 一致)
@@ -2659,22 +2663,35 @@ async def _extract_memory_updates(
         if is_likely_empty_memory(summary):
             return []
 
-        item = summary[:MEMORY_ITEM_MAX_CHARS]
+        # 2026-12-13 原子化：一条记忆只讲一个事实（旧写法整段摘要塞一条，
+        # 检索命中后整段进上下文，既费 token 又把多个事实混成一句）
+        facts = split_atomic_facts(summary)
+        if not facts:
+            return []
 
-        # 5. 写入 semantic 层(与 consolidate 同路径;写入失败不阻塞,仍回传条目)
-        try:
-            await memory_service.add_semantic(
-                owner_uuid,
-                item,
-                importance_score=0.7,
-                metadata={
-                    "source": "chat_stream_sync",
-                    "layer": "episodic_to_semantic",
-                    **({"sessionId": conversation_id} if conversation_id else {}),
-                },
-            )
-        except Exception as e:
-            logger.warning("memoryUpdates 写入 semantic 失败(降级,仍回传条目): %s", e)
+        atomic_metadata = {
+            "source": "chat_stream_sync",
+            "layer": "episodic_to_semantic",
+            **({"sessionId": conversation_id} if conversation_id else {}),
+        }
+
+        # 5. 写入 semantic 层(与 consolidate 同路径;单条失败不阻塞其余条目)
+        written: list[str] = []
+        for fact in facts:
+            item = fact[:MEMORY_ITEM_MAX_CHARS]
+            try:
+                await memory_service.add_semantic(
+                    owner_uuid,
+                    item,
+                    importance_score=0.7,
+                    metadata=atomic_metadata,
+                )
+                written.append(item)
+            except Exception as e:
+                logger.warning("memoryUpdates 写入 semantic 失败(跳过该条,其余继续): %s", e)
+
+        if not written:
+            return []
 
         # P3 #41 记忆图谱(2026-09-16 立):记忆写入后异步触发关系抽取(fire-and-forget,
         # 失败不影响主流程;抽取结果写 agent_memory_edges,供子图查询/前端可视化)。
@@ -2682,7 +2699,7 @@ async def _extract_memory_updates(
 
         fire_and_forget_extract(owner_uuid)
 
-        return [item][:MEMORY_ITEMS_MAX]
+        return written[:MEMORY_ITEMS_MAX]
     except TimeoutError:
         logger.warning(
             "memoryUpdates 提取超时(>%ss,降级为空),user=%s",

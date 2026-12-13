@@ -45,7 +45,7 @@ from ..core.internal_ticket import (
     internal_service_headers,
 )
 from ..core.llm_gateway import llm_gateway
-from .memory_noise import SUMMARIZE_SYSTEM_PROMPT, is_likely_empty_memory
+from .memory_noise import SUMMARIZE_SYSTEM_PROMPT, is_likely_empty_memory, split_atomic_facts
 
 logger = logging.getLogger(__name__)
 
@@ -1376,13 +1376,30 @@ class MemoryService:
             }
             if session_id:
                 metadata["sessionId"] = session_id
-            saved = await self.add_semantic(
-                user_id,
-                summary[:2000],
-                importance_score=0.7,
-                metadata=metadata,
-            )
-            return {"status": "ok", "memory_id": saved.get("id")}
+
+            # 2026-12-13 原子化：一条记忆只讲一个事实，逐条写入（旧写法整段塞一条）
+            facts = split_atomic_facts(summary)
+            if not facts:
+                return {"status": "skipped", "reason": "empty_summary"}
+
+            memory_ids: list[str] = []
+            for fact in facts:
+                saved = (await self.add_semantic(
+                    user_id,
+                    fact[:2000],
+                    importance_score=0.7,
+                    metadata=metadata,
+                )) or {}
+                if saved.get("id"):
+                    memory_ids.append(str(saved["id"]))
+            if not memory_ids:
+                return {"status": "error", "reason": "write_failed"}
+            return {
+                "status": "ok",
+                "memory_id": memory_ids[0],
+                "memory_ids": memory_ids,
+                "count": len(memory_ids),
+            }
         except Exception as e:
             logger.warning("consolidate 记忆提炼失败(user=%s): %s", user_id, e)
             return {"status": "error", "reason": str(e)}
