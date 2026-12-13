@@ -26,6 +26,7 @@ import { useTranslations } from 'next-intl'
 
 import { sag2Search, type Sag2SearchItem } from '@/api/sag2-lexical'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { SEARCH_EXT_PRESETS, type SearchExtFilter } from '@/lib/search-ext-presets'
 import { Highlighted } from './highlighted'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -44,20 +45,12 @@ const INPUT_CLASS =
 const ROW_CLASS =
   'flex cursor-pointer flex-col gap-1 rounded-md px-3 py-2.5 text-left transition-colors'
 
-type ExtFilter = 'all' | 'text' | 'office'
-
-const EXT_PRESETS: Record<ExtFilter, string[] | undefined> = {
-  all: undefined,
-  text: ['.md', '.txt', '.rst', '.log'],
-  office: ['.pdf', '.docx', '.xlsx', '.epub', '.html'],
-}
-
 export function GlobalSearchPalette() {
   const t = useTranslations('sag2Lexical')
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [ext, setExt] = useState<ExtFilter>('all')
+  const [ext, setExt] = useState<SearchExtFilter>('all')
   const [items, setItems] = useState<Sag2SearchItem[]>([])
   const [total, setTotal] = useState(0)
   const [active, setActive] = useState(0)
@@ -121,7 +114,7 @@ export function GlobalSearchPalette() {
     let cancelled = false
     setBusy(true)
     const timer = window.setTimeout(() => {
-      const filters = EXT_PRESETS[ext] ? { ext: EXT_PRESETS[ext] } : undefined
+      const filters = SEARCH_EXT_PRESETS[ext] ? { ext: SEARCH_EXT_PRESETS[ext] } : undefined
       sag2Search(trimmed, 1, 20, { filters, highlight: true })
         .then((result) => {
           if (cancelled) return
@@ -208,7 +201,7 @@ export function GlobalSearchPalette() {
         </div>
 
         <div className="flex items-center gap-1.5 px-4 py-2">
-          {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
+          {(['all', 'text', 'office'] as SearchExtFilter[]).map((key) => (
             <TapTarget
               key={key}
               type="button"
