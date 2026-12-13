@@ -168,7 +168,7 @@ export function NewsInfoTable(props: Props) {
       </div>
 
       <div className="overflow-x-auto ui-card rounded-lg border">
-        <Table>
+        <Table className="admin-table">
           <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead className="px-3 py-2 text-label">ID</TableHead>

@@ -34,7 +34,7 @@ export function CoursePayTable({ list, isLoading, error, deletePending, onEdit, 
   const t = useTranslations('admin.edu.course.pay')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">ID</TableHead>

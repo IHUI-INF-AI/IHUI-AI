@@ -31,7 +31,7 @@ interface Props {
 export function WithdrawalsTable({ items, isLoading, reviewPending, onReview, fmtDate }: Props) {
   return (
     <div className="overflow-hidden rounded-lg border">
-      <Table>
+      <Table className="admin-table">
         <TableHeader>
           <TableRow className="bg-muted/50">
             <TableHead className="px-4 py-2.5">用户</TableHead>

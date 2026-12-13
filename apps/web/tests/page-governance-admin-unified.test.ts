@@ -64,8 +64,10 @@ describe('后台标题与表格单一实现', () => {
   })
 
   it('后台共享 Table 必须带 admin-table 视觉层', () => {
-    const offenders = walk(join(webRoot, 'app', '(main)', 'admin'))
-      .filter((file) => /(?:page|PageClient)\.tsx$/.test(file))
+    // 2026-12-14：口径从「页面级 page/PageClient」扩到后台全部 tsx。
+    // 上一轮只守页面文件，79 个抽出来的 *Table.tsx 组件绕过了视觉层，表格仍无行分隔线。
+    const offenders = roots
+      .flatMap((root) => walk(root))
       .filter((file) => {
         const source = readFileSync(file, 'utf8')
         return /<Table(?=[\s>])(?![^>]*className="[^"]*admin-table)[^>]*>/.test(source)

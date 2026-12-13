@@ -78,7 +78,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
           </p>
         ) : (
           <div className="max-h-[560px] overflow-y-auto">
-            <Table>
+            <Table className="admin-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>时间</TableHead>

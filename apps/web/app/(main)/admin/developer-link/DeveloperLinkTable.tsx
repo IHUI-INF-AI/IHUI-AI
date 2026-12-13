@@ -31,7 +31,7 @@ export function DeveloperLinkTable({ list, isLoading, onEdit, onDelete }: Props)
   const t = useTranslations('admin.developerLink')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">{t('colDeveloperId')}</TableHead>

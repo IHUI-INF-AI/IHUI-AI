@@ -23,7 +23,7 @@ export function ApiAppTable({ apps, isLoading, locale, togglePending, onToggle, 
   const t = useTranslations('adminApiApps')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader>
           <TableRow className="bg-muted/50">
             <TableHead className="text-label uppercase">{t('colName')}</TableHead>

@@ -53,7 +53,7 @@ export function CourseTable({
   const t = useTranslations('admin.edu.course.index')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-3 py-2.5 w-10">

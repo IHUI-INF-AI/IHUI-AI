@@ -32,7 +32,7 @@ export function LecturerTable({ list, isLoading, error, onEdit, onDelete, delete
   const t = useTranslations('admin.live')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">{t('colName')}</TableHead>

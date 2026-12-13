@@ -30,7 +30,7 @@ interface Props {
 export function OssFileTable({ list, isLoading, deletePending, onPreview, onDelete }: Props) {
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">文件名</TableHead>

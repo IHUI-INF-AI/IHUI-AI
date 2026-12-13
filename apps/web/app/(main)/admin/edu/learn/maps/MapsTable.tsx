@@ -36,7 +36,7 @@ export function MapsTable({ rows, isLoading, noEndpoint, onEdit, onDelete, delet
   const t = useTranslations('admin.edu.learn.maps')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
