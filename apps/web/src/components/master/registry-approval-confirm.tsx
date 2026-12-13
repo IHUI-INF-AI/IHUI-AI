@@ -74,7 +74,7 @@ export function ApprovalConfirmDialog({
           <div className="min-w-0 flex-1">
             <h2
               id="approval-delete-title"
-              className="text-lg font-semibold leading-none tracking-tight"
+              className="section-title leading-none tracking-tight"
             >
               确认删除
             </h2>

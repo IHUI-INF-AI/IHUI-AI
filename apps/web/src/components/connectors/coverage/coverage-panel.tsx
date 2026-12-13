@@ -222,7 +222,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
     <section className="space-y-3 rounded-lg border border-stroke-subtle bg-card p-4">
       <header className="flex flex-wrap items-center gap-2.5">
         <div className="min-w-0 flex-1">
-          <h2 className="text-body font-semibold text-foreground">平台 API 目录覆盖</h2>
+          <h2 className="section-title-sm text-foreground">平台 API 目录覆盖</h2>
           <p className="text-size-caption text-muted-foreground">
             按业务域查看目录与真实能力状态,只读探测,写操作需手动勾选开启
           </p>

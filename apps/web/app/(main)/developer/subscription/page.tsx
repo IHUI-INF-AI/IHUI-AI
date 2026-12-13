@@ -123,7 +123,7 @@ export default function SubscriptionPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-label text-muted-foreground">{t('currentPlan')}</p>
-                    <p className="mt-0.5 text-lg font-semibold">{data.planName}</p>
+                    <p className="mt-0.5 section-title">{data.planName}</p>
                     {data.price !== undefined && (
                       <p className="text-body text-muted-foreground">
                         {currencyFmt.format(data.price)} / {data.period ?? t('month')}
@@ -187,7 +187,7 @@ export default function SubscriptionPage() {
 
           {plans.length > 0 && (
             <div>
-              <p className="mb-2 text-body font-semibold">{t('upgradePlans')}</p>
+              <p className="mb-2 section-title-sm">{t('upgradePlans')}</p>
               <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
                 {plans.map((p) => (
                   <Card

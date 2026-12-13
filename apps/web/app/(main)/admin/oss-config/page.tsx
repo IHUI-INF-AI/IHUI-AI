@@ -118,7 +118,7 @@ export default function AdminOssConfigPage() {
           className="h-8 w-full max-w-xs"
         />
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="table-shell bg-card">
         <table className="w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
             <tr>

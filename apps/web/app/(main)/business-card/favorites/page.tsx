@@ -128,7 +128,7 @@ export default function CardFavoritesPage() {
                         className="h-12 w-12 shrink-0 rounded-xl object-cover"
                       />
                     ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-body font-semibold text-primary">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 section-title-sm text-primary">
                         {getInitials(card.name)}
                       </div>
                     )}

@@ -61,7 +61,7 @@ export function ProductsContent(): React.JSX.Element {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                 <Icon className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+              <h3 className="mt-4 section-title">{title}</h3>
               <div className="mt-2 text-display font-bold text-primary">
                 {t(`cards.${id}.price`)}
               </div>
@@ -87,7 +87,7 @@ export function ProductsContent(): React.JSX.Element {
       {/* CTA */}
       <section className="mt-16 rounded-2xl border bg-primary/5 p-3 text-center">
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
-        <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="mt-4 page-heading">
           {t('ctaTitle')}
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

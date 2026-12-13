@@ -19,7 +19,7 @@ interface TokenUsagePanelProps {
 function StatItem({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col">
-      <span className="text-lg font-semibold tabular-nums">{formatNumber(value)}</span>
+      <span className="section-title tabular-nums">{formatNumber(value)}</span>
       <span className="text-label text-muted-foreground">{label}</span>
     </div>
   )

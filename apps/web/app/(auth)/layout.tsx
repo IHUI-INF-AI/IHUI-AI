@@ -45,7 +45,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               unoptimized
             />
             <div className="flex min-w-0 flex-col leading-none">
-              <span className="text-body font-semibold tracking-tight">IHUI AI</span>
+              <span className="section-title-sm tracking-tight">IHUI AI</span>
               <span className="mt-1 text-caption text-muted-foreground">AI Super App</span>
             </div>
           </div>

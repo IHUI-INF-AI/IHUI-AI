@@ -86,7 +86,7 @@ export default async function OpenClawPage() {
                 <div className="text-display min-[768px]:text-3xl font-bold text-primary/20">
                   {s.num}
                 </div>
-                <h3 className="mt-1 text-body font-semibold">{s.title}</h3>
+                <h3 className="mt-1 section-title-sm">{s.title}</h3>
                 <p className="mt-1 text-label text-muted-foreground">{s.desc}</p>
               </div>
             ))}

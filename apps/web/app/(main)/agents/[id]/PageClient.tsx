@@ -272,7 +272,7 @@ export default function AgentDetailPage() {
                     )}
                     <span
                       className={cn(
-                        'text-body font-semibold',
+                        'section-title-sm',
                         agent.isFree ? 'text-emerald-600 dark:text-emerald-500' : 'text-primary',
                       )}
                     >

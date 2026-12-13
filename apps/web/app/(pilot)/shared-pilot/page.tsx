@@ -97,7 +97,7 @@ export default function SharedPilotPage() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 px-6 py-8">
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold text-foreground">Shared screen · web pilot</h1>
+        <h1 className="section-title text-foreground">Shared screen · web pilot</h1>
         <p className="text-body text-muted-foreground">
           Rendered directly from packages/app through react-native-web.
         </p>

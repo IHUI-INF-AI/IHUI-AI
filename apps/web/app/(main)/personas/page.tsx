@@ -251,7 +251,7 @@ export default function PersonasPage() {
                 >
                   <CardContent className="min-[640px]:p-3 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 font-mono text-body font-semibold">
+                      <span className="flex items-center gap-2 font-mono section-title-sm">
                         <UserCircle className="h-4 w-4 shrink-0 text-primary" />
                         {p.name}
                       </span>

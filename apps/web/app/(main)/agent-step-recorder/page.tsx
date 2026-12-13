@@ -221,7 +221,7 @@ export default function AgentStepRecorderPage() {
 
           {/* step 时间线 */}
           <div className="mt-4 rounded-xl border p-3">
-            <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+            <h2 className="mb-3 flex items-center gap-2 section-title-sm">
               <Activity className="h-4 w-4" /> {t('timeline', { count: timeline.length })}
             </h2>
             {timeline.length === 0 ? (

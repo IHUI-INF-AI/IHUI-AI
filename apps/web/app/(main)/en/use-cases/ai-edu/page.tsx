@@ -267,16 +267,16 @@ export default function AiEduPage() {
 
         {/* Capabilities */}
         <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="text-center page-heading">
             Six core capabilities
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
               <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-body font-semibold text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                   {i + 1}
                 </div>
-                <h3 className="mt-4 text-lg font-semibold">{c.title}</h3>
+                <h3 className="mt-4 section-title">{c.title}</h3>
                 <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
               </div>
             ))}
@@ -285,7 +285,7 @@ export default function AiEduPage() {
 
         {/* Cases */}
         <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="text-center page-heading">
             Customer success stories
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
@@ -302,7 +302,7 @@ export default function AiEduPage() {
         <section className="mt-16">
           <div className="flex items-center justify-center gap-3">
             <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h2 className="text-center page-heading">
               Tech stack and toolchain
             </h2>
           </div>
@@ -324,7 +324,7 @@ export default function AiEduPage() {
         {/* Contact/CTA */}
         <section className="mt-16 rounded-lg border bg-card p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="mt-4 page-heading">
             Start building your AI smart education assistant
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

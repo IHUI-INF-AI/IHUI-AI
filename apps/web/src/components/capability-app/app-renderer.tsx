@@ -504,7 +504,7 @@ function TableBlock({ block, bindings }: BlockProps) {
     block.rows && block.rows.length > 0 ? block.rows : asRows(boundValue(block, bindings))
   if (rows.length === 0) return null
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="table-shell border-border">
       <table className="font-[weight:inherit] w-full border-collapse text-body">
         <thead className="bg-muted/60">
           <tr>

@@ -251,7 +251,7 @@ export default function ManualFaqPage() {
             href="mailto:support@aizhs.top"
             className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
           >
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Mail className="mr-1.5 inline h-4 w-4" />
               邮件支持
             </p>
@@ -262,7 +262,7 @@ export default function ManualFaqPage() {
             href="https://www.aizhs.top/community"
             className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
           >
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <MessageCircle className="mr-1.5 inline h-4 w-4" />
               社区论坛
             </p>
@@ -273,7 +273,7 @@ export default function ManualFaqPage() {
             href="/"
             className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
           >
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Users className="mr-1.5 inline h-4 w-4" />
               飞书用户群
             </p>
@@ -284,7 +284,7 @@ export default function ManualFaqPage() {
             href="https://status.aizhs.top"
             className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
           >
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <BarChart3 className="mr-1.5 inline h-4 w-4" />
               服务状态
             </p>

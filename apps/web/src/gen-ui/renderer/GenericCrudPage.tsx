@@ -471,7 +471,7 @@ export function GenericCrudPage({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-stroke-field">
+      <div className="table-shell border-stroke-field">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -623,7 +623,7 @@ export function GenericCrudPage({
               </DialogTitle>
             </DialogHeader>
             {formError && (
-              <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+              <div className="font-[weight:inherit] form-error">
                 {formError}
               </div>
             )}
@@ -668,7 +668,7 @@ export function GenericCrudPage({
             <DialogTitle>{deleteAction?.confirm ?? deleteAction?.label ?? '删除'}</DialogTitle>
           </DialogHeader>
           {formError && (
-            <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="font-[weight:inherit] form-error">
               {formError}
             </div>
           )}

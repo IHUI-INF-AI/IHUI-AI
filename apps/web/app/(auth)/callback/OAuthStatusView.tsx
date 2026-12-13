@@ -152,7 +152,7 @@ function ErrorEvidence({
   return (
     <div className="grid items-start gap-4 min-[720px]:grid-cols-[minmax(0,1fr)_232px]">
       <section className="flex flex-col rounded-xl border border-stroke-default bg-card p-6 shadow-elevation-sm">
-        <h2 className="text-body font-semibold text-foreground">{t('reasonLabel')}</h2>
+        <h2 className="section-title-sm text-foreground">{t('reasonLabel')}</h2>
 
         <div className="mt-3 rounded-lg bg-muted px-4 py-3">
           <p className="break-words text-body leading-relaxed">{message}</p>
@@ -185,7 +185,7 @@ function ErrorEvidence({
       </section>
 
       <aside className="flex flex-col rounded-xl border border-stroke-default bg-card p-5 shadow-elevation-sm">
-        <h2 className="text-body font-semibold text-foreground">{t('nextStepsTitle')}</h2>
+        <h2 className="section-title-sm text-foreground">{t('nextStepsTitle')}</h2>
 
         <ol className="mt-5 space-y-5">
           {[t('step1'), t('step2'), t('step3')].map((step, index) => (
@@ -255,7 +255,7 @@ function AiHandoff({
           <Sparkles className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-body font-semibold text-foreground">{t('aiAssistTitle')}</p>
+          <p className="section-title-sm text-foreground">{t('aiAssistTitle')}</p>
           <p className="mt-1 text-pretty text-caption leading-relaxed text-muted-foreground">
             {handoff === 'sent'
               ? t('aiAssistSent')
@@ -294,7 +294,7 @@ function FlowEvidence({ status }: { status: 'loading' | 'success' }) {
 
   return (
     <section className="rounded-xl border border-stroke-default bg-card p-6 shadow-elevation-sm">
-      <h2 className="text-body font-semibold text-foreground">{t('progressLabel')}</h2>
+      <h2 className="section-title-sm text-foreground">{t('progressLabel')}</h2>
 
       <div className="mt-4 grid w-full grid-cols-3 gap-3">
         {steps.map((step, index) => {

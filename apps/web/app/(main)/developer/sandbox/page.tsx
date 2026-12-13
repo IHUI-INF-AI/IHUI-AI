@@ -207,7 +207,7 @@ export default function SandboxPage() {
               <span className="text-label text-muted-foreground">{resp.duration}ms</span>
             </div>
             <div>
-              <p className="mb-1.5 text-body font-semibold">{t('responseBody')}</p>
+              <p className="mb-1.5 section-title-sm">{t('responseBody')}</p>
               <pre className="max-h-80 overflow-auto rounded-md bg-muted/50 p-3 text-label">
                 <code>{JSON.stringify(resp.body, null, 2)}</code>
               </pre>

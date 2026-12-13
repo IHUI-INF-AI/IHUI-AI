@@ -96,7 +96,7 @@ export function NewsletterContent(): React.JSX.Element {
             <h2 className="text-heading font-bold text-foreground">{t('success.title')}</h2>
             <p className="text-body text-muted-foreground">{t('success.desc')}</p>
             <div className="mt-4 w-full text-left">
-              <h3 className="mb-3 text-body font-semibold text-foreground">
+              <h3 className="mb-3 section-title-sm text-foreground">
                 {t('success.recommended')}
               </h3>
               <ul className="space-y-2">
@@ -120,7 +120,7 @@ export function NewsletterContent(): React.JSX.Element {
           {/* Benefits */}
           <Card className="border-border min-[768px]:col-span-2">
             <CardContent className="min-[640px]:p-3 p-3">
-              <h2 className="mb-3 text-body font-semibold text-foreground">
+              <h2 className="mb-3 section-title-sm text-foreground">
                 {t('benefits.title')}
               </h2>
               <ul className="space-y-2.5">

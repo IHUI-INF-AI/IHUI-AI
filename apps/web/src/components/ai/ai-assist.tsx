@@ -349,7 +349,7 @@ export function AiDiagnosisCard({
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-body font-semibold text-foreground">{t('diagnosisTitle')}</p>
+            <p className="section-title-sm text-foreground">{t('diagnosisTitle')}</p>
             <p className="mt-1 text-pretty text-caption leading-relaxed text-muted-foreground">
               {t('diagnosisAnonymousHint')}
             </p>
@@ -421,7 +421,7 @@ export function AiDiagnosisCard({
     >
       <div className="flex items-center gap-2">
         <Sparkles className="h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />
-        <p className="text-body font-semibold text-foreground">{t('diagnosisTitle')}</p>
+        <p className="section-title-sm text-foreground">{t('diagnosisTitle')}</p>
         <span
           data-testid="ai-diagnosis-source"
           className="ml-auto shrink-0 text-caption text-muted-foreground"
@@ -625,7 +625,7 @@ export function AiPlanCard({ plan, className }: { plan: AiAssistPlan; className?
     >
       <div className="flex items-center gap-2">
         <Sparkles className="h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />
-        <p className="text-body font-semibold text-foreground">{plan.title}</p>
+        <p className="section-title-sm text-foreground">{plan.title}</p>
       </div>
 
       <ol className="mt-3 space-y-1.5">

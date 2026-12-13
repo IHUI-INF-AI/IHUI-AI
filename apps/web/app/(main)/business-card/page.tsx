@@ -54,7 +54,7 @@ function CardItem({ card, footer }: { card: BusinessCard; footer?: React.ReactNo
             className="h-12 w-12 shrink-0 rounded-lg object-cover"
           />
         ) : (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-body font-semibold text-primary">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 section-title-sm text-primary">
             {getInitials(card.name)}
           </div>
         )}
@@ -141,7 +141,7 @@ export default function BusinessCardPage() {
       </header>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 section-title">
           <CreditCard className="h-4 w-4 text-primary" />
           {t('myCards')}
           <span className="text-body font-normal text-muted-foreground">{(mine ?? []).length}</span>
@@ -208,7 +208,7 @@ export default function BusinessCardPage() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <h2 className="flex items-center gap-2 section-title">
             <Star className="h-4 w-4 text-amber-500" />
             {t('favorites')}
             <span className="text-body font-normal text-muted-foreground">

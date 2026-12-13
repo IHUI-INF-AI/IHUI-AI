@@ -129,7 +129,7 @@ export default function RelaySubscriptionsPage() {
                   <div className="flex items-center gap-2">
                     <div className="rounded-md bg-muted p-1.5">{planIcon(plan.name)}</div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-semibold">{plan.name}</p>
+                      <p className="truncate section-title-sm">{plan.name}</p>
                       <p className="text-label text-muted-foreground">
                         {plan.billingPeriod === 'month' ? '月付' : plan.billingPeriod}
                       </p>

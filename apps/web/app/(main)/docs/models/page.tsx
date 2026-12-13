@@ -146,7 +146,7 @@ export default function ModelsDocsPage() {
         <h2 className="page-title">支持的模型(100+)</h2>
         <div className="space-y-4">
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Globe className="mr-1.5 inline h-4 w-4" />
               国际厂商
             </p>
@@ -193,7 +193,7 @@ export default function ModelsDocsPage() {
           </div>
 
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Flag className="mr-1.5 inline h-4 w-4" />
               国产模型
             </p>
@@ -239,7 +239,7 @@ export default function ModelsDocsPage() {
           </div>
 
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Monitor className="mr-1.5 inline h-4 w-4" />
               本地 / 开源
             </p>
@@ -365,7 +365,7 @@ export default function ModelsDocsPage() {
           </p>
           <div className="space-y-3">
             <div className="rounded-lg border bg-background p-3">
-              <p className="flex items-center text-body font-semibold">
+              <p className="flex items-center section-title-sm">
                 <Pin className="mr-1.5 inline h-4 w-4" />
                 串联(Priority 策略)
               </p>
@@ -378,7 +378,7 @@ export default function ModelsDocsPage() {
               />
             </div>
             <div className="rounded-lg border bg-background p-3">
-              <p className="flex items-center text-body font-semibold">
+              <p className="flex items-center section-title-sm">
                 <Coins className="mr-1.5 inline h-4 w-4" />
                 串联(Cheapest 策略)
               </p>
@@ -391,7 +391,7 @@ export default function ModelsDocsPage() {
               />
             </div>
             <div className="rounded-lg border bg-background p-3">
-              <p className="flex items-center text-body font-semibold">
+              <p className="flex items-center section-title-sm">
                 <Shuffle className="mr-1.5 inline h-4 w-4" />
                 并联(Fusion 策略)
               </p>

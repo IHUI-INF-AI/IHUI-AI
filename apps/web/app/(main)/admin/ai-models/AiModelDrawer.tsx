@@ -210,7 +210,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-body font-semibold text-foreground">模型级遥测</h3>
+              <h3 className="section-title-sm text-foreground">模型级遥测</h3>
               {model && (
                 <Button variant="ghost" size="xs" onClick={() => setModel(null)}>
                   清除模型筛选：{model}
@@ -308,7 +308,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
           </section>
 
           <section>
-            <h3 className="mb-2 text-body font-semibold text-foreground">
+            <h3 className="mb-2 section-title-sm text-foreground">
               最近调用
               <span className="ml-2 text-label font-normal text-muted-foreground">
                 {model ? `模型 ${model}` : '全部模型'} · 最多 50 条

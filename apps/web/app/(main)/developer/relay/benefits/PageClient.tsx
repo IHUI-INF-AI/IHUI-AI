@@ -172,20 +172,20 @@ export default function RelayBenefitsPage() {
               <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-3">
                 <div className="rounded-md bg-muted/50 p-2">
                   <p className="text-label text-muted-foreground">{t('tierCurrent')}</p>
-                  <p className="mt-0.5 text-lg font-semibold tabular-nums">
+                  <p className="mt-0.5 section-title tabular-nums">
                     {tier.currentTierMultiplier.toFixed(2)}x
                   </p>
                 </div>
                 <div className="rounded-md bg-muted/50 p-2">
                   <p className="text-label text-muted-foreground">{t('tierUsed')}</p>
-                  <p className="mt-0.5 text-lg font-semibold tabular-nums">
+                  <p className="mt-0.5 section-title tabular-nums">
                     {num.format(tier.currentTokens)}
                   </p>
                 </div>
                 <div className="rounded-md bg-muted/50 p-2">
                   <p className="text-label text-muted-foreground">{t('tierNext')}</p>
                   {tier.nextTier ? (
-                    <p className="mt-0.5 text-body font-semibold tabular-nums">
+                    <p className="mt-0.5 section-title-sm tabular-nums">
                       {num.format(tier.nextTier.threshold)} → {tier.nextTier.multiplier.toFixed(2)}x
                     </p>
                   ) : (

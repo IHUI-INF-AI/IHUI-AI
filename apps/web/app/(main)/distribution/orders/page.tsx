@@ -119,7 +119,7 @@ export default function CommissionOrdersPage() {
       </Link>
 
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <TrendingUp className="h-7 w-7 text-primary" />
           {t('commissionOrders')}
         </h1>

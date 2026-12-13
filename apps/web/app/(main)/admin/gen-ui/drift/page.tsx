@@ -186,7 +186,7 @@ export default function GenUiDriftPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="flex items-center gap-2 text-body font-semibold">
+              <h2 className="flex items-center gap-2 section-title-sm">
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 自动巡检
               </h2>

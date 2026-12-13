@@ -56,7 +56,7 @@ export default async function ContactPage() {
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="mt-3 text-label text-muted-foreground">{c.label}</div>
-                <div className="mt-0.5 text-body font-semibold">{c.value}</div>
+                <div className="mt-0.5 section-title-sm">{c.value}</div>
                 <div className="mt-1 text-size-caption text-muted-foreground">{c.desc}</div>
               </CardContent>
             </Card>

@@ -67,7 +67,7 @@ export function LiveChannelsBlock({ channels }: Props) {
     >
       <div className="flex flex-row items-center justify-between gap-3 p-3 pb-3">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <h2 className="flex items-center gap-2 section-title">
             <Radio className="h-5 w-5 text-red-500" />
             {t('live.title')}
           </h2>
@@ -100,7 +100,7 @@ export function LiveChannelsBlock({ channels }: Props) {
                 </div>
               </div>
               <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                <h3 className="line-clamp-2 text-body font-semibold leading-tight">{c.title}</h3>
+                <h3 className="line-clamp-2 section-title-sm leading-tight">{c.title}</h3>
                 <p className="line-clamp-2 text-label text-muted-foreground">{c.intro}</p>
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <div className="flex items-center gap-1.5">

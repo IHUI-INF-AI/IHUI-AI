@@ -108,7 +108,7 @@ export default function RefundDetailPage() {
           {(error as Error).message}
         </div>
       ) : !refund ? (
-        <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
+        <div className="rounded-lg border empty-state">
           {t('noData')}
         </div>
       ) : (

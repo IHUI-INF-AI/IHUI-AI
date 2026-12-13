@@ -224,7 +224,7 @@ function BuyConfirmContent() {
               )}
               <div className="flex items-center justify-between mt-2 pt-2">
                 <span className="font-medium">{t('actualPay')}</span>
-                <span className="text-lg font-semibold text-primary">¥{price}</span>
+                <span className="section-title text-primary">¥{price}</span>
               </div>
             </CardContent>
           </Card>

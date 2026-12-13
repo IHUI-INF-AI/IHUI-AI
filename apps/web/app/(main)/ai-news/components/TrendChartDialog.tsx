@@ -111,7 +111,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
         {/* 头部 */}
         <div className="flex items-start gap-2 bg-muted/30 px-5 py-4">
           <div className="min-w-0 flex-1 space-y-1">
-            <h3 className="line-clamp-2 text-body font-semibold leading-tight">{title}</h3>
+            <h3 className="line-clamp-2 section-title-sm leading-tight">{title}</h3>
             <p className="text-size-badge text-muted-foreground">{t('trendChart.subtitle')}</p>
           </div>
           <CloseButton aria-label={t('close')} onClick={onClose} />

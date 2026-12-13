@@ -98,7 +98,7 @@ export function AdminDistributionCharts({ stats, numFmt, curFmt }: Props) {
                     <Icon className="h-3 w-3" />
                     {o.label}
                   </div>
-                  <div className={cn('mt-1 text-lg font-semibold', o.cls)}>
+                  <div className={cn('mt-1 section-title', o.cls)}>
                     {numFmt.format(o.value)}
                   </div>
                 </div>

@@ -255,7 +255,7 @@ export default function WebToolsPage() {
         <section className="space-y-3 rounded-lg border border-border bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              {result.title && <h2 className="truncate text-body font-semibold">{result.title}</h2>}
+              {result.title && <h2 className="truncate section-title-sm">{result.title}</h2>}
               <a
                 href={result.url}
                 target="_blank"

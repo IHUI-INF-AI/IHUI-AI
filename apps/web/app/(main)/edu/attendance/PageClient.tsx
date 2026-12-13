@@ -149,7 +149,7 @@ export default function MyAttendancePageClient() {
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="inline-flex items-center gap-1 text-body font-semibold tabular-nums">
+            <span className="inline-flex items-center gap-1 section-title-sm tabular-nums">
               <Calendar className="h-4 w-4 text-muted-foreground" />
               {month}
             </span>

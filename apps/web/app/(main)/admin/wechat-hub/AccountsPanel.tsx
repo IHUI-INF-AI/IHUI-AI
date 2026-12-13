@@ -110,7 +110,7 @@ export default function AccountsPanel({
                 <CardContent className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-body font-semibold">{account.label}</p>
+                      <p className="truncate section-title-sm">{account.label}</p>
                       <p className="font-[weight:inherit] text-label text-muted-foreground">
                         {BACKEND_LABELS[account.backend] ?? account.backend}
                         {account.externalId ? ` · ${account.externalId}` : ''}

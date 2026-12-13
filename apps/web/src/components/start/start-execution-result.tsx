@@ -150,7 +150,7 @@ function StatTile({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
       <p className="text-caption text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-lg font-semibold tracking-tight">{value}</p>
+      <p className="mt-0.5 section-title tracking-tight">{value}</p>
     </div>
   )
 }
@@ -220,7 +220,7 @@ function DraftCard({
       </div>
 
       <div className="mt-3 rounded-md bg-muted/20 p-3">
-        <p className="text-body font-semibold tracking-tight">
+        <p className="section-title-sm tracking-tight">
           {data.title || '（无标题）'}
           {typeof data.titleLength === 'number' && (
             <span
@@ -444,7 +444,7 @@ function AutomationCard({
       </div>
 
       <div className="mt-3 rounded-md bg-muted/20 p-3">
-        <p className="text-body font-semibold tracking-tight">{data.name || 'AI 自动化任务'}</p>
+        <p className="section-title-sm tracking-tight">{data.name || 'AI 自动化任务'}</p>
         <p className="mt-1 text-caption text-muted-foreground">
           {scheduleLabel ?? '计划时间'} · 下一次执行 {formatNextRun(data.nextRunAt)}
         </p>

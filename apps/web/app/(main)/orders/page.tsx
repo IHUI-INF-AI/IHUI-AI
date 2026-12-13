@@ -36,7 +36,7 @@ export default function OrdersPage() {
   return (
     <PageShell className="mx-auto w-full max-w-5xl space-y-4">
       <header className="space-y-1">
-        <h1 className="flex min-w-0 items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex min-w-0 items-center gap-2 page-heading">
           <ShoppingCart className="h-7 w-7 shrink-0 text-primary" />
           <span className="truncate">{t('title')}</span>
         </h1>

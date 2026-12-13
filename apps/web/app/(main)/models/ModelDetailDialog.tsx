@@ -346,7 +346,7 @@ function DetailStat({
         {icon}
         <span>{label}</span>
       </div>
-      <div className="mt-1 truncate text-body font-semibold text-foreground">{value}</div>
+      <div className="mt-1 truncate section-title-sm text-foreground">{value}</div>
       {hint && (
         <div className="mt-0.5 truncate text-size-badge text-muted-foreground/70">{hint}</div>
       )}

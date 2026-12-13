@@ -70,7 +70,7 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
         {/* 品牌吉祥物头像版接管原 Layers 图标位(2026-11-15):新任务态是全站最高频的
             "从零开始"入口,由小方出面比通用图标更有品牌记忆点。 */}
         <Xiaofang variant="face" size={64} alt="" priority className="mx-auto mb-3" />
-        <h2 className="text-lg font-semibold tracking-tight">{t('workbenchHeroTitle')}</h2>
+        <h2 className="section-title tracking-tight">{t('workbenchHeroTitle')}</h2>
         <p className="mt-1.5 max-w-md text-body leading-relaxed text-muted-foreground">
           {t('workbenchHeroHint')}
         </p>

@@ -104,7 +104,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
       data-testid="master-dispatch-plan"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 text-body font-semibold">
+        <span className="inline-flex items-center gap-1 section-title-sm">
           <Layers className="h-4 w-4 text-master-gold" aria-hidden />
           派单方案
         </span>

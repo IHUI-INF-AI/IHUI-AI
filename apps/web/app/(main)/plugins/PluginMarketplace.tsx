@@ -495,7 +495,7 @@ function SectionHeader({ title, desc, count }: { title: string; desc: string; co
   return (
     <div className="mb-4 flex items-baseline justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold leading-tight">{title}</h2>
+        <h2 className="section-title leading-tight">{title}</h2>
         <p className="page-subtitle">{desc}</p>
       </div>
       <span className="shrink-0 rounded-md bg-muted/60 px-2 py-1 text-label font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
@@ -629,7 +629,7 @@ function ProjectPluginCard({
             <Icon className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-body font-semibold leading-tight">{plugin.name}</h3>
+            <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
               <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400">
                 <Shield className="mr-0.5 h-3 w-3" />
@@ -764,7 +764,7 @@ function MarketPluginCard({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-body font-semibold leading-tight">{plugin.name}</h3>
+          <h3 className="truncate section-title-sm leading-tight">{plugin.name}</h3>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
             {plugin.official && (
               <span className="inline-flex items-center text-emerald-600 dark:text-emerald-400">

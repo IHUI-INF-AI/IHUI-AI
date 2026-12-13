@@ -162,7 +162,7 @@ export default function SelfHealingPage() {
 
           {/* 尝试历史 */}
           <div className="mt-4 rounded-xl border p-3">
-            <p className="mb-2 text-body font-semibold">{t('history')}</p>
+            <p className="mb-2 section-title-sm">{t('history')}</p>
             {outcome.run_history.length === 0 ? (
               <p className="py-4 text-center text-body text-muted-foreground">{t('noHistory')}</p>
             ) : (
@@ -209,7 +209,7 @@ export default function SelfHealingPage() {
           {/* 建议 */}
           {outcome.suggestions.length > 0 && (
             <div className="mt-3 rounded-xl border p-3">
-              <p className="mb-2 flex items-center gap-1.5 text-body font-semibold">
+              <p className="mb-2 flex items-center gap-1.5 section-title-sm">
                 <Sparkles className="h-4 w-4 text-amber-500" /> {t('suggestions')}
               </p>
               <ul className="list-inside list-disc space-y-1 text-body text-muted-foreground">

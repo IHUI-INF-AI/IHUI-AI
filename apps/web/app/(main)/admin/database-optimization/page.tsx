@@ -87,7 +87,7 @@ export default function DatabaseOptimizationPage() {
 
       {/* 表空间使用 */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 section-title">
           <Table2 className="h-5 w-5" />
           {t('dbOpt.tableUsage')}
         </h2>
@@ -128,7 +128,7 @@ export default function DatabaseOptimizationPage() {
 
       {/* 慢查询列表 */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 section-title">
           <Clock className="h-5 w-5" />
           {t('dbOpt.slowQueries')}
         </h2>
@@ -166,7 +166,7 @@ export default function DatabaseOptimizationPage() {
 
       {/* 优化建议 */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 section-title">
           <Lightbulb className="h-5 w-5" />
           {t('dbOpt.suggestions')}
         </h2>

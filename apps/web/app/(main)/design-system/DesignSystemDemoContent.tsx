@@ -102,7 +102,7 @@ function Section({
   return (
     <section className="space-y-3">
       <div className="space-y-0.5">
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <h2 className="section-title tracking-tight">{title}</h2>
         {description ? <p className="text-body text-muted-foreground">{description}</p> : null}
       </div>
       <Card>
@@ -116,7 +116,7 @@ export function DesignSystemDemoContent() {
   return (
     <PageShell className="max-w-[1152px] mx-auto w-full space-y-6">
       <header className="space-y-1 px-1">
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <Sparkles className="h-7 w-7 text-primary" />
           设计系统演示
         </h1>

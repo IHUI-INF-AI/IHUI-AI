@@ -325,7 +325,7 @@ function DetailsContent() {
 
   if (levelError) {
     return (
-      <div className="ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+      <div className="ui-card form-error-box">
         {levelError}
       </div>
     )

@@ -103,7 +103,7 @@ export function RulesManager() {
           {tCommon('loading')}
         </div>
       ) : error ? (
-        <div className="font-[weight:inherit] rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="font-[weight:inherit] form-error-box">
           {(error as Error).message}
         </div>
       ) : rules.length === 0 ? (

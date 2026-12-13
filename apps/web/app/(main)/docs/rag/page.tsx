@@ -268,7 +268,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
       {/* 支持的文档类型 */}
       <section id="file-types" className="mt-16 space-y-6">
         <h2 className="page-title">支持的文档类型</h2>
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="table-shell bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
               <tr className="bg-muted/60 text-left text-label font-semibold">
@@ -325,7 +325,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
       {/* Embedding 模型 */}
       <section id="embedding-models" className="mt-16 space-y-6">
         <h2 className="page-title">支持的 Embedding 模型</h2>
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="table-shell bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
               <tr className="bg-muted/60 text-left text-label font-semibold">
@@ -406,7 +406,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
         <h2 className="page-title">最佳实践</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Ruler className="mr-1.5 inline h-4 w-4" />
               切块策略
             </p>
@@ -418,7 +418,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Target className="mr-1.5 inline h-4 w-4" />
               文档质量
             </p>
@@ -430,7 +430,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <RefreshCw className="mr-1.5 inline h-4 w-4" />
               定期更新
             </p>
@@ -441,7 +441,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Coins className="mr-1.5 inline h-4 w-4" />
               成本控制
             </p>

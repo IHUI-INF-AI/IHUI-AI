@@ -288,7 +288,7 @@ export default function ComputerUsePage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 截图预览 */}
         <div className="rounded-xl border p-3">
-          <h2 className="mb-2 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <Camera className="h-4 w-4" /> {t('screenshotTitle')}
           </h2>
           {screenshot ? (
@@ -307,7 +307,7 @@ export default function ComputerUsePage() {
 
         {/* 输入操作 */}
         <div className="rounded-xl border p-3">
-          <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <Keyboard className="h-4 w-4" /> {t('inputTextTitle')}
           </h2>
           <p className="mb-3 text-label text-muted-foreground">
@@ -349,7 +349,7 @@ export default function ComputerUsePage() {
 
       {/* 快照列表 */}
       <div className="mt-6 rounded-xl border p-3">
-        <h2 className="mb-2 flex items-center gap-2 text-body font-semibold">
+        <h2 className="mb-2 flex items-center gap-2 section-title-sm">
           <MousePointerClick className="h-4 w-4" /> {t('snapshotTitle', { count: elements.length })}
         </h2>
         {elements.length === 0 ? (
@@ -424,7 +424,7 @@ export default function ComputerUsePage() {
       {/* 提取文本结果 */}
       {textResult && (
         <div className="mt-6 rounded-xl border p-3">
-          <h2 className="mb-2 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('extractedTextTitle')}
           </h2>
           <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-label leading-relaxed">

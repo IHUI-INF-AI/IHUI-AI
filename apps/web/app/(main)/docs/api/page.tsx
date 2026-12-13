@@ -136,7 +136,7 @@ data: {"id":"...","choices":[{"delta":{"content":"好"},"index":0}]}
 data: [DONE]`}
           />
 
-          <h3 className="text-lg font-semibold pt-4">POST /v1/chat/agents/:agentId</h3>
+          <h3 className="section-title pt-4">POST /v1/chat/agents/:agentId</h3>
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             调用指定 Agent(带知识库 + MCP 工具 + 工作流)。
           </p>
@@ -157,7 +157,7 @@ data: [DONE]`}
       {/* Agent API */}
       <section id="agent-api" className="mt-16 space-y-6">
         <h2 className="page-title">Agent 管理 API</h2>
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="table-shell bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
               <tr className="bg-muted/60 text-left text-label font-semibold">
@@ -205,7 +205,7 @@ data: [DONE]`}
   "data": { ... }     // 成功时的数据
 }`}
           />
-          <div className="mt-4 overflow-x-auto rounded-lg border">
+          <div className="mt-4 table-shell">
             <table className="font-[weight:inherit] w-full text-body">
               <thead>
                 <tr className="bg-muted/60 text-left text-label font-semibold">

@@ -44,7 +44,7 @@ export function ExamAnswering({
         <span className="text-body font-medium">{paper.title}</span>
         <span
           className={cn(
-            'flex items-center gap-1 text-body font-semibold',
+            'flex items-center gap-1 section-title-sm',
             leftSec < 60 ? 'text-destructive' : 'text-muted-foreground',
           )}
         >

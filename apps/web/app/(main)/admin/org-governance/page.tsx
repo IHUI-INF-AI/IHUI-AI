@@ -662,7 +662,7 @@ export default function OrgGovernancePage() {
               {byDay.length === 0 ? (
                 <p className="py-2 text-label text-muted-foreground">{t('emptyModels')}</p>
               ) : (
-                <div className="mt-2 overflow-x-auto rounded-lg border">
+                <div className="mt-2 table-shell">
                   <Table>
                     <TableHeader>
                       <TableRow>

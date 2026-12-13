@@ -132,7 +132,7 @@ export default function SubscriptionPage() {
   return (
     <PageShell className="mx-auto max-w-2xl space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <Crown className="h-6 w-6 text-amber-500" />
           {t('subscription.title')}
         </h1>

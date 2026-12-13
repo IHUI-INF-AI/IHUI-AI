@@ -51,7 +51,7 @@ export function FeedbackReplyForm({
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
-        <p className="mb-3 flex items-center gap-2 text-body font-semibold">
+        <p className="mb-3 flex items-center gap-2 section-title-sm">
           <MessageSquare className="h-4 w-4" />
           {tc('replyTitle')}
         </p>

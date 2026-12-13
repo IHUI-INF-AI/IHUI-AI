@@ -164,7 +164,7 @@ export default function UserAttributesPage() {
 
         {queryUserId !== '' && (
           <>
-            <div className="mt-4 overflow-x-auto rounded-lg border">
+            <div className="mt-4 table-shell">
               <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
                 <thead className="bg-muted/50 text-left text-muted-foreground">
                   <tr>

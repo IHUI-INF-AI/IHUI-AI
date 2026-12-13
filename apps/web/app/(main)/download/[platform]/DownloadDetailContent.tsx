@@ -99,7 +99,7 @@ export function DownloadDetailContent({
       {hasAssets ? (
         // 已接入:显示下载资源列表
         <section className="mb-6">
-          <h2 className="mb-3 text-body font-semibold uppercase tracking-wider text-muted-foreground/70">
+          <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
             {t('downloadAssets')}
           </h2>
           {/* 下载前的预告:Windows 用户点开安装包前就知道会看到 SmartScreen,不被"未知发布者"吓退 */}
@@ -176,7 +176,7 @@ export function DownloadDetailContent({
       {/* 安装指南(CLI 显示 npm 命令 / Mobile 显示构建说明 / 其他显示通用步骤) */}
       {meta.installGuideKey && (
         <section className="mb-6">
-          <h2 className="mb-3 text-body font-semibold uppercase tracking-wider text-muted-foreground/70">
+          <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
             {t('downloadInstallGuide')}
           </h2>
           <Card className="p-3">
@@ -188,7 +188,7 @@ export function DownloadDetailContent({
       {/* 系统要求 */}
       {meta.systemRequirementsKey && (
         <section className="mb-6">
-          <h2 className="mb-3 text-body font-semibold uppercase tracking-wider text-muted-foreground/70">
+          <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
             {t('downloadSystemRequirements')}
           </h2>
           <Card className="p-3">

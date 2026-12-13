@@ -150,7 +150,7 @@ export default function DeepResearchPage() {
       {/* 子问题清单 */}
       {state?.subquestions && state.subquestions.length > 0 && (
         <div className="mb-6 rounded-xl border p-3">
-          <h2 className="mb-2 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('subquestionsTitle')}
           </h2>
           <ul className="list-disc space-y-1 pl-5 text-body">
@@ -164,7 +164,7 @@ export default function DeepResearchPage() {
       {/* 已检索证据 */}
       {state?.evidence && state.evidence.length > 0 && (
         <div className="mb-6 rounded-xl border p-3">
-          <h2 className="mb-2 text-body font-semibold">
+          <h2 className="mb-2 section-title-sm">
             {t('evidenceTitle', { count: state.evidence.length })}
           </h2>
           <ul className="space-y-2 text-label text-muted-foreground">

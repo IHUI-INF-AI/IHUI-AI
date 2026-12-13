@@ -346,7 +346,7 @@ export default function ApiDocsPage() {
                 )}
                 {selected.responseExample && (
                   <div>
-                    <p className="mb-1.5 text-body font-semibold">{t('responseExample')}</p>
+                    <p className="mb-1.5 section-title-sm">{t('responseExample')}</p>
                     <pre className="overflow-x-auto rounded-md bg-muted/50 p-3 text-label">
                       <code>{selected.responseExample}</code>
                     </pre>

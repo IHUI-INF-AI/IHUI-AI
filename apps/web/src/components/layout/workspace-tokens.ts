@@ -57,7 +57,7 @@ export const HERO_ICON_TILE = `${HERO_TILE_GEOMETRY} ${ICON_TILE_TONE_PRIMARY}`
 export const HERO_ICON_GLYPH = 'h-5 w-5'
 
 /** 页面主标题档位:手机 20px → 桌面 24px(与站内其它工作区页头一致) */
-export const PAGE_TITLE = 'text-heading font-bold tracking-tight min-[768px]:text-display'
+export const PAGE_TITLE = 'page-heading'
 
 /** 页面描述文案样式 */
 export const PAGE_DESCRIPTION = 'mt-1 text-label leading-relaxed text-muted-foreground'

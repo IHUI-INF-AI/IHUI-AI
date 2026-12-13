@@ -195,7 +195,7 @@ function CapabilityCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate text-body font-semibold leading-tight text-foreground">
+            <span className="truncate section-title-sm leading-tight text-foreground">
               {cap.name}
             </span>
             <Badge variant={cap.kind === 'tool' ? 'primary' : 'default'}>

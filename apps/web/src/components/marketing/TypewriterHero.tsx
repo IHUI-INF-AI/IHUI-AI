@@ -123,7 +123,7 @@ function TypewriterHero() {
       {/* 平台口号(2026-12-01 立):紧贴 WELCOME 主标做字标,先立品牌再做副标信息,
           取 common 同一条词条,避免首页与 AI 面板各写一份文案。 */}
       <BrandSlogan text={tb('brandSlogan')} size="hero" className="mt-3 min-[768px]:mt-4" />
-      <p className="mt-3 w-full max-w-full break-words text-body font-semibold tracking-tight text-foreground/90 min-[768px]:mt-4 min-[768px]:text-base">
+      <p className="mt-3 w-full max-w-full break-words section-title-sm tracking-tight text-foreground/90 min-[768px]:mt-4 min-[768px]:text-base">
         {tw('brandSubtitle')}
       </p>
       <p className="mt-4 min-h-[1.75rem] w-full max-w-full break-words text-base text-foreground/80 min-[768px]:mt-6 min-[768px]:text-lg">

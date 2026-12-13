@@ -91,7 +91,7 @@ export function DevelopersContent(): React.JSX.Element {
 
   if (error || !data) {
     return (
-      <div className="mx-auto max-w-2xl ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+      <div className="mx-auto max-w-2xl ui-card form-error-box">
         <h1 className="sr-only">开发者门户</h1>
         {(error as Error)?.message ?? '加载开发者信息失败'}
       </div>

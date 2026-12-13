@@ -518,7 +518,7 @@ export function PermissionModePopover({
           {/* 顶部标题 + 了解更多链接(Codex 风格:左标题,右链接) */}
           <div className="flex items-start justify-between gap-2 px-1 pb-1">
             <div className="flex flex-col">
-              <span className="text-body font-semibold text-foreground">{t('popoverTitle')}</span>
+              <span className="section-title-sm text-foreground">{t('popoverTitle')}</span>
               {!hasWorkspace && (
                 <span className="text-size-caption text-muted-foreground">
                   {t('popoverHintNoWorkspace')}

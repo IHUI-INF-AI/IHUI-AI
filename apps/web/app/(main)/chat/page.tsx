@@ -150,7 +150,7 @@ export default function ChatPage() {
           <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
             <MessageSquare className="h-7 w-7 text-primary" />
           </div>
-          <h2 className="text-lg font-semibold tracking-tight">
+          <h2 className="section-title tracking-tight">
             {t('loginRequiredTitle') || '登录后开始 AI 对话'}
           </h2>
           <p className="mt-2 text-body leading-relaxed text-muted-foreground">

@@ -290,10 +290,10 @@ export default function PricingLandingPage() {
           <div className="overflow-x-auto">
             <div className="grid min-w-[640px] grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-2">
               <div className="section-title-sm">Feature</div>
-              <div className="text-center text-body font-semibold">Free</div>
-              <div className="text-center text-body font-semibold">Individual</div>
-              <div className="text-center text-body font-semibold">Team</div>
-              <div className="text-center text-body font-semibold">Enterprise</div>
+              <div className="text-center section-title-sm">Free</div>
+              <div className="text-center section-title-sm">Individual</div>
+              <div className="text-center section-title-sm">Team</div>
+              <div className="text-center section-title-sm">Enterprise</div>
               {comparison.map((row) => (
                 <div key={row.feature} className="contents">
                   <div className="rounded bg-card px-3 py-2 text-body text-muted-foreground">

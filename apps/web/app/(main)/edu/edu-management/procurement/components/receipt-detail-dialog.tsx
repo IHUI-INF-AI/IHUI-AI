@@ -158,7 +158,7 @@ export function ReceiptDetailDialog({
 
             {/* 明细 */}
             <div>
-              <h4 className="mb-2 text-body font-semibold">{t('detail.itemsTitle')}</h4>
+              <h4 className="mb-2 section-title-sm">{t('detail.itemsTitle')}</h4>
               <div className="overflow-x-auto rounded-md border">
                 <table className="w-full text-body">
                   <thead className="bg-muted/50">
@@ -214,7 +214,7 @@ export function ReceiptDetailDialog({
             {/* AI 核对记录 */}
             {verifications.length > 0 && (
               <div>
-                <h4 className="mb-2 text-body font-semibold">
+                <h4 className="mb-2 section-title-sm">
                   {t('detail.verifyRecordsTitle', { count: String(verifications.length) })}
                 </h4>
                 <div className="space-y-2">
@@ -281,7 +281,7 @@ export function ReceiptDetailDialog({
             {/* 小票原图 */}
             {hasImage && (
               <div>
-                <h4 className="mb-2 text-body font-semibold">{t('detail.imageTitle')}</h4>
+                <h4 className="mb-2 section-title-sm">{t('detail.imageTitle')}</h4>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.receiptImageUrl ?? undefined}

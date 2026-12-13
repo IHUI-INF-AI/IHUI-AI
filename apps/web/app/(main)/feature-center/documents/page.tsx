@@ -724,7 +724,7 @@ export default function DocumentsPage() {
         <Card className="fixed inset-4 z-modal flex flex-col overflow-hidden min-[768px]:inset-x-1/4 min-[768px]:top-1/4 min-[768px]:bottom-1/4 relative">
           <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
             <div className="flex shrink-0 items-center justify-between gap-2">
-              <h3 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold">
+              <h3 className="flex min-w-0 flex-1 items-center gap-2 section-title">
                 <FileText className="h-5 w-5 shrink-0 text-primary" />
                 <span className="truncate">{previewDoc.title}</span>
                 {readingTime > 0 && (

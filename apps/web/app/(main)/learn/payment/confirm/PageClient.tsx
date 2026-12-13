@@ -209,7 +209,7 @@ function PaymentConfirmContent() {
             </div>
             <div className="flex items-center justify-between mt-2 pt-2">
               <span className="font-medium">{t('fields.payAmount')}</span>
-              <span className="text-lg font-semibold text-primary">¥{order.payAmount}</span>
+              <span className="section-title text-primary">¥{order.payAmount}</span>
             </div>
             <div className="flex items-center justify-between text-label">
               <span className="text-muted-foreground">{t('fields.createdAt')}</span>

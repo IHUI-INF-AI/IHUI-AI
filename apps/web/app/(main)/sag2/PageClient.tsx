@@ -306,7 +306,7 @@ export default function PageClient({
             <button
               type="button"
               onClick={() => setFoldersOpen((value) => !value)}
-              className="flex items-center justify-between text-body font-semibold text-foreground transition-colors hover:text-foreground/80"
+              className="flex items-center justify-between section-title-sm text-foreground transition-colors hover:text-foreground/80"
             >
               <span>{t('foldersTitle')}</span>
               <span className="rounded bg-muted px-1.5 py-0.5 text-label font-normal text-muted-foreground">
@@ -403,7 +403,7 @@ export default function PageClient({
             ) : null}
           </div>
 
-          <h2 className="text-body font-semibold text-foreground">{t('docsTitle')}</h2>
+          <h2 className="section-title-sm text-foreground">{t('docsTitle')}</h2>
 
           <label className="font-[weight:inherit] flex flex-col gap-1 text-label text-muted-foreground">
             {t('docsPath')}
@@ -456,7 +456,7 @@ export default function PageClient({
 
         <section className={`${CARD_CLASS} gap-3 p-4`}>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto text-body font-semibold text-foreground">{t('queryTitle')}</h2>
+            <h2 className="mr-auto section-title-sm text-foreground">{t('queryTitle')}</h2>
             <div className="flex items-center gap-1" role="group" aria-label={t('queryTitle')}>
               {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
                 <SelectableChip

@@ -337,7 +337,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border bg-muted/20 px-2.5 py-1.5">
       <div className="text-label text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-body font-semibold">{value}</div>
+      <div className="mt-0.5 section-title-sm">{value}</div>
     </div>
   )
 }

@@ -83,7 +83,7 @@ export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categor
                       <time dateTime={post.date}>{dateFmt.format(new Date(post.date))}</time>
                     </div>
 
-                    <h2 className="line-clamp-2 text-lg font-semibold leading-tight text-foreground group-hover:text-primary">
+                    <h2 className="line-clamp-2 section-title leading-tight text-foreground group-hover:text-primary">
                       {post.title}
                     </h2>
 

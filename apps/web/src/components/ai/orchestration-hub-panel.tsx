@@ -727,11 +727,11 @@ function BudgetTab() {
         </div>
         <div className="mb-2 flex items-end gap-4">
           <div className="flex flex-col">
-            <span className="text-lg font-semibold tabular-nums">{formatNumber(tokensUsed)}</span>
+            <span className="section-title tabular-nums">{formatNumber(tokensUsed)}</span>
             <span className="text-size-badge text-muted-foreground">{t('budget.tokens')}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-semibold tabular-nums text-emerald-400">
+            <span className="section-title tabular-nums text-emerald-400">
               ${cost.toFixed(4)}
             </span>
             <span className="text-size-badge text-muted-foreground">{t('budget.cost')}</span>
@@ -739,7 +739,7 @@ function BudgetTab() {
           <div className="ml-auto flex flex-col items-end">
             <span
               className={cn(
-                'text-lg font-semibold tabular-nums',
+                'section-title tabular-nums',
                 usagePct >= 90
                   ? 'text-red-400'
                   : usagePct >= 70

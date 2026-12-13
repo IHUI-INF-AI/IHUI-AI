@@ -1162,7 +1162,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
           <div key={s.label} className="rounded bg-muted/40 p-2">
             <p className="text-size-badge text-muted-foreground">{s.label}</p>
             <p
-              className={`text-body font-semibold tabular-nums ${
+              className={`section-title-sm tabular-nums ${
                 s.tone === 'emerald'
                   ? 'text-emerald-600 dark:text-emerald-500'
                   : s.tone === 'red'

@@ -19,7 +19,7 @@ export default function AdminSkillBatchPage() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Layers className="h-5 w-5" />
           </div>
-          <h1 className="text-lg font-semibold tracking-tight">{t('title')}</h1>
+          <h1 className="section-title tracking-tight">{t('title')}</h1>
         </div>
       </div>
       <BatchOperations />

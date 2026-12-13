@@ -117,7 +117,7 @@ export default function OnboardingPage() {
                     <Icon className="h-4 w-4 text-primary" />
                     <span
                       className={cn(
-                        'text-body font-semibold',
+                        'section-title-sm',
                         isDone && 'text-muted-foreground line-through',
                       )}
                     >

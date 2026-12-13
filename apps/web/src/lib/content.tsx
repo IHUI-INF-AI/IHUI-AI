@@ -159,7 +159,7 @@ export const markdownComponents: React.ComponentProps<typeof ReactMarkdown>['com
   h3: ({ children }: { children?: React.ReactNode }) => {
     const text = String(children ?? '')
     return (
-      <h3 id={slugify(text)} className="mt-6 scroll-mt-20 text-lg font-semibold">
+      <h3 id={slugify(text)} className="mt-6 scroll-mt-20 section-title">
         {children}
       </h3>
     )

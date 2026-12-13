@@ -38,7 +38,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
 
   return (
     <section className={cn('space-y-3 rounded-lg border bg-muted/10 p-3', className)}>
-      <h2 className="flex items-center gap-2 text-body font-semibold">
+      <h2 className="flex items-center gap-2 section-title-sm">
         <Sparkles className="h-4 w-4 text-primary" />
         {t('title')}
         {capabilities.botMode === 1 ? (

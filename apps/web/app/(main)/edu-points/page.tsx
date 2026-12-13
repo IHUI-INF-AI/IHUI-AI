@@ -99,7 +99,7 @@ export default function EduPointsPage() {
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <Award className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
@@ -225,7 +225,7 @@ export default function EduPointsPage() {
                         )}
                         <p className="line-clamp-1 text-body font-medium">{item.name}</p>
                         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                          <span className="flex items-center gap-1 text-body font-semibold tabular-nums text-primary">
+                          <span className="flex items-center gap-1 section-title-sm tabular-nums text-primary">
                             <Coins className="h-4 w-4" />
                             {cost}
                           </span>

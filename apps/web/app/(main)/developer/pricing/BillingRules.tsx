@@ -27,7 +27,7 @@ export function BillingRules(): React.JSX.Element {
         {/* 公式卡片 */}
         <div className="rounded-md border bg-muted/30 p-3">
           <p className="text-label font-medium text-muted-foreground">{t('formula')}</p>
-          <p className="mt-1.5 font-mono text-body font-semibold">{t('formulaBody')}</p>
+          <p className="mt-1.5 font-mono section-title-sm">{t('formulaBody')}</p>
         </div>
 
         {/* 公式参数说明 */}

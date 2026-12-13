@@ -40,7 +40,7 @@ export default function AdminTicketReplyPage() {
       <p className="text-body text-muted-foreground">
         工单 ID:{ticketId || '—'} · 共 {total} 条回复
       </p>
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="table-shell bg-card">
         <table className="w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
             <tr>

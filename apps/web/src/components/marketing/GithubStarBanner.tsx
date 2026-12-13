@@ -98,7 +98,7 @@ export function GithubStarBanner(): React.JSX.Element {
         href="https://www.aizhs.top"
         target="_blank"
         rel="noopener noreferrer"
-        className="group inline-flex items-center justify-center gap-2 rounded-lg border-2 border-brand-accent-deep bg-card px-5 py-2.5 text-body font-semibold shadow-elevation-sm transition-all animate-[pulse_2s_ease-in-out_infinite] dark:shadow-primary/20"
+        className="group inline-flex items-center justify-center gap-2 rounded-lg border-2 border-brand-accent-deep bg-card px-5 py-2.5 section-title-sm shadow-elevation-sm transition-all animate-[pulse_2s_ease-in-out_infinite] dark:shadow-primary/20"
       >
         <Image
           src="/images/logo.png?v=20261021"

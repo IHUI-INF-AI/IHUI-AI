@@ -122,7 +122,7 @@ export function RemoteHeaderBar({
     >
       <div
         className={
-          'flex items-center gap-2 text-lg font-semibold ' + (immersive ? 'max-lg:hidden' : '')
+          'flex items-center gap-2 section-title ' + (immersive ? 'max-lg:hidden' : '')
         }
       >
         <MonitorPlay className="h-5 w-5" />

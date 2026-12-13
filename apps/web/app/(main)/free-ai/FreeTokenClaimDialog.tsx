@@ -155,7 +155,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-size-badge text-muted-foreground">{offer.provider}</div>
-            <h3 className="truncate text-body font-semibold" title={offer.title}>
+            <h3 className="truncate section-title-sm" title={offer.title}>
               {t('claimAgentTitle')}
             </h3>
           </div>

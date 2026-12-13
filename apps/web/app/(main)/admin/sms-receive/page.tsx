@@ -874,7 +874,7 @@ export default function SmsReceivePage() {
           {toolsOpen && (
             <CardContent className="grid gap-4 md:grid-cols-2">
               <section className="space-y-3">
-                <h3 className="flex items-center gap-2 text-body font-semibold">
+                <h3 className="flex items-center gap-2 section-title-sm">
                   <Send className="h-4 w-4" />
                   发送短信
                 </h3>
@@ -912,7 +912,7 @@ export default function SmsReceivePage() {
                 </form>
               </section>
               <section className="space-y-3">
-                <h3 className="flex items-center gap-2 text-body font-semibold">
+                <h3 className="flex items-center gap-2 section-title-sm">
                   <History className="h-4 w-4" />
                   平台历史(24h 最多 100 条,限频 1 次/分钟)
                   {usedUnion && (

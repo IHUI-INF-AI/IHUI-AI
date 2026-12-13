@@ -243,16 +243,16 @@ export default function AiEduPage() {
 
         {/* 능력 */}
         <section className="mt-16">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="text-center page-heading">
             6대 핵심 능력
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
               <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-body font-semibold text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                   {i + 1}
                 </div>
-                <h3 className="mt-4 text-lg font-semibold">{c.title}</h3>
+                <h3 className="mt-4 section-title">{c.title}</h3>
                 <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
               </div>
             ))}
@@ -261,7 +261,7 @@ export default function AiEduPage() {
 
         {/* 사례 */}
         <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="text-center page-heading">
             고객 도입 사례
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
@@ -278,7 +278,7 @@ export default function AiEduPage() {
         <section className="mt-16">
           <div className="flex items-center justify-center gap-3">
             <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h2 className="text-center page-heading">
               기술 스택과 툴체인
             </h2>
           </div>
@@ -299,7 +299,7 @@ export default function AiEduPage() {
         {/* 문의 / CTA */}
         <section className="mt-16 rounded-lg border bg-card p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="mt-4 page-heading">
             AI 스마트 교육 어시스턴트 구축을 시작하세요
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

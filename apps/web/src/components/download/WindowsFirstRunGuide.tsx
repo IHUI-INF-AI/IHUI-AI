@@ -63,7 +63,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               </span>
               <h2
                 id="windows-first-run-title"
-                className="mt-3 text-lg font-semibold text-foreground sm:text-heading"
+                className="mt-3 section-title text-foreground sm:text-heading"
               >
                 {t('downloadWinGuideTitle')}
               </h2>

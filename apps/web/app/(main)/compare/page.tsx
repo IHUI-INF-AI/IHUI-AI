@@ -360,15 +360,15 @@ export default function CompareIndexPage() {
             综合对比表
           </h2>
           <p className="page-subtitle">7 大平台 12 项指标一目了然</p>
-          <div className="mt-6 overflow-x-auto rounded-lg border bg-card shadow-elevation-sm">
+          <div className="mt-6 table-shell bg-card shadow-elevation-sm">
             <table className="w-full min-w-[760px]">
               <thead>
                 <tr className="bg-muted/30">
-                  <th className="px-3 py-3 text-left text-body font-semibold">特性</th>
+                  <th className="px-3 py-3 text-left section-title-sm">特性</th>
                   {TABLE_COLS.map((col, i) => (
                     <th
                       key={col}
-                      className={`px-3 py-3 text-center text-body font-semibold ${i === 0 ? 'text-primary' : ''}`}
+                      className={`px-3 py-3 text-center section-title-sm ${i === 0 ? 'text-primary' : ''}`}
                     >
                       {col}
                     </th>
@@ -417,7 +417,7 @@ export default function CompareIndexPage() {
           <div className="mt-6 space-y-4">
             {MORE_COMPARISONS.map(({ group, items }) => (
               <div key={group}>
-                <h3 className="text-body font-semibold text-muted-foreground">{group}</h3>
+                <h3 className="section-title-sm text-muted-foreground">{group}</h3>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {items.map((slug) => (
                     <Link
@@ -437,7 +437,7 @@ export default function CompareIndexPage() {
         {/* CTA */}
         <section className="mt-12 rounded-lg border bg-primary/5 p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="mt-4 page-heading">
             立即开始使用 IHUI-AI
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

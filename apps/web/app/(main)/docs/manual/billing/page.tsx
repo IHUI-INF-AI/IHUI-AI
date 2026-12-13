@@ -142,7 +142,7 @@ export default function ManualBillingPage() {
         <h2 className="text-heading font-bold">5.3 套餐对比</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Gift className="mr-1.5 inline h-4 w-4" />
               Free
             </p>
@@ -157,7 +157,7 @@ export default function ManualBillingPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-primary/5 p-3 ring-1 ring-stroke-selected/30">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Star className="mr-1.5 inline h-4 w-4" />
               Pro
             </p>
@@ -176,7 +176,7 @@ export default function ManualBillingPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Users className="mr-1.5 inline h-4 w-4" />
               Team
             </p>
@@ -195,7 +195,7 @@ export default function ManualBillingPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Building2 className="mr-1.5 inline h-4 w-4" />
               Enterprise
             </p>
