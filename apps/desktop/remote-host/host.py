@@ -1581,6 +1581,38 @@ class Fmp4Pipeline:
 # ────────────────────────── 换票 + 主循环 ──────────────────────────
 
 
+def _csrf_headers(api_base: str) -> dict[str, str]:
+    """取一枚 CSRF 双提交票据（token + cookie）。
+
+    2026-12-13 生产实测：POST /ws/ticket 未带 CSRF 时被 403「CSRF 令牌缺失或无效」挡死，
+    而桌面 host 没有浏览器会话、天然拿不到 CSRF cookie。这里先 GET /api/csrf-token
+    领票，再把 token 放头和 cookie 一起带回；服务端若已对该路由豁免 CSRF，多带也无害。
+    领票失败一律返回空 dict，让原请求照常发出、由服务端给出真实错误。
+    """
+    req = urllib.request.Request(
+        api_base.rstrip("/") + "/api/csrf-token",
+        method="GET",
+        headers={"User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode())
+            token = ((payload.get("data") or {}).get("csrfToken") or "").strip()
+            cookies = []
+            for raw in resp.headers.get_all("Set-Cookie") or []:
+                pair = raw.split(";", 1)[0].strip()
+                if pair:
+                    cookies.append(pair)
+            if not token:
+                return {}
+            headers = {"X-CSRF-Token": token, "X-Requested-With": "XMLHttpRequest"}
+            if cookies:
+                headers["Cookie"] = "; ".join(cookies)
+            return headers
+    except Exception:  # noqa: BLE001 - 领票失败不阻断，交给服务端判真实原因
+        return {}
+
+
 def fetch_ws_ticket(api_base: str, access_token: str) -> str:
     req = urllib.request.Request(
         api_base.rstrip("/") + "/ws/ticket",
@@ -1592,6 +1624,7 @@ def fetch_ws_ticket(api_base: str, access_token: str) -> str:
             # Cloudflare WAF 按 UA 拦截扫描器：Python-urllib 默认 UA 会被 /ws/ticket
             # 直接 403（2026-12-06 实测：curl/PowerShell 同 URL 均 200，仅 Python 403）。
             "User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)",
+            **_csrf_headers(api_base),
         },
         data=b"{}",
     )
