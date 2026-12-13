@@ -296,8 +296,10 @@ export function PricingContent(): React.JSX.Element {
                 key={level.id}
                 className={cn(
                   'relative flex flex-col',
-                  isPopular &&
-                    'border-brand-accent-deep shadow-elevation-md min-[1024px]:scale-[1.02]',
+                  // 2026-12-14 实测修：原 min-[1024px]:scale-[1.02] 让「推荐」卡比同排邻卡
+                  // 宽 +7px、高 +7px、位置左偏 3px（1360 视口两列卡片实测 336×341 vs 329×334），
+                  // 视觉上就是「两列参差」。改成不改几何的 ring 强调，卡片严格等高对齐。
+                  isPopular && 'border-brand-accent-deep shadow-elevation-md ring-1 ring-brand-accent-deep/30',
                 )}
               >
                 {isPopular && (

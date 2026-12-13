@@ -211,12 +211,32 @@ export function I18nProvider({
     if (en) document.title = en
   }, [pathname, locale, messages])
 
+  // 2026-12-14 词库切片自愈：全路由裁剪后首屏只带本页需要的命名空间，
+  // 万一机械扫描的映射漏了某个 ns，next-intl 会抛 MISSING_MESSAGE（界面短暂显示
+  // 「文案暂不可用」）。这里只兜底一次：收到 MISSING_MESSAGE 且词库不完整时异步拉整本替换，
+  // 不阻塞首屏、不重复拉取（hydrateFullRef 保证只做一次）。
+  const hydrateFullRef = useRef(false)
+  const handleError = (error: { code?: string; message?: string }) => {
+    reportI18nError(error)
+    if (messagesComplete || hydrateFullRef.current) return
+    if (String(error.code ?? '') !== 'MISSING_MESSAGE') return
+    const load = LOADERS[locale]
+    if (!load) return
+    hydrateFullRef.current = true
+    load()
+      .then((m) => {
+        setMessages(m)
+        setLoadedLocale(locale)
+      })
+      .catch(() => {})
+  }
+
   return (
     <NextIntlClientProvider
       locale={locale}
       messages={messages}
       timeZone="Asia/Shanghai"
-      onError={reportI18nError}
+      onError={handleError}
       getMessageFallback={makeMessageFallback(messages)}
     >
       {children}

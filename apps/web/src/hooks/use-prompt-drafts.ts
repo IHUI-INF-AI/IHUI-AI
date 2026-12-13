@@ -26,6 +26,7 @@ import {
 } from '@ihui/shared/chat/prompt-drafts'
 import { touchAndEvictBuckets } from '@/lib/prompt-bucket-quota'
 import { getChatDraftStorage } from '@/lib/chat-draft-storage'
+import { isPollingLoggedIn } from '@/lib/auth-poll-guard'
 import { subscribePendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { shouldKeepPrefill } from '@/hooks/prompt-draft-prefill'
 
@@ -95,6 +96,8 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
       .write(key, truncatePromptDraft(current))
       .then(() => touchAndEvictBuckets(PROMPT_DRAFT_PREFIX, key))
     if (!hydratedRef.current) return
+    // 2026-12-14 游客守卫：未登录不写服务端草稿（/api/chat/drafts 对游客是 401）。
+    if (!isPollingLoggedIn()) return
     const serverKey = serverDraftKey(key)
     if (current.trim()) {
       void saveChatDraft({
@@ -133,6 +136,7 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
       serverTimerRef.current = null
     }
     if (!hydratedRef.current) return
+    if (!isPollingLoggedIn()) return
     const serverKey = serverDraftKey(draftKey)
     serverTimerRef.current = setTimeout(() => {
       serverTimerRef.current = null
@@ -243,20 +247,24 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
         if (!firstRun) onRestored?.()
         const serverKey = serverDraftKey(target)
         try {
-          const res = await getChatDraft(serverKey)
-          if (cancelled) return
-          const remote = res.success ? (res.data?.draft.text ?? '') : ''
-          if (!text.trim() && remote.trim() && !keepPrefill) {
-            // 本端无草稿、另一台设备有:恢复远端草稿(首次挂载不触发 resize 回调)
-            setValue(remote)
-            if (!firstRun) onRestored?.()
-          } else if (text.trim() && remote.trim() !== text.trim()) {
-            // 本端有草稿、远端为空或更旧:以当前设备输入为准推上去,避免换端看到空。
-            void saveChatDraft({
-              ...serverKey,
-              text: truncatePromptDraft(text),
-              source: 'web',
-            }).catch(() => undefined)
+          // 2026-12-14 游客守卫：未登录不读服务端草稿（游客每次都白跑一次 401）。
+          // 本端加密桶照常可用，输入不丢。
+          if (isPollingLoggedIn()) {
+            const res = await getChatDraft(serverKey)
+            if (cancelled) return
+            const remote = res.success ? (res.data?.draft.text ?? '') : ''
+            if (!text.trim() && remote.trim() && !keepPrefill) {
+              // 本端无草稿、另一台设备有:恢复远端草稿(首次挂载不触发 resize 回调)
+              setValue(remote)
+              if (!firstRun) onRestored?.()
+            } else if (text.trim() && remote.trim() !== text.trim()) {
+              // 本端有草稿、远端为空或更旧:以当前设备输入为准推上去,避免换端看到空。
+              void saveChatDraft({
+                ...serverKey,
+                text: truncatePromptDraft(text),
+                source: 'web',
+              }).catch(() => undefined)
+            }
           }
         } catch {
           // 离线/未登录:本端草稿仍可用,不阻断输入

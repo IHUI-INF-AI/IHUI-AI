@@ -34,7 +34,7 @@ import { QueryProvider } from '@/providers/query-provider'
 import { GlobalHooksProvider } from '@/providers/global-hooks-provider'
 import { I18nProvider } from '@/providers/i18n-provider'
 import { mergeMessages } from '@ihui/i18n/loader'
-import { routeMessageKeys, pickMessages, pickHomeMessages } from '@/i18n/route-messages'
+import { pickHomeMessages, sliceRouteMessages } from '@/i18n/route-messages'
 import type { Messages } from '@ihui/i18n/types'
 import { LoginDialog } from '@/components/login/LoginDialog'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
@@ -322,26 +322,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : isSupportedLocale(cookieLocale)
       ? cookieLocale
       : DEFAULT_LOCALE
-  // 2026-12-13 首屏词库裁剪：首页（/ 与 /en）只下发全局壳 + 营销区命名空间，
-  // 客户端切页时再补全；非首页直接下发全量，避免直接打开 /models 等页面时
-  // 因局部命名空间缺失出现「文案暂不可用」（实测 /models 缺 appearanceSettings 等）。
+  // 2026-12-14 全路由首屏词库瘦身：首页维持 pickHomeMessages（以 shared 为底、web 只覆盖壳），
+  // 非首页按 route-ns-map 精确切片（命中则只带本页需要的命名空间，切页时客户端补全整本）；
+  // 未命中的路由回退全量，保证零回归。实测 /vip/details 词库 ~1.07MB → ~0.4MB。
   const localeMessages = isStaticExport ? null : await loadLocaleMessages(locale)
   const fullMessages = localeMessages?.full ?? null
   const sharedMessages = localeMessages?.shared ?? null
   const isHomeRoute =
     !requestPathname || requestPathname === '/' || requestPathname === '/en'
-  const routeKeys = fullMessages
-    ? isHomeRoute
-      ? routeMessageKeys(requestPathname || '/', fullMessages)
-      : Object.keys(fullMessages)
-    : null
-  const initialMessages =
-    fullMessages && routeKeys
-      ? isHomeRoute && sharedMessages
-        ? pickHomeMessages(fullMessages, sharedMessages)
-        : pickMessages(fullMessages, routeKeys)
+  const sliced = fullMessages && !isHomeRoute ? sliceRouteMessages(requestPathname || '/', fullMessages) : null
+  const initialMessages = sliced
+    ? sliced.messages
+    : fullMessages && isHomeRoute && sharedMessages
+      ? pickHomeMessages(fullMessages, sharedMessages)
       : fullMessages ?? undefined
-  const messagesComplete = !isHomeRoute
+  const messagesComplete = sliced ? sliced.complete : !isHomeRoute
   // 逐请求 CSP nonce 的**消费端**(2026-10-30 立机制,2026-10-31 补消费):proxy.ts 把同一份
   // nonce 同时写进请求头 x-nonce 与响应头 CSP;Next 只给**它自己**生成的脚本打标,本文件里
   // 手写的 bootstrap 与 next-themes 的注入脚本必须自己消费 —— 否则 nonce 分支(按 CSP3 不带

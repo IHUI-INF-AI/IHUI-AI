@@ -16,6 +16,7 @@ import * as React from 'react'
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { fetchApi } from '@ihui/api-client'
+import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
 const POLL_MS = 30_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -67,6 +68,12 @@ let subscribers = 0
 let inFlight = false
 
 async function load(): Promise<void> {
+  // 2026-12-14 游客守卫：未登录不轮询，避免公开页每条拍出一次 401 占掉首屏并发槽位。
+  if (!isPollingLoggedIn()) {
+    snapshot = { ...EMPTY, settled: true }
+    listeners.forEach((listener) => listener(snapshot))
+    return
+  }
   if (inFlight) return
   inFlight = true
   try {
@@ -125,6 +132,7 @@ async function load(): Promise<void> {
 
 function start(): void {
   if (timer !== undefined) return
+  if (!isPollingLoggedIn()) return
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
   void load()
   timer = window.setInterval(() => void load(), POLL_MS)
@@ -172,6 +180,18 @@ function subscribe(onChange: () => void): () => void {
   listeners.add(onChange)
   if (subscribers === 1) start()
 
+  // 登录态翻转时开/停轮询：游客阶段不发请求，登录后立即补一拍。
+  const unsubAuth = onPollingAuthChange((loggedIn) => {
+    if (loggedIn) {
+      stop()
+      start()
+    } else {
+      stop()
+      snapshot = { ...EMPTY, settled: true }
+      listeners.forEach((listener) => listener(snapshot))
+    }
+  })
+
   const onFocus = () => void load()
   const onVisibility = () => {
     if (document.visibilityState === 'visible') {
@@ -187,6 +207,7 @@ function subscribe(onChange: () => void): () => void {
   return () => {
     subscribers -= 1
     listeners.delete(onChange)
+    unsubAuth()
     window.removeEventListener('focus', onFocus)
     document.removeEventListener('visibilitychange', onVisibility)
     if (subscribers === 0) stop()

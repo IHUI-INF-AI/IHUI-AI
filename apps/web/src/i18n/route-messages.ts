@@ -4,6 +4,9 @@
 
 import type { AbstractIntlMessages } from 'next-intl'
 import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
+// 路由 → 首屏客户端词库命名空间映射（scripts/gen-route-i18n-map.mjs 机械生成：
+// 扫描每个 page 目录及其 import 链上 useTranslations('ns') 的字面量，见 2026-12-14 全路由词库瘦身）。
+import routeNsMap from './route-ns-map.json'
 
 /**
  * 首屏词库裁剪（2026-12-13）。
@@ -126,6 +129,65 @@ const ROUTE_ALIASES: Record<string, readonly string[]> = {
   connectors: ['connectors', 'integrations'],
   solutions: ['enterprise'],
   settings: ['appearanceSettings'],
+}
+
+/**
+ * 全路由首屏词库瘦身（2026-12-14）。
+ *
+ * 事实：此前只有首页裁剪，非首页一律下发 shared+web 全量。生产实测 /vip/details 的
+ * HTML 1.41MB，其中 940KB 是内联 RSC payload 里的词库（gzip 后仍 417KB），
+ * 服务端序列化与浏览器解析都压在首屏上（TTFB 4.27s，游客首屏 6.8s）。
+ *
+ * 本函数按 route-ns-map.json 的精确映射给当前路由切片：
+ * - 命中映射 → 下发「shared 全量 + web 全局壳（去掉营销区）+ 本页命名空间」，complete=false；
+ * - 未命中（多为纯 server 页面、无客户端取词）→ 返回 null，调用方回退全量，保证零回归。
+ *
+ * 首页仍走 pickHomeMessages（以 shared 为底，web 只覆盖壳），两者并存不互相踩。
+ */
+const CORE_WEB_KEYS = WEB_SHELL_KEYS.filter(
+  (k) => k !== 'marketing' && k !== 'enterprise' && k !== 'home',
+)
+const CORE_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...CORE_WEB_KEYS]))
+const HOME_KEYS = ['marketing', 'enterprise', 'home'] as const
+
+function escapeSeg(seg: string): string {
+  return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+const ROUTE_PATTERNS: Array<{ re: RegExp; ns: readonly string[] }> = Object.entries(
+  routeNsMap as Record<string, readonly string[]>,
+)
+  .filter(([, ns]) => ns.length > 0)
+  .sort((a, b) => b[0].split('/').length - a[0].split('/').length)
+  .map(([route, ns]) => ({
+    re: new RegExp(
+      `^${(route || '/')
+        .split('/')
+        .map((s) => (s === '*' ? '[^/]+' : escapeSeg(s)))
+        .join('/')}$`,
+    ),
+    ns,
+  }))
+
+function normalizeRoutePath(pathname: string): string {
+  const raw = (pathname.split('?')[0] ?? '').split('#')[0] || '/'
+  const path = raw.replace(/\/+$/, '') || '/'
+  return path === '/en' ? '/' : path.startsWith('/en/') ? path.slice(3) : path
+}
+
+/** 返回当前路由的首屏词库切片；null = 该路由没有精确映射，调用方应回退全量。 */
+export function sliceRouteMessages(
+  pathname: string,
+  allMessages: AbstractIntlMessages,
+): { messages: AbstractIntlMessages; complete: boolean } | null {
+  const path = normalizeRoutePath(pathname)
+  const isHome = path === '/'
+  for (const pattern of ROUTE_PATTERNS) {
+    if (!pattern.re.test(path)) continue
+    const keys = [...CORE_KEYS, ...(isHome ? HOME_KEYS : []), ...pattern.ns]
+    return { messages: pickMessages(allMessages, keys), complete: false }
+  }
+  return null
 }
 
 /**
