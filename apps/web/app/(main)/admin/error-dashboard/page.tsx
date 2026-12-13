@@ -11,7 +11,7 @@ import { Bug, AlertTriangle, AlertOctagon, CheckCircle2, Loader2, Filter } from 
 
 import { fetchApi } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { TruncatedText, BackButton, ListPager } from '@/components/common'
+import { TruncatedText, ListPager, AdminPageContainer } from '@/components/common'
 import { cn } from '@/lib/utils'
 // 展示元数据(中文 label / 词表外「未判定」)同样是单一真相源,页面不得自带一份英文 label。
 import {
@@ -203,8 +203,7 @@ export default function ErrorDashboardPage() {
   ]
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <div>
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <Bug className="h-6 w-6 text-primary" />
@@ -377,7 +376,7 @@ export default function ErrorDashboardPage() {
           </div>
         )}
       </section>
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

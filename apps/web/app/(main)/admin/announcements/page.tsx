@@ -14,7 +14,7 @@ import { AnnouncementDialog } from './AnnouncementDialog'
 import { MaintenanceNoticeDialog } from './MaintenanceNoticeDialog'
 import { api, fetchList, EMPTY_FORM, announcementToForm } from './helpers'
 import type { Announcement, AnnouncementForm } from './types'
-import { BackButton } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
 
 export default function AdminAnnouncementsPage() {
   const t = useTranslations('admin.announcements')
@@ -86,8 +86,7 @@ export default function AdminAnnouncementsPage() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <AnnouncementFilter onCreate={openCreate} onSendNotice={() => setNoticeOpen(true)} />
 
       <AnnouncementTable
@@ -111,7 +110,7 @@ export default function AdminAnnouncementsPage() {
       />
 
       <MaintenanceNoticeDialog open={noticeOpen} onClose={() => setNoticeOpen(false)} />
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

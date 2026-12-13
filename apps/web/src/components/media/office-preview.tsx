@@ -37,7 +37,7 @@ import { TapTarget, Button } from '@ihui/ui-react'
  * OfficePreview — Office 消息内富预览(D41,2026-09-24 立)。
  *
  * 分发层在 markdown-stream 的 MarkdownLink(isOfficeLink 分支):非流式时把
- * docx/xlsx/xls/pptx 链接升级为本组件(与 PdfEmbed/CsvPreview 同思路)。
+ * docx/xlsx/xls/pptx 链接升级为本组件(与统一 PDF/CSV 预览同思路)。
  *
  * 四态(硬验收):
  *  - 可用:正常渲染

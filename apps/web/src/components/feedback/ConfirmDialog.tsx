@@ -1,6 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -10,61 +9,80 @@ import { cn } from '@/lib/utils'
 import { Modal } from './Modal'
 import { TapTarget, Button } from '@ihui/ui-react'
 
-interface ConfirmDialogProps {
+/**
+ * 全站唯一确认弹窗（2026-12-13 收敛）。
+ *
+ * 此前 `common/ConfirmDialog`（Dialog + description）与 `feedback/ConfirmDialog`（Modal + content）
+ * 各写一套，调用方按 import 路径分叉，危险色、取消键、加载态和 testid 都不一致。
+ * 现在只保留这一份：同时接受 description 字符串与 content 节点，兼容 danger/destructive 两种历史命名，
+ * 并保留 loading/loadingText、hideCancel 与既有 data-testid，旧调用方无需改业务代码。
+ */
+export interface ConfirmDialogProps {
   open: boolean
   title?: string
+  /** 纯文本说明（旧 common/ConfirmDialog 的 description 口径）。 */
+  description?: React.ReactNode
+  /** 自定义内容（旧 feedback/ConfirmDialog 的 content 口径）；与 description 同时存在时以 content 为准。 */
   content?: React.ReactNode
   confirmText?: string
   cancelText?: string
-  variant?: 'default' | 'danger'
+  /** destructive 是旧 common 口径，danger 是旧 feedback 口径，二者同义。 */
+  variant?: 'default' | 'danger' | 'destructive'
+  hideCancel?: boolean
   onConfirm: () => void
   onCancel: () => void
   loading?: boolean
-  /** loading 时确认钮文案(D186 归档在途等本地化在途文案;默认保留旧兜底"处理中...") */
+  /** loading 时确认钮文案（D186 归档在途等本地化在途文案；默认保留旧兜底“处理中...”）。 */
   loadingText?: string
 }
 
 export function ConfirmDialog({
   open,
   title = '确认操作',
+  description,
   content,
   confirmText = '确认',
   cancelText = '取消',
   variant = 'default',
+  hideCancel = false,
   onConfirm,
   onCancel,
   loading = false,
   loadingText = '处理中...',
 }: ConfirmDialogProps) {
+  const danger = variant === 'danger' || variant === 'destructive'
+  const body = content ?? description
   return (
     <Modal
       open={open}
       onClose={onCancel}
       title={
         <div className="flex items-center gap-2">
-          {variant === 'danger' && <AlertTriangle className="h-5 w-5 text-destructive" />}
+          {danger && <AlertTriangle className="h-5 w-5 text-destructive" />}
           {title}
         </div>
       }
       size="sm"
       footer={
         <>
-          <Button
-            variant="bare"
-            size="xs"
-            onClick={onCancel}
-            data-testid="confirm-cancel-button"
-            className=" rounded-md border border-border bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
-          >
-            {cancelText}
-          </Button>
+          {!hideCancel && (
+            <Button
+              variant="bare"
+              size="xs"
+              onClick={onCancel}
+              data-testid="confirm-cancel-button"
+              className="rounded-md border border-border bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+            >
+              {cancelText}
+            </Button>
+          )}
           <TapTarget
             onClick={onConfirm}
             disabled={loading}
             data-testid="confirm-button"
             className={cn(
               'h-7 rounded-md px-3 text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50',
-              variant === 'danger' ? 'bg-destructive' : 'bg-primary',
+              danger ? 'bg-destructive' : 'bg-primary',
             )}
           >
             {loading ? loadingText : confirmText}
@@ -72,8 +90,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      {content}
+      {body}
     </Modal>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

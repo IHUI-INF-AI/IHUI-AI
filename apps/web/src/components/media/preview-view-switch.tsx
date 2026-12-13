@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 /**
  * PreviewViewSwitch — 产物预览的「渲染视图 ↔ 原始文本/源码视图」切换(D41 最后一格,2026-09-26 立)。
  *
- * 为什么单独成文件:office-preview(docx/xlsx/pptx)与 message-file-preview(pdf/csv)是两套
+ * 为什么单独成文件:office-preview(docx/xlsx/pptx)与分隔符/PDF 预览是两套
  * 宿主、两套取数路径,但"同一产物两视图可切"这一格契约必须只有一个实现 —— 各写一份就会
  * 出现"office 能切、CSV 切不了"这种按端分叉(同 §4「改了 web 手机上没改」那一族)。
  *
@@ -254,7 +254,7 @@ export interface PreviewSourceTextProps {
   readonly status: 'extracting' | 'failed' | 'ready'
   readonly text: string
   /** @deprecated G-647(2026-09-29 立):布尔不再作披露判据(标志与真实维度会漂移),
-   *  组件不再读取;仅为尚未迁移的调用方(delimited/message-file-preview)保留入参位。 */
+   *  组件不再读取;仅为尚未迁移的调用方(delimited)保留入参位。 */
   readonly truncated?: boolean
   /** 派生源全文总长(截断前)。缺省 = 总长未知 → 不念(宁可少说,不可谎报)。 */
   readonly totalChars?: number

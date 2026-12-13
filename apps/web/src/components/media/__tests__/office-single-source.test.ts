@@ -25,9 +25,6 @@ const MEDIA_DIR = 'src/components/media/'
 const ALLOWED_PDF_VIEWER_IMPORTERS = new Set([
   `${MEDIA_DIR}FilePreview.tsx`,
   `${MEDIA_DIR}office-convert-preview.tsx`,
-  `${MEDIA_DIR}index.ts`,
-  // 存量退役件:只许减少,不许新增引用或第二份实现。
-  'src/components/file-preview/pdf-file-preview.tsx',
 ])
 const ALLOWED_OFFICE_PREVIEW_IMPORTERS = new Set([`${MEDIA_DIR}FilePreview.tsx`])
 const ALLOWED_RICH_FILE_PREVIEW_USERS = new Set([
@@ -81,7 +78,7 @@ describe('办公能力单一真相源', () => {
   it('已退役的 PdfFilePreview 不得被新入口引用', () => {
     const violations = violationsOf(
       /\bPdfFilePreview\b/,
-      new Set(['src/components/file-preview/pdf-file-preview.tsx']),
+      new Set(),
     )
     expect(violations).toEqual([])
   })
@@ -126,5 +123,25 @@ describe('办公能力单一真相源', () => {
     const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
     expect(kind).toContain('export const OFFICE_RENDER_EXTS')
     expect(kind).toContain('export const OFFICE_CONVERT_EXTS')
+  })
+
+  it('对象存储预览也走统一查看器,不再自带第二套弹窗', () => {
+    const source = readFileSync(
+      path.join(WEB_ROOT, 'app/(main)/admin/oss/files/OssFileDialog.tsx'),
+      'utf8',
+    )
+    expect(source).toContain('FileViewerDialog')
+    expect(source).not.toMatch(/import\s*\{[^}]*\bFilePreview\b[^}]*\}/s)
+  })
+
+  it('media barrel 不得再导出 PDFViewer 给业务页直用', () => {
+    const source = readFileSync(path.join(WEB_ROOT, 'src/components/media/index.ts'), 'utf8')
+    expect(source).not.toContain("export { PDFViewer }")
+  })
+
+  it('退役的 PDF 包装文件必须从工作树消失,不得靠白名单留壳', () => {
+    expect(
+      existsSync(path.join(WEB_ROOT, 'src/components/file-preview/pdf-file-preview.tsx')),
+    ).toBe(false)
   })
 })

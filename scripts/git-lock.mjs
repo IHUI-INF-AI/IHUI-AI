@@ -1513,33 +1513,35 @@ function check() {
  * mismatch ⇒ 一把正在被活人使用的锁被"确证复用"抢走。那比没有身份更糟。
  * 旧 meta 没有这两个字段时写回是 undefined ⇒ JSON 丢键 ⇒ 形态一字不变(向后兼容)。
  */
-async function heartbeat({ unitId, intervalMs = 5_000, parentPid }) {
-  const dir = lockDir()
+/**
+ * 单次心跳(2026-12-13):给长流程一个**可停止**的续期入口,不做无限循环。
+ * 只搬不测的身份两元与租约凭据同 heartbeat;锁目录消失/unitId 易主 ⇒ false。
+ */
+function heartbeatOnce({ unitId, dir = lockDir() } = {}) {
+  const meta = readMeta(dir)
+  if (!meta || (unitId && meta.unitId !== unitId)) return false
+  try {
+    atomicWriteFileSync(
+      metaFile(dir),
+      JSON.stringify({
+        unitId: meta.unitId,
+        pid: meta.pid,
+        ts: Date.now(),
+        host: meta.host,
+        pidStart: meta.pidStart,
+        leaseToken: meta.leaseToken,
+      }),
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function heartbeat({ unitId, intervalMs = 5_000, parentPid, dir = lockDir() }) {
   for (;;) {
-    const meta = readMeta(dir)
-    if (!meta || (unitId && meta.unitId !== unitId)) return
     if (parentPid && !isPidAlive(parentPid)) return
-    try {
-      // G-653:心跳是**每 5s 重写同一个 meta.json**,也就是本文件里被并发读者撞上的概率最高的
-      // 那次裸写(判活的 `check` / 守护每 2 分钟一轮随时落在 truncate 与 write 之间)。
-      // 出口只换"怎么写":键集、只搬不测的身份两元、失败即 return 的处置一字未动。
-      atomicWriteFileSync(
-        metaFile(dir),
-        JSON.stringify({
-          unitId: meta.unitId,
-          pid: meta.pid,
-          ts: Date.now(),
-          host: meta.host,
-          pidStart: meta.pidStart,
-          // G-397:凭据同样**只搬不测** —— 心跳每 5s 重写一次 meta.json,若不带这一格,
-          // 第一次续期就把属主自己的租约凭据洗掉 ⇒ 身份档又判不出来时,这把锁谁也释放不了
-          // (正是 G-193 那种"冻结"的反向复现)。旧 meta 没这格 ⇒ undefined ⇒ JSON 丢键 ⇒ 形态不变。
-          leaseToken: meta.leaseToken,
-        }),
-      )
-    } catch {
-      return
-    }
+    if (!heartbeatOnce({ unitId, dir })) return
     await new Promise((resolve) => setTimeout(resolve, intervalMs))
   }
 }
@@ -1762,6 +1764,7 @@ async function main() {
         unitId: getOpt('--unit', '写操作单元 id') ?? '',
         intervalMs: Number(getOpt('--interval', '毫秒数') ?? 5_000),
         parentPid: parentPid ? Number(parentPid) : undefined,
+        ...(getOpt('--dir', '锁目录(默认按仓根解析)') ? { dir: getOpt('--dir', '锁目录') } : {}),
       })
     } else if (cmd === 'git-dir') {
       console.log(gitDir())
@@ -1887,6 +1890,7 @@ export const __test__ = {
   identityNote,
   identityAuthorizesClaim,
   heartbeat,
+  heartbeatOnce,
   // G-262 计量与检测的接线面(镜像测试注入夹具目录跑端到端,不碰真实 .git/账本):
   cleanStaleIndexLocks,
   // G-57 锁龄可判性判据(镜像测试直接判这一份,不得在测试里抄第二份 —— §22c):

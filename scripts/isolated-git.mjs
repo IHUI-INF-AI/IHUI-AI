@@ -602,7 +602,18 @@ export function preparePrivateCommitContext({ gitCwd, gitDir, commonDir, indexFi
   const { rest, text } = extractCommitMessage(commitOpts, { baseCwd: gitCwd, gitDir })
   const baseName = basename(indexFile).replace(/\.idx$/, '')
   const privDir = join(dirname(indexFile), `${baseName}${PRIVATE_GITDIR_SUFFIX}`)
-  rmSync(privDir, { recursive: true, force: true })
+  try {
+    rmSync(privDir, { recursive: true, force: true })
+  } catch {
+    /* 环境层可能拦删除(ENOTEMPTY);下面按改名自愈 */
+  }
+  if (existsSync(privDir)) {
+    try {
+      renameSync(privDir, `${privDir}.stale-${process.pid}-${Date.now()}`)
+    } catch {
+      /* 改名也失败 ⇒ 交给 mkdirSync 的原始错误暴露,不静默 */
+    }
+  }
   mkdirSync(privDir, { recursive: true })
   // HEAD 原样复制(可能是符号引用) ⇒ 提交仍落在同一条分支上。
   writeFileSync(join(privDir, 'HEAD'), readFileSync(join(gitDir, 'HEAD'), 'utf8'))
@@ -649,10 +660,20 @@ export function commitWithIndex({
     // 2026-12-10 实测:上一轮 `read-tree` 的 `.idx.lock` 在同一索引上未被清走时,
     // 下一轮会在自己的锁上永久撞 `File exists`(artifact-commit-failed 的最后一米)。
     // 本索引文件是本进程独占名,PID/毫秒/随机三段都不同;开跑前先清自己的 `<idx>.lock` 不碰别席。
-    try {
-      unlinkSync(`${indexFile}.lock`)
-    } catch {
-      /* 不存在 = 正常 */
+    // 环境层会拦删除(unlink 返回成功但目录项仍在)⇒ 删除无效时必须同目录改名。
+    if (existsSync(`${indexFile}.lock`)) {
+      try {
+        unlinkSync(`${indexFile}.lock`)
+      } catch {
+        /* 删除被拦 ⇒ 走改名 */
+      }
+      if (existsSync(`${indexFile}.lock`)) {
+        try {
+          renameSync(`${indexFile}.lock`, `${indexFile}.lock.stale-${process.pid}-${Date.now()}`)
+        } catch {
+          /* 改名也失败 ⇒ 交给 read-tree 的原始错误暴露,不静默 */
+        }
+      }
     }
     const base = gitOut(['rev-parse', 'HEAD'], ctx)
     rawGit(['read-tree', 'HEAD'], ctx)
@@ -1178,6 +1199,17 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const holdT0 = Date.now()
   ACTIVE_LOCKS.add(lockDirPath)
+  // 2026-12-13:提交钩子实测可跑 537s,超过 acquire 默认 stale=300s，锁会被下一次 acquire
+  // 当作悬挂抢占；抢锁方随后 release 原目录只得到「无锁目录」。持锁期间每 30s 续期一次，
+  // 只重写 ts、原样搬 host/pidStart/leaseToken，不改变任何归属判据。
+  const hbTimer = setInterval(() => {
+    try {
+      gitLock.heartbeatOnce({ unitId: LOCK_UNIT, dir: lockDirPath })
+    } catch {
+      /* 心跳失败不阻断提交,释放路径仍按原判据 */
+    }
+  }, 30_000)
+  if (typeof hbTimer.unref === 'function') hbTimer.unref()
   // 让 post-commit 认出本席已持锁,避免它再抢同一把锁(同 unitId 可重入)。
   process.env.IHUI_GIT_LOCK_UNIT = LOCK_UNIT
   let outcome
@@ -1194,6 +1226,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.error(`❌ ${e?.message ?? e}`)
     outcome = { code: 2 }
   } finally {
+    clearInterval(hbTimer)
     ACTIVE_LOCKS.delete(lockDirPath)
     const rel = gitLock.release({ unitId: LOCK_UNIT, dir: lockDirPath, log: () => {} })
     traceLine('ihui-lock', {

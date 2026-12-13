@@ -69,7 +69,6 @@ import {
   xlsxColumnRef,
   xlsxRangeStart,
 } from '../office-preview'
-import { PdfEmbed } from '../message-file-preview'
 
 // ------------------------------------------------------------- fixtures ----
 
@@ -414,17 +413,6 @@ describe('OfficePreview 渲染面', () => {
     expect(notes.textContent).toContain('备注甲')
   })
 
-  it('pdf:PdfEmbed 显示页码(1/5),跳转输入 3 后 iframe 锚更新为 #page=3', async () => {
-    render(<PdfEmbed src="https://x/a.pdf" />)
-    await screen.findByTestId('pdf-embed')
-    const indicator = await screen.findByText('WORD_PAGE(1)/(5)')
-    expect(indicator).toBeTruthy()
-    const input = screen.getByTestId('pdf-page-input')
-    fireEvent.change(input, { target: { value: '3' } })
-    fireEvent.click(screen.getByTestId('pdf-page-jump'))
-    const iframe = document.querySelector('iframe[title="pdf-preview"]')
-    expect(iframe?.getAttribute('src')).toBe('https://x/a.pdf#page=3')
-  })
 })
 
 describe('词表键五语言直锁(D41)', () => {

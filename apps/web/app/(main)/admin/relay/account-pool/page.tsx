@@ -46,7 +46,7 @@ import {
 } from '@ihui/ui-react'
 import { Globe } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
@@ -901,8 +901,7 @@ export default function AdminRelayAccountPoolPage() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
@@ -1948,6 +1947,6 @@ export default function AdminRelayAccountPoolPage() {
       />
 
       <ConfirmDialogRenderer />
-    </div>
+    </AdminPageContainer>
   )
 }
