@@ -347,11 +347,6 @@
       "miniapp": "pkg-content/letters/index"
     },
     {
-      "shared": "packages/app/src/features/community/NewsCategoryScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/NewsCategoryScreen.tsx",
-      "miniapp": "pkg-mirror/news-category/index"
-    },
-    {
       "shared": "packages/app/src/features/community/SearchHistoryScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/SearchHistoryScreen.tsx",
       "miniapp": "pkg-content/search-history/index"
