@@ -13,7 +13,6 @@
 
 import {
   WEB_PORTAL_SECTIONS,
-  buildMemoryDetailUrl,
   buildWebPortalUrl,
   toWebSsoRedirectUri,
   type WebPortalEntry,
@@ -43,9 +42,4 @@ export function buildWebUrl(entry: WebPortalEntry): string {
  */
 export function buildChatWorkbenchWebUrl(): string {
   return `${WEB_BASE_URL.replace(/\/+$/, '')}/chat/workbench`
-}
-
-/** 绑定 RN 底座:记忆详情页 URL(路径形状见 @ihui/shared/constants 的 buildMemoryDetailUrl) */
-export function buildMemoryDetailWebUrl(id: string): string {
-  return buildMemoryDetailUrl(WEB_BASE_URL, id)
 }
