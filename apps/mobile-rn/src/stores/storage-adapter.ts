@@ -64,18 +64,29 @@ import type { PersistTransport } from '@ihui/shared/stores'
  */
 const inflightWrites = new Set<Promise<void>>()
 
-function trackWrite(p: Promise<void>): Promise<void> {
-  inflightWrites.add(p)
-  void p.finally(() => inflightWrites.delete(p))
+/**
+ * 登记一笔写盘，但**原样返回**调用方的 promise（2026-12-13 修正）。
+ *
+ * 早先写法是 `trackWrite(p.catch(() => undefined))`，把 reject 吞掉再返回 ——
+ * 踩了 stores/storage-adapter.test.ts 钉的契约：setItem/removeItem 失败必须透传，
+ * 否则写盘失败会被静默当成功。现在改成只登记一个"永不 reject 的副本"给 flush 等，
+ * 真正的 promise 原封不动交回调用方。
+ */
+function trackWrite<T>(p: Promise<T>): Promise<T> {
+  const settled = p.then(
+    () => undefined,
+    () => undefined,
+  )
+  inflightWrites.add(settled)
+  void settled.then(() => inflightWrites.delete(settled))
   return p
 }
 
 export function createAsyncStorageTransport(): PersistTransport {
   return {
     getItem: (key) => AsyncStorage.getItem(key),
-    // 写失败不能把 flush 拒掉:这里只为"等它落地",失败本就由 store 下次写入覆盖
-    setItem: (key, value) => trackWrite(AsyncStorage.setItem(key, value).catch(() => undefined)),
-    removeItem: (key) => trackWrite(AsyncStorage.removeItem(key).catch(() => undefined)),
+    setItem: (key, value) => trackWrite(AsyncStorage.setItem(key, value)),
+    removeItem: (key) => trackWrite(AsyncStorage.removeItem(key)),
   }
 }
 
