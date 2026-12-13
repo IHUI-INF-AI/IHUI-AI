@@ -137,10 +137,10 @@ describe('D17 生态统一入口', () => {
     expect(used.every((t) => !t.includes('undefined') && !t.endsWith('.'))).toBe(true)
   })
 
-  it('技能市场条目深链到 /skills-market/<name>(真实详情页,不是列表页的复制品)', async () => {
+  it('技能市场条目落到 /skills/market 并带 q 预筛(旧 /skills-market 已删除)', async () => {
     const { container } = renderHub()
     await waitFor(() => {
-      expect(hrefsOf(container)).toContain(`/skills-market/${encodeURIComponent(SKILL.name)}`)
+      expect(hrefsOf(container)).toContain(`/skills/market?q=${encodeURIComponent(SKILL.name)}`)
     })
   })
 

@@ -103,7 +103,7 @@ export default function MySkillPurchasesPage() {
             返回 Skill 市场
           </Link>
           <Link
-            href="/skills-market/earnings"
+            href="/skills/market/earnings"
             className="inline-flex items-center gap-1 text-primary hover:underline"
           >
             我的收益
