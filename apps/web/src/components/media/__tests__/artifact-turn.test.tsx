@@ -51,7 +51,7 @@ import {
   SCROLL_TO_MESSAGE_EVENT,
   FOCUS_ARTIFACT_EVENT,
 } from '../artifact-turn-badge'
-import { SUPPORTED_EXTS } from '../office-preview'
+import { OFFICE_CONVERT_EXTS, OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 
 afterEach(cleanup)
 
@@ -74,13 +74,13 @@ describe('artifactKindOf 分型判据(D76/G-105)', () => {
     expect(artifactKindOf('年度表.XLSX')).toBe('spreadsheet')
   })
 
-  it('Office 四型判据与 D41 office-preview SUPPORTED_EXTS 对齐(禁第二套)', () => {
-    for (const ext of ['docx', 'xlsx', 'xls', 'pptx']) {
-      expect(SUPPORTED_EXTS.has(ext)).toBe(true)
+  it('Office 全族判据与唯一能力表对齐(真渲染 + 服务端转换)', () => {
+    for (const ext of [...OFFICE_RENDER_EXTS, ...OFFICE_CONVERT_EXTS]) {
       expect(artifactKindOf(`a.${ext}`)).not.toBe('file')
     }
-    // SUPPORTED_EXTS 只覆盖这四型:其余扩展名不允许混入分型判据
-    expect(SUPPORTED_EXTS.size).toBe(4)
+    expect(artifactKindOf('a.doc')).toBe('document')
+    expect(artifactKindOf('a.ppt')).toBe('presentation')
+    expect(artifactKindOf('a.xls')).toBe('spreadsheet')
     // 模块级对齐守卫:两表漂移时抛错
     expect(() => assertOfficeExtAlignment()).not.toThrow()
   })

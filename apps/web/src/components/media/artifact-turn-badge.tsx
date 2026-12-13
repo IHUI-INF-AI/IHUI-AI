@@ -17,7 +17,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
+import { OFFICE_CONVERT_EXTS, OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 
 /**
  * D76 产物归属 turn 与产物面板分型(G-103/G-105,2026-09-24 立;
@@ -85,10 +85,10 @@ const KIND_META: Readonly<Record<ArtifactKind, KindMeta>> = {
  *  SUPPORTED_EXTS 定义在 web 的 office-preview,故此守卫留在端内(跨端消费方
  *  各自有对齐义务时应在端内跑同形守卫,不得复制分型表)。 */
 export function assertOfficeExtAlignment(): void {
-  for (const ext of OFFICE_RENDER_EXTS) {
+  for (const ext of [...OFFICE_RENDER_EXTS, ...OFFICE_CONVERT_EXTS]) {
     if (ARTIFACT_KIND_BY_EXT[ext] === undefined) {
       throw new Error(
-        `artifact-turn: ext "${ext}" 缺失于 ARTIFACT_KIND_BY_EXT,须与 OFFICE_RENDER_EXTS 对齐`,
+        `artifact-turn: ext "${ext}" 缺失于 ARTIFACT_KIND_BY_EXT,须与 OFFICE_RENDER_EXTS / OFFICE_CONVERT_EXTS 对齐`,
       )
     }
   }
