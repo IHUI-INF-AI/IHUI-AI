@@ -266,6 +266,40 @@ html[data-i18n-pending] {
   src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');
 }
 
+/* 2026-12-13 首屏字体渐进加载：先用源码窄子集(约 350KB/面)渲染静态界面，
+   动态中文缺字时自动回退到全量 GB2312 家族(988/599/596KB)，避免首屏一次性拉 2.2MB。
+   两套字体同源同字面，命中与回退不会换脸；Home 子集仍由 marketing-fonts.css 优先。 */
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Regular.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Medium.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Bold.subset.woff2') format('woff2');
+}
+:root {
+  --font-sans:
+    'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+    'Source Han Sans SC', 'Hiragino Sans GB', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-sans-sc:
+    'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+    'Source Han Sans SC', 'Hiragino Sans GB', system-ui, -apple-system, sans-serif;
+}
 /* EDIX 是单面 display 字体(只有一个字面,无 Bold)。原声明 font-weight: normal 时,
  * 任何加粗请求(首页 hero 的 font-edix + font-bold)都会让浏览器做**合成加粗**(faux bold):
  * 把唯一的面用描边算法涨粗,笔画互相粘连、字距发糊,与同一版面上 HarmonyOS 的真 Bold 摆在一起
@@ -1207,7 +1241,7 @@ iframe::-webkit-scrollbar {
  * 现改为:只有显式加 .font-edix 类的元素才用 EDIX,h1-h6 默认走系统字体。 */
 /* @font-display — EDIX 只用于品牌大标题 .font-edix,非正文 */
 .font-edix {
-  font-family: 'EDIX', 'HarmonyOS Sans SC', sans-serif;
+  font-family: 'EDIX', 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', sans-serif;
 }
 
 /* 登录页 welcome 图:浅色 welcome.svg,深色 baiwelcome.svg,配合 next-themes attribute="class" */
@@ -3020,4 +3054,10 @@ html.high-contrast .ink-scenery {
   .ink-scenery {
     display: none;
   }
+}
+
+/* 常驻脉冲 CTA 一律停用：一条 infinite opacity 动画会让 WebView2 GPU
+   在静置时持续 60fps 合成（实测多出 20%+ CPU）。需要强调时用静态描边/阴影。 */
+[class*="animate-[pulse"] {
+  animation: none !important;
 }
