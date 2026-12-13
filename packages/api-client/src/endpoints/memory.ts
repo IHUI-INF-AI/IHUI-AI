@@ -154,6 +154,17 @@ export async function getMemoryGraph<T = unknown>(params: MemoryQuery = {}): Pro
 /** 引擎记忆层标识（与后端 /memory/layers 的 layer 白名单一一对应）。 */
 export type MemoryLayerKey = 'semantic' | 'episodic' | 'procedural' | 'user'
 
+/** 记忆来源定性（2026-12-13）：真对话 / 评测自检 / 不可考，三档不许混。 */
+export type MemorySourceKind = 'conversation' | 'internal' | 'unknown'
+
+export interface MemorySource {
+  kind: MemorySourceKind
+  /** kind=conversation 时可拿来回看那次对话 */
+  conversationId?: string
+  /** 那次对话的标题；会话在但标题为空时缺省 */
+  title?: string
+}
+
 export interface MemoryLayerItem {
   id: string
   /** 展示文本（语义层=内容、情景层=摘要优先、程序层=模式） */
@@ -164,6 +175,8 @@ export interface MemoryLayerItem {
   lastAccessedAt?: string
   /** 后端判定为"模型没提炼出内容也落了库"的空话 */
   noise?: boolean
+  /** 这条记忆是从哪来的：真对话 / 评测自检 / 不可考 */
+  source?: MemorySource
   toolName?: string | null
   successCount?: number
   failureCount?: number
@@ -182,6 +195,8 @@ export interface MemoryLayerGroup {
 export interface MemoryLayersPayload {
   total: number
   noiseCount: number
+  /** 其中来自评测/自检（不是用户真说过的话）的条数；全量口径 */
+  internalSourceCount?: number
   layers: MemoryLayerGroup[]
 }
 
@@ -204,6 +219,18 @@ export async function deleteMemoryLayerItem<T = { id: string; layer: string }>(
 ): Promise<ApiResult<T>> {
   return fetchApi<T>(`/api/memory/layers/${encodeURIComponent(layer)}/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  })
+}
+
+/**
+ * 清掉评测/自检写进来的记忆 — POST /api/memory/layers/purge-internal（2026-12-13 立）。
+ *
+ * 只删来源命中"内部会话前缀"的条目（task-suite-* 等），不碰真对话。必须显式 confirm。
+ */
+export async function purgeInternalMemories<T = { removed: number }>(): Promise<ApiResult<T>> {
+  return fetchApi<T>('/api/memory/layers/purge-internal', {
+    method: 'POST',
+    body: JSON.stringify({ confirm: true }),
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

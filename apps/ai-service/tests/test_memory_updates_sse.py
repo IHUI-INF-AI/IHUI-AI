@@ -79,6 +79,29 @@ async def test_no_messages_returns_empty() -> None:
 
 
 @pytest.mark.asyncio
+async def test_internal_session_short_circuits() -> None:
+    """评测/自检会话 → 不提炼、不调 LLM、不写库（2026-12-13 止血）。
+
+    为什么单列一条：benchmarks/tool-use 用 task-suite-* 打真实接口，旧实现会把
+    测试用例编的事实写进真实账号（实测库里 169 条全是这种）。
+    """
+    fake_svc = _patch_deps()
+    with (
+        patch("app.services.memory_service.memory_service", fake_svc),
+        patch("app.core.llm_gateway.LLMGateway._is_stub_mode", return_value=False),
+    ):
+        out = await _extract_memory_updates(
+            owner_uuid="u1",
+            conversation_id="task-suite-3d50cc54",
+            user_messages=USER_MESSAGES,
+            assistant_content="reply",
+        )
+    assert out == []
+    fake_svc._gateway.complete.assert_not_awaited()
+    fake_svc.add_semantic.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_stub_mode_short_circuits() -> None:
     """stub 模式短路:零成本,不调 complete(与 consolidate 一致)。"""
     fake_svc = _patch_deps()

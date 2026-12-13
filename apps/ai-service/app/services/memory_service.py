@@ -670,6 +670,13 @@ class MemoryService:
         从 metadata 综合计算(优先用 LLM 提取的 confidence/importanceScore 作为 user_feedback),
         不再硬编码 0.5。
         """
+        # 最底一道闸(2026-12-13)：metadata 若标了评测/自检会话，直接拒写。上层
+        # memoryUpdates / consolidate 已各拦一次，这里兜住将来新加的调用方（dream 等）。
+        from .memory_provenance import is_internal_memory_metadata
+
+        if is_internal_memory_metadata(metadata):
+            raise ValueError("internal_session: 评测/自检会话不写入用户长期记忆")
+
         if embedding is None:
             # 长期记忆在离线/无 embedding 凭据时也必须可写;网关会在远端失败时
             # 降级为 1536 维 local-hash 并留 WARNING,不把记忆写入整条打断。
@@ -1350,6 +1357,13 @@ class MemoryService:
         """
         if not user_id or not messages:
             return {"status": "skipped", "reason": "no_input"}
+
+        # 评测/自检会话一律不提炼（2026-12-13）：benchmarks 用自造 session id 打真实接口，
+        # 提炼出来的测试用例事实会落到真实账号，之后真实对话检索时被当用户画像召回。
+        from .memory_provenance import is_internal_session_id
+
+        if is_internal_session_id(session_id):
+            return {"status": "skipped", "reason": "internal_session"}
 
         # stub 模式(无 LLM key)直接跳过,保证零成本(关键词 NER 走 graph extract)
         from ..core.llm_gateway import LLMGateway

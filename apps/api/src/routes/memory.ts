@@ -36,6 +36,7 @@ import {
   agentSessionSummary,
   agentWorkingMemoryCompression,
   agents,
+  chatConversations,
   userMemories,
 } from '@ihui/database'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
@@ -47,6 +48,11 @@ import { success, error } from '../utils/response.js'
 const SCOPES: MemoryScope[] = ['global', 'user', 'session', 'project']
 
 import { countNoiseMemories, isLikelyEmptyMemory } from '../utils/empty-memory-detect.js'
+import {
+  classifyMemorySource,
+  isInternalSessionId,
+  listInternalSessionPrefixes,
+} from '../utils/memory-provenance.js'
 
 // 空记忆判定已抽到 ../utils/empty-memory-detect（真相源 = apps/ai-service/app/data/empty_memory_markers.json）：
 // 判据零依赖、可被单测直接钉住，写入侧 Python 侧共读同一份。
@@ -529,6 +535,8 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
           importanceScore: agentMemorySemantic.importanceScore,
           createdAt: agentMemorySemantic.createdAt,
           lastAccessedAt: agentMemorySemantic.lastAccessedAt,
+          // 只取来源键，不整列拖 metadata（可能含长篇理由文本）
+          sessionId: sql<string | null>`${agentMemorySemantic.metadata}->>'sessionId'`,
         })
         .from(agentMemorySemantic)
         .where(eq(agentMemorySemantic.userId, userId))
@@ -541,6 +549,7 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
           summary: agentMemoryEpisodic.summary,
           importanceScore: agentMemoryEpisodic.importanceScore,
           createdAt: agentMemoryEpisodic.createdAt,
+          sessionId: agentMemoryEpisodic.sessionId,
         })
         .from(agentMemoryEpisodic)
         .where(eq(agentMemoryEpisodic.userId, userId))
@@ -598,6 +607,48 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
         .where(eq(agentMemorySemantic.userId, userId)),
     ])
 
+    // ── 来源追溯（2026-12-13）────────────────────────────────────────────
+    // 语义记忆的来源只记在 metadata.sessionId 里；能 join 到会话才给标题。
+    // 批量补标题（一次查询，不按条回表）：只查真会话 id，评测前缀直接跳过。
+    const sourceConversationIds = Array.from(
+      new Set(
+        [...semanticRows, ...episodicRows]
+          .map((r) => r.sessionId)
+          .filter((sid): sid is string => Boolean(sid) && !isInternalSessionId(sid)),
+      ),
+    )
+    const conversationTitles = new Map<string, string>()
+    const matchedConversationIds = new Set<string>()
+    if (sourceConversationIds.length > 0) {
+      const titleRows = await db
+        .select({
+          id: sql<string>`${chatConversations.id}::text`,
+          title: chatConversations.title,
+        })
+        .from(chatConversations)
+        .where(
+          sql`${chatConversations.id}::text IN (${sql.join(
+            sourceConversationIds.map((id) => sql`${id}`),
+            sql`, `,
+          )})`,
+        )
+      for (const row of titleRows) {
+        matchedConversationIds.add(row.id)
+        const title = (row.title ?? '').trim()
+        if (title) conversationTitles.set(row.id, title)
+      }
+    }
+
+    /**
+     * 给 classifyMemorySource 的第二个入参：
+     * null = 会话查不到（来源不可考）；'' = 会话在、标题空；否则是标题。
+     */
+    const conversationTitleFor = (sessionId: string | null): string | null => {
+      if (!sessionId) return null
+      if (conversationTitles.has(sessionId)) return conversationTitles.get(sessionId) ?? ''
+      return matchedConversationIds.has(sessionId) ? '' : null
+    }
+
     const semanticItems = semanticRows.map((r) => ({
       id: r.id,
       text: r.content,
@@ -605,6 +656,7 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
       createdAt: toIso(r.createdAt),
       lastAccessedAt: toIso(r.lastAccessedAt),
       noise: isLikelyEmptyMemory(r.content),
+      source: classifyMemorySource(r.sessionId, conversationTitleFor(r.sessionId ?? null)),
     }))
     const episodicItems = episodicRows.map((r) => ({
       id: r.id,
@@ -612,6 +664,7 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
       importance: normalizeImportance(r.importanceScore),
       createdAt: toIso(r.createdAt),
       noise: isLikelyEmptyMemory(r.summary ?? r.content),
+      source: classifyMemorySource(r.sessionId, conversationTitleFor(r.sessionId)),
     }))
     const proceduralItems = proceduralRows.map((r) => ({
       id: r.id,
@@ -667,7 +720,30 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
     // 全量口径：与 total 对齐，不再只数本页那 60 条
     const noiseCount = countNoiseMemories(semanticAllContents.map((r) => r.content))
 
-    return reply.send(success({ total, noiseCount, layers }))
+    // 评测来源同样是全量口径：面板要能说清「这些不是你的记忆」，并能一键清。
+    // ARRAY[…]::text[] 的 cast 不能省 —— 参数化后 PG 推断不出 $n 的类型。
+    const internalPrefixArray = sql`ARRAY[${sql.join(
+      listInternalSessionPrefixes().map((p) => sql`${p}%`),
+      sql`, `,
+    )}]::text[]`
+    const internalSourceCount = await db
+      .select({ c: sql<number>`count(*)::int` })
+      .from(agentMemorySemantic)
+      .where(
+        and(
+          eq(agentMemorySemantic.userId, userId),
+          sql`(${agentMemorySemantic.metadata}->>'sessionId') LIKE ANY (${internalPrefixArray})`,
+        ),
+      )
+
+    return reply.send(
+      success({
+        total,
+        noiseCount,
+        internalSourceCount: internalSourceCount[0]?.c ?? 0,
+        layers,
+      }),
+    )
   })
 
   /**
@@ -717,5 +793,63 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success({ id, layer }))
     },
   )
+
+  /**
+   * POST /memory/layers/purge-internal — 清掉评测/自检写进来的记忆（2026-12-13）。
+   *
+   * 为什么需要：写入侧刚加了拒收（memory_provenance.is_internal_session_id），但存量
+   * 还躺在库里。实测本机 169 条语义记忆全部来自 benchmarks/tool-use —— 这些是测试用例
+   * 编的事实（「月薪 15000、两个孩子」），留着会被真实对话召回，等于总管对用户的认知
+   * 从根上就是错的。
+   *
+   * 安全：必须显式 confirm=true 才动手；只删 session id 命中内部前缀的条目，不碰真会话；
+   * 身份只认 request.userId。
+   */
+  server.post('/memory/layers/purge-internal', async (request, reply) => {
+    if (!(await checkAuthOrInternalService(request, reply))) return
+    const parsed = z
+      .object({ confirm: z.literal(true, { message: '需要 confirm=true 才会清理' }) })
+      .safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const userId = request.userId!
+    const prefixes = listInternalSessionPrefixes()
+    // ARRAY[…]::text[] 的 cast 不能省，否则 PG 推断不出参数类型。
+    const prefixArray = sql`ARRAY[${sql.join(
+      prefixes.map((p) => sql`${p}%`),
+      sql`, `,
+    )}]::text[]`
+
+    // 语义层：来源记在 metadata.sessionId
+    const removedSemantic = await db
+      .delete(agentMemorySemantic)
+      .where(
+        and(
+          eq(agentMemorySemantic.userId, userId),
+          sql`(${agentMemorySemantic.metadata}->>'sessionId') LIKE ANY (${prefixArray})`,
+        ),
+      )
+      .returning({ id: agentMemorySemantic.id })
+    // 情景层：来源是自家 session_id 列
+    const removedEpisodic = await db
+      .delete(agentMemoryEpisodic)
+      .where(
+        and(
+          eq(agentMemoryEpisodic.userId, userId),
+          sql`${agentMemoryEpisodic.sessionId} LIKE ANY (${prefixArray})`,
+        ),
+      )
+      .returning({ id: agentMemoryEpisodic.id })
+
+    return reply.send(
+      success({
+        removed: removedSemantic.length + removedEpisodic.length,
+        removedSemantic: removedSemantic.length,
+        removedEpisodic: removedEpisodic.length,
+        prefixes,
+      }),
+    )
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -2618,7 +2618,13 @@ async def _extract_memory_updates(
             is_likely_empty_memory,
             split_atomic_facts,
         )
+        from ..services.memory_provenance import is_internal_session_id
         from ..services.memory_service import memory_service
+
+        # 0. 评测/自检会话不写记忆(2026-12-13)：评测脚本用自造 session id 打真实接口，
+        #    提炼出的测试用例事实会落到真实账号，污染用户画像（实测库里 169 条全是这种）。
+        if is_internal_session_id(conversation_id):
+            return []
 
         # 1. stub 模式零成本短路(与 consolidate 一致)
         if LLMGateway._is_stub_mode():
