@@ -18,7 +18,7 @@ import { CommunityTable } from './CommunityTable'
 import { CommunityDialog } from './CommunityDialog'
 import { PAGE_SIZE, EMPTY, topicToForm } from './helpers'
 import type { Topic, TForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function EduLearnCommunityPage() {
   const t = useTranslations('admin.edu.learn.community')
@@ -116,7 +116,8 @@ export default function EduLearnCommunityPage() {
   const noEndpoint = isNotFound(error)
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       <div>
         <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
@@ -150,7 +151,7 @@ export default function EduLearnCommunityPage() {
         onSubmit={submit}
         onClose={closeDialog}
       />
-    </AdminPageContainer>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

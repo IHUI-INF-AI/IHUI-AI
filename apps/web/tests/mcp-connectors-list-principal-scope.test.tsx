@@ -153,7 +153,7 @@ vi.mock('@/components/common', () => ({
     <div data-testid="auth-gate">{message}</div>
   ),
 }))
-vi.mock('@/components/feedback/ConfirmDialog', () => ({ ConfirmDialog: () => null }))
+vi.mock('@/components/common/ConfirmDialog', () => ({ ConfirmDialog: () => null }))
 vi.mock('@/components/data', () => ({
   Badge: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }))

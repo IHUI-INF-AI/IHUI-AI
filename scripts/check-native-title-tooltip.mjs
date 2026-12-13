@@ -74,7 +74,7 @@ const COMPONENT_TITLE_EXEMPT = new Set([
   // iframe/embed 包装组件:title prop 透传给底层 iframe (WCAG a11y 必需)
   // 这些组件的 title prop 最终落到 iframe.title,等价于 <iframe title> 豁免
   'GrafanaFrame', 'AiSkillEditor', 'DesignPreview', 'LiveEmbed',
-  'SkillCard', 'WebviewFrame', 'AiSkillViewer',
+  'SkillCard', 'OfficeViewer', 'WebviewFrame', 'AiSkillViewer',
   'EmbedFrame', 'PreviewFrame', 'IframeWrapper',
 ])
 

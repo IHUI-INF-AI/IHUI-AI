@@ -21,7 +21,7 @@ import { WithdrawalFailDialog } from './WithdrawalFailDialog'
 import { WithdrawalFlowTable } from './WithdrawalFlowTable'
 import { WithdrawalFlowDialog } from './WithdrawalFlowDialog'
 import { WithdrawalConflictTable } from './WithdrawalConflictTable'
-import { AdminPageContainer } from '@/components/common'
+import { BackButton } from '@/components/common'
 
 export default function AdminShopWithdrawalsPage() {
   const t = useTranslations('admin.shop')
@@ -39,7 +39,8 @@ export default function AdminShopWithdrawalsPage() {
     )
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       <div>
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <Wallet className="h-6 w-6 text-primary" />
@@ -82,7 +83,7 @@ export default function AdminShopWithdrawalsPage() {
       <detail.ConfirmDialogRenderer />
       <flow.ConfirmDialogRenderer />
       <conflict.ConfirmDialogRenderer />
-    </AdminPageContainer>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

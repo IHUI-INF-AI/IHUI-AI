@@ -12700,7 +12700,8 @@
       "selectHint": "Select one to continue",
       "skip": "Skip Question",
       "submit": "Submit Answer",
-      "title": "AI needs your answer"
+      "title": "AI needs your answer",
+      "waitingForAnswer": "Model paused — waiting for your answer"
     },
     "quotaExhaustedNotice": "The API account behind this model has used up its provider quota, and the platform already tried every other channel without success. This is not a problem with your own account. Please try again later, or switch to a model marked as free.",
     "quotaExhaustedTitle": "Provider account quota used up",
@@ -13174,6 +13175,10 @@
     "officeDownload": "Download to view",
     "officeSelectedCell": "Selected {cell}",
     "officeRowsTruncated": "Showing first {rows} rows",
+    "pdfPageIndicator": "Page {page} / {total}",
+    "pdfPageOnly": "Page {page}",
+    "pdfPageJump": "Jump to page",
+    "pdfPageJumpLabel": "Page number",
     "pptxNotes": "Notes",
     "pptxOutline": "Text outline",
     "csvPreviewMeta": "{rows} rows × {cols} cols",

@@ -30,6 +30,10 @@ const WORDS: Record<string, string> = {
   officeDownload: 'WORD_DOWNLOAD',
   officeSelectedCell: 'WORD_SELECTED({cell})',
   officeRowsTruncated: 'WORD_TRUNC({rows})',
+  pdfPageIndicator: 'WORD_PAGE({page})/({total})',
+  pdfPageOnly: 'WORD_PAGEONLY({page})',
+  pdfPageJump: 'WORD_JUMP',
+  pdfPageJumpLabel: 'WORD_JUMPLABEL',
   pptxNotes: 'WORD_NOTES',
 }
 
@@ -51,6 +55,11 @@ vi.mock('docx-preview', () => ({
   }),
 }))
 
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: {} as { workerSrc: string },
+  getDocument: vi.fn(() => ({ promise: Promise.resolve({ numPages: 5 }) })),
+}))
+
 import {
   OfficePreview,
   buildDocxReviewBlocks,
@@ -60,6 +69,7 @@ import {
   xlsxColumnRef,
   xlsxRangeStart,
 } from '../office-preview'
+import { PdfEmbed } from '../message-file-preview'
 
 // ------------------------------------------------------------- fixtures ----
 
@@ -403,6 +413,18 @@ describe('OfficePreview 渲染面', () => {
     expect(notes.textContent).toContain('WORD_NOTES')
     expect(notes.textContent).toContain('备注甲')
   })
+
+  it('pdf:PdfEmbed 显示页码(1/5),跳转输入 3 后 iframe 锚更新为 #page=3', async () => {
+    render(<PdfEmbed src="https://x/a.pdf" />)
+    await screen.findByTestId('pdf-embed')
+    const indicator = await screen.findByText('WORD_PAGE(1)/(5)')
+    expect(indicator).toBeTruthy()
+    const input = screen.getByTestId('pdf-page-input')
+    fireEvent.change(input, { target: { value: '3' } })
+    fireEvent.click(screen.getByTestId('pdf-page-jump'))
+    const iframe = document.querySelector('iframe[title="pdf-preview"]')
+    expect(iframe?.getAttribute('src')).toBe('https://x/a.pdf#page=3')
+  })
 })
 
 describe('词表键五语言直锁(D41)', () => {
@@ -416,13 +438,17 @@ describe('词表键五语言直锁(D41)', () => {
     'officeDownload',
     'officeSelectedCell',
     'officeRowsTruncated',
+    'pdfPageIndicator',
+    'pdfPageOnly',
+    'pdfPageJump',
+    'pdfPageJumpLabel',
     'pptxNotes',
   ]
   const here = path.dirname(fileURLToPath(import.meta.url))
   // __tests__ → media → components → src → web → apps → repo root
   const repoRoot = path.resolve(here, '..', '..', '..', '..', '..', '..')
 
-  it('10 个 D41 键在五语言 chat 命名空间全部存在且非空', () => {
+  it('14 个 D41 键在五语言 chat 命名空间全部存在且非空', () => {
     for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
       const file = path.join(repoRoot, 'packages', 'i18n', 'messages', 'web', `${locale}.json`)
       const data = JSON.parse(readFileSync(file, 'utf-8')) as {

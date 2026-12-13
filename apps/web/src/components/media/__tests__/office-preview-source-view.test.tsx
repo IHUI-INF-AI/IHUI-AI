@@ -29,6 +29,14 @@ const WORDS: Record<string, string> = {
   // 渲染视图自己的失败文案:本用例用它当"这一轮加载已落定"的锚(见下方 解析失败 用例),
   // 不写进表就会退化成键名 'officeFailed' 摆在屏幕上,读不出这是文案还是缺词。
   officeFailed: 'W_OFFICE_FAILED',
+  csvPreviewMeta: 'W_CSV_META',
+  csvLoading: 'W_CSV_LOADING',
+  csvExpand: 'W_CSV_EXPAND',
+  csvCollapse: 'W_CSV_COLLAPSE',
+  pdfPageJump: 'W_PDF_JUMP',
+  pdfPageJumpLabel: 'W_PDF_JUMPLABEL',
+  pdfOpenExternal: 'W_PDF_OPEN',
+  pdfPageOnly: 'W_PDF_PAGE({page})',
   previewViewGroupLabel: 'W_VIEW_GROUP',
   previewViewPreview: 'W_VIEW_PREVIEW',
   previewViewSource: 'W_VIEW_SOURCE',
@@ -51,6 +59,11 @@ vi.mock('next-intl', () => ({
     },
 }))
 
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: {} as { workerSrc: string },
+  getDocument: vi.fn(() => ({ promise: Promise.resolve({ numPages: 5 }) })),
+}))
+
 import {
   OfficePreview,
   extractOfficeSourceText,
@@ -58,6 +71,7 @@ import {
   type OfficePreviewStatus,
 } from '../office-preview'
 import { PreviewSourceText, truncationDisclosed } from '../preview-view-switch'
+import { CsvPreview, PdfEmbed } from '../message-file-preview'
 
 // ---------------------------------------------------------------- fixtures ----
 
@@ -396,6 +410,57 @@ describe('G-647:截断披露只认 shown<total,布尔 truncated 不作 gating', 
   it('PreviewSourceText:total 未知(缺 totalChars)→ 不念,拿 shown 充 total 是谎报', () => {
     render(<PreviewSourceText status="ready" text="abc" truncated={true} maxChars={100} />)
     expect(screen.queryByText(/W_SOURCE_TRUNCATED/)).toBeNull()
+  })
+})
+
+// ------------------------------------------------------------------ CSV/PDF ----
+
+describe('CsvPreview / PdfEmbed 的同一型', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('CSV:源码档用已经在手的原文,切换前后 fetch 只发过一次', async () => {
+    const raw = '名称,备注\n"甲,乙","多\n行"\n'
+    const spy = stubFetch({ text: raw })
+    render(<CsvPreview src="https://x/a.csv" />)
+    await screen.findByTestId('csv-table')
+    expect(spy).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(sourceBtn())
+    const pane = screen.getByTestId('csv-source-text')
+    expect(pane.dataset.sourceState).toBe('ready')
+    // 原文逐字可见(含被表格语义吃掉的引号内逗号与换行)
+    expect(pane.textContent).toBe(raw)
+    expect(screen.queryByTestId('csv-table')).toBeNull()
+    expect(spy).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(previewBtn())
+    await screen.findByTestId('csv-table')
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('CSV:文本还没回来时源码档禁用 + 说明,拿到后自动可用', async () => {
+    stubFetch({ text: 'a,b\n1,2\n' })
+    render(<CsvPreview src="https://x/a.csv" />)
+    expect(sourceBtn().hasAttribute('disabled')).toBe(true)
+    expect(screen.getByTestId('preview-view-source-reason').textContent).toBe('W_SOURCE_NEED_LOAD')
+    await screen.findByTestId('csv-table')
+    await waitFor(() => expect(sourceBtn().hasAttribute('disabled')).toBe(false))
+  })
+
+  it('PDF:源码档恒定禁用 + 写明"需要重新下载"这一原因,点击不改视图、不产生取数', async () => {
+    const spy = stubFetch({})
+    render(<PdfEmbed src="https://x/a.pdf" />)
+    await screen.findByTestId('pdf-embed')
+    expect((screen.getByTestId('pdf-embed') as HTMLElement).dataset.previewView).toBe('preview')
+    expect(sourceBtn().hasAttribute('disabled')).toBe(true)
+    expect(screen.getByTestId('preview-view-source-reason').textContent).toBe('W_SOURCE_PDF_BINARY')
+    fireEvent.click(sourceBtn())
+    expect(screen.queryByTestId('preview-source-text')).toBeNull()
+    expect(spy).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

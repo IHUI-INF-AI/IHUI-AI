@@ -159,6 +159,13 @@ describe('W 组:派发器装车与判型分流', () => {
     )
   })
 
+  it('反向锁:pdf-file-preview 必须 import 真 PDFViewer 且不自立第二个 worker 路径', () => {
+    const src = readFileSync(path.join(HERE, '..', 'pdf-file-preview.tsx'), 'utf8')
+    expect(src).toContain("from '@/components/media/PDFViewer'")
+    // worker 真相源在 PDFViewer;这里出现第二个 workerSrc 就是两份真相
+    expect(src).not.toContain('workerSrc')
+  })
+
   it('反向锁:会话流渲染位必须真的引用派发器(改了判据没接线 = 一路绿灯)', () => {
     const wired = readFileSync(path.join(HERE, '..', '..', 'ai', 'markdown-stream.tsx'), 'utf8')
     expect(wired).toContain("from '@/components/file-preview'")
@@ -182,7 +189,7 @@ describe('W 组:派发器装车与判型分流', () => {
       path.join(HERE, '..', '..', '..', 'components', 'media', 'PDFViewer.tsx'),
       'utf8',
     )
-    expect(viewer).toContain('pdfjs.GlobalWorkerOptions.workerSrc = `/pdfjs/pdf.worker.min.mjs${')
+    expect(viewer).toContain("pdfjs.GlobalWorkerOptions.workerSrc = `/pdfjs/pdf.worker.min.mjs${")
     // 版本查询参数必须由主线程 pdfjs.version 派生:静态 worker 升级后旧缓存会导致文字层永久转圈
     expect(viewer).toContain("workerVersion ? `?v=${encodeURIComponent(workerVersion)}` : ''")
     // 文件必须真在 public/ 下 —— 路径写对但素材缺失表现为"预览能开、文字层永久转圈"

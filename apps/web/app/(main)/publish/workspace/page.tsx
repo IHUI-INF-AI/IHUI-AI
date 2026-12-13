@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
 
 import { BackButton, Empty } from '@/components/common'
-import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { useToast } from '@/hooks/use-toast'
 import { AccountStatusCard } from './AccountStatusCard'
 import { VideoCard } from './VideoCard'

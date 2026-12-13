@@ -33,7 +33,7 @@ import { Input } from '@ihui/ui-react'
 import { Label } from '@ihui/ui-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
-import { AdminPageContainer } from '@/components/common'
+import { BackButton } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import {
@@ -522,7 +522,8 @@ export default function SmsReceivePage() {
   }, [toolsOpen])
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       <div className="flex items-center justify-between">
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <MessageSquareMore className="h-6 w-6 text-primary" />
@@ -996,7 +997,7 @@ export default function SmsReceivePage() {
       </p>
 
       <ConfirmDialogRenderer />
-    </AdminPageContainer>
+    </div>
   )
 }
 

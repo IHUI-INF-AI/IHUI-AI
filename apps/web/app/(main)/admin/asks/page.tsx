@@ -16,7 +16,7 @@ import { AskDialog } from './AskDialog'
 import { api, PAGE_SIZE, askToForm, fetchAsks, parseTags, selectClass } from './helpers'
 import type { AskForm, AskItem } from './types'
 import { EMPTY_ASK_FORM, type AskFormValues } from '@/lib/form-schemas/ask'
-import { AdminPageContainer } from '@/components/common'
+import { BackButton } from '@/components/common'
 import {
   useClientTable,
   useSortedData,
@@ -177,7 +177,8 @@ export default function AdminAsksPage() {
     : EMPTY_ASK_FORM
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       <AsksFilter search={search} setSearch={setSearch} onCreate={openCreate} mockMode={mockMode} />
       <div className="flex items-center gap-2 text-body">
         <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
@@ -222,7 +223,7 @@ export default function AdminAsksPage() {
         onValid={onValid}
         onClose={closeDialog}
       />
-    </AdminPageContainer>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -34,8 +34,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { fetchGatedBlob } from '@/lib/gated-blob-fetch'
-import { downloadFilenameFor } from '@/lib/file-preview-attachment'
-import { previewExtOf } from '@/lib/file-preview-kind'
+import { downloadFilenameFor, previewExtFromHref } from '@/lib/file-preview-attachment'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 // 外部 http(s) 音视频经 /api/media/stream(CSP media-src 为 'self' blob:,无 https: 通配)
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
@@ -132,7 +131,7 @@ export function FilePreview({
   const normalizedExt = ext?.replace(/^\./, '').toLowerCase() ?? ''
   const detectedType = React.useMemo(() => {
     if (type !== 'auto') return type
-    const ext = normalizedExt || previewExtOf(url)
+    const ext = normalizedExt || previewExtFromHref(url)
     if (ext === 'pdf') return 'pdf'
     if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext ?? '')) return 'office'
     if (['glb', 'gltf', 'obj', 'stl'].includes(ext ?? '')) return '3d'
@@ -180,7 +179,7 @@ export function FilePreview({
     return (
       <OfficePreview
         src={url}
-        ext={normalizedExt || previewExtOf(url)}
+        ext={normalizedExt || previewExtFromHref(url)}
         className={className}
         annotationPins={annotationPins}
         focusedAnnotationId={focusedAnnotationId}

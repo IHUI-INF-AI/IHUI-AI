@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 
 /**
  * 管理员登录成功后的「要不要看数据大屏」二选一弹窗(2026-10-18 立,用户要求

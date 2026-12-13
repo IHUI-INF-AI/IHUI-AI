@@ -12,7 +12,7 @@
       "id": "pdfjs-worker-6.x",
       "kind": "copied",
       "name": "PDF.js worker(pdf.worker.min.mjs)",
-      "purpose": "apps/web 的 PDF 预览把 worker 作为静态资源直接挂在 /pdfjs/ 路径下,供 PDFViewer 用 pdfjs-dist 的 GlobalWorkerOptions 指向它(引用方:apps/web/src/components/media/PDFViewer.tsx)。",
+      "purpose": "apps/web 的 PDF 预览把 worker 作为静态资源直接挂在 /pdfjs/ 路径下,供 PDFViewer 用 pdfjs-dist 的 GlobalWorkerOptions 指向它(引用方:apps/web/src/components/media/PDFViewer.tsx、apps/web/src/components/media/message-file-preview.tsx)。",
       "upstream": {
         "project": "pdfjs",
         "repository": "https://github.com/mozilla/pdf.js",

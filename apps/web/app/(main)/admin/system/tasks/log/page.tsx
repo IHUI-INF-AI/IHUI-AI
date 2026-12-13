@@ -18,7 +18,7 @@ import { TaskLogTable } from './TaskLogTable'
 import { TaskLogDetailDialog } from './TaskLogDetailDialog'
 import { RESOURCE, PAGE_SIZE, EMPTY_SEARCH, getExportColumns, api } from './helpers'
 import type { JobLog, SearchState } from './types'
-import { LogPager, AdminPageContainer } from '@/components/common'
+import { BackButton, LogPager } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useLogList } from '@/hooks/use-log-list'
 
@@ -58,7 +58,8 @@ export default function JobLogPage() {
     )
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
         <ScrollText className="h-6 w-6 text-primary" />
         {t('tasksLog.title')}
@@ -141,7 +142,7 @@ export default function JobLogPage() {
       <TaskLogDetailDialog detail={detail} onClose={() => setDetail(null)} />
 
       <ConfirmDialogRenderer />
-    </AdminPageContainer>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
