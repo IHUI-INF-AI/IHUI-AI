@@ -18404,7 +18404,7 @@
     "upload": {
       "charCount": "{count}자",
       "defaultTitle": "제목 없는 문서",
-      "fileHint": "PDF / DOCX / MD / TXT / HTML 지원, 최대 20MB",
+      "fileHint": "PDF / Word / Excel / PPT / Markdown / 텍스트 / HTML / EPUB 지원, 최대 20MB",
       "fileLabel": "파일 선택",
       "modeFile": "파일 업로드",
       "modeText": "일반 텍스트",

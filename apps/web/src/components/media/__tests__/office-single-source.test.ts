@@ -96,6 +96,43 @@ describe('办公能力单一真相源', () => {
     expect(violations, `只允许 ${[...ALLOWED_RICH_FILE_PREVIEW_USERS].join(', ')}`).toEqual([])
   })
 
+  it('知识库上传 accept 覆盖后端可解析格式,不把图片/压缩包写成可入库', () => {
+    const dialog = readFileSync(
+      path.join(WEB_ROOT, 'app/(main)/knowledge-rag/UploadDialog.tsx'),
+      'utf8',
+    )
+    const match = /accept="([^"]+)"/.exec(dialog)
+    expect(match).not.toBeNull()
+    const accepted = new Set((match?.[1] ?? '').split(',').map((ext) => ext.trim()))
+    for (const ext of [
+      'pdf',
+      'doc',
+      'docx',
+      'ppt',
+      'pptx',
+      'xls',
+      'xlsx',
+      'odt',
+      'ods',
+      'odp',
+      'rtf',
+      'epub',
+      'csv',
+      'tsv',
+      'txt',
+      'text',
+      'md',
+      'markdown',
+      'json',
+      'html',
+      'htm',
+    ]) {
+      expect(accepted.has(`.${ext}`), ext).toBe(true)
+    }
+    expect(accepted.has('.png')).toBe(false)
+    expect(accepted.has('.zip')).toBe(false)
+  })
+
   it('统一派发器仍以 file-preview-kind 为唯一判型入口', () => {
     const source = readFileSync(
       path.join(WEB_ROOT, 'src/components/media/universal-file-preview.tsx'),

@@ -18374,7 +18374,7 @@
     "upload": {
       "charCount": "{count} 字符",
       "defaultTitle": "未命名文檔",
-      "fileHint": "支持 PDF / DOCX / MD / TXT / HTML,≦20MB",
+      "fileHint": "支援 PDF / Word / Excel / PPT / Markdown / 文字 / HTML / EPUB 等文件,≦20MB",
       "fileLabel": "選擇文件",
       "modeFile": "文件上傳",
       "modeText": "純文本",
