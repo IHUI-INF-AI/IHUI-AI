@@ -450,8 +450,10 @@
 }
 
 .login-history-item-del {
+  /* 矢量图标承载:内层 LineIcon 自带尺寸,padding 只撑点击热区,不再写 font-size */
   padding: var(--spacing-xs) 0 8rpx 12rpx;
-  font-size: var(--text-title);
+  display: flex;
+  align-items: center;
   color: var(--color-muted-foreground);
 }
 

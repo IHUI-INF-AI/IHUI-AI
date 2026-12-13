@@ -171,7 +171,7 @@ export type RNBaseProps = RNCompatProps & { [key: string]: unknown }
  * 具名取用 `type ViewProps` 做 Omit 派生;小程序宿主经 rn-compat 必须同名
  * 出口,缺了 tsc 会报 no exported member(构建 babel 照样绿 = 类型失明)。
  */
-export type ViewProps = RNCompatProps
+export type { RNCompatProps as ViewProps }
 
 /**
  * TextInput 专用面:RN 的原生输入键单列一层,不并进 RNCompatProps。

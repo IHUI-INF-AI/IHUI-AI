@@ -458,6 +458,7 @@ export default function Login() {
                     onRemove={removeHistory}
                     onClear={clearHistory}
                     clearText={tt('login.clearHistory', '清空全部')}
+                    removeLabel={tt('login.removeHistory', '删除该账号')}
                   />
                 ) : null}
               </View>
@@ -536,6 +537,7 @@ export default function Login() {
                   onRemove={removeHistory}
                   onClear={clearHistory}
                   clearText={tt('login.clearHistory', '清空全部')}
+                  removeLabel={tt('login.removeHistory', '删除该账号')}
                 />
               ) : null}
             </View>
@@ -605,6 +607,7 @@ export default function Login() {
                     onRemove={removeHistory}
                     onClear={clearHistory}
                     clearText={tt('login.clearHistory', '清空全部')}
+                    removeLabel={tt('login.removeHistory', '删除该账号')}
                   />
                 ) : null}
               </View>
@@ -805,12 +808,15 @@ function HistoryDropdown({
   onRemove,
   onClear,
   clearText,
+  removeLabel,
 }: {
   items: string[]
   onSelect: (v: string) => void
   onRemove: (v: string) => void
   onClear: () => void
   clearText: string
+  /** 单条删除的无障碍名称(矢量图标本身无文字,读屏需要)**/
+  removeLabel: string
 }) {
   return (
     <View className="login-history-dropdown">
@@ -819,9 +825,19 @@ function HistoryDropdown({
           <Text className="login-history-item-main" onClick={() => onSelect(acc)} numberOfLines={1}>
             {acc}
           </Text>
-          <Text className="login-history-item-del" onClick={() => onRemove(acc)}>
-            ×
-          </Text>
+          <View
+            className="login-history-item-del"
+            hoverClass="opacity-60"
+            onClick={() => onRemove(acc)}
+            ariaRole="button"
+            ariaLabel={removeLabel}
+          >
+            <LineIcon
+              name="x"
+              size={taroType.title.fontSize}
+              color="var(--color-muted-foreground)"
+            />
+          </View>
         </View>
       ))}
       {onClear ? (
