@@ -10,8 +10,6 @@
 - [ ] Q87 质量: 告警“tencent-balance-negative”7 天 7 次未纳入自愈(证据:最近 2026-12-12T15:31:20.984Z;样本主题: [严重] 腾讯云账号欠费，EdgeOne 已被停用;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 - [ ] Q38 质量: 告警“scheduler-health-breach”7 天 7 次未纳入自愈(证据:最近 2026-12-13T08:12:46.213Z;样本主题: [严重] [IHUI 调度] breach — 5 条失效;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
-- [x] Q39 质量: 把 scripts/exec-broker.mjs 的裸 cmd.exe 调用改为绝对路径(证据:该文件 2 处在最小 PATH 下会 ENOENT;验收:只改这一个文件,相关自测全绿,不改业务行为)
-- [x] Q40 质量: 把 scripts\check-home-junctions.mjs 的裸 cmd.exe/curl.exe 调用改为绝对路径(证据:该文件 3 处,全仓共 15 个文件仍有同类调用;最小 PATH 下会 ENOENT;验收:只改这一个文件,相关自测全绿,不改业务行为)
 ## 号段租约登记区(取号器专用,千段租约制)
 - [x] G-76 〔千段租约〕 本机=lichunchuan-a47da79b 段=G-67~G-76(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] Q44 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=Q35~Q44(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
