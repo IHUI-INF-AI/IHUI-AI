@@ -34,7 +34,7 @@ import { QueryProvider } from '@/providers/query-provider'
 import { GlobalHooksProvider } from '@/providers/global-hooks-provider'
 import { I18nProvider } from '@/providers/i18n-provider'
 import { mergeMessages } from '@ihui/i18n/loader'
-import { routeMessageKeys, pickMessages } from '@/i18n/route-messages'
+import { routeMessageKeys, pickMessages, pickHomeMessages } from '@/i18n/route-messages'
 import type { Messages } from '@ihui/i18n/types'
 import { LoginDialog } from '@/components/login/LoginDialog'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
@@ -247,7 +247,12 @@ export const dynamic = 'force-dynamic'
  * 只在 server component 里执行,打包进 server bundle,不进客户端公共包;
  * 结果经 RSC payload 直接下发,客户端首帧即正确语言(省掉 1MB chunk 的异步 fetch)。
  */
-async function loadLocaleMessages(locale: LocaleCode): Promise<AbstractIntlMessages | null> {
+type LocaleMessageBundle = {
+  shared: AbstractIntlMessages
+  full: AbstractIntlMessages
+}
+
+async function loadLocaleMessages(locale: LocaleCode): Promise<LocaleMessageBundle | null> {
   const loaders: Record<string, () => Promise<[Messages, Messages]>> = {
     'zh-CN': async () => [
       (await import('@ihui/i18n/messages/shared/zh-CN.json')).default as Messages,
@@ -273,7 +278,10 @@ async function loadLocaleMessages(locale: LocaleCode): Promise<AbstractIntlMessa
   const load = loaders[locale]
   if (!load) return null
   const [shared, web] = await load()
-  return mergeMessages(shared, web) as unknown as AbstractIntlMessages
+  return {
+    shared: shared as unknown as AbstractIntlMessages,
+    full: mergeMessages(shared, web) as unknown as AbstractIntlMessages,
+  }
 }
 
 // 规范地址默认值（2026-12-11）：canonical 一律指向"当前页面自己的 URL"。
@@ -317,7 +325,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // 2026-12-13 首屏词库裁剪：首页（/ 与 /en）只下发全局壳 + 营销区命名空间，
   // 客户端切页时再补全；非首页直接下发全量，避免直接打开 /models 等页面时
   // 因局部命名空间缺失出现「文案暂不可用」（实测 /models 缺 appearanceSettings 等）。
-  const fullMessages = isStaticExport ? null : await loadLocaleMessages(locale)
+  const localeMessages = isStaticExport ? null : await loadLocaleMessages(locale)
+  const fullMessages = localeMessages?.full ?? null
+  const sharedMessages = localeMessages?.shared ?? null
   const isHomeRoute =
     !requestPathname || requestPathname === '/' || requestPathname === '/en'
   const routeKeys = fullMessages
@@ -326,7 +336,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       : Object.keys(fullMessages)
     : null
   const initialMessages =
-    fullMessages && routeKeys ? pickMessages(fullMessages, routeKeys) : fullMessages ?? undefined
+    fullMessages && routeKeys
+      ? isHomeRoute && sharedMessages
+        ? pickHomeMessages(fullMessages, sharedMessages)
+        : pickMessages(fullMessages, routeKeys)
+      : fullMessages ?? undefined
   const messagesComplete = !isHomeRoute
   // 逐请求 CSP nonce 的**消费端**(2026-10-30 立机制,2026-10-31 补消费):proxy.ts 把同一份
   // nonce 同时写进请求头 x-nonce 与响应头 CSP;Next 只给**它自己**生成的脚本打标,本文件里
