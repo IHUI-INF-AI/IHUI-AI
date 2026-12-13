@@ -20,3 +20,5 @@
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 
 - [ ] O70 [auto-triage] API 5xx 错误签名聚类(POST /v:n/chat/completions 503)(登记@2026-12-13/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 430 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /v1/chat/completions → 503 POST /v1/chat/completions -> 503)
+
+- [ ] O78 [auto-triage] API 5xx 错误签名聚类(POST /api/ai/chat/stream 503)(登记@2026-12-13/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 5 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/ai/chat/stream → 503 POST /api/ai/chat/stream -> 503)
