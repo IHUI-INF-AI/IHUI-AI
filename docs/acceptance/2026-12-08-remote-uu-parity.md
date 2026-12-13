@@ -312,6 +312,27 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - `HOT_THAWED n=19 restored=16 dirty=0`，3 个 admin 页面 `restore-fail`（`admin/edu/learn/records`、`admin/invoices/titles`、`admin/system/tasks`）。
 - `align-worktree-head` 只备份工作区、不重置索引；索引一旦有 staged 残留就会让构建永远 `ALIGN_FAIL`。建议在该脚本收尾补一条 `git reset --mixed HEAD`。
 
+### 四、蓝绿槽位目录错位（部署链最深一处断点，本轮修好）
+
+排查「部署日志说上线成功、页面内容却一直不变」时挖出来的：
+
+- `deploy-main.ps1` 第 7 行写死 `$dst = Join-Path $web '.next-green'`，robocopy 目标是 **`.next-green`**；
+- 但 `IHUI-WEB-GREEN` 服务注册的 `AppEnvironmentExtra` 是 `IHUI_BUILD_DIST=.next-green6`，`IHUI-WEB-BLUE` 是 `.next-blue4`；
+- `run-web.ps1` 第 56 行 `$webDist = if ($env:IHUI_BUILD_DIST) { $env:IHUI_BUILD_DIST } else { '.next' }` ⇒ 服务只读 env 指向的那个目录。
+
+于是部署把新产物写进 `.next-green`，服务却在读 `.next-green6`（12-14 00:14 的旧版），公网一直是旧代码。此前的「上线成功」只证明复制与切流成功，**没有证明服务换了产物**。
+
+修复与验证读数：
+
+| 项 | 值 |
+| --- | --- |
+| env 修正 | `IHUI-WEB-GREEN` → `IHUI_BUILD_DIST=.next-green`；`IHUI-WEB-BLUE` → `.next-blue` |
+| 绿槽位产物 | `.next-green\BUILD_ID = 2HPh3XrQCiwXrxVfWjwFr`（`deploy-main.ps1` 正常换位，DONE id 同值） |
+| 蓝槽位产物 | `.next-blue\BUILD_ID = 2HPh3XrQCiwXrxVfWjwFr`（robocopy 自 `.next-deploy`，rc=1 正常） |
+| 双槽位探活 | 8852 `/login` 200 len=1,350,210；8851 `/login` 200 len=1,350,210 |
+| **公网换版铁证** | 修复前 `/remote` len=**1,057,502** → 修复后 len=**1,396,764**（同一 URL、同一探针，长度暴涨即内容已换） |
+| 切流状态 | `web-bluegreen.json` active=green，`IHUI-WEB-BLUE/GREEN/ROUTER` 全部 SERVICE_RUNNING |
+
 ## 后续工作
 
 
