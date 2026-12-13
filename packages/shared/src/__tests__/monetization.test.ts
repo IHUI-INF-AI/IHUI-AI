@@ -73,15 +73,15 @@ describe('盈利模式商品目录的硬约束', () => {
     expect(annual.priceCents / annualFullPrice).toBeGreaterThan(0.7)
   })
 
-  it('付费会员都带可计算的点数，且点数成本低于售价', () => {
+  it('付费会员写清点数（人工交付服务除外），且成本低于售价', () => {
     for (const product of ACTIVE_MONETIZATION_PRODUCTS) {
-      if (
-        product.kind !== 'subscription' &&
-        product.kind !== 'service' &&
-        product.kind !== 'enterprise'
-      )
-        continue
-      expect(product.pointsIncluded, `${product.name} 必须写清随赠点数`).toBeGreaterThan(0)
+      if (product.kind === 'free' || product.kind === 'credits') continue
+      if (product.kind === 'subscription' || product.kind === 'enterprise') {
+        expect(product.pointsIncluded, `${product.name} 必须写清随赠点数`).toBeGreaterThan(0)
+      }
+      // 2026-12-13 service 类豁免点数:私有化部署(private_deploy)卖的是人工交付的一次性部署,
+      // 不按点数计费 ⇒ 硬要求它写点数等于为过门编一个不存在的计价模型。
+      // 成本线对每一枚付费商品仍然要过(人工成本也必须低于售价)。
       expect(estimateProductCostCents(product), `${product.name} 成本不得高于售价`).toBeLessThan(
         product.priceCents,
       )
@@ -106,10 +106,13 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
-  it('专业版必须上架且毛利达标', () => {
+  it('专业版年付上架且毛利达标；月付下架仍守毛利与折扣对账', () => {
     const publicIds = ACTIVE_MONETIZATION_PRODUCTS.map((product) => product.id)
-    expect(publicIds).toContain('pro_monthly')
     expect(publicIds).toContain('pro_annual')
+    // 2026-12-12 商业决策(d6e829bbf):专业版月付下架,页面只推主力年付,
+    // 避免 199 元/月 与 1699 元/年(折合 141.6 元/月)双轨同时挂卖造成价格踩踏。
+    // 月付条目仍留在目录里做毛利与折扣对账 —— 若有人悄悄把它恢复上架,这条会红,须先重裁决。
+    expect(publicIds).not.toContain('pro_monthly')
     const monthly = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_monthly')
     const annual = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_annual')
     expect(monthly && annual).toBeTruthy()

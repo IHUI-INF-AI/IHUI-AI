@@ -86,8 +86,9 @@ export const TAB_BAR_GAP_BOTTOM_MIN_PX = 8
 export const TAB_BAR_GAP_BOTTOM_MINIAPP_PX = 6
 
 /**
- * 选中态光晕半径 6。颜色不入本表(几何表只放几何):两端各自取强调档
- * (RN 用 brandAccent.deep 经 withAlpha,小程序用 var(--color-brand-accent-deep))。
+ * 选中态光晕半径 6(小程序端 `drop-shadow` 光晕)。颜色不入本表(几何表只放几何)。
+ * 2026-12-13 归位:RN 侧同一视觉由 `GlassBarLighting`(按压跟手高光 + 受光边)另一机制承担,
+ * 不消费本档 ⇒ 本节是小程序单侧语义,tab-bar-spec-shape 的 RN 转发面已摘该名。
  * 取 deep 而非 DEFAULT 的依据:2026-10-20 同日玻璃底回调至 0.6 后,浅蓝 #8fb8cc 的光晕
  * 压在近乎实底的胶囊上几乎不可见 —— 发光要看得见,就得比底更重一档。
  */

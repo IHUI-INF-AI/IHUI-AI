@@ -3378,6 +3378,7 @@
       "approvalPersistHit": "Reused your saved approval",
       "execPolicyApproved": "Allowed by execution policy",
       "autoSkipApproval": "Auto-approved (no approval needed)",
+      "networkApproved": "Network access approved",
       "autoReviewAllow": "Auto-review allowed",
       "skillGrantSkipApproval": "Skill grant allows this tool (no approval needed)",
       "hookAllowSkipApproval": "Hook allowed this tool (no approval needed)",

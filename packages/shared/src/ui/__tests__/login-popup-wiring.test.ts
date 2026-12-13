@@ -134,23 +134,17 @@ const CROSS_END_TIERS = [
  * B 块 6 组件存量收敛),`LOGIN_POPUP_TITLE_FONT_PX` 两端都真引用 ⇒ 登记进 CROSS_END_TIERS。
  * 标题底距仍单侧:小程序走 `LOGIN_POPUP_SECTION_GAP_PX`,未取 `TITLE_MARGIN_BOTTOM_PX`。
  *
- * 这枚差值的来源要写死:门 128 现读 SL LoginPopUp(23)= 仅小程序 2 + 仅 RN 21,
- * 而 spec 导出面的单端档实为 24 —— 差的 `LOGIN_POPUP_NOTE_MARGIN_TOP_PX`(-6)因门只解析
- * 非负字面量而不在门 tiers 里。本表按 spec 导出面补登,不沿用门的漏读(§0.3)。
+ * 2026-12-13 本表归零:RN 关闭位改用矢量 CloseIcon(与小程序同一图标形态),
+ * 原 `LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX`(字形行盒补偿 22)两端都无消费方 ⇒ 删档。
+ * 现在本族**没有单端档**:⑧ 判"现算单侧档集合为空",不仅如此,任何新增档只要只在一端取数
+ * 就会被 ⑧ 逮住(它按 spec 导出面现算,不认本表登记);⑨ 用变异自证这把尺子有牙。
  */
 const SINGLE_END_TIERS: ReadonlyArray<{
   tier: string
   owner: LegName
   kind: 'A' | 'B'
   why: string
-}> = [
-  {
-    tier: 'LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX',
-    owner: 'mobile-rn',
-    kind: 'A',
-    why: 'A 2026-11-26 后本族唯一真单侧档:RN 关闭钮用字形 ×,需行盒补偿 22;小程序用矢量 LineIcon(无字行盒),该档另一端没有对应元素',
-  },
-]
+}> = []
 
 /**
  * B 类机制对 —— 同一槽位、两端各一档,且**必须保持不同值**。
@@ -745,6 +739,19 @@ function tiersUsedByBoth(miniSrc: string, rnSrc: string): string[] {
   return out.sort()
 }
 
+/** 现算单侧档:spec 导出面里只在一端有取数点(另一端零引用)的档 —— 不认登记表。 */
+function singleSidedTiers(
+  srcs: Record<LegName, string>,
+  specExports: readonly string[],
+): Array<{ tier: string; owner: LegName }> {
+  const out: Array<{ tier: string; owner: LegName }> = []
+  for (const tier of specExports) {
+    const used = LEGS.map((l) => l.name).filter((n) => usagesOf(srcs[n], tier).length > 0)
+    if (used.length === 1) out.push({ tier, owner: used[0] as LegName })
+  }
+  return out
+}
+
 /** 单端档归属判据:返回问题清单(空 = 每枚档只在登记的那一端有取数点)。 */
 function singleEndProblems(srcs: Record<LegName, string>): string[] {
   const problems: string[] = []
@@ -949,47 +956,44 @@ describe('LoginPopUp 跨端档位一致性(O02 票④)', () => {
     ).toBeGreaterThan(0)
   })
 
-  it('⑧ 单端档归属表:每枚只在登记的那一端有取数点(另一端补引用 = 凑平,必须红)', () => {
-    // 2026-11-26 契约反转后本族只剩 1 枚真单侧档(CLOSE_ICON_LINE_HEIGHT:RN 字形行盒,
-    // 小程序矢量图标无该元素)。尺子的牙靠"恰好这一枚 + ⑨ 变异"钉住,不靠条数堆砌。
-    expect(SINGLE_END_TIERS.length, '归属表空了 ⇒ 这条尺子没在测任何东西').toBe(1)
+  it('⑧ 单端档归零:spec 导出面现算不得再有只落一端的档(补引用凑平/脱线都必须红)', () => {
+    // 2026-12-13 RN 关闭位换矢量 CloseIcon 后,原唯一单侧档(字形行盒)删档,本族单端档归零。
+    // 尺子不靠"表里有几条"钉住,而是按 spec 导出面现算:任何档只在一端取数即红,不认登记表。
+    expect(SINGLE_END_TIERS.length, '归零后本表不该再出现条目 ⇒ 有新单侧档须先裁决再登记').toBe(0)
+    const derived = singleSidedTiers(LEG_SRC, [...TIER_VALUES.keys()])
     expect(
-      SINGLE_END_TIERS.map((x) => x.tier),
-      '单端表被换成了别的档 ⇒ 收敛裁决漂了,重新裁决后再改本表',
-    ).toEqual(['LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX'])
-    expect(
-      SINGLE_END_TIERS.every((x) => x.kind === 'A'),
-      '本族已无 B 类机制对(两端承载统一),出现 B 类即裁决过期',
-    ).toBe(true)
+      derived,
+      `现算出现单侧档:${derived.map((x) => `${x.tier}@${x.owner}`).join(',')} ⇒ 要么两端接上(真收敛),要么改裁决`,
+    ).toEqual([])
     expect(
       singleEndProblems(LEG_SRC),
       '单端档归属被破坏(要么真实取数点丢了,要么有人往另一端补引用凑平)',
     ).toEqual([])
   })
 
-  it('⑨ 本锁有牙:两端各做一次变异 ⇒ ⑧ 必须红', () => {
-    // 变异一:往"另一端"(小程序)补一个单侧档取数点 —— 明令禁止的"凑平"。
-    const tier = 'LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX'
-    const padded: Record<LegName, string> = {
-      ...LEG_SRC,
-      'miniapp-taro': `${LEG_SRC['miniapp-taro']}\nconst __probe = { lineHeight: ${tier} }\n`,
-    }
-    expect(padded['miniapp-taro']).not.toBe(LEG_SRC['miniapp-taro'])
-    expect(
-      singleEndProblems(padded).length,
-      '另一端补引用后归属判据仍绿 ⇒ 锁拦不住"凑平"',
-    ).toBeGreaterThan(0)
-
-    // 变异二:把 owner(RN)那一端的真实取数点删掉(元素被误删 / 退化回裸数字)。
+  it('⑨ 本锁有牙:某枚档从一端退出引用 / 新增档只落一端 ⇒ ⑧ 的现算必须红', () => {
+    // 变异一:把一枚共用档的单腿取数点删掉(元素被误删 / 退化回裸数字)⇒ 现算成单侧档。
+    const tier = 'LOGIN_POPUP_AVATAR_BOX_PX'
     const stripped: Record<LegName, string> = {
       ...LEG_SRC,
       'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(tier, '__gone__'),
     }
     expect(stripped['mobile-rn']).not.toBe(LEG_SRC['mobile-rn'])
     expect(
-      singleEndProblems(stripped).length,
-      'owner 端取数点被删后归属判据仍绿 ⇒ 锁只认"另一侧没有",不认"这一侧还在不在"',
-    ).toBeGreaterThan(0)
+      singleSidedTiers(stripped, [...TIER_VALUES.keys()]).some((x) => x.tier === tier),
+      '一端整枚档退出引用后现算仍说"无单侧档"⇒ 尺子只认表,不认代码',
+    ).toBe(true)
+
+    // 变异二:凭空加一枚只在一端取数的新档 ⇒ 同样必须被现算逮住(不能靠"没人登记"蒙过去)。
+    const probe = 'LOGIN_POPUP___PROBE_ONE_LEG_PX'
+    const oneLeg: Record<LegName, string> = {
+      ...LEG_SRC,
+      'mobile-rn': `${LEG_SRC['mobile-rn']}\nconst __probeOneLeg = ${probe}\n`,
+    }
+    expect(
+      singleSidedTiers(oneLeg, [...TIER_VALUES.keys(), probe]).some((x) => x.tier === probe),
+      '新增只在 RN 取数的档没被现算量到 ⇒ 单侧档可以静默混进来',
+    ).toBe(true)
   })
 
   it('⑩ 导出面全覆盖:每一枚 spec 档都有真消费方(幻影档 = 造好没装车 ⇒ 红)', () => {
@@ -1009,14 +1013,16 @@ describe('LoginPopUp 跨端档位一致性(O02 票④)', () => {
       '凭空加一枚无人引用的档后幻影判据仍绿 ⇒ 导出面没人对账',
     ).toBeGreaterThan(0)
 
-    const onlyRnTier = 'LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX'
+    // 2026-12-13 单侧档归零后,幻影自证改用"两端都摘掉"的形态:
+    // 只摘一端会先被 ⑧ 的单侧档现算逮住,这里要钉的是"两条腿都无取数点也得报幻影"。
+    const droppedTier = 'LOGIN_POPUP_AVATAR_BOX_PX'
     const stripped: Record<LegName, string> = {
-      ...LEG_SRC,
-      'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(onlyRnTier, '__gone__'),
+      'miniapp-taro': LEG_SRC['miniapp-taro'].replaceAll(droppedTier, '__gone__'),
+      'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(droppedTier, '__gone__'),
     }
     expect(
       phantomTierProblems({ legSrcs: stripped, specExports: exports }).length,
-      '摘掉唯一消费腿后幻影判据仍绿 ⇒ 它其实只看了 import 面',
+      '摘掉两端全部取数点后幻影判据仍绿 ⇒ 它其实只看了 import 面',
     ).toBeGreaterThan(0)
   })
 

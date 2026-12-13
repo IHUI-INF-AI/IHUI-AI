@@ -156,17 +156,20 @@ function platformOnlyProblems(src: string, side: string): string[] {
   const code = stripComments(src)
   const out: string[] = []
   if (side === 'web') {
-    // web 的 Esc 层栈 + close 按钮 token 是 web 承载机制,必须保留;且 RN 的 Modal 不应泄露进 web
+    // web 的 Esc 层栈 + close 按钮 token 是 web 承载机制,必须保留;且 RN 的弹层机制不应泄露进 web
     if (!/useEscStackId/.test(code)) out.push('web 壳丢了平台专属 useEscStackId(Esc 层栈)')
     if (!/CLOSE_BUTTON_BASE/.test(code))
       out.push('web 壳丢了平台专属 CLOSE_BUTTON_BASE(close 按钮 token)')
-    // 用 `<Modal`(JSX 机制)而非裸 `Modal`:`Modal` 也会出现在 react-native 的 import 行,裸匹配会误判
+    // 用 `<Modal` / `<AppModal`(JSX 机制)而非裸名:裸名也会出现在 import 行,裸匹配会误判
     if (/<Modal/.test(code)) out.push('web 壳混入了 RN 专属 Modal(不该下沉却下沉了)')
+    if (/<AppModal/.test(code)) out.push('web 壳混入了 RN 专属 AppModal(不该下沉却下沉了)')
   }
   if (side === 'RN') {
-    // RN 的 Modal + 遮罩点击关闭是 RN 承载机制,必须保留;且 web 的 Esc 层栈不应泄露进 RN
-    // 用 `<Modal`(JSX 机制)而非裸 `Modal`:同上,裸 `Modal` 会命中 react-native 的 import 行
-    if (!/<Modal/.test(code)) out.push('RN 壳丢了平台专属 Modal(RN 弹窗机制)')
+    // RN 的弹层机制 + 遮罩点击关闭必须保留;且 web 的 Esc 层栈不应泄露进 RN。
+    // 2026-12-13 RN 壳已收口到共享 `AppModal`(内部封装 react-native Modal)⇒ 判据锚点随之改为
+    // `<AppModal`。仍要求 AppModal 真是"原生 Modal 承载":RN 壳不再直接写 `<Modal`,但必须
+    // 真引用包裹件,不能退化成普通 View。
+    if (!/<AppModal/.test(code)) out.push('RN 壳丢了平台专属 AppModal(RN 弹窗机制)')
     if (/useEscStackId/.test(code)) out.push('RN 壳混入了 web 专属 useEscStackId(不该下沉却下沉了)')
   }
   return out
@@ -271,13 +274,16 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
     expect(platformOnlyProblems(WEB_SRC, 'web')).toEqual([])
   })
 
-  it('现态:RN 保留 Modal,且无 web Esc 层栈', () => {
+  it('现态:RN 保留 AppModal 弹层,且无 web Esc 层栈', () => {
     expect(platformOnlyProblems(RN_SRC, 'RN')).toEqual([])
   })
 
-  it('本锁有牙:RN 壳删掉 Modal ⇒ 平台专属判据必须红', () => {
-    // 实际 JSX 是 `<Modal visible={visible} transparent ...`(属性名 visible 非 modalVisible)
-    const dirty = RN_SRC.replace('<Modal visible={visible} transparent', '<View visible={visible}')
+  it('本锁有牙:RN 壳删掉 AppModal ⇒ 平台专属判据必须红', () => {
+    // 实际 JSX 是 `<AppModal visible={visible} variant="fade" ...`(2026-12-13 收口到共享弹层件)
+    const dirty = RN_SRC.replace(
+      '<AppModal visible={visible} variant="fade"',
+      '<View visible={visible} variant="fade"',
+    )
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })

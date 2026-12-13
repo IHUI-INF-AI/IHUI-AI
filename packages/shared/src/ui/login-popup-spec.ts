@@ -51,8 +51,9 @@ import { rnType } from '@ihui/design-tokens'
 // ⑫ 判机制对已撤;baseline 的 LoginPopUp counts/singleEndTiers 同步归零(差值棘轮只拦上升)。
 //
 // ===== 两端共用档:资料卡 + 抽屉承载(小程序 sheet × RN sheet) =====
-// 前 15 枚(原共用档)+ 后 22 枚(原 RN 单侧档,2026-11-26 收敛为共用)现全部两端同为一份真相,
-// 另 CLOSE_ICON_LINE_HEIGHT_PX 仍是唯一单侧档(RN 字形行盒 vs 小程序矢量图标)。
+// 前 15 枚(原共用档)+ 后 22 枚(原 RN 单侧档,2026-11-26 收敛为共用)现全部两端同为一份真相。
+// 2026-12-13:RN 关闭位改用矢量 CloseIcon 后,原 CLOSE_ICON_LINE_HEIGHT_PX(字形行盒补偿 22)
+// 两端都无消费方 ⇒ 按"造好没装车=没有"删除,本族单端档归零(⑧ 判单端表为空)。
 
 // ===== 两端共用档(小程序资料卡 × RN 资料编辑卡) =====
 
@@ -176,11 +177,8 @@ export const LOGIN_POPUP_AGREEMENT_MARK_PX = 12
 /** 右上 × 关闭按钮盒 32:小程序的关闭是底部整宽文字按钮(承载形态差异,规则6),两档不得互抄。 */
 export const LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX = 32
 
-/** × 字形字号 18:落在既有字号档(12/14/18/24)上,无吸附(规则1,单侧登记)。 */
+/** × 字形字号 18:落在既有字号档(12/14/18/24)上,无吸附(规则1,两端共用)。 */
 export const LOGIN_POPUP_CLOSE_ICON_FONT_PX = rnType.subtitle.size
-
-/** × 字形行高 22(现值 = 18+4 的行盒补偿,只为稳住基线,不另放档):RN 独有。 */
-export const LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX = 22
 
 /** × 关闭按钮距卡顶/右 8:RN 独有(抽屉头部区留白)。 */
 export const LOGIN_POPUP_CLOSE_INSET_PX = 8

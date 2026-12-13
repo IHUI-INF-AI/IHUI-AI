@@ -54,7 +54,10 @@ const ROOT = repoRoot()
 /** 逐族:台账键 / spec 文件 / 两端配对腿(与门 128 在册配对的两条腿同一批文件)。
  *  2026-10-31 摘 SectionHeader:该族豁免已转锚点(3b3703e6ae)—— RN 侧「更多」字号消费
  *  活在委托件 MoreLink.tsx(门取材不追委托件 ⇒ SL 读出假单侧),waivers 摘条、
- *  counts.SectionHeader=1 钉住;单侧档裁定账对转锚点族不再适用,故从本清单摘除。 */
+ *  counts.SectionHeader=1 钉住;单侧档裁定账对转锚点族不再适用,故从本清单摘除。
+ *  2026-12-13 摘 LoginPopUp:RN 关闭位改用矢量 CloseIcon 后,原唯一单侧档
+ *  CLOSE_ICON_LINE_HEIGHT_PX(字形行盒补偿 22)两端都无消费方 ⇒ 删档;本族 spec 导出面
+ *  现算无单侧档(login-popup-wiring ⑧ 判归零),裁定账不再适用,同处置摘除。 */
 const FAMILIES = [
   {
     name: 'NavBar',
@@ -86,14 +89,6 @@ const FAMILIES = [
     legs: {
       miniapp: 'apps/miniapp-taro/src/components/IntelligentAssistant.tsx',
       rn: 'apps/mobile-rn/src/components/IntelligentAssistant.tsx',
-    },
-  },
-  {
-    name: 'LoginPopUp',
-    spec: 'packages/shared/src/ui/login-popup-spec.ts',
-    legs: {
-      miniapp: 'apps/miniapp-taro/src/components/LoginPopUp.tsx',
-      rn: 'apps/mobile-rn/src/components/LoginPopUp.tsx',
     },
   },
   {
@@ -317,12 +312,12 @@ describe('waivers.<族>.singleEndTiers —— 单侧档裁定账的机读锁', (
   })
 
   it('⑤ 本锁有牙:凑平/吞掉取数点/清单腐烂三种改坏都能被同一把尺子量到', () => {
-    const f = LOADED.find((x) => x.family === 'LoginPopUp')
-    if (!f) throw new Error('找不到 LoginPopUp 的裁定账(本用例的前提没了)')
-    // 2026-11-26 契约反转后本族唯一单侧档在 RN 侧(字形行盒),不再固定取 miniapp 侧:
+    const f = LOADED.find((x) => x.family === 'NavBar')
+    if (!f) throw new Error('找不到 NavBar 的裁定账(本用例的前提没了)')
     // 取第一条裁定并按它登记的 side 动态决定"哪端是 owner / 往哪端补引用",尺子照样有牙。
+    // 2026-12-13 由 LoginPopUp 换成 NavBar:前者的单侧档已随矢量关闭图标归零、族被摘除。
     const owned = f.rulings[0]
-    if (!owned) throw new Error('LoginPopUp 裁定账为空(本用例的前提没了)')
+    if (!owned) throw new Error('NavBar 裁定账为空(本用例的前提没了)')
     const ownerSide = owned.side
     const otherSide: Side = ownerSide === 'miniapp' ? 'rn' : 'miniapp'
 

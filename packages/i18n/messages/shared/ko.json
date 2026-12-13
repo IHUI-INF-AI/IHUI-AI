@@ -3264,6 +3264,7 @@
       "approvalPersistHit": "저장된 승인 재사용",
       "execPolicyApproved": "실행 정책에 따라 허용",
       "autoSkipApproval": "자동 승인(심사 생략)",
+      "networkApproved": "네트워크 접근 승인",
       "autoReviewAllow": "자동 검토 승인",
       "skillGrantSkipApproval": "스킬 허용으로 승인 생략",
       "hookAllowSkipApproval": "후크 허용으로 승인 생략",

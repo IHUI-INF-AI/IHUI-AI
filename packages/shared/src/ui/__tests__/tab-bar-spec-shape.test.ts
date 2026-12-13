@@ -31,7 +31,11 @@ import { INPUT_AREA_CONTAINER_PADDING_X_PX, INPUT_AREA_SHELL_HEIGHT_PX } from '.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
 
-/** 两端各自声明这些量的文件(转发点) */
+/** 两端各自声明这些量的文件(转发点)。
+ *
+ * 2026-12-13 从 RN 面摘 `TAB_BAR_GLOW_RADIUS_PX`:该档是小程序选中态 `drop-shadow` 光晕的
+ * 半径,RN 侧同一视觉由 `GlassBarLighting`(按压跟手高光 + 受光边)另一机制承担,并不消费
+ * "光晕半径"。把它算进 RN 转发面等于要求 RN 为不存在的元素造一份声明 —— 结构差异,登记不追。 */
 const CONSUMERS = [
   {
     name: 'mobile-rn TabBar.styles.ts',
@@ -44,7 +48,6 @@ const CONSUMERS = [
       'TAB_BAR_FLOAT_MARGIN_H',
       'TAB_BAR_FLOAT_GAP_TOP',
       'TAB_BAR_FLOAT_GAP_BOTTOM_MIN',
-      'TAB_BAR_GLOW_RADIUS_PX',
     ],
   },
   {
