@@ -59,12 +59,13 @@ import { JsonCode } from '@/components/chat/stream/json-code'
 import { InlineDiffCard } from './inline-diff-card'
 import { ToolDiffJumpButton } from './open-tool-diff'
 import { streamKindForTool } from './progress-sections/tool-category'
-// 2026-10-21 首屏瘦身:走**子路径**而不是 @/components/media 的 barrel。
+// 2026-10-21 首屏瘦身:值导入走**子路径**而不是 @/components/media 的 barrel。
 // barrel 会把 ImageViewer / VideoPlayer / LivePlayer / CodeViewer / MarkdownViewer 一并
 // 拖进本文件所在的那枚 chunk(本文件在营销页的静态链上:根 layout → GlobalShell →
-// AISidePanel → chat-pane-body → MessageList → MessageItem → 本文件),而工具卡只需要
-// FilePreview 一个符号(FilePreview.tsx 自己按需引 OfficePreview / PDFViewer / ThreeDViewer)。
-import { FilePreview, type ImagePreviewItem } from '@/components/media/FilePreview'
+// AISidePanel → chat-pane-body → MessageList → MessageItem → 本文件)。
+// 渲染统一交 UniversalFilePreview,不再直引低层 FilePreview;类型导入只取自 barrel,编译期擦除。
+import { type ImagePreviewItem } from '@/components/media'
+import { UniversalFilePreview } from '@/components/media/universal-file-preview'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -114,7 +115,7 @@ interface ToolCallCardProps {
   imageUrl?: string
   /**
    * D64 ②(2026-09-25 补挂):同消息内的全部图片画廊,由宿主注入(本卡不自行收集附件,
-   * 避免第二套聚合)。长度 > 1 且当前图确在画廊内 ⇒ ImageResultBlock 升级为 FilePreview
+   * 避免第二套聚合)。长度 > 1 且当前图确在画廊内 ⇒ ImageResultBlock 升级为统一图片画廊
    * (翻页 /「第 N·M 张」/ 缩放档位 / 保存与复制成败,判据全走 element-pack);
    * 不传、单图或当前图不在画廊内 ⇒ 渲染与改前逐字一致。
    */
@@ -1026,9 +1027,11 @@ function ImageResultBlock({
       {prompt && <p className="mb-1 font-medium text-muted-foreground">{t('prompt')}</p>}
       {prompt && <p className="text-label italic text-muted-foreground">{prompt}</p>}
       {activeGallery ? (
-        <FilePreview
-          url={imageUrl}
-          type="image"
+        <UniversalFilePreview
+          src={imageUrl}
+          // 工具图片结果已由 imageUrl 确认是图片;URL 常无后缀,显式给图片档。
+          ext="png"
+          name={imageUrl.split('?')[0]?.split('/').pop() || 'image.png'}
           gallery={activeGallery}
           galleryIndex={activeGalleryIndex}
           onGalleryIndexChange={onGalleryIndexChange}
