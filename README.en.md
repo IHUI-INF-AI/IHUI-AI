@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- 📚 Docs:更新 README 四语条目 (54ba31fd3)
+- 🚀 Feature/Improvement:落账闸红后带失败证据同轮重派一次 (d503ff592)
+- 📚 Docs:供给 — backlog 2026-12-13 (ab6e5c852)
+- 📚 Docs:供给 — backlog 2026-12-13 (7cf4504a5)
+- 📚 Docs:供给 — backlog 2026-12-13 (c7525446d)
+- 📚 Docs:供给 — backlog 2026-12-13 (fea74946c)
 - 🔧 Chore/Other:补齐新产物水印,重生成 Web 路由与小程序离线包 (c0d675a8c)
 - 🔧 Chore/Other:收拢多会话遗留工作树改动(启动页、管理端模块、评测产物),补齐新文件水印 (03554c829)
 - 🔧 Chore/Other:按 RN 五语词条重生成离线语言包 (b387d94f5)

@@ -221,6 +221,18 @@ export function ModelsPricingContent(): React.JSX.Element {
     )
   }, [data, keyword, t])
 
+  // 区域系数 = 同一模型在不同区域调用时的价格倍率（CN 为基准 1）。
+  // 2026-12-13：实测 200 条全部只有 CN 1，这一列对读者零信息还占宽度、引发“这是啥”的疑问，
+  // 故仅当真的存在非 1 倍的 us/eu 区域价时才显示，否则整列隐藏。
+  const showRegionColumn = React.useMemo(
+    () =>
+      (data ?? []).some((p) => {
+        const r = p.regionPricing
+        return Boolean(r && ((r.us ?? 1) !== 1 || (r.eu ?? 1) !== 1))
+      }),
+    [data],
+  )
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <BackButton />
@@ -299,7 +311,7 @@ export function ModelsPricingContent(): React.JSX.Element {
                       <TableHead className="text-right">{t('colInput')}</TableHead>
                       <TableHead className="text-right">{t('colOutput')}</TableHead>
                       <TableHead>{t('colCurrency')}</TableHead>
-                      <TableHead>{t('colRegion')}</TableHead>
+                      {showRegionColumn && <TableHead>{t('colRegion')}</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -344,9 +356,11 @@ export function ModelsPricingContent(): React.JSX.Element {
                             </TableCell>
                           )}
                           <TableCell className="text-muted-foreground">{p.currency}</TableCell>
-                          <TableCell className="text-label text-muted-foreground">
-                            {regions || '—'}
-                          </TableCell>
+                          {showRegionColumn && (
+                            <TableCell className="text-label text-muted-foreground">
+                              {regions || '—'}
+                            </TableCell>
+                          )}
                         </TableRow>
                       )
                     })}
