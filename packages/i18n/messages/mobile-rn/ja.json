@@ -8423,5 +8423,9 @@
     "remaining": "利用可能",
     "history": "最近の分析",
     "noHistory": "分析記録なし"
+  },
+  "fundScreen": {
+    "type": "種類",
+    "status": "状態"
   }
 }

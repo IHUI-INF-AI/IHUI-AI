@@ -8423,5 +8423,9 @@
     "remaining": "可用",
     "history": "最近分析",
     "noHistory": "暫無分析記錄"
+  },
+  "fundScreen": {
+    "type": "類型",
+    "status": "狀態"
   }
 }
