@@ -90,7 +90,7 @@
 
 ### 办公/文档能力单一真相源(强制,2026-12-13 机主定案)
 - **全项目只允许一条办公链**:文档中心、项目文件、工作区、IDE、对象存储、聊天附件统一走 `FileViewerDialog` → `UniversalFilePreview` → `FilePreview`;业务页面禁止直引 `PDFViewer` / `OfficePreview` / `OfficeConvertPreview`。预览、下载、AI 解读、AI 修订、版本历史都从这条链取,页面不得自带第二套弹窗或取数。
-- **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])`。上传白名单与上传分型唯一源 `packages/shared/src/utils/upload-policy.ts` 的 `UPLOADABLE_EXTS` / `UPLOAD_VIDEO_EXTS` / `uploadKindOfName`,web 的 `file-preview-kind` 只薄再导出,RN/小程序不得再写视频正则或文档扩展名数组。取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`,web/共享/RN/小程序源码里不得再出现 `split('.').pop()` 或 `lastIndexOf('.')` 形式的本地判型(去后缀取基名的 `getBaseName` 除外);`previewExtOf` 只是薄委托。
+- **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `UPLOADABLE_EXTS` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])`。取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`,web 的 `previewExtOf` 只是薄委托;上传白名单与扩展名解析都只在这里。
 - **永久禁回潮**:在线 Office iframe(`OfficeViewer` / `officeapps.live.com`)、旧 `message-file-preview` 的 `PdfEmbed` / `CsvPreview`、`PdfFilePreview`、以及 `RichFilePreview` 别名层与 `file-preview/index.ts` barrel;后两者已删除,不得重建。
 - **独立实现边界**:课堂工作台等独立文档实现只算受限离线回退;要进项目必须接统一办公链,不得自称或冒充统一办公底层。新增 Office 格式只改 `file-preview-kind` 一张表加对应渲染器,不得在页面里按扩展名分支;`packages/shared/src/chat/artifact-turn.ts` 的产物分型表必须同批覆盖 Office 全族,漏登由 `office-single-source.test.ts` 拦截。
 - **课堂工作台边界**:`智汇课堂教学工作台.html` 是受限离线回退,只保留打印/PDF 与本地 JSON;不得再内置 Word/Office 导出。需要 Word 一律到统一办公链用 `buildDocx` 生成。
