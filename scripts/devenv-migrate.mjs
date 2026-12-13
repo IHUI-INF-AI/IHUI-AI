@@ -151,6 +151,10 @@ import { plan as reHomePlan, repairOne as reHomeRepair } from './re-home-junctio
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// 2026-12-14 Q71:最小 PATH 下裸 `cmd.exe` 会 ENOENT,建 junction 的 fallback 直接失效。
+// 只解析系统 cmd，不改变调用参数；ComSpec 缺失时退回 %SystemRoot%\System32\cmd.exe。
+const CMD_EXE =
+  process.env.ComSpec || join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe')
 const DRIVE_ROOT = parse(ROOT).root
 
 /** 旧外置根(票面搬迁源)与新根(票面搬迁目标)。盘符由脚本自身位置推导,不写死。 */
@@ -1768,7 +1772,7 @@ function rebuildJunction(io, linkPath, newTarget) {
     return { ok: false, note: `断链失败(${(e && e.code) || e}),未动` }
   }
   const mk = (target) =>
-    io.spawnSync('cmd.exe', ['/c', 'mklink', '/J', linkPath, target], {
+    io.spawnSync(CMD_EXE, ['/c', 'mklink', '/J', linkPath, target], {
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
       encoding: 'utf8',
@@ -2511,7 +2515,7 @@ function selfTest() {
       const inner = join(root, 'inner-target')
       mkdirSync(inner, { recursive: true })
       writeFileSync(join(inner, 'recent.txt'), 'y', 'utf8') // mtime = 现在
-      const mk = spawnSync('cmd.exe', ['/c', 'mklink', '/J', join(j, 'linked'), inner], {
+      const mk = spawnSync(CMD_EXE, ['/c', 'mklink', '/J', join(j, 'linked'), inner], {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
         encoding: 'utf8',
