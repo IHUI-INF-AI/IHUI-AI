@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { rnControlHeight, rnRadius } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import { BlurTargetView } from '@/platform/blur'
@@ -50,7 +50,10 @@ export function CompanyMainScreen(): React.JSX.Element {
    *  外链走 `openExternal`（R18 唯一出口）：返回 boolean、从不抛；失败提示由
    *  `BottomPops` 挂的全局处理器统一弹 `common.cannotOpenLink`。 */
   const openCompanyPortal = useCallback(() => {
-    void openExternal(`${WEB_BASE_URL}/company`)
+    // 2026-12-13:落到 (float) 路由组的嵌入版 —— 只要公司内容,不套站点壳(MainShell 的
+    // 侧栏/顶栏/移动底栏套进系统浏览器就是桌面信息架构,和手机端看到的是两份版式)。
+    // `/company` 仍留给官网自己的公司大厅入口,两处共用同一个 CompanyOverview 组件。
+    void openExternal(`${WEB_BASE_URL}/company-float`)
   }, [])
 
   return (
@@ -137,36 +140,36 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: 'transparent' },
   // paddingBottom 要给胶囊底栏让位：TabBar docked 在文档流里,但它浮在页底,
   // 24 只够露半行脚注(实拍 v51-02 脚注最后一行被压住)。108 = 胶囊高 + 安全间距。
-  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 108 },
+  content: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.md, paddingBottom: 108 },
   hero: {
     borderRadius: rnRadius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: rnSpacing.lg,
+    paddingVertical: rnSpacing.lg,
   },
   heroRow: { flexDirection: 'row', alignItems: 'flex-end' },
   heroNumber: { fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 34 },
-  heroUnit: { fontSize: 13, marginLeft: 6, marginBottom: 3 },
-  heroTitle: { fontSize: 16, fontWeight: '600', marginTop: 8 },
-  heroDesc: { fontSize: 12.5, lineHeight: 19, marginTop: 6 },
-  sectionTitle: { fontSize: 15, fontWeight: '600', marginTop: 20, marginBottom: 10 },
+  heroUnit: { fontSize: rnType.bodySm.size, marginLeft: rnSpacing['xs-loose'], marginBottom: 3 },
+  heroTitle: { fontSize: rnType.title.size, fontWeight: '600', marginTop: rnSpacing.sm },
+  heroDesc: { fontSize: 12.5, lineHeight: 19, marginTop: rnSpacing['xs-loose'] },
+  sectionTitle: { fontSize: rnType.strong.size, fontWeight: '600', marginTop: rnSpacing.xl, marginBottom: rnSpacing['sm-loose'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
     width: '48.6%',
     borderRadius: rnRadius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 12,
-    marginBottom: 10,
+    paddingHorizontal: rnSpacing.md,
+    paddingTop: rnSpacing['sm-loose'],
+    paddingBottom: rnSpacing.md,
+    marginBottom: rnSpacing['sm-loose'],
     // 行内两张卡由自身内容定高,摘要长短不一时会一行齐一行不齐;定一个下限让同排等形。
     minHeight: 116,
   },
   cardIndex: { fontSize: 10.5, fontWeight: '600', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
-  cardName: { fontSize: 14.5, fontWeight: '600', marginTop: 4 },
+  cardName: { fontSize: 14.5, fontWeight: '600', marginTop: rnSpacing.xs },
   cardSummary: { fontSize: 11.5, lineHeight: 17, marginTop: 5 },
   cta: {
-    marginTop: 8,
+    marginTop: rnSpacing.sm,
     // 主按钮档取 touch(44):无障碍最小边,不写裸数(门 331 CONTROL_HEIGHT_TOKEN)
     height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
@@ -174,6 +177,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaText: { fontSize: 14.5, fontWeight: '600' },
-  footnote: { fontSize: 11, lineHeight: 17, marginTop: 12 },
+  footnote: { fontSize: 11, lineHeight: 17, marginTop: rnSpacing.md },
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
