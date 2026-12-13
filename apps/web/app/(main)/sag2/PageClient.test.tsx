@@ -85,6 +85,19 @@ vi.mock('@ihui/ui-react', () => ({
   Input: (props: Record<string, unknown>) => (
     <input {...(props as React.InputHTMLAttributes<HTMLInputElement>)} />
   ),
+  SelectableChip: ({
+    selected,
+    variant: _variant,
+    children,
+    ...rest
+  }: Record<string, unknown>) => (
+    <button
+      aria-pressed={selected ? 'true' : 'false'}
+      {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+    >
+      {children as React.ReactNode}
+    </button>
+  ),
 }))
 
 import PageClient from './PageClient'
