@@ -3247,8 +3247,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     expiresAt: z.union([z.string(), z.number()]).optional(),
     recommendedOptionId: z.string().optional(),
     recommendedReason: z.string().max(200).optional(),
-    // 多题批:与 SSE question 帧同形,逐题带选项与推荐;上限防脏数据撑爆 metadata。
-    questions: z.array(questionSubSchema).max(20).optional(),
+    // 多题批:与 SSE question 帧同形,逐题带选项与推荐;与 ai-service MAX_QUESTIONS 对齐。
+    questions: z.array(questionSubSchema).max(4).optional(),
   })
 
   server.post('/chat/questions', async (request, reply) => {

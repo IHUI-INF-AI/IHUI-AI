@@ -35,9 +35,7 @@ function buildInitialAnswers(subQuestions: PendingSubQuestion[]): Record<string,
     const recommended = sub.recommendedOptionId
     next[sub.id] = {
       selectedIds:
-        recommended && sub.options.some((option) => option.id === recommended)
-          ? [recommended]
-          : [],
+        recommended && sub.options.some((option) => option.id === recommended) ? [recommended] : [],
       customText: '',
     }
   }
@@ -102,7 +100,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
   const isBatch = Boolean(question?.questions?.length)
 
   // 换新提问 → 清空本地作答态;每题有合法推荐项时默认预选(只预选,不自动提交)
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只按 questionId 重置,同一问的载荷变化不冲掉用户改选
+
   React.useEffect(() => {
     setAnswers(buildInitialAnswers(subQuestions))
     setPhase('idle')
@@ -239,7 +237,6 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       onKeyDownCapture={handleCardKeyDown}
       className={cn(
         'font-[weight:inherit] mx-auto w-full max-w-3xl rounded-lg border border-stroke-default bg-card p-3 text-body shadow-elevation-sm',
-        'focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-stroke-focus',
         className,
       )}
     >
@@ -409,6 +406,12 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
           )
         })}
       </div>
+
+      {isBatch && !canAnswer && phase === 'idle' && (
+        <p className="mt-2 text-right text-size-caption text-muted-foreground">
+          {t('answerAllHint')}
+        </p>
+      )}
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <Button
