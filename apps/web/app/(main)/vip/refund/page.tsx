@@ -34,7 +34,7 @@ export default function VipRefundPage() {
         <CardContent className="space-y-2 py-6">
           <div className="flex items-center gap-2">
             <RotateCcw className="h-5 w-5 text-brand" />
-            <span className="text-lg font-semibold">{t('title')}</span>
+            <span className="section-title">{t('title')}</span>
           </div>
           <div className="font-[weight:inherit] text-body text-text-secondary">{t('intro')}</div>
         </CardContent>
@@ -42,7 +42,7 @@ export default function VipRefundPage() {
 
       <Card>
         <CardContent className="space-y-3 py-6">
-          <div className="text-body font-semibold">{t('sec1')}</div>
+          <div className="section-title-sm">{t('sec1')}</div>
           <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>· {t('s1b1')}</li>
             <li>· {t('s1b2')}</li>
@@ -50,20 +50,20 @@ export default function VipRefundPage() {
             <li>· {t('s1b4')}</li>
           </ul>
 
-          <div className="text-body font-semibold">{t('sec2')}</div>
+          <div className="section-title-sm">{t('sec2')}</div>
           <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>· {t('s2b1')}</li>
             <li>· {t('s2b2')}</li>
             <li>· {t('s2b3')}</li>
           </ul>
 
-          <div className="text-body font-semibold">{t('sec3')}</div>
+          <div className="section-title-sm">{t('sec3')}</div>
           <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>· {t('s3b1')}</li>
             <li>· {t('s3b2')}</li>
           </ul>
 
-          <div className="text-body font-semibold">{t('sec4')}</div>
+          <div className="section-title-sm">{t('sec4')}</div>
           <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>· {t('s4b1')}</li>
             <li>· {t('s4b2')}</li>
@@ -75,7 +75,7 @@ export default function VipRefundPage() {
         <CardContent className="space-y-3 py-6">
           <div className="flex items-center gap-2">
             <Receipt className="h-5 w-5 text-brand" />
-            <span className="text-body font-semibold">{t('invoice')}</span>
+            <span className="section-title-sm">{t('invoice')}</span>
           </div>
           <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>· {t('invB1')}</li>

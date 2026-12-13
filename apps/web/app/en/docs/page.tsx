@@ -214,7 +214,7 @@ export default function EnDocsPage() {
         <section className="mt-16">
           <div className="flex items-center gap-3">
             <Rocket className="h-6 w-6 text-primary" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">Quick Start</h2>
+            <h2 className="page-heading">Quick Start</h2>
           </div>
           <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
             Ship your first AI feature in minutes. Each guide links to the full Chinese documentation.
@@ -252,7 +252,7 @@ export default function EnDocsPage() {
         <section className="mt-16">
           <div className="flex items-center gap-3">
             <BookOpen className="h-6 w-6 text-primary" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h2 className="page-heading">
               Documentation Categories
             </h2>
           </div>
@@ -291,7 +291,7 @@ export default function EnDocsPage() {
         <section className="mt-16 rounded-lg border bg-card p-3">
           <div className="flex items-center gap-3">
             <Code className="h-6 w-6 text-primary" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h2 className="page-heading">
               Quick API Example
             </h2>
           </div>
@@ -314,7 +314,7 @@ cd my-ai-app && ihui dev`}</code>
         <section className="mt-16">
           <div className="flex items-center gap-3">
             <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h2 className="page-heading">
               Architecture Overview
             </h2>
           </div>
@@ -346,7 +346,7 @@ cd my-ai-app && ihui dev`}</code>
         <section className="mt-16">
           <div className="flex items-center gap-3">
             <Users className="h-6 w-6 text-primary" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h2 className="page-heading">
               Community &amp; Support
             </h2>
           </div>
@@ -380,7 +380,7 @@ cd my-ai-app && ihui dev`}</code>
 
         {/* Footer CTA */}
         <section className="mt-16 rounded-2xl border bg-primary/5 p-3 text-center">
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             Ready to build?
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

@@ -290,7 +290,7 @@ export function BannerAdminPage({
         wrapperClassName="w-full max-w-xs"
       />
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -311,7 +311,7 @@ export function BannerAdminPage({
               <TableRow>
                 <TableCell
                   colSpan={colCount}
-                  className="px-4 py-10 text-center text-muted-foreground"
+                  className="empty-state"
                 >
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {copy.loading}
@@ -321,9 +321,9 @@ export function BannerAdminPage({
               <TableRow>
                 <TableCell
                   colSpan={colCount}
-                  className="px-4 py-10 text-center text-muted-foreground"
+                  className="empty-state"
                 >
-                  <EmptyIcon className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                  <EmptyIcon className="empty-state-icon" />
                   {copy.noData}
                 </TableCell>
               </TableRow>
@@ -415,7 +415,7 @@ export function BannerAdminPage({
               <DialogTitle>{editing ? copy.editTitle : copy.createTitle}</DialogTitle>
             </DialogHeader>
             {err && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+              <div className="form-error">
                 {err}
               </div>
             )}

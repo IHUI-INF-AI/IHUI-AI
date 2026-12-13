@@ -104,7 +104,7 @@ export function NotificationCenter({
       <div className="flex items-center justify-between px-4 py-3 pr-12">
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-primary" />
-          <span className="text-body font-semibold">通知中心</span>
+          <span className="section-title-sm">通知中心</span>
           {unreadCount > 0 && (
             <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1.5 text-size-caption font-medium leading-none tabular-nums text-muted-foreground">
               {unreadCount}

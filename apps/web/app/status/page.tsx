@@ -281,7 +281,7 @@ function Section({
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-center gap-2">
           <Icon className="h-4 w-4 text-primary" />
-          <p className="text-body font-semibold">{title}</p>
+          <p className="section-title-sm">{title}</p>
         </div>
         {children}
       </CardContent>

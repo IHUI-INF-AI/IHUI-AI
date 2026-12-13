@@ -370,7 +370,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
 
       {/* 痛点 */}
       <section className="mt-16 rounded-lg border bg-card p-3">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="page-heading">
           {uc.problemTitle}
         </h2>
         <ul className="mt-6 space-y-3">

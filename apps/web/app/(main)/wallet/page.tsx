@@ -299,7 +299,7 @@ export default function WalletPage() {
 
       {allow && overview ? (
         <section className="rounded-lg border bg-card p-3 text-card-foreground shadow-elevation-md">
-          <h2 className="text-body font-semibold">{t('overviewTitle')}</h2>
+          <h2 className="section-title-sm">{t('overviewTitle')}</h2>
           <div className="mt-3 grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
             {[
               { label: t('withdrawable'), value: overview.withdrawableCents, primary: true },
@@ -323,7 +323,7 @@ export default function WalletPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ArrowRightLeft className="h-4 w-4 text-primary" />
-              <span className="text-body font-semibold">{t('convertTitle')}</span>
+              <span className="section-title-sm">{t('convertTitle')}</span>
             </div>
             <span className="text-label text-muted-foreground">{t('convertRule')}</span>
           </div>
@@ -352,7 +352,7 @@ export default function WalletPage() {
       {allow && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">{t('ledgerTitle')}</h2>
+            <h2 className="section-title">{t('ledgerTitle')}</h2>
             <div className="flex gap-1 rounded-lg border bg-muted/30 p-1" role="tablist">
               {[
                 { id: 'balance' as const, label: t('flowTabBalance') },
@@ -414,7 +414,7 @@ export default function WalletPage() {
               <TableBody>
                 {activeLoading ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                    <TableCell colSpan={5} className="empty-state">
                       <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                       {t('loading')}
                     </TableCell>
@@ -427,8 +427,8 @@ export default function WalletPage() {
                   </TableRow>
                 ) : activeCount === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                      <Wallet className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                    <TableCell colSpan={5} className="empty-state">
+                      <Wallet className="empty-state-icon" />
                       {t('empty')}
                     </TableCell>
                   </TableRow>

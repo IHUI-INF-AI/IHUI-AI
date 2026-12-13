@@ -162,7 +162,7 @@ export function ModelsSection({
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-primary" />
-          <p className="text-body font-semibold">模型可用性 ({total})</p>
+          <p className="section-title-sm">模型可用性 ({total})</p>
         </div>
         {list.length === 0 ? (
           <p className="font-[weight:inherit] py-4 text-center text-body text-muted-foreground">

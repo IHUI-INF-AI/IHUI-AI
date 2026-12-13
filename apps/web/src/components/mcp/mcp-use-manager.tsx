@@ -133,7 +133,7 @@ export function McpUseManager() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{t('useTitle')}</h2>
+        <h2 className="section-title">{t('useTitle')}</h2>
         <Select value={range} onValueChange={(v) => setRange(v as Range)}>
           <SelectTrigger className="w-[140px]">
             <SelectValue />

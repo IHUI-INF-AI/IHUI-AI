@@ -89,7 +89,7 @@ export function McpPromptManager() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold">{t('promptTitle')}</h2>
+      <h2 className="section-title">{t('promptTitle')}</h2>
 
       {isLoading ? (
         <div className="flex justify-center py-12">

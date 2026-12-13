@@ -184,7 +184,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-cta text-cta-foreground">
             <Bot className="h-4 w-4" />
           </div>
-          <span className="text-body font-semibold">{t('title')}</span>
+          <span className="section-title-sm">{t('title')}</span>
           {sessionId && (
             <Tooltip content={sessionId}>
               <span data-testid="session-id" className="truncate text-label text-muted-foreground">

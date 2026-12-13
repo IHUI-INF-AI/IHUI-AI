@@ -81,7 +81,7 @@ export default function ReferralPage() {
   return (
     <PageShell className="space-y-4">
       <div className="flex items-center gap-2">
-        <h1 className="text-lg font-semibold">{t('referralTitle')}</h1>
+        <h1 className="section-title">{t('referralTitle')}</h1>
       </div>
 
       {isLoading ? (
@@ -116,7 +116,7 @@ export default function ReferralPage() {
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
                   {t('commissionPending')}
                 </div>
-                <div className="text-lg font-semibold">
+                <div className="section-title">
                   {formatCnyCents(summary?.pendingCents ?? 0)}
                 </div>
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
@@ -183,7 +183,7 @@ export default function ReferralPage() {
                           : (STATUS_LABEL[row.status] ?? row.status)}
                       </div>
                     </div>
-                    <div className="text-body font-semibold">
+                    <div className="section-title-sm">
                       +{formatCnyCents(row.commissionCents)}
                     </div>
                   </div>

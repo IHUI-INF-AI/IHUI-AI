@@ -35,7 +35,7 @@ export function EcosystemHub() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6">
       <header className="mb-6">
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
+        <h1 className="section-title">{t('title')}</h1>
         <p className="mt-1 text-label text-muted-foreground">{t('description')}</p>
       </header>
 

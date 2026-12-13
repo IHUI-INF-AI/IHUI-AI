@@ -431,7 +431,7 @@ function DetailsContent() {
         {tc('back')}
       </Link>
 
-      <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+      <h1 className="page-heading">
         {t('details')}
       </h1>
 

@@ -120,7 +120,7 @@ export default function RechargePage() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {serverError && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+              <div className="form-error">
                 {serverError}
               </div>
             )}

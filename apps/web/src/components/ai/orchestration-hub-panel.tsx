@@ -1067,7 +1067,7 @@ export function OrchestrationHubPanel() {
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cta text-cta-foreground">
           <Activity className="h-3.5 w-3.5" />
         </div>
-        <span className="text-body font-semibold">{t('title')}</span>
+        <span className="section-title-sm">{t('title')}</span>
         <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span>{t('status.running')}</span>

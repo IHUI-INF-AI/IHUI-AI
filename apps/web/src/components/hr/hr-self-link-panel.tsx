@@ -81,7 +81,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
 
   if (meQuery.isLoading) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -105,7 +105,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
       <div className="flex items-start gap-2">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
         <div className="space-y-1">
-          <h2 className="text-body font-semibold">{t('linkPendingTitle')}</h2>
+          <h2 className="section-title-sm">{t('linkPendingTitle')}</h2>
           <p className="text-label text-muted-foreground">{t('linkPendingDesc')}</p>
         </div>
       </div>

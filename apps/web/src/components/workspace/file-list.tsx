@@ -66,7 +66,7 @@ export function FileList({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <table className="font-[weight:inherit] w-full text-body">
         <thead className="bg-muted/50">
           <tr className="text-left">

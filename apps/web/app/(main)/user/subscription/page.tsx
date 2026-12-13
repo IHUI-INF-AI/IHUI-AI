@@ -142,7 +142,7 @@ export default function SubscriptionPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看订阅状态" />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('subscription.loading')}
         </div>
@@ -157,7 +157,7 @@ export default function SubscriptionPage() {
                 </div>
                 <div className="space-y-1">
                   <p className="text-body text-muted-foreground">{t('subscription.current')}</p>
-                  <p className="text-lg font-semibold">
+                  <p className="section-title">
                     {status?.vipLevel ?? 'VIP'} {t('subscription.activated')}
                   </p>
                   <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">
@@ -190,7 +190,7 @@ export default function SubscriptionPage() {
                   <Crown className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-lg font-semibold">{t('subscription.notSubscribed')}</p>
+                  <p className="section-title">{t('subscription.notSubscribed')}</p>
                   <p className="text-body text-muted-foreground">
                     {t('subscription.notSubscribedHint')}
                   </p>

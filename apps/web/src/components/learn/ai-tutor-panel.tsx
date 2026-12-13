@@ -132,7 +132,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
       <CardContent className="min-[640px]:p-3 flex h-full flex-col gap-4 p-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
-          <span className="text-body font-semibold">{t('title')}</span>
+          <span className="section-title-sm">{t('title')}</span>
         </div>
 
         <div className="space-y-2">

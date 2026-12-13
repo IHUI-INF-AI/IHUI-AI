@@ -166,7 +166,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
     >
       <div className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
-          <span className="text-body font-semibold">
+          <span className="section-title-sm">
             {t('ruleDetailTitle', { name: rule.name })}
           </span>
           <CloseButton aria-label={tCommon('close')} onClick={onClose} />
@@ -215,7 +215,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {tCommon('loading')}
           </div>

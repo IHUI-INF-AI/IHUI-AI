@@ -193,7 +193,7 @@ export default function ProfilePage() {
       <ProfileAccountInfo user={user} data={data} />
 
       <div className="space-y-2">
-        <h2 className="text-body font-semibold">{t('aiUsage')}</h2>
+        <h2 className="section-title-sm">{t('aiUsage')}</h2>
         <TokenUsagePanel
           promptTokens={aiStats.promptTokens}
           completionTokens={aiStats.completionTokens}
@@ -203,12 +203,12 @@ export default function ProfilePage() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-body font-semibold">{t('routines')}</h2>
+        <h2 className="section-title-sm">{t('routines')}</h2>
         <RoutinesPanel routines={[]} />
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-body font-semibold">{t('voiceRecord')}</h2>
+        <h2 className="section-title-sm">{t('voiceRecord')}</h2>
         <VoiceRecord />
       </div>
 

@@ -32,7 +32,7 @@ export function ByokIncomeChart({ data, loading }: Props) {
       <CardContent className="min-[640px]:p-3 p-3">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-body font-semibold">{t('byokTrend')}</p>
+            <p className="section-title-sm">{t('byokTrend')}</p>
             <p className="text-label text-muted-foreground">{t('byokTrendDesc')}</p>
           </div>
           <p className="text-body font-bold text-emerald-600 dark:text-emerald-400">

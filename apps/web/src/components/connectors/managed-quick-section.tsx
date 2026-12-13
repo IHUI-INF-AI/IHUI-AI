@@ -51,7 +51,7 @@ export function ManagedQuickSection({
       <div className="flex items-start gap-2">
         <ShieldCheck className="mt-0.5 h-4 w-4 text-primary" />
         <div className="space-y-0.5">
-          <p className="text-body font-semibold">{t('quickTitle')}</p>
+          <p className="section-title-sm">{t('quickTitle')}</p>
           <p className="text-label text-muted-foreground">{t('quickHint')}</p>
         </div>
       </div>

@@ -120,7 +120,7 @@ export function HubInboxPanel(): React.ReactElement {
     <section className="rounded-xl border p-4" data-testid="hub-panel">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <h2 className="text-body font-semibold">{t('title')}</h2>
+          <h2 className="section-title-sm">{t('title')}</h2>
           <p className="text-caption text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button

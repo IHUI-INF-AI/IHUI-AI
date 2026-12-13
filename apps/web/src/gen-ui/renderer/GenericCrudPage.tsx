@@ -519,7 +519,7 @@ export function GenericCrudPage({
               <TableRow>
                 <TableCell
                   colSpan={colSpan}
-                  className="px-4 py-10 text-center text-muted-foreground"
+                  className="empty-state"
                 >
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {compiled.texts.loading}
@@ -529,7 +529,7 @@ export function GenericCrudPage({
               <TableRow>
                 <TableCell
                   colSpan={colSpan}
-                  className="px-4 py-10 text-center text-muted-foreground"
+                  className="empty-state"
                 >
                   {compiled.texts.empty}
                 </TableCell>

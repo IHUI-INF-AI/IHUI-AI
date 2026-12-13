@@ -210,7 +210,7 @@ export function McpManager() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{t('managerTitle')}</h2>
+        <h2 className="section-title">{t('managerTitle')}</h2>
         <Button size="sm" onClick={() => setDialogOpen(true)}>
           <Plus className="h-4 w-4" />
           {t('addServer')}

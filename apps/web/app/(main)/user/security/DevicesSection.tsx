@@ -20,10 +20,10 @@ export function DevicesSection({ devicesList, devicesLoading, dateFmt }: Props) 
     <section className="space-y-3 mt-6 pt-6">
       <div className="flex items-center gap-2">
         <Monitor className="h-4 w-4 text-muted-foreground" />
-        <h2 className="text-body font-semibold">{t('devices')}</h2>
+        <h2 className="section-title-sm">{t('devices')}</h2>
       </div>
       {devicesLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('devicesLoading')}
         </div>

@@ -155,7 +155,7 @@ export function PlanReviewPanel({
     <div className="rounded-xl border bg-card" data-testid="plan-review-panel">
       <div className="flex items-center gap-2 px-4 py-2.5">
         <ClipboardList className="h-4 w-4 text-primary" />
-        <h3 className="text-body font-semibold">{t('title')}</h3>
+        <h3 className="section-title-sm">{t('title')}</h3>
         {/* D98④:查看 PR(与 D15 同 URL 源,仅跳转) */}
         {pullRequestUrl && (
           <a
