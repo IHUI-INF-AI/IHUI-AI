@@ -106,4 +106,28 @@ describe('后台标题与表格单一实现', () => {
     expect(dataTable).toContain('<AdminTable')
     expect(dataTable).not.toContain('<table className=')
   })
+
+  /**
+   * 2026-12-14：统一表格引擎与外壳的“存量不得回退”底线。
+   * 本仓库有并发写入，回潮不需要谁故意改坏，一次合并就能把类冲掉。
+   * 这里只守下限：页面迁进来可以多，不能少；少了就是被覆盖了。
+   */
+  it('DataTable 与统一外壳的接入量不得低于当前存量', () => {
+    const dataTableUsers = files.filter((file) =>
+      /<DataTable[\s>]/.test(readFileSync(file, 'utf8')),
+    )
+    const shellUsers = files.filter((file) =>
+      /<AdminPageContainer[\s>]/.test(readFileSync(file, 'utf8')),
+    )
+    expect(dataTableUsers.length).toBeGreaterThanOrEqual(24)
+    expect(shellUsers.length).toBeGreaterThanOrEqual(250)
+  })
+
+  it('DataTable 保留受控排序与吸顶滚动能力，供服务端分页页接入', () => {
+    const src = readFileSync(join(webRoot, 'src', 'components', 'data', 'DataTable.tsx'), 'utf8')
+    expect(src).toContain('onSortChange')
+    expect(src).toContain('maxHeight')
+    // 受控时不本地排序：否则服务端分页页会出现“只排当前页”
+    expect(src).toContain('if (controlled) return indexed')
+  })
 })

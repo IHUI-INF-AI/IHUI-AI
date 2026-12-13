@@ -121,7 +121,7 @@ const ROOT_BINARY_EXTS = new Set([
 /** 根目录允许的工程配置文件形态(根目录错位源文件判据的豁免面) */
 const ROOT_CONFIG_ALLOW = /(\.config\.(ts|js|mjs|cjs)|\.d\.ts|\.setup\.(ts|js)|\.mjs|\.cjs)$/
 
-const SRC_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sql', '.css', '.scss', '.vue', '.svelte', '.kt', '.swift', '.java', '.rs', '.go', '.sh', '.ps1'])
+const SRC_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.sql', '.css', '.scss', '.vue', '.svelte', '.kt', '.swift', '.java', '.rs', '.go', '.sh', '.ps1', '.vbs'])
 const DOC_EXTS = new Set(['.md', '.mdx', '.txt', '.rst'])
 const CFG_EXTS = new Set(['.json', '.jsonc', '.jsonl', '.ndjson', '.yaml', '.yml', '.toml', '.ini', '.env', '.lock'])
 
