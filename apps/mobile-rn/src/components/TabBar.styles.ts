@@ -10,7 +10,7 @@
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
-import type { ViewStyle, TextStyle, ImageStyle } from 'react-native'
+import type { ViewStyle, TextStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import {
@@ -63,6 +63,11 @@ export function tabBarHeightFor(fontScale: number = PixelRatio.getFontScale()): 
   if (fontScale >= 1.5) return TAB_BAR_HEIGHT + TAB_BAR_LARGE_TEXT_EXTRA_PX
   return isTabBarShortViewport() ? TAB_BAR_HEIGHT_SHORT_PX : TAB_BAR_HEIGHT
 }
+/**
+ * 图标尺寸契约转发(24dp):几何仍与小程序同源,由 `tab-bar-spec-shape.test.ts` 钉住。
+ * 2026-12-14 起底栏图标统一为 lucide 线稿,`Icon` 自身按此档传 `size` —— 不再由
+ * ImageStyle 位图样式消费,但这一枚导出必须保留(跨端对账的转发点)。
+ */
 export const TAB_BAR_ICON_SIZE = TAB_BAR_ICON_SIZE_PX
 export const TAB_BAR_FONT_SIZE = TAB_BAR_FONT_SIZE_PX
 /** 选中态字号:比未选中大 1px(2026-10-20 用户定稿「选中时文字稍微放大加粗」) */
@@ -256,18 +261,6 @@ export const tabBarStyles = {
     paddingHorizontal: rnSpacing.sm,
   } satisfies ViewStyle,
 
-  icon: {
-    width: TAB_BAR_ICON_SIZE,
-    height: TAB_BAR_ICON_SIZE,
-    resizeMode: 'contain',
-  } satisfies ImageStyle,
-
-  /** 矮屏横排图标：22 与 iconSlotCompact 同径，避免 24 图溢出 22 槽 */
-  iconCompact: {
-    width: 22,
-    height: 22,
-  } satisfies ImageStyle,
-
   /**
    * 选中态图标槽(2026-10-20 定稿;2026-12-09 二次返修)。
    *
@@ -275,7 +268,8 @@ export const tabBarStyles = {
    * 栅格化后错位糊在图标左侧(李总截图那团灰黑斑);改两层几何圆后,真机又出现
    * "选中图标顶上一截 44×6px 的实色蓝条"(圆被父级裁剪后的残片)。两次都是
    * "叠几何发光"这条路在安卓上不可控,故彻底停用,槽内只留图标本体。
-   * 选中区分改由"素材原色 + 强调色加粗标签 + 字号 +1"承担。
+   * 选中区分由"图标与标签同取 brandAccent.deep + 标签加粗 + 字号 +1"承担。
+   * 2026-12-14:位图 Image 档(icon/iconCompact)随图标语言统一退役,槽宽高保持不变。
    */
   iconSlot: {
     width: 32,

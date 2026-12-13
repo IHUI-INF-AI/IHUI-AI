@@ -70,15 +70,15 @@
     },
     {
       "generator": "gen-mobile-tabbar-icon-data",
-      "status": "no-check-surface",
-      "checkCommand": "(不运行;脚本无任何检查旗标,main 无条件写入)",
-      "firstReading": "静态:10/10 data URI,产物 apps/mobile-rn/src/components/tabbarIconData.ts 在跟踪",
+      "status": "retired-2026-12-14",
+      "checkCommand": "(不运行;生成器已删除,产物 tabbarIconData.ts 同批退役)",
+      "firstReading": "静态:10/10 data URI 产物已删;底栏五个 tab 改 lucide 矢量线稿(见 TabBar.tsx TABS)",
       "wired": [],
       "evidence": [
-        "scripts/gen-mobile-tabbar-icon-data.mjs:74(无条件 writeFileSync)",
-        "scripts/gen-mobile-tabbar-icon-data.mjs:28(输出路径)"
+        "apps/mobile-rn/src/components/tabbarIconData.ts:已删除(删除意图台账已登记)",
+        "scripts/gen-mobile-tabbar-icon-data.mjs:已删除"
       ],
-      "why": "无 dry-run/--check;要接门必须先给它补只读检查模式(本次禁止新写业务生成器行为)。裁定 2026-11-06:另开单补 --check,本轮不动生成器、不接门"
+      "why": "2026-12-14 底栏图标语言统一:位图 data URI 与线稿混排造成同一排三种素材与三种选中色,产物零消费后与生成器、镜像测试同批退役;不是绕道门,是该生成器已无对象"
     },
     {
       "generator": "generate-stub-routes",
@@ -117,13 +117,10 @@
     },
     {
       "generator": "gen-mobile-tabbar-icon-data",
-      "command": "(不运行,会覆盖产物)",
-      "delta": "无 --check/--dry-run;产物 tabbarIconData.ts 为 10 个 data URI(内容未能在本树复算,缺 sharp)",
-      "evidence": [
-        "scripts/gen-mobile-tabbar-icon-data.mjs:24(sharp 依赖)",
-        "scripts/gen-mobile-tabbar-icon-data.mjs:74(无条件写)"
-      ],
-      "action": "已裁定 2026-11-06:另开单补 --check(只读比对 OUT 内容);本轮不动生成器"
+      "command": "(已删除,不再可运行)",
+      "delta": "生成器与产物 2026-12-14 同批退役:底栏改 lucide 线稿,data URI 面不再存在",
+      "evidence": ["scripts/tests/gen-mobile-tabbar-icon-data-check.test.mjs:已删除"],
+      "action": "已裁定 2026-12-14:随图标语言统一退役,不重生成覆盖"
     },
     {
       "generator": "gen-miniapp-code",

@@ -62,7 +62,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
@@ -261,11 +261,8 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
     },
     glyphBtn: {
+      ...buttonAppearance(tk, 'ghost', 'touch'),
       width: 44,
-      height: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
     },
     section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacing.lg },
     sectionHead: {
@@ -340,18 +337,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.gray['200'],
     },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.compact,
-    },
-    chipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
     empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
     skeletonLine: { height: rnType.body.size, borderRadius: rnRadius.xs },
@@ -724,24 +710,35 @@ export function CommunityHomeScreen({
               </Tappable>
             ) : null}
           </View>
-          <View style={styles.chipRow}>
+          {/* 2026-12-14 美化:原实现是一排白底描边胶囊(只有名字、单行堆叠),与上方
+              「最近使用」的卡片形态分叉,真机实拍读成一堆按钮而不是一列可用入口。
+              改为与最近使用同源的横滑卡(同宽 224、同样的头像点与圆角/描边档),
+              一屏内两段"智能体入口"从此同形。 */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.recentRow}
+          >
             {myAgents.slice(0, 8).map((a) => (
               <Tappable
                 key={a.id}
                 style={[
-                  styles.chip,
+                  styles.recentCard,
                   { borderColor: tk.border.light, backgroundColor: surface.card },
                 ]}
                 onPress={() => onPressMyAgent?.(a)}
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
               >
-                <Text style={[styles.chipText, { color: txt.primary }]} numberOfLines={1}>
-                  {a.name}
-                </Text>
+                <AvatarDot agent={a} colorScheme={colorScheme} styles={styles} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
+                    {a.name}
+                  </Text>
+                </View>
               </Tappable>
             ))}
-          </View>
+          </ScrollView>
         </View>
       ) : null}
 

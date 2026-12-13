@@ -888,3 +888,8 @@
 {"path":"apps/api/src/routes/__tests__/agent-registry-unified.test.ts","reason":"2026-12-05 双远端收敛补录:origin/main 已删除该测试文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用","until":null}
 {"path":"apps/ai-service/tests/test_local_providers.py","reason":"2026-12-06 双远端收敛补录:origin/main b8f8a217b2(第52批 pytest 收口)已删除该文件且本侧未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"packages/ui-native/src/tabs.tsx","reason":"2026-12-10 退役 RN 第二份分段页签:RN 页签唯一实现为 common/SegmentedTabs.tsx,守门 341 S8 禁其回潮;落地树引用图复量 0 处运行时引用,仅余同批摘除的接线测试取材行与 scripts 守门字面量","until":null}
+{"path": "apps/web/src/components/file-preview/__tests__/rich-file-preview.test.tsx", "reason": "2026-12-13 收敛补录:origin/main 提交 3848923fb(refactor(office): 删除 RichFilePreview 别名层,会话流直连统一派发器)已删 RichFilePreview 别名层,针对该别名层的专项测试随目标一并退役;本侧从未改动该文件;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量(唯一字形命中在 office-single-source.test.ts,指向的是同批已删的 rich-file-preview.tsx,非本文件)", "until": null}
+{"path": "apps/web/src/styles/admin-table.css", "reason": "2026-12-13 收敛补录:origin/main 提交 01a4f4d0d(后台原生表格统一接入唯一视觉层)已删该独立样式文件,后台表格样式统一收进唯一视觉层;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处引用由旁路删除门引用图复量", "until": null}
+{"path":"apps/mobile-rn/src/components/tabbarIconData.ts","reason":"2026-12-14 底栏图标语言统一:五个 tab 改用 lucide 矢量线稿,位图 data URI 产物零消费退役;引用图复量见 TabBar.tsx 单处 import 已删","until":null}
+{"path":"scripts/gen-mobile-tabbar-icon-data.mjs","reason":"2026-12-14 随 tabbarIconData.ts 退役:该生成器唯一输出即已删产物,无第二消费方;generator-convergence 基线两处登记同批摘除","until":null}
+{"path":"scripts/tests/gen-mobile-tabbar-icon-data-check.test.mjs","reason":"2026-12-14 随生成器退役的镜像测试:被测脚本已删,测试无对象可测","until":null}
