@@ -97,6 +97,10 @@ function todoHotspots(limit = 3) {
     const rel = path.relative(ROOT, f).replace(/\\/g, '/')
     // 测试夹具里成片的 TODO 字符串不是待办;本挖掘器与 TODO 检查器自身也会引用这些词,别自噬。
     if (rel.startsWith('scripts/tests/') || /\.test\.[cm]?[jt]sx?$/.test(rel)) continue
+    // 临时/备份/被删文件的残影不挖票:2026-12-13 Q39 实证,扫描到 scripts/ops/mine-work.fix.tmp.mjs
+    // 的 18 处 TODO,派单后目标文件已被清理,会话只能报“文件不存在”并零写入,白烧一班。
+    if (/(^|\/)(?:\.ihui-agent\/tmp|node_modules|\.next|dist|coverage)\//.test(rel)) continue
+    if (/\.(?:tmp|bak|orig|rej|swp)(?:\.|$)/i.test(rel) || /\.fix\.tmp\./i.test(rel)) continue
     if (rel === 'scripts/ops/mine-work.mjs' || rel === 'scripts/check-ignore-todos.mjs') continue
     let text
     try {
