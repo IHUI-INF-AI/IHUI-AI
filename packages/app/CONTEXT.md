@@ -109,5 +109,18 @@ RN 侧**共享屏层**:`src/features/`(现读 194 个特性目录)装整屏级�
    `packages/types/src/ui-native-components.ts`,RN 端经 `apps/mobile-rn/src/components/agent-runtime-panel-labels.ts`
    取词;运行时 hook 在 `@ihui/shared`。**裁决:不要在本包重建第三份面板;统一动作应发生在
    `@ihui/shared` 的 hook 层与两端渲染层,不在 `packages/app` 的 features 里。**
+9. **别拿"端内零 import"当删除依据 —— `features/chat/` 七件与 `features/llm-settings/` 六件有两条非端内锚点(2026-12-13 裁定;本条同时是对一次误判的更正)**
+   这 13 个 `.tsx`(合计 5900 行)在 `apps/mobile-rn` 与 `apps/web` 里确实零 import,看着像孤儿 —— 上一轮判定曾因此写错。
+   它们被下面两个面锚着,**动它们会直接挂测试**:
+   - **小程序契约测试**:`apps/miniapp-taro/tests/chat-{ChatActionBar,ChatComposer,ChatDrawer,ChatPanels,ChatPickers,ChatVoiceTurn,header,message-list}-contract.test.tsx`
+     八枚(每枚 140-240 行)**直接 import 本包这七个组件**作为被测对象(小程序该块有自己的实现,契约以共享层这份为准)。
+     小程序 `test = vitest run --passWithNoTests`,根 `test = turbo run test` 覆盖全部 workspace ⇒ **这些测试在跑**。
+   - **RN 弹层几何测试**:`apps/mobile-rn/tests/dialog-geometry.test.ts:654-672` **读源码文本**断言
+     `form-surface-shell.tsx` 导出 `LlmFormLayout = 'sheet' | 'dialog'` 且走 `useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)`,
+     并逐件断言 `bulk-dialog(680)` / `compare-dialog(900)` / `copy-model-dialog(520)` / `model-form-sheet(620)` / `provider-form-sheet(560)`
+     五件都用 `<FormSurfaceShell>` + 指定 `maxWidth` 且**不用 `AppModal`**。
+   **裁定:不删。** 要动它们的前提是「小程序端整体下线」—— 那是仓级决策,不是清理动作;
+   只删这 13 个而不下线测试 = 让 9 枚测试直接挂,且把共享层契约的唯一证据毁掉。
+   **判死活时务必把 `apps/*/tests`、`packages/*/tests` 与 `scripts/tests` 三个面都算进消费腿**,只看端内 import 会造出假死。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
