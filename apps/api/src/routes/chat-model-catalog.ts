@@ -255,7 +255,10 @@ function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[
  * 号池超时后再开 60s 冷却,期间直接跳过号池腿,避免每个请求都重新点燃 60s 探测。
  */
 const CHAT_CATALOG_PLATFORM_BUDGET_MS = 4_000
-const CHAT_CATALOG_POOL_BUDGET_MS = 3_500
+// 2026-12-13:号池目录冷启动实测 3.6s,3.5s 预算会把整份号池行切掉(只剩 7 条平台行),
+// 选择器随后 409「不在号池清单」。6s 仍低于路由 8s 上限,给冷探测留出余量;
+// 热缓存下通常 <200ms,不会把每轮请求都拖到 6s。
+const CHAT_CATALOG_POOL_BUDGET_MS = 6_000
 const CHAT_CATALOG_POOL_COOLDOWN_MS = 60_000
 let chatCatalogPoolCooldownUntil = 0
 
