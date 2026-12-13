@@ -3109,3 +3109,26 @@ html.high-contrast .ink-scenery {
 :where([data-admin-page]) tbody tr:last-child td {
   border-bottom: 0;
 }
+
+
+/* ===== 页面标题排版令牌（2026-12-13 收敛） =====
+   全站 482 处标题、290 处副标题此前各写一串 Tailwind：
+     text-display font-bold tracking-tight
+     mt-1 text-body text-muted-foreground
+   值分别与 --text-display / --text-body 完全一致，但改字号或字重时要点几百个文件。
+   这里收成两个语义类，放在 components 层：页面若显式写 text-lg / text-display-xl
+   等 utility，仍由 utilities 层按需覆盖，不会把响应式标题锁死。 */
+@layer components {
+  .page-title {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .page-subtitle {
+    margin-top: 0.25rem;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-muted-foreground);
+  }
+}
