@@ -36,7 +36,7 @@ import { toast } from '@/components/common'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { startChangeRequestPolling, useChangeRequestsStore } from '@/stores/change-requests'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 const SUMMARY_TONE: Record<ChangeRequestChecksSummary, string> = {
   failing: 'text-destructive',
@@ -150,13 +150,13 @@ export function ChangeRequestPanel() {
     placeholder = (
       <div className="flex items-center gap-2" data-testid="change-request-state-fetch-failed">
         <span className="text-size-caption text-destructive">{t('fetchFailed')}</span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={() => void fetchList(path, { force: true })}
-          className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption hover:bg-accent"
+          className="h-auto bg-muted px-1.5 py-0.5 text-size-caption hover:bg-accent hover:text-foreground"
         >
           {t('retry')}
-        </button>
+        </Button>
       </div>
     )
   } else if (snapshot && !snapshot.supported) {

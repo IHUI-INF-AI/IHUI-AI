@@ -22,6 +22,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   applyAutoTopupAction,
@@ -251,15 +252,15 @@ export function AutoTopupSettings({
 
       {state.enabled ? (
         <div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={onSave}
             disabled={busy || !targetValidation.ok || !thresholdValidation.ok}
             data-action="save"
-            className="rounded-md bg-muted/50 px-2 py-1 text-size-caption transition-colors hover:bg-muted"
+            className="h-auto bg-muted/50 px-2 py-1 text-size-caption hover:bg-muted hover:text-foreground"
           >
             {t('save.action')}
-          </button>
+          </Button>
         </div>
       ) : null}
 
