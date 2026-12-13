@@ -3204,7 +3204,7 @@ export function closedTicketKeysFromHistory(days = 14) {
       }
       // “完成即删”政策下,结清提交会直接删除 `- [ ]` 行而不先勾 [x];
       // 只有提交主题明确是结清/交付/关闭时才把被删的开放行记入结案,避免把普通清理误判。
-      if (/^-\s*\[ \]/.test(body) && /(结清|完成|即删|关闭|已交付|已落地)/.test(subject)) {
+      if (/^-\s*\[ \]/.test(body) && /(结清|完成|即删|删除|删|关闭|已交付|已落地)/.test(subject)) {
         const key = ticketKeyOf(body)
         if (key) keys.add(key)
         const id = ticketIdFromRow(body)

@@ -30,9 +30,9 @@
  *   node scripts/autonomy-supply.mjs --json     # 机器可读
  *   node scripts/autonomy-supply.mjs --self-test
  */
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { ticketKeyOf } from './lib/ticket-key.mjs'
@@ -51,6 +51,12 @@ const BACKLOG = join(ROOT, '.ihui-agent', 'state', 'work-backlog.json')
 const ID_FAMILY = 'Q'
 const SUPPLY_SCRIPTS = ['mainline-sync.mjs', 'guardian-pacemaker.mjs', 'ticket-classes.mjs']
 const SECTION_ANCHOR = '## 号段租约登记区(取号器专用,千段租约制)'
+// 最小 PATH(计划任务/服务身份)下裸 `git` 会 ENOENT,导致 headText 判成“没有票/没有日报”,
+// 供给器会反复造重复票。Windows 上固定走 Git for Windows 的绝对路径(2026-12-13 实测)。
+const GIT_BIN =
+  process.platform === 'win32' && existsSync('C:\\Program Files\\Git\\cmd\\git.exe')
+    ? 'C:\\Program Files\\Git\\cmd\\git.exe'
+    : 'git'
 
 function todayLocal() {
   const d = new Date()
@@ -59,7 +65,7 @@ function todayLocal() {
 }
 
 function git(args) {
-  const r = spawnSync('git', ['-C', ROOT, ...args], {
+  const r = spawnSync(GIT_BIN, ['-C', ROOT, ...args], {
     encoding: 'utf8',
     timeout: 60_000,
     windowsHide: true,
@@ -189,7 +195,62 @@ function selfTestCandidate() {
 }
 
 function nextCandidate() {
-  return auditCandidate() ?? backlogCandidate() ?? selfTestCandidate()
+  return auditCandidate() ?? systemBinCandidate() ?? backlogCandidate() ?? selfTestCandidate()
+}
+
+/**
+ * 系统工具裸名扫描(2026-12-13 立):最小 PATH 下 `spawnSync('cmd.exe')` /
+ * `execFileSync('curl.exe')` 会 ENOENT,把“发起腿”误判成 provider-error。
+ * 这是可静态取证、可零风险替换的真实缺口;扫到就造一张质量票,避免供给器无票可造时空转。
+ */
+const SYSTEM_BIN_MARKER = '统一 scripts 内裸 cmd.exe/curl.exe 为绝对路径'
+function scriptFiles(dir, out = []) {
+  let entries = []
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch (e) {
+    if (process.env.IHUI_DEBUG_SUPPLY) console.error(`[system-bin] readdir fail ${dir}: ${e?.message ?? e}`)
+    return out
+  }
+  for (const ent of entries) {
+    const p = join(dir, ent.name)
+    if (ent.isDirectory()) {
+      if (['node_modules', '.next', 'dist', 'coverage', '.git', '.ihui-agent'].includes(ent.name)) continue
+      scriptFiles(p, out)
+    } else if (/\.(mjs|cjs|js|ts)$/.test(ent.name)) {
+      out.push(p)
+    }
+  }
+  return out
+}
+export function systemBinCandidate() {
+  const files = []
+  let hits = 0
+  for (const file of scriptFiles(join(ROOT, 'scripts'))) {
+    let text = ''
+    try {
+      text = readFileSync(file, 'utf8')
+    } catch {
+      continue
+    }
+    const n = (text.match(/(?:spawnSync|execFileSync|execSync|spawn)\(\s*['"](?:cmd\.exe|curl\.exe)['"]/g) ?? []).length
+    if (n > 0) {
+      files.push(relative(ROOT, file))
+      hits += n
+    }
+  }
+  if (process.env.IHUI_DEBUG_SUPPLY) console.error(`[system-bin] root=${join(ROOT, 'scripts')} hits=${hits} files=${files.length}`)
+  if (hits === 0) return null
+  if (hasOpen(SYSTEM_BIN_MARKER) || hasClosedSince(SYSTEM_BIN_MARKER)) return null
+  return {
+    kind: 'system-bin',
+    classes: ['质量'],
+    marker: SYSTEM_BIN_MARKER,
+    text:
+      `- [ ] {{NEXT_ID:${ID_FAMILY}}} 质量: ${SYSTEM_BIN_MARKER}` +
+      `(证据:静态扫描 ${hits} 处 / ${files.length} 个文件,如最小 PATH 下会 ENOENT;` +
+      '验收:这些调用全部改走 SystemRoot/ComSpec 绝对路径,相关自测全绿,不改业务行为)',
+  }
 }
 
 /**
