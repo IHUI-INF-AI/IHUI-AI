@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { OFFICE_CONVERT_EXTS, OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 
 /**
  * 办公能力单一真相源守卫(2026-12-13 机主定案)。
@@ -345,6 +346,15 @@ describe('办公能力单一真相源', () => {
     expect(agents).not.toContain('只允许是 `UniversalFilePreview` 的无判型纯别名')
   })
 
+  it('产物分型表覆盖 Office 全族,新增格式不得漏登', () => {
+    const shared = readFileSync(
+      path.resolve(WEB_ROOT, '..', '..', 'packages/shared/src/chat/artifact-turn.ts'),
+      'utf8',
+    )
+    for (const ext of [...OFFICE_RENDER_EXTS, ...OFFICE_CONVERT_EXTS]) {
+      expect(shared, ext).toContain(`  ${ext}:`)
+    }
+  })
   it('低层 FilePreview 只允许统一派发器直引', () => {
     const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
     const violations = violationsOf(

@@ -67,13 +67,20 @@ describe('collectArtifactTurns / assistantTurnOf 提取回归(行为逐字不变
     expect(assistantTurnOf(MULTI_TURN, 'nope')).toBeNull()
   })
 
-  it('artifactKindOf 四类判据随层迁移不变(docx/md/pptx/xlsx/csv/其余)', () => {
-    expect(artifactKindOf('a.docx')).toBe('document')
-    expect(artifactKindOf('a.md')).toBe('document')
+  it('artifactKindOf 覆盖 Office 全族与常见文档/表格格式', () => {
+    for (const ext of ['docx', 'doc', 'odt', 'rtf', 'pdf', 'md', 'markdown', 'txt', 'text', 'epub']) {
+      expect(artifactKindOf(`a.${ext}`)).toBe('document')
+    }
+    for (const ext of ['pptx', 'ppt', 'odp']) {
+      expect(artifactKindOf(`a.${ext}`)).toBe('presentation')
+    }
+    for (const ext of ['xlsx', 'xls', 'ods', 'csv', 'tsv']) {
+      expect(artifactKindOf(`a.${ext}`)).toBe('spreadsheet')
+    }
     expect(artifactKindOf('a.pptx?token=1')).toBe('presentation')
     expect(artifactKindOf('a.XLSX')).toBe('spreadsheet')
-    expect(artifactKindOf('a.csv')).toBe('spreadsheet')
     expect(artifactKindOf('noext')).toBe('file')
+    expect(artifactKindOf('a.html')).toBe('file')
   })
 })
 
