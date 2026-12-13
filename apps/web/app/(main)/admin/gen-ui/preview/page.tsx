@@ -5,7 +5,7 @@
 /**
  * 通用 spec 预览页：/admin/gen-ui/preview?spec=<specId>[&preview=draft]
  *
- * 管理台「预览草稿」跳这里；与 /admin/configs-spec 的区别是这个页面对任何 specId 都成立，
+ * 管理台「预览草稿」跳这里；与已删除的 /admin/configs-spec 不同，这个页面对任何 specId 都成立，
  * 不再把演示页写死成 admin.configs。
  */
 

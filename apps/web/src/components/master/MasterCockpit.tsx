@@ -68,7 +68,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
     if (!store.masterMode) store.openMaster()
   }, [initialView])
 
-  // 同一组件被不同 view 深链复用（/master/tasks → /master/approvals）时，
+  // 同一组件被不同 view 深链复用（/master?view=tasks → /master/approvals）时，
   // state 不会自己跟着 props 变；这里只在新 view 非空时同步，关掉抽屉后不再拉回来。
   React.useEffect(() => {
     if (initialView) setOpsView(initialView)
@@ -91,8 +91,8 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
     useAiPanelStore.getState().setFloatMode(true)
   }, [panelOpen, panelFloatMode])
 
-  // 收抽屉的唯一出口：从带参数的深链进来的（`/master?view=tasks`、`/master/tasks`、
-  // `/master/agents?view=collab`），顺手把地址退回驾驶舱根，免得用户关掉抽屉后刷新又弹回来。
+  // 收抽屉的唯一出口：从带参数的深链进来的（`/master?view=tasks`、`/master?view=tasks`、
+  // `/master?view=collab`），顺手把地址退回驾驶舱根，免得用户关掉抽屉后刷新又弹回来。
   const closeOps = React.useCallback(() => {
     setOpsView(null)
     const hasViewQuery = new URLSearchParams(window.location.search).has('view')

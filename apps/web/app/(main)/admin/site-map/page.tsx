@@ -6,13 +6,14 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
+import { ExternalLink, Search } from 'lucide-react'
 
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 import { UI_ROUTES as ALL_UI_ROUTES } from '@/lib/ui-routes.generated'
 import { vueToNextRedirects } from '@/config/redirects.config'
 import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
 import { SelectableChip } from '@ihui/ui-react'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'all', label: '全部页面' },
@@ -22,7 +23,7 @@ const BUCKETS: { id: SiteMapBucket; label: string }[] = [
 ]
 
 /** 内部 POC 工具在生产环境直接 404,索引页不再列出,避免用户点开即报错。 */
-const POC_ADMIN_PREFIXES = ['/admin/configs-spec', '/admin/gen-ui']
+const POC_ADMIN_PREFIXES = ['/admin/gen-ui']
 
 /** 已配置 308/307 的旧地址不再当作独立页面展示,避免索引里出现点了就跳走的重复项。 */
 const REDIRECT_SOURCES = new Set(vueToNextRedirects.map((route) => route.source))
@@ -83,12 +84,12 @@ export default function AdminSiteMapPage() {
   )
 
   return (
+    <AdminPageContainer padded={false}>
     <div className="mx-auto w-full max-w-6xl px-4 py-8">
       <Link
         href="/admin"
         className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-label transition-colors"
       >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
         <span>返回管理后台</span>
       </Link>
 
@@ -203,6 +204,7 @@ export default function AdminSiteMapPage() {
         </div>
       )}
     </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

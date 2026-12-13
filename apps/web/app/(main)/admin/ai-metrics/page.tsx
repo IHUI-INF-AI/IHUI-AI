@@ -13,7 +13,6 @@ import {
   Crown,
   AlertCircle,
   Loader2,
-  ArrowLeft,
   RefreshCw,
   Code2,
 } from 'lucide-react'
@@ -35,6 +34,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 
 interface SseMetrics {
   timeouts: number
@@ -187,6 +187,7 @@ export default function AiMetricsPage() {
   const showError = error && !sse && !pc && !vip
 
   return (
+    <AdminPageContainer padded={false}>
     <div className="space-y-4 px-4 py-4">
       <div className="flex items-center justify-between">
         <div>
@@ -200,7 +201,6 @@ export default function AiMetricsPage() {
           href="/admin/ai-cost"
           className="inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
         >
-          <ArrowLeft className="h-4 w-4" />
           <span>{t('backToCost')}</span>
         </Link>
       </div>
@@ -368,6 +368,7 @@ export default function AiMetricsPage() {
         </>
       )}
     </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -41,16 +41,16 @@ afterEach(() => cleanup())
 describe('WallboardChoiceDialog', () => {
   it('「看大屏」→ 跳到建议落点', async () => {
     render(<WallboardChoiceDialog />)
-    requestWallboardChoice('/admin/monitor/wallboard')
+    requestWallboardChoice('/admin/monitor/panels?view=wallboard')
     fireEvent.click(await screen.findByText('看大屏'))
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith('/admin/monitor/wallboard')
+      expect(pushMock).toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard')
     })
   })
 
   it('不带 stayFallback:「先不用」→ 只收起,不导航(主站场景)', async () => {
     render(<WallboardChoiceDialog />)
-    requestWallboardChoice('/admin/monitor/wallboard')
+    requestWallboardChoice('/admin/monitor/panels?view=wallboard')
     fireEvent.click(await screen.findByText('先不用'))
     await new Promise((r) => setTimeout(r, 400))
     expect(pushMock).not.toHaveBeenCalled()
@@ -59,22 +59,22 @@ describe('WallboardChoiceDialog', () => {
 
   it('带 stayFallback("/"):「先不用」→ 跳回落路径(OAuth 中间页场景)', async () => {
     render(<WallboardChoiceDialog />)
-    requestWallboardChoice('/admin/monitor/wallboard', { stayFallback: '/' })
+    requestWallboardChoice('/admin/monitor/panels?view=wallboard', { stayFallback: '/' })
     fireEvent.click(await screen.findByText('先不用'))
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith('/')
     })
-    expect(pushMock).not.toHaveBeenCalledWith('/admin/monitor/wallboard')
+    expect(pushMock).not.toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard')
   })
 
   it('「先不用」回落路径是一次性的:下次不带 fallback 时不导航', async () => {
     render(<WallboardChoiceDialog />)
-    requestWallboardChoice('/admin/monitor/wallboard', { stayFallback: '/' })
+    requestWallboardChoice('/admin/monitor/panels?view=wallboard', { stayFallback: '/' })
     fireEvent.click(await screen.findByText('先不用'))
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'))
     // 第二轮:不带 fallback(主站场景),「先不用」不应再跳 '/'
     pushMock.mockReset()
-    requestWallboardChoice('/admin/monitor/wallboard')
+    requestWallboardChoice('/admin/monitor/panels?view=wallboard')
     fireEvent.click(await screen.findByText('先不用'))
     await new Promise((r) => setTimeout(r, 400))
     expect(pushMock).not.toHaveBeenCalled()

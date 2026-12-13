@@ -86,7 +86,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               等于永远点不到；单独一行常驻，窄栏宽栏都能看见。 */}
           {ctx.view === 'active' && (
             <Link
-              href="/master/tasks"
+              href="/master?view=tasks"
               className="mt-1 inline-flex items-center gap-1 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
               跑过的任务去「我的任务」看

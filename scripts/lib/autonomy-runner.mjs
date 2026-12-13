@@ -422,7 +422,8 @@ export function classifySessionFailure({ status, stderr, error, signal = null } 
 }
 
 /** 会冤封好票的几型(被取消也算:它既不是票坏,也不是推进):都不该进票的连败计数。 */
-export const NON_TICKET_FAILURE_KINDS = ['environment', 'transport', 'undetermined', 'cancelled']
+// 2026-12-13 补 stalled:会话模型端连续不动被看门狗杀掉,属施工级停滞,不是这张票干不动。
+export const NON_TICKET_FAILURE_KINDS = ['environment', 'transport', 'undetermined', 'cancelled', 'stalled']
 export function isNonTicketFailure(kind) {
   return NON_TICKET_FAILURE_KINDS.includes(kind)
 }

@@ -45,6 +45,7 @@ export function PageShell({
       padded={padded}
       className={cn('space-y-4', className)}
       data-admin-page={adminSurface || undefined}
+      data-page-shell={adminSurface ? 'admin' : 'page'}
       {...props}
     >
       {back ? <BackButton fallbackHref={backFallbackHref} /> : null}

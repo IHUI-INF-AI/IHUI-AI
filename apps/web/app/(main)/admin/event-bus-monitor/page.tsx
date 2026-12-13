@@ -12,7 +12,7 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminTablePage, DataTable, type Column } from '@/components/common'
 
 interface EventStats {
   total: number
@@ -72,16 +72,55 @@ export default function EventBusMonitorPage() {
       ]
     : []
 
-  return (
-    <AdminPageContainer>
-      <div>
-        <h1 className="flex items-center gap-2 page-title">
-          <Webhook className="h-6 w-6 text-primary" />
-          {t('eventBus.title')}
-        </h1>
-        <p className="page-subtitle">{t('eventBus.subtitle')}</p>
-      </div>
+  const columns: Column<EventItem>[] = [
+    {
+      key: 'name',
+      title: t('eventBus.colName'),
+      render: (e) => (
+        <div className="flex items-center gap-2">
+          {e.status === 'success' ? (
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          ) : e.status === 'failed' ? (
+            <XCircle className="h-4 w-4 text-red-600" />
+          ) : (
+            <Clock className="h-4 w-4 text-amber-600" />
+          )}
+          <span className="font-mono text-label font-medium">{e.name}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'source',
+      title: t('eventBus.colSource'),
+      render: (e) => <span className="text-muted-foreground">{e.source}</span>,
+    },
+    {
+      key: 'status',
+      title: t('eventBus.colStatus'),
+      render: (e) => {
+        const st = STATUS_STYLE[e.status]
+        return (
+          <span
+            className={cn(
+              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+              st.bg,
+              st.text,
+            )}
+          >
+            {st.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'time',
+      title: t('eventBus.colTime'),
+      render: (e) => <span className="text-muted-foreground">{e.time}</span>,
+    },
+  ]
 
+  return (
+    <AdminTablePage icon={Webhook} title={t('eventBus.title')} subtitle={t('eventBus.subtitle')}>
       {/* 统计卡片 */}
       <section>
         {isLoading ? (
@@ -115,60 +154,14 @@ export default function EventBusMonitorPage() {
       {/* 事件列表 */}
       <section className="space-y-3">
         <h2 className="section-title">{t('eventBus.eventList')}</h2>
-        {eventsList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-            {t('eventBus.noData')}
-          </div>
-        ) : (
-          <div className="table-shell">
-            <table className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">{t('eventBus.colName')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('eventBus.colSource')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('eventBus.colStatus')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('eventBus.colTime')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {eventsList.map((e) => {
-                  const st = STATUS_STYLE[e.status]
-                  return (
-                    <tr key={e.id} className="transition-colors hover:bg-muted/30">
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                          {e.status === 'success' ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          ) : e.status === 'failed' ? (
-                            <XCircle className="h-4 w-4 text-red-600" />
-                          ) : (
-                            <Clock className="h-4 w-4 text-amber-600" />
-                          )}
-                          <span className="font-mono text-label font-medium">{e.name}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{e.source}</td>
-                      <td className="px-4 py-2.5">
-                        <span
-                          className={cn(
-                            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                            st.bg,
-                            st.text,
-                          )}
-                        >
-                          {st.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{e.time}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={columns}
+          data={eventsList}
+          rowKey={(e) => e.id}
+          emptyState={t('eventBus.noData')}
+        />
       </section>
-    </AdminPageContainer>
+    </AdminTablePage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

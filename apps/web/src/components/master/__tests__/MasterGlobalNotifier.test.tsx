@@ -95,7 +95,7 @@ describe('MasterGlobalNotifier', () => {
   })
 
   it('在总管区内不请求不播报,让位给会话消息条', async () => {
-    h.pathname = '/master/tasks'
+    h.pathname = '/master?view=tasks'
     window.localStorage.setItem(KEY, '2026-12-09T00:30:00.000Z')
     stubRuns([runView()])
     render(<MasterGlobalNotifier />)

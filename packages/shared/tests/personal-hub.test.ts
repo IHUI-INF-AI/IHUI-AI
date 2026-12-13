@@ -126,7 +126,7 @@ describe('PERSONAL_HUB_ALL_ENTRIES', () => {
 })
 
 /**
- * web 侧栏派生锁(2026-11-24):web `PERSONAL_HUB_ITEMS` 由本清单派生,21 条 href
+ * web 侧栏派生锁(2026-11-24):web `PERSONAL_HUB_ITEMS` 由本清单派生,19 条 href
  * 必须与 web 历史清单逐条相等 —— 少一条 = 侧栏丢入口,多一条 = 与其它域重复
  * (门 128「重复 web 键」)。
  */
@@ -136,14 +136,13 @@ describe('PERSONAL_WEB_SIDEBAR_GROUPS', () => {
     '/following',
     '/subscriptions',
     '/user/profile',
-    '/user/security',
+    '/settings/login-security',
     '/notifications',
     '/user/realname',
     '/user/subscription',
     '/user/learn-record',
-    '/user/comment',
-    '/user/fans',
-    '/user/follow',
+    '/comments',
+    '/following?tab=followers',
     '/user/ask',
     '/user/circle',
     '/user/resource',
@@ -152,7 +151,6 @@ describe('PERSONAL_WEB_SIDEBAR_GROUPS', () => {
     '/student',
     '/feedback',
     '/help',
-    '/share',
   ]
 
   const all = [
@@ -160,15 +158,15 @@ describe('PERSONAL_WEB_SIDEBAR_GROUPS', () => {
     ...PERSONAL_WEB_SIDEBAR_FLAT,
   ]
 
-  it('learning 父项 3 条 / account 父项 15 条 / 一级平铺 3 条', () => {
+  it('learning 父项 3 条 / account 父项 13 条 / 一级平铺 3 条', () => {
     expect(PERSONAL_WEB_SIDEBAR_GROUPS[0].parentKey).toBe('myLearning')
     expect(PERSONAL_WEB_SIDEBAR_GROUPS[0].entries).toHaveLength(3)
     expect(PERSONAL_WEB_SIDEBAR_GROUPS[1].parentKey).toBe('user')
-    expect(PERSONAL_WEB_SIDEBAR_GROUPS[1].entries).toHaveLength(15)
+    expect(PERSONAL_WEB_SIDEBAR_GROUPS[1].entries).toHaveLength(13)
     expect(PERSONAL_WEB_SIDEBAR_FLAT).toHaveLength(3)
   })
 
-  it('21 条 href 与 web 历史清单逐条相等,且没有 omit 项混入', () => {
+  it('19 条 href 与 web 历史清单逐条相等,且没有 omit 项混入', () => {
     expect([...all.map((entry) => entry.webHref)].sort()).toEqual([...WEB_HREF].sort())
     for (const entry of all) expect(entry.webSidebar).not.toBe('omit')
   })

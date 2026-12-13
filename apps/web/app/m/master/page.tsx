@@ -57,7 +57,7 @@ export default function MobileMasterPage() {
           <p className="truncate text-size-caption text-[#8a8175]">派活、查任务、收交付物</p>
         </div>
         <Link
-          href="/master/agents"
+          href="/master"
           aria-label="我的智能体"
           className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-[#4a443c] hover:bg-black/5"
         >
@@ -65,7 +65,7 @@ export default function MobileMasterPage() {
           智能体
         </Link>
         <Link
-          href="/master/tasks"
+          href="/master?view=tasks"
           className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-[#4a443c] hover:bg-black/5"
         >
           <ListChecks className="h-4 w-4" />

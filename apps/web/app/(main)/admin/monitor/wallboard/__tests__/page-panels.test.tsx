@@ -48,7 +48,7 @@ vi.mock('@/components/charts/EChart', () => ({ EChart: () => null }))
 vi.mock('@/lib/api', () => ({ fetchApi: vi.fn() }))
 
 import { fetchApi } from '@/lib/api'
-import { WallboardView } from '../page'
+import { WallboardView } from '../wallboard-view'
 
 const overview = {
   generatedAt: '2026-10-26T00:00:00.000Z',
@@ -106,7 +106,7 @@ const overview = {
     truncated: false,
     pageTop: [
       { url: '/ecosystem', scope: 'public', platform: 'web', pv: 90, uv: 60 },
-      { url: '/admin/monitor/wallboard', scope: 'admin', platform: 'web', pv: 12, uv: 2 },
+      { url: '/admin/monitor/panels?view=wallboard', scope: 'admin', platform: 'web', pv: 12, uv: 2 },
       { url: '/login', scope: 'auth', platform: 'web', pv: 8, uv: 8 },
       // 原生应用那一行:四端同表,排行里会与网页页面并列 ⇒ 前缀必须能一眼分开
       { url: '/rn/Chat', scope: 'public', platform: 'rn', pv: 30, uv: 20 },
@@ -248,7 +248,7 @@ describe('WallboardView 使用数据面板', () => {
     expect(document.body.textContent).toContain('90 / 60')
     // 实时在线(近 5 分钟去重会话)在面板头
     expect(screen.getAllByText(/在线/).length).toBeGreaterThan(0)
-    expect(screen.getByText('/admin/monitor/wallboard')).toBeTruthy()
+    expect(screen.getByText('/admin/monitor/panels?view=wallboard')).toBeTruthy()
     expect(screen.getAllByText('公开').length).toBeGreaterThan(0)
     expect(screen.getAllByText('管理后台').length).toBeGreaterThan(0)
     expect(screen.getAllByText('需登录').length).toBeGreaterThan(0)

@@ -338,8 +338,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: Workflow,
     dynamicLabel: '请假审批',
   },
-  // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai(旧 /admin/finance-ai 仅保留兼容转发),
-  // 后台导航不再重复挂第二枚入口。
+  // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai;旧 /admin/finance-ai 已删除,后台导航不挂重复入口。
   { href: '/admin/tags', labelKey: 'tags', icon: Tag },
   { href: '/admin/skills', labelKey: 'adminSkills', icon: semanticIconComponent('skill') },
   {
@@ -373,10 +372,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/oauth-audit-dashboard', labelKey: 'oauthAuditDashboard', icon: Shield },
   { href: '/admin/oauth/tokens', labelKey: 'oauthTokens', icon: KeyRound },
   // 监控总仪表盘
-  // [2026-10-17 收敛] monitor/dashboard 与 Grafana monitor_health/ihui-ai-overview 重复
-  // 约 85%(三胞胎之一),观察期隐藏;恢复 = 取消注释。
-  // { href: '/admin/monitor/dashboard', labelKey: 'monitorDashboard', icon: MonitorCog },
-  { href: '/admin/monitor/wallboard', labelKey: 'monitorWallboard', icon: MonitorCog },
+  // 2026-12-13 收敛:监控只留 /admin/monitor/panels 一个入口,大屏是它的 view=wallboard 形态。
+  // 旧 /admin/monitor/wallboard 路由已删除,不再在导航里保留兼容项。
   { href: '/admin/monitor/funnel', labelKey: 'monitorFunnel', icon: Filter },
   { href: '/admin/monitor/alerts', labelKey: 'monitorAlerts', icon: AlertTriangle },
   // 会员管理(组织成员/角色/权限点均已并入「用户中心」「角色中心」「权限总览」,不再单列重复入口)
@@ -1066,25 +1063,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Download,
         dynamicLabel: '下载统计',
       },
-      // 2026-10-18 补回监控大屏入口:此前仅写在遗留扁平 ADMIN_NAV 数组(279 行起),
-      // 而 Sidebar 实际渲染 ADMIN_NAV_GROUPS 分组结构,故侧边栏无此入口(用户反馈"找不到")。
-      // 现挂入「数据看板(analytics)」分组,labelKey 复用 nav.monitorWallboard(中文"监控大屏",i18n 已存在)。
-      {
-        href: '/admin/monitor/wallboard',
-        labelKey: 'monitorWallboard',
-        icon: MonitorCog,
-        dynamicLabel: '监控大屏',
-      },
-      // 2026-10-18 新增监控面板页:21 张盘的项目内原生入口(EChart 直读仓内
-      // monitoring/grafana/dashboards/*.json 转译出的面板配置,经
-      // /api/admin/monitor-panels/query 代理 Prometheus/Loki,运行时不接触
-      // Grafana;2026-10-18 晚 Grafana 服务整体退役后本页即唯一监控入口)。
-      // 与 wallboard(自研 HUD 总览)互补 —— 本页是全量明细下钻。
+      // 2026-12-13 收敛:监控面板与大屏是同一页的两个视图,导航只保留这一个入口。
+      // 大屏入口经 /admin/monitor/panels?view=wallboard 直达;旧墙板路由已删除。
       {
         href: '/admin/monitor/panels',
         labelKey: 'monitorWallboard',
         icon: Gauge,
-        dynamicLabel: '监控面板',
+        dynamicLabel: '监控中心',
       },
     ],
   },

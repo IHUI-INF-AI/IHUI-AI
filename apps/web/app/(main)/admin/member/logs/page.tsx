@@ -6,22 +6,14 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, ScrollText } from 'lucide-react'
+import { ScrollText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
-import {
-  SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminTablePage, DataTable, type Column } from '@/components/common'
 
 interface LogRow {
   id: string
@@ -54,106 +46,100 @@ export default function AdminMemberLogsPage() {
     },
   })
 
-  return (
-    <AdminPageContainer>
-      <div>
-        <h1 className="flex items-center gap-2 page-title">
-          <ScrollText className="h-6 w-6 text-primary" />
-          会员操作日志
-        </h1>
-        <p className="page-subtitle">会员用户操作行为记录</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索用户/操作"
-          size="lg"
-          wrapperClassName="w-full max-w-xs"
-        />
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className={selectClass} aria-label="状态">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">全部状态</SelectItem>
-            <SelectItem value="success">成功</SelectItem>
-            <SelectItem value="failed">失败</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="table-shell">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-label uppercase">用户</TableHead>
-              <TableHead className="text-label uppercase">操作</TableHead>
-              <TableHead className="text-label uppercase">资源</TableHead>
-              <TableHead className="text-label uppercase">IP</TableHead>
-              <TableHead className="text-label uppercase">状态</TableHead>
-              <TableHead className="text-label uppercase">时间</TableHead>
-              <TableHead className="text-label uppercase">详情</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  暂无日志
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((l) => (
-                <TableRow key={l.id}>
-                  <TableCell className="font-medium">{l.user}</TableCell>
-                  <TableCell>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-label font-medium">
-                      {l.action}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">{l.resource}</TableCell>
-                  <TableCell className="font-mono text-label text-muted-foreground">
-                    {l.ip}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
-                        l.status === 'success'
-                          ? 'bg-emerald-500/10 text-emerald-600'
-                          : 'bg-red-500/10 text-red-600',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          l.status === 'success' ? 'bg-emerald-500' : 'bg-red-500',
-                        )}
-                      />
-                      {l.status === 'success' ? '成功' : '失败'}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {formatDate(l.createdAt)}
-                  </TableCell>
-                  <TableCell className="max-w-[240px] break-words text-label text-muted-foreground">
-                    {l.detail || '-'}
-                  </TableCell>
-                </TableRow>
-              ))
+  const columns: Column<LogRow>[] = [
+    { key: 'user', title: '用户', render: (l) => <span className="font-medium">{l.user}</span> },
+    {
+      key: 'action',
+      title: '操作',
+      render: (l) => (
+        <span className="rounded bg-muted px-1.5 py-0.5 text-label font-medium">{l.action}</span>
+      ),
+    },
+    {
+      key: 'resource',
+      title: '资源',
+      render: (l) => <span className="text-label text-muted-foreground">{l.resource}</span>,
+    },
+    {
+      key: 'ip',
+      title: 'IP',
+      render: (l) => <span className="font-mono text-label text-muted-foreground">{l.ip}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (l) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+            l.status === 'success'
+              ? 'bg-emerald-500/10 text-emerald-600'
+              : 'bg-red-500/10 text-red-600',
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-full',
+              l.status === 'success' ? 'bg-emerald-500' : 'bg-red-500',
             )}
-          </TableBody>
-        </Table>
-      </div>
-    </AdminPageContainer>
+          />
+          {l.status === 'success' ? '成功' : '失败'}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '时间',
+      render: (l) => (
+        <span className="text-label text-muted-foreground">{formatDate(l.createdAt)}</span>
+      ),
+    },
+    {
+      key: 'detail',
+      title: '详情',
+      render: (l) => (
+        <span className="block max-w-[240px] break-words text-label text-muted-foreground">
+          {l.detail || '-'}
+        </span>
+      ),
+    },
+  ]
+
+  return (
+    <AdminTablePage
+      icon={ScrollText}
+      title="会员操作日志"
+      subtitle="会员用户操作行为记录"
+      toolbar={
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜索用户/操作"
+            size="lg"
+            wrapperClassName="w-full max-w-xs"
+          />
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger className={selectClass} aria-label="状态">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部状态</SelectItem>
+              <SelectItem value="success">成功</SelectItem>
+              <SelectItem value="failed">失败</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      }
+    >
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(l) => l.id}
+        loading={isLoading}
+        emptyState="暂无日志"
+      />
+    </AdminTablePage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

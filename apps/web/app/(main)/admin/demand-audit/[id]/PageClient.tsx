@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ArrowLeft, Check, X } from 'lucide-react'
+import { Loader2, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, CardHeader, CardTitle, Label } from '@ihui/ui-react'
 import { CHART_GREEN, CHART_RED } from '@ihui/design-tokens'
@@ -133,7 +133,6 @@ export default function DemandAuditDetailPage() {
         href="/admin/demand-audit"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
         {tc('back')}
       </Link>
 

@@ -421,7 +421,7 @@ export default function BootStatusPage() {
           <span>
             状态来自生产机开机自检与定期巡检；本页每 30 秒原地刷新，异常项会标红并说明原因。
           </span>
-          <a href="/admin/monitor/wallboard" className="text-info-text hover:underline">
+          <a href="/admin/monitor/panels?view=wallboard" className="text-info-text hover:underline">
             进入完整监控大屏 →
           </a>
         </div>

@@ -175,7 +175,7 @@ export function MasterAssistantPanel() {
           当前对话产物
         </Link>
         <Link
-          href="/master/agents"
+          href="/master"
           data-testid="master-open-agents"
           className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
         >
@@ -183,7 +183,7 @@ export function MasterAssistantPanel() {
           我的智能体
         </Link>
         <Link
-          href="/master/tasks"
+          href="/master?view=tasks"
           data-testid="master-open-tasks"
           className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
         >
@@ -212,7 +212,7 @@ export function MasterAssistantPanel() {
           )}
         </Link>
         <Link
-          href="/master/agents?view=collab"
+          href="/master?view=collab"
           data-testid="master-open-teams"
           className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
         >
