@@ -21402,6 +21402,19 @@ class MCPServer:
         # 注:Skill 的 allowed-tools 是**授权**不是收窄(Qoder 原文见 skill_scope.py
         # 头注),消费点在 AgentLoopV2 的审批门;这里刻意不插任何拒绝分支 ——
         # 角色矩阵/能力门/路径校验仍是硬边界,授权不许在工具出口改写它们。
+        # 2026-12-14:总管派活(`agent_ops`)此前被 MCP 全局 120s 掐断 —— dispatcher 要等
+        # 子智能体跑完才回话(实测 1~5 分钟),120s 一到模型只收到 TIMEOUT,用户看到的
+        # 是「这次操作没有跑通」。按工具自身的声明预算给守卫时限:登记档 = 预算 + 2s
+        # (与 agent_loop_v2 的循环守卫同一判据,内外层不打架),默认档仍与
+        # MCP_GLOBAL_TIMEOUT 取大 —— 未登记工具的历史行为一分不变。
+        from ..core.tool_timeout_policy import resolve_tool_timeout_budget
+
+        _tool_budget = resolve_tool_timeout_budget(
+            name, arguments if isinstance(arguments, dict) else None
+        )
+        tool_timeout_s = float(MCP_GLOBAL_TIMEOUT)
+        if _tool_budget.source != "default":
+            tool_timeout_s = max(tool_timeout_s, _tool_budget.mcp_guard_s)
         try:
             # Wave 8:注入 __user_role 供 handler 内的写操作权限校验使用
             # (git_operations 写操作在 handler 内部做 defense-in-depth 校验)
@@ -21436,7 +21449,7 @@ class MCPServer:
                 # 2026-07-22 P1 鲁棒性加固:全局超时,防 handler 无限挂起
                 try:
                     result = await asyncio.wait_for(
-                        handler(args_with_role), timeout=MCP_GLOBAL_TIMEOUT
+                        handler(args_with_role), timeout=tool_timeout_s
                     )
                 finally:
                     _ACTIVE_SESSION_EXTRA_ROOTS.reset(_extra_roots_token)
@@ -21464,11 +21477,11 @@ class MCPServer:
             )
         except TimeoutError:
             logger.warning(
-                "[mcp] 工具执行超时: tool=%s timeout=%ss", name, MCP_GLOBAL_TIMEOUT
+                "[mcp] 工具执行超时: tool=%s timeout=%ss", name, tool_timeout_s
             )
             return {
                 "ok": False,
-                "error": f"工具 {name} 执行超时({MCP_GLOBAL_TIMEOUT}s)",
+                "error": f"工具 {name} 执行超时({tool_timeout_s:g}s)",
                 "errorCode": "TIMEOUT",
             }
         except Exception:

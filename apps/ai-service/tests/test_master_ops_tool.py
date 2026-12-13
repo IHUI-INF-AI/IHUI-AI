@@ -1592,4 +1592,30 @@ def test_dispatch_view_hides_internal_ids_and_translates_status() -> None:
     assert plan["planOnly"] is True
 
 
+def test_definition_ref_falls_back_to_name_on_placeholder_uuid() -> None:
+    """LLM 传占位 UUID 时必须让位给 name（2026-12-14 实测 agent_ops.dispatch）。
+
+    总管已经把内置智能体的名字写对了，但模型同时抄了一个全零 UUID 当 definitionId；
+    旧实现让 id 先行命中解析、裸名永远轮不到，落成 AGENT_NOT_FOUND，用户只看到
+    「这次操作没有跑通」。占位 id 必须当「没给」看待。
+    """
+    nil = "00000000-0000-0000-0000-000000000000"
+    assert ops_module._definition_ref({"definitionId": nil, "name": "devops"}) == "devops"
+    assert ops_module._definition_ref({"definitionId": nil.upper(), "name": "devops"}) == "devops"
+    assert (
+        ops_module._definition_ref(
+            {"definitionId": "ffffffff-ffff-ffff-ffff-ffffffffffff", "name": "devops"}
+        )
+        == "devops"
+    )
+    # 真 id 仍然优先；占位 id 又不能凭空变成目标。
+    assert ops_module._definition_ref({"definitionId": "def-1", "name": "devops"}) == "def-1"
+    assert ops_module._definition_ref({"definitionId": nil}) == ""
+    # 上游把没给的可选参数补成**字符串** None/null/undefined —— 同样必须让位给 name。
+    assert ops_module._definition_ref({"definitionId": "None", "name": "devops"}) == "devops"
+    assert ops_module._definition_ref({"definitionId": "null", "name": "devops"}) == "devops"
+    assert ops_module._definition_ref({"definitionId": "undefined", "name": "devops"}) == "devops"
+    assert ops_module._definition_ref({"definitionId": "None", "name": "None"}) == ""
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -67,6 +67,12 @@ AUDIO_BUDGET_S: Final = 900.0
 SEARCH_CODEBASE_TOOL_NAME: Final = "search_codebase"
 SEARCH_CODEBASE_BUDGET_S: Final = 180.0
 
+# agent_ops:总管派活的入口。dispatch 会把一件事交给子智能体**跑完再回话**,与
+# dispatch_subagent 是同一语义,沿用同一预算(单 agent 300s;多智能体按波次,
+# 硬上限 900s)。2026-12-14 实测:未登记时走默认 60s/120s 档,总管刚把活派出去
+# 就被外层掐断,模型只看到「任务派发 TIMEOUT」,用户看到的是一句「这次操作没有跑通」。
+MASTER_OPS_TOOL_NAME: Final = "agent_ops"
+
 
 def _env_seconds(name: str, fallback: int) -> int:
     """读正整数秒的环境变量;缺失 / 非法 / 非正数 → 回落 ``fallback``。"""
@@ -233,6 +239,11 @@ def resolve_tool_timeout_budget(
             if isinstance(args, Mapping) and args.get("mode")
             else "declared"
         )
+    elif name == MASTER_OPS_TOOL_NAME:
+        # dispatch 的预算按编排波次算(与 orchestrate_agents 同一判据);
+        # run_get / run_list 这类只读动作秒级完成,共用 300s 上限不影响它们。
+        budget = orchestration_budget_s(args)
+        source = "declared"
     elif name == OFFICE_TOOL_NAME:
         budget = OFFICE_DOCUMENT_BUDGET_S
         source = "declared"

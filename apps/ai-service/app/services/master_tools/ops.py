@@ -69,6 +69,32 @@ _PAUSABLE_RUN_MODES = frozenset(
     }
 )
 
+#: LLM 会把占位 UUID 当成真实 definitionId 传（2026-12-14 实测 agent_ops.dispatch
+#: 带全零 id 且同时给了正确的 name）。这类值必须当「没给 id」看待：否则它先于
+#: name 命中解析、裸名永远轮不到，总管明明点名了内置智能体也落成 AGENT_NOT_FOUND。
+_PLACEHOLDER_DEFINITION_IDS = frozenset(
+    {
+        "00000000-0000-0000-0000-000000000000",
+        "ffffffff-ffff-ffff-ffff-ffffffffffff",
+    }
+)
+
+#: 上游 schema 填充会把没给的可选参数补成**字符串** "None" / "null" / "undefined"
+#: （2026-12-14 实测:模型只给了 name,handler 收到的 definitionId 却是 "None"）。
+#: 它们和占位 UUID 同属「这不是一个引用」，一律让位给 name。
+_NON_REFERENCE_TOKENS = frozenset({"none", "null", "undefined", "nil", "nan"})
+
+
+def _definition_ref(payload: dict[str, Any]) -> str:
+    """取 dispatch 的目标引用：有效 definitionId 优先，占位/填充值让位给 name。"""
+    raw_id = str(payload.get("definitionId") or "").strip()
+    token = raw_id.lower()
+    if raw_id and token not in _PLACEHOLDER_DEFINITION_IDS and token not in _NON_REFERENCE_TOKENS:
+        return raw_id
+    name = str(payload.get("name") or "").strip()
+    return "" if name.lower() in _NON_REFERENCE_TOKENS else name
+
+
 ACTION_VALUES = [
     "dispatch",
     "run_list",
@@ -1770,14 +1796,14 @@ class AgentOpsTool:
                 f"拒绝把 {mode} 当成已执行",
                 details={"mode": mode},
             )
-        ref = str(payload.get("definitionId") or payload.get("name") or "").strip()
+        ref = _definition_ref(payload)
         # 2026-11-30 真实派发复测：模型很自然地把 single 的 agent 写进 agents[0]，
         # 而 single 的契约是顶层 definitionId/name。只接受一个参与者时做一次兼容，
         # 避免总管明明给出了合法定义却被判成「缺 definitionId」。
         if not ref:
             agents = payload.get("agents")
             if isinstance(agents, list) and len(agents) == 1 and isinstance(agents[0], dict):
-                ref = str(agents[0].get("definitionId") or agents[0].get("name") or "").strip()
+                ref = _definition_ref(agents[0])
         goal = str(payload.get("goal") or "").strip()
         # 2026-11-30 真实豆包派发复测：模型把 goal 误写成 "$1完成后..." 的模板占位符，
         # 子智能体只看到占位符、直接反问。去掉开头的 $1/$2 占位，避免空转。
@@ -1989,7 +2015,7 @@ class AgentOpsTool:
         def _ref(item: Any) -> str:
             if not isinstance(item, dict):
                 raise OpsToolError("AGENT_DISPATCH_INPUT_INVALID", "参与者/步骤必须是对象")
-            return str(item.get("definitionId") or item.get("name") or "").strip()
+            return _definition_ref(item)
 
         refs = [_ref(item) for item in items]
         if any(not ref for ref in refs):
@@ -2019,7 +2045,7 @@ class AgentOpsTool:
                         error.message,
                         details=error.details,
                     ) from error
-        parent_ref = str(payload.get("definitionId") or payload.get("name") or "").strip() or refs[0]
+        parent_ref = _definition_ref(payload) or refs[0]
         parent = _resolve_dispatchable(provider, parent_ref)
 
         if mode == "parallel":
