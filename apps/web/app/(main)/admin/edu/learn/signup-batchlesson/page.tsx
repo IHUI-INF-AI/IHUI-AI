@@ -9,11 +9,11 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { BookCopy, ChevronLeft, Download, Loader2, Upload } from 'lucide-react'
+import { BookCopy, ChevronLeft, Download, Upload } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   Button,
   SearchInput,
@@ -22,13 +22,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface BatchLesson {
   id: string
@@ -98,7 +93,6 @@ export default function AdminLearnSignupBatchLessonPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -106,6 +100,69 @@ export default function AdminLearnSignupBatchLessonPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
+
+  const columns: Column<BatchLesson>[] = [
+    {
+      key: 'lessonTitle',
+      title: '课程',
+      render: (r) => <span className="font-medium">{r.lessonTitle}</span>,
+    },
+    {
+      key: 'batchNo',
+      title: '批次号',
+      render: (r) => <span className="font-mono text-label">{r.batchNo}</span>,
+    },
+    { key: 'count', title: '报名人数', render: (r) => r.count },
+    {
+      key: 'successCount',
+      title: '成功人数',
+      render: (r) => <span className="text-emerald-600">{r.successCount}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (r) => {
+        const sc = statusOf(r.status)
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              sc.cls,
+            )}
+          >
+            {sc.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (r) => (
+        <span className="text-label text-muted-foreground">
+          {dateFmt.format(new Date(r.createdAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (r) =>
+        r.status === 2 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={retryMut.isPending}
+            onClick={() => retryMut.mutate(r.id)}
+          >
+            重试
+          </Button>
+        ) : (
+          <span className="text-label text-muted-foreground">—</span>
+        ),
+    },
+  ]
 
   function handleExport() {
     exportToExcel(
@@ -173,93 +230,27 @@ export default function AdminLearnSignupBatchLessonPage() {
         </Button>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">课程</TableHead>
-              <TableHead className="px-4 py-2.5">批次号</TableHead>
-              <TableHead className="px-4 py-2.5">报名人数</TableHead>
-              <TableHead className="px-4 py-2.5">成功人数</TableHead>
-              <TableHead className="px-4 py-2.5">状态</TableHead>
-              <TableHead className="px-4 py-2.5">创建时间</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={7} className="empty-state">
-                  <BookCopy className="empty-state-icon" />
-                  接口未配置或加载失败
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="empty-state">
-                  <BookCopy className="empty-state-icon" />
-                  暂无批量课程报名记录
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => {
-                const sc = statusOf(r.status)
-                const canRetry = r.status === 2
-                return (
-                  <TableRow key={r.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-medium">{r.lessonTitle}</TableCell>
-                    <TableCell className="px-4 py-2.5 font-mono text-label">{r.batchNo}</TableCell>
-                    <TableCell className="px-4 py-2.5">{r.count}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-emerald-600">{r.successCount}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                          sc.cls,
-                        )}
-                      >
-                        {sc.label}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                      {dateFmt.format(new Date(r.createdAt))}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-right">
-                      {canRetry ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={retryMut.isPending}
-                          onClick={() => retryMut.mutate(r.id)}
-                        >
-                          重试
-                        </Button>
-                      ) : (
-                        <span className="text-label text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        // 接口未配置与“暂无记录”分开：前者是功能没接上。
+        emptyState={
+          (error as Error | null) ? (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <BookCopy className="empty-state-icon" />
+              接口未配置或加载失败
+            </span>
+          ) : (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <BookCopy className="empty-state-icon" />
+              暂无批量课程报名记录
+            </span>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )
