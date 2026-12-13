@@ -1563,6 +1563,9 @@ def test_dispatch_view_hides_internal_ids_and_translates_status() -> None:
 
     dispatch 回执只留人能读的智能体名、中文状态、结果正文；没有正文时
     明确提示「没有返回结果」，避免模型反复 run_get。
+    2026-12-14 修订：runId 必须留在回执里 —— 模型失败后想 run_retry 时只能拿
+    requestId 去试，会被 400 拒掉（实测 req_xxx 不是 runId）。是否写进答复由
+    master.md 的硬约束管（只用于重试/查账）。
     """
     from app.services.master_tools.ops import _dispatch_view
 
@@ -1585,7 +1588,7 @@ def test_dispatch_view_hides_internal_ids_and_translates_status() -> None:
     assert view["output"] == ""
     assert "没有返回正文结果" in view["outputNote"]
     assert "不能当成办成了" in view["outputNote"]
-    assert "runId" not in view
+    assert view["runId"] == "9cc064ca-607d-41a8-bee9-25cd4b340d10"
     assert "traceId" not in view
 
     plan = _dispatch_view({"planOnly": True, "plan": {"mode": "single"}})

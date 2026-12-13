@@ -23,6 +23,7 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 
 TOOL_NAME = "agent_registry"
 
@@ -92,25 +93,13 @@ _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
 # 2026-12-12 真实对话复现：模型会按完整 schema 回填所有字段，list 时也带上
 # `id=00000000-...`、`name=""`、`displayName=""` 等占位值；注册表 ops 的严格校验
 # 把空 name 判成 `参数 name 不合法`，于是「看看我有哪些智能体」三套来源全失败。
-# 工具层统一裁掉空串/空数组/空对象/全零 UUID，并按 action 只保留该动作需要的字段。
-_EMPTY_UUID = "00000000-0000-0000-0000-000000000000"
+# 2026-12-14 归一：判据升到 core.tool_argument_hygiene.is_blank_tool_value，与本文件
+# 之外的五套工具共用同一份实现（本文件不再保留第二份）。
 # 这些动作模型经常只给中文名/机器名（「把打卡小助手停用」），API 却只认 id。
 # 先在工具层用 inspect 把名字换成 id；delete 还得顺手补 ifVersion。
 _NAME_LOOKUP_ACTIONS = frozenset(
     ("disable", "enable", "delete", "precheck_delete", "restore", "update")
 )
-
-
-def _is_blank_tool_value(value: Any) -> bool:
-    if value is None:
-        return True
-    if isinstance(value, str):
-        text = value.strip()
-        # 模型还会把可选字段序列化成字符串 "None"/"null"；它们和空串一样没有意义。
-        return not text or text.lower() in {"none", "null", "undefined", "nil"} or text.lower() == _EMPTY_UUID
-    if isinstance(value, (list, dict)):
-        return not value
-    return False
 
 
 def build_action_payload(

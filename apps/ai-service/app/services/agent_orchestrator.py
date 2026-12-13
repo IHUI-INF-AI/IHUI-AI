@@ -3338,9 +3338,12 @@ class AgentOrchestrator:
                     # 最后一轮:让 LLM 总结
                     summary = await llm_gateway.complete(messages, model=used_model)
                     if summary.get("error"):
-                        last_model_error = str(
-                            summary.get("errorMessage") or summary.get("error") or ""
-                        ).strip()
+                        raw_error = summary.get("errorMessage") or summary.get("error") or ""
+                        # 2026-12-14:上游有时只回 error=True 而不给详情,str(True) 会把
+                        # 失败原因写成「子智能体没有产出结果：True」(实测 coder 那次)。
+                        if isinstance(raw_error, bool):
+                            raw_error = "上游模型返回了失败标记但没给原因"
+                        last_model_error = str(raw_error).strip()
                     output = str(summary.get("content", "") or "")
                     stub = stub or bool(summary.get("stub", False))
                     if self._pause_requested:

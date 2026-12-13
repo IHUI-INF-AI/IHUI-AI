@@ -23,6 +23,8 @@ from __future__ import annotations
 import re
 import time
 import uuid
+
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from datetime import datetime
 from typing import Any
 
@@ -370,7 +372,9 @@ class MasterScheduleTool:
             )
         payload: dict[str, Any] = {"action": action}
         for key, value in arguments.items():
-            if key in _ALLOWED_ARGS and key != "action" and value is not None:
+            # 与 registry/ops/teams 同一判据:占位值当「没给」,否则 strict 面回填的
+            # "None" 会被当成真的时间/任务名,建出一条跑不起来的定时任务。
+            if key in _ALLOWED_ARGS and key != "action" and not _is_blank_tool_value(value):
                 payload[key] = value
         if action in ("create", "update"):
             payload = self._normalize_schedule_payload(payload, for_update=(action == "update"))

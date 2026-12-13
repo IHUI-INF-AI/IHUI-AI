@@ -8423,5 +8423,9 @@
     "remaining": "Available",
     "history": "Recent analyses",
     "noHistory": "No analyses yet"
+  },
+  "fundScreen": {
+    "type": "Type",
+    "status": "Status"
   }
 }
