@@ -227,4 +227,74 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
     expect(screen.getByText('用户称呼为李总')).toBeTruthy()
   })
 })
+
+// ── 搜索与展开（2026-12-13）：记忆原子化后条目近两百，
+//    不能再「只露 8 条 + 一句『还有 N 条未展开』」——用户看得到数字、点不开内容 ──
+
+/** 13 条语义记忆：超过 perGroupLimit=8，用来验证展开；其中一条含独有关键词，用来验证搜索。 */
+function bigPayload() {
+  const items = Array.from({ length: 13 }, (_, index) =>
+    index === 12
+      ? { id: 's12', text: '用户在长春做全栈开发' }
+      : { id: `s${index}`, text: `第 ${index} 条普通记忆` },
+  )
+  return {
+    success: true,
+    data: {
+      total: 13,
+      noiseCount: 0,
+      layers: [
+        {
+          key: 'semantic',
+          label: '语义记忆',
+          hint: '从对话里提炼的长期事实与偏好',
+          total: 13,
+          items,
+        },
+        { key: 'episodic', label: '情景记忆', hint: '过去会话的片段摘要', total: 0, items: [] },
+        {
+          key: 'procedural',
+          label: '程序记忆',
+          hint: '工具用法的成功与失败经验',
+          total: 0,
+          items: [],
+        },
+        { key: 'user', label: '用户画像', hint: '关于你的结构化画像条目', total: 0, items: [] },
+      ],
+    },
+  }
+}
+
+describe('搜索与展开', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockDelete.mockResolvedValue({ success: true, data: { id: 'x', layer: 'semantic' } })
+    mockLegacyDelete.mockResolvedValue({ success: true, data: { id: 'r', deleted: true } })
+  })
+
+  it('关键词搜索只留下命中的那几条', async () => {
+    mockLoad.mockResolvedValue(bigPayload())
+    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
+    render(<MasterMemoryPanel />)
+
+    await waitFor(() => expect(screen.getByText('第 0 条普通记忆')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('搜索记忆'), { target: { value: '长春' } })
+
+    await waitFor(() => expect(screen.queryByText('第 0 条普通记忆')).toBeNull())
+    expect(screen.getByText('用户在长春做全栈开发')).toBeTruthy()
+  })
+
+  it('展开剩余：13 条默认只露 8 条，点开后能看到第 13 条', async () => {
+    mockLoad.mockResolvedValue(bigPayload())
+    mockLegacy.mockResolvedValue({ success: true, data: { entries: [] } })
+    render(<MasterMemoryPanel />)
+
+    await waitFor(() => expect(screen.getByText('第 0 条普通记忆')).toBeTruthy())
+    expect(screen.queryByText('用户在长春做全栈开发')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /展开剩余 5 条/ }))
+    await waitFor(() => expect(screen.getByText('用户在长春做全栈开发')).toBeTruthy())
+    expect(screen.queryByText(/展开剩余/)).toBeNull()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -18,6 +18,15 @@
 import { fetchApi } from '../client.js'
 import type { ApiResult, MemoryEntry as UnifiedMemoryEntry, MemoryScope } from '@ihui/types'
 
+/**
+ * 早期记忆库单条记录的对外类型（2026-12-13 补导出）。
+ *
+ * 总管记忆面板一直按 `import type { MemoryEntry } from '@ihui/api-client'` 引用它，
+ * 但本端点只 import 了 `@ihui/types` 的别名、没再导出 —— 面板侧长期是
+ * “导出不存在”的类型错误。这里补一个同义导出，两个名字指向同一份形状。
+ */
+export type MemoryEntry = UnifiedMemoryEntry
+
 /** 列表查询参数(apiBaseUrl 由调用方注入,沿用 UnifiedMemoryClient 的本地自托管基址) */
 export interface ListMemoriesParams {
   apiBaseUrl: string

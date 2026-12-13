@@ -3,15 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useId } from 'react'
-import { PixelRatio, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
-import { tokens as tk } from '../theme/active-tokens'
 
-/** 玻璃边缘羽化遮挡环宽(dp):原生玻璃在圆角外会漏 2~4px 的柔和过渡,
- *  在 4 倍放大图里读成"玻璃圆角外侧还有一条弧",李总据此报「圆角都没统一」。
- *  用一圈页底色描边把这段过渡盖掉,玻璃边缘就只剩一条干净弧线。 */
-const EDGE_COVER_DP = 1.5
+// 2026-12-13 撤掉「边缘遮挡环」(原 EDGE_COVER_DP=1.5 dp 的页底色描边):
+// RN 的 border 是**向内**画的 —— 一个 borderRadius=12dp、borderWidth=1.5dp 的盒子,
+// 外缘 12dp、内缘只剩 10.5dp,于是玻璃里面凭空多出一条半径更小的暗圈(暗色下
+// 页底 #242424 与玻璃 #2A2A2A 差 6 阶,4 倍放大一眼可见)。李总原话:「里面有个圈
+// 跟圆角不匹配」。遮挡环的初衷(盖住原生玻璃 1~2px 抗锯齿过渡)远不值得多一条假弧,
+// 因此整段移除;圆角统一靠 rim 与宿主同半径(见下方 Rect rx 注释)保证。
 
 export interface GlassBarLightingProps {
   /** 按压径向受光中心(相对玻璃条左上角,px);不传则只画静态受光层 */
@@ -56,11 +57,6 @@ export function GlassBarLighting({
 }: GlassBarLightingProps = {}) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
-  // SVG 坐标是物理 px,宿主传进来的 radius 是 dp —— 必须按屏幕密度换算。
-  // 2026-12-13 模拟器取证:原来直接把 dp 当 px 用(12dp 写成 12px),
-  // 在 2.75 倍密度屏上受光边只有 4.2dp 圆角,玻璃面板本体是 12dp 圆角,
-  // 四角因此支出一条"方角"白线,用户读成"底部菜单栏后面还有个容器"。
-  const radiusPx = radius ? radius * PixelRatio.get() : 0
   const uid = useId().replace(/:/g, '')
   const tintId = `glass-tint-${uid}`
   const sheenId = `glass-sheen-${uid}`
@@ -153,47 +149,14 @@ export function GlassBarLighting({
         <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
         <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
         <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
-        {radius ? (
-          // 贴着圆角走的一圈 1px 受光边;x/y 各让 0.5 让描边完整落在盒内,不被宿主裁掉一半。
-          // rx/ry 取换算后的物理 px(见上方 radiusPx),与原生玻璃/容器圆角同一条尺寸。
-          // 2026-12-13 圆角对齐:原来 width/height 各写 99%,在 1028px 宽的底栏上等于每边内缩
-          // 5.1px —— rim 的右弧圆心比玻璃右弧圆心左移 5.1px,左下角因此能看到"外弧(玻璃)+
-          // 内弧(rim)"两条间距明显的弧线(李总:「原角度都没统一」)。改 100% 让 rim 矩形与
-          // 宿主同宽同高,只剩 x/y 各 0.5 让位给描边本身(Svg 默认裁溢出,右/下各收 0.5px)。
-          <Rect
-            x={0.5}
-            y={0.5}
-            width="100%"
-            height="100%"
-            rx={Math.max(0, radiusPx - 0.5)}
-            ry={Math.max(0, radiusPx - 0.5)}
-            fill="none"
-            stroke={`url(#${rimId})`}
-            strokeWidth={1}
-          />
-        ) : (
-          <Rect width="100%" height="1" fill={`url(#${rimId})`} />
-        )}
+        {/* 顶部 1px 受光:只画一条横向渐变高光,不再沿圆角描一圈边。
+            2026-12-13 实拍(4x 放大,李总「里面有个圈跟圆角不匹配」):描边式 rim 是贴着圆角走的
+            整圈 1px 白线,暗色档白 0.07~0.22,与玻璃外缘构成「外弧 + 内弧」两条近似同心的弧,
+            读成"圆角里面还套了个圈"。玻璃边界本来就由原生材质的边缘折射/受光负责,这里只留顶边高光;
+            根 View 已带 borderRadius + overflow:'hidden',左右两端超出圆角的部分会被裁掉,不会支直角。 */}
+        <Rect width="100%" height="1" fill={`url(#${rimId})`} />
         {pressGlow ? <Rect width="100%" height="100%" fill={`url(#${glowId})`} /> : null}
       </Svg>
-      {/* 边缘羽化遮挡环:页底色描边贴住宿主圆角,把原生玻璃在圆角外漏出的 2~4px 过渡
-          盖成一条清晰弧线。颜色取页底(与玻璃背后同源),不构成"描边纸卡"的灰线;
-          只在传了 radius(顶/底导航壳)时画,弹层等宿主不传即不受影响。 */}
-      {radius ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            borderRadius: radius,
-            borderWidth: EDGE_COVER_DP,
-            borderColor: tk.surface.bg,
-          }}
-        />
-      ) : null}
     </View>
   )
 }
