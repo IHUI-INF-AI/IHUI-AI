@@ -11,12 +11,12 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 export type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
 export interface AiAssistButtonProps {
@@ -307,15 +307,9 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     button: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'compact'),
       gap: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
       paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.compact,
-      justifyContent: 'center',
     },
     buttonText: {
       fontSize: rnType.bodySm.size,
@@ -323,12 +317,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     ghostBtn: {
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
+      ...buttonAppearance(tk, 'outline', 'compact'),
       paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.compact,
-      justifyContent: 'center',
     },
     ghostBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },

@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
 const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
   { value: 'pdf', label: 'PDF' },
@@ -289,12 +289,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       width: '100%',
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitBtnDisabled: { opacity: 0.45 },
     submitBtnText: {

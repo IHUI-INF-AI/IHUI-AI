@@ -32,14 +32,13 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatPriceGrouped } from '@ihui/shared/utils/format'
 /** VIP 操盘手统计项(由 wrapper 从 CommissionOverview 构建) */
 export interface VipTraderStat {
@@ -429,12 +428,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     footHint: { fontSize: rnType.caption.size, color: tk.text.medium },
     buyBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing['xl'],
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md, // 角色档 control→sm(4px);原值 15 非档位
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     buyBtnDone: { backgroundColor: tk.text.secondary },
     buyBtnText: {

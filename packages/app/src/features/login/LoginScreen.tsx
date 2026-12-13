@@ -35,7 +35,7 @@ import type {
   ThirdPartyLoginOption,
   ThirdPartyPlatform,
 } from '@ihui/types'
-import { Loading, Tappable, openExternal } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable, openExternal } from '@ihui/ui-native'
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
  *
@@ -1908,11 +1908,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // CTA 用主题黑白(brand.DEFAULT:亮色纯黑/暗色纯白,2026-09-14 用户定稿,不再用强调色 token),
     // 与其他通用主按钮同语义;文字取主题反色 onBrandText(黑底白字/白底黑字)
     loginBtn: {
-      height: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'medium'),
     },
     loginBtnText: {
       color: onBrandText,

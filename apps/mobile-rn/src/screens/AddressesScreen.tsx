@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, MapPin, Plus } from 'lucide-react-native'
@@ -375,11 +375,7 @@ function makeStyles() {
     checkboxOnText: { color: tokens.brand.ctaForeground },
     checkLabel: { fontSize: rnType.body.size, color: tokens.text.primary },
     button: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'primary', 'touch'),
     },
     buttonInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     buttonDisabled: { opacity: 0.5 },

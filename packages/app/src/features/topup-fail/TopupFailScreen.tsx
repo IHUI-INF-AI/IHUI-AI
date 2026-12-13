@@ -8,17 +8,10 @@ import { XCircle } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupFailScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupFailScreenProps }
 
@@ -54,11 +47,7 @@ export function TopupFailScreen({
           <Text style={styles.reason}>{reason}</Text>
         </View>
         <View style={styles.actions}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.primaryBtn}
-            onPress={onRetry}
-          >
+          <Tappable accessibilityRole="button" style={styles.primaryBtn} onPress={onRetry}>
             <Text style={styles.primaryText}>{t('wallet.retryRecharge')}</Text>
           </Tappable>
           <Tappable
@@ -98,11 +87,7 @@ function createStyles(tk: AppThemeTokens) {
     reason: { fontSize: rnType.title.size, color: tk.danger.deepText, textAlign: 'center' },
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
     primaryBtn: {
-      borderRadius: rnRadius.md,
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.brand.cta,
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     primaryText: {
       fontSize: rnType.title.size,
@@ -110,11 +95,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     secondaryBtn: {
-      borderRadius: rnRadius.md,
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.card,
+      ...buttonAppearance(tk, 'secondary', 'touch'),
     },
     secondaryText: { fontSize: rnType.title.size, color: tk.text.primary },
   })

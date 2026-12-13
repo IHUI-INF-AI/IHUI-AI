@@ -5,14 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  RN_FONT_FAMILIES,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -21,7 +14,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
  *
@@ -375,11 +368,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     notice: { fontSize: rnType.label.size, color: tk.text.secondary },
     button: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     buttonDisabled: { opacity: 0.5 },
     buttonText: {

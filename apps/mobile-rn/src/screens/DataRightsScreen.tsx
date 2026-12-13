@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { Loading as Spinner, Tappable, openExternal } from '@ihui/ui-native'
+import { buttonAppearance, Loading as Spinner, Tappable, openExternal } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Download, FileJson, Share2, Trash2 } from 'lucide-react-native'
@@ -502,11 +502,7 @@ function makeStyles() {
     value: { fontSize: rnType.body.size, color: tokens.text.primary },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     button: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'primary', 'touch'),
       marginTop: rnSpacing.xs,
     },
     buttonText: {
@@ -516,12 +512,7 @@ function makeStyles() {
     },
     disabled: { opacity: 0.5 },
     outlineButton: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'outline', 'touch'),
     },
     outlineText: {
       fontSize: rnType.strong.size,
@@ -529,11 +520,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     dangerButton: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'danger', 'touch'),
     },
     dangerOutline: {
       height: 44,

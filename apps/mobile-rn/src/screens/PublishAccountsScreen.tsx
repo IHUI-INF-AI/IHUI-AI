@@ -41,7 +41,7 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Loading, log, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, log, Tappable } from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -512,14 +512,8 @@ function makeStyles() {
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     qr: { width: 200, height: 200, borderRadius: rnRadius.md },
     outlineBtn: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tokens, 'outline', 'medium'),
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
     },
     outlineBtnText: {
@@ -528,12 +522,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     primaryBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
     },
     primaryBtnText: {

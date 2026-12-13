@@ -5,15 +5,10 @@
 /**
  * 「AI 总管」共享屏样式表 · 智能体清单 / 删除二次确认弹层（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { buttonAppearance } from '@ihui/ui-native'
 
 export function createMasterAgentStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -112,16 +107,10 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     confirmButton: {
+      ...buttonAppearance(tk, 'secondary', 'regular'),
       // 2026-12-10 档位收口：36 = rnControlHeight.regular，原先裸写 36（门 331 存量红点）
-      minHeight: rnControlHeight.regular,
-      alignItems: 'center',
-      justifyContent: 'center',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
     },
     confirmButtonText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     confirmButtonDanger: {

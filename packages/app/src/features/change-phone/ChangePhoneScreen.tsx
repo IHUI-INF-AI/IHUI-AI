@@ -10,7 +10,7 @@ import { ChevronDown } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
 /** 换绑手机共享屏 — props 注入式跨端组件(wrapper 负责 fetchApi + setInterval 倒计时)。
  *  用户可见文案一律走注入的 t(),键与 web 同源(门 291)。 */
@@ -273,11 +273,7 @@ function createStyles(tk: AppThemeTokens) {
     nationCode: { fontSize: rnType.body.size, color: tk.text.medium },
     tipText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.md },
     submitBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.sm,
     },
     submitBtnDisabled: { opacity: 0.6 },

@@ -14,7 +14,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
  * 相册/相机/文件选择等平台能力只走回调注入,本组件内零平台 API;
@@ -155,12 +155,8 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarNickname: { ...rnType.subtitle, color: tk.text.primary },
     avatarActions: { flexDirection: 'row', gap: rnSpacing.sm },
     avatarActionBtn: {
-      height: 44,
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing.lg,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     avatarActionBtnOutline: {
       backgroundColor: tk.surface.card,
@@ -183,11 +179,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     avatarUrlBtn: {
-      height: 50,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     avatarError: { fontSize: rnType.caption.size, color: tk.error.onBg },
     btnDisabled: { opacity: 0.6 },
@@ -406,11 +398,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
     saveBtn: {
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     btnDisabled: { opacity: 0.6 },
     saveText: { color: tk.brand.ctaForeground, ...rnType.title },

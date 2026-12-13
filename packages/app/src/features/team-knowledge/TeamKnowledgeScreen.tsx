@@ -24,7 +24,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -629,13 +629,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     textarea: { height: 96, paddingTop: rnSpacing.sm, paddingBottom: rnSpacing.sm },
     primaryBtn: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.xs,
     },
     primaryBtnText: {
@@ -644,14 +639,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.xs,
     },
     outlineBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },

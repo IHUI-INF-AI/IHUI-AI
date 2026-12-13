@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
@@ -483,14 +483,8 @@ function makeStyles() {
     },
     fileBox: { gap: rnSpacing.sm },
     outlineBtn: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tokens, 'outline', 'medium'),
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
     },
     outlineBtnText: {
@@ -541,12 +535,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     primaryBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'primary', 'touch'),
       gap: rnSpacing.sm,
     },
     primaryBtnText: {

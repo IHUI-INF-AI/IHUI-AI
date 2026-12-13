@@ -3,13 +3,15 @@
   "capturedAt": "2026-12-14",
   "reviewBy": "2027-06-30",
   "portalEntries": 142,
-  "knownDeadLinks": ["user/resource", "admin/dashboard-stat"],
+  "knownDeadLinks": [
+    "user/resource",
+    "admin/dashboard-stat"
+  ],
   "deadLinksExpiry": "2026-12-31",
   "unmapped": 0,
   "gapRoutes": [
     "vip/credits",
     "vip/enterprise",
-    "vip/referral",
     "vip/refund",
     "company/capabilities",
     "company/departments/[dept]",
@@ -18,7 +20,6 @@
     "openclaw",
     "models/openclaw",
     "tools/exchange-rates",
-    "skills/market/purchases",
     "skills/market/earnings"
   ],
   "nativeDuplicateRoutes": [

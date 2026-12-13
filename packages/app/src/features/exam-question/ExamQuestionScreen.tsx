@@ -15,7 +15,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Input, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Input, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -317,22 +317,14 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
     },
     navBtn: {
+      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     navDisabled: { opacity: 0.4 },
     navText: { fontSize: rnType.title.size, color: tk.text.medium },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitDisabled: { opacity: 0.5 },
     submitText: {

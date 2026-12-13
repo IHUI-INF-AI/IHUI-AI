@@ -23,7 +23,13 @@ import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { AppModal, DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  buttonAppearance,
+  AppModal,
+  DIALOG_HEIGHT_RATIOS,
+  Tappable,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
@@ -292,13 +298,8 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     talkButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'tertiary', 'touch'),
       gap: rnSpacing.sm,
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.muted,
     },
     /**
      * 按下态底取品牌实底(亮 #000 / 暗 #FFF),不再用 `surface.dark`:

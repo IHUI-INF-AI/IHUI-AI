@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Input, Tappable, Refreshable } from '@ihui/ui-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
@@ -360,15 +360,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     footerBtn: {
+      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'center',
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: rnControlHeight.compact,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     footerBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     toggle: { fontSize: rnType.heading.size, color: tk.success.deepText, marginLeft: rnSpacing.sm },
@@ -463,12 +458,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
     },
     feedbackBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.brand.cta,
     },
     feedbackBtnOff: { opacity: 0.5 },
     feedbackBtnText: {

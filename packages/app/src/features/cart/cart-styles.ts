@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { buttonAppearance } from '@ihui/ui-native'
 
 /**
  * 购物车共享屏样式表。数值 = 设计稿 rpx/2(750 设计宽),与 RN 端 rpx() 换算同基准;
@@ -121,12 +122,8 @@ export function createCartStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     checkoutBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing['lg'],
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     checkoutBtnDisabled: { opacity: 0.5 },
     checkoutText: {

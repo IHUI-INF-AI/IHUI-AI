@@ -50,7 +50,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { AppModal, Loading, Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppModal, Loading, Switch, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -1059,16 +1059,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
     minorBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'tertiary', 'compact'),
       gap: rnSpacing.xs,
-      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     minorBtnText: { fontSize: rnType.label.size, color: tk.text.medium },
     iconBtn: {
@@ -1111,13 +1104,8 @@ function createStyles(tk: AppThemeTokens) {
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     centerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     primaryBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing.xs,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     primaryBtnText: {
       ...rnType.body,

@@ -5,9 +5,9 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /**
@@ -185,13 +185,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'right',
     },
     moreBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
+      ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
     moreBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     btnPressed: { opacity: 0.6 },

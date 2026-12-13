@@ -22,7 +22,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Input, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Input, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
 export interface PersonalHubScreenProps {
@@ -295,12 +295,8 @@ function createStyles(tk: AppThemeTokens) {
     inputFocused: { borderColor: tk.brand.cta },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
-      minHeight: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'primary', 'medium'),
       paddingHorizontal: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitButtonDisabled: { opacity: 0.5 },
     submitText: {

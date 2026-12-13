@@ -9,11 +9,11 @@ import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -335,13 +335,9 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     rechargeBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
       // 验收硬要求: 充值/提现并排同一视觉高度 50dp(44 的通用触控档会与提现按钮错位)
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     rechargeBtnText: {
       fontSize: rnType.title.size,
@@ -349,14 +345,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     withdrawBtn: {
+      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     withdrawBtnText: {
       fontSize: rnType.title.size,
@@ -397,12 +387,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     loginBtn: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'primary', 'medium'),
       paddingHorizontal: rnSpacing['2xl'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     loginBtnText: {
       fontSize: rnType.body.size,
@@ -410,12 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     moreBtn: {
-      height: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'outline', 'medium'),
     },
     moreBtnDisabled: { opacity: 0.5 },
     moreText: { fontSize: rnType.label.size, color: tk.text.primary },

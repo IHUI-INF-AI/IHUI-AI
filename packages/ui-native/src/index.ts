@@ -35,6 +35,13 @@
 // 旧出口 pressFeedback 已整仓撤除并删除:它返回函数,属那一型;不要加回来。
 export { Tappable } from './tappable'
 export { Button, buttonVariants, type ButtonProps } from './button'
+export {
+  buttonAppearance,
+  buttonForeground,
+  type ButtonAppearanceTokens,
+  type ButtonSize,
+  type ButtonVariant,
+} from './button-appearance'
 export { Input, type InputProps } from './input'
 export {
   Card,

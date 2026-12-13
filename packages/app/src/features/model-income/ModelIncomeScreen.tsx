@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Sheet, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Sheet, Tappable, Refreshable } from '@ihui/ui-native'
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
 
@@ -404,12 +404,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalNote: { marginTop: rnSpacing.md, fontSize: rnType.caption.size, color: tk.text.medium },
     modalBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
-      height: 44,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     modalBtnText: {
       fontSize: rnType.title.size,

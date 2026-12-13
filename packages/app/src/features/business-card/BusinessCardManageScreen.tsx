@@ -6,13 +6,13 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** 名片管理列表行(与 web business-card 页同一数据面:mine/favorites 都是 DB 行) */
 export interface BusinessCardManageItem {
   id: string
@@ -187,12 +187,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     createBtn: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     createBtnText: {
       fontSize: rnType.body.size,

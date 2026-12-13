@@ -50,7 +50,6 @@ import {
   rnSpacing,
   rnType,
   taroSpacing,
-  rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
@@ -96,7 +95,7 @@ import { WEB_BASE_URL } from '../lib/webview-portal-config'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { KeyboardAware, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, KeyboardAware, Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -1416,11 +1415,7 @@ const styles = StyleSheet.create({
   // ===== 运营商一键登录按钮(布局;颜色在组件内按主题取 AppThemeTokens) =====
   // 规格对齐主登录按钮 loginBtn(高 40),作为 phone tab 置顶首选 CTA;圆角按角色表 control→sm(4)
   carrierOneKeyBtn: {
-    height: rnControlHeight.medium,
-    borderRadius: rnRadius.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'ghost', 'medium'),
     gap: rnSpacing.sm,
   },
   carrierOneKeyText: {
@@ -1506,26 +1501,16 @@ const styles = StyleSheet.create({
     padding: rpx(12),
   },
   agreementModalCancelBtn: {
+    ...buttonAppearance(tokens, 'secondary', 'touch'),
     flex: 1,
-    height: rpx(88),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    borderRadius: rnRadius.md,
   },
   agreementModalCancelText: {
     fontSize: rnType.title.size,
     color: tokens.text.primary,
   },
   agreementModalConfirmBtn: {
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
-    height: rpx(88),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md,
   },
   agreementModalConfirmText: {
     fontSize: rnType.title.size,

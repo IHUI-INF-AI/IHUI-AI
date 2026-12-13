@@ -16,12 +16,12 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
 import { fetchApi, resolveFileUrl, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
-import { rnControlHeight, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
+import { rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   EduAiMarkingScreen as SharedEduAiMarkingScreen,
   type EduAiMarkingResult,
@@ -395,14 +395,9 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.xs,
   },
   quickPickBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'medium'),
     flex: 1,
-    height: rnControlHeight.medium,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   quickPickLabel: {
     fontSize: rnType.label.size,

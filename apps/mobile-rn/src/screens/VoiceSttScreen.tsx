@@ -4,13 +4,13 @@
 
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, log, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, log, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { FileAudio, Mic, Upload, X } from 'lucide-react-native'
 import { voiceSttFromReactNative } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -286,13 +286,8 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   primaryBtn: {
-    height: rnControlHeight.touch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
   },
   primaryBtnText: {
     fontSize: rnType.strong.size,

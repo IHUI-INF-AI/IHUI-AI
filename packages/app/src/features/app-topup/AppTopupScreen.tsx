@@ -21,7 +21,7 @@ import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
@@ -105,7 +105,7 @@ export function AppTopupScreen({
         {seg.showBalance ? (
           <View style={styles.balanceCard}>
             <Text style={styles.balanceLabel}>{tx.balanceLabel ?? '账户余额'}</Text>
-            <Text style={styles.balanceValue}>{'¥' + formatPrice((balance ?? 0))}</Text>
+            <Text style={styles.balanceValue}>{'¥' + formatPrice(balance ?? 0)}</Text>
           </View>
         ) : null}
 
@@ -352,13 +352,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitBtnDisabled: {
       backgroundColor: tk.surface.muted,

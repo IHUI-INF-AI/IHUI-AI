@@ -18,7 +18,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppModal, Tappable } from '@ihui/ui-native'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -379,7 +379,8 @@ export function VideoPlayerScreen({
             onAccessibilityEscape={paySheet.onClose}
           >
             <Tappable
-              style={styles.sheetBackdropFill}feedback={false}
+              style={styles.sheetBackdropFill}
+              feedback={false}
               onPress={paySheet.onClose}
               accessibilityRole="button"
             />
@@ -513,12 +514,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     sheetPayBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
-      height: 50,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     sheetPayText: {
       color: tk.brand.ctaForeground,

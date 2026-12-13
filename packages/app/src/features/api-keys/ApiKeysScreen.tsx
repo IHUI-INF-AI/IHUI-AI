@@ -31,7 +31,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -320,11 +320,7 @@ export function ApiKeysScreen({
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
-            <Tappable
-              accessibilityRole="button"
-              style={styles.outlineButton}
-              onPress={onReload}
-            >
+            <Tappable accessibilityRole="button" style={styles.outlineButton} onPress={onReload}>
               <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
             </Tappable>
           </View>
@@ -395,10 +391,7 @@ export function ApiKeysScreen({
                     : ''}
                 </Text>
                 <View style={styles.actions}>
-                  <Tappable
-                    accessibilityRole="button"
-                    onPress={() => void toggleUsage(key.id)}
-                  >
+                  <Tappable accessibilityRole="button" onPress={() => void toggleUsage(key.id)}>
                     <Text style={styles.link}>{t('apiKeys.usage')}</Text>
                   </Tappable>
                   <Tappable
@@ -537,11 +530,7 @@ function createStyles(tk: AppThemeTokens) {
     permText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     permTextOn: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     button: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xs,
     },
     disabled: { opacity: 0.5 },
@@ -551,13 +540,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     outlineButton: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     outlineText: { fontSize: rnType.body.size, color: tk.text.primary },
     keyRow: {

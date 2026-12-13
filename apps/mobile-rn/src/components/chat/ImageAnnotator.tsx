@@ -11,7 +11,14 @@ import { useI18n, t as tStatic } from '../../i18n'
 // D42 批注的是可寻址 DOM 元素,本条批注的是一张位图,两者不可互替)。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
+import {
+  PanResponder,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+} from 'react-native'
 import { AppModal } from '../common/AppModal'
 import Svg, { Path } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
@@ -20,7 +27,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { FONT_WEIGHTS, rnCssLight, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
 const MIN_POINT_GAP = 2
@@ -224,12 +231,8 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   textInputBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'regular'),
     width: rpx(72),
-    height: rpx(72),
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   // ── 底部取消 / 保存 ──
   footer: {
@@ -242,12 +245,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   footerBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     flex: 1,
-    height: 48,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   footerBtnPrimary: {
     backgroundColor: tokens.brand.cta,
@@ -463,10 +462,13 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
   if (!visible) return null
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onCancel}>
-      <KeyboardAware
-        style={styles.root}
-      >
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onCancel}
+    >
+      <KeyboardAware style={styles.root}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{tStatic('uiText.annotateImage')}</Text>
           <Tappable

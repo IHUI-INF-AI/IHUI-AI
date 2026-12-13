@@ -8,7 +8,7 @@ import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -237,14 +237,9 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     followBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.sm,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     followBtnOn: {
       flex: 1,
@@ -269,16 +264,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     messageBtn: {
+      ...buttonAppearance(tk, 'tertiary', 'touch'),
       flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.sm,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     messageBtnText: { ...rnType.body, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     btnDisabled: { opacity: 0.6 },

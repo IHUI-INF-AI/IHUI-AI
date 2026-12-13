@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -694,11 +694,7 @@ function createSubmitStyles(tk: AppThemeTokens) {
     // 下移到子 View 的发布盒用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
     submitFace: { width: '100%' },
     submitBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.sm,
     },
     // 品牌实底之上的前景必须用配对档 brand.foreground(深色下 brand.DEFAULT 翻白,surface.light 会变成深灰)

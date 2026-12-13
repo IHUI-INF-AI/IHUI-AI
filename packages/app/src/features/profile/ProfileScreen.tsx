@@ -11,7 +11,7 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   groupedListCardStyle,
   groupedListRowStyle,
@@ -19,7 +19,7 @@ import {
 } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Tappable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
@@ -446,17 +446,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     menuLabel: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
     menuValue: { maxWidth: '45%', fontSize: rnType.body.size, color: tk.text.secondary },
     logoutBtn: {
+      ...buttonAppearance(tk, 'secondary', 'touch'),
       marginTop: rnSpacing.sm,
-      minHeight: 48,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
     },
     logoutText: {
       fontSize: rnType.body.size,

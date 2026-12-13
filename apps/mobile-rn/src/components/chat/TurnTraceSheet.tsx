@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     marginBottom: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
   },

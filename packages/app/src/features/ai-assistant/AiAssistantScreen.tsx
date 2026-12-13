@@ -15,7 +15,7 @@ import { TextField } from '../../components/TextField'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Refreshable } from '@ihui/ui-native'
 /** AI 助手共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiAssistantScreenProps }
 
@@ -209,13 +209,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
     ctaBtn: {
+      ...buttonAppearance(tk, 'primary', 'compact'),
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.compact,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     ctaText: {
       fontSize: rnType.body.size,

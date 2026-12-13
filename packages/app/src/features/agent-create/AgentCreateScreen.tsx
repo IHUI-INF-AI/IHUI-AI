@@ -7,13 +7,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentCreateScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentCreateScreenProps }
 
@@ -104,11 +104,7 @@ export function AgentCreateScreen({
           textAlignVertical="top"
         />
         {variant === 'market' ? (
-          <Tappable
-            accessibilityRole="button"
-            style={styles.publicToggle}
-            onPress={onTogglePublic}
-          >
+          <Tappable accessibilityRole="button" style={styles.publicToggle} onPress={onTogglePublic}>
             <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
             <Text style={styles.publicValue}>
               {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
@@ -183,12 +179,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: {

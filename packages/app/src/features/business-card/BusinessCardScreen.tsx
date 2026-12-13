@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
 
@@ -93,52 +93,28 @@ export function BusinessCardScreen({
       ) : null}
 
       <View style={styles.actionRow}>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.actionBtn}
-          onPress={onShare}
-        >
+        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onShare}>
           <Text style={styles.actionBtnText}>{t('businesscard.sendFriend')}</Text>
         </Tappable>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.actionBtn}
-          onPress={onSave}
-        >
+        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onSave}>
           <Text style={styles.actionBtnText}>
             {saved ? t('businesscard.saved') : t('businesscard.saveAlbum')}
           </Text>
         </Tappable>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.actionPrimary}
-          onPress={onEdit}
-        >
+        <Tappable accessibilityRole="button" style={styles.actionPrimary} onPress={onEdit}>
           <Text style={styles.actionPrimaryText}>{t('businesscard.editCard')}</Text>
         </Tappable>
       </View>
 
       {/* 追加按钮区:定制入口 + 微信/朋友圈分享(对齐原项目 business-card/index.vue) */}
       <View style={styles.customActionRow}>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.customizeBtn}
-          onPress={onCustomize}
-        >
+        <Tappable accessibilityRole="button" style={styles.customizeBtn} onPress={onCustomize}>
           <Text style={styles.customizeBtnText}>{t('businesscard.customize')}</Text>
         </Tappable>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.actionBtn}
-          onPress={onShareWechat}
-        >
+        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onShareWechat}>
           <Text style={styles.actionBtnText}>{t('businesscard.shareWechat')}</Text>
         </Tappable>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.actionBtn}
-          onPress={onShareMoments}
-        >
+        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onShareMoments}>
           <Text style={styles.actionBtnText}>{t('businesscard.shareMoments')}</Text>
         </Tappable>
       </View>
@@ -222,13 +198,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.lg,
     },
     actionBtn: {
+      ...buttonAppearance(tk, 'outline', 'touch'),
       flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     actionBtnText: { fontSize: rnType.body.size, color: tk.text.medium },
     actionPrimary: {

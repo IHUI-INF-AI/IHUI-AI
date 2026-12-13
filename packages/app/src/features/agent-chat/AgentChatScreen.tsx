@@ -13,7 +13,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihu
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
 
@@ -201,21 +201,13 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     sendBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     sendBtnDisabled: { opacity: 0.5 },
     stopBtn: {
+      ...buttonAppearance(tk, 'tertiary', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     sendBtnText: {
       color: tk.brand.ctaForeground,

@@ -18,7 +18,7 @@ import {
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
 
@@ -85,11 +85,7 @@ export function AgentMarketScreen({
             onSubmitEditing={onSearch}
             returnKeyType="search"
           />
-          <Tappable
-            accessibilityRole="button"
-            style={styles.searchBtn}
-            onPress={onSearch}
-          >
+          <Tappable accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
             <Text style={styles.btnText}>{t('common.search')}</Text>
           </Tappable>
         </View>
@@ -166,12 +162,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     searchBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     card: {
       padding: rnSpacing['md-loose'],

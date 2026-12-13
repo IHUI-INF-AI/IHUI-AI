@@ -147,7 +147,14 @@ import {
 } from './profileContentTypes'
 import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { AppImage, FadeSlideIn, PressScale, Tappable, shareContent } from '@ihui/ui-native'
+import {
+  buttonAppearance,
+  AppImage,
+  FadeSlideIn,
+  PressScale,
+  Tappable,
+  shareContent,
+} from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
@@ -2618,13 +2625,9 @@ const styles = StyleSheet.create({
     gap: rpx(20),
   },
   audioPlayBtn: {
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     width: 36,
-    height: rnControlHeight.regular,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.DEFAULT,
     color: tokens.brand.foreground,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   audioPlayIcon: {
     fontSize: rnType.title.size,
@@ -2652,12 +2655,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   audioDownloadBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'compact'),
     width: 32,
-    height: rnControlHeight.compact,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   audioDownloadIcon: {
     fontSize: rnType.title.size,

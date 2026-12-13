@@ -7,12 +7,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ReferrerInfo, ReferrerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 export type { ReferrerInfo, ReferrerScreenProps }
 
 /**
@@ -61,11 +61,7 @@ export function ReferrerScreen({
             <View style={styles.card}>
               <Text style={styles.muted}>{error}</Text>
               {onRetry && retryLabel ? (
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.retryBtn}
-                  onPress={onRetry}
-                >
+                <Tappable accessibilityRole="button" style={styles.retryBtn} onPress={onRetry}>
                   <Text style={styles.retryText}>{retryLabel}</Text>
                 </Tappable>
               ) : null}
@@ -152,13 +148,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
     retryBtn: {
+      ...buttonAppearance(tk, 'outline', 'compact'),
       marginTop: rnSpacing.md,
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     retryText: { fontSize: rnType.body.size, color: tk.text.primary },
     input: {
@@ -179,12 +170,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
     submitText: {

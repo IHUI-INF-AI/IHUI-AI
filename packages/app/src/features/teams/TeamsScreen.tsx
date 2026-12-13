@@ -13,7 +13,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
   name: string
@@ -290,23 +290,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     cancelBtn: {
+      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
     },
     cancelBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     submitBtnText: {
       fontSize: rnType.body.size,

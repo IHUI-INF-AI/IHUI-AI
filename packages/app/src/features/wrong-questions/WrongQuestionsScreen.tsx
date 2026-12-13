@@ -17,7 +17,14 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { DIALOG_HEIGHT_RATIOS, Input, Loading, Sheet, Tappable } from '@ihui/ui-native'
+import {
+  buttonAppearance,
+  DIALOG_HEIGHT_RATIOS,
+  Input,
+  Loading,
+  Sheet,
+  Tappable,
+} from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /**
@@ -422,12 +429,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     moreBtn: {
-      height: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'outline', 'medium'),
       marginTop: rnSpacing.xs,
     },
     moreText: { fontSize: rnType.bodySm.size, color: tk.text.primary },

@@ -26,7 +26,7 @@ import {
   groupedListSectionTitle,
 } from '../../components/grouped-list/GroupedList'
 
-import { AppImage, AppModal, Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, AppModal, Switch, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -605,11 +605,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       marginTop: rnSpacing['xs-loose'],
     },
     modalBtn: {
+      ...buttonAppearance(tk, 'ghost', 'touch'),
       flex: 1,
-      height: 50,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     modalBtnSecondary: { backgroundColor: tk.surface.card },
     modalBtnSecondaryText: {

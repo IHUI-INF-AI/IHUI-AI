@@ -14,7 +14,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** API 设置共享屏 — props 注入式跨端组件 */
 export type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState }
 
@@ -213,24 +213,15 @@ function createStyles(tk: AppThemeTokens) {
     inputRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     inputFlex: { flex: 1 },
     eyeBtn: {
+      ...buttonAppearance(tk, 'tertiary', 'touch'),
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     eyeText: { fontSize: rnType.title.size },
     hint: { fontSize: rnType.caption.size, color: tk.text.medium, marginTop: rnSpacing.md },
     btnRow: { flexDirection: 'row', gap: rnSpacing.md, marginBottom: rnSpacing.md },
     btn: {
+      ...buttonAppearance(tk, 'ghost', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
     },
     btnPrimary: { backgroundColor: tk.brand.cta },
     btnGhost: {

@@ -5,14 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { ClipboardList, Clock, Upload } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CourseHomeworkItem, CourseHomeworkScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -20,7 +13,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
@@ -388,25 +381,17 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cancelBtn: {
-      minHeight: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'ghost', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
     },
     cancelText: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
     },
     submitBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
-      minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     submitBtnDisabled: {
       opacity: 0.5,

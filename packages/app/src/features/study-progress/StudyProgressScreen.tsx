@@ -173,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     bar: {
       height: 6,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.xl,
       marginTop: rnSpacing.sm,
       overflow: 'hidden',
