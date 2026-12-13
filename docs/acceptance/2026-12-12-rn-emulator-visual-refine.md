@@ -408,4 +408,47 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 ```
 
 `-VersionName` 必须与 `app-version.json` 一致（1.32.1）；先 `Remove-Item Env:IHUI_VERSION_CODE`（父进程若带该变量，`app.config.js` 会因越界拒绝出包）。产物 `app/build/outputs/apk/release/app-x86_64-release.apk` → `adb install -r` → 隐私弹窗点「同意并继续」(540,2061) → 截图。
+
+## 16. GLASS-15 实拍验收（2026-12-13）
+
+### 16.1 两次出包均成功
+
+| ABI | 结果 | 产物 | 用途 |
+|---|---|---|---|
+| x86_64 | `BUILD SUCCESSFUL in 9m 6s` | `app-x86_64-release.apk` 99,262,060 B / 15:40:51 | 模拟器 emulator-5554（1080×2400 / density 420） |
+| arm64-v8a | `BUILD SUCCESSFUL in 8m 52s` | `app-arm64-v8a-release.apk` 109,539,111 B / 16:03:34 | 真机（arm64-v8a / 2411DRN47C / Android 16） |
+
+同一份代码、同一套 GLASS-15 修法（rim 100% + `EDGE_COVER_DP=1.5` + 受光层 fallback-only），两个 ABI 均产出 release 包。
+
+### 16.2 圆角修复前后逐像素对比（左下角）
+
+| 取样位置 | v37（修复前） | v41（修复后） |
+|---|---|---|
+| 玻璃弧外 2~4px | 243~244（比页底暗 1~2 阶的**外弧**） | **245（与页底同值，外弧消失）** |
+| 玻璃左缘 x=30 | 245→225 硬边 + 外弧两层 | **238 → 245（单条弧，只有 1px 抗锯齿过渡）** |
+| 暗色四角 | — | 页底 36 / 玻璃 42，四角全 36 圆弧 |
+| 底部空隙条 y=2120 | 曾被 18dp 投影压到 223 | **245（全宽一致）** |
+
+4x 放大并排图 `v41-vs-v37-corner.png`：左（v37）圆角外侧有第二条淡弧，右（v41）只剩一条玻璃弧。
+
+### 16.3 截图清单
+
+- `v41-12-light-clean.png` — 亮色主界面（顶底玻璃、无白直角、无外弧）
+- `v41-corner-LT-4x-b.png` — 亮色左下角 4x（单弧）
+- `v41-13-dark.png` — 暗色主界面
+- `v41-corner-LT-4x-dark.png` — 暗色左下角 4x
+- `v41-vs-v37-corner.png` — v37 vs v41 左下角并排
+
+### 16.4 真机状态
+
+- 15:41 `adb devices` 出现真机 `192.168.1.250:37647`（arm64-v8a / 2411DRN47C / Android 16），该机已装 `zh.ai.sq` 旧版。
+- 19:34 起该端口 `connection refused`、`adb mdns services` 0 条（手机侧无线调试断开）。
+- arm64 新包已就绪；手机重新开「无线调试」后：`adb connect <ip>:<port>` → `adb -s <serial> install -r app-arm64-v8a-release.apk` → 直接开新包验圆角。
+
+### 16.5 本轮踩坑沉淀（构建链，非 UI）
+
+1. `apps/mobile-rn/android` 被并发会话删空后，`expo prebuild` 的 `Clearing android` 会因目录被占用报 `EBUSY`；此时**跳过 prebuild、直接 `gradlew assembleRelease`** 是可行路径（settings.gradle 已是 prebuild 标准版）。
+2. `lucide-react@1.37.0` 发布包缺 `dist/cjs`，`packages/app/src/components/PayButton.tsx` 的 web 版 import 会让 Metro 在 `main` 字段上 404 —— 已在 `metro.config.cjs` 加 `lucide-react → lucide-react-native` 重定向。
+3. `react-native-video` 在 `-PreactNativeArchitectures=x86_64` 下曾报 `No variants exist`，属并发 `pnpm install` 写 `node_modules` 的瞬态；install 结束后同命令直接通过。
+4. 出包前清 `app/build/generated/assets/react/release/index.android.bundle`，避免复用旧 bundle。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
