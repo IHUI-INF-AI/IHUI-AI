@@ -93,6 +93,7 @@
 - **判型与能力表唯一源** `apps/web/src/lib/file-preview-kind.ts`:`previewKindOf` / `previewExtOf` / `UPLOADABLE_EXTS` / `OFFICE_RENDER_EXTS` / `OFFICE_CONVERT_EXTS` / `VIDEO_EXTS` 全仓一份;`office-preview` 的 `SUPPORTED_EXTS` 只是别名,禁止再写第二张 `new Set([...])`。取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`,web 的 `previewExtOf` 只是薄委托;上传白名单与扩展名解析都只在这里。
 - **永久禁回潮**:在线 Office iframe(`OfficeViewer` / `officeapps.live.com`)、旧 `message-file-preview` 的 `PdfEmbed` / `CsvPreview`、`PdfFilePreview`、以及 `RichFilePreview` 别名层与 `file-preview/index.ts` barrel;后两者已删除,不得重建。
 - **独立实现边界**:课堂工作台等独立文档实现只算受限离线回退;要进项目必须接统一办公链,不得自称或冒充统一办公底层。新增 Office 格式只改 `file-preview-kind` 一张表加对应渲染器,不得在页面里按扩展名分支;`packages/shared/src/chat/artifact-turn.ts` 的产物分型表必须同批覆盖 Office 全族,漏登由 `office-single-source.test.ts` 拦截。
+- **Word 导出必须真实 OOXML**:Word 只允许 `apps/api/src/utils/docx-builder.ts` 的 `buildDocx` 生成 `.docx`,Content-Type 为 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`;禁止用 HTML/RTF 改后缀冒充 `.doc`/`.docx`,禁止把 `application/msword` 当新导出。守门:`apps/api/src/utils/__tests__/docx-builder.test.ts` 与 `office-single-source.test.ts`。
 - 守门:`apps/web/src/components/media/__tests__/office-single-source.test.ts` 与 `apps/web/tests/preview-stack-unified.test.ts`(blocking)。
 - compact 紧凑、elegant 优雅;hover 用 subtle 颜色变化,不要蓝色发光边框;复用 `packages/ui-react` 的 Card/Button/Input/Dialog;状态徽章 draft 灰/published 绿;积分正绿负红。
 ### 品牌 CTA / 主按钮色同源(强制)

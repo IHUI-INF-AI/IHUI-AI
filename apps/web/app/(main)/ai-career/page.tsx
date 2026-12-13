@@ -211,7 +211,7 @@ export default function AICareerPage() {
       const url = URL.createObjectURL(blob)
       const cd = resp.headers.get('Content-Disposition') ?? ''
       const match = /filename="?([^";]+)"?/.exec(cd)
-      const ext = format === 'pdf' ? 'pdf' : format === 'word' ? 'doc' : 'pptx'
+      const ext = format === 'pdf' ? 'pdf' : format === 'word' ? 'docx' : 'pptx'
       const filename = match?.[1] ?? `ai-career-report.${ext}`
       const a = document.createElement('a')
       a.href = url

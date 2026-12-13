@@ -10,7 +10,6 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { eq, asc, sql } from 'drizzle-orm'
 import {
-  BRAND_BG,
   DOC_BG,
   DOC_BRAND,
   DOC_BRAND_SOFT,
@@ -19,7 +18,6 @@ import {
   DOC_TEXT_DARK,
   DOC_TEXT_MUTED,
   DOC_TEXT_STRONG,
-  RADIUS_CSS_PX,
 } from '@ihui/design-tokens'
 import { success, error } from '../../utils/response.js'
 import { db } from '../../db/index.js'
@@ -51,6 +49,7 @@ import {
 } from '../../db/ai-modules-queries.js'
 import { parsePagination, parseIdParam } from './_shared.js'
 import { generateReportPDF } from '../../services/pdf-service.js'
+import { buildDocx } from '../../utils/docx-builder.js'
 import pptxgen from 'pptxgenjs'
 
 const careerAdviceSchema = z.object({
@@ -679,44 +678,26 @@ const aiModulesRoutes: FastifyPluginAsync = async (server) => {
         .send(pptxBuffer)
     }
 
-    // Word(.doc,HTML 格式,Word/WPS 可直接打开,零新依赖)
-    // 2026-08-01 立:加 UTF-8 BOM(Word 对 BOM 敏感,无 BOM 可能乱码)+ 美化 CSS 排版
-    const escapeHtml = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    const htmlSections = sections
-      .map(
-        (s) =>
-          `<div style="margin:0 0 24px;padding:20px 24px;background:${BRAND_BG};border-left:4px solid ${DOC_BRAND};border-radius:0 ${RADIUS_CSS_PX.md} ${RADIUS_CSS_PX.md} 0;">` +
-          `<h2 style="font-size:17px;margin:0 0 12px;color:${DOC_BRAND};font-weight:600;">${escapeHtml(s.heading)}</h2>` +
-          `<p style="font-size:13px;line-height:1.8;margin:0;color:${DOC_TEXT_STRONG};white-space:pre-wrap;">${escapeHtml(s.content)}</p>` +
-          `</div>`,
-      )
-      .join('')
-    const html =
-      `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">` +
-      `<head><meta charset="utf-8"><title>AI 生涯指导报告</title>` +
-      `<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->` +
-      `<style>body{font-family:'微软雅黑','Microsoft YaHei',sans-serif;margin:60px 50px;color:${DOC_TEXT_STRONG};}` +
-      `.cover{text-align:center;padding:60px 0 40px;border-bottom:3px solid ${DOC_BRAND};margin-bottom:40px;}` +
-      `.cover h1{font-size:32px;color:${DOC_BRAND};margin:0 0 12px;font-weight:700;}` +
-      `.cover .subtitle{font-size:14px;color:${DOC_TEXT_BODY};margin:0 0 8px;}` +
-      `.cover .brand{font-size:12px;color:${DOC_TEXT_MUTED};margin-top:20px;letter-spacing:2px;}` +
-      `.footer{margin-top:48px;padding-top:16px;text-align:center;font-size:10px;color:${DOC_TEXT_MUTED};}` +
-      `</style></head><body>` +
-      `<div class="cover">` +
-      `<h1>AI 生涯指导报告</h1>` +
-      `<p class="subtitle">生成日期: ${dateStr}</p>` +
-      `<p class="brand">IHUI AI 平台 · 智能生涯指导</p>` +
-      `</div>` +
-      htmlSections +
-      `<div class="footer">本报告由 IHUI AI 平台生成 · ${dateStr}</div>` +
-      `</body></html>`
-    // UTF-8 BOM(\xEF\xBB\xBF)确保 Word 正确识别编码,避免中文乱码
-    const bom = '\uFEFF'
+    // Word(.docx,真正的 Office Open XML,统一走零依赖 buildDocx)
+    // 2026-12-13 立:不再用 HTML 冒充 .doc,避免二次办公栈与打开损坏。
+    const docxBuffer = buildDocx({
+      title: 'AI 生涯指导报告',
+      subtitle: `生成日期: ${dateStr}`,
+      brand: 'IHUI AI 平台 · 智能生涯指导',
+      footer: `本报告由 IHUI AI 平台生成 · ${dateStr}`,
+      sections,
+      accentColor: DOC_BRAND,
+      textColor: DOC_TEXT_STRONG,
+      mutedColor: DOC_TEXT_MUTED,
+      generatedAt,
+    })
     return reply
-      .header('Content-Type', 'application/msword; charset=utf-8')
-      .header('Content-Disposition', `attachment; filename="${filenameBase}.doc"`)
-      .send(Buffer.from(bom + html, 'utf-8'))
+      .header(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      )
+      .header('Content-Disposition', `attachment; filename="${filenameBase}.docx"`)
+      .send(docxBuffer)
   })
 }
 
