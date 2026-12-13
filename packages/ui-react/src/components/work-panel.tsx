@@ -23,6 +23,9 @@ import {
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
 import { Input } from './input'
+import { Button } from './button'
+import { IconButton } from './icon-button'
+import { TapTarget } from './tap-target'
 import { CloseButton } from './close-button'
 import { ResizableHandle } from './resizable'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './tooltip'
@@ -403,11 +406,12 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
           >
             {/* tab 切换 */}
             <div className="flex items-center gap-0.5 px-1 pb-1">
-              <button
-                type="button"
+              <Button
+                variant="bare"
+                size="2xs"
                 onClick={() => setDropdownTab('favorites')}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors',
+                  'gap-1 transition-colors',
                   dropdownTab === 'favorites'
                     ? 'bg-muted text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -418,12 +422,13 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 {favorites && favorites.length > 0 && (
                   <span className="text-size-badge text-muted-foreground">{favorites.length}</span>
                 )}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="bare"
+                size="2xs"
                 onClick={() => setDropdownTab('history')}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors',
+                  'gap-1 transition-colors',
                   dropdownTab === 'history'
                     ? 'bg-muted text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -434,7 +439,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 {recentUrls && recentUrls.length > 0 && (
                   <span className="text-size-badge text-muted-foreground">{recentUrls.length}</span>
                 )}
-              </button>
+              </Button>
             </div>
 
             {/* 列表(2026-07-25 用户反馈:彻底隐藏滚动条,鼠标滚轮/触摸板足够) */}
@@ -489,17 +494,18 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             {/* footer:清空(仅历史 tab 且非空) */}
             {dropdownTab === 'history' && dropdownItems.length > 0 && onClearHistory && (
               <div className="mt-1 pt-1">
-                <button
-                  type="button"
+                <Button
+                  variant="bare"
+                  size="2xs"
                   onClick={() => {
                     onClearHistory()
                     setDropdownOpen(false)
                   }}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="gap-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <Trash2 className="h-3 w-3" />
                   <span>{labels.clearHistory}</span>
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -599,8 +605,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                         <span className="max-w-[120px] truncate">{tab.title}</span>
                       </button>
                       {onTabClose && (
-                        <button
-                          type="button"
+                        <TapTarget
                           data-testid="work-panel-tab-close"
                           aria-label={labels.closeTab}
                           onClick={(e) => {
@@ -613,7 +618,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                           className="rounded-md p-0.5 opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100 group-focus-within:opacity-100"
                         >
                           <X className="h-3 w-3" />
-                        </button>
+                        </TapTarget>
                       )}
                     </div>
                     {/* P4-5:after 侧 drop indicator(只对最后一个 tab 显示,作为"放到末尾"位置) */}
@@ -660,16 +665,14 @@ interface ToolbarButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   ({ className, size = 'md', title, ...props }, ref) => {
     const button = (
-      <button
+      <IconButton
         ref={ref}
-        type="button"
         {...props}
+        size={size === 'sm' ? 'compact' : 'xs'}
         aria-label={props['aria-label'] ?? (typeof title === 'string' ? title : undefined)}
-        className={cn(
-          'inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:pointer-events-none disabled:opacity-40',
-          size === 'sm' ? 'h-6 w-6' : 'h-7 w-7',
-          className,
-        )}
+        // 两处与基座 default 的既定差异(改造前就存在,按视觉保真保留):
+        // hover 用 muted 而非 accent;禁用态 0.4 而非 0.5。
+        className={cn('hover:bg-muted hover:text-foreground disabled:opacity-40', className)}
       />
     )
     if (typeof title !== 'string' || title === '') return button

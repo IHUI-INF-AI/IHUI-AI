@@ -9,6 +9,7 @@ import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
 import { cn } from '../lib/utils'
 import { SearchInput } from './search-input'
+import { TapTarget } from './tap-target'
 
 export interface TreeNode {
   id: string
@@ -215,8 +216,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
               }}
             >
               {hasChildren ? (
-                <button
-                  type="button"
+                <TapTarget
                   tabIndex={-1}
                   className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md hover:bg-accent-foreground/10"
                   onClick={(e) => {
@@ -229,7 +229,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
                   ) : (
                     <ChevronRight className="h-3.5 w-3.5 opacity-60" />
                   )}
-                </button>
+                </TapTarget>
               ) : (
                 <span className="h-4 w-4 shrink-0" />
               )}
@@ -246,6 +246,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
         <button
           ref={ref}
           type="button"
+          role="combobox"
           disabled={disabled}
           aria-expanded={open}
           aria-haspopup="tree"
