@@ -394,7 +394,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
                   onChange={(e) => setForm({ ...form, fallbackContent: e.target.value })}
                   placeholder={t('send.fallbackPlaceholder')}
                 />
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('send.fallbackCounter', { n: form.fallbackContent.trim().length })}
                 </p>
               </div>
@@ -523,7 +523,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
                       setBcast({ ...bcast, excludeRecentDays: e.target.value })
                     }}
                   />
-                  <p className="text-label text-muted-foreground">{t('send.excludeZeroHint')}</p>
+                  <p className="meta-text">{t('send.excludeZeroHint')}</p>
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="bcast-fallback">{t('field.fallbackContent')}</Label>
@@ -538,7 +538,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
               </div>
 
               {bcast.category === 'marketing' && (
-                <p className="rounded-md bg-muted/50 p-2 text-label text-muted-foreground">
+                <p className="rounded-md bg-muted/50 p-2 meta-text">
                   {t('send.marketingConstraint', {
                     cap: status.compliance.marketingGlobalDailyCap,
                     window: status.compliance.marketingSendWindow,
@@ -603,13 +603,13 @@ export function SendPanel({ status }: { status: SmsStatus }) {
                         template: bcastResult.templateId ?? '-',
                       })}
                     </p>
-                    <p className="text-label text-muted-foreground">
+                    <p className="meta-text">
                       {scopeSummary(bcastResult)}
                       {(bcastResult.targetOffset ?? 0) > 0
                         ? ` · ${t('send.scopeOffset', { offset: bcastResult.targetOffset ?? 0 })}`
                         : ''}
                     </p>
-                    <p className="text-label text-muted-foreground">
+                    <p className="meta-text">
                       {t('send.samplePhones', {
                         phones: bcastResult.samplePhones?.join('、') || '-',
                       })}
@@ -631,7 +631,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
                         ),
                       })}
                     </p>
-                    <p className="text-label text-muted-foreground">
+                    <p className="meta-text">
                       {scopeSummary(bcastResult)}
                       {(bcastResult.targetOffset ?? 0) > 0
                         ? ` · ${t('send.scopeOffset', { offset: bcastResult.targetOffset ?? 0 })}`

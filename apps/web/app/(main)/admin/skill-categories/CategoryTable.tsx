@@ -86,7 +86,7 @@ export function CategoryTable({ categories, isLoading, error, onEdit, onDelete }
               </td>
               <td className="px-4 py-2.5 font-medium">{cat.name}</td>
               <td className="px-4 py-2.5">
-                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
+                <code className="rounded bg-muted px-1.5 py-0.5 font-mono meta-text">
                   {cat.slug}
                 </code>
               </td>
@@ -119,7 +119,7 @@ export function CategoryTable({ categories, isLoading, error, onEdit, onDelete }
           ))}
         </tbody>
       </table>
-      <div className="flex items-center justify-between px-4 py-2.5 text-body text-muted-foreground">
+      <div className="flex items-center justify-between px-4 py-2.5 body-muted">
         <span>{t('total', { total: categories.length })}</span>
       </div>
     </div>

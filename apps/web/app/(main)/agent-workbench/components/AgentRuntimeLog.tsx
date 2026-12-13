@@ -221,7 +221,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
 
   if (!agentId) {
     return (
-      <div className="flex h-full items-center justify-center rounded-lg border bg-card p-3 text-center text-body text-muted-foreground">
+      <div className="flex h-full items-center justify-center card-compact text-center body-muted">
         {t('selectAgentPrompt')}
       </div>
     )
@@ -243,7 +243,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               {t('connectionFailed')}
               {connectionError && (
                 <Tooltip content={connectionError}>
-                  <span className="ml-1 text-size-badge text-muted-foreground/60">
+                  <span className="ml-1 badge-muted/60">
                     ({connectionError.slice(0, 30)})
                   </span>
                 </Tooltip>
@@ -272,7 +272,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               {t('notRunning')}
             </span>
           )}
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             {t('logCount', { count: logs.length })}
           </span>
         </div>
@@ -293,7 +293,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               <AlertTriangle className="mx-auto mb-2 h-5 w-5" aria-hidden />
               <p>{t('sseConnectionFailed')}</p>
               {connectionError && (
-                <p className="mt-1 text-size-badge text-muted-foreground/60">{connectionError}</p>
+                <p className="mt-1 badge-muted/60">{connectionError}</p>
               )}
               <Button
                 variant="outline"
@@ -305,7 +305,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               </Button>
             </div>
           ) : (
-            <div className="py-8 text-center text-label text-muted-foreground">{t('noLogs')}</div>
+            <div className="py-8 text-center meta-text">{t('noLogs')}</div>
           )
         ) : (
           <div className="space-y-1.5">

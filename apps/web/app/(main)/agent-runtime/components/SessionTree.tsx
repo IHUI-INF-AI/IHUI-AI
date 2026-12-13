@@ -110,13 +110,13 @@ function SessionRow({
               </div>
             ))}
             {msgs.length > 6 && (
-              <p className="text-size-badge text-muted-foreground">
+              <p className="badge-muted">
                 {t('moreMessages', { count: msgs.length - 6 })}
               </p>
             )}
           </div>
         ) : (
-          <p className="mb-1 ml-8 py-1 text-label text-muted-foreground">{t('noMessages')}</p>
+          <p className="mb-1 ml-8 py-1 meta-text">{t('noMessages')}</p>
         )}
       </CollapsibleContent>
       {hasChildren &&
@@ -181,7 +181,7 @@ export function SessionTree({ agentId, timeRange, refreshKey }: SessionTreeProps
             {t('loading')}
           </div>
         ) : data.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center body-muted">
             <p>{error ? t('apiUnavailable') : t('noSessions')}</p>
             <AiAssistButton
               ctx={{

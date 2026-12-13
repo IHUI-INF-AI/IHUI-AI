@@ -77,7 +77,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
 
   if (loading) {
     return (
-      <div className="flex h-32 items-center justify-center text-label text-muted-foreground">
+      <div className="flex h-32 items-center justify-center meta-text">
         加载中...
       </div>
     )
@@ -92,7 +92,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
   }
 
   if (skills.length === 0) {
-    return <div className="py-8 text-center text-label text-muted-foreground">暂无技能版本数据</div>
+    return <div className="py-8 text-center meta-text">暂无技能版本数据</div>
   }
 
   return (
@@ -113,7 +113,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   )}
                   <span className="text-body font-medium">{skill.name}</span>
-                  <span className="rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="rounded-md bg-muted/60 px-1.5 py-0.5 badge-muted">
                     {skill.versions.length} 个版本
                   </span>
                 </div>
@@ -125,7 +125,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                     {skill.versions.length >= 2 && (
                       <div className="flex items-center gap-2 rounded-md bg-muted/30 px-3 py-1.5">
                         <GitCompare className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="text-size-badge text-muted-foreground">
+                        <span className="badge-muted">
                           选中两个版本进行对比
                         </span>
                       </div>

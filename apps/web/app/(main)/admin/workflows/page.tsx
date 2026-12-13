@@ -130,7 +130,7 @@ export default function AdminWorkflowsPage() {
         onDelete={setDelId}
       />
 
-      <div className="text-body text-muted-foreground">{t('total', { total })}</div>
+      <div className="body-muted">{t('total', { total })}</div>
 
       <WorkflowDialog
         open={open}

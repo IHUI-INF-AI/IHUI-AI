@@ -71,7 +71,7 @@ export default function GroupWritePolicyCard({
 
   if (loading && !policy) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-2 py-2 text-body text-muted-foreground">
+      <div className="font-[weight:inherit] flex items-center gap-2 py-2 body-muted">
         <Loader2 className="h-4 w-4 animate-spin" />
         <span>加载群写策略…</span>
       </div>
@@ -111,14 +111,14 @@ export default function GroupWritePolicyCard({
       </div>
       {policy.enabled ? (
         <>
-          <p className="font-[weight:inherit] text-body text-muted-foreground">
+          <p className="font-[weight:inherit] body-muted">
             单次最多 {policy.maxTargetsPerAction} 人，每小时最多 {policy.maxActionsPerHour} 次
           </p>
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
             <div className="space-y-1">
               <Label
                 htmlFor="wechat-group-max-targets"
-                className="font-[weight:inherit] text-label text-muted-foreground"
+                className="font-[weight:inherit] meta-text"
               >
                 单次人数上限
               </Label>
@@ -138,7 +138,7 @@ export default function GroupWritePolicyCard({
             <div className="space-y-1">
               <Label
                 htmlFor="wechat-group-max-actions"
-                className="font-[weight:inherit] text-label text-muted-foreground"
+                className="font-[weight:inherit] meta-text"
               >
                 每小时次数上限
               </Label>
@@ -185,7 +185,7 @@ export default function GroupWritePolicyCard({
           </div>
         </>
       ) : (
-        <p className="font-[weight:inherit] text-body text-muted-foreground">
+        <p className="font-[weight:inherit] body-muted">
           写动作默认关闭，打开后仍受单次 {policy.maxTargetsPerAction} 人 / 每小时{' '}
           {policy.maxActionsPerHour} 次限制。
         </p>

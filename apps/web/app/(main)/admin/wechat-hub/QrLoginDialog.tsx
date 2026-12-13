@@ -71,9 +71,9 @@ export default function QrLoginDialog({
               {qrQuery.data.qrcode}
             </code>
           ) : (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">二维码尚未生成，请稍后重试。</p>
+            <p className="font-[weight:inherit] body-muted">二维码尚未生成，请稍后重试。</p>
           )}
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
+          <p className="font-[weight:inherit] meta-text">
             状态：{statusQuery.data?.status ?? 'unknown'}
           </p>
         </div>

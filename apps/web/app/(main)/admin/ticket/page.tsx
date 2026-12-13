@@ -159,7 +159,7 @@ export default function AdminTicketPage() {
             ) : (
               list.map((t: Ticket) => (
                 <tr key={t.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
+                  <td className="px-4 py-2.5 font-mono meta-text">
                     {t.ticketNo}
                   </td>
                   <td className="px-4 py-2.5 font-medium line-clamp-1">{t.title}</td>
@@ -225,13 +225,13 @@ export default function AdminTicketPage() {
         onNext={() => setPage((p) => p + 1)}
       />
       {reply && (
-        <div className="space-y-2 rounded-lg border bg-card p-3">
+        <div className="space-y-2 card-compact">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-body font-medium">
               <Reply className="h-4 w-4 text-primary" />
               工单对话
             </h2>
-            <span className="text-label text-muted-foreground">
+            <span className="meta-text">
               {repliesQuery.isLoading
                 ? '读取回复…'
                 : `共 ${repliesQuery.data?.total ?? 0} 条回复`}
@@ -244,14 +244,14 @@ export default function AdminTicketPage() {
           ) : repliesQuery.isLoading ? (
             <Skeleton className="h-16 w-full" />
           ) : (repliesQuery.data?.list.length ?? 0) === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
+            <p className="rounded-md bg-muted/40 px-3 py-2 meta-text">
               暂无回复，直接在下方输入即可。
             </p>
           ) : (
             <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
               {repliesQuery.data?.list.map((item: TicketReply) => (
                 <li key={item.id} className="rounded-md border bg-background px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2 meta-text">
                     <span className="font-medium text-foreground">
                       {item.userName ?? item.userId}
                     </span>
@@ -298,7 +298,7 @@ function ReplyForm({
   return (
     <form
       onSubmit={form.handleSubmit((v) => onSubmit(v.content))}
-      className="flex flex-col gap-1 rounded-lg border bg-card p-3"
+      className="flex flex-col gap-1 card-compact"
     >
       <div className="flex items-center gap-2">
         <Input

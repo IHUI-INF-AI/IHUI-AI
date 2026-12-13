@@ -105,19 +105,19 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
                 : '同步群成员失败')}
           </p>
         ) : syncMutation.data ? (
-          <p className="font-[weight:inherit] text-body text-muted-foreground">
+          <p className="font-[weight:inherit] body-muted">
             已同步 {syncMutation.data.synced} 人，移除 {syncMutation.data.removed} 人。
           </p>
         ) : null}
         {conversationId === 'none' ? (
-          <p className="font-[weight:inherit] text-body text-muted-foreground">先选择一个群。</p>
+          <p className="font-[weight:inherit] body-muted">先选择一个群。</p>
         ) : membersQuery.isLoading ? (
-          <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center gap-2 body-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
             加载成员…
           </div>
         ) : (membersQuery.data ?? []).length === 0 ? (
-          <p className="font-[weight:inherit] text-body text-muted-foreground">
+          <p className="font-[weight:inherit] body-muted">
             暂无成员快照。点「拉取成员」从桥同步，或等入站消息自动补。
           </p>
         ) : (
@@ -129,9 +129,9 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
               >
                 <span className="truncate">
                   {member.nickname || member.memberId}
-                  <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">{member.role}</span>
+                  <span className="font-[weight:inherit] ml-2 meta-text">{member.role}</span>
                 </span>
-                <span className="font-[weight:inherit] ml-2 shrink-0 text-label text-muted-foreground">
+                <span className="font-[weight:inherit] ml-2 shrink-0 meta-text">
                   @{member.memberId}
                 </span>
               </div>

@@ -179,7 +179,7 @@ export function AppsClient() {
     <div className="space-y-4">
       <GenAppsPanel />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="font-[weight:inherit] body-muted">{t('subtitle')}</p>
         <div className="flex gap-2">
           <Button
             variant="outline"
@@ -203,7 +203,7 @@ export function AppsClient() {
         <section className="space-y-3 rounded-lg border border-border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="font-[weight:inherit] space-y-1 text-body">
-              <span className="font-[weight:inherit] text-label text-muted-foreground">
+              <span className="font-[weight:inherit] meta-text">
                 {t('appId')}
               </span>
               <input
@@ -214,7 +214,7 @@ export function AppsClient() {
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
-              <span className="font-[weight:inherit] text-label text-muted-foreground">
+              <span className="font-[weight:inherit] meta-text">
                 {t('titleLabel')}
               </span>
               <input
@@ -225,7 +225,7 @@ export function AppsClient() {
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
-              <span className="font-[weight:inherit] text-label text-muted-foreground">
+              <span className="font-[weight:inherit] meta-text">
                 {t('slotLabel')}
               </span>
               <select
@@ -242,7 +242,7 @@ export function AppsClient() {
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="font-[weight:inherit] text-label text-muted-foreground">
+            <span className="font-[weight:inherit] meta-text">
               {t('specLabel')}
             </span>
             <textarea
@@ -293,11 +293,11 @@ export function AppsClient() {
       ) : null}
 
       {loading ? (
-        <div className="font-[weight:inherit] text-body text-muted-foreground">{t('loading')}</div>
+        <div className="font-[weight:inherit] body-muted">{t('loading')}</div>
       ) : null}
 
       {!loading && apps.length === 0 ? (
-        <div className="font-[weight:inherit] rounded-lg border border-dashed border-border px-4 py-8 text-center text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg border border-dashed border-border px-4 py-8 text-center body-muted">
           {t('emptyHint')}
         </div>
       ) : null}
@@ -314,13 +314,13 @@ export function AppsClient() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-body font-medium">{app.title}</div>
-                <div className="truncate text-size-caption text-muted-foreground">
+                <div className="truncate caption-muted">
                   {app.id} · {t(SLOT_KEY[app.slot])}
                 </div>
               </div>
             </div>
             {app.description ? (
-              <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">
+              <p className="font-[weight:inherit] line-clamp-2 meta-text">
                 {app.description}
               </p>
             ) : null}
@@ -342,7 +342,7 @@ export function AppsClient() {
               >
                 {t('delete')}
               </Button>
-              <span className="ml-auto text-size-caption text-muted-foreground">
+              <span className="ml-auto caption-muted">
                 {app.source === 'ai' ? t('sourceAi') : t('sourceManual')}
               </span>
             </div>

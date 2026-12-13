@@ -87,17 +87,17 @@ export function SellerAccountsPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-title font-semibold">账期：{data.period.month ?? '全部账期'}</div>
-        <div className="text-label text-muted-foreground">
+        <div className="meta-text">
           交易按下单时间归期；余额、佣金、提现为当前快照
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.label} className="rounded-lg border bg-card p-4">
+          <div key={card.label} className="card-surface">
             <div className="text-label uppercase text-muted-foreground">{card.label}</div>
             <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
-            <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
+            <div className="mt-1 meta-text">{card.detail}</div>
           </div>
         ))}
       </div>
@@ -129,7 +129,7 @@ export function SellerAccountsPanel({
                     {item.sellerNickname ?? shortId(item.sellerUserId)}
                   </div>
                   <div
-                    className="font-mono text-label text-muted-foreground"
+                    className="font-mono meta-text"
                     title={item.sellerUserId}
                   >
                     {shortId(item.sellerUserId)}
@@ -141,7 +141,7 @@ export function SellerAccountsPanel({
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <div className="font-medium">{formatPrice(item.authorNetCents)}</div>
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     应得 {formatPrice(item.authorShareEarnedCents)} · 扣回{' '}
                     {formatPrice(item.sellerClawbackCents)}
                   </div>
@@ -150,17 +150,17 @@ export function SellerAccountsPanel({
                   <div className={item.platformBorneCents > 0 ? 'font-medium text-amber-700' : ''}>
                     {formatPrice(item.platformBorneCents)}
                   </div>
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     应冲 {formatPrice(item.authorShareOnRefundedCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <div className="font-medium">余额 {formatPrice(item.walletBalanceCents)}</div>
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     可提 {formatPrice(item.withdrawableCents)} · 占用{' '}
                     {formatPrice(item.withdrawalOccupiedCents)}
                   </div>
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     在途 {formatPrice(item.pendingWithdrawalCents)} · 已提{' '}
                     {formatPrice(item.completedWithdrawalCents)}
                   </div>
@@ -169,7 +169,7 @@ export function SellerAccountsPanel({
                   <div className="font-medium">
                     有效技能佣金 {formatPrice(item.skillActiveCommissionCents)}
                   </div>
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     缺口 {formatPrice(item.commissionGapCents)} · 已冲正{' '}
                     {formatPrice(item.skillInvalidCommissionCents)}
                   </div>

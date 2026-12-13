@@ -41,7 +41,7 @@ function LogList({ logs, dropped }: { logs: CanvasLogEntry[]; dropped: number })
   return (
     <div ref={scrollRef} className="h-full overflow-y-auto rounded-md border bg-background p-2">
       {logs.length === 0 ? (
-        <p className="py-6 text-center text-label text-muted-foreground">{t('noLogs')}</p>
+        <p className="py-6 text-center meta-text">{t('noLogs')}</p>
       ) : (
         <ul className="space-y-1 font-mono text-size-caption leading-relaxed">
           {dropped > 0 ? (
@@ -75,7 +75,7 @@ export function InspectorPanel({ node, nodeId, onUpdateParams, onRename }: Inspe
         <div className="bg-muted/40 px-3 py-2.5 text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('inspectorTitle')}
         </div>
-        <div className="flex flex-1 items-center justify-center p-3 text-center text-label text-muted-foreground">
+        <div className="flex flex-1 items-center justify-center p-3 text-center meta-text">
           {t('inspectorEmpty')}
         </div>
       </div>

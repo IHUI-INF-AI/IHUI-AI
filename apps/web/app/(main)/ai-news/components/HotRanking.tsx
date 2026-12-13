@@ -74,7 +74,7 @@ export function HotRanking({ items, sources }: Props) {
       <div className="flex items-center gap-2 bg-orange-500/5 px-5 py-3">
         <Flame className="h-4 w-4 text-orange-500" />
         <h2 className="section-title-sm">{t('hotRanking.title')}</h2>
-        <span className="ml-auto text-size-badge text-muted-foreground">
+        <span className="ml-auto badge-muted">
           {t('hotRanking.subtitle')}
         </span>
       </div>
@@ -101,7 +101,7 @@ export function HotRanking({ items, sources }: Props) {
                 {it.title}
               </span>
               {sourceName ? (
-                <span className="shrink-0 text-size-badge text-muted-foreground">{sourceName}</span>
+                <span className="shrink-0 badge-muted">{sourceName}</span>
               ) : null}
               {hot ? (
                 <span className="flex shrink-0 items-center gap-0.5 text-label font-bold tabular-nums text-orange-600 dark:text-orange-400">

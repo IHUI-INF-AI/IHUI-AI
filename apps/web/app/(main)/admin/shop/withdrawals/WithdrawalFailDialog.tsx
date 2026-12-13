@@ -64,7 +64,7 @@ export function WithdrawalFailDialog(props: Props) {
             <div className="space-y-3 py-2">
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
                 <div className="font-medium">{failForm.user ?? failForm.userName ?? '-'}</div>
-                <div className="mt-0.5 text-label text-muted-foreground">
+                <div className="mt-0.5 meta-text">
                   ¥{(failForm.amount / 100).toFixed(2)} · {t(CHANNEL_LABEL[failForm.channel] ?? '')}{' '}
                   · {failForm.account}
                 </div>
@@ -76,7 +76,7 @@ export function WithdrawalFailDialog(props: Props) {
                       <Sparkles className="h-3.5 w-3.5 text-primary" />
                       {t('withdrawals.detail.fail.aiTitle')}
                     </p>
-                    <p className="text-label text-muted-foreground">
+                    <p className="meta-text">
                       {t('withdrawals.detail.fail.aiUploadHint')}
                     </p>
                   </div>
@@ -197,11 +197,11 @@ export function WithdrawalFailDialog(props: Props) {
                   placeholder={t('withdrawals.detail.fail.returnReferencePlaceholder')}
                   maxLength={64}
                 />
-                <p className="text-label text-muted-foreground">
+                <p className="meta-text">
                   {t('withdrawals.detail.fail.returnReferenceHint')}
                 </p>
               </div>
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {t('withdrawals.detail.fail.warning')}
               </p>
             </div>

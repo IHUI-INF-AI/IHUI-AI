@@ -142,7 +142,7 @@ export default function SettingsDialog({
               className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
               placeholder={'wxid_xxx\nroom_xxx'}
             />
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               白名单开启但清单为空时当前实现会放行，建议先把常用目标填进来。
             </p>
           </div>
@@ -188,9 +188,9 @@ export default function SettingsDialog({
               </Button>
             </div>
             {testNotice ? (
-              <p className="font-[weight:inherit] text-label text-muted-foreground">{testNotice}</p>
+              <p className="font-[weight:inherit] meta-text">{testNotice}</p>
             ) : null}
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               只允许公网 HTTPS；留空关闭。若账号已配置 bridge webhookSecret，会附带 HMAC-SHA256
               签名头，接收方可按时间戳 + 原始 body 验签。
             </p>
@@ -203,7 +203,7 @@ export default function SettingsDialog({
               onChange={(e) => setAgentModel(e.target.value)}
               placeholder="如 doubao-pro-32k；留空用全局 WECHAT_HUB_AGENT_MODEL"
             />
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
+            <p className="font-[weight:inherit] meta-text">
               只影响本账号的 AI 自动回复（agent 规则）；群聊怕烧额度可以单独换成小模型。
             </p>
           </div>

@@ -125,7 +125,7 @@ export default function SmsTemplatesPage() {
       render: (row) => (
         <div className="min-w-0">
           <div className="font-medium">{row.title || '-'}</div>
-          <div className="font-[weight:inherit] max-w-[420px] truncate text-label text-muted-foreground">
+          <div className="font-[weight:inherit] max-w-[420px] truncate meta-text">
             {row.content || '-'}
           </div>
         </div>
@@ -241,7 +241,7 @@ export default function SmsTemplatesPage() {
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
         emptyState={
-          <div className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
+          <div className="font-[weight:inherit] py-6 text-center body-muted">
             <MessageSquare className="empty-state-icon" />
             {search ? '没有匹配的短信模板' : '还没有短信模板，点右上角新增'}
           </div>
@@ -277,7 +277,7 @@ export default function SmsTemplatesPage() {
               disabled={!!editing}
             />
             {editing && (
-              <p className="font-[weight:inherit] text-label text-muted-foreground">
+              <p className="font-[weight:inherit] meta-text">
                 编码创建后不可修改。
               </p>
             )}

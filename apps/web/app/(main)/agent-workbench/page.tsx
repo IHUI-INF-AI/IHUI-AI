@@ -251,7 +251,7 @@ export default function AgentWorkbenchPage() {
         <div className="space-y-2 min-[1024px]:col-span-3">
           {loading && agents.length === 0 ? (
             <Card>
-              <CardContent className="flex items-center justify-center py-8 text-body text-muted-foreground">
+              <CardContent className="flex items-center justify-center py-8 body-muted">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
               </CardContent>
             </Card>
@@ -287,7 +287,7 @@ export default function AgentWorkbenchPage() {
                 />
               ))}
               {actionLoading && (
-                <div className="flex items-center justify-center gap-2 py-2 text-label text-muted-foreground">
+                <div className="flex items-center justify-center gap-2 py-2 meta-text">
                   <Loader2 className="h-3 w-3 animate-spin" /> 操作中...
                 </div>
               )}
@@ -310,7 +310,7 @@ export default function AgentWorkbenchPage() {
                 </>
               ) : (
                 <Card>
-                  <CardContent className="flex min-h-[400px] items-center justify-center text-body text-muted-foreground">
+                  <CardContent className="flex min-h-[400px] items-center justify-center body-muted">
                     从左侧选择一个 Agent 查看详情和运行日志
                   </CardContent>
                 </Card>
@@ -355,7 +355,7 @@ export default function AgentWorkbenchPage() {
                 {selected ? (
                   <AgentRuntimeLog agentId={selected.id} running={selected.status === 'running'} />
                 ) : (
-                  <div className="flex h-full items-center justify-center rounded-lg border bg-card p-3 text-center text-body text-muted-foreground">
+                  <div className="flex h-full items-center justify-center card-compact text-center body-muted">
                     选择一个 Agent 查看运行日志
                   </div>
                 )}

@@ -133,7 +133,7 @@ export function SkillMarketDialog({ open, onClose }: Props) {
           ) : marketQ.error ? (
             <div className="py-8 text-center text-destructive">{marketQ.error.message}</div>
           ) : list.length === 0 ? (
-            <div className="py-8 text-center text-body text-muted-foreground">
+            <div className="py-8 text-center body-muted">
               {t('noMarketData')}
             </div>
           ) : (
@@ -149,13 +149,13 @@ export function SkillMarketDialog({ open, onClose }: Props) {
                       href={`/ai-skills/${skill.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-label text-muted-foreground transition-colors hover:text-foreground"
+                      className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 meta-text transition-colors hover:text-foreground"
                     >
                       {t('viewDetail')}
                       <ExternalLink className="h-3 w-3" />
                     </Link>
                     {skill.version ? (
-                      <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
+                      <code className="rounded bg-muted px-1.5 py-0.5 font-mono meta-text">
                         {skill.version}
                       </code>
                     ) : null}
@@ -167,9 +167,9 @@ export function SkillMarketDialog({ open, onClose }: Props) {
                     ) : null}
                   </div>
                   {skill.description ? (
-                    <p className="mt-0.5 text-label text-muted-foreground">{skill.description}</p>
+                    <p className="mt-0.5 meta-text">{skill.description}</p>
                   ) : null}
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 meta-text">
                     {skill.author ? (
                       <span>
                         {t('author')}: {skill.author}
@@ -236,7 +236,7 @@ export function SkillMarketDialog({ open, onClose }: Props) {
         </div>
 
         {totalPages > 1 ? (
-          <div className="flex items-center justify-between text-label text-muted-foreground">
+          <div className="flex items-center justify-between meta-text">
             <span>{t('pageInfo', { page, total: totalPages })}</span>
             <div className="flex items-center gap-1">
               <Button

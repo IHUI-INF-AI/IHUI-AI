@@ -55,7 +55,7 @@ export function WithdrawalReviewDialog(props: Props) {
           <div className="space-y-3">
             <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
               <div className="font-medium">{reviewForm.user ?? reviewForm.userName ?? '-'}</div>
-              <div className="mt-0.5 text-label text-muted-foreground">
+              <div className="mt-0.5 meta-text">
                 ¥{(reviewForm.amount / 100).toFixed(2)} ·{' '}
                 {t(CHANNEL_LABEL[reviewForm.channel] ?? '')}
               </div>

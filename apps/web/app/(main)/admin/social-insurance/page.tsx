@@ -289,7 +289,7 @@ export default function SocialInsurancePage() {
       <HasPermi
         code={PERM}
         fallback={
-          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">没有社保医保查看权限</p>
+          <p className="font-[weight:inherit] py-6 text-center body-muted">没有社保医保查看权限</p>
         }
       >
         <div className="space-y-3">
@@ -299,11 +299,11 @@ export default function SocialInsurancePage() {
               actions={<ShieldCheck className="h-4 w-4 text-muted-foreground" />}
             >
               <p className="text-title font-semibold">{statusLabel}</p>
-              <p className="text-label text-muted-foreground">{summary?.currentMonth ?? '—'}</p>
+              <p className="meta-text">{summary?.currentMonth ?? '—'}</p>
             </Card>
             <Card title={`${summary?.year ?? ''} 年累计`}>
               <p className="text-title font-semibold">¥ {moneyText(summary?.yearPaid)}</p>
-              <p className="text-label text-muted-foreground">只统计已缴月份</p>
+              <p className="meta-text">只统计已缴月份</p>
             </Card>
             <Card
               title="缺缴月份"
@@ -316,7 +316,7 @@ export default function SocialInsurancePage() {
               }
             >
               <p className="text-title font-semibold">{summary?.missingMonths.length ?? 0} 个月</p>
-              <p className="truncate text-label text-muted-foreground">
+              <p className="truncate meta-text">
                 {summary?.missingMonths.length ? summary.missingMonths.join('、') : '没有断缴'}
               </p>
             </Card>
@@ -337,7 +337,7 @@ export default function SocialInsurancePage() {
                       : '未配置'
                   : '不适用'}
               </p>
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {summary?.profile?.insuredType === 'unit'
                   ? summary.unitRate
                     ? `${summary.unitRate.regionName} ${summary.unitRate.effectiveYear}`
@@ -374,7 +374,7 @@ export default function SocialInsurancePage() {
                 {launching ? '启动中…' : '社保费管理客户端'}
               </Button>
             </div>
-            <p className="mt-2 text-label text-muted-foreground">
+            <p className="mt-2 meta-text">
               {entry
                 ? entry.client.installed
                   ? '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
@@ -386,7 +386,7 @@ export default function SocialInsurancePage() {
           {summary?.unitRate && !summary.unitRate.ready && (
             <div className="font-[weight:inherit] rounded-lg border border-warning/30 bg-warning/10 p-3 text-body">
               <p className="font-medium text-warning">单位费率缺口</p>
-              <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
+              <ul className="mt-1 list-disc pl-5 meta-text">
                 {summary.unitRate.issues.map((it) => (
                   <li key={it}>{it}</li>
                 ))}
@@ -636,7 +636,7 @@ export default function SocialInsurancePage() {
             </div>
           </Card>
 
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             说明：本页只做台账与提醒。真实申报、缴费请走吉林省电子税务局「地方特色 -
             社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。
             参保类型选择「单位职工」时，单位费率会按参保地 + 当年匹配薪资配置里的费率。

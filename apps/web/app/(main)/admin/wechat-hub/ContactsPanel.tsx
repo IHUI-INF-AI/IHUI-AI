@@ -97,7 +97,7 @@ export default function ContactsPanel({
             </Button>
           </div>
           {backend === 'ilink' || readOnly ? (
-            <p className="font-[weight:inherit] rounded-md bg-muted px-3 py-2 text-label text-muted-foreground">
+            <p className="font-[weight:inherit] rounded-md bg-muted px-3 py-2 meta-text">
               {readOnly
                 ? '截图 OCR 只读接入不提供平台联系人同步/删除；备注、标签与屏蔽只存本地，入站时自动归档。'
                 : 'iLink 官方通道不提供平台联系人同步/删除；备注、标签与屏蔽只存本地，入站时自动归档。'}
@@ -111,12 +111,12 @@ export default function ContactsPanel({
             />
           )}
           {contactsQuery.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 py-4 text-body text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-2 py-4 body-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
               加载联系人…
             </div>
           ) : contacts.length === 0 ? (
-            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] py-4 body-muted">
               暂无联系人。
             </p>
           ) : (
@@ -140,7 +140,7 @@ export default function ContactsPanel({
                       </span>
                     ) : null}
                   </span>
-                  <span className="font-[weight:inherit] mt-0.5 block truncate text-label text-muted-foreground">
+                  <span className="font-[weight:inherit] mt-0.5 block truncate meta-text">
                     {item.platformUserId} · 最近 {formatTime(item.lastSeenAt)}
                   </span>
                 </TapTarget>
@@ -158,7 +158,7 @@ export default function ContactsPanel({
           </CardHeader>
           <CardContent className="space-y-3">
             {!selected ? (
-              <p className="font-[weight:inherit] text-body text-muted-foreground">
+              <p className="font-[weight:inherit] body-muted">
                 先从左侧选择一位联系人。
               </p>
             ) : (
@@ -204,7 +204,7 @@ export default function ContactsPanel({
                     )}
                     保存
                   </Button>
-                  <span className="font-[weight:inherit] text-label text-muted-foreground">
+                  <span className="font-[weight:inherit] meta-text">
                     微信号：{selected.platformUserId}
                   </span>
                 </div>

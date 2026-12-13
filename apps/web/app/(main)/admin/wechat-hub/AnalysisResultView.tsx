@@ -58,7 +58,7 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
 
   return (
     <div className="space-y-4">
-      <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 meta-text">
         <span>来源：{result.generatedBy === 'llm' ? '模型生成' : '本地规则'}</span>
         <span>· 消息 {result.stats.messageCount} 条</span>
         <span>· 参与者 {result.stats.participantCount} 人</span>
@@ -83,7 +83,7 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
             {result.todos.map((todo, index) => (
               <li key={`${todo.text}-${String(index)}`} className="rounded-md bg-muted px-3 py-2">
                 <span className="font-medium">{todo.text}</span>
-                <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">
+                <span className="font-[weight:inherit] ml-2 meta-text">
                   {todo.owner ? `负责人：${todo.owner}` : '未指派'}
                   {todo.due ? ` · 截止：${todo.due}` : ''}
                 </span>
@@ -123,7 +123,7 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
         </Section>
       ) : null}
       <Card>
-        <CardContent className="font-[weight:inherit] p-3 min-[640px]:p-3 text-label text-muted-foreground">
+        <CardContent className="font-[weight:inherit] p-3 min-[640px]:p-3 meta-text">
           时间窗：{result.stats.startAt ?? '—'} ~ {result.stats.endAt ?? '—'}
         </CardContent>
       </Card>

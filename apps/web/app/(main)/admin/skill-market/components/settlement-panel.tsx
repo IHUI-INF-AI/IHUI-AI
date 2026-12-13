@@ -86,17 +86,17 @@ export function SettlementPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-title font-semibold">账期：{data.period.month ?? '全部账期'}</div>
-        <div className="text-label text-muted-foreground">
+        <div className="meta-text">
           {data.period.month ? '按下单时间归期（Asia/Shanghai 自然月）' : '累计全部账期'}
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.label} className="rounded-lg border bg-card p-4">
+          <div key={card.label} className="card-surface">
             <div className="text-label uppercase text-muted-foreground">{card.label}</div>
             <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
-            <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
+            <div className="mt-1 meta-text">{card.detail}</div>
           </div>
         ))}
       </div>
@@ -128,7 +128,7 @@ export function SettlementPanel({
               >
                 <td className="px-4 py-2.5">
                   <div className="font-medium">{item.skillName}</div>
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     {item.sellerNickname ??
                       (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
                   </div>
@@ -141,7 +141,7 @@ export function SettlementPanel({
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
                   {formatPrice(item.authorNetCents)}
-                  <div className="text-label text-muted-foreground">
+                  <div className="meta-text">
                     应得 {formatPrice(item.authorShareEarnedCents)}
                   </div>
                 </td>

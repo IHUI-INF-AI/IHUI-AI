@@ -73,7 +73,7 @@ export default function AccountsPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="section-title-sm">微信账号</h2>
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
+          <p className="font-[weight:inherit] meta-text">
             一个账号一条长连接；凭据加密存储，前端只看到状态与脱敏信息。
           </p>
         </div>
@@ -91,7 +91,7 @@ export default function AccountsPanel({
 
       {accounts.length === 0 ? (
         <Card>
-          <CardContent className="py-10 text-center text-body text-muted-foreground">
+          <CardContent className="py-10 text-center body-muted">
             还没有微信账号。先新增一个 iLink 账号扫码，或用 Mock 后端把整条链路跑通。
           </CardContent>
         </Card>
@@ -111,7 +111,7 @@ export default function AccountsPanel({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate section-title-sm">{account.label}</p>
-                      <p className="font-[weight:inherit] text-label text-muted-foreground">
+                      <p className="font-[weight:inherit] meta-text">
                         {BACKEND_LABELS[account.backend] ?? account.backend}
                         {account.externalId ? ` · ${account.externalId}` : ''}
                         {account.allowlistEnabled ? ' · 白名单' : ''}
@@ -119,7 +119,7 @@ export default function AccountsPanel({
                     </div>
                     <WechatStatusBadge status={account.status} />
                   </div>
-                  <p className="font-[weight:inherit] text-label text-muted-foreground">
+                  <p className="font-[weight:inherit] meta-text">
                     最近轮询：{formatTime(account.lastPollAt)}
                   </p>
                   {account.lastError ? (

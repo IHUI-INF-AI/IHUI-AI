@@ -92,13 +92,13 @@ export function RefundRequestsPanel({
               </td>
               <td className="px-4 py-3">
                 <div className="font-medium">{item.skillName}</div>
-                <div className="font-mono text-label text-muted-foreground" title={item.purchaseId}>
+                <div className="font-mono meta-text" title={item.purchaseId}>
                   {shortId(item.purchaseId)}
                 </div>
               </td>
               <td className="px-4 py-3">
                 <div>{item.buyerNickname ?? shortId(item.buyerUserId)}</div>
-                <div className="text-label text-muted-foreground">
+                <div className="meta-text">
                   卖家：
                   {item.sellerNickname ??
                     (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
@@ -108,7 +108,7 @@ export function RefundRequestsPanel({
                 {formatPrice(item.priceCents)}
               </td>
               <td className="max-w-64 px-4 py-3">
-                <div className="text-label text-muted-foreground">{item.reason}</div>
+                <div className="meta-text">{item.reason}</div>
               </td>
               <td className="whitespace-nowrap px-4 py-3">
                 <span
@@ -117,13 +117,13 @@ export function RefundRequestsPanel({
                       ? 'rounded bg-amber-50 px-2 py-0.5 text-label text-amber-700'
                       : item.status === 'approved'
                         ? 'rounded bg-emerald-50 px-2 py-0.5 text-label text-emerald-700'
-                        : 'rounded bg-muted px-2 py-0.5 text-label text-muted-foreground'
+                        : 'rounded bg-muted px-2 py-0.5 meta-text'
                   }
                 >
                   {REFUND_REQUEST_STATUS_LABEL[item.status] ?? item.status}
                 </span>
                 {item.reviewNote && (
-                  <div className="mt-1 text-label text-muted-foreground">
+                  <div className="mt-1 meta-text">
                     审核：{item.reviewNote}
                   </div>
                 )}
@@ -139,7 +139,7 @@ export function RefundRequestsPanel({
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-label text-muted-foreground">已处理</span>
+                  <span className="meta-text">已处理</span>
                 )}
               </td>
             </tr>

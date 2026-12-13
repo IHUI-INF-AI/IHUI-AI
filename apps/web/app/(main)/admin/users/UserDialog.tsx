@@ -94,8 +94,8 @@ export function UserDialog({
             />
             <div className="min-w-0">
               <p className="font-medium">{quickUser.nickname || '-'}</p>
-              <p className="text-body text-muted-foreground">{quickUser.phone || '-'}</p>
-              <p className="text-label text-muted-foreground/80">{quickUser.email || '-'}</p>
+              <p className="body-muted">{quickUser.phone || '-'}</p>
+              <p className="meta-text/80">{quickUser.email || '-'}</p>
             </div>
           </div>
         )}
@@ -140,10 +140,10 @@ export function UserDialog({
               </div>
               <div>
                 <p className="font-medium">{detailUser.nickname || '-'}</p>
-                <p className="text-body text-muted-foreground">
+                <p className="body-muted">
                   {detailUser.phone || detailUser.email || '-'}
                 </p>
-                <p className="mt-0.5 text-label text-muted-foreground/70">
+                <p className="mt-0.5 meta-text/70">
                   {t('uploadAvatarHint')}
                 </p>
               </div>

@@ -22,7 +22,7 @@ export function StatisticsTable({ list }: Props) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
         <Save className="h-8 w-8 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('noSnapshots')}</p>
+        <p className="body-muted">{t('noSnapshots')}</p>
       </div>
     )
   }
@@ -47,7 +47,7 @@ export function StatisticsTable({ list }: Props) {
               </td>
               <td className="px-4 py-2 text-muted-foreground">{formatDate(s.createdAt)}</td>
               <td className="px-4 py-2">
-                <pre className="max-w-xs overflow-x-auto text-label text-muted-foreground">
+                <pre className="max-w-xs overflow-x-auto meta-text">
                   {JSON.stringify(s.data).slice(0, 120)}
                 </pre>
               </td>

@@ -184,7 +184,7 @@ export default function AgentPlanProgressPage() {
       <div className="mx-auto max-w-4xl px-4 py-4">
         <button
           onClick={backToList}
-          className="mb-4 inline-flex items-center gap-1.5 text-body text-muted-foreground transition hover:text-foreground"
+          className="mb-4 inline-flex items-center gap-1.5 body-muted transition hover:text-foreground"
         >
           <ChevronLeft className="h-4 w-4" /> 返回列表
         </button>
@@ -265,14 +265,14 @@ export default function AgentPlanProgressPage() {
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <span className="text-label text-muted-foreground">{pct}%</span>
+            <span className="meta-text">{pct}%</span>
           </div>
           {total > 0 && blocked > 0 && (
-            <p className="mb-2 text-label text-muted-foreground">其中阻塞 {blocked}</p>
+            <p className="mb-2 meta-text">其中阻塞 {blocked}</p>
           )}
           {tasksData && tasksData.tasks.length === 0 ? (
             <div className="flex flex-col items-start gap-2">
-              <p className="text-body text-muted-foreground">
+              <p className="body-muted">
                 暂无任务,可稍后在“计划工作台”生成任务后刷新查看。
               </p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'agent_plan.no_tasks' }} />
@@ -319,7 +319,7 @@ export default function AgentPlanProgressPage() {
             <Layers className="h-4 w-4" /> 版本历史(点击切换查看差异)
           </h2>
           {versionsData && versionsData.versions.length === 0 ? (
-            <p className="text-body text-muted-foreground">暂无版本记录</p>
+            <p className="body-muted">暂无版本记录</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {versionsData?.versions.map((v) => (
@@ -363,7 +363,7 @@ export default function AgentPlanProgressPage() {
             </div>
           )}
           {versionsData && (
-            <ul className="mt-3 space-y-1 pt-2 text-label text-muted-foreground">
+            <ul className="mt-3 space-y-1 pt-2 meta-text">
               {versionsData.versions.map((v) => (
                 <li key={v.version}>
                   v{v.version} · {v.channel} · {v.reason || '-'} · {v.created_at}
@@ -383,7 +383,7 @@ export default function AgentPlanProgressPage() {
         <FileText className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">Plan 任务进度</h1>
       </div>
-      <p className="mb-4 text-body text-muted-foreground">
+      <p className="mb-4 body-muted">
         查看计划任务勾选态与版本演进。输入 plan_id 打开某份计划,或点击下方最近查看。
       </p>
 
@@ -416,7 +416,7 @@ export default function AgentPlanProgressPage() {
           <ListChecks className="h-4 w-4" /> 最近查看({recent.length})
         </h2>
         {recent.length === 0 ? (
-          <p className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
+          <p className="flex items-center justify-center gap-2 py-10 body-muted">
             <FileText className="h-5 w-5" /> 尚无记录,输入 plan_id 打开后会自动保存到这里
           </p>
         ) : (
@@ -428,7 +428,7 @@ export default function AgentPlanProgressPage() {
                   className="w-full rounded-md border border-input p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
-                    <code className="truncate rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                    <code className="truncate rounded bg-muted px-1.5 py-0.5 meta-text">
                       {p.plan_id.slice(0, 24)}
                     </code>
                     <span className="inline-flex shrink-0 items-center gap-1.5 text-label font-medium">
@@ -439,7 +439,7 @@ export default function AgentPlanProgressPage() {
                     </span>
                   </div>
                   <p className="line-clamp-1 text-body font-medium">{p.goal || '(无目标描述)'}</p>
-                  <div className="mt-1 flex items-center gap-3 text-label text-muted-foreground">
+                  <div className="mt-1 flex items-center gap-3 meta-text">
                     {p.total > 0 && (
                       <span>
                         任务 {p.done}/{p.total}

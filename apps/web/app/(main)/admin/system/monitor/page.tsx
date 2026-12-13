@@ -153,23 +153,23 @@ export default function AdminSystemMonitorPage() {
           <CardContent>
             <div className="grid grid-cols-2 gap-3 text-body">
               <div>
-                <div className="text-label text-muted-foreground">{t('monitor.uptime')}</div>
+                <div className="meta-text">{t('monitor.uptime')}</div>
                 <div className="mt-0.5 font-medium">{uptimeStr}</div>
               </div>
               <div>
-                <div className="text-label text-muted-foreground">{t('monitor.loadAvg')}</div>
+                <div className="meta-text">{t('monitor.loadAvg')}</div>
                 <div className="mt-0.5 font-medium">
                   {(metrics?.loadAvg ?? [0, 0, 0]).join(' / ')}
                 </div>
               </div>
               <div>
-                <div className="text-label text-muted-foreground">{t('monitor.networkIn')}</div>
+                <div className="meta-text">{t('monitor.networkIn')}</div>
                 <div className="mt-0.5 font-medium">
                   {((metrics?.network.in ?? 0) / 1024).toFixed(1)} KB/s
                 </div>
               </div>
               <div>
-                <div className="text-label text-muted-foreground">{t('monitor.networkOut')}</div>
+                <div className="meta-text">{t('monitor.networkOut')}</div>
                 <div className="mt-0.5 font-medium">
                   {((metrics?.network.out ?? 0) / 1024).toFixed(1)} KB/s
                 </div>
@@ -191,7 +191,7 @@ export default function AdminSystemMonitorPage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               </div>
             ) : services.length === 0 ? (
-              <p className="py-6 text-center text-body text-muted-foreground">
+              <p className="py-6 text-center body-muted">
                 {t('monitor.noServices')}
               </p>
             ) : (
@@ -206,9 +206,9 @@ export default function AdminSystemMonitorPage() {
                       <div className="flex items-center gap-2">
                         <span className={cn('h-2 w-2 rounded-full', st.dot)} />
                         <span className="font-medium">{s.name}</span>
-                        <span className="text-label text-muted-foreground">PID: {s.pid}</span>
+                        <span className="meta-text">PID: {s.pid}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-label text-muted-foreground">
+                      <div className="flex items-center gap-3 meta-text">
                         <span>
                           {t('monitor.cpu')} {s.cpu}%
                         </span>

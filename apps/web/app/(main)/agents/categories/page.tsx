@@ -54,7 +54,7 @@ export default function AgentCategoriesPage() {
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <Link
         href="/agents"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回
@@ -99,7 +99,7 @@ export default function AgentCategoriesPage() {
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="line-clamp-2 text-body font-medium">{cat.name}</h3>
-                      <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2 meta-text">
                         {cat.isPaid && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-amber-600 dark:text-amber-500">
                             <CreditCard className="h-3 w-3" />
@@ -114,7 +114,7 @@ export default function AgentCategoriesPage() {
                     </div>
                   </div>
                   {cat.description && (
-                    <p className={cn('line-clamp-2 text-label text-muted-foreground')}>
+                    <p className={cn('line-clamp-2 meta-text')}>
                       {cat.description}
                     </p>
                   )}

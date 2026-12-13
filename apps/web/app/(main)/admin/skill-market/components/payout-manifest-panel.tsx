@@ -89,7 +89,7 @@ export function PayoutManifestPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-title font-semibold">账期：{data.period.month ?? '全部账期'}</div>
-        <div className="text-label text-muted-foreground">
+        <div className="meta-text">
           交易按下单时间归期；可提现为当前账户快照
         </div>
       </div>
@@ -100,10 +100,10 @@ export function PayoutManifestPanel({
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.label} className="rounded-lg border bg-card p-4">
+          <div key={card.label} className="card-surface">
             <div className="text-label uppercase text-muted-foreground">{card.label}</div>
             <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
-            <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
+            <div className="mt-1 meta-text">{card.detail}</div>
           </div>
         ))}
       </div>
@@ -136,7 +136,7 @@ export function PayoutManifestPanel({
                     {item.sellerNickname ?? shortId(item.sellerUserId)}
                   </div>
                   <div
-                    className="font-mono text-label text-muted-foreground"
+                    className="font-mono meta-text"
                     title={item.sellerUserId}
                   >
                     {shortId(item.sellerUserId)}

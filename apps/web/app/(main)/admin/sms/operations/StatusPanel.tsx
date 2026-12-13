@@ -76,7 +76,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
               label={t('provider.proxy')}
               value={<Badge variant={proxyBadge.tone}>{t(proxyBadge.key)}</Badge>}
             />
-            <p className="mt-2 text-label text-muted-foreground">{t('status.autoModeHint')}</p>
+            <p className="mt-2 meta-text">{t('status.autoModeHint')}</p>
           </CardContent>
         </Card>
 
@@ -92,7 +92,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
             />
             {tencent.signReview?.reply && (
               <p
-                className="break-all text-label text-muted-foreground"
+                className="break-all meta-text"
                 title={tencent.signReview.reply}
               >
                 {tencent.signReview.reply}
@@ -118,7 +118,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
             <Row label={t('status.codeTemplateColumn')} value={aliyun.codeTemplate} />
             <Row label={t('status.notifyTemplate')} value={aliyun.notifyTemplate} />
             {!aliyun.notifyTemplate && (
-              <p className="mt-2 text-label text-muted-foreground">
+              <p className="mt-2 meta-text">
                 {t('status.noNotifyTemplateHint')}
               </p>
             )}
@@ -174,7 +174,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">{t('status.cardTemplateMatrix')}</CardTitle>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             {status.review.available
               ? t('status.reviewSource', { time: fmtTime(status.review.checkedAt) })
               : status.review.errorCode
@@ -184,7 +184,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <table className="w-full text-body">
-            <thead className="text-left text-label text-muted-foreground">
+            <thead className="text-left meta-text">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('field.category')}</th>
                 <th className="px-3 py-2 font-medium">{t('field.usage')}</th>
@@ -202,7 +202,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
                   <tr key={`${row.category}-${row.key}`} className="even:bg-muted/30">
                     <td className="px-3 py-2">{t(CATEGORY_LABEL_KEYS[row.category])}</td>
                     <td className="px-3 py-2">{codeLabel(TEMPLATE_LABEL_KEYS, row.key, t)}</td>
-                    <td className="px-3 py-2 font-mono text-label text-muted-foreground">
+                    <td className="px-3 py-2 font-mono meta-text">
                       {row.envKey}
                     </td>
                     <td className="px-3 py-2 font-mono">{row.templateId ?? '-'}</td>
@@ -215,7 +215,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
                       <Badge variant={review.tone}>{t(review.key)}</Badge>
                     </td>
                     <td
-                      className="max-w-72 truncate px-3 py-2 text-label text-muted-foreground"
+                      className="max-w-72 truncate px-3 py-2 meta-text"
                       title={row.reviewReply ?? ''}
                     >
                       {row.reviewReply ?? '-'}

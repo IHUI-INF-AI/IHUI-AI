@@ -103,7 +103,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
   const isAihot = provider === 'AIHOT'
 
   return (
-    <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-accent/30">
+    <article className="group card-surface transition-colors hover:border-foreground/20 hover:bg-accent/30">
       <div className="flex items-start gap-3">
         <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-muted/40">
           {selected ? (
@@ -199,7 +199,7 @@ function DailyBrief({
   if (!daily && hotTopics.length === 0) {
     return (
       <Card className="border-dashed">
-        <CardContent className="flex items-center gap-3 p-4 text-body text-muted-foreground">
+        <CardContent className="flex items-center gap-3 p-4 body-muted">
           <CircleAlert className="h-4 w-4 text-amber-500" />
           {t('briefUnavailable')}
         </CardContent>
@@ -276,7 +276,7 @@ function DailyBrief({
         </Card>
       ) : (
         <Card className="border-dashed">
-          <CardContent className="flex h-full items-center justify-center p-5 text-body text-muted-foreground min-[640px]:p-5">
+          <CardContent className="flex h-full items-center justify-center p-5 body-muted min-[640px]:p-5">
             {t('briefNotReady')}
           </CardContent>
         </Card>
@@ -295,7 +295,7 @@ function DailyBrief({
           </div>
 
           {hotTopics.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-6 text-center text-label text-muted-foreground">
+            <div className="flex flex-col items-center gap-2 py-6 text-center meta-text">
               <span>{t('hotEmpty')}</span>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.hotspots_empty' }} />
             </div>
@@ -453,7 +453,7 @@ export function NewsFeed() {
             {t('feedTitle')}
           </div>
           <h2 className="mt-1 text-title font-semibold tracking-tight">{t('feedHeading')}</h2>
-          <p className="mt-1 text-label text-muted-foreground">
+          <p className="mt-1 meta-text">
             {t('feedDesc')}
             {latestSync && t('feedSyncedAt', { time: latestSync })}
           </p>
@@ -541,7 +541,7 @@ export function NewsFeed() {
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <CircleAlert className="h-5 w-5 text-destructive" />
             <div className="text-body font-medium">{t('loadFailed')}</div>
-            <div className="text-label text-muted-foreground">{t('loadFailedHint')}</div>
+            <div className="meta-text">{t('loadFailedHint')}</div>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               {t('retry')}
             </Button>
@@ -555,7 +555,7 @@ export function NewsFeed() {
         </div>
       ) : items.length === 0 ? (
         <Card className="border-dashed">
-          <CardContent className="py-12 text-center text-body text-muted-foreground">
+          <CardContent className="py-12 text-center body-muted">
             {search ? t('emptySearch') : scope === 'selected' ? t('emptySelected') : t('emptyAll')}
           </CardContent>
         </Card>
@@ -568,7 +568,7 @@ export function NewsFeed() {
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-1">
-            <div className="text-label text-muted-foreground">
+            <div className="meta-text">
               {t('shownCount', { n: items.length, total: total.toLocaleString(locale) })}
             </div>
             {hasMore && (

@@ -90,14 +90,14 @@ export function WithdrawalDetailTable(props: Props) {
       key: 'account',
       title: t('withdrawals.detail.table.account'),
       render: (w) => (
-        <span className="font-mono text-label text-muted-foreground">{w.account}</span>
+        <span className="font-mono meta-text">{w.account}</span>
       ),
     },
     {
       key: 'paymentNo',
       title: t('withdrawals.detail.table.paymentNo'),
       render: (w) => (
-        <span className="font-mono text-label text-muted-foreground">{w.paymentNo ?? '-'}</span>
+        <span className="font-mono meta-text">{w.paymentNo ?? '-'}</span>
       ),
     },
     {
@@ -116,7 +116,7 @@ export function WithdrawalDetailTable(props: Props) {
           </span>
           {(w.status === 'failed' || w.status === 'rejected') && w.notes && (
             <p
-              className="mt-1 max-w-[180px] truncate text-label text-muted-foreground"
+              className="mt-1 max-w-[180px] truncate meta-text"
               title={w.notes}
             >
               {w.notes}
@@ -124,7 +124,7 @@ export function WithdrawalDetailTable(props: Props) {
           )}
           {w.returnReference && (
             <p
-              className="mt-1 max-w-[180px] truncate text-label text-muted-foreground"
+              className="mt-1 max-w-[180px] truncate meta-text"
               title={w.returnReference}
             >
               {t('withdrawals.detail.fail.returnReference')}: {w.returnReference}
@@ -140,7 +140,7 @@ export function WithdrawalDetailTable(props: Props) {
         <>
           {w.reviewer ?? '-'}
           {w.failedAt ? (
-            <div className="text-label text-muted-foreground">{formatDate(w.failedAt)}</div>
+            <div className="meta-text">{formatDate(w.failedAt)}</div>
           ) : null}
         </>
       ),
@@ -149,7 +149,7 @@ export function WithdrawalDetailTable(props: Props) {
       key: 'createdAt',
       title: t('withdrawals.detail.table.createdAt'),
       render: (w) => (
-        <span className="text-label text-muted-foreground">{formatDate(w.createdAt)}</span>
+        <span className="meta-text">{formatDate(w.createdAt)}</span>
       ),
     },
     {

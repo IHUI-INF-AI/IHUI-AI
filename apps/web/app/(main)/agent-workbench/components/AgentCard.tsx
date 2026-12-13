@@ -133,7 +133,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="truncate text-body font-medium">{agent.name || t('card.unnamed')}</h3>
-            <p className="truncate text-label text-muted-foreground">
+            <p className="truncate meta-text">
               {roleLabel} · {agent.model}
             </p>
           </div>
@@ -147,7 +147,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             {t('card.lastActive', { time: fmt(agent.lastActiveAt) })}
           </span>
           <div className="flex items-center gap-0.5">
@@ -192,11 +192,11 @@ export function AgentDetailCard({ agent }: DetailProps) {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 space-y-1">
             <h2 className="truncate section-title">{agent.name || t('card.unnamed')}</h2>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {roleKey ? t(roleKey) : agent.role} · {agent.model}
             </p>
           </div>
-          <span className="shrink-0 text-label text-muted-foreground">
+          <span className="shrink-0 meta-text">
             {dateFmt.format(new Date(agent.lastActiveAt))}
           </span>
         </div>
@@ -205,7 +205,7 @@ export function AgentDetailCard({ agent }: DetailProps) {
             {agent.tools.map((tool) => (
               <span
                 key={tool}
-                className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
+                className="rounded-md bg-muted px-1.5 py-0.5 font-mono badge-muted"
               >
                 {tool}
               </span>
