@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Check, Code2, Eye, History } from 'lucide-react'
-import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, IconButton, SelectableChip, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -52,15 +52,14 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
   return (
     <div ref={rootRef} className="relative">
       <Tooltip content={t('canvasVersions')}>
-        <TapTarget
-          type="button"
+        <IconButton
+          size="compact"
           onClick={() => setOpen((v) => !v)}
           aria-label={t('canvasVersions')}
           aria-expanded={open}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <History className="h-3.5 w-3.5" />
-        </TapTarget>
+        </IconButton>
       </Tooltip>
       <PortalPanel
         open={open}
@@ -177,34 +176,26 @@ export function CanvasOverlay() {
           )}
         </div>
         <div className="flex items-center gap-1">
-          <TapTarget
-            type="button"
+          <SelectableChip
+            variant="muted"
+            size="sm"
+            selected={tab === 'preview'}
             onClick={() => setTab('preview')}
-            aria-pressed={tab === 'preview'}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption',
-              tab === 'preview'
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:bg-muted/60',
-            )}
+            className="gap-1 px-2 py-1 text-size-caption"
           >
             <Eye className="h-3.5 w-3.5" />
             {t('artifactPreview')}
-          </TapTarget>
-          <TapTarget
-            type="button"
+          </SelectableChip>
+          <SelectableChip
+            variant="muted"
+            size="sm"
+            selected={tab === 'code'}
             onClick={() => setTab('code')}
-            aria-pressed={tab === 'code'}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption',
-              tab === 'code'
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:bg-muted/60',
-            )}
+            className="gap-1 px-2 py-1 text-size-caption"
           >
             <Code2 className="h-3.5 w-3.5" />
             {t('artifactCode')}
-          </TapTarget>
+          </SelectableChip>
           <CanvasVersionMenu versions={versions} onRevert={(i) => revertToVersion(i)} />
           {tab === 'code' && (
             <Button

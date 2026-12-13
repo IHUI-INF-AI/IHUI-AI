@@ -22,7 +22,7 @@ import {
   assistantTurnOf,
 } from '@/components/media/artifact-turn-badge'
 import { CanvasVersionMenu } from './canvas-overlay'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, IconButton, SelectableChip } from '@ihui/ui-react'
 
 /**
  * Artifact 产物对象(工具执行产物,如 html / css / js 代码或图表产物)。
@@ -199,24 +199,14 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
         <div className="flex items-center gap-0.5">
           {canPreviewEff && <CanvasVersionMenu versions={versions} onRevert={handleRevert} />}
           <Tooltip content={copyLabel}>
-            <TapTarget
-              type="button"
-              onClick={handleCopy}
-              aria-label={copyLabel}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            >
+            <IconButton size="compact" onClick={handleCopy} aria-label={copyLabel}>
               <Copy className="h-3.5 w-3.5" />
-            </TapTarget>
+            </IconButton>
           </Tooltip>
           <Tooltip content={t('canvasFullscreen')}>
-            <TapTarget
-              type="button"
-              onClick={openInCanvas}
-              aria-label={t('canvasFullscreen')}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            >
+            <IconButton size="compact" onClick={openInCanvas} aria-label={t('canvasFullscreen')}>
               <Maximize2 className="h-3.5 w-3.5" />
-            </TapTarget>
+            </IconButton>
           </Tooltip>
         </div>
       </div>
@@ -275,18 +265,16 @@ interface ArtifactTabButtonProps {
 
 function ArtifactTabButton({ active, onClick, icon, label }: ArtifactTabButtonProps) {
   return (
-    <TapTarget
-      type="button"
+    <SelectableChip
+      variant="muted"
+      size="sm"
+      selected={active}
       onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge',
-        active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60',
-      )}
+      className="gap-1 px-1.5 py-0.5 text-size-badge"
     >
       {icon}
       <CenteredText>{label}</CenteredText>
-    </TapTarget>
+    </SelectableChip>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

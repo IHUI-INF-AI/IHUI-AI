@@ -465,14 +465,15 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         </div>
         <div className="flex items-center gap-0.5">
           {/* 控制帧 `reload_skills`:运行时热重载磁盘上的 SKILL.md(用户改完不必重启服务) */}
-          <TapTarget
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={() => void handleReloadSkills()}
             disabled={reloading}
             title={t('reloadSkillsHint')}
             aria-label={t('reloadSkills')}
             data-testid="skill-library-reload"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
           >
             {reloading ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -480,16 +481,17 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
               <RefreshCw className="h-3 w-3" />
             )}
             <span>{reloading ? t('reloadSkillsRunning') : t('reloadSkills')}</span>
-          </TapTarget>
+          </Button>
           {/* 控制帧 `reload_plugins`:重扫插件面 + 回灌最新命令列表(与上面「重载技能」分工不同) */}
-          <TapTarget
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={() => void handleReloadPlugins()}
             disabled={pluginsReloading}
             title={t('reloadPluginsHint')}
             aria-label={t('reloadPlugins')}
             data-testid="skill-library-reload-plugins"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
           >
             {pluginsReloading ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -497,19 +499,20 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
               <RefreshCw className="h-3 w-3" />
             )}
             <span>{pluginsReloading ? t('reloadPluginsRunning') : t('reloadPlugins')}</span>
-          </TapTarget>
+          </Button>
           {isAuthenticated && (
-            <TapTarget
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => {
                 setEditing(null)
                 setCreating(true)
               }}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
             >
               <Plus className="h-3 w-3" />
               <span>{t('create')}</span>
-            </TapTarget>
+            </Button>
           )}
         </div>
       </div>
