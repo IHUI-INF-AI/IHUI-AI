@@ -5748,12 +5748,62 @@
     "toast": {
       "runDone": "Patrol finished",
       "resumed": "Resumed",
-      "paused": "Paused"
+      "paused": "Paused",
+      "deleteFailed": "Delete failed",
+      "loadFailed": "Failed to load",
+      "runFailed": "Run now failed",
+      "saveFailed": "Save failed",
+      "updateFailed": "Update failed"
     },
     "action": {
       "delete": "Delete",
       "runNow": "Run now",
-      "history": "History"
+      "history": "History",
+      "edit": "Edit",
+      "openConversation": "View conversation",
+      "pause": "Pause",
+      "resume": "Resume"
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "weekdayMo": "Monday",
+    "weekdayTu": "Tuesday",
+    "weekdayWe": "Wednesday",
+    "weekdayTh": "Thursday",
+    "weekdayFr": "Friday",
+    "weekdaySa": "Saturday",
+    "weekdaySu": "Sunday",
+    "deleteConfirm": {
+      "title": "Delete patrol task",
+      "content": "This will delete \"{name}\" and all its run history. This cannot be undone."
+    },
+    "form": {
+      "createTitle": "New patrol task",
+      "editTitle": "Edit patrol task",
+      "desc": "Runs on schedule and opens a conversation when issues are found",
+      "errName": "Please enter a task name",
+      "errRrule": "Please enter a schedule",
+      "errDays": "Pick at least one weekday for weekly patrols",
+      "frequency": "Frequency",
+      "freqHourly": "Hourly",
+      "freqDaily": "Every day",
+      "freqWeekly": "Every week",
+      "time": "Run time",
+      "weekdays": "Run days",
+      "name": "Task name",
+      "namePlaceholder": "e.g. main branch CI patrol",
+      "patrolType": "Patrol type",
+      "target": "Patrol target",
+      "targetPlaceholder": "Repository URL / site / directory (optional)",
+      "prompt": "Extra instructions",
+      "promptPlaceholder": "Leave empty to run the type's default checks (optional)",
+      "rrule": "Raw schedule",
+      "rrulePlaceholder": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0"
+    },
+    "runs": {
+      "title": "Run history",
+      "loading": "Loading run history…",
+      "empty": "No runs yet"
     }
   },
   "selfHealing": {

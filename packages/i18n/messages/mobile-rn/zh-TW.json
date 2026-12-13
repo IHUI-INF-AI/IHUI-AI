@@ -5748,12 +5748,62 @@
     "toast": {
       "runDone": "巡檢完成",
       "resumed": "已恢復",
-      "paused": "已暫停"
+      "paused": "已暫停",
+      "deleteFailed": "刪除失敗",
+      "loadFailed": "載入失敗",
+      "runFailed": "立即巡檢失敗",
+      "saveFailed": "儲存失敗",
+      "updateFailed": "更新失敗"
     },
     "action": {
       "delete": "刪除",
       "runNow": "立即巡檢",
-      "history": "歷史"
+      "history": "歷史",
+      "edit": "編輯",
+      "openConversation": "檢視對話",
+      "pause": "暫停",
+      "resume": "恢復"
+    },
+    "cancel": "取消",
+    "save": "儲存",
+    "weekdayMo": "週一",
+    "weekdayTu": "週二",
+    "weekdayWe": "週三",
+    "weekdayTh": "週四",
+    "weekdayFr": "週五",
+    "weekdaySa": "週六",
+    "weekdaySu": "週日",
+    "deleteConfirm": {
+      "title": "刪除巡檢任務",
+      "content": "將刪除「{name}」及其全部巡檢紀錄，刪除後無法復原。"
+    },
+    "form": {
+      "createTitle": "新增巡檢任務",
+      "editTitle": "編輯巡檢任務",
+      "desc": "到點自動執行巡檢，發現問題會主動建立會話",
+      "errName": "請填寫任務名稱",
+      "errRrule": "請填寫執行排程",
+      "errDays": "每週巡檢至少要選一天",
+      "frequency": "頻率",
+      "freqHourly": "每小時",
+      "freqDaily": "每天",
+      "freqWeekly": "每週",
+      "time": "執行時間",
+      "weekdays": "執行日",
+      "name": "任務名稱",
+      "namePlaceholder": "例如：主幹分支 CI 巡檢",
+      "patrolType": "巡檢類型",
+      "target": "巡檢目標",
+      "targetPlaceholder": "倉庫位址 / 網址 / 目錄（選填）",
+      "prompt": "附加指令",
+      "promptPlaceholder": "留空則依類型預設規則巡檢（選填）",
+      "rrule": "原始執行排程",
+      "rrulePlaceholder": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0"
+    },
+    "runs": {
+      "title": "巡檢紀錄",
+      "loading": "正在載入巡檢紀錄…",
+      "empty": "尚無巡檢紀錄"
     }
   },
   "selfHealing": {

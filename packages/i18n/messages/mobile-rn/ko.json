@@ -5748,12 +5748,62 @@
     "toast": {
       "runDone": "순찰 완료",
       "resumed": "재개되었습니다",
-      "paused": "일시중지되었습니다"
+      "paused": "일시중지되었습니다",
+      "deleteFailed": "삭제 실패",
+      "loadFailed": "불러오기 실패",
+      "runFailed": "지금 실행 실패",
+      "saveFailed": "저장 실패",
+      "updateFailed": "업데이트 실패"
     },
     "action": {
       "delete": "삭제",
       "runNow": "지금 실행",
-      "history": "기록"
+      "history": "기록",
+      "edit": "편집",
+      "openConversation": "대화 보기",
+      "pause": "일시정지",
+      "resume": "재개"
+    },
+    "cancel": "취소",
+    "save": "저장",
+    "weekdayMo": "월요일",
+    "weekdayTu": "화요일",
+    "weekdayWe": "수요일",
+    "weekdayTh": "목요일",
+    "weekdayFr": "금요일",
+    "weekdaySa": "토요일",
+    "weekdaySu": "일요일",
+    "deleteConfirm": {
+      "title": "순찰 작업 삭제",
+      "content": "\"{name}\" 및 모든 실행 기록을 삭제합니다. 되돌릴 수 없습니다."
+    },
+    "form": {
+      "createTitle": "순찰 작업 만들기",
+      "editTitle": "순찰 작업 편집",
+      "desc": "정해진 시각에 자동 실행하며 문제 발견 시 대화를 생성합니다",
+      "errName": "작업 이름을 입력하세요",
+      "errRrule": "스케줄을 입력하세요",
+      "errDays": "주간 순찰은 요일을 하루 이상 선택하세요",
+      "frequency": "빈도",
+      "freqHourly": "매시간",
+      "freqDaily": "매일",
+      "freqWeekly": "매주",
+      "time": "실행 시각",
+      "weekdays": "실행 요일",
+      "name": "작업 이름",
+      "namePlaceholder": "예: main 브랜치 CI 순찰",
+      "patrolType": "순찰 유형",
+      "target": "순찰 대상",
+      "targetPlaceholder": "저장소 URL / 사이트 / 디렉터리(선택)",
+      "prompt": "추가 지시",
+      "promptPlaceholder": "비워두면 유형 기본 규칙으로 순찰합니다(선택)",
+      "rrule": "원본 스케줄",
+      "rrulePlaceholder": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0"
+    },
+    "runs": {
+      "title": "실행 기록",
+      "loading": "실행 기록 불러오는 중…",
+      "empty": "실행 기록이 없습니다"
     }
   },
   "selfHealing": {
