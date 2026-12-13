@@ -310,11 +310,10 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
         </div>
         <div className="font-[weight:inherit] rounded-lg border bg-card p-3 text-label text-muted-foreground">
           <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
-          <strong>口径说明(上表是解析能力,不等于每个入口都能选到)</strong>:
-          网页端知识库上传入口的可选文件当前只列出{' '}
-          <span className="font-mono">.pdf .docx .md .txt .html .htm</span> 六种扩展名;其余类型(如
-          .xlsx / .xls / .csv / .ppt / .pptx / .doc / .epub)需经 API
-          或其他上传面进入。预览侧能力另算一档:.docx / .xlsx / .pptx 由本地渲染器直接预览;.doc /
+          <strong>口径说明(上表是解析能力,网页端入口已按后端可解析文档类型放开)</strong>:
+          网页端知识库上传入口可直接选择 PDF / Word / Excel / PPT / Markdown / 纯文本 / HTML /
+          EPUB 等文档,表格、旧版 Office、EPUB 不再要求改用 API 或其他上传面。
+          预览侧能力另算一档:.docx / .xlsx / .pptx 由本地渲染器直接预览;.doc /
           .xls / .ppt 这三种旧二进制格式本仓没有本地渲染器,一律只给下载出口 —— 2026-11-03
           整改起不再把文件地址交给
           第三方在线查看器渲染(那条路要求地址公网匿名可达,等于把内容外发);.odt / .rtf / .epub / .zip

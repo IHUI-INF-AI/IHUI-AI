@@ -4992,10 +4992,11 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     console.log(
       `ℹ 本轮无派发(未命中白名单或在封;其中票类冷却 ${classCooled} 枚 ⇒ 该类近期零产出先停、已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
     )
-    // 供给腿(2026-12-04 立):只在真轮、且白名单零命中时跑。造出的票下一轮才进派单面,
-    // 本轮不重读台账(那张票要经 plan-tasks 的归属/在飞/封禁全套过滤才可派,不能在这里抄近路)。
+    // 供给腿(2026-12-04 立;2026-12-13 扩):只要真轮**零派发**就跑,不再只在白名单零命中时跑。
+    // 实测反例:派单面只剩“目标已删/风险硬阻断/票类冷却”的票时,旧条件让整环每小时空转,
+    // 明明可挖新需求却不挖。供给器自己按 marker 去重,一轮最多造一张,不会灌爆。
     let supply = null
-    if (!dryRun && whitelistHitCount === 0) {
+    if (!dryRun) {
       supply = runSupplyLeg()
       console.log(
         `🌱 供给器: ${supply?.action ?? 'unknown'}${supply?.id ? ` ⇒ ${supply.id}(${supply.classes?.join(',') ?? ''})` : ''}${supply?.reason ? ` — ${supply.reason}` : ''}`,
