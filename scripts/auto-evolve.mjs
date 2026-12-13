@@ -4738,9 +4738,39 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // 旧行为只会丢弃、等下一小时重派;这等于让"能修的小错"白烧一整班。
       // 2026-12-13 Q37 追加:artifact-commit-failed 也走同一支——本次实测是
       // lint-staged 的 eslint no-unused-vars 拦下(不是索引锁),AI 完全能在同轮修掉。
-      // 这里只重派一次,且把失败层/退出码/末段输出原样交给会话;修不好仍按原路收口,不无限循环。
+      // 但提交失败也可能是索引锁/环境噪声,那种重派只会白烧一班;只有钩子日志里
+      // 出现代码/编译/lint 失败证据时才重派。修不好仍按原路收口,不无限循环。
+      let commitHookLog = ''
+      if (landed.action === 'artifact-commit-failed') {
+        try {
+          commitHookLog = readFileSync(
+            join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit.log'),
+            'utf8',
+          ).slice(-10000)
+        } catch {
+          /* 没有钩子日志 = 没有代码级证据 */
+        }
+      }
+      const commitCodeFailure =
+        landed.action === 'artifact-commit-failed' &&
+        /eslint|prettier|no-unused-vars|SyntaxError|TypeError|ReferenceError|error\s+TS\d+|✖\s+\d+\s+problem/i.test(
+          commitHookLog,
+        )
       const retryableLandingFailure =
-        landed.action === 'artifact-code-regression' || landed.action === 'artifact-commit-failed'
+        landed.action === 'artifact-code-regression' || commitCodeFailure
+      if (
+        landed.action === 'artifact-commit-failed' &&
+        !commitCodeFailure &&
+        !dryRun
+      ) {
+        record({
+          mode: 'dispatch',
+          action: 'commit-failed-no-code-retry',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          why: `钩子日志无代码级失败证据 ⇒ 不重派(交给锁/环境自愈):${String(landed.why ?? '').slice(0, 300)}`,
+        })
+      }
       if (retryableLandingFailure) {
         const failedLayers = Array.isArray(landed.layers) ? landed.layers : []
         let evidence = (
@@ -4750,16 +4780,8 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
                 .join('\n\n')
             : String(landed.why ?? '')
         ).slice(0, 12000)
-        if (landed.action === 'artifact-commit-failed') {
-          try {
-            const hookLog = readFileSync(
-              join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit.log'),
-              'utf8',
-            ).slice(-10000)
-            evidence = `### pre-commit.log 末段\n${hookLog}\n\n${evidence}`.slice(0, 16000)
-          } catch {
-            /* 没有钩子日志就只带 landed.why */
-          }
+        if (commitHookLog) {
+          evidence = `### pre-commit.log 末段\n${commitHookLog}\n\n${evidence}`.slice(0, 16000)
         }
         console.log(`↻ 落账闸拦下 ⇒ 带失败证据重派一次(票键 ${key}, 类型 ${landed.action})`)
         record({
