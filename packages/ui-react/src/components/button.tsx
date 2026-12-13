@@ -60,7 +60,12 @@ const buttonVariants = cva(
         // 本条把那个视觉差异立成变体,于是两条出口能共用同一个基座,而语义分层留在变体上。
         // 逐字取自 ICON_BUTTON_BASE_CLASS 的视觉部分(不含尺寸,尺寸归 size 档)。
         // 只配 icon-* 尺寸档使用;配 default(不带内边距)会得到一个没有内边距的空壳,故不行。
-        'icon-muted': 'bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        // 逐字取自 ICON_BUTTON_BASE_CLASS 的视觉部分(不含尺寸,尺寸归 size 档)。
+        // `shrink-0` 必须写:Button 基座没有它(共享基座只有 items/justify,见
+        // SHARED_BUTTON_BASE_CLASS),而 ICON_BUTTON_BASE_CLASS 有 —— 图标钮在 flex
+        // 工具条里被挤时不得压缩变形,这是 2026-12-13 迁移 ToolbarButton 时实测丢过的属性。
+        'icon-muted':
+          'shrink-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground',
         // web 独占档位
         secondary:
           'bg-secondary text-secondary-foreground shadow-elevation-sm hover:bg-secondary/80',
