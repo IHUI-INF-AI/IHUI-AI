@@ -34,6 +34,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
 import { UniversalFilePreview } from '@/components/media/universal-file-preview'
+import { documentFormatOf, type DocumentFormat } from '@/lib/file-preview-kind'
 import { DocumentAnnotationsPanel } from '@/components/docs/document-annotations-panel'
 import {
   fetchDocumentAnnotations,
@@ -54,25 +55,28 @@ interface DocItem {
   description: string
   excerpt: string
   category: string
-  format:
-    | 'markdown'
-    | 'pdf'
-    | 'office'
-    | 'delimited'
-    | 'text'
-    | 'image'
-    | 'audio'
-    | 'video'
-    | 'three'
-    | 'download'
+  format: DocumentFormat
   url: string
   updatedAt: string
 }
 
+/** 旧版 API 还会带 format;新契约只带 markdown。滚动发布期两者都认。 */
+interface DocApiItem extends Omit<DocItem, 'format'> {
+  markdown?: boolean
+  format?: DocumentFormat
+}
+
 async function fetchDocs(): Promise<DocItem[]> {
-  const res = await fetchApi<DocItem[]>('/api/feature-center/documents')
+  const res = await fetchApi<DocApiItem[]>('/api/feature-center/documents')
   if (!res.success) throw new Error(res.error)
-  return res.data
+  return res.data.map(({ markdown, format, ...rest }) => ({
+    ...rest,
+    // 展示档只由 Web 唯一判型表算;旧响应的 format 仅用于识别 Markdown 正文。
+    format:
+      markdown || format === 'markdown'
+        ? 'markdown'
+        : documentFormatOf(rest.description || rest.url),
+  }))
 }
 
 // 分类英文 key → 中文显示映射(与后端 deriveCategory() 输出对齐)

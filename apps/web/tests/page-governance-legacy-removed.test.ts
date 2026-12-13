@@ -23,6 +23,28 @@ const legacyAdminDirs = [
   'user-center',
 ] as const
 
+const legacyPageDirs = [
+  'article',
+  'home',
+  'member/favorites',
+  'member/feedback',
+  'member/help',
+  'member/settings',
+  'user/articles',
+  'user/ask',
+  'user/circle',
+  'user/resource',
+  'user/learn-record',
+  'user/exam',
+] as const
+
+const legacyPageFiles = [
+  'download/page.tsx',
+  'skills-market/page.tsx',
+  'member/page.tsx',
+  'user/page.tsx',
+] as const
+
 const legacySources = [
   '/admin/resource/tag',
   '/admin/resource-tag',
@@ -45,6 +67,18 @@ describe('旧后台页与旧地址零保留', () => {
     const sources = new Set(vueToNextRedirects.map((rule) => rule.source))
     for (const source of legacySources) {
       expect(sources.has(source), `旧地址不得保留跳转: ${source}`).toBe(false)
+    }
+  })
+
+  it('旧页面壳目录不得回潮', () => {
+    for (const dir of legacyPageDirs) {
+      expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(false)
+    }
+  })
+
+  it('旧根页/墓碑页 page.tsx 不得回潮', () => {
+    for (const file of legacyPageFiles) {
+      expect(existsSync(join(adminDir, '..', file)), `旧页面壳不得回潮: ${file}`).toBe(false)
     }
   })
 })

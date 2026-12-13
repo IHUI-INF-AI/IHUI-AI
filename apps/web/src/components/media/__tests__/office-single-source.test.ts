@@ -1,6 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -23,6 +22,7 @@ const SRC_ROOT = path.join(WEB_ROOT, 'src')
 const APP_ROOT = path.join(WEB_ROOT, 'app')
 
 const MEDIA_DIR = 'src/components/media/'
+const API_FEATURE_CENTER = path.resolve(WEB_ROOT, '..', 'api/src/routes/feature-center.ts')
 const ALLOWED_PDF_VIEWER_IMPORTERS = new Set([
   `${MEDIA_DIR}FilePreview.tsx`,
   `${MEDIA_DIR}office-convert-preview.tsx`,
@@ -239,11 +239,22 @@ describe('办公能力单一真相源', () => {
     }
   })
 
-  it('低层 FilePreview 只允许统一派发器与聊天工具卡内联壳直引', () => {
-    const allowed = new Set([
-      'src/components/media/universal-file-preview.tsx',
-      'src/components/ai/tool-call-card.tsx',
-    ])
+  it('文档中心只在 Web 唯一判型表算展示档,API 不再复制预览分型表', () => {
+    const api = readFileSync(API_FEATURE_CENTER, 'utf8')
+    expect(api).not.toContain('function docFormatOf')
+    expect(api).not.toMatch(/format:\s*'office'/)
+    expect(api).toContain('markdown: boolean')
+
+    const page = readFileSync(
+      path.join(APP_ROOT, '(main)/feature-center/documents/page.tsx'),
+      'utf8',
+    )
+    expect(page).toContain('documentFormatOf')
+    expect(page).not.toMatch(/format:\s*\n?\s*'markdown'/)
+  })
+
+  it('低层 FilePreview 只允许统一派发器直引', () => {
+    const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
     const violations = violationsOf(
       /import\s*\{[^}]*\bFilePreview\b[^}]*\}\s*from\s*['"][^'"]*FilePreview['"]/s,
       allowed,
@@ -251,4 +262,3 @@ describe('办公能力单一真相源', () => {
     expect(violations, '只允许 ' + [...allowed].join(', ')).toEqual([])
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
