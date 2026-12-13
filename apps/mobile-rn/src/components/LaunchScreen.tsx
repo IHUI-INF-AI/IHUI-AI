@@ -9,15 +9,18 @@
  * 这一版做减法到只剩三件事:
  *
  *   - 一枚不大的品牌飘带 + 飘带里的「IHUI INF」字标,矢量直绘首帧可见
- *   - 一行「智汇 AI」:中文用宋体,AI 用极细无衬线,字距拉开
- *   - 一句小字主张 + 底部一条 96dp 发丝线
+ *   - 一行「智汇 AI」:中文用宋体,AI 用衬线体,并按汉字墨迹高度做光学放大
+ *   - 一句小字主张 + 底部品牌脚注
+ *
+ * 英文环境自动切到全英文文案(IHUI / AI / One entry. Every agent.),
+ * 底部统一为「AI超级应用」,英文为「AI Super App」。
  *
  * 背景只有一层从纸白到微暖的竖向渐变,没有光斑、轨道、网格、卡片。
  * 留白就是主体;任何结构都不再抢字标。
  */
 
 import { useContext } from 'react'
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { NativeModules, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
@@ -25,22 +28,94 @@ import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
 import { rnSpacing } from '@ihui/design-tokens'
-type LaunchScreenProps = {
-  fullBleed?: boolean
+
+type LaunchLocale = 'zh' | 'en'
+
+const LAUNCH_COPY: Record<
+  LaunchLocale,
+  { primary: string; tagline: string; footerMeta: string; a11y: string }
+> = {
+  zh: {
+    primary: '智汇',
+    tagline: '一个入口，调度所有智能体',
+    footerMeta: 'AI超级应用',
+    a11y: '智汇 AI 正在启动',
+  },
+  en: {
+    primary: 'IHUI',
+    tagline: 'One entry. Every agent.',
+    footerMeta: 'AI Super App',
+    a11y: 'IHUI AI is starting',
+  },
 }
 
-export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): React.JSX.Element {
+/**
+ * 语言环境判定:中文（zh、zh-CN、zh-TW 等）走中文，其余一律走英文。
+ *
+ * 导出纯函数是为了让测试能覆盖设备语言矩阵，而不是只能靠模拟器碰运气。
+ */
+export function resolveLaunchLocale(locale: string | null | undefined): LaunchLocale {
+  return (locale ?? '').trim().toLowerCase().startsWith('zh') ? 'zh' : 'en'
+}
+
+/**
+ * 读取设备/App 的当前语言环境。
+ *
+ * 先取 Android 原生 `I18nManager.localeIdentifier`（它直接读 Activity 的
+ * resources.configuration，系统语言和 Android 13+ 的 App 语言都会反映在这里），
+ * 再退回 `Intl`。单独用 `Intl` 在部分 Hermes / 应用语言配置组合下会停在旧语言，
+ * 启动屏就会与系统语言不一致。
+ */
+export function detectLaunchLocale(): LaunchLocale {
+  try {
+    const nativeLocale = (
+      NativeModules.I18nManager as { localeIdentifier?: unknown } | undefined
+    )?.localeIdentifier
+    if (typeof nativeLocale === 'string' && nativeLocale.trim()) {
+      return resolveLaunchLocale(nativeLocale)
+    }
+    return resolveLaunchLocale(Intl.DateTimeFormat().resolvedOptions().locale)
+  } catch {
+    return 'zh'
+  }
+}
+
+type LaunchScreenProps = {
+  fullBleed?: boolean
+  /**
+   * 强制指定启动屏语言,主要给测试和「国外版本」构建入口用。
+   * 不传时按系统语言环境自动判断。
+   */
+  locale?: LaunchLocale
+}
+
+export function LaunchScreen({
+  fullBleed = false,
+  locale,
+}: LaunchScreenProps = {}): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
   const palette = paletteFor(dark)
   const insets = useContext(SafeAreaInsetsContext)
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const compact = viewportHeight < 560
+  const copy = LAUNCH_COPY[locale ?? detectLaunchLocale()]
+  const isZh = copy.primary === LAUNCH_COPY.zh.primary
 
   const markSize = Math.min(124, Math.max(96, Math.round(viewportWidth * 0.28)))
   const wordmarkSize = Math.min(52, Math.max(40, Math.round(viewportWidth * 0.125)))
+  // 汉字墨迹约占 0.88em,拉丁大写衬线只有约 0.66em;中文版里的 AI 要放大到
+  // 1.28 倍才和左边「智汇」的视觉高度齐平。英文版 IHUI 和 AI 同为拉丁大写,
+  // 保持同一字号即可,不再盲目放大整组。
+  const opticalAiSize = Math.round(wordmarkSize * 1.28)
+  const primarySize = wordmarkSize
+  const aiSize = isZh ? opticalAiSize : wordmarkSize
+  const primaryLineHeight = Math.round(primarySize * 1.12)
+  const aiLineHeight = Math.round(aiSize * 1.12)
+  // 宋体汉字的墨迹基线比同字号拉丁衬线低约 0.22em,只放大不够,AI 还要下移对齐。
+  const aiOffsetY = isZh ? Math.round(wordmarkSize * 0.22) : 0
   const taglineSize = Math.min(14, Math.max(11, Math.round(viewportWidth * 0.032)))
-  const sparkSize = Math.max(4, Math.round(wordmarkSize * 0.09))
+  const sparkSize = Math.max(4, Math.round(aiSize * 0.09))
   const blockLift = Math.round(viewportHeight * (compact ? 0.03 : 0.055))
   const ruleBottom = Math.max(insets?.bottom ?? 0, fullBleed ? 12 : 20) + (compact ? 34 : 64)
   const footerBottom = Math.max(insets?.bottom ?? 0, fullBleed ? 12 : 20) + 18
@@ -49,7 +124,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
     <View
       style={[styles.root, { backgroundColor: palette.canvas }]}
       accessible
-      accessibilityLabel="智汇 AI 正在启动"
+      accessibilityLabel={copy.a11y}
     >
       <Svg
         width={viewportWidth}
@@ -74,24 +149,34 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
           <Text
             allowFontScaling={false}
             style={[
-              styles.cnWordmark,
+              styles.primaryWordmark,
               {
-                fontSize: wordmarkSize,
-                lineHeight: Math.round(wordmarkSize * 1.12),
+                fontSize: primarySize,
+                lineHeight: primaryLineHeight,
+                letterSpacing: isZh ? 1.2 : 2.4,
                 color: palette.wordmark,
               },
             ]}
           >
-            智汇
+            {copy.primary}
           </Text>
-          <View style={[styles.aiWrap, { marginLeft: Math.round(wordmarkSize * 0.14) }]}>
+          <View
+            style={[
+              styles.aiWrap,
+              {
+                marginLeft: Math.round(wordmarkSize * (isZh ? 0.26 : 0.36)),
+                transform: [{ translateY: aiOffsetY }],
+              },
+            ]}
+          >
             <Text
               allowFontScaling={false}
               style={[
                 styles.aiWordmark,
                 {
-                  fontSize: wordmarkSize,
-                  lineHeight: Math.round(wordmarkSize * 1.12),
+                  fontSize: aiSize,
+                  lineHeight: aiLineHeight,
+                  letterSpacing: isZh ? 1.2 : 2,
                   color: palette.wordmark,
                 },
               ]}
@@ -104,8 +189,8 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
                 {
                   width: sparkSize,
                   height: sparkSize,
-                  top: Math.round(wordmarkSize * 0.08),
-                  right: -Math.round(wordmarkSize * 0.14),
+                  top: Math.round(aiSize * 0.06),
+                  right: -Math.round(aiSize * 0.12),
                   backgroundColor: palette.accent,
                 },
               ]}
@@ -125,7 +210,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
             },
           ]}
         >
-          一个入口，调度所有智能体
+          {copy.tagline}
         </Text>
       </View>
 
@@ -144,7 +229,7 @@ export function LaunchScreen({ fullBleed = false }: LaunchScreenProps = {}): Rea
           allowFontScaling={false}
           style={[styles.footerMeta, { color: palette.tagline }]}
         >
-          智能体操作系统
+          {copy.footerMeta}
         </Text>
       </View>
     </View>
@@ -170,14 +255,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  cnWordmark: {
+  primaryWordmark: {
     fontFamily: Platform.select({
       ios: 'Songti SC',
       android: 'serif',
       default: 'serif',
     }),
     fontWeight: '400',
-    letterSpacing: 1.2,
     marginRight: -1.2,
     textAlign: 'center',
   },

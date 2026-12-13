@@ -1,0 +1,559 @@
+{
+  "done": 4,
+  "results": [
+    {
+      "id": "multi_turn_base_9",
+      "turns": 3,
+      "passed": 1,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex",
+                "name": "FinalReport.txt"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex",
+                "name": "Documentation"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documentation"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "FinalReport.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documentation"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Archives"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "Archives/ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "Archives"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Archives"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Archives"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "2024. all and contains details final for is It necessary report summaries the the the This year",
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_16",
+      "turns": 3,
+      "passed": 2,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "research"
+              }
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "archives"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "research_notes.txt",
+                "destination": "archives/2024_research_backup.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "research"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "research_notes.txt",
+                "destination": "archives"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archives"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "research_notes.txt",
+                "destination": "2024_research_backup.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": true,
+          "calls": [],
+          "truth": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "2024_research_backup.txt"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archives"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "2024_research_backup.txt"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "mode": "l"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "2024_research_backup.txt"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "pattern": "Line"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "mode": "w"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "mode": "c"
+              }
+            },
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "lines": 10
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_25",
+      "turns": 4,
+      "passed": 3,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "summary.txt"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Research2023"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "l"
+              }
+            },
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "c"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "summary.txt",
+                "pattern": "."
+              }
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "1",
+                "file_name": "line_count.txt"
+              }
+            },
+            {
+              "name": "rm",
+              "args": {
+                "file_name": "line_count.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_38",
+      "turns": 2,
+      "passed": 0,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "findings_report"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "SuperResearch"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            },
+            {
+              "name": "rm",
+              "args": {
+                "file_name": "findings_report"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            },
+            {
+              "name": "rm",
+              "args": {
+                "file_name": "findings_report"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "rmdir",
+              "args": {
+                "dir_name": "SuperResearch"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "/researcher"
+              }
+            },
+            {
+              "name": "rmdir",
+              "args": {
+                "dir_name": "SuperResearch"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

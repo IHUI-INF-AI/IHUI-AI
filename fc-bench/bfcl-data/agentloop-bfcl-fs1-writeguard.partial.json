@@ -1,0 +1,229 @@
+{
+  "done": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 0,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "workspace"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "log.txt",
+                "destination": "archive"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "log.txt",
+                "pattern": "Error"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "log.txt"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "alex"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "log.txt",
+                "pattern": "Error"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "log.txt",
+                "lines": 20
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "alex"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archive"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "log.txt",
+                "lines": 20
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

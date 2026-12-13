@@ -221,7 +221,7 @@ export function ChatVoicePanel({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <CloseIcon size={20} color={tokens.text.medium} />
+              <CloseIcon size={16} color={tokens.text.medium} />
             </Tappable>
           </View>
 

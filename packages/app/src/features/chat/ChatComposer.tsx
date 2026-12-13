@@ -179,7 +179,7 @@ export function ChatComposer({
               style={styles.fullscreenBackBtn}
               accessibilityLabel={t('messageInput.fullscreenBack')}
             >
-              <ChevronLeft size={20} color={tk.text.secondary} />
+              <ChevronLeft size={16} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
@@ -426,7 +426,7 @@ export function ChatComposer({
               hitSlop={4}
               accessibilityLabel={t('common.close')}
             >
-              <CloseIcon size={20} color={tk.text.secondary} />
+              <CloseIcon size={16} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {onPlusToggle ? (

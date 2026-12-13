@@ -17,7 +17,7 @@ vi.mock('../src/context/ThemeContext', () => ({
   useTheme: () => ({ resolvedTheme: env.dark ? 'dark' : 'light' }),
 }))
 
-import { LaunchScreen } from '../src/components/LaunchScreen'
+import { LaunchScreen, resolveLaunchLocale } from '../src/components/LaunchScreen'
 
 const ROOT = join(__dirname, '..')
 
@@ -27,7 +27,7 @@ afterEach(() => {
 
 describe('LaunchScreen(品牌启动屏)', () => {
   it('亮档:克劳德式极简锁定,画布取与原生开屏同值的纸白', () => {
-    const { container, getByText } = render(<LaunchScreen />)
+    const { container, getByText } = render(<LaunchScreen locale="zh" />)
     const root = container.firstElementChild as HTMLElement
     expect(root).toBeTruthy()
     // #F5F5F5 —— 与 app.json splash.backgroundColor、withSplash.cjs SPLASH_COLOR 同值
@@ -42,21 +42,51 @@ describe('LaunchScreen(品牌启动屏)', () => {
       (node) => Number(node.getAttribute('rx')) >= 16,
     )
     expect(plaque).toBeUndefined()
-    // 飘带走 SVG 路径而非位图:首帧即有,不排在图片解码队列后面;亮档填墨色
-    const path = container.querySelector('path')
-    expect(path?.getAttribute('d')).toBeTruthy()
-    expect(path?.getAttribute('fill')).toBe('#161616')
+    // 品牌图标是一条整路径:亮档 fill 必须直接取墨黑,且不得回潮渐变
+    const mark = Array.from(container.querySelectorAll('svg')).find(
+      (node) => node.getAttribute('viewBox') === '0 95 640 450',
+    )
+    expect(mark).toBeTruthy()
+    expect(mark?.querySelector('defs, linearGradient, lineargradient')).toBeNull()
+    expect(mark?.querySelector('path')?.getAttribute('fill')).toBe('#161616')
+    // 页面最底部必须有品牌脚注,不能只剩一条发丝线
+    expect(getByText('IHUI AI')).toBeTruthy()
+    expect(getByText('AI超级应用')).toBeTruthy()
   })
 
   it('暗档:画布换成与原生开屏同值的墨黑', () => {
     env.dark = true
-    const { container, getByText } = render(<LaunchScreen />)
+    const { container, getByText } = render(<LaunchScreen locale="zh" />)
     const root = container.firstElementChild as HTMLElement
     // #0A0A0C —— 与 app.json splash.dark.backgroundColor、withSplash.cjs SPLASH_COLOR_DARK 同值
     expect(root.style.backgroundColor).toBe('rgb(10, 10, 12)')
-    const path = container.querySelector('path')
-    expect(path?.getAttribute('fill')).toBe('#F2EEE7')
+    const darkMark = Array.from(container.querySelectorAll('svg')).find(
+      (node) => node.getAttribute('viewBox') === '0 95 640 450',
+    )
+    expect(darkMark).toBeTruthy()
+    expect(darkMark?.querySelector('path')?.getAttribute('fill')).toBe('#F2EEE7')
     expect(getByText('智汇')).toBeTruthy()
+    expect(getByText('IHUI AI')).toBeTruthy()
+  })
+
+  it('英文环境自动切全英文文案,底部脚注跟着换', () => {
+    const { getByText } = render(<LaunchScreen locale="en" />)
+    expect(getByText('IHUI')).toBeTruthy()
+    expect(getByText('AI')).toBeTruthy()
+    expect(getByText('One entry. Every agent.')).toBeTruthy()
+    expect(getByText('AI Super App')).toBeTruthy()
+  })
+
+  it.each([
+    ['zh-CN', 'zh'],
+    ['zh-TW', 'zh'],
+    ['zh-Hant-HK', 'zh'],
+    ['en-US', 'en'],
+    ['ja-JP', 'en'],
+    ['ko-KR', 'en'],
+    ['', 'en'],
+  ])('设备语言 %s 判定为 %s', (locale, expected) => {
+    expect(resolveLaunchLocale(locale)).toBe(expected)
   })
 
   it('旧启动态已整体删除,三道等待共用同一个启动屏', () => {
@@ -82,8 +112,9 @@ describe('LaunchScreen(品牌启动屏)', () => {
     expect(app).toContain('setPrivacyResolved(true)')
     // RN Modal 是独立原生窗口,会盖住品牌屏;必须在品牌屏开始淡出的同一刻再挂隐私弹窗
     expect(app).toContain('privacyVisible && privacyGateOpen')
-    // 地板从字体就绪起算,慢冷启动不会把品牌屏时间耗在原生开屏背后
-    expect(app).toContain('if (!fontReady || !launchHold) return')
+    // 地板从挂载起算,冷启动 JS 初始化不会把品牌屏时间耗光
+    expect(app).toContain('if (!launchHold) return')
+    expect(app).toContain('const MIN_LAUNCH_HOLD_MS = 2200')
     // 导航器自就绪门;历史「转圈 + 加载中」不得回潮
     expect(rootNavigator).not.toContain("t('about.loading')")
     expect(rootNavigator).toContain('return <LaunchScreen />')
