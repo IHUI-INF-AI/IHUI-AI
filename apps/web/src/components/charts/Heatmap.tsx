@@ -41,7 +41,7 @@ export const Heatmap = React.memo(function Heatmap({
             {xLabels?.map((label, i) => (
               <span
                 key={`x-${i}`}
-                className="flex-1 min-w-0 px-1 text-center text-label text-muted-foreground"
+                className="flex-1 min-w-0 px-1 text-center meta-text"
               >
                 {label}
               </span>
@@ -51,7 +51,7 @@ export const Heatmap = React.memo(function Heatmap({
         {data.map((row, i) => (
           <div key={`row-${i}`} className="flex items-center">
             {yLabels && (
-              <span className="w-16 shrink-0 pr-2 text-right text-label text-muted-foreground">
+              <span className="w-16 shrink-0 pr-2 text-right meta-text">
                 {yLabels[i]}
               </span>
             )}

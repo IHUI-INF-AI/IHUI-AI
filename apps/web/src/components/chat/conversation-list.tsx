@@ -153,7 +153,7 @@ export function BatchAttentionSummaryLine({
   const t = useTranslations('chatHistory')
   if (waitingCount <= 0 && unreadCount <= 0) return null
   return (
-    <span data-testid="batch-attention-summary" className="text-label text-muted-foreground">
+    <span data-testid="batch-attention-summary" className="meta-text">
       {t('batchAttentionSummary', { waiting: waitingCount, unread: unreadCount })}
     </span>
   )
@@ -518,7 +518,7 @@ export function ConversationList({
                 <p className="truncate text-body font-medium">
                   {plainTitleText(item.title) ?? DEFAULT_CONVERSATION_TITLE}
                 </p>
-                <p className="flex min-w-0 items-center gap-2 text-label text-muted-foreground">
+                <p className="flex min-w-0 items-center gap-2 meta-text">
                   <span className="min-w-0 truncate">{item.model}</span>
                   <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap tabular-nums">
                     <Clock className="h-3 w-3" />

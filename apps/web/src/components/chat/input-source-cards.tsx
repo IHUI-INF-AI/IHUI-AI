@@ -76,7 +76,7 @@ export function SnapshotSourceCard({
       </div>
       {attach ? (
         <span
-          className="text-label text-muted-foreground"
+          className="meta-text"
           data-snapshot-app={attach.values.appName}
         >
           {t('attachApp', { appName: attach.values.appName })}
@@ -85,7 +85,7 @@ export function SnapshotSourceCard({
       {guideNeeded ? (
         <div className="rounded-md bg-primary/5 px-2 py-1" data-snapshot-guide="first-run">
           <p className="text-label font-medium text-primary">{t('firstRunGuideTitle')}</p>
-          <p className="mt-0.5 text-size-caption text-muted-foreground">{t('firstRunGuideBody')}</p>
+          <p className="mt-0.5 caption-muted">{t('firstRunGuideBody')}</p>
         </div>
       ) : null}
       {view.hintKey ? (
@@ -212,7 +212,7 @@ export function MemoryRefCard({
       data-testid={testId}
       data-input-source="memory"
     >
-      <div className="flex items-center gap-1.5 text-label text-muted-foreground">
+      <div className="flex items-center gap-1.5 meta-text">
         <Bookmark className="h-3.5 w-3.5 shrink-0" />
         <span
           data-memory-ref-count={refs.values.count}

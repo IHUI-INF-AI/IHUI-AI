@@ -180,7 +180,7 @@ export function HookFailureCard({
       data-testid="hook-failure-card"
       data-hook-failure-count={records.length}
     >
-      <span className="px-1 text-size-caption text-muted-foreground" data-hook-card-title>
+      <span className="px-1 caption-muted" data-hook-card-title>
         {t(HOOK_FAILURE_CARD_TITLE_KEY)}
       </span>
       {records.map((record, index) => (
@@ -232,7 +232,7 @@ function HookFailureRow({
           {t(view.titleKey)}
         </span>
         {view.hintKey ? (
-          <span className="text-size-caption text-muted-foreground/80" data-hook-hint>
+          <span className="caption-muted/80" data-hook-hint>
             {t(view.hintKey)}
           </span>
         ) : null}

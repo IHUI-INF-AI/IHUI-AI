@@ -355,7 +355,7 @@ export function ConnectorConfigDialog({
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-label text-muted-foreground">{t('typeLabel')}</Label>
+              <Label className="meta-text">{t('typeLabel')}</Label>
               <Select value={type} disabled={Boolean(editing)} onValueChange={handleTypeChange}>
                 <SelectTrigger className="h-8 text-label">
                   <SelectValue />
@@ -372,10 +372,10 @@ export function ConnectorConfigDialog({
                 </SelectContent>
               </Select>
               {template?.description && (
-                <p className="text-size-caption text-muted-foreground">{template.description}</p>
+                <p className="caption-muted">{template.description}</p>
               )}
               {type === 'custom' && (
-                <p className="text-size-caption text-muted-foreground">{t('customHint')}</p>
+                <p className="caption-muted">{t('customHint')}</p>
               )}
             </div>
 
@@ -383,7 +383,7 @@ export function ConnectorConfigDialog({
               <div className="flex items-start justify-between gap-3 rounded-md border border-stroke-subtle bg-muted/20 p-3">
                 <div className="space-y-0.5">
                   <p className="text-label font-medium">{t('managedToggle')}</p>
-                  <p className="text-size-caption text-muted-foreground">
+                  <p className="caption-muted">
                     {template.managed.available && managed
                       ? t('managedToggleHint')
                       : template.managed.available
@@ -403,7 +403,7 @@ export function ConnectorConfigDialog({
             ) : null}
 
             <div className="space-y-1.5">
-              <Label className="text-label text-muted-foreground">{t('nameLabel')}</Label>
+              <Label className="meta-text">{t('nameLabel')}</Label>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -415,7 +415,7 @@ export function ConnectorConfigDialog({
             {type === 'yuque' ? (
               <>
                 <div className="space-y-1.5">
-                  <Label className="text-label text-muted-foreground">{t('yuqueUserLabel')}</Label>
+                  <Label className="meta-text">{t('yuqueUserLabel')}</Label>
                   <Input
                     value={yuqueUser}
                     onChange={(e) => setYuqueUser(e.target.value)}
@@ -423,7 +423,7 @@ export function ConnectorConfigDialog({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-label text-muted-foreground">{t('yuqueRepoLabel')}</Label>
+                  <Label className="meta-text">{t('yuqueRepoLabel')}</Label>
                   <Input
                     value={yuqueRepo}
                     onChange={(e) => setYuqueRepo(e.target.value)}
@@ -436,7 +436,7 @@ export function ConnectorConfigDialog({
                 {!managed && (
                   <>
                     <div className="space-y-1.5">
-                      <Label className="text-label text-muted-foreground">{t('appIdLabel')}</Label>
+                      <Label className="meta-text">{t('appIdLabel')}</Label>
                       <Input
                         value={appId}
                         onChange={(e) => setAppId(e.target.value)}
@@ -445,7 +445,7 @@ export function ConnectorConfigDialog({
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-label text-muted-foreground">
+                      <Label className="meta-text">
                         {mode === 'custom' ? 'Token / Secret' : t('appSecretLabel')}
                       </Label>
                       <PasswordInput
@@ -459,7 +459,7 @@ export function ConnectorConfigDialog({
                 )}
                 {type === 'feishu' && (
                   <div className="space-y-1.5">
-                    <Label className="text-label text-muted-foreground">
+                    <Label className="meta-text">
                       {t('folderTokenLabel')}
                     </Label>
                     <Input
@@ -471,7 +471,7 @@ export function ConnectorConfigDialog({
                 )}
                 {(type === 'wecom' || type === 'dingtalk') && (
                   <div className="space-y-1.5">
-                    <Label className="text-label text-muted-foreground">{t('spaceIdLabel')}</Label>
+                    <Label className="meta-text">{t('spaceIdLabel')}</Label>
                     <Input
                       value={spaceId}
                       onChange={(e) => setSpaceId(e.target.value)}
@@ -485,7 +485,7 @@ export function ConnectorConfigDialog({
             {(mode === 'custom' || type === 'custom' || editing?.mode === 'custom') && (
               <div className="space-y-3 rounded-md border bg-muted/20 p-3">
                 <div className="space-y-1.5">
-                  <Label className="text-label text-muted-foreground">{t('baseUrlLabel')}</Label>
+                  <Label className="meta-text">{t('baseUrlLabel')}</Label>
                   <Input
                     value={baseUrl}
                     onChange={(e) => setBaseUrl(e.target.value)}
@@ -494,7 +494,7 @@ export function ConnectorConfigDialog({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1.5">
-                    <Label className="text-label text-muted-foreground">{t('authKindLabel')}</Label>
+                    <Label className="meta-text">{t('authKindLabel')}</Label>
                     <Select
                       value={authKind}
                       onValueChange={(v) => setAuthKind(v as ConnectorAuthKind)}
@@ -512,7 +512,7 @@ export function ConnectorConfigDialog({
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-label text-muted-foreground">{t('authNameLabel')}</Label>
+                    <Label className="meta-text">{t('authNameLabel')}</Label>
                     <Input
                       value={authName}
                       onChange={(e) => setAuthName(e.target.value)}
@@ -527,7 +527,7 @@ export function ConnectorConfigDialog({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label className="text-label">{t('allowWrite')}</Label>
-                  <p className="text-size-caption text-muted-foreground">{t('allowWriteHint')}</p>
+                  <p className="caption-muted">{t('allowWriteHint')}</p>
                 </div>
                 <Switch checked={allowWrite} onCheckedChange={setAllowWrite} />
               </div>
@@ -535,7 +535,7 @@ export function ConnectorConfigDialog({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label className="text-label">{t('allowPrivate')}</Label>
-                    <p className="text-size-caption text-muted-foreground">
+                    <p className="caption-muted">
                       {t('allowPrivateHint')}
                     </p>
                   </div>
@@ -565,7 +565,7 @@ export function ConnectorConfigDialog({
                 </div>
               </div>
               {operations.length === 0 ? (
-                <p className="text-label text-muted-foreground">{t('operationsEmpty')}</p>
+                <p className="meta-text">{t('operationsEmpty')}</p>
               ) : (
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap gap-1.5">
@@ -590,7 +590,7 @@ export function ConnectorConfigDialog({
                         >
                           {op.name || op.id}
                         </button>
-                        <span className="shrink-0 text-size-badge text-muted-foreground">
+                        <span className="shrink-0 badge-muted">
                           {op.method} {op.path}
                         </span>
                         <button
@@ -630,11 +630,11 @@ export function ConnectorConfigDialog({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
-                <Label className="text-label text-muted-foreground">{t('operationId')}</Label>
+                <Label className="meta-text">{t('operationId')}</Label>
                 <Input value={opId} onChange={(e) => setOpId(e.target.value)} autoComplete="off" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-label text-muted-foreground">{t('operationName')}</Label>
+                <Label className="meta-text">{t('operationName')}</Label>
                 <Input
                   value={opName}
                   onChange={(e) => setOpName(e.target.value)}
@@ -644,7 +644,7 @@ export function ConnectorConfigDialog({
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
-                <Label className="text-label text-muted-foreground">
+                <Label className="meta-text">
                   {t('operationCapability')}
                 </Label>
                 <Select
@@ -664,7 +664,7 @@ export function ConnectorConfigDialog({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-label text-muted-foreground">{t('operationMethod')}</Label>
+                <Label className="meta-text">{t('operationMethod')}</Label>
                 <Select
                   value={opMethod}
                   onValueChange={(v) => setOpMethod(v as ConnectorOperation['method'])}
@@ -683,7 +683,7 @@ export function ConnectorConfigDialog({
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-label text-muted-foreground">{t('operationPath')}</Label>
+              <Label className="meta-text">{t('operationPath')}</Label>
               <Input
                 value={opPath}
                 onChange={(e) => setOpPath(e.target.value)}
@@ -692,7 +692,7 @@ export function ConnectorConfigDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-label text-muted-foreground">
+              <Label className="meta-text">
                 {t('operationResponsePath')}
               </Label>
               <Input
@@ -704,7 +704,7 @@ export function ConnectorConfigDialog({
             </div>
             <div className="grid grid-cols-1 gap-2">
               <div className="space-y-1.5">
-                <Label className="text-label text-muted-foreground">{t('operationQuery')}</Label>
+                <Label className="meta-text">{t('operationQuery')}</Label>
                 <textarea
                   value={opQuery}
                   onChange={(e) => setOpQuery(e.target.value)}
@@ -713,7 +713,7 @@ export function ConnectorConfigDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-label text-muted-foreground">{t('operationBody')}</Label>
+                <Label className="meta-text">{t('operationBody')}</Label>
                 <textarea
                   value={opBody}
                   onChange={(e) => setOpBody(e.target.value)}
@@ -723,7 +723,7 @@ export function ConnectorConfigDialog({
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-label text-muted-foreground">
+              <Label className="meta-text">
                 {t('operationDescription')}
               </Label>
               <Input

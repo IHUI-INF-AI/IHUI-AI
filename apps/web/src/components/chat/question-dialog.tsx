@@ -150,7 +150,7 @@ export function QuestionDialog({ question, onSubmit, onSkip }: QuestionDialogPro
             variant="ghost"
             size="sm"
             onClick={onSkip}
-            className="text-label text-muted-foreground hover:text-foreground"
+            className="meta-text hover:text-foreground"
           >
             {t('skip')}
           </Button>

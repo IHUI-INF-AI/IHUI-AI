@@ -50,13 +50,13 @@ export function DownloadAssetCard({
           <div className="flex items-center gap-2">
             <span className="font-medium text-foreground">{asset.format}</span>
             {asset.arch && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1 py-px text-size-badge text-muted-foreground">
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1 py-px badge-muted">
                 <Cpu className="h-2.5 w-2.5" />
                 {asset.arch}
               </span>
             )}
           </div>
-          <div className="mt-0.5 flex items-center gap-3 text-label text-muted-foreground">
+          <div className="mt-0.5 flex items-center gap-3 meta-text">
             <span className="inline-flex items-center gap-0.5">
               <HardDrive className="h-2.5 w-2.5" />
               {sizeLabel}

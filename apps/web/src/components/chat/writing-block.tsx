@@ -62,7 +62,7 @@ export interface WritingBlockCardProps {
 }
 
 const actionButtonClass =
-  'rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
+  'rounded-md bg-muted/50 px-1.5 py-0.5 caption-muted transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
 
 export function WritingBlockCard({
   state,
@@ -183,7 +183,7 @@ export function WritingBlockCard({
       </div>
 
       {blocks.length === 0 ? (
-        <div className="text-size-caption text-muted-foreground" data-writing-block-empty="">
+        <div className="caption-muted" data-writing-block-empty="">
           {t('empty')}
         </div>
       ) : (
@@ -198,7 +198,7 @@ export function WritingBlockCard({
             >
               <div className="flex items-center gap-1.5">
                 <span
-                  className="text-size-caption text-muted-foreground"
+                  className="caption-muted"
                   data-block-status-label={block.status}
                 >
                   {statusLabel[block.status]}
@@ -255,7 +255,7 @@ export function WritingBlockCard({
         return (
           <span
             key={action}
-            className="text-size-caption text-muted-foreground"
+            className="caption-muted"
             data-action-phase={`${action}:${phase}`}
           >
             {phaseLabel[action][phase]}
@@ -264,7 +264,7 @@ export function WritingBlockCard({
       })}
 
       <div className="flex items-center gap-1.5">
-        <span className="text-size-caption text-muted-foreground" data-open-in-label="">
+        <span className="caption-muted" data-open-in-label="">
           {t('openIn.label')}
         </span>
         <select

@@ -259,7 +259,7 @@ export function BrowserTaskTemplateEditor({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
               {loading ? (
-                <p className="font-[weight:inherit] px-2 py-6 text-body text-muted-foreground">
+                <p className="font-[weight:inherit] px-2 py-6 body-muted">
                   {t('pictureInPicture.templateLoading')}
                 </p>
               ) : loadError ? (
@@ -289,11 +289,11 @@ export function BrowserTaskTemplateEditor({
                               ? template.name
                               : builtinLabel(t, template.id)}
                           </p>
-                          <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label text-muted-foreground">
+                          <p className="font-[weight:inherit] mt-1 line-clamp-2 meta-text">
                             {template.goal}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 badge-muted">
                           {template.source === 'custom'
                             ? t('pictureInPicture.templateCustomBadge')
                             : t('pictureInPicture.templateBuiltinBadge')}
@@ -492,7 +492,7 @@ export function BrowserTaskTemplateEditor({
                         </Button>
                       </div>
                     ))}
-                    <p className="font-[weight:inherit] text-label text-muted-foreground">
+                    <p className="font-[weight:inherit] meta-text">
                       {t('pictureInPicture.templateCheckpointHint')}
                     </p>
                   </div>
@@ -509,7 +509,7 @@ export function BrowserTaskTemplateEditor({
               </>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-                <p className="font-[weight:inherit] text-body text-muted-foreground">
+                <p className="font-[weight:inherit] body-muted">
                   {t('pictureInPicture.templateEmptyEditor')}
                 </p>
                 <Button type="button" onClick={() => setDraft(emptyDraft())}>

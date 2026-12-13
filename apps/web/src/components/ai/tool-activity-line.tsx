@@ -43,7 +43,7 @@ export function ActivityCodeBlock({
       <pre
         data-testid={testId}
         className={cn(
-          'overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-1 font-mono text-size-caption text-muted-foreground/90',
+          'overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-1 font-mono caption-muted/90',
           !expanded && isLong && 'max-h-24',
         )}
       >
@@ -100,7 +100,7 @@ export function ActivityCanceledLabel({
   return (
     <span
       data-testid={testId}
-      className="shrink-0 rounded-md bg-muted px-1 text-size-badge text-muted-foreground"
+      className="shrink-0 rounded-md bg-muted px-1 badge-muted"
     >
       {t('canceledItemLabel', { name })}
     </span>

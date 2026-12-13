@@ -505,7 +505,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
           className="flex min-h-40 items-center justify-center overflow-auto rounded-lg border bg-muted/40 p-2"
         >
           {status === 'loading' && (
-            <span className="flex items-center gap-2 text-body text-muted-foreground">
+            <span className="flex items-center gap-2 body-muted">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               {t('contextUsage.annotator.loading')}
             </span>

@@ -200,7 +200,7 @@ export function PromptPolishEntry({
       >
         <PromptPolishIcon className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{t('entryLabel')}</span>
-        <span className="shrink-0 text-size-badge text-muted-foreground">
+        <span className="shrink-0 badge-muted">
           {phaseLabel[state.phase]}
         </span>
       </button>
@@ -219,7 +219,7 @@ export function PromptPolishEntry({
       onClick={onPolish}
       aria-label={t('ariaLabel')}
       title={`${t('entryLabel')} · ${phaseLabel[state.phase]}`}
-      className=" inline-flex shrink-0 items-center gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+      className=" inline-flex shrink-0 items-center gap-1 rounded-md px-2 meta-text transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
     >
       <PromptPolishIcon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{t('entryLabel')}</span>

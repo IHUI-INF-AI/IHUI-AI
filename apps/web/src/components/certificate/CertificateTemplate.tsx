@@ -144,7 +144,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
                 </h1>
               </div>
               {certificateNo && (
-                <p className="text-right text-label text-muted-foreground">
+                <p className="text-right meta-text">
                   <span className="block uppercase tracking-wider">{t('certNo')}</span>
                   <span className="font-mono text-body text-foreground">{certificateNo}</span>
                 </p>
@@ -183,7 +183,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
 
             {/* 颁发机构 + 颁发人 + 印章 */}
             <div className="mt-auto flex items-end justify-between gap-4">
-              <div className="flex-1 min-w-0 space-y-1.5 text-label text-muted-foreground">
+              <div className="flex-1 min-w-0 space-y-1.5 meta-text">
                 {awardingOrganization && (
                   <p className="font-medium text-foreground">{awardingOrganization}</p>
                 )}
@@ -206,7 +206,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
                   </p>
                 )}
                 {awardingOrganization && (
-                  <p className="mt-2 font-mono text-size-badge text-muted-foreground/70">
+                  <p className="mt-2 font-mono badge-muted/70">
                     © {new Date().getFullYear()} {awardingOrganization}
                   </p>
                 )}

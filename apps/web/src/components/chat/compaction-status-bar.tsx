@@ -285,12 +285,12 @@ function ArchiveViewerDialog({
               setDetailMessages(null)
             }}
             aria-label={t('archiveTitle')}
-            className="text-label text-muted-foreground transition-colors hover:text-foreground"
+            className="meta-text transition-colors hover:text-foreground"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
           {detailLoading ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
+            <p className="py-6 text-center body-muted">
               {t('archiveLoading')}
             </p>
           ) : (
@@ -314,9 +314,9 @@ function ArchiveViewerDialog({
           )}
         </div>
       ) : listLoading ? (
-        <p className="py-6 text-center text-body text-muted-foreground">{t('archiveLoading')}</p>
+        <p className="py-6 text-center body-muted">{t('archiveLoading')}</p>
       ) : !archives || archives.length === 0 ? (
-        <p className="py-6 text-center text-body text-muted-foreground">{t('archiveEmpty')}</p>
+        <p className="py-6 text-center body-muted">{t('archiveEmpty')}</p>
       ) : (
         <ul className="max-h-[55vh] space-y-1 overflow-y-auto pr-1">
           {archives.map((a) => (

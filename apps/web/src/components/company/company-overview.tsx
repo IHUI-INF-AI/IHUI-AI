@@ -63,7 +63,7 @@ export function CompanyOverview() {
             </Button>
             <CompanyAiButton prompt={COMPANY_PROMPT} label="让 AI 接手公司" />
           </div>
-          <p className="mt-2 text-label text-muted-foreground">
+          <p className="mt-2 meta-text">
             找不到具体页面？
             <Link
               href="/company/capabilities?tab=pages"
@@ -85,7 +85,7 @@ export function CompanyOverview() {
             key={item.label}
             className="rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm"
           >
-            <p className="text-label text-muted-foreground">{item.label}</p>
+            <p className="meta-text">{item.label}</p>
             <p className="mt-1 text-heading font-bold tabular-nums text-foreground">
               {item.value}
               <span className="ml-1 text-label font-normal text-muted-foreground">
@@ -98,17 +98,17 @@ export function CompanyOverview() {
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl border border-stroke-subtle bg-muted/40 px-4 py-3">
         <span className="text-label font-semibold text-foreground">指挥链</span>
-        <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 meta-text">
           <Building2 className="h-3.5 w-3.5" aria-hidden />
           你（董事长）
         </span>
         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-        <span className="text-label text-muted-foreground">AI 总管</span>
+        <span className="meta-text">AI 总管</span>
         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           {COMPANY_DEPARTMENTS.length} 个部门
         </span>
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           · 一个目标从总经办下发，部门各自执行并回传结果
         </span>
       </section>
@@ -121,13 +121,13 @@ export function CompanyOverview() {
               <h2 className={SECTION_TITLE}>部门大厅</h2>
               <span className={SECTION_COUNT}>{COMPANY_DEPARTMENTS.length}</span>
             </div>
-            <p className="mt-1 text-label text-muted-foreground">
+            <p className="mt-1 meta-text">
               每个部门一个主入口，点进去看该部门全部能力与页面。
             </p>
           </div>
           <Link
             href="/company/capabilities"
-            className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 meta-text transition-colors hover:text-foreground"
           >
             <span>按能力检索</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -157,7 +157,7 @@ export function CompanyOverview() {
                   </span>
                 </div>
                 <h3 className="mt-4 text-heading font-bold text-foreground">{dept.name}</h3>
-                <p className="mt-0.5 text-label text-muted-foreground">{dept.lead}</p>
+                <p className="mt-0.5 meta-text">{dept.lead}</p>
                 <p className="mt-2 line-clamp-2 text-label leading-relaxed text-muted-foreground">
                   {dept.summary}
                 </p>

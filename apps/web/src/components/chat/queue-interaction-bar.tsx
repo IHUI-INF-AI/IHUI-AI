@@ -317,7 +317,7 @@ export function QueueInteractionBar({
               title={blockedTitleOf('reorder')}
               data-blocked-reason={blockedReasonOf('reorder')}
               className={cn(
-                'cursor-grab select-none text-label text-muted-foreground',
+                'cursor-grab select-none meta-text',
                 !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
               )}
               data-queue-op="reorderHandle"
@@ -356,7 +356,7 @@ export function QueueInteractionBar({
                 </button>
                 <button
                   type="button"
-                  className="text-label text-muted-foreground"
+                  className="meta-text"
                   data-queue-op="editCancel"
                   data-item-id={item.id}
                   onClick={cancelEdit}
@@ -386,7 +386,7 @@ export function QueueInteractionBar({
                 ) : null}
                 <button
                   type="button"
-                  className="text-label text-muted-foreground hover:text-foreground"
+                  className="meta-text hover:text-foreground"
                   aria-disabled={!actionAllowed('undo')}
                   title={blockedTitleOf('undo')}
                   data-blocked-reason={blockedReasonOf('undo')}
@@ -398,7 +398,7 @@ export function QueueInteractionBar({
                 </button>
                 <button
                   type="button"
-                  className="text-label text-muted-foreground hover:text-foreground"
+                  className="meta-text hover:text-foreground"
                   aria-disabled={!actionAllowed('edit')}
                   title={blockedTitleOf('edit')}
                   data-blocked-reason={blockedReasonOf('edit')}
@@ -426,7 +426,7 @@ export function QueueInteractionBar({
         >
           {t('interruptAndRun')}
         </button>
-        <span className="text-size-caption text-muted-foreground" data-queue-mode-label>
+        <span className="caption-muted" data-queue-mode-label>
           {t('mode.label')}
         </span>
         {(['steer', 'queue'] as const).map((m) => (
@@ -477,7 +477,7 @@ export function QueueInteractionBar({
         return (
           <span
             key={kind}
-            className="text-size-caption text-muted-foreground"
+            className="caption-muted"
             data-queue-denied={kind}
             data-denied-key={verdict.deniedKey ?? ''}
           >

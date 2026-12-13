@@ -72,7 +72,7 @@ export function ImageGenIdeogram() {
     <Card>
       <CardHeader>
         <CardTitle>{t('ideogramImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('ideogramImageSubtitle')}</p>
+        <p className="body-muted">{t('ideogramImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

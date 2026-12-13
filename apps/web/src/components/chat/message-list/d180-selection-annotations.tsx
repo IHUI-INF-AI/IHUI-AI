@@ -99,7 +99,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                   <div className="text-label font-medium text-foreground">
                     {t('selectionAnnotations.selectedText', { index })}
                   </div>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-label text-muted-foreground">
+                  <p className="mt-0.5 whitespace-pre-wrap break-words meta-text">
                     {a.text}
                   </p>
                   {a.comment ? (
@@ -107,7 +107,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                       {a.comment}
                     </p>
                   ) : (
-                    <div className="mt-0.5 text-label text-muted-foreground">
+                    <div className="mt-0.5 meta-text">
                       {t('selectionAnnotations.noComment')}
                     </div>
                   )}

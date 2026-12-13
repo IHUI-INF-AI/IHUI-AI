@@ -29,7 +29,7 @@ function Section({ label, action, children }: SectionProps) {
   return (
     <div role="group" aria-label={label}>
       <div className="flex items-center justify-between px-2 py-1">
-        <span className="text-label text-muted-foreground">{label}</span>
+        <span className="meta-text">{label}</span>
         {action}
       </div>
       {children}
@@ -52,7 +52,7 @@ export function HistorySection({ items, onItemClick, onClear }: HistorySectionPr
       <button
         type="button"
         onClick={onClear}
-        className="text-label text-muted-foreground hover:text-foreground"
+        className="meta-text hover:text-foreground"
       >
         {t('clear')}
       </button>

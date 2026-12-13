@@ -201,7 +201,7 @@ export function MessageErrorCard({
       {showRetryBlock && (
         <div
           data-testid={`message-error-retry-${messageId}`}
-          className="flex flex-wrap items-center gap-2 px-3 pb-1 pt-0.5 text-label text-muted-foreground"
+          className="flex flex-wrap items-center gap-2 px-3 pb-1 pt-0.5 meta-text"
         >
           {view!.scheduleLabel !== null && view!.scheduleLabel !== undefined && (
             <span data-testid="error-retry-schedule">{view!.scheduleLabel}</span>
@@ -218,7 +218,7 @@ export function MessageErrorCard({
       {draftPreservedText ? (
         <p
           data-testid={`message-draft-preserved-${messageId}`}
-          className="px-3 pb-2 text-label text-muted-foreground"
+          className="px-3 pb-2 meta-text"
         >
           {draftPreservedText}
         </p>
@@ -260,7 +260,7 @@ export function MessageErrorCard({
             type="button"
             onClick={onRetry}
             data-testid={`message-retry-${messageId}`}
-            className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 caption-muted transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             <span>{t('retry')}</span>

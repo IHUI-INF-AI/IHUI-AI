@@ -176,7 +176,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
               <div className="mt-3 rounded-lg bg-muted p-3">
                 <p className="text-label font-medium">{t('gateReleaseNotes')}</p>
                 {/* 长更新说明由外层滚动容器承接;break-words 兜住无空格长串(URL/SHA) */}
-                <p className="mt-1 whitespace-pre-wrap break-words text-label text-muted-foreground">
+                <p className="mt-1 whitespace-pre-wrap break-words meta-text">
                   {releaseNotes}
                 </p>
               </div>
@@ -198,7 +198,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
             <TapTarget
               type="button"
               onClick={() => setConfirmQuit(false)}
-              className="rounded-md px-3 py-1.5 text-body text-muted-foreground hover:bg-muted"
+              className="rounded-md px-3 py-1.5 body-muted hover:bg-muted"
             >
               {t('close')}
             </TapTarget>
@@ -206,7 +206,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
           <TapTarget
             type="button"
             onClick={handleQuit}
-            className="rounded-md px-3 py-1.5 text-body text-muted-foreground hover:bg-muted"
+            className="rounded-md px-3 py-1.5 body-muted hover:bg-muted"
           >
             {t('gateQuit')}
           </TapTarget>

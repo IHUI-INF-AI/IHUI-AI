@@ -189,7 +189,7 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
                       )}
                     />
                   )}
-                  <span className="max-w-[52%] truncate text-label text-muted-foreground">
+                  <span className="max-w-[52%] truncate meta-text">
                     {recording ? t('voiceInputStop') : ''}
                   </span>
                 </>

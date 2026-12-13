@@ -82,7 +82,7 @@ export const ImageEditQwen = React.memo(function ImageEditQwen() {
     <Card>
       <CardHeader>
         <CardTitle>{t('qwenImageEditTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('qwenImageEditSubtitle')}</p>
+        <p className="body-muted">{t('qwenImageEditSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

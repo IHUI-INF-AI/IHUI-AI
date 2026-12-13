@@ -105,7 +105,7 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
               />
               <span className="min-w-0">
                 <span className="block truncate text-body font-medium">{c.label}</span>
-                <span className="mt-0.5 line-clamp-1 block text-label text-muted-foreground">
+                <span className="mt-0.5 line-clamp-1 block meta-text">
                   {c.desc}
                 </span>
               </span>

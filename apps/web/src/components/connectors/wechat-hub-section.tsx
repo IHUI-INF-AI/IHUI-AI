@@ -62,7 +62,7 @@ export function WechatHubSection() {
   }, [refresh])
 
   return (
-    <section className="space-y-2.5 rounded-lg border bg-card p-4">
+    <section className="space-y-2.5 card-surface">
       <div className="flex items-start gap-2">
         <PlatformIcon type="wechat" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
@@ -70,7 +70,7 @@ export function WechatHubSection() {
             <p className="section-title-sm">{t('wechatHubTitle')}</p>
             <Badge variant="default">{t('wechatHubBadge')}</Badge>
           </div>
-          <p className="text-label text-muted-foreground">{t('wechatHubHint')}</p>
+          <p className="meta-text">{t('wechatHubHint')}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
           <RefreshCw className="h-3.5 w-3.5" />
@@ -78,7 +78,7 @@ export function WechatHubSection() {
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
+        <div className="flex items-center gap-2 py-2 meta-text">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {t('wechatHubLoading')}
         </div>
@@ -94,7 +94,7 @@ export function WechatHubSection() {
             ))}
           </div>
           {accounts.length === 0 ? (
-            <p className="py-1 text-label text-muted-foreground">{t('wechatHubEmpty')}</p>
+            <p className="py-1 meta-text">{t('wechatHubEmpty')}</p>
           ) : (
             <ul className="space-y-1.5">
               {accounts.slice(0, 5).map((a) => (
@@ -105,7 +105,7 @@ export function WechatHubSection() {
                   <Workflow className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-label font-medium">{a.label}</p>
-                    <p className="break-words text-size-caption text-muted-foreground">
+                    <p className="break-words caption-muted">
                       {a.backend}
                     </p>
                   </div>
@@ -118,7 +118,7 @@ export function WechatHubSection() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <p className="text-size-caption text-muted-foreground">{t('wechatHubNote')}</p>
+        <p className="caption-muted">{t('wechatHubNote')}</p>
         <Button variant="outline" size="sm" asChild>
           <Link href="/admin/wechat-hub">
             <ExternalLink className="mr-1.5 h-3.5 w-3.5" />

@@ -80,7 +80,7 @@ export const ImageGenJimeng = React.memo(function ImageGenJimeng() {
     <Card>
       <CardHeader>
         <CardTitle>{t('jimengImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('jimengImageSubtitle')}</p>
+        <p className="body-muted">{t('jimengImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

@@ -270,7 +270,7 @@ export function TurnChangesCard({ message, conversationId }: TurnChangesCardProp
           <DialogHeader>
             <DialogTitle>{t('turnChanges.revert')}</DialogTitle>
           </DialogHeader>
-          <p className="text-body text-muted-foreground" data-testid="turn-revert-confirm-text">
+          <p className="body-muted" data-testid="turn-revert-confirm-text">
             {confirmText}
           </p>
           <div className="flex items-center justify-end gap-2">

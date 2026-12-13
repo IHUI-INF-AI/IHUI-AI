@@ -77,7 +77,7 @@ function OrderItemImpl({
         className,
       )}
     >
-      <div className="flex items-center justify-between pb-2 text-body text-muted-foreground">
+      <div className="flex items-center justify-between pb-2 body-muted">
         <span>
           {t('orderNoLabel')}: {orderNo}
         </span>
@@ -99,9 +99,9 @@ function OrderItemImpl({
         )}
         <div className="min-w-0 flex-1">
           <p className="break-words font-medium">{product.name}</p>
-          {product.spec && <p className="text-body text-muted-foreground">{product.spec}</p>}
+          {product.spec && <p className="body-muted">{product.spec}</p>}
           {product.quantity && (
-            <p className="text-body text-muted-foreground">x{product.quantity}</p>
+            <p className="body-muted">x{product.quantity}</p>
           )}
         </div>
         <div className="text-right">
