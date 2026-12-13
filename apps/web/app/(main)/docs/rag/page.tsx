@@ -146,7 +146,7 @@ export default function RagDocsPage() {
             <li>
               <strong>文档上传</strong>:解析面支持 PDF / Word / Markdown / TXT / HTML / PPT / Excel
               / EPUB(网页端上传入口实际可选的扩展名见下文「支持的文档类型」口径说明),单文件最大
-              100MB
+              20MB
             </li>
             <li>
               <strong>文档解析</strong>:Unstructured 引擎,自动 OCR
@@ -288,14 +288,14 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
             </thead>
             <tbody>
               {[
-                ['PDF', '.pdf', '文本 + 扫描件 OCR + 表格 + 书签', '100MB'],
-                ['Word', '.docx .doc', '段落 + 标题 + 表格 + 图片', '100MB'],
-                ['Markdown', '.md .markdown', '原生解析,保留标题层级', '50MB'],
-                ['文本', '.txt .log', 'UTF-8 / GBK 自动识别', '50MB'],
-                ['HTML', '.html .htm', '清洗标签,保留正文结构', '50MB'],
-                ['PPT', '.pptx .ppt', '按幻灯片切片,保留标题', '100MB'],
-                ['Excel', '.xlsx .xls .csv', '按行切块,保留表头', '100MB'],
-                ['EPUB', '.epub', '按章节切片', '50MB'],
+                ['PDF', '.pdf', '文本 + 扫描件 OCR + 表格 + 书签', '20MB'],
+                ['Word', '.docx .doc', '段落 + 标题 + 表格 + 图片', '20MB'],
+                ['Markdown', '.md .markdown', '原生解析,保留标题层级', '20MB'],
+                ['文本', '.txt .log', 'UTF-8 / GBK 自动识别', '20MB'],
+                ['HTML', '.html .htm', '清洗标签,保留正文结构', '20MB'],
+                ['PPT', '.pptx .ppt', '按幻灯片切片,保留标题', '20MB'],
+                ['Excel', '.xlsx .xls .csv', '按行切块,保留表头', '20MB'],
+                ['EPUB', '.epub', '按章节切片', '20MB'],
                 ['图片', '.png .jpg .jpeg', 'OCR 文字识别(需开启)', '20MB'],
               ].map(([fmt, ext, desc, size], i) => (
                 <tr key={fmt} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
