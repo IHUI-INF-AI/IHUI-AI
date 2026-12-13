@@ -12,6 +12,7 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { groupedListCardStyle, groupedListRowStyle } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
@@ -50,7 +51,7 @@ export function ProfileScreen({
   children,
 }: ProfileScreenProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
+  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
   const fontMultiplier = useFontMultiplier()
   /**
    * 系统字号放大到该档时六项统计不再硬压一行:3×2 分栏,标签完整不折半行。
@@ -305,7 +306,7 @@ function buildStatsCells(
   ]
 }
 
-function createStyles(tk: AppThemeTokens) {
+function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     errorBar: {
@@ -437,21 +438,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    menuCard: {
-      borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      overflow: 'hidden',
-    },
-    menuItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: 60,
-      paddingVertical: rnSpacing.lg,
-      paddingHorizontal: rnSpacing.lg,
-      gap: rnSpacing['sm-loose'],
-    },
+    // 与设置页同一套:分组卡片 + 行壳全部来自 grouped-list 工厂(改一处全端同变)
+    menuCard: groupedListCardStyle(),
+    menuItem: { ...groupedListRowStyle(tk, colorScheme), gap: rnSpacing['sm-loose'] },
     menuIcon: { fontSize: rnType.title.size },
     menuLabel: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
     menuValue: { maxWidth: '45%', fontSize: rnType.body.size, color: tk.text.secondary },
