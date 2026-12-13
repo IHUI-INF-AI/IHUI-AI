@@ -110,9 +110,15 @@
 ### 圆角单一源头(强制)
 - 唯一真相源 `packages/design-tokens/src/radius.js`:`RADIUS_STEPS` = xs 2 / md 6 / lg 8 / xl 12 / 2xl 16(px;2026-11-26 删除 4px 档);角色档 `RADIUS_ROLES` = tiny→xs / control→md / chip→md / card→lg / panel→xl / hero→2xl,新增角色必须同笔有消费方。取用形态:web/Tailwind 用 `rounded-xs..2xl` 与 `var(--radius-*)`;RN 用 `rnRadius.<step>` / `rnRadiusFor.<角色>`;CSS 用 `var(--radius-*)`;**禁止** `rounded-sm`(4px 档已删除)、px/rpx 字面量、`rounded-[任意值]`、字符串形态 `borderRadius:'8px'`、本地 `*_RADIUS` 常量。SVG 内联写 `rx={rnRadius.xs}`;生成式 HTML/CSS 字符串用 `RADIUS_CSS_PX` 插值。**B6 引用 `rnRadius`、`rnRadiusFor`、`RADIUS_CSS_PX` 却未在本文件 import ⇒ 判红**(悬空标识符 typecheck 与 HEAD 门双盲)。真圆/胶囊靠量出来的形状不靠标记:半径一刀切 ≤2xl;胶囊判红三条件 = 盒形只取自身属性区 + 非正方盒 + 短边 ≥16px;细于 16px 的进度条/骨架/指示点只开队列不判。守门:`check-radius-single-source.mjs`(77)三判据 A 档位表对账 / B 端内取用 / C 覆盖面;`check-radius-role-conformance.mjs` 角色档;`check-rounded-full.mjs`(11)容器纯圆。
 ### Button 高度档位守门(强制)
-- `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。
+- `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(**2xs 24** / xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。
+
+- **`2xs`(24px)是「小标签按钮」的唯一落点**(2026-12-13 立):`h-6 + px-2 + 12px 字号 + 400 字重`这一族(操作钮、行内次级动作、工具栏文字钮)一律 `size="2xs"`,不再用 className 拼 `h-6 px-2 text-label`。该档显式带 `font-normal`(基座是 500,而小标签语义是 400,不写会整体粗一号)。
+- **字号差档的按钮不迁 2xs**:`text-size-badge`(10px)与 `text-size-caption`(11px)是密集工具条里有意的层次(徽标/辅助说明),套进 12px 档会放大字号 ⇒ 属真实视觉改动,保持各自 className,由门 361 的 h-5/h-6 豁免口径放行。
+- `IconButton` 28px 档为 `xs`(`ICON_BUTTON_SIZES.xs` = h-7 w-7 / icon h-4 w-4),与 Button 的 `xs` 同高;密集工具条此前用 `h-7 w-7` 硬覆盖的,一律改走该档。
 ### Web 按钮单一源(强制)
 - `apps/web` 的按钮一律走 `@ihui/ui-react` 的 `<Button>` / `buttonVariants`;裸 `<button>` 既未接基座、className 又命中「内边距 / 圆角 / 底色或描边 / 高度」≥3 类,即判"自搓一套按钮外观"(存量按逐文件锚点差值棘轮,只拦本次新增)。图标按钮写 `<Button size="icon" variant="ghost">`,不得自己 `h-8 w-8 rounded-md hover:bg-*`。行内豁免 `button-exempt: <原因>`。**无外观可点层(纯文字/图标热区)唯一出口 = `TapTarget`**(只注焦点环+禁用语义,不透尺寸/颜色/圆角);域描边薄壳按域自建(如 master 域 `MasterButton`),禁域内再造通用 Button。守门 `check-web-button-single-source.mjs`(判据见脚本头注;`--list` 逐条明细,`--self-test` 固定正反样本)。
+- **射程含基座包本身(2026-12-13 起)**:`TARGETS` = `apps/web/app` + `apps/web/src` + **`packages/ui-react/src`** —— 基座包自己先乱、下游每一处引用都跟着乱,所以复合组件里的裸 `<button>` 与 `apps/web` 同判据(原「只扩焦点、不扩形状」只对族根文件成立,对复合组件不成立,已证伪)。`SELF_FILES` 是族根白名单(`button`/`icon-button`/`tap-target`/`close-button`/`selectable-card`/`selectable-chip`/`tabs`),只免「自搓」判据、不免裸 `outline`;新增族根必须同批登记,否则会被当成自搓。
+- **焦点判据的空射程守卫**:`FOCUS_EXTRA_TARGETS` 为空时**不得**退化成 `git ls-files` 全仓枚举(实测会卷进 15109 个 ts/tsx 含 `rescue/` 历史快照,造出假红);`rescue/` 一律排除(§14 归档件不是当次源码面)。
 ### 中文字体 + 图标垂直对齐(强制)
 - web `globals.css` 已有 vcenter 补偿(0.3px,text-xs 0.7px);button/a 内 icon + 文字必须包 `<span>`(`<Button>` 已内置 `wrapRawTextChildren`;手写原生元素须自包);**严禁** `-mt-px` 反向 hack;flex/inline-flex span 豁免补偿。守门 `apps/web/e2e/icon-text-alignment.spec.ts`(|delta| ≤ 0.15px)。
 - **数字计数徽章模板(强制)**:`inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-*/… px-1 text-[10px] font-semibold leading-none tabular-nums`,禁止裸 span 手搓。
