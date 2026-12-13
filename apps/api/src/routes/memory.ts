@@ -46,41 +46,11 @@ import { success, error } from '../utils/response.js'
 
 const SCOPES: MemoryScope[] = ['global', 'user', 'session', 'project']
 
-/**
- * 空记忆判定（2026-12-13 立）。
- *
- * ai-service 的提炼提示词要求「没有值得记住的就只输出:无」，但模型常回一整句
- * 「没有足够的对话内容可提炼出值得长期记住的用户信息。」；写入侧只挡了精确等于
- * 无/没有/[] 三种形态 ⇒ 这类空话被当成记忆落了库（实测 187 条语义记忆里有一批）。
- *
- * 口径：短句（≤90 字）出现「否定式空记忆声明」即视为空记忆；超长句可能夹带真实信息，
- * 放过交人工，不误杀。写入侧（ai-service memory_service）用同一语义规则拦截。
- */
-const EMPTY_MEMORY_MARKERS = [
-  '没有足够的对话内容',
-  '未提供可确认',
-  '未体现可确认',
-  '没有可确认',
-  '无法据此确认',
-  '暂无足够信息',
-  '仅包含一张截图',
-  '无法提炼',
-  '不足以提炼',
-  '没有值得长期记住',
-  '无值得长期记住',
-  '没有可提取',
-  '无法从中提取',
-] as const
+import { isLikelyEmptyMemory } from '../utils/empty-memory-detect.js'
 
-const EMPTY_MEMORY_EXACT = new Set(['无', '没有', '[]', '无。', '没有。', 'none', 'null'])
-
-export function isLikelyEmptyMemory(text: string): boolean {
-  const value = (text ?? '').trim()
-  if (!value) return true
-  if (EMPTY_MEMORY_EXACT.has(value.toLowerCase())) return true
-  if (value.length > 90) return false
-  return EMPTY_MEMORY_MARKERS.some((marker) => value.includes(marker))
-}
+// 空记忆判定已抽到 ../utils/empty-memory-detect（真相源 = apps/ai-service/app/data/empty_memory_markers.json）：
+// 判据零依赖、可被单测直接钉住，写入侧 Python 侧共读同一份。
+export { isLikelyEmptyMemory }
 
 const createEntrySchema = z.object({
   scope: z.enum(['global', 'project', 'session', 'user']).default('session'),

@@ -2613,6 +2613,7 @@ async def _extract_memory_updates(
 
     try:
         from ..core.llm_gateway import LLMGateway
+        from ..services.memory_noise import SUMMARIZE_SYSTEM_PROMPT, is_likely_empty_memory
         from ..services.memory_service import memory_service
 
         # 1. stub 模式零成本短路(与 consolidate 一致)
@@ -2639,15 +2640,7 @@ async def _extract_memory_updates(
         summarize_messages = [
             {
                 "role": "system",
-                "content": (
-                    "你是记忆提炼助手。从对话中提炼值得长期记住的用户信息,包括:\n"
-                    "- 用户长期事实:职业、所在城市、技术栈、身份背景等\n"
-                    "- 用户偏好:喜欢/不喜欢的风格、工具、语言、使用习惯\n"
-                    "- 已完成事项:重要决策、项目结论、双方确认过的约定\n\n"
-                    "只提炼明确、可复用、有价值的信息,忽略一次性任务细节和临时上下文。\n"
-                    "用 1-3 句简洁中文概括,直接输出文本,不要 JSON,不要任何前缀。\n"
-                    "若本轮对话确实没有值得长期记住的信息,只输出:无"
-                ),
+                "content": SUMMARIZE_SYSTEM_PROMPT,
             },
             {
                 "role": "user",
@@ -2661,7 +2654,9 @@ async def _extract_memory_updates(
             timeout=MEMORY_EXTRACT_TIMEOUT_S,
         )
         summary = str(result.get("content", "")).strip()
-        if not summary or summary in ("无", "没有", "[]"):
+        # 空记忆判据统一走 memory_noise（真相源 = app/data/empty_memory_markers.json）：
+        # 旧写法只挡精确等于 无/没有/[]，模型回整句「没有足够的对话内容…」照样落库。
+        if is_likely_empty_memory(summary):
             return []
 
         item = summary[:MEMORY_ITEM_MAX_CHARS]
@@ -6610,6 +6605,12 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                         prompt=_q_args.get("question", ""),
                                         header=_q_args.get("header"),
                                         options=_q_args.get("options"),
+                                        recommended_option_id=_q_args.get(
+                                            "recommendedOptionId", ""
+                                        ),
+                                        recommended_reason=_q_args.get(
+                                            "recommendedReason", ""
+                                        ),
                                         allow_custom=bool(_q_args.get("allowCustom", True)),
                                         allow_multiple=bool(_q_args.get("multiSelect", False)),
                                         timeout_s=_q_timeout_s,

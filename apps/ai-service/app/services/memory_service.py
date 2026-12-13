@@ -45,6 +45,7 @@ from ..core.internal_ticket import (
     internal_service_headers,
 )
 from ..core.llm_gateway import llm_gateway
+from .memory_noise import SUMMARIZE_SYSTEM_PROMPT, is_likely_empty_memory
 
 logger = logging.getLogger(__name__)
 
@@ -1354,14 +1355,7 @@ class MemoryService:
             summarize_messages = [
                 {
                     "role": "system",
-                    "content": (
-                        "你是记忆提炼助手。从对话中提炼值得长期记住的用户信息,包括:\n"
-                        "- 用户长期事实:职业、所在城市、技术栈、身份背景等\n"
-                        "- 用户偏好:喜欢/不喜欢的风格、工具、语言、使用习惯\n"
-                        "- 已完成事项:重要决策、项目结论、双方确认过的约定\n\n"
-                        "只提炼明确、可复用、有价值的信息,忽略一次性任务细节和临时上下文。\n"
-                        "用 1-3 句简洁中文概括,直接输出文本,不要 JSON,不要任何前缀。"
-                    ),
+                    "content": SUMMARIZE_SYSTEM_PROMPT,
                 },
                 {
                     "role": "user",
@@ -1372,7 +1366,8 @@ class MemoryService:
                 summarize_messages, model=settings.litellm_model
             )
             summary = str(result.get("content", "")).strip()
-            if not summary:
+            # 空记忆判据统一走 memory_noise（旧写法只挡空串，「无/没有/整句空话」全放过）
+            if is_likely_empty_memory(summary):
                 return {"status": "skipped", "reason": "empty_summary"}
 
             metadata: dict[str, Any] = {
