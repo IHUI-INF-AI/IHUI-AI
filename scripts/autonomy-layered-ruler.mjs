@@ -23,18 +23,6 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-// Windows 上 `spawnSync('pnpm.cmd', {shell:false})` 会直接 EINVAL/ENOENT(实测层耗时 2ms、
-// 输出空 ⇒ T1/build 全红)。改成用当前 node 跑 pnpm/npx 的 JS 入口,既绕开 .cmd,
-// 也不依赖调度任务继承到的 PATH。路径是本机现读事实;缺失时仍回落原命令。
-const PNPM_CJS = 'D:\\DevEnv\\tools\\npm-global\\node_modules\\pnpm\\bin\\pnpm.cjs'
-const NPX_CLI = 'D:\\DevEnv\\runtimes\\node\\node_modules\\npm\\bin\\npx-cli.js'
-function nodeToolCommand(cmd, args) {
-  if (process.platform !== 'win32') return { cmd, args }
-  const base = String(cmd).replace(/\.cmd$/i, '')
-  if (base === 'pnpm' && existsSync(PNPM_CJS)) return { cmd: process.execPath, args: [PNPM_CJS, ...args] }
-  if (base === 'npx' && existsSync(NPX_CLI)) return { cmd: process.execPath, args: [NPX_CLI, ...args] }
-  return { cmd, args }
-}
 const LAYER_ORDER = ['T0', 'T1', 'T2', 'T3', 'build']
 
 const norm = (p) => String(p || '').replace(/\\/g, '/').replace(/^\.\//, '')
@@ -46,6 +34,10 @@ const norm = (p) => String(p || '').replace(/\\/g, '/').replace(/^\.\//, '')
  * “候选本身是干净的”都量不出来。这里只做一条窄判据:该层失败输出里**没有出现本次
  * 改动路径** ⇒ 记 baseline-debt,不阻断;出现了改动路径才按真回归拒绝。
  * 不用于 T2:相关单测失败通常只报测试名,不一定复述源路径,放宽会吞真回归。
+ *
+ * 2026-12-13 补记:上面举的那个「liquid-glass 把 T1/build 打红」的存量源头已被整批清除
+ * (提交 844b8a42c 删除该死模块,web typecheck 303 → 1)。本条窄判据保留 —— 它是通用于
+ * 「别席未清存量」的机制,不依赖 liquid-glass 是否还在;只是不再有那个具体触发源。
  */
 function outputMentionsAnyPath(output, paths) {
   const text = String(output || '').replace(/\\/g, '/')
@@ -63,7 +55,7 @@ function hasFileDiagnostic(output) {
 
 /** build 的报错形态常是 `./src/x.ts:12:3` 而不是 `(12,3)`;只要求出现一个文件:行:列引用。 */
 function hasFileReference(output) {
-  return /[A-Za-z0-9_./-]+\.(?:ts|tsx|js|mjs|cjs|jsx)(?:\(\d+,\d+\)|(?::\d+){1,2})/.test(String(output || ''))
+  return /[A-Za-z0-9_./-]+\.(?:ts|tsx|js|mjs|cjs|jsx)(?::\d+){1,2}/.test(String(output || ''))
 }
 
 /**
@@ -225,8 +217,7 @@ function runCommand(spec, { cwd, timeoutMs }) {
   }
   const isWin = process.platform === 'win32'
   const cmd = isWin && ['npx', 'pnpm'].includes(spec.cmd) ? `${spec.cmd}.cmd` : spec.cmd
-  const t = nodeToolCommand(cmd, spec.args)
-  const r = spawnSync(t.cmd, t.args, { cwd, encoding: 'utf8', timeout: timeoutMs, shell: false, env: rulerEnv() })
+  const r = spawnSync(cmd, spec.args, { cwd, encoding: 'utf8', timeout: timeoutMs, shell: false, env: rulerEnv() })
   const output = `${r.stdout || ''}${r.stderr || ''}`.trim()
   const timedOut = r.error && r.error.code === 'ETIMEDOUT'
   return {
@@ -305,8 +296,7 @@ export function runLayeredRulerSync({ paths, cwd = ROOT, timeoutMs = 180_000, ru
         } else {
           const isWin = process.platform === 'win32'
           const exe = isWin && ['npx', 'pnpm'].includes(cmd.cmd) ? `${cmd.cmd}.cmd` : cmd.cmd
-          const t = nodeToolCommand(exe, cmd.args)
-          const x = spawnSync(t.cmd, t.args, { cwd, encoding: 'utf8', timeout: tmo, shell: false, env: rulerEnv() })
+          const x = spawnSync(exe, cmd.args, { cwd, encoding: 'utf8', timeout: tmo, shell: false, env: rulerEnv() })
           const timedOut = x.error && x.error.code === 'ETIMEDOUT'
           r = {
             ok: x.status === 0 && !timedOut,

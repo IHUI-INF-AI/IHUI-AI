@@ -957,6 +957,11 @@ className token 频次 Top:`rounded-*` 229 / `px-*` 191 / `py-*` 164 / `items-ce
 7 类 `liquid-glass/controls/Checkbox.tsx` 的 TS2307/TS18048/TS2532(缺 `@ui-sdk/react/checkbox` 模块)。
 改动后 9 个文件 + 基座全部不在报错清单内。
 
+> **后续(2026-12-13,提交 `844b8a42c`)**:本段点名的两族存量已全部清偿 ——
+> ① `exam-history`/`page.test.tsx` 两个测试随 `user/exam/page.tsx` 收为重定向壳而退役
+> (共享屏 `ExamHistoryScreen` 不动,RN 端仍在用),接替者为 `member/exam/record/__tests__/page.test.tsx`;
+> ② `liquid-glass/controls/Checkbox.tsx` 随整个死模块删除。本段保留原文作为历史诊断记录。
+
 #### master 域:补丁收进 base,而不是继续打补丁(2026-12-12)
 
 门 343 现读 **257 → 254**。这 3 处的降量是副产品,真正修的是薄壳的根因。
@@ -1075,6 +1080,12 @@ JSX 标签本身就会命中同一个词。**
 `controls/Checkbox` 29 / `glass-popup` 23 / `glass-gather` 20 …)。
 此前几次核查用 `Select-Object -First 12` 只看前 12 条,误以为只有 13 条 —— **看错误总数不能用 `-First`**。
 本轮 4 个文件的类型检查均零错误,与这批存量无关。
+
+> **后续(2026-12-13,提交 `844b8a42c`)**:上面这段登记的 303 条已整批清偿 ——
+> `src/components/liquid-glass/` 经四条判据(零消费 / 依赖本仓不存在的 `@ui-sdk` 故 24 处 TS2307 修不好 /
+> 归属未登记完整 / 项目自己已判定「造好没装车 = 没有」)确认是死模块,整体删除(40 文件),连带
+> `copied.json` 条目、门 77 豁免条目、`web-rn-screen-map.jsonl` 的腐烂 gap 行同批摘除。
+> `apps/web` 全量 `tsc --noEmit` 由 303 → 1。本段保留原文作为历史诊断记录,不作改写。
 
 #### ai 域三组逐处判定(2026-12-12)
 
@@ -1407,7 +1418,7 @@ popover 里的按钮本来就该跟浮层同底色。而且它的实现是 `cn(i
 | 门 343 `FOCUS_BARE_OUTLINE` | PASS(新增 0 / 存量 0) |
 | 门 343 `TAPTARGET_AS_BUTTON` | PASS(新增 0 / 存量 130) |
 | 门 343 自检 | PASS(44 cases) |
-| `apps/web` 干净 tsc | **303 条**存量(与基线一致,零新增;`liquid-glass` 的 `@ui-sdk` 为既有欠账) |
+| `apps/web` 干净 tsc | **1 条**存量(2026-12-13 本批把 `liquid-glass` 死模块整体删除后,303 → 1;仅剩 `src/i18n/route-messages.ts` 的 1 处,该文件当时有并发会话未提交改动,未由本批触碰) |
 | `chipVariants` 外部消费 | 0(导出已摘,组件内仍用) |
 | Button 默认 `type` | `button`(asChild 时不传) |
 | 三面同源 | 本地 = origin = gitee |
