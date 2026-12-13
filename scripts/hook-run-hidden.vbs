@@ -70,7 +70,7 @@
 Option Explicit
 
 Dim fso, shell, vbsDir, repoRoot, logName, targetRel, targetAbs
-Dim logDir, logPath, runDir, runPath, argsPart, i, a, nodeBin, raw
+Dim logDir, logPath, runDir, runPath, argsPart, i, a, nodeBin, raw, cmdBin
 Dim logCmd, runRc, ts, fh, wbDir, mergeCmd, mergeRc, merged
 Dim lockDir, attempt, trailerPath, layerLog, layerLine
 Dim mergeTries, statusText
@@ -78,6 +78,14 @@ Dim mergeTries, statusText
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
 Randomize
+
+' Absolute cmd.exe: scheduled tasks/hook environments may have a PATH without
+' System32, so bare "cmd.exe" returns rc=1 before node even starts. Keep this
+' ASCII-only (wscript compiles this file in the ANSI codepage).
+cmdBin = shell.ExpandEnvironmentStrings("%ComSpec%")
+If cmdBin = "%ComSpec%" Or Len(Trim(cmdBin)) = 0 Then
+  cmdBin = shell.ExpandEnvironmentStrings("%SystemRoot%") & "\System32\cmd.exe"
+End If
 
 ' Derive repo root from our own location so the repo can be moved without edits.
 vbsDir = fso.GetParentFolderName(WScript.ScriptFullName)
@@ -154,7 +162,7 @@ runPath = UniqueRunPath()
 If runPath = "" Then
   ' Cannot even create a private log file (disk/permission fault): still run
   ' the hook and still propagate its rc. Output cannot be captured here.
-  logCmd = "cmd.exe /s /c "" """ & nodeBin & """ """ & targetAbs & """" & argsPart & " """
+  logCmd = cmdBin & " /d /s /c "" """ & nodeBin & """ """ & targetAbs & """" & argsPart & " """
   runRc = shell.Run(logCmd, 0, True)
   LayerNote runRc, "no-capture"
   Set shell = Nothing
@@ -176,7 +184,7 @@ On Error Goto 0
 
 ' Run node into the PRIVATE file only. No other process ever redirects into
 ' this name, so the open cannot collide (the original pathology).
-logCmd = "cmd.exe /s /c "" """ & nodeBin & """ """ & targetAbs & """" & argsPart & _
+logCmd = cmdBin & " /d /s /c "" """ & nodeBin & """ """ & targetAbs & """" & argsPart & _
          " >> """ & runPath & """ 2>&1 """
 runRc = shell.Run(logCmd, 0, True)
 
@@ -205,9 +213,9 @@ For attempt = 1 To 1200
     Err.Clear
     On Error Goto 0
     If trailerPath = "" Then
-      mergeCmd = "cmd.exe /s /c ""type """ & runPath & """ >> """ & logPath & """"
+      mergeCmd = cmdBin & " /d /s /c ""type """ & runPath & """ >> """ & logPath & """"
     Else
-      mergeCmd = "cmd.exe /s /c ""type """ & runPath & """ """ & trailerPath & """ >> """ & logPath & """"
+      mergeCmd = cmdBin & " /d /s /c ""type """ & runPath & """ """ & trailerPath & """ >> """ & logPath & """"
     End If
     mergeRc = shell.Run(mergeCmd, 0, True)
     If mergeRc = 0 Then
