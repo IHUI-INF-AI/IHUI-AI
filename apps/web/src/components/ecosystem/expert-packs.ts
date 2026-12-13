@@ -38,7 +38,7 @@ export const MARKETS: Record<MarketKey, MarketMeta> = {
     key: 'skillsMarket',
     href: '/skills/market',
     icon: semanticIconComponent('skill'),
-    // apps/web/app/(main)/skills-market/[id]/page.tsx 在库(动态段是 skill name)
+    // 详情统一落到新 /skills/market，用 q 预筛；旧 /skills-market/[id] 已删除
     detailHref: skillDetailHref,
   },
   connectors: { key: 'connectors', href: '/connectors', icon: Library },
@@ -52,9 +52,9 @@ export const MARKET_ORDER: MarketKey[] = [
   'connectors',
 ]
 
-/** Skill 市场详情页(动态段是 skill name;`skills-market/[id]` 在库) */
+/** Skill 市场详情：统一落到新 `/skills/market` 并用 q 预筛，旧 `/skills-market/[id]` 已删除 */
 export function skillDetailHref(name: string): string {
-  return `/skills-market/${encodeURIComponent(name)}`
+  return `/skills/market?q=${encodeURIComponent(name)}`
 }
 
 /** AI 技能详情页(`ai-skills/[id]` 在库,动态段是 skill id) */
