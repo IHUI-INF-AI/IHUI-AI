@@ -1859,6 +1859,19 @@ export function pendingLandingTickets({ ledger = [], manifestExists = () => fals
   return { kept, skipped }
 }
 
+/**
+ * 派单前校验票面点名的既有文件是否还在。
+ * 只对“清理/修复/更新/迁移”这类必须已有目标的票生效;新建文件票不在此列。
+ * 返回缺失路径数组;调用方只要看到非空就跳过,不拿一个已删除的临时文件白烧一班。
+ */
+export function missingTicketTargets(text = '') {
+  const t = String(text)
+  if (!/(清理|修复|更新|迁移|删除|收口|改)/.test(t)) return []
+  const re = /((?:apps|packages|scripts|docs|deploy|ops|\.ihui-agent)\/[A-Za-z0-9_@./()\-\[\]]+\.(?:tsx?|jsx?|mjs|cjs|json|md|css|scss|ya?ml|toml|ps1|py|go|rs|sql|html))/g
+  const paths = [...new Set([...t.matchAll(re)].map((m) => m[1]))]
+  return paths.filter((p) => !existsSync(join(ROOT, p)))
+}
+
 function pickTickets() {
   const r = spawnSync(process.execPath, [PLAN_TASKS, ...DISPATCH_ARGS], {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -4198,6 +4211,21 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       if (isPlaceholderTicketRow(ticket.text)) {
         placeholderSkipped++
         console.log(`⏭ L${ticket.line} 未取号占位行({{NEXT_ID}})⇒ 跳过:它无法被认领,也结不了清`)
+        continue
+      }
+      const staleTargets = missingTicketTargets(ticket.text)
+      if (staleTargets.length) {
+        record({
+          mode: dryRun ? 'dryrun' : 'dispatch',
+          action: 'dispatch-stale-target',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          missing: staleTargets,
+          why: `票面目标文件已不存在:${staleTargets.join(', ')} ⇒ 跳过,不让会话对空气动笔`,
+        })
+        console.log(
+          `⏭ L${ticket.line} 票面目标已不存在(${staleTargets.join(', ')})⇒ 跳过,不派空票`,
+        )
         continue
       }
       const qUntil = quarantinedUntilOf(ledger, key)

@@ -207,6 +207,10 @@ export async function isPoolChatModel(
     const rows = await listUserPoolModels(userId, {
       includeOpsPool: true,
       splitScopes: true,
+      // 发送前复核只回答“这个模型是否在本人可用号池目录里”,不需要再并发拉 12 个上游;
+      // 完整上游校验留给目录/管理工作台。fast 让冷进程也能在毫秒级回填快照,
+      // 否则目录请求落在蓝实例、发送落在绿实例时,绿实例仍会走慢查询并 409。
+      fast: true,
     })
     rememberPoolChatModels(
       userId,
