@@ -203,7 +203,8 @@ function nextCandidate() {
  * `execFileSync('curl.exe')` 会 ENOENT,把“发起腿”误判成 provider-error。
  * 这是可静态取证、可零风险替换的真实缺口;扫到就造一张质量票,避免供给器无票可造时空转。
  */
-const SYSTEM_BIN_MARKER = '统一 scripts 内裸 cmd.exe/curl.exe 为绝对路径'function scriptFiles(dir, out = []) {
+const SYSTEM_BIN_MARKER = '统一 scripts 内裸 cmd.exe/curl.exe 为绝对路径'
+function scriptFiles(dir, out = []) {
   let entries = []
   try {
     entries = readdirSync(dir, { withFileTypes: true })
@@ -224,7 +225,7 @@ const SYSTEM_BIN_MARKER = '统一 scripts 内裸 cmd.exe/curl.exe 为绝对路�
 }
 export function systemBinCandidate() {
   // 已有同类在飞票时不再造第二张(一张票一个文件,串行推进)
-  if (hasOpen('裸 cmd.exe/curl.exe')) return null
+  if (hasOpen('裸 cmd.exe')) return null
   const found = []
   for (const file of scriptFiles(join(ROOT, 'scripts'))) {
     let text = ''
