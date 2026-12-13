@@ -131,14 +131,6 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'tools',
         fallbackLabel: '插件市场',
       },
-
-      {
-        key: 'dramaStudio',
-        titleKey: 'webViewPortal.dramaStudio',
-        path: 'drama',
-        domain: 'ai-generation',
-        fallbackLabel: '短剧剧本',
-      },
     ],
   },
   {

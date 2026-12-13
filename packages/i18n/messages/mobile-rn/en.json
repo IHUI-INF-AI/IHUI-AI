@@ -8427,5 +8427,16 @@
   "fundScreen": {
     "type": "Type",
     "status": "Status"
+  },
+  "dramaScreen": {
+    "scriptId": "Script ID",
+    "scriptTitle": "Title (optional)",
+    "sceneIndex": "Scene index",
+    "lineIndex": "Line index",
+    "lineContent": "Line content",
+    "instruction": "Instruction",
+    "enhanceScript": "Enhance script",
+    "enhanceLine": "Rewrite line",
+    "result": "Result"
   }
 }

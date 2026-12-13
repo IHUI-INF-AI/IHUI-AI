@@ -8427,5 +8427,16 @@
   "fundScreen": {
     "type": "유형",
     "status": "상태"
+  },
+  "dramaScreen": {
+    "scriptId": "대본 ID",
+    "scriptTitle": "제목(선택)",
+    "sceneIndex": "장면 번호",
+    "lineIndex": "대사 번호",
+    "lineContent": "대사 내용",
+    "instruction": "改写 지시",
+    "enhanceScript": "대본 강화",
+    "enhanceLine": "이 대사 改写",
+    "result": "결과"
   }
 }

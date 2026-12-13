@@ -8427,5 +8427,16 @@
   "fundScreen": {
     "type": "类型",
     "status": "状态"
+  },
+  "dramaScreen": {
+    "scriptId": "剧本 ID",
+    "scriptTitle": "标题（可选）",
+    "sceneIndex": "场次序号",
+    "lineIndex": "台词序号",
+    "lineContent": "台词内容",
+    "instruction": "改写要求",
+    "enhanceScript": "一键增强剧本",
+    "enhanceLine": "改写这一句",
+    "result": "增强结果"
   }
 }

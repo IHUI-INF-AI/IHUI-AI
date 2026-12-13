@@ -8427,5 +8427,16 @@
   "fundScreen": {
     "type": "種類",
     "status": "状態"
+  },
+  "dramaScreen": {
+    "scriptId": "台本ID",
+    "scriptTitle": "タイトル（任意）",
+    "sceneIndex": "シーン番号",
+    "lineIndex": "セリフ番号",
+    "lineContent": "セリフ内容",
+    "instruction": "改写指示",
+    "enhanceScript": "台本を強化",
+    "enhanceLine": "このセリフを改写",
+    "result": "結果"
   }
 }
