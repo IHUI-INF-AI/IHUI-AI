@@ -8452,5 +8452,14 @@
     "free": "免费",
     "official": "官方",
     "openExternal": "打开官网"
+  },
+  "douyinWorkspace": {
+    "videos": "作品",
+    "favorites": "收藏",
+    "loginHint": "请先在网页端登录抖音账号",
+    "empty": "暂无作品",
+    "likes": "点赞",
+    "comments": "评论",
+    "openOriginal": "打开原视频"
   }
 }

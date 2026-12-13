@@ -1,0 +1,181 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 2026-12-14 李总：所有 Web 页面必须同批有 RN 原生屏——本屏承接 Web /publish/workspace（抖音本人作品库）
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { fetchApi } from '@ihui/api-client'
+import { getTokens, GlassPage } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable, openExternal } from '@ihui/ui-native'
+
+import { formatDateTime } from '../lib/format-date'
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+
+interface DouyinVideo {
+  itemId: string
+  title: string
+  desc: string
+  createTimeMs: number | null
+  digg: number
+  comment: number
+  share: number
+  shareUrl: string | null
+}
+
+interface DouyinPage {
+  items: DouyinVideo[]
+  nextCursor: number | null
+  hasMore: boolean
+}
+
+interface DouyinStatus {
+  loggedIn: boolean
+  hint: string
+}
+
+function formatCount(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '0'
+  return n >= 10000 ? `${(n / 10000).toFixed(1)}w` : String(n)
+}
+
+export function DouyinWorkspaceScreen() {
+  const navigation = useNavigation()
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
+  const [tab, setTab] = useState<'videos' | 'favorites'>('videos')
+  const [status, setStatus] = useState<DouyinStatus | null>(null)
+  const [items, setItems] = useState<DouyinVideo[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(false)
+    try {
+      const st = await fetchApi<DouyinStatus>('/api/douyin-workspace/status')
+      setStatus(st.success ? (st.data ?? null) : null)
+      if (st.success && st.data?.loggedIn) {
+        const page = await fetchApi<DouyinPage>(`/api/douyin-workspace/${tab}?page=1&pageSize=20`)
+        if (!page.success) throw new Error(page.error || 'load failed')
+        setItems(page.data?.items ?? [])
+      } else {
+        setItems([])
+      }
+    } catch {
+      setItems([])
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [tab])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <GlassPage
+      style={[styles.container, { backgroundColor: tk.surface.bg }]}
+      title={t('webViewPortal.publish.workspace')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
+      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        <View style={styles.tabs}>
+          {(['videos', 'favorites'] as const).map((key) => (
+            <Tappable
+              key={key}
+              accessibilityRole="button"
+              onPress={() => setTab(key)}
+              style={[
+                styles.tab,
+                { borderColor: tab === key ? tk.stroke.selected : tk.stroke.field },
+              ]}
+            >
+              <Text
+                style={{
+                  color: tab === key ? tk.text.primary : tk.text.secondary,
+                  fontSize: rnType.caption.size,
+                }}
+              >
+                {t(`douyinWorkspace.${key}`)}
+              </Text>
+            </Tappable>
+          ))}
+        </View>
+        {loading ? (
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+        ) : error ? (
+          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
+            <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>
+          </Tappable>
+        ) : !status?.loggedIn ? (
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>
+            {status?.hint || t('douyinWorkspace.loginHint')}
+          </Text>
+        ) : items.length === 0 ? (
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>
+            {t('douyinWorkspace.empty')}
+          </Text>
+        ) : (
+          items.map((item) => (
+            <View
+              key={item.itemId}
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              ]}
+            >
+              <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
+                {item.title || item.desc || item.itemId}
+              </Text>
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>
+                {formatDateTime(
+                  item.createTimeMs ? new Date(item.createTimeMs).toISOString() : null,
+                )}{' '}
+                · {t('douyinWorkspace.likes')} {formatCount(item.digg)} ·{' '}
+                {t('douyinWorkspace.comments')} {formatCount(item.comment)}
+              </Text>
+              {item.shareUrl ? (
+                <Tappable
+                  accessibilityRole="link"
+                  onPress={() => item.shareUrl && void openExternal(item.shareUrl)}
+                >
+                  <Text style={[styles.link, { color: tk.brand.cta }]}>
+                    {t('douyinWorkspace.openOriginal')}
+                  </Text>
+                </Tappable>
+              ) : null}
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </GlassPage>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  body: { flex: 1 },
+  bodyContent: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
+  tabs: { flexDirection: 'row', gap: rnSpacing.sm },
+  tab: {
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+  },
+  hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
+  retry: { alignItems: 'center' },
+  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  title: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  meta: { fontSize: rnType.caption.size },
+  link: { fontSize: rnType.caption.size, paddingTop: rnSpacing.xs },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

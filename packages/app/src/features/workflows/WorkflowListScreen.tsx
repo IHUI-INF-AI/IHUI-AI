@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
@@ -245,7 +246,12 @@ export function WorkflowListScreen({
           </View>
         ) : items.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>{t('workflowsPage.empty')}</Text>
+            <EmptyState
+              bare
+              title={t('workflowsPage.empty')}
+              barePadding="none"
+              bareTone="secondary"
+            />
           </View>
         ) : (
           items.map((w) => {
@@ -441,7 +447,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: rnSpacing['3xl'],
       alignItems: 'center',
     },
-    emptyText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    // emptyText 已收编到共享 EmptyState bare 档(2026-12-14);emptyBox 的虚线框属本屏视觉,保留。
     skeletonRow: { height: 44, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
   })
 }

@@ -8452,5 +8452,14 @@
     "free": "무료",
     "official": "공식",
     "openExternal": "사이트 열기"
+  },
+  "douyinWorkspace": {
+    "videos": "작품",
+    "favorites": "즐겨찾기",
+    "loginHint": "먼저 웹에서 Douyin에 로그인하세요",
+    "empty": "작품 없음",
+    "likes": "좋아요",
+    "comments": "댓글",
+    "openOriginal": "원본 영상 열기"
   }
 }
