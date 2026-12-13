@@ -47,6 +47,12 @@ const ARTIFACTS = [
     kind: 'test',
     why: 'Q97 清单救援回归',
   },
+  {
+    path: 'scripts/ops/autonomy-delivery-guard.mjs',
+    source: 'a7af59bf79',
+    kind: 'kernel',
+    why: '合并回退哨兵自身(被删后由 bootstrap 重新载入并提交)',
+  },
 ]
 
 const SENTINELS = [
