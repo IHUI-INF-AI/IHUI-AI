@@ -13,7 +13,7 @@
  *   根因不是"没人愿意复用",而是共享件的导出出口缺了组件本体(见 packages/app/src/components/index.ts),
  *   出口一打通,存量就该逐批迁走;但**不设闸的话,迁一批的同时会长出两批**。
  *
- * 判据(十八档,每档都是"同一件事应当只有一个出口"):
+ * 判据(二十五档,每档都是"同一件事应当只有一个出口"):
  *   R1 <ActivityIndicator      → 区块级用 components/common/Loading;行内用 @ihui/ui-native 的 Loading
  *   R2 <Modal                  → 弹层走 BottomPops(端内事实标准,130 处引用)或 @ihui/ui-native 的 Sheet
  *   R3 activeOpacity=          → 按压反馈走 @ihui/ui-native 的 Tappable;卡片用共享 PressableCard
@@ -36,6 +36,9 @@
  *   R20 TouchableOpacity 直取  → 按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘)
  *   R21 Clipboard.setString    → 写剪贴板走 mobile-rn/lib/clipboard-copy 的 copyText(空串判失败)
  *   R22 相册权限直取            → 走 mobile-rn/lib/album-permission 的 ensureAlbumPermission(返回 boolean)
+ *   R23 自建分页状态机          → 分页列表走 @ihui/shared 的 usePaginatedList(过期响应丢弃 / 上拉连点锁 / 抛错必收尾)
+ *   R24 Linking.openSettings    → 跳系统设置页走 @ihui/ui-native 的 openAppSettings(onFail)
+ *   R25 Alert.alert / .prompt   → 确认提示走 BottomPops 的 appAlert(title, message?, buttons?)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -368,7 +371,70 @@ const RULES = [
     count: countDirectOpenSettings,
     fix: '跳系统设置页一律走 @ihui/ui-native 的 openAppSettings(onFail)(返回 boolean、从不抛;失败文案按语境走 onFail,不传则由端注册的全局兜底接管)',
   },
+  // R25:原生提示窗直取(2026-12-13 立)。`Alert.alert` 在 react-native-web 上是 **no-op** ——
+  // 同一句"失败提示"在原生机上弹得出来、在 web 预览上静默什么都不发生;而 AGENTS §4 已明令禁
+  // 原生提示窗(web 侧由 check-no-native-dialog 守,RN 侧此前二十四档里没有这一档)。
+  // 端内事实标准是 BottomPops 的 appAlert(签名同形,130 处引用)。实测剥注释后存量 **0 处**
+  // (4 个文件那 5 处全在注释里自述"已替代 Alert.alert")⇒ 本档零容忍,基线即为 0。
+  {
+    id: 'R25',
+    label: 'Alert.alert / Alert.prompt 直取(原生提示窗第二条出口)',
+    count: countDirectAlert,
+    fix: '确认/提示一律走 apps/mobile-rn/src/components/BottomPops.tsx 的 appAlert(title, message?, buttons?);按钮档 style 只有 default / cancel / destructive 三种',
+  },
 ]
+
+/**
+ * R25 专用计数:`Alert.alert(...)` / `Alert.prompt(...)` 直取 —— 原生提示窗的第二条出口。
+ *
+ * 唯一出口 = apps/mobile-rn/src/components/BottomPops.tsx 的 `appAlert(title, message?, buttons?)`,
+ * 签名与 RN `Alert.alert` 同形、端内自绘引导层,两端同一张脸。
+ *
+ * 只判"直取调用":先赋给局部变量再调(`const A = Alert; A.alert(x)`)不是本档指纹 ——
+ * 那种写法要绕过 lint 与 code review 两道,不在射程内。排除测试文件与出口文件自身。
+ *
+ * 行内留痕必须写成**块注释**(形如 `〈alert-exempt: 原因〉` 但用块注释定界符包裹):上游
+ * countInText 会先跑一次 stripComments 把行注释整行抹空,行注释里的留痕到本函数时已不存在。
+ */
+function countDirectAlert(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const ALLOW_FILES = [/\/mobile-rn\/src\/components\/BottomPops\.tsx$/]
+  if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const lineStarts = [0]
+  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const used = new Set()
+  /** 该行往上 8 行内写 `alert-exempt: 原因` 即放行;一条只认领一处 */
+  const exempted = (idx) => {
+    const ln = lineOf(idx)
+    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
+      if (/alert-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  let n = 0
+  const re = /\bAlert\s*\.\s*(?:alert|prompt)\s*\(/g
+  let m
+  while ((m = re.exec(mask))) {
+    if (exempted(m.index)) continue
+    n += 1
+  }
+  return n
+}
 
 /**
  * R23 专用计数:`setLoadingMore()` / `setHasMore()` 直取 —— 手写分页状态机的指纹。
@@ -2037,6 +2103,23 @@ function selfTest() {
     {
       text: '// 注释里写 Linking.openSettings() 不算\nconst x = 1',
       id: 'R24',
+      want: 0,
+    },
+    // R25 原生提示窗:直取该拦(单行 / 多行 / prompt 分支)/ 走 appAlert 放行 /
+    // 先赋给局部变量再调不算 / 注释与留痕放行
+    { text: "Alert.alert('标题', '正文')", id: 'R25', want: 1 },
+    { text: 'await new Promise((r) => Alert . prompt( title, msg, cb ))', id: 'R25', want: 1 },
+    {
+      text: "appAlert('退订', '确认退订?', [{ text: '取消', style: 'cancel' }])",
+      id: 'R25',
+      want: 0,
+    },
+    { text: 'const A = Alert\nA.alert(t)', id: 'R25', want: 0 },
+    { text: '// 注释里写 Alert.alert(x) 不算\nconst x = 1', id: 'R25', want: 0 },
+    { text: '/* 块注释 Alert.alert(x) 也不算 */\nconst x = 1', id: 'R25', want: 0 },
+    {
+      text: '/* alert-exempt: 本档只判直取调用 */\nAlert.alert(t, m)',
+      id: 'R25',
       want: 0,
     },
   ]
