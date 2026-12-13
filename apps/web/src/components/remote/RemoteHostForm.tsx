@@ -132,7 +132,7 @@ export function RemoteHostForm({
             className={cn(
               'font-[weight:inherit] flex-1 rounded-md px-3 py-1.5 text-label transition-colors',
               (draft.os ?? 'windows') === v
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -156,7 +156,7 @@ export function RemoteHostForm({
             className={cn(
               'font-[weight:inherit] flex-1 rounded-md px-3 py-1.5 text-label transition-colors',
               draft.authMethod === m
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >

@@ -63,6 +63,7 @@ export type LensState = {
   caustic: number
   inner: number
   topRefl: number
+  // 豁免类别:液态玻璃光学参数(非层级投影)
   shadowOpacity: number
   shadowSoftness: number
   shadowOffset: number
@@ -88,6 +89,7 @@ export type GlassOptics = {
   topReflection: number
   innerShading: number
   causticStrength: number
+  // 豁免类别:液态玻璃光学参数(非层级投影)
   shadowOpacity: number
   shadowSoftness: number
   shadowOffset: number
@@ -108,6 +110,7 @@ export const sliderOptics: GlassOptics = {
   topReflection: 0.3,
   innerShading: 0.1,
   causticStrength: 0.08,
+  // 豁免类别:液态玻璃光学参数(非层级投影)
   shadowOpacity: 0.12,
   shadowSoftness: 34,
   shadowOffset: 22,
@@ -147,6 +150,7 @@ export function pressedLens(
     inner: o.innerShading * clear,
     topRefl: o.topReflection * clear,
     // Only clear glass casts a shadow; a frosted pill sits flat.
+    // 豁免类别:液态玻璃光学参数(非层级投影)
     shadowOpacity: o.shadowOpacity * lerp(0.55, 1, pc) * clear,
     shadowSoftness: o.shadowSoftness * lerp(0.6, 1, pc),
     shadowOffset: o.shadowOffset * lerp(0.5, 1, pc),
