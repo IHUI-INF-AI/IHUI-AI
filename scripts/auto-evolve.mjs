@@ -1872,6 +1872,25 @@ export function missingTicketTargets(text = '') {
   return paths.filter((p) => !existsSync(join(ROOT, p)))
 }
 
+/**
+ * 依赖通告票的网络可达性预检(2026-12-13 立,G-67 实证)。
+ * 票面要求升级 vm2 到 >=3.12.2,但本机到 registry.npmjs.org 的 DNS/TLS 不返回,
+ * 会话里一条无上限 curl 会把整班挂 45 分钟。这里先用 5 秒探针把“网络不可达”
+ * 判成可归类的跳过,而不是让会话对空气等待;可达时照常派,不降低升级要求。
+ */
+export function registryReachable(timeoutMs = 5_000) {
+  try {
+    const r = spawnSync(
+      'curl.exe',
+      ['-sS', '--max-time', '5', '-o', 'NUL', 'https://registry.npmjs.org/vm2'],
+      { timeout: timeoutMs + 1_500, windowsHide: true, encoding: 'utf8' },
+    )
+    return r.status === 0
+  } catch {
+    return false
+  }
+}
+
 function pickTickets() {
   const r = spawnSync(process.execPath, [PLAN_TASKS, ...DISPATCH_ARGS], {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -4227,6 +4246,19 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         })
         console.log(
           `⏭ L${ticket.line} 票面目标已不存在(${staleTargets.join(', ')})⇒ 跳过,不派空票`,
+        )
+        continue
+      }
+      if (/\[dep-advisory\]|依赖安全通告|pnpm audit/i.test(ticket.text) && !registryReachable()) {
+        record({
+          mode: dryRun ? 'dryrun' : 'dispatch',
+          action: 'dispatch-network-unavailable',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          why: 'registry.npmjs.org 5s 探针不可达 ⇒ 依赖升级票跳过,不把会话挂在无上限 curl 上',
+        })
+        console.log(
+          `⏭ L${ticket.line} 依赖升级票需要 registry,5s 探针不可达 ⇒ 本轮跳过(可归类,不是空转)`,
         )
         continue
       }
