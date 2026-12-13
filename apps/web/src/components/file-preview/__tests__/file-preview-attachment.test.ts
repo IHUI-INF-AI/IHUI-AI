@@ -12,8 +12,6 @@ import {
   downloadFilenameFor,
   imageExtFromMime,
   parseDelimited,
-  previewExtFromHref,
-  richPreviewKindOf,
   RICH_PREVIEW_MAX_TEXT_BYTES,
 } from '@/lib/file-preview-attachment'
 
@@ -25,29 +23,6 @@ import {
  * "同一个 CSV 两种命运" —— 那是本仓反复记录的漂移型(两份 _TOOL_ALIASES、
  * 两处算同一 key)。这条用例是那件事的锁,不是装饰。
  */
-
-describe('扩展名判型 richPreviewKindOf / previewExtFromHref', () => {
-  it('pdf / csv / tsv 各自落对型,且 tsv 的判据字段是真制表符', () => {
-    expect(richPreviewKindOf('pdf')).toEqual({ kind: 'pdf' })
-    expect(richPreviewKindOf('csv')).toEqual({ kind: 'delimited', format: 'csv', delimiter: ',' })
-    expect(richPreviewKindOf('TSV')).toEqual({ kind: 'delimited', format: 'tsv', delimiter: '\t' })
-  })
-
-  it('office 那一族转交、未知扩展名判不支持(不静默当 csv)', () => {
-    expect(richPreviewKindOf('xlsx')).toEqual({ kind: 'office' })
-    expect(richPreviewKindOf('doc')).toEqual({ kind: 'office' })
-    expect(richPreviewKindOf('zip')).toEqual({ kind: 'unsupported', ext: 'zip' })
-    expect(richPreviewKindOf('')).toEqual({ kind: 'unsupported', ext: '' })
-  })
-
-  it('从 href 取扩展名要剥掉 query 与 hash(带签名的对象存储 URL 是常态)', () => {
-    expect(previewExtFromHref('/uploads/a.pdf')).toBe('pdf')
-    expect(previewExtFromHref('https://cdn/x/y.CSV?sig=1&t=2')).toBe('csv')
-    expect(previewExtFromHref('/f/data.tsv#frag')).toBe('tsv')
-    expect(previewExtFromHref('/f/noext')).toBe('')
-    expect(previewExtFromHref('/dir.d/file')).toBe('')
-  })
-})
 
 describe('解析前失败态 classifyDelimitedText', () => {
   it('声明体积超上限判 tooLarge(以实测字节为准,不猜)', () => {

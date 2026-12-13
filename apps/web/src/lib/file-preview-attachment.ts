@@ -15,8 +15,8 @@
  *  1. 逗号分隔的唯一实现仍是 `csv-preview.ts` 的 `parseCsv`(本模块只**转发**,不复制),
  *     制表符分隔是新增的第二型 —— 两者由 `__tests__/file-preview-attachment.test.ts`
  *     的逐字奇偶用例钉住,防止"同一个 CSV 两种命运"(本仓同族事故:`_TOOL_ALIASES` 两份)。
- *  2. 判型表不得与 `office-preview.tsx` 的 `SUPPORTED_EXTS` 竞争真相:本模块只回答
- *     "是不是 office 那一族",具体支持哪几个扩展名由 OfficePreview 自己判。
+ *  2. 全格式判型只认 `lib/file-preview-kind.ts` 一张表;本模块不再保留扩展名支持表,
+ *     只负责分隔符文本解析、体积/二进制失败态与图片保存文件名。
  *  3. 一切截断必须回报 `truncated`,不得静默变短(AGENTS §26 邻近的"静默变短等于伪造完整性")。
  */
 
@@ -32,21 +32,7 @@ export const COLUMN_WIDTH_MIN_CH = 6
 
 export type DelimitedFormat = 'csv' | 'tsv'
 
-/** 富预览判型结果(封闭集,调用方不得自增分支)。 */
-export type RichPreviewKind =
-  | { readonly kind: 'pdf' }
-  | { readonly kind: 'delimited'; readonly format: DelimitedFormat; readonly delimiter: string }
-  | { readonly kind: 'office' }
-  | { readonly kind: 'unsupported'; readonly ext: string }
-
-/** 取 href 的扩展名(去掉 query/hash;无扩展名返回空串)。 */
-export function previewExtFromHref(href: string): string {
-  const tail = href.split('?')[0]?.split('#')[0] ?? ''
-  const seg = tail.split('/').pop() ?? ''
-  const dot = seg.lastIndexOf('.')
-  return dot > 0 ? seg.slice(dot + 1).toLowerCase() : ''
-}
-
+/** 图片 MIME → 扩展名表(只用于保存文件名,不参与全格式判型)。 */
 const IMAGE_MIME_TO_EXT: ReadonlyMap<string, string> = new Map([
   ['image/png', 'png'],
   ['image/jpeg', 'jpg'],
@@ -82,28 +68,8 @@ export function downloadFilenameFor(
 }
 
 /**
- * 扩展名 → 富预览判型。
- *
- * 唯一判型表:`pdf` 走 pdf.js 真渲染,`csv|tsv` 走分隔符表格,office 那一族交给
- * OfficePreview(它自带 `SUPPORTED_EXTS` 与四态降级),其余判"不支持 + 下载出口"。
+ * 分隔符文本预览的失败态(封闭集;每一态都对应一张明确的错误卡,不得合并成"失败")。
  */
-export function richPreviewKindOf(ext: string): RichPreviewKind {
-  const normalized = ext.toLowerCase()
-  if (normalized === 'pdf') return { kind: 'pdf' }
-  if (normalized === 'csv') return { kind: 'delimited', format: 'csv', delimiter: ',' }
-  if (normalized === 'tsv') return { kind: 'delimited', format: 'tsv', delimiter: '\t' }
-  if (OFFICEISH_EXTS.has(normalized)) return { kind: 'office' }
-  return { kind: 'unsupported', ext: normalized }
-}
-
-/**
- * 交给 OfficePreview 的扩展名候选(不是"支持清单",只是"这一族")。
- * 真正的支持判定在 `office-preview.tsx` 的 `SUPPORTED_EXTS`,本表只负责"要不要转交",
- * 所以这里宽一点不会造成第二个真相源 —— 转交过去后 OfficePreview 会自己判"不支持"。
- */
-const OFFICEISH_EXTS: ReadonlySet<string> = new Set(['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'])
-
-/** 分隔符文本预览的失败态(封闭集;每一态都对应一张明确的错误卡,不得合并成"失败")。 */
 export type DelimitedFailure = 'tooLarge' | 'binary' | 'empty'
 
 /**
