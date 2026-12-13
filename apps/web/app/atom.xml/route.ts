@@ -59,8 +59,8 @@ export async function GET() {
   <link href="${SITE_URL}" rel="alternate" type="text/html" />
   <link href="${SITE_URL}/atom.xml" rel="self" type="application/atom+xml" />
   <link href="${SITE_URL}/websub" rel="hub" />
-  <icon>${SITE_URL}/images/logo.png?v=20261021</icon>
-  <logo>${SITE_URL}/images/logo.png?v=20261021</logo>
+  <icon>${SITE_URL}/images/logo.png?v=20261213c</icon>
+  <logo>${SITE_URL}/images/logo.png?v=20261213c</logo>
   <updated>${now}</updated>
   <rights>© 2024-2026 ${escapeXml(SITE_TITLE)}</rights>
   <generator>IHUI AI Atom Generator</generator>
