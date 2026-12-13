@@ -128,15 +128,7 @@ export const WEB_PORTAL_SECTIONS = [
   {
     titleKey: 'webViewPortal.sections.workspace',
     fallbackLabel: '工作区',
-    entries: [
-      {
-        key: 'remote-console',
-        titleKey: 'webViewPortal.remoteConsole',
-        path: '/remote',
-        domain: 'workspace',
-        fallbackLabel: '远程控制',
-      },
-    ],
+    entries: [],
   },
   {
     titleKey: 'webViewPortal.sections.models',
