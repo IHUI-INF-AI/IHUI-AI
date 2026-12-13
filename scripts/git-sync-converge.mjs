@@ -2325,7 +2325,7 @@ function main() {
   // 2026-09-19:收敛前清理 stale 锁(根治 index.lock 卡死)。
   // 收敛器做 fetch/merge-tree/commit-tree/update-ref 等写操作,stale index.lock 会全挂。
   try {
-    execFileSync('node', ['scripts/git-lock.mjs', 'clean'], {
+    execFileSync(process.execPath, ['scripts/git-lock.mjs', 'clean'], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
@@ -2831,7 +2831,7 @@ function main() {
     // 失败时先打 guard 自己的**末段**再抛:guard 首行是启动横幅(内含「缺省 PUSH_WINDOW 未开则拒推」
     // 这句话),只回显首行会把"远端又前进 ⇒ 对象不在本机"误读成"窗口没开"。末段才是裁决。
     try {
-      execFileSync('node', ['scripts/git-push-guard.mjs'], {
+      execFileSync(process.execPath, ['scripts/git-push-guard.mjs'], {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
