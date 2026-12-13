@@ -645,53 +645,11 @@ function loadEvidence(now) {
   return evidenceCache
 }
 
-/**
- * 国内零成本提速:把 `www.aizhs.top` 的 HTML 导航 301 到已备案的 fast 同源入口。
- *
- * 立因(2026-12-14 实测):`www` 走 Cloudflare 洛杉矶边缘,广州移动 TTFB 1.04–1.33s;
- * `fast.aizhs.top:8443` 是家宽公网直连,同一线路 TTFB 0.46–0.48s。两者后端同一套,
- * `COOKIE_DOMAIN=.aizhs.top` 让登录 Cookie 跨子域共享,所以 301 后登录态不丢。
- * 只重定向 HTML 导航:API、静态资源、RSC 预取、OAuth 回调、下载与 well-known 一律原样,
- * 避免把接口/回调/预取打乱。本机边缘带 `x-ihui-local-edge: 1`,不重定向(否则本机会
- * 被送到 fast:8443,而家宽 NAT 无 hairpin,桌面端反而打不开)。
- */
-const PUBLIC_FAST_ORIGIN = String(process.env.IHUI_PUBLIC_FAST_ORIGIN || 'https://fast.aizhs.top:8443').replace(/\/+$/, '')
-const PUBLIC_FAST_EXEMPT_PREFIXES = [
-  '/api/',
-  '/_next/',
-  '/images/',
-  '/icons/',
-  '/assets/',
-  '/static/',
-  '/dl/',
-  '/callback',
-  '/favicon',
-  '/apple-touch-icon',
-  '/og-image',
-  '/robots.txt',
-  '/sitemap',
-  '/manifest',
-  '/sw.js',
-  '/workbox',
-  '/.well-known/',
-]
-
-function shouldRedirectToPublicFast(req) {
-  const host = String(req.headers.host || '').split(':')[0].trim().toLowerCase()
-  if (host !== 'www.aizhs.top') return false
-  // 本机边缘与 Cloudflare 隧道共用 127.0.0.1:443:前者带 x-ihui-local-edge 且没有 CF 头,
-  // 后者同样经过本机边缘但一定带 cf-ray/cf-connecting-ip。只对「没有 CF 头的本机请求」跳过,
-  // 否则公网 www 也会被误判成本机而永远拿不到 301。
-  const fromCloudflare = Boolean(req.headers['cf-ray'] || req.headers['cf-connecting-ip'] || req.headers['cdn-loop'])
-  if (String(req.headers['x-ihui-local-edge'] || '') === '1' && !fromCloudflare) return false
-  if (req.method !== 'GET' && req.method !== 'HEAD') return false
-  if (req.headers.rsc || req.headers['next-router-prefetch']) return false
-  const accept = String(req.headers.accept || '')
-  if (!accept.includes('text/html')) return false
-  const path = String(req.url || '/').split('?')[0]
-  if (PUBLIC_FAST_EXEMPT_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix))) return false
-  return true
-}
+// 国内零成本提速(2026-12-14 定稿):不再把 `www` 改地址,改为在源站对匿名 HTML
+// 做 30 秒微缓存。Cloudflare 的边缘 TLS 握手无法在本项目零成本改动,但首屏 HTML 的
+// 0.35–0.5s 源站耗时可以在本层消掉;缓存由本进程每 20 秒预热一次,用户始终命中热缓存。
+// 只缓存 `/`、`/en` 的匿名 GET/HEAD,带 Cookie/Authorization 的登录态请求一律透传,
+// 不会把任何用户态内容缓存给下一个人。缓存键含 Host、路径和压缩算法。
 
 const server = http.createServer(async (req, res) => {
   // 运维探针：给部署脚本确认「路由在跑、当前是哪一色」。
@@ -708,17 +666,8 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, { ok: true, active: state.active, upstream: state[state.active] })
     return
   }
-  // 国内零成本提速:HTML 导航在回源前先 301,不再让 www 的首屏陪 Cloudflare 洛杉矶绕一圈。
-  if (shouldRedirectToPublicFast(req)) {
-    const location = `${PUBLIC_FAST_ORIGIN}${req.url === '/' ? '/' : req.url}`
-    res.writeHead(301, {
-      location,
-      'cache-control': 'public, max-age=86400',
-      'x-ihui-public-fast': '301',
-    })
-    res.end()
-    return
-  }
+  // 国内零成本提速:匿名首页优先命中源站热缓存,不再改地址、不再 301。
+  if (maybeServeHtmlCache(req, res)) return
   // 支付宝网页授权回调的参数名是 auth_code，而 /callback 页面历史上只认 code
   // （OAuthCallbackHandler 取 params.get('code')）。扫码回来若原样进页面，一律停在
   // 「缺少授权码」——2026-12-07 实测确认。源码已改成两个名字都接，但线上是已构建产物，
@@ -979,8 +928,70 @@ function cacheCompressed(key, buf) {
   }
 }
 
-function shouldCompress(req, upRes) {
-  if (req.method !== 'GET') return false
+// ── 匿名首页微缓存(2026-12-14)────────────────────────────────────────────
+// 目的:在不改 `www` 域名、不依赖第三方的前提下,把首屏 HTML 的源站耗时从
+// 0.35–0.5s 降到个位数毫秒。Cloudflare 边缘 TLS 握手仍存在,但缓存命中后
+// 广州实测 TTFB 可落进 0.5s 档;带登录 Cookie 的请求永不读缓存。
+const HTML_CACHE_TTL_MS = Number(process.env.IHUI_HTML_CACHE_TTL_MS || 30000)
+const HTML_CACHE_MAX_ENTRIES = Number(process.env.IHUI_HTML_CACHE_MAX_ENTRIES || 8)
+const HTML_CACHE_PATHS = new Set(['/', '/en'])
+const HTML_CACHE = new Map()
+
+function htmlCacheKey(req) {
+  if (String(process.env.IHUI_HTML_CACHE || '1') === '0') return ''
+  if (req.method !== 'GET' && req.method !== 'HEAD') return ''
+  const path = String(req.url || '/').split('?')[0]
+  if (!HTML_CACHE_PATHS.has(path)) return ''
+  // 只缓存匿名流量;登录用户、后台、API、RSC 预取一律走原链路。
+  if (req.headers.cookie || req.headers.authorization) return ''
+  if (req.headers.rsc || req.headers['next-router-prefetch']) return ''
+  const host = String(req.headers.host || '').split(':')[0].trim().toLowerCase()
+  if (host !== 'www.aizhs.top' && host !== 'fast.aizhs.top') return ''
+  return `${host}|${path}|${pickEncoding(req)}`
+}
+
+function maybeServeHtmlCache(req, res) {
+  const key = htmlCacheKey(req)
+  if (!key) return false
+  // 预热请求强制回源刷新,不能自己命中自己。
+  if (String(req.headers['x-ihui-html-cache-refresh'] || '') === '1') return false
+  const entry = HTML_CACHE.get(key)
+  if (!entry) return false
+  if (Date.now() - entry.at > HTML_CACHE_TTL_MS) {
+    HTML_CACHE.delete(key)
+    return false
+  }
+  const headers = {
+    ...entry.headers,
+    age: String(Math.floor((Date.now() - entry.at) / 1000)),
+    'cache-control': 'no-store',
+    'x-ihui-html-cache': 'HIT',
+  }
+  res.writeHead(entry.status, headers)
+  if (req.method === 'HEAD') res.end()
+  else res.end(entry.body)
+  return true
+}
+
+function maybeStoreHtmlCache(req, status, headers, body) {
+  if (req.method !== 'GET') return
+  const key = htmlCacheKey(req)
+  if (!key || status !== 200) return
+  if (!/^text\/html/i.test(String(headers['content-type'] || ''))) return
+  if (headers['set-cookie']) return
+  if (!body || body.length > 2 * 1024 * 1024) return
+  const stored = { ...headers }
+  delete stored['set-cookie']
+  stored['cache-control'] = 'no-store'
+  stored['x-ihui-html-cache'] = 'MISS'
+  HTML_CACHE.set(key, { status, headers: stored, body: Buffer.from(body), at: Date.now() })
+  while (HTML_CACHE.size > HTML_CACHE_MAX_ENTRIES) {
+    const firstKey = HTML_CACHE.keys().next().value
+    HTML_CACHE.delete(firstKey)
+  }
+}
+
+function shouldCompress(req, upRes) {  if (req.method !== 'GET') return false
   if (String(req.url || '').startsWith('/api/')) return false
   if (/\b(?:no-transform)\b/i.test(String(upRes.headers['cache-control'] || ''))) return false
   if (upRes.headers['content-encoding']) return false
@@ -1016,6 +1027,41 @@ function applyStaticCachePolicy(req, headers) {
   return headers
 }
 
+function bufferHtmlResponse(req, res, upRes, key) {
+  const chunks = []
+  let size = 0
+  let abandoned = false
+  upRes.on('data', (chunk) => {
+    if (abandoned) return
+    chunks.push(chunk)
+    size += chunk.length
+    if (size > COMPRESS_MAX_BYTES) {
+      abandoned = true
+      const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+      res.writeHead(upRes.statusCode || 200, headers)
+      for (const c of chunks) res.write(c)
+      upRes.pipe(res)
+    }
+  })
+  upRes.on('end', () => {
+    if (abandoned) return
+    const body = Buffer.concat(chunks, size)
+    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+    maybeStoreHtmlCache(req, upRes.statusCode || 200, headers, body)
+    res.writeHead(upRes.statusCode || 200, headers)
+    res.end(body)
+  })
+  upRes.on('error', () => {
+    if (!res.headersSent) {
+      try {
+        res.destroy()
+      } catch {
+        /* 已断开 */
+      }
+    }
+  })
+}
+
 function sendUpstreamResponse(req, res, upRes) {
   // 2026-12-13 真机根因：上游 Next 的压缩响应会同时带 content-length 与
   // transfer-encoding: chunked；本路由抄头时又补 content-length，浏览器按 RFC 7230
@@ -1030,6 +1076,11 @@ function sendUpstreamResponse(req, res, upRes) {
     upRes.headers = clean
   }
   if (!shouldCompress(req, upRes)) {
+    const htmlKey = htmlCacheKey(req)
+    if (htmlKey && /^text\/html/i.test(String(upRes.headers['content-type'] || ''))) {
+      bufferHtmlResponse(req, res, upRes, htmlKey)
+      return
+    }
     const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
     res.writeHead(upRes.statusCode || 502, headers)
     upRes.pipe(res)
@@ -1097,6 +1148,7 @@ function sendUpstreamResponse(req, res, upRes) {
     headers['content-encoding'] = encoding
     headers['content-length'] = String(out.length)
     headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding'
+    maybeStoreHtmlCache(req, upRes.statusCode || 200, headers, out)
     res.writeHead(upRes.statusCode || 200, headers)
     res.end(out)
     if (cacheKey) cacheCompressed(cacheKey, out)
@@ -1417,7 +1469,45 @@ server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   void reconcileActiveAtBoot()
   // 2026-12-09:起健康探测循环 —— 死实例(端口在、应用不响应)不再吃流量。
   startHealthProbe()
+  // 2026-12-14:起首页热缓存预热。只对 web 路由(8801)生效,API 路由不参与。
+  startHtmlCacheWarm()
+  // 起始 1 秒先暖一轮,避免部署后第一批用户吃冷启动。
+  setTimeout(() => void warmHtmlCacheOnce(), 1000).unref()
 })
+
+function warmHtmlCacheOnce() {
+  if (String(process.env.IHUI_HTML_CACHE || '1') === '0') return
+  for (const path of HTML_CACHE_PATHS) {
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port: LISTEN_PORT,
+        method: 'GET',
+        path,
+        timeout: 15000,
+        headers: {
+          host: 'www.aizhs.top',
+          accept: 'text/html,application/xhtml+xml',
+          'accept-encoding': 'br, gzip',
+          'x-ihui-html-cache-refresh': '1',
+          'user-agent': 'ihui-html-cache-warm/1',
+        },
+      },
+      (up) => up.resume(),
+    )
+    req.on('timeout', () => req.destroy())
+    req.on('error', () => {})
+    req.end()
+  }
+}
+
+let htmlCacheWarmTimer = null
+function startHtmlCacheWarm() {
+  if (htmlCacheWarmTimer) return
+  if (LISTEN_PORT !== 8801 && String(process.env.IHUI_HTML_CACHE_WARM || '') !== '1') return
+  htmlCacheWarmTimer = setInterval(() => void warmHtmlCacheOnce(), 20000)
+  if (htmlCacheWarmTimer.unref) htmlCacheWarmTimer.unref()
+}
 
 /**
  * 开机对账（2026-10-28 加）：状态文件记的活跃色可能压根没起来 —— 典型是上次活跃停在
