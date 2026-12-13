@@ -34,7 +34,8 @@ import {
 import { cn } from '@/lib/utils'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { fetchGatedBlob } from '@/lib/gated-blob-fetch'
-import { downloadFilenameFor, previewExtFromHref } from '@/lib/file-preview-attachment'
+import { downloadFilenameFor } from '@/lib/file-preview-attachment'
+import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 // 外部 http(s) 音视频经 /api/media/stream(CSP media-src 为 'self' blob:,无 https: 通配)
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
@@ -70,18 +71,7 @@ export interface ImagePreviewItem {
 
 // G-856,2026-10-07:画廊内逐项判定 video。媒体画廊是图片/视频混合的,判定只能按 item
 // 做,不能按整组做 —— 对位上游 image-preview-dialog 的 activeItemIsVideo。
-// 2026-11-04(格式对账尺 ③ 桶收口):摘掉 'ogv' 这条虚假承诺 —— 全仓 `git grep -w ogv` 仅此一处,
-// 零生产者(ai-service/app/routers/media_tasks.py:520 的下载映射不含 ogv),而本组件 detectedType
-// 把 .ogv 归 'text',这条分支结构上走不到(同型先例:票 S4 摘小程序直开表里的 rar,17e305d180)。
-// 再往这行加档 = 必须同批进 apps/api 的 EXT_MIME_MAP,否则 node scripts/check-format-support-parity.mjs
-// 的 ③ 桶(有实现未登记)当场点名。
-const GALLERY_VIDEO_EXTENSIONS: readonly string[] = ['mp4', 'webm', 'ogg', 'mov', 'm4v']
-
-function isVideoSource(url: string): boolean {
-  const path = url.split(/[?#]/)[0] ?? ''
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  return ext !== '' && GALLERY_VIDEO_EXTENSIONS.includes(ext)
-}
+// 2026-12-13:视频档判据收口到 lib/file-preview-kind.ts 的 VIDEO_EXTS,本组件不再维护第二份。
 
 interface FilePreviewProps {
   url: string
@@ -131,7 +121,7 @@ export function FilePreview({
   const normalizedExt = ext?.replace(/^\./, '').toLowerCase() ?? ''
   const detectedType = React.useMemo(() => {
     if (type !== 'auto') return type
-    const ext = normalizedExt || previewExtFromHref(url)
+    const ext = normalizedExt || previewExtOf(url)
     if (ext === 'pdf') return 'pdf'
     if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext ?? '')) return 'office'
     if (['glb', 'gltf', 'obj', 'stl'].includes(ext ?? '')) return '3d'
@@ -179,7 +169,7 @@ export function FilePreview({
     return (
       <OfficePreview
         src={url}
-        ext={normalizedExt || previewExtFromHref(url)}
+        ext={normalizedExt || previewExtOf(url)}
         className={className}
         annotationPins={annotationPins}
         focusedAnnotationId={focusedAnnotationId}
@@ -326,7 +316,7 @@ function ImagePreview({
   // ---- G-856:video 分支(单个持久 <video> 元素 + 切项复位/暂停) --------------------------
   // 对位上游 image-preview-dialog:切到别的 item 就 pause()(:222-228);loading/unsupported
   // 三态里解码失败只收口当前 item(:477-478),不能关闭预览或影响相邻媒体。
-  const currentIsVideo = isVideoSource(current.url)
+  const currentIsVideo = previewKindOf(previewExtOf(current.url)) === 'video'
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
