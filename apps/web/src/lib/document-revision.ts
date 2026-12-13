@@ -128,6 +128,19 @@ function bytesToBlobPart(bytes: Uint8Array): ArrayBuffer {
   return buffer
 }
 
+/** AI 修订入口可接的文档面:docx/pdf/纯文本。xlsx/pptx 由导出兜底,不在正文改写面。 */
+export const REVISE_EXTS: ReadonlySet<string> = new Set([
+  'doc',
+  'docx',
+  'pdf',
+  ...TEXT_REVISION_EXTS,
+])
+
+export function canReviseDocumentName(name: string): boolean {
+  const ext = extOfRevisionName(name)
+  return ext.length > 0 && REVISE_EXTS.has(ext)
+}
+
 export function extOfRevisionName(name: string): string {
   const dot = name.lastIndexOf('.')
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''

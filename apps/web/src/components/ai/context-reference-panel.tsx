@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 import type { ReferenceType, ReferenceItem } from '@/hooks/use-message-references'
+import { canReviseDocumentName } from '@/lib/document-revision'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface ContextReferencePanelProps {
@@ -38,25 +39,6 @@ interface ContextReferencePanelProps {
   onAnnotate?: (id: string) => void
   /** 对话侧「AI 修订」入口(仅文档类附件;宿主负责取原始 File 与输入区正文) */
   onRevise?: (id: string) => void
-}
-
-/** 与 /api/office/revise 的正文抽取面保持一致(docx/pdf/文本类;xlsx/pptx 走导出兜底不限). */
-const REVISE_EXTS = new Set([
-  'doc',
-  'docx',
-  'pdf',
-  'txt',
-  'md',
-  'markdown',
-  'csv',
-  'tsv',
-  'json',
-  'html',
-  'htm',
-])
-
-function canReviseName(name: string): boolean {
-  return REVISE_EXTS.has(name.split('.').pop()?.toLowerCase() ?? '')
 }
 
 const TYPE_META: Record<
@@ -211,7 +193,7 @@ export function ContextReferencePanel({
                       </Button>
                     </Tooltip>
                   )}
-                  {onRevise && ref.type === 'file' && canReviseName(ref.label) && (
+                  {onRevise && ref.type === 'file' && canReviseDocumentName(ref.label) && (
                     <Tooltip content={td('aiRevise')}>
                       <Button
                         variant="ghost"

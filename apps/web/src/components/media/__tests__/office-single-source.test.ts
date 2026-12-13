@@ -186,6 +186,27 @@ describe('办公能力单一真相源', () => {
     expect(source).not.toMatch(/export \{ FilePreview \}/)
   })
 
+  it('工作区“转 Markdown”前端可点格式必须与后端支持面同集', () => {
+    const web = readFileSync(
+      path.join(WEB_ROOT, 'src/components/workspace/file-list.tsx'),
+      'utf8',
+    )
+    const api = readFileSync(
+      path.join(WEB_ROOT, '..', 'api', 'src', 'services', 'markdown-converter-service.ts'),
+      'utf8',
+    )
+    const listOf = (source: string, name: string): string[] => {
+      const nameAt = source.indexOf(name)
+      const bodyStart = source.indexOf('new Set([', nameAt)
+      const bodyEnd = source.indexOf('])', bodyStart)
+      if (nameAt < 0 || bodyStart < 0 || bodyEnd < 0) throw new Error('missing ' + name)
+      const body = source.slice(bodyStart + 'new Set(['.length, bodyEnd)
+      return [...body.matchAll(/'([^']+)'/g)].map((m) => m[1] as string).sort()
+    }
+    const expected = [...listOf(api, 'ANYDOC_EXTS'), '.txt', '.md', '.markdown'].sort()
+    expect(listOf(web, 'CONVERTIBLE_EXTS')).toEqual(expected)
+  })
+
   it('退役的 PDF 包装文件必须从工作树消失,不得靠白名单留壳', () => {
     expect(
       existsSync(path.join(WEB_ROOT, 'src/components/file-preview/pdf-file-preview.tsx')),
