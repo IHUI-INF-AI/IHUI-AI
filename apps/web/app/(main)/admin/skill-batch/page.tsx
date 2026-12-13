@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Layers } from 'lucide-react'
 import { BatchOperations } from './BatchOperations'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 export default function AdminSkillBatchPage() {
   const t = useTranslations('admin.skillBatch')
@@ -19,7 +20,7 @@ export default function AdminSkillBatchPage() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Layers className="h-5 w-5" />
           </div>
-          <h1 className="section-title tracking-tight">{t('title')}</h1>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
         </div>
       </div>
       <BatchOperations />

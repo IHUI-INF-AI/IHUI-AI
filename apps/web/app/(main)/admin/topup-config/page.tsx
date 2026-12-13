@@ -27,6 +27,7 @@ import {
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。
@@ -188,7 +189,7 @@ export default function AdminTopupConfigPage() {
       <AdminPageContainer>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-heading font-semibold">充值阶梯折扣配置</h1>
+            <AdminPageTitle>充值阶梯折扣配置</AdminPageTitle>
             <p className="text-body text-muted-foreground">管理阶梯折扣规则与自定义充值选项</p>
           </div>
           <Button size="sm" variant="outline" onClick={() => refetch()}>
@@ -211,7 +212,7 @@ export default function AdminTopupConfigPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-semibold">充值阶梯折扣配置</h1>
+          <AdminPageTitle>充值阶梯折扣配置</AdminPageTitle>
           <p className="text-body text-muted-foreground">管理阶梯折扣规则与自定义充值选项</p>
         </div>
         <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>

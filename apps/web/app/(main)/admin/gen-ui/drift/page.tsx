@@ -28,6 +28,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageShell, AdminTable } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 type DriftStatus = 'ok' | 'warning' | 'error' | 'unavailable'
 
@@ -157,7 +158,7 @@ export default function GenUiDriftPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             返回生成式 UI 管理台
           </a>
-          <h1 className="text-title font-semibold">表结构巡检</h1>
+          <AdminPageTitle>表结构巡检</AdminPageTitle>
           <p className="text-body text-muted-foreground">
             跨页面检查已发布 spec 与来源表的列/主键/只读/类型/默认值/字典是否仍然匹配；只读，不会改
             spec 或表结构。

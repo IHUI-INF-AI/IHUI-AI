@@ -45,6 +45,7 @@ import { formatDateOnly } from '@/lib/date-utils'
 import { toast } from 'sonner'
 import { LEVEL_NUM_KEY } from '../helpers'
 import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 // 后端 GET /api/admin/users/:id 返回 { user: AdminUser },前端解包为 Detail
 interface Detail {
@@ -185,7 +186,7 @@ export default function EduStudentDetailPage() {
         <div className="flex items-center gap-4">
           <Avatar name={data.nickname} size="xl" />
           <div>
-            <h1 className="text-display font-bold">{data.nickname}</h1>
+            <AdminPageTitle>{data.nickname}</AdminPageTitle>
             <p className="page-subtitle">
               {data.phone ?? t('noPhone')} · {data.email ?? t('noEmail')} ·{' '}
               <span

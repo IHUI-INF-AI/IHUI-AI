@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminTable } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface CompareEntry {
   key: string
@@ -67,7 +68,7 @@ export default function I18nComparePage() {
         <header className="space-y-1">
           <div className="flex items-center gap-2">
             <GitCompare className="h-6 w-6 text-primary" />
-            <h1 className="page-heading">语言对比</h1>
+            <AdminPageTitle>语言对比</AdminPageTitle>
           </div>
           <p className="text-label text-muted-foreground">选择两种语言并排查看 Key-Value 翻译</p>
         </header>

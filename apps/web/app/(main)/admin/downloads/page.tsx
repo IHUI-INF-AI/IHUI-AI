@@ -24,6 +24,7 @@ import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { DOWNLOADS_CONFIG, PLATFORM_META } from '@/config/downloads.config'
 import { PageShell, AdminTable } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 type PlatformKey =
   'web' | 'desktop' | 'ios' | 'android-apk' | 'mobile' | 'wechat-miniapp' | 'extension' | 'cli'
@@ -181,7 +182,7 @@ export default function DownloadsPage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
-      <h1 className="section-title">{t('title')}</h1>
+      <AdminPageTitle>{t('title')}</AdminPageTitle>
 
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 py-4">
