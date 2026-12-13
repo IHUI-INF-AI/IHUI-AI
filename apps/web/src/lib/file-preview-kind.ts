@@ -34,18 +34,21 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'ogg', 'mov', 'm4v'])
 /** 音频档(与 EXT_MIME_MAP 的 audio/* 登记面对齐)。 */
 const AUDIO_EXTS: ReadonlySet<string> = new Set(['mp3', 'm4a', 'wav', 'aac', 'flac'])
-/** Office 族(含老格式与 ODF/RTF/EPUB;能不能真渲染由 office-preview 的 SUPPORTED_EXTS 再判)。 */
-const OFFICE_EXTS: ReadonlySet<string> = new Set([
+/** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
+export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
+/** 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF 扩展名。 */
+export const OFFICE_CONVERT_EXTS: ReadonlySet<string> = new Set([
   'doc',
-  'docx',
-  'xls',
-  'xlsx',
   'ppt',
-  'pptx',
   'odt',
-  'ods',
   'odp',
+  'ods',
   'rtf',
+])
+/** Office 族 = 真渲染 + 服务端转换 + 只给"不支持"卡的 epub。 */
+const OFFICE_EXTS: ReadonlySet<string> = new Set([
+  ...OFFICE_RENDER_EXTS,
+  ...OFFICE_CONVERT_EXTS,
   'epub',
 ])
 /** 3D 档(与 FilePreview 的 ThreeDViewer 分支同集)。 */

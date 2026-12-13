@@ -981,6 +981,44 @@ function defaultDedupeStatePath(): string {
   )
 }
 
+/**
+ * 从**追加型发信台账**回读同一 alertId 的最近一次成功投递时刻(2026-12-13 立)。
+ *
+ * 为什么不能只信 notify-dedupe-state.json:它是「整文件读-改-写」,而同一时刻有
+ * relay-keepalive 等多个生产者各写各的键,后写者拿的是自己开始时的旧快照 ⇒ 会把
+ * 别人刚写进去的 ts 覆盖回去。实测 scheduler-health-breach 的键停在
+ * 2026-12-12T00:44Z,但台账里 24h 有 37 封 delivered —— 状态文件 mtime 一直在动,
+ * 键却一直是旧的,于是每 10 分钟重寄一封。
+ *
+ * 台账是 append-only,不会被别的生产者覆盖;这里只读最后 8000 行,倒序找同
+ * alertId 的 delivered 行。读不到/坏了就返回 null,交回原有状态判定(宁可重寄,
+ * 绝不因为读账失败而吞信)。
+ */
+function lastDeliveredMsFromLedger(
+  alertId: string,
+  file: string = defaultMailSendLedgerPath(),
+): number | null {
+  const id = alertId.trim()
+  if (!id) return null
+  try {
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean)
+    for (let i = lines.length - 1; i >= Math.max(0, lines.length - 8000); i -= 1) {
+      let row: Partial<MailLedgerRow>
+      try {
+        row = JSON.parse(lines[i]) as Partial<MailLedgerRow>
+      } catch {
+        continue
+      }
+      if (row.alertId !== id || row.disposition !== 'delivered') continue
+      const ms = Date.parse(String(row.at ?? ''))
+      if (Number.isFinite(ms)) return ms
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
 /** 占位落点:与去重状态同目录;alertId 可能含任意字符 ⇒ 安全化 + 8 位哈希防碰撞。 */
 function alertClaimPath(alertId: string, baseDir?: string): string {
   const safe =
@@ -1550,6 +1588,8 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
       state = parsed.state
       if (parsed.problem) warnings.push(parsed.problem)
       prevMs = state[alertId]?.ts ?? null
+      const ledgerMs = lastDeliveredMsFromLedger(alertId)
+      if (ledgerMs !== null && (prevMs === null || ledgerMs > prevMs)) prevMs = ledgerMs
     } catch {
       // 文件不存在 = 这台机第一次走这条路,正常态,不记警告也不报错
       state = {}
@@ -1610,12 +1650,15 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
       try {
         const again = parseDedupeState(deps.readTextFile(statePath))
         state = again.state
+        let rePrev = state[alertId]?.ts ?? null
+        const ledgerAgain = lastDeliveredMsFromLedger(alertId)
+        if (ledgerAgain !== null && (rePrev === null || ledgerAgain > rePrev)) rePrev = ledgerAgain
         const recheck = decideDedupe({
           alertId,
           force: args.forceAlert,
           windowMs,
           nowMs,
-          prevMs: state[alertId]?.ts ?? null,
+          prevMs: rePrev,
         })
         if (recheck.action === 'suppress') {
           return {
