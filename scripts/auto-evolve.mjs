@@ -65,6 +65,10 @@ import { ticketKeyOf } from './lib/ticket-key.mjs'
 // 会话单通道排队闸(2026-12-06 立):上游并发会话上限是**全账号**口径,本机同时开两个会话
 // 只会互相撞墙(TM.00001041),撞出来的那班会被冤记成票的失败。闸门与判活口径住 lib。
 import { acquireSessionSlot, releaseSessionSlot } from './lib/session-slot.mjs'
+import {
+  acquireWorktreeLease,
+  releaseWorktreeLease,
+} from './lib/worktree-write-lease.mjs'
 // 自我面核验复用门 299 的清单解析器(§0.6:锚点表与"锚点怎么算命中"只有一份实现)
 import { __test__ as INV_SELF } from './check-autonomy-invariants.mjs'
 const invParse = INV_SELF.parseInvariants
@@ -6300,6 +6304,28 @@ async function main(args) {
   }
   if (args.includes('--dry-run'))
     return runOnce({ dryRun: true, noDecide: args.includes('--no-decide') })
+  // 2026-12-13:自治会话写文件期间必须挡住并发 checkout/merge。
+  // 只包真派单;--dry-run/--probe 不写树,不占租约。抢不到就让路,不冒充已拿到写窗口。
+  const lease = acquireWorktreeLease({ owner: 'auto-evolve', ticketKey: '' })
+  if (!lease.ok) {
+    console.log(
+      `⏭ 工作树写租约被占用(${lease.holder?.pid ?? '?'} ${lease.holder?.owner ?? ''}) ⇒ 本轮让路`,
+    )
+    record({
+      mode: 'dispatch',
+      action: 'worktree-lease-deferred',
+      why: `写租约被 ${lease.holder?.owner ?? '?'}(pid ${lease.holder?.pid ?? '?'}) 持有`,
+    })
+    return
+  }
+  process.env.IHUI_WRITE_LEASE_NONCE = lease.nonce
+  process.on('exit', () => {
+    try {
+      releaseWorktreeLease({ nonce: lease.nonce })
+    } catch {
+      /* 退出阶段不抛 */
+    }
+  })
   const out = await runOnce({ dryRun: false, noDecide: args.includes('--no-decide') })
   // 感知层顺带轮(第 1 期 auto-triage):派发轮完成后独立进程跑一次分诊;
   // 它的失败不顶红派发轮(未判定记它自己的台账),产出受它自己的每日配额约束。
