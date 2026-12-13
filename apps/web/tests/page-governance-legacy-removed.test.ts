@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -42,5 +42,14 @@ describe('旧后台页与旧地址零保留', () => {
     for (const source of legacySources) {
       expect(sources.has(source), `旧地址不得保留跳转: ${source}`).toBe(false)
     }
+  })
+})
+describe('agent.md 强制规则固化', () => {
+  it('旧地址零保留规则不得被并发合并丢掉', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const text = readFileSync(join(repoRoot, 'agent.md'), 'utf8')
+    expect(text).toContain('旧地址/无效地址零保留')
+    expect(text).toContain('不保留 308/301 兼容')
+    expect(text).toContain('旧目录不得回潮')
   })
 })
