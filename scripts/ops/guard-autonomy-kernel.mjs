@@ -31,7 +31,6 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
@@ -140,35 +139,40 @@ function syncWorktree(file, headContent) {
  * 根目录已知临时物的定期清偿(只清本链自己会产生的那几型):
  *   - `.land-snap-old-*`:land-file 的落盘快照目录，超过 10 分钟即视为遗物；
  *   - `.seg-old.txt` / `.write-probe.txt`:段落切分与写探针的旧产物。
- * 只删超过 10 分钟的，避免把正在落盘的那一份删掉。
+ * 只动超过 10 分钟的，避免把正在落盘的那一份搬走。
+ *
+ * 注意:本机实测 `del`/`rmSync` 会返回成功但目录项仍在(删除被环境层拦下)，
+ * 而 `rename` 可用。所以这里统一**移入 `tmp/root-junk/`**，不依赖删除；
+ * 根目录整洁门的判据只看一级目录，移走即清偿。
  */
 function cleanRootJunk(maxAgeMs = 10 * 60 * 1000) {
   const now = Date.now()
-  const removed = []
+  const qdir = join(ROOT, 'tmp', 'root-junk')
+  const moved = []
+  const move = (p, name) => {
+    mkdirSync(qdir, { recursive: true })
+    const dest = join(qdir, `${name}-${now}`)
+    renameSync(p, dest)
+    moved.push(name)
+  }
   for (const name of ['.seg-old.txt', '.write-probe.txt']) {
     const p = join(ROOT, name)
     try {
-      if (now - statSync(p).mtimeMs > maxAgeMs) {
-        rmSync(p, { force: true })
-        removed.push(name)
-      }
+      if (now - statSync(p).mtimeMs > maxAgeMs) move(p, name)
     } catch {
-      /* 不存在 */
+      /* 不存在或下一轮再清 */
     }
   }
   for (const name of readdirSync(ROOT)) {
     if (!name.startsWith('.land-snap-old-')) continue
     const p = join(ROOT, name)
     try {
-      if (now - statSync(p).mtimeMs > maxAgeMs) {
-        rmSync(p, { recursive: true, force: true })
-        removed.push(name)
-      }
+      if (now - statSync(p).mtimeMs > maxAgeMs) move(p, name)
     } catch {
       /* 下一轮再清 */
     }
   }
-  return removed
+  return moved
 }
 
 function main() {
