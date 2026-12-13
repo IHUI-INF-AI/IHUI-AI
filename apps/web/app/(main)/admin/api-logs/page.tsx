@@ -7,15 +7,14 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ScrollText, ChevronLeft, ChevronRight } from 'lucide-react'
-
-import { Button } from '@ihui/ui-react'
+import { ScrollText } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { AdminTablePage } from '@/components/common/AdminTablePage'
+import { LogPager } from '@/components/common/log-pager'
 import { ApiLogFilter } from './ApiLogFilter'
 import { ApiLogTable } from './ApiLogTable'
 import type { ApiLog } from './types'
-import { BackButton } from '@/components/common'
 
 interface ApiLogRaw {
   id: string
@@ -72,51 +71,33 @@ export default function ApiLogsPage() {
   }, [statusFilter, endpointFilter])
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
-      <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <ScrollText className="h-6 w-6 text-primary" />
-          {t('apiLogs.title')}
-        </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('apiLogs.subtitle')}</p>
-      </div>
-
-      <ApiLogFilter
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        endpointFilter={endpointFilter}
-        setEndpointFilter={setEndpointFilter}
-      />
-
+    <AdminTablePage
+      icon={ScrollText}
+      title={t('apiLogs.title')}
+      subtitle={t('apiLogs.subtitle')}
+      toolbar={
+        <ApiLogFilter
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          endpointFilter={endpointFilter}
+          setEndpointFilter={setEndpointFilter}
+        />
+      }
+      footer={
+        total > 0 ? (
+          <LogPager
+            summary={t('apiLogs.total', { count: total })}
+            page={curPage}
+            totalPages={totalPages}
+            pageLabel={`${curPage}/${totalPages}`}
+            onPrev={() => setPage(curPage - 1)}
+            onNext={() => setPage(curPage + 1)}
+          />
+        ) : null
+      }
+    >
       <ApiLogTable paged={paged} isLoading={isLoading} />
-
-      {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">
-            {t('apiLogs.total', { count: total })} · {curPage}/{totalPages}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={curPage <= 1}
-              onClick={() => setPage(curPage - 1)}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={curPage >= totalPages}
-              onClick={() => setPage(curPage + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
+    </AdminTablePage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
