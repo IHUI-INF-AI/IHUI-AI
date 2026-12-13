@@ -60,7 +60,12 @@ function HomeSectionFrame({
     <section
       id={`home-page-${page}`}
       className={`relative flex snap-start flex-col overflow-hidden${className ? ` ${className}` : ''}`}
-      style={{ minHeight: height }}
+      style={{
+        minHeight: height,
+        // 性能：首屏只渲染 Hero，其余 6 屏等接近视口再展开，避免打开首页即挂载全部图表/图片/动画。
+        contentVisibility: 'auto',
+        containIntrinsicSize: 'auto calc(100vh - 58px)',
+      }}
       aria-label={ariaLabel}
     >
       {children}
