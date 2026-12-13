@@ -28,7 +28,13 @@ const path = require('path')
  */
 function buildToolPath({ envPath = '', execPath = process.execPath, root } = {}) {
   if (!root) throw new Error('buildToolPath: 缺少 root')
-  const prepended = [path.dirname(execPath), path.join(root, 'node_modules', '.bin')]
+  const systemRoot = process.env.SystemRoot || process.env.SYSTEMROOT || 'C:\\\\Windows'
+  const prepended = [
+    path.dirname(execPath),
+    path.join(systemRoot, 'System32'),
+    path.join(systemRoot, 'System32', 'Wbem'),
+    path.join(root, 'node_modules', '.bin'),
+  ]
   const seen = new Set()
   const out = []
   for (const raw of prepended.concat(String(envPath ?? '').split(path.delimiter))) {

@@ -1,4 +1,7 @@
 #!/bin/sh
+# 2026-12-13: restore System32 for the wscript -> cmd.exe chain in minimal PATH contexts.
+_ihui_sysroot=$(printf '%s' "${SYSTEMROOT:-C:/Windows}" | tr '\\\\' '/')
+export PATH="${_ihui_sysroot}/System32:${_ihui_sysroot}/System32/Wbem:${PATH}"
 # ─── GIT_* 去污(2026-10-01 立;2026-11-03 起 GIT_INDEX_FILE 改为有条件保留)───
 # `git commit --only/--amend -- <路径>` 期间,git 把「只含本次路径的临时索引」经
 # GIT_INDEX_FILE 交给钩子。旧写法无条件 unset ⇒ 本钩子的 staged 面检查落到共享真实索引,
@@ -17,7 +20,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIE
 # .css 改动时要求 commit message 附 Verified-DOM trailer
 # 跳过:HUSKY_SKIP_STYLE_VERIFY=1
 # 2026-11-04 三态化:去掉 || true,失败/未判定均阻断(exit 1/2),不再 advisory 恒绿
-wscript //nologo scripts/hook-run-hidden.vbs commit-msg-style scripts/check-style-verification.mjs "$1"
+"${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs commit-msg-style scripts/check-style-verification.mjs "$1"
 _style_rc=$?
 tail -5 .ihui-agent/state/hook-logs/commit-msg-style.log >&2 || true
 
@@ -29,14 +32,14 @@ tail -5 .ihui-agent/state/hook-logs/commit-msg-style.log >&2 || true
 #   就是全仓冻结(§12e),而这条判据的强制面本来就注册在 push 门(blocking)。判红/未判定都在
 #   stderr 点名,不许被读成"通过":末行自带结论,`undeclared` 与 `未判定` 两词都会原样出现在回显里。
 # 跳过:HUSKY_SKIP_IMMUTABLE_GUARD=1(门体自读该变量,手动复跑同样生效)
-wscript //nologo scripts/hook-run-hidden.vbs commit-msg-immutable-guard scripts/check-immutable-guard.mjs --staged --message-file "$1" || true
+"${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs commit-msg-immutable-guard scripts/check-immutable-guard.mjs --staged --message-file "$1" || true
 echo "[IG 预警] 判定面=索引:共享索引里他人暂存件也会入镜(本段只报不拦);提交自己的面由 push 门逐枚判,那里才是硬墙。" >&2 || true
 tail -8 .ihui-agent/state/hook-logs/commit-msg-immutable-guard.log >&2 || true
 
 # Commit scope 一致性预警(2026-07-26 立,AGENTS.md §16 配套)
 # 检测 commit message scope 与 staged 文件领域是否匹配,防止 git add -A 混入其他 agent 改动
 # 原语义:本 hook 的末命令,退出码即 hook 退出码(非零阻断);warn 输出回显保证可见
-wscript //nologo scripts/hook-run-hidden.vbs commit-msg-scope scripts/check-commit-scope-consistency.mjs "$1"
+"${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs commit-msg-scope scripts/check-commit-scope-consistency.mjs "$1"
 _scope_rc=$?
 tail -5 .ihui-agent/state/hook-logs/commit-msg-scope.log >&2 || true
 
