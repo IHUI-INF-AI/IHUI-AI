@@ -89,9 +89,14 @@ class LangGraphCheckpointManager:
                 "psycopg / psycopg_pool 未安装,请安装 psycopg[binary]>=3.2.0"
             )
         if self._pool is None:
+            # max_size 2026-12-13：20 → 走 db_pool.checkpoint_pool_max_size()（默认 8）。
+            # 本文件与 agent_checkpoint.py 是两条 checkpoint 池，原先各自写死 20，
+            # 单实例叠 40 条，多实例并存把 200 张票吃光（实测 PG 崩进 recovery）。
+            from app.core.db_pool import checkpoint_pool_max_size
+
             self._pool = AsyncConnectionPool(
                 conninfo=self.db_url,
-                max_size=20,
+                max_size=checkpoint_pool_max_size(),
                 kwargs={"autocommit": True, "prepare_threshold": 0},
                 open=False,
             )

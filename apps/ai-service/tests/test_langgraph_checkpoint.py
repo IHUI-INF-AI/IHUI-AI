@@ -345,7 +345,13 @@ class TestGetPool:
         await m._get_pool()
         call_kwargs = pool_cls.call_args.kwargs
         assert call_kwargs["conninfo"] == "postgresql://custom"
-        assert call_kwargs["max_size"] == 20
+        # 2026-12-13：20 → 8。checkpoint 有两条实现（本文件与 agent_checkpoint.py），
+        # 上限统一走 app/core/db_pool.py 的 checkpoint_pool_max_size()，
+        # 同机多实例并存会叠加吃票（本机 max_connections=200，打满即 PG 崩进 recovery）。
+        from app.core.db_pool import checkpoint_pool_max_size
+
+        assert call_kwargs["max_size"] == checkpoint_pool_max_size()
+        assert call_kwargs["max_size"] == 8
         assert call_kwargs["open"] is False
         assert call_kwargs["kwargs"]["autocommit"] is True
         assert call_kwargs["kwargs"]["prepare_threshold"] == 0

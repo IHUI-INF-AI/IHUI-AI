@@ -41,6 +41,17 @@ logger = logging.getLogger(__name__)
 # 默认内存上限 1000 个 checkpoint
 DEFAULT_MAX_IN_MEMORY = 1000
 
+
+def _checkpoint_pool_max_size() -> int:
+    """checkpoint 池上限（默认 8，可用 AI_CHECKPOINT_POOL_MAX 覆盖）。
+
+    出口在 app/core/db_pool.py：checkpoint 有两条实现（本文件给 agent loop 用，
+    langgraph_checkpoint.py 给编排用），两边必须读同一个上限，否则各自写死就叠票。
+    """
+    from app.core.db_pool import checkpoint_pool_max_size
+
+    return checkpoint_pool_max_size()
+
 # redis 包未安装时降级为纯内存模式
 try:
     import redis.asyncio as aioredis
@@ -555,9 +566,13 @@ class AgentCheckpointManager:
                 "psycopg / psycopg_pool 未安装,请安装 psycopg[binary]>=3.2.0"
             )
         if self._pool is None:
+            # max_size 2026-12-13：20 → 8。
+            # checkpoint 池与 db_pool 的共享池是两条独立池，同机多实例并存时叠加吃票；
+            # 本机 max_connections=200，20+30 的老配额三四个实例就打满（实测 PG 崩过）。
+            # checkpoint 的读写是低频、短事务，8 条足够。
             self._pool = AsyncConnectionPool(
                 conninfo=self._db_url,
-                max_size=20,
+                max_size=_checkpoint_pool_max_size(),
                 kwargs={"autocommit": True, "prepare_threshold": 0},
                 open=False,
             )

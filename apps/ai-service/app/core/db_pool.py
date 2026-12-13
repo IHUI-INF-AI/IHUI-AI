@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import threading
 import weakref
 
@@ -33,6 +34,37 @@ import asyncpg
 from .config import settings
 
 logger = logging.getLogger(__name__)
+
+
+def _env_int(name: str, fallback: int) -> int:
+    """读正整数型环境变量；缺失/非法/非正数一律回落 fallback。"""
+    raw = os.getenv(name, "")
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return fallback
+    return value if value > 0 else fallback
+
+
+# 单池上限（2026-12-13：max 30 → 10）。
+# 本机 PostgreSQL max_connections=200，同一台机常并存多个 ai-service 与 api 实例；
+# 按 30 算 7 个实例就把票用光（实测 18:12 打满 202/200、PG 崩进 recovery）。
+# 10 足够吃下日常并发，需要更大的实例用 AI_DB_POOL_MAX 上调，不要改回去。
+_POOL_MIN_SIZE = _env_int("AI_DB_POOL_MIN", 2)
+_POOL_MAX_SIZE = _env_int("AI_DB_POOL_MAX", 10)
+
+
+def checkpoint_pool_max_size() -> int:
+    """checkpoint 池上限（默认 8，可用 AI_CHECKPOINT_POOL_MAX 覆盖）。
+
+    2026-12-13 从 20 下调，并收成**一个出口**：checkpoint 有两条实现
+    （app/services/agent_checkpoint.py 给 agent loop 用、
+    app/services/langgraph_checkpoint.py 给 langgraph 编排用），原先各自写死 20，
+    单实例就叠出 40 条。本机 max_connections=200，再加上 db_pool 共享池与 api 主池，
+    多实例并存必然打满（实测 18:12 打满 202/200 → PG 崩进 recovery → 全链路 502）。
+    checkpoint 是低频短事务，8 条足够。
+    """
+    return _env_int("AI_CHECKPOINT_POOL_MAX", 8)
 
 # 事件循环 -> 共享连接池(2026-09-12 修复:池按 loop 隔离)。
 # 原先用单一进程级 _pool,它在"首次创建它的 loop"上绑定;而自愈路径
@@ -81,7 +113,10 @@ def _prune_closed_loops() -> None:
 
 
 async def get_shared_pool() -> asyncpg.Pool:
-    """获取当前事件循环的共享 asyncpg 连接池(懒初始化,min_size=2 / max_size=30)。
+    """获取当前事件循环的共享 asyncpg 连接池(懒初始化)。
+
+    池大小取自模块级 `_POOL_MIN_SIZE` / `_POOL_MAX_SIZE`(可用 AI_DB_POOL_MIN /
+    AI_DB_POOL_MAX 覆盖,默认 2 / 10)——不在调用处写死数字,避免两条池各自漂移。
 
     池按事件循环隔离:同一 loop 内多次调用返回同一个池实例(避免连接数增长);
     不同 loop(含 asyncio.run 起的临时 loop)各自持有独立池,避免跨 loop 复用
@@ -105,14 +140,16 @@ async def get_shared_pool() -> asyncpg.Pool:
                     )
                 pool = await asyncpg.create_pool(
                     dsn=settings.database_url,
-                    min_size=2,
-                    max_size=30,
+                    min_size=_POOL_MIN_SIZE,
+                    max_size=_POOL_MAX_SIZE,
                     command_timeout=10,
                 )
                 _pools[loop] = pool
                 logger.info(
-                    "[db_pool] shared asyncpg pool created for loop id=%#x (min=2, max=30)",
+                    "[db_pool] shared asyncpg pool created for loop id=%#x (min=%d, max=%d)",
                     id(loop),
+                    _POOL_MIN_SIZE,
+                    _POOL_MAX_SIZE,
                 )
     return pool
 

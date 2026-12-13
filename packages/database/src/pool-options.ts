@@ -13,7 +13,20 @@
  * - `statement_timeout` 单位是**毫秒**。
  * 历史代码把 `idle_timeout` 写成 30_000（按秒解释≈8.3 小时，等于没开），本函数统一为 30 秒。
  */
-const DEFAULT_POOL_MAX = 40
+/**
+ * 默认单池连接上限。
+ *
+ * 2026-12-13 从 40 下调到 10：本机 PostgreSQL `max_connections=200`，而同一台机器
+ * 上会同时存在多个 api 实例（8805 生产、各会话的 dev/临时实例）与多个 ai-service
+ * 实例。按 40 算，5 个实例就把 200 张票用光，实测 18:12 直接出现
+ * `remaining connection slots are reserved for roles with the SUPERUSER attribute`，
+ * 随后 PG 崩溃、进入 recovery，整条 API 链路 502。
+ *
+ * 取 10 的理由：单实例 10 条连接足够吃下本项目日常并发（每次查询毫秒级），
+ * 10 × 10 实例 = 100，正好留出一半余量给 psql / 迁移 / 备份等临时连接。
+ * 确实需要更大的实例（生产单机大流量）用 `DB_POOL_MAX` 显式上调，不要改回默认值。
+ */
+const DEFAULT_POOL_MAX = 10
 const DEFAULT_IDLE_TIMEOUT_SEC = 30
 const DEFAULT_CONNECT_TIMEOUT_SEC = 5
 const DEFAULT_MAX_LIFETIME_SEC = 30 * 60
