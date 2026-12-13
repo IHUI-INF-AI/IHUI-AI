@@ -232,4 +232,37 @@ describe('MasterAgentEditor 只读查看（内置定义）', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
+
+/**
+ * 2026-12-13：只读抽屉曾被用户看成「能改」——
+ * 工具/技能芯片带叉、下面还留「输名字后回车添加」，即使 fieldset 统一禁用，
+ * 人第一眼仍以为可以删/可以加。只读态收成纯展示，编辑态保持原样（成对留对照）。
+ */
+describe('MasterAgentEditor 只读态不冒充可编辑', () => {
+  it('只读查看不渲染芯片移除叉号，也不留添加入口', async () => {
+    mockFetch([], { tools: ['read_file'], skills: ['web-search'] })
+    render(
+      <MasterAgentEditor
+        definitionId="def-1"
+        knownTools={[]}
+        knownSkills={[]}
+        readOnly
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    )
+    await screen.findByDisplayValue('评审员')
+    expect(screen.queryAllByRole('button', { name: /^移除 / })).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: /^添加/ })).toHaveLength(0)
+    expect(screen.queryByPlaceholderText('输名字后回车添加')).toBeNull()
+  })
+
+  it('编辑态仍保留移除叉号与添加入口（正向对照）', async () => {
+    mockFetch([], { tools: ['read_file'] })
+    renderEditor()
+    await screen.findByDisplayValue('评审员')
+    expect(screen.getAllByRole('button', { name: '移除 read_file' })).toHaveLength(1)
+    expect(screen.getByPlaceholderText('输名字后回车添加')).toBeTruthy()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

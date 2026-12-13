@@ -147,6 +147,7 @@ export function MasterAgentEditor({
           {loading ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取…</p>
           ) : tab === 'edit' && detail ? (
+            // 2026-12-13：只读查看只做展示 —— TokenListField 在 disabled 态不再画叉、不再给输入框。
             <AgentEditorEditForm src={src} readOnly={readOnly} />
           ) : tab === 'versions' ? (
             <AgentEditorVersions src={src} readOnly={readOnly} />
