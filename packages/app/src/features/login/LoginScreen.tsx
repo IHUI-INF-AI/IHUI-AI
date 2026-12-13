@@ -1534,9 +1534,10 @@ export function LoginScreen(props: LoginScreenProps) {
 // ===== 样式 =====
 
 function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
-  // 页面/卡片背景:严格随主题(2026-09-04 token 统一后 surface.card 深色即 #1A1A1A,
-  // 对齐 web 端 .dark --color-card = hsl(0 0% 10%);浅色 surface.light 纯白,无需硬编码)
-  const surface = colorScheme === 'dark' ? tk.surface.card : tk.surface.light
+  // 页面/卡片/输入框统一取页底色:登录页与启动屏、主应用页底是同一张纸。
+  // 此前浅色 card=#FFFFFF 压在 page=#F5F5F5 上,形成一块白一块灰的拼贴;
+  // 深色 card=#1A1A1A 压在 page=#242424 上同病。三处同底后靠描边分层。
+  const surface = tk.surface.bg
   // 品牌按钮文字:浅色品牌=黑底→白字,深色品牌=白底→黑字
   const onBrandText = tk.brand.foreground
   // 输入框底色:web Input 为 bg-transparent(透出页面底色),RN 对应用 surface(与页面同底),
