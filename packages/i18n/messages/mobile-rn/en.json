@@ -8394,5 +8394,12 @@
     "empty": "No records",
     "retry": "Retry",
     "record": "Record"
+  },
+  "scheduleTasks": {
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "cron": "Schedule",
+    "lastRun": "Last run",
+    "neverRun": "Never run"
   }
 }

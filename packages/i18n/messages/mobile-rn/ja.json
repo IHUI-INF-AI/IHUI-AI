@@ -8394,5 +8394,12 @@
     "empty": "レコードなし",
     "retry": "再試行",
     "record": "レコード"
+  },
+  "scheduleTasks": {
+    "enabled": "有効",
+    "disabled": "無効",
+    "cron": "実行規則",
+    "lastRun": "前回実行",
+    "neverRun": "未実行"
   }
 }
