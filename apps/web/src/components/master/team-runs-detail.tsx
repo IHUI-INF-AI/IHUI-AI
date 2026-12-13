@@ -7,7 +7,7 @@
 
 import { ArrowLeft } from 'lucide-react'
 import type { SubagentDispatch } from '@ihui/api-client'
-import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 
 import {
   FAILED_STATUS,

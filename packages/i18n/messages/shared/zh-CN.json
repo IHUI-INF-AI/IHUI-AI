@@ -1068,6 +1068,7 @@
       "recommendedReasonLabel": "推荐理由：",
       "recommendedHint": "已默认选中推荐项，可改选；再点一次可取消选择。",
       "waitingForAnswer": "模型已暂停，等待你的回答",
+      "answerAllHint": "请先回答所有问题再提交",
       "statusAnswered": "已回答",
       "statusWithdrawn": "已撤回",
       "statusTimeout": "已超时",

@@ -17,7 +17,7 @@ import type { Teacher, TForm } from './types'
 import { TeacherFilter } from './TeacherFilter'
 import { TeacherTable } from './TeacherTable'
 import { TeacherDialog } from './TeacherDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function EduTeacherPage() {
   const t = useTranslations('admin.edu.teacher')
@@ -117,7 +117,8 @@ export default function EduTeacherPage() {
   const rows = data?.list ?? []
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       <div>
         <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
@@ -155,7 +156,7 @@ export default function EduTeacherPage() {
         pending={saveMut.isPending}
         err={err}
       />
-    </AdminPageContainer>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { AdminPageContainer } from '@/components/common'
+import { BackButton } from '@/components/common'
 import {
   BarChart3,
   Building2,
@@ -87,7 +87,8 @@ export default function EduReportsCompanyStudyPage() {
   ]
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       <div>
         <h1 className="text-display font-bold tracking-tight">公司学习报表</h1>
         <p className="mt-1 text-body text-muted-foreground">
@@ -134,7 +135,7 @@ export default function EduReportsCompanyStudyPage() {
           ))}
         </div>
       )}
-    </AdminPageContainer>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

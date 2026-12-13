@@ -29,7 +29,7 @@ import {
   TooltipTrigger,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { BackButton } from '@/components/common'
 
 /** 安装状态 → 展示样式(active/removed 之外的状态按原样展示,兜底灰) */
 function statusTone(status: string): string {
@@ -64,7 +64,8 @@ export default function GithubAppAdminPage() {
     error instanceof Error ? `${t('loadFailed')}:${error.message}` : t('loadFailed')
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
@@ -146,7 +147,7 @@ export default function GithubAppAdminPage() {
           </div>
         )}
       </section>
-    </AdminPageContainer>
+    </div>
   )
 }
 

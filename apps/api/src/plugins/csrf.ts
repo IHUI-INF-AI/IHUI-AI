@@ -240,6 +240,13 @@ const PUBLIC_PREFIXES = [
   // 逐个写精确整路径;防线 = 全局限流 + stage 白名单(漏斗) + 字段限长(线索) + 只写各自一张表。
   '/api/vip/funnel/track',
   '/api/vip/enterprise/lead',
+  // WS 换票(2026-12-13 立,真机复测阻塞项):POST /ws/ticket 的调用方是 Android 被控端
+  // 与桌面 host.py,两端都只带 `Authorization: Bearer <access>`、不带浏览器 cookie,
+  // 也没有 CSRF token 可带。该路由自身 `await authenticate(request)` 逐请求验 access
+  // token(失败 401,见 ws-notifications.ts),CSRF 在这里没有防护对象;不豁免则所有
+  // 非浏览器被控端在换票这一步被 403「CSRF 令牌缺失或无效」挡死,远控根本连不上。
+  // 精确整路径,不放 `/ws/` 前缀(避免连 /ws/remote 等同族路由一起放过)。
+  '/ws/ticket',
   // 设备配对兑换(2026-11-28):8 位一次性配对码本身就是凭据,调用方是 CLI/桌面端,
   // 不带浏览器 cookie,也没有 CSRF token;防线是码的 TTL/单次消费/每小时次数上限。
   // 精确整路径,只放这一条兑换入口,不放整个 /api/devices 族(用户面写端点仍走

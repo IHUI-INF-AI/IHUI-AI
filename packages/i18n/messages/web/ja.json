@@ -12640,7 +12640,8 @@
       "selectHint": "一つ選んで続行",
       "skip": "質問をスキップ",
       "submit": "回答を送信",
-      "title": "AIが回答を待っています"
+      "title": "AIが回答を待っています",
+      "waitingForAnswer": "モデルは一時停止中です。回答をお待ちしています"
     },
     "quotaExhaustedNotice": "このモデルを提供する事業者のアカウント利用枠を使い切ったため、プラットフォームは他のすべての経路への自動切り替えを試みましたが失敗しました。お客様のアカウントが原因ではありません。時間をおいて再度お試しいただくか、「無料」の表示があるモデルを選択してください。",
     "quotaExhaustedTitle": "モデル提供事業者のアカウント利用枠が上限に達しました",
@@ -13108,6 +13109,10 @@
     "officeDownload": "ダウンロードして表示",
     "officeSelectedCell": "選択中 {cell}",
     "officeRowsTruncated": "先頭 {rows} 行のみ表示",
+    "pdfPageIndicator": "{page} / {total} ページ",
+    "pdfPageOnly": "{page} ページ",
+    "pdfPageJump": "ページへ移動",
+    "pdfPageJumpLabel": "ページ番号",
     "pptxNotes": "ノート",
     "pptxOutline": "テキストアウトライン",
     "csvPreviewMeta": "{rows} 行 × {cols} 列",

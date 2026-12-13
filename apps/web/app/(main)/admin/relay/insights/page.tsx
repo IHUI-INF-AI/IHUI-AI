@@ -18,7 +18,7 @@ import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { BackButton } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +74,8 @@ export default function InsightsPage() {
   const summary = data?.summary
 
   return (
-    <AdminPageContainer>
+    <div className="px-4 py-4 space-y-4">
+      <BackButton />
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
@@ -154,7 +155,7 @@ export default function InsightsPage() {
           ))}
         </div>
       )}
-    </AdminPageContainer>
+    </div>
   )
 }
 // __PROVENANCE_TAIL__

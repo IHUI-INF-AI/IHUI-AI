@@ -10,8 +10,8 @@ name: finance-tax-automation
 description: "执行电子税务局/社保/医保/公积金/企业网银的浏览器自动化: 取发票底账与银行流水、增值税/企业所得税/个税申报预填、社保公积金增减员与汇缴。用结构化点位包(入口/候选定位器/探测顺序/期望态/回执/红线)驱动 browser_* 工具,人工闸前停手,回执可追溯。Use when the user asks to 报税、申报、取数、对账、社保增减员、公积金汇缴, or to run AI 代账/报税 automation on external platforms."
 license: Apache-2.0
 metadata:
-  version: "1.0"
-  author: IHUI-AI
+version: "1.0"
+author: IHUI-AI
 ---
 
 # Finance / Tax Platform Automation

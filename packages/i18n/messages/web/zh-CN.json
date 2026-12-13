@@ -12711,7 +12711,8 @@
       "selectHint": "选择一项继续",
       "skip": "跳过提问",
       "submit": "提交回答",
-      "title": "AI 需要你的回答"
+      "title": "AI 需要你的回答",
+      "waitingForAnswer": "模型已暂停，等待你的回答"
     },
     "quotaExhaustedNotice": "该模型所属厂商的账号额度已用完(不是你的账户问题),平台已自动尝试改道其他通道仍未成功。请稍后再试,或改选带「免费」标识的模型。",
     "quotaExhaustedTitle": "厂商账号额度已用尽",
@@ -13185,6 +13186,10 @@
     "officeDownload": "下载查看",
     "officeSelectedCell": "已选择 {cell}",
     "officeRowsTruncated": "仅显示前 {rows} 行",
+    "pdfPageIndicator": "第 {page} / {total} 页",
+    "pdfPageOnly": "第 {page} 页",
+    "pdfPageJump": "跳转到页",
+    "pdfPageJumpLabel": "页码",
     "pptxNotes": "备注",
     "pptxOutline": "文字大纲",
     "csvPreviewMeta": "共 {rows} 行 × {cols} 列",

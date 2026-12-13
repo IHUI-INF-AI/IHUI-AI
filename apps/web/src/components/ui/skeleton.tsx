@@ -18,34 +18,17 @@ type SkeletonVariant = 'default' | 'text' | 'avatar' | 'card' | 'table-row' | 'l
 interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: SkeletonVariant
   rows?: number
-  /** 兼容旧公共出口：与 rows 同义，批量占位时二选一。 */
-  count?: number
 }
 
 function PulseLine({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-md bg-muted', className)} />
 }
 
-export function Skeleton({ variant = 'default', rows = 1, count, className, ...props }: SkeletonProps) {
-  const total = Math.max(1, count ?? rows)
-  const card = (
-    <div className="space-y-3 rounded-xl border p-3 shadow-elevation-md">
-      <PulseLine className="h-4 w-1/3" />
-      <div className="space-y-2">
-        <PulseLine className="h-4 w-full" />
-        <PulseLine className="h-4 w-2/3" />
-      </div>
-      <div className="mt-2 flex gap-2">
-        <PulseLine className="h-8 w-20" />
-        <PulseLine className="h-8 w-20" />
-      </div>
-    </div>
-  )
-
+export function Skeleton({ variant = 'default', rows = 1, className, ...props }: SkeletonProps) {
   if (variant === 'table-row') {
     return (
       <div className={cn('space-y-2', className)} {...props}>
-        {Array.from({ length: total }, (_, i) => (
+        {Array.from({ length: rows }, (_, i) => (
           <PulseLine key={`sk-r-${i}`} className="h-10 w-full" />
         ))}
       </div>
@@ -55,7 +38,7 @@ export function Skeleton({ variant = 'default', rows = 1, count, className, ...p
   if (variant === 'list') {
     return (
       <div className={cn('space-y-3', className)} {...props}>
-        {Array.from({ length: total }, (_, i) => (
+        {Array.from({ length: rows }, (_, i) => (
           <div key={`sk-l-${i}`} className="flex items-center gap-3">
             <PulseLine className="h-10 w-10 shrink-0" />
             <div className="flex-1 min-w-0 space-y-2">
@@ -70,10 +53,16 @@ export function Skeleton({ variant = 'default', rows = 1, count, className, ...p
 
   if (variant === 'card') {
     return (
-      <div className={cn(total > 1 ? 'space-y-3' : undefined, className)} {...props}>
-        {Array.from({ length: total }, (_, i) => (
-          <React.Fragment key={`sk-c-${i}`}>{card}</React.Fragment>
-        ))}
+      <div className={cn('space-y-3 rounded-xl border p-3', className)} {...props}>
+        <PulseLine className="h-4 w-1/3" />
+        <div className="space-y-2">
+          <PulseLine className="h-4 w-full" />
+          <PulseLine className="h-4 w-2/3" />
+        </div>
+        <div className="mt-2 flex gap-2">
+          <PulseLine className="h-8 w-20" />
+          <PulseLine className="h-8 w-20" />
+        </div>
       </div>
     )
   }
@@ -91,20 +80,13 @@ export function Skeleton({ variant = 'default', rows = 1, count, className, ...p
   }
 
   if (variant === 'avatar') {
-    if (total === 1) return <PulseLine className={cn('h-10 w-10 rounded-md', className)} {...props} />
-    return (
-      <div className={cn('flex gap-2', className)} {...props}>
-        {Array.from({ length: total }, (_, i) => (
-          <PulseLine key={`sk-a-${i}`} className="h-10 w-10 shrink-0" />
-        ))}
-      </div>
-    )
+    return <PulseLine className={cn('h-10 w-10 rounded-md', className)} {...props} />
   }
 
-  if (variant === 'text' || total > 1) {
+  if (variant === 'text' || rows > 1) {
     return (
       <div className={cn('space-y-2', className)} {...props}>
-        {Array.from({ length: total }, (_, i) => (
+        {Array.from({ length: rows }, (_, i) => (
           <PulseLine key={`sk-t-${i}`} className="h-4 w-full" />
         ))}
       </div>

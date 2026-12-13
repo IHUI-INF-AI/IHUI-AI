@@ -16,7 +16,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { Badge } from '@/components/data'
 import { Button } from '@ihui/ui-react'
 

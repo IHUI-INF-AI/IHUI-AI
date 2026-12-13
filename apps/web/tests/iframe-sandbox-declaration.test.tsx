@@ -82,6 +82,29 @@ describe('运行时:消费端真实渲染出的 sandbox', () => {
     expect(sandboxTokens(el)).toEqual([])
     expect((el as Element).getAttribute('sandbox')).toBe(STRICT)
   })
+
+  it('OfficeViewer 渲染出的档 = 源码里声明的那一档(且逐字带 same-origin 的理由声明)', async () => {
+    // OfficeViewer 只用到 useTranslations('a11y') 取文案,取词不影响 iframe 属性
+    vi.doMock('next-intl', () => ({
+      useTranslations: () => (key: string) => key,
+    }))
+    const { OfficeViewer } = await import('@/components/media/OfficeViewer')
+    const { container } = render(
+      React.createElement(OfficeViewer, {
+        url: 'https://example.com/report.docx',
+        fileName: 'r.docx',
+      }),
+    )
+    const el = container.querySelector('iframe')
+    expect(el, 'OfficeViewer 必须渲染出 iframe').not.toBeNull()
+    const tokens = sandboxTokens(el) as string[]
+    expect(tokens).toEqual(['allow-scripts', 'allow-same-origin', 'allow-popups'])
+    // 这一档是本票唯一允许同时给 scripts + same-origin 的站点,理由必须是"跨源第三方查看器"
+    expect(tokens).toContain('allow-same-origin')
+    expect(tokens).not.toContain('allow-forms')
+    expect(tokens.some((t) => t.startsWith('allow-top-navigation'))).toBe(false)
+    vi.doUnmock('next-intl')
+  })
 })
 
 /* ── ② 源码审计:每一处宽档必须带理由 ───────────────────────────────────────── */
@@ -184,12 +207,13 @@ const AUDITED = [
   'apps/web/src/components/ai/tool-call-card.tsx',
   'apps/web/src/components/chat/artifact-canvas.tsx',
   'apps/web/src/components/chat/canvas-overlay.tsx',
+  'apps/web/src/components/media/OfficeViewer.tsx',
   'apps/web/src/components/work-panel/web-work-panel.tsx',
   'apps/web/src/components/chat/skill-library.tsx',
 ]
 
-/** 唯一允许同时给 scripts + same-origin 的站点(其余一律不给)。当前没有例外。 */
-const SAME_ORIGIN_ALLOWED_FILES: string[] = []
+/** 唯一允许同时给 scripts + same-origin 的站点(其余一律不给) */
+const SAME_ORIGIN_ALLOWED_FILES = ['apps/web/src/components/media/OfficeViewer.tsx']
 
 describe('源码审计:sandbox 字面量必须来自唯一档表,放宽必须带理由', () => {
   it('名单不为空(空扫等于判据失明,不得记为通过)', () => {

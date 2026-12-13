@@ -12640,7 +12640,8 @@
       "selectHint": "하나를 선택하세요",
       "skip": "건너뛰기",
       "submit": "답변 제출",
-      "title": "AI가 답변을 기다립니다"
+      "title": "AI가 답변을 기다립니다",
+      "waitingForAnswer": "모델이 일시 중지되었습니다. 답변을 기다리는 중입니다"
     },
     "quotaExhaustedNotice": "해당 모델의 제공사 계정 한도가 모두 소진되었습니다(고객님의 계정 문제가 아닙니다). 플랫폼이 다른 경로를 통한 자동 전환을 시도했으나 모두 실패했습니다. 잠시 후 다시 시도하시거나 무료 표시가 있는 모델을 선택해 주세요.",
     "quotaExhaustedTitle": "모델 제공사 계정 한도를 모두 소진했습니다",
@@ -13108,6 +13109,10 @@
     "officeDownload": "다운로드하여 보기",
     "officeSelectedCell": "선택됨 {cell}",
     "officeRowsTruncated": "처음 {rows}행만 표시",
+    "pdfPageIndicator": "{page} / {total} 페이지",
+    "pdfPageOnly": "{page} 페이지",
+    "pdfPageJump": "페이지로 이동",
+    "pdfPageJumpLabel": "페이지 번호",
     "pptxNotes": "메모",
     "pptxOutline": "텍스트 개요",
     "csvPreviewMeta": "{rows}행 × {cols}열",

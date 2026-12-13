@@ -22,7 +22,7 @@ import {
 import { fetchProvidersAvailability } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { BackButton } from '@/components/common'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 
 /** 状态 → 显示配置 */
@@ -70,7 +70,8 @@ export default function ProvidersHealthPage() {
   const summary = data?.summary
 
   return (
-    <AdminPageContainer>
+    <div className="space-y-4 px-4 py-4">
+      <BackButton />
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
@@ -213,7 +214,7 @@ export default function ProvidersHealthPage() {
           </div>
         )}
       </section>
-    </AdminPageContainer>
+    </div>
   )
 }
 

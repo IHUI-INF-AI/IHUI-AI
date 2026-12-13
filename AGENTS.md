@@ -27,7 +27,6 @@
 - 16 零弹窗:计划任务 pythonw/wscript //B/-WindowStyle Hidden;第三方走 run-hidden.py;GUI 日志落文件。
 - 17 宿主不可污染:禁虚拟硬盘/bcdedit 写/改分区盘符;系统验证走 CI 或云主机;违规四清并留证据。
 - 18 零 worktree/零整仓复制;并行实验走云主机或 isolated-git 私有索引;副本按内容判(≥2 仓库标志目录且 .git 缺失/失效)。
-- 办公单一真相源:全项目文件编辑/预览/转换/AI 修订只能走文档中心 + 统一文件查看器;任何模块/子应用/独立页不得自建第二套;真实 Office 编辑引擎未落地前,预览不得冒充编辑;课堂工作台等独立实现只算受限离线回退。
 - 机器事实(盘符/gitdir/远端/代理/服务宿主/PowerShell 身份/TEMP)每次用时现测,本文不写死。
 - 计划:唯一 PROJECT_PLAN.md,完成即删行,认领即租约(日期+持有者)。
 - 测试:禁连生产库(PG 8810/Redis 8811),跑两次行数不变才算过。
@@ -87,12 +86,6 @@
 - `pnpm format:check` 只判本次改动文件(差值棘轮 `scripts/check-format-changed.mjs`;CI 用 `FORMAT_BASE_REF`,全量存量审计用 `pnpm format:check:all`)。
 - **共享层优先(强制)**:写新代码前先查 `packages/shared/src/{hooks,utils,stores,constants}`、`packages/types`、`packages/api-client`,端内禁止重新实现共享层已有功能;跨端可用的先提取到 shared(工厂模式 + 平台 adapter 注入,禁止 `Platform.OS==='web'` 分支进共享层);平台特有的在文件头注释 `// 平台特有:依赖 [DOM/RN/Taro] API`。守门:`check-shared-layer-duplication.mjs`。
 ## 4. 前端 UI 约束
-### 办公/文档能力单一真相源(强制,2026-12-13 机主定案)
-- **唯一办公层**:文档中心负责文件入口与权限;统一文件查看器 `FileViewerDialog` 负责取字节/下载/全屏/AI 解读/AI 修订/版本;统一派发器 `UniversalFilePreview` 负责全格式分流;判型只认 `lib/file-preview-kind.ts`;Office 渲染只认 `FilePreview` → `OfficePreview` / `OfficeConvertPreview`。页面、业务模块、子应用、独立页一律接入这一层,禁止自建第二张判型表、第二套 PDF/Office 查看器或第二套 AI 修订。
-- **新代码禁止直接引底层渲染器**:`PDFViewer`、`OfficePreview`、`OfficeConvertPreview` 只允许出现在 `src/components/media` 的办公层内部;业务页面只引 `FileViewerDialog` 或 `UniversalFilePreview`。`RichFilePreview` 仅保留会话流既有调用面的纯别名,不得新增使用;`PdfFilePreview` 已进入退役清单,存量只减不增,不得新增引用。
-- **编辑口径**:项目当前只有“预览 + AI 修订”,没有 WPS 式手工 Office 编辑器。预览、下载、AI 修订都不得对外冒充“编辑”;要新增手工编辑,必须先落一套全项目共享的编辑层并接文档中心权限/保存/版本,禁止各页用 contentEditable 或局部编辑器拼第二套。
-- **独立页边界**:课堂工作台等单文件/离线页只算受限回退,不是统一办公底层;正式入口必须迁入 IHUI Web 并接文档中心、统一查看器与统一修订。迁移未完成前,不得以“独立页已发布”宣称办公能力收尾。
-- **守门**:`apps/web/src/components/media/__tests__/office-single-source.test.ts` 锁定“底层渲染器只在 media 办公层、旧 PDF 包装不复活、RichFilePreview 只是纯别名”;新违规即红。
 - compact 紧凑、elegant 优雅;hover 用 subtle 颜色变化,不要蓝色发光边框;复用 `packages/ui-react` 的 Card/Button/Input/Dialog;状态徽章 draft 灰/published 绿;积分正绿负红。
 ### 品牌 CTA / 主按钮色同源(强制)
 - **唯一写法**:品牌实底 + 其上文字,RN/共享包写 `brand.cta`(底)+ `brand.ctaForeground`(字)成对;CSS 侧 `--color-cta` + `--color-cta-foreground`。黑/白反转:亮=纯黑底白字,暗=纯白底黑字,`.dark` 显式覆盖。调观感只改 `tokens.css` 一处,三端同动,禁止端内单独覆盖或自立 CTA 档(`brand.ctaFill/ctaText` 类混血键已删,不得加回)。跨端 Button 基座唯一源 = `packages/design-tokens/src/button-variants.ts`(`SHARED_BUTTON_BASE/VARIANT/SIZE` 三表,两端 cva 先 spread 再追加,禁止端内抄同档 class string;锁定 `scripts/tests/shared-button-tier-base.test.mjs`)。新增品牌档:先落 `tokens.css` → 同源对账门映射表登记;RN 专属键进 `RN_ONLY_BRAND_KEYS` 须写明理由,豁免项消失同样算红。

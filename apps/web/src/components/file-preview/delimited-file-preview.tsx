@@ -37,7 +37,8 @@ import { GatedBlobError, readGatedBlob } from '@/lib/gated-blob-fetch'
  * 表头用 `sticky top-0` 固定;列宽由 `columnWidthsInCh` 按**可见行**最长内容算(CJK 记双宽),
  * 上限夹住后交给 CSS 换行,不裁内容。
  *
- * 这是 CSV/TSV 的唯一预览实现:表头 sticky、行数/列数如实披露、失败态逐型给错误卡。
+ * 与既有 `CsvPreview`(media/message-file-preview.tsx)的差别就是这三条 + TSV:
+ * 那边把表头算进裁剪额度、失败时渲染成一条裸链接、并且没有表头粘住。
  */
 
 export interface DelimitedFilePreviewProps {
