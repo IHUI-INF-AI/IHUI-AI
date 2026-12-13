@@ -18,7 +18,8 @@ import { Badge } from '@/components/data'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatCnyCents, getActiveCurrency } from '@/lib/display-currency'
+import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
 import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
@@ -220,6 +221,15 @@ export default function VipPage() {
           {t('title')}
         </h1>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        {/* 展示币种切换：卡片金额由 formatCnyCents 统一换算，扣费仍以人民币结算 */}
+        <div className="flex flex-col items-center gap-1 pt-1">
+          <CurrencySwitcher />
+          {getActiveCurrency() !== 'CNY' && (
+            <p className="text-label text-muted-foreground">
+              金额按参考汇率折算为 {getActiveCurrency()}，实际扣费以人民币结算
+            </p>
+          )}
+        </div>
       </header>
 
       {/* 续费提醒:到期前七天内出现,折扣与天数全部来自后端同一套口径 */}

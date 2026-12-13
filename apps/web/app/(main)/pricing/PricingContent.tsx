@@ -14,7 +14,8 @@ import { BackButton } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatCnyCents, getActiveCurrency } from '@/lib/display-currency'
+import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { inferVipTier, vipLevelLabel } from '@/lib/vip-level-label'
 import { ComparisonTable } from './ComparisonTable'
 import { Guarantee } from './Guarantee'
@@ -173,6 +174,15 @@ export function PricingContent(): React.JSX.Element {
         <p className="mx-auto max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
           {t('subtitle')}
         </p>
+        {/* 展示币种切换：价格由 formatCnyCents 统一换算，扣费仍以人民币结算 */}
+        <div className="flex flex-col items-center gap-1">
+          <CurrencySwitcher />
+          {getActiveCurrency() !== 'CNY' && (
+            <p className="text-label text-muted-foreground">
+              金额按参考汇率折算为 {getActiveCurrency()}，实际扣费以人民币结算
+            </p>
+          )}
+        </div>
       </section>
 
       {/* 2026-12-11 停用 SocialProof：硬编码的注册/月活/企业客户数字属虚假宣传，不得再渲染 */}
