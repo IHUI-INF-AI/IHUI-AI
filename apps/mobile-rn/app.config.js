@@ -86,7 +86,7 @@ function hasLlamaRn() {
  * 直接拒装(只能全删重装,本地登录态全丢)。**每次发版后把 FLOOR 抬到本次号**;
  * 构建命令仍应显式传 IHUI_VERSION_CODE(gradle 侧 -PversionCode),这里是兜底。
  */
-const VERSION_CODE_FLOOR = 26160192 // 启动屏/登录页同一纸色收口;1.32.1/26160191 已发布
+const VERSION_CODE_FLOOR = 26160194 // 英文登录页页签/条款收口;1.32.3/26160193 已安装验证
 const VERSION_CODE_CEILING = 2100000000
 
 function resolveBuildNumber() {
