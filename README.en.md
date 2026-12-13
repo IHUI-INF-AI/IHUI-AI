@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-13**
+- 🔧 Chore/Other:补齐新产物水印,重生成 Web 路由与小程序离线包 (c0d675a8c)
 - 🔧 Chore/Other:收拢多会话遗留工作树改动(启动页、管理端模块、评测产物),补齐新文件水印 (03554c829)
 - 🔧 Chore/Other:按 RN 五语词条重生成离线语言包 (b387d94f5)
 - 🐞 Fix:RN 补教育星期词条与导入页 Tab 标签 (30395b2da)
