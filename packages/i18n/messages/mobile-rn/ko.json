@@ -8394,5 +8394,12 @@
     "empty": "기록 없음",
     "retry": "다시 시도",
     "record": "기록"
+  },
+  "scheduleTasks": {
+    "enabled": "사용",
+    "disabled": "중지",
+    "cron": "실행 규칙",
+    "lastRun": "마지막 실행",
+    "neverRun": "실행 없음"
   }
 }

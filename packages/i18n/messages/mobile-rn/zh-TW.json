@@ -8394,5 +8394,12 @@
     "empty": "暫無記錄",
     "retry": "重試",
     "record": "記錄"
+  },
+  "scheduleTasks": {
+    "enabled": "已啟用",
+    "disabled": "已停用",
+    "cron": "執行規則",
+    "lastRun": "上次執行",
+    "neverRun": "從未執行"
   }
 }

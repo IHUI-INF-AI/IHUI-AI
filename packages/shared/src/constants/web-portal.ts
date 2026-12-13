@@ -193,15 +193,7 @@ export const WEB_PORTAL_SECTIONS = [
   {
     titleKey: 'webViewPortal.sections.workflows',
     fallbackLabel: '工作流与自动化',
-    entries: [
-      {
-        key: 'schedule-home',
-        titleKey: 'webViewPortal.workflows.schedule',
-        path: '/schedule',
-        domain: 'workflows',
-        fallbackLabel: '定时任务',
-      },
-    ],
+    entries: [],
   },
   {
     titleKey: 'webViewPortal.sections.analytics',
