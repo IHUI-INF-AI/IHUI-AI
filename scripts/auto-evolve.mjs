@@ -65,6 +65,7 @@ import { ticketKeyOf } from './lib/ticket-key.mjs'
 // 会话单通道排队闸(2026-12-06 立):上游并发会话上限是**全账号**口径,本机同时开两个会话
 // 只会互相撞墙(TM.00001041),撞出来的那班会被冤记成票的失败。闸门与判活口径住 lib。
 import { acquireSessionSlot, releaseSessionSlot } from './lib/session-slot.mjs'
+import { startSessionWatchdog } from './lib/session-idle-watchdog.mjs'
 import {
   acquireWorktreeLease,
   releaseWorktreeLease,
@@ -2395,6 +2396,21 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
   const t0 = Date.now()
   // windowsVerbatimArguments 必带(同 probe:node 对 cmd.exe 的默认引用改写会毁模板内引号)
   let r
+  // 2026-12-13:spawnSync 阻塞事件循环,进程内定时器抓不到“模型端不再发工具调用”。
+  // 独立看门狗按 node 子进程命令行里的唯一 prompt 文件名定位会话,CPU 连续 idleMs 不动即杀,
+  // 留下 stalled 哨兵;父进程据此记 session-stalled,而不是等满 15 分钟才记 timeout。
+  let watchdog = null
+  let watchdogState = null
+  try {
+    watchdog = startSessionWatchdog({
+      promptFile,
+      root: ROOT,
+      idleMs: Math.max(2, Number(gates.sessionIdleMinutes ?? 4)) * 60_000,
+      maxMs: gates.maxSessionMinutes * 60_000,
+    })
+  } catch (e) {
+    console.error(`⚠️ 会话看门狗启动失败(继续跑,超时兜底):${e?.message ?? e}`)
+  }
   try {
     r = spawnSync(CMD_EXE, ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -2414,6 +2430,8 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
       encoding: 'utf8',
     })
   } finally {
+    // 看门狗必须在会话退出后立刻收尸,否则残留进程会盯到下一班。
+    watchdogState = watchdog?.stop?.() ?? null
     // 成功、失败、超时、抛错都必须把槽位放掉 —— 否则一次异常就永久堵死整条会话通道。
     releaseSessionSlot(slot.handle)
   }
@@ -2445,7 +2463,20 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     durationMs,
     maxSessionMinutes: gates.maxSessionMinutes,
   })
-  if (roundCut.timedOut) {
+  // 看门狗的哨兵高于 exit code:进程被 taskkill 后 spawnSync 只会回报 killed/signal,
+  // 不区分“到总时长”与“模型端连续不动”。先判 idle,再判 max,单独归因到 stalled。
+  const stalled = watchdogState?.stalled ?? null
+  if (stalled) {
+    action = 'session-stalled'
+    exitCode = r.status ?? null
+    timedOut = true
+    failureKind = 'stalled'
+    const idleMin = Math.round(Number(stalled.idleMs ?? 0) / 60_000)
+    why =
+      stalled.reason === 'max'
+        ? `会话总时长到顶被看门狗终止(≤${gates.maxSessionMinutes} 分钟),不是票面失败`
+        : `会话连续 ${idleMin} 分钟 CPU 零增长、无工具调用 ⇒ 模型端停滞,已终止;不是票面失败`
+  } else if (roundCut.timedOut) {
     action = 'session-timeout'
     exitCode = roundCut.exitCode
     timedOut = true
@@ -2529,6 +2560,7 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     tokensMeasured,
     costUsd,
     transcript,
+    stalled: stalled ? { reason: stalled.reason, at: stalled.at ?? null } : null,
     // 会话自己给的终态理由(no_progress / max_iterations / …)。它和 exit 码是两个问题:
     // 本次实测到的形状是 exit=3 + `stopReason=no_progress` + 12.6 万 prompt token 而 completion 只有 22 token
     // ⇒ 会话把预算花在读台账/规则全文上、没力气动手。只记 exit 就永远分不出"该改提示词"还是"该改运行器"。
