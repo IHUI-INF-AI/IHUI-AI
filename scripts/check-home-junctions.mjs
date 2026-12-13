@@ -39,6 +39,32 @@ import { pathToFileURL } from 'node:url'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
+// ── 系统二进制一律取绝对路径(Q40,2026-12-13)──
+// 最小 PATH 的会话/计划任务里裸名会 ENOENT;SystemRoot 由 Windows 保证存在且不依赖 PATH。
+const SYSTEM32_DIR = (() => {
+  const root = process.env.SystemRoot || process.env.windir
+  if (typeof root === 'string' && /^[A-Za-z]:[\\/]/.test(root)) return join(root, 'System32')
+  return null
+})()
+
+/** 解析顺序:env 全路径 → System32\名(须真实存在)→ 裸名(回落 PATH)。 */
+function systemBin(name, envVar) {
+  const fromEnv = envVar ? process.env[envVar] : null
+  if (typeof fromEnv === 'string' && /[\\/]/.test(fromEnv)) return fromEnv
+  if (SYSTEM32_DIR) {
+    const p = join(SYSTEM32_DIR, name)
+    try {
+      if (existsSync(p)) return p
+    } catch {
+      /* 取不到就落回裸名 */
+    }
+  }
+  return name
+}
+
+const CMD_EXE = systemBin('cmd.exe', 'ComSpec')
+const FSUTIL_EXE = systemBin('fsutil.exe', null)
+
 /**
  * 找出登记项留下的"改名现场" `<原名>.pre-junction-<时间戳>`。
  *
@@ -200,7 +226,7 @@ export function isLink(path) {
   }
   if (platform() !== 'win32') return false
   try {
-    const out = execFileSync('fsutil.exe', ['reparsepoint', 'query', path], {
+    const out = execFileSync(FSUTIL_EXE, ['reparsepoint', 'query', path], {
       encoding: 'utf8',
       windowsHide: true,
       timeout: 8000,
@@ -310,7 +336,7 @@ function selfTest() {
       })
 
       const good = join(s, 'good')
-      execFileSync('cmd.exe', ['/c', 'mklink', '/J', good, dest], {
+      execFileSync(CMD_EXE, ['/c', 'mklink', '/J', good, dest], {
         windowsHide: true,
         timeout: 20000,
         stdio: ['ignore', 'pipe', 'ignore'],
@@ -323,7 +349,7 @@ function selfTest() {
 
       // ── stash 残留(改道中断留下的旧名)必须可见 —— 此前它在家目录里挂着,16 项判据全看不见 ──
       const stashLink = `${good}.pre-junction-2026-01-01T00-00-00-000Z`
-      execFileSync('cmd.exe', ['/c', 'mklink', '/J', stashLink, dest], {
+      execFileSync(CMD_EXE, ['/c', 'mklink', '/J', stashLink, dest], {
         windowsHide: true,
         timeout: 20000,
         stdio: ['ignore', 'pipe', 'ignore'],
@@ -366,7 +392,7 @@ function selfTest() {
       })
 
       const bad = join(s, 'bad')
-      execFileSync('cmd.exe', ['/c', 'mklink', '/J', bad, join(s, 'nope')], {
+      execFileSync(CMD_EXE, ['/c', 'mklink', '/J', bad, join(s, 'nope')], {
         windowsHide: true,
         timeout: 20000,
         stdio: ['ignore', 'pipe', 'ignore'],
