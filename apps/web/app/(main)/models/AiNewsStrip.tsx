@@ -63,7 +63,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
             <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Newspaper className="h-3.5 w-3.5" />
             </div>
-            <h2 className="text-body font-semibold">{t('aiNews.title')}</h2>
+            <h2 className="section-title-sm">{t('aiNews.title')}</h2>
             <span className="text-size-badge text-muted-foreground">
               {t('aiNews.fallbackHint')}
             </span>
@@ -98,7 +98,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
             <Newspaper className="h-3.5 w-3.5" />
           </div>
-          <h2 className="text-body font-semibold">{t('aiNews.title')}</h2>
+          <h2 className="section-title-sm">{t('aiNews.title')}</h2>
           <span className="text-size-badge text-muted-foreground">{t('aiNews.subtitle')}</span>
         </div>
         <div className="flex items-center gap-1.5">

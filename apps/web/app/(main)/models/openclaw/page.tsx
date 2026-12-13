@@ -42,7 +42,7 @@ export default async function OpenClawPage() {
               <Rocket className="h-6 w-6" />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-semibold">{t('openclaw.hero.title')}</h2>
+              <h2 className="section-title">{t('openclaw.hero.title')}</h2>
               <p className="page-subtitle">{t('openclaw.hero.desc')}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button className="gap-1.5">

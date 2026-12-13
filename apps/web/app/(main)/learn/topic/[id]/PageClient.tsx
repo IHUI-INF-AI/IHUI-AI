@@ -61,7 +61,7 @@ export default function LearnTopicDetailPage() {
 
   if (isLoading)
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -78,7 +78,7 @@ export default function LearnTopicDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </button>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error)?.message ?? t('notExists')}
         </div>
       </div>
@@ -161,7 +161,7 @@ export default function LearnTopicDetailPage() {
 
       {/* 包含的课程列表 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('includes')}</h2>
+        <h2 className="section-title">{t('includes')}</h2>
         {lessons.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
             <PlayCircle className="h-8 w-8 text-muted-foreground" />

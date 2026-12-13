@@ -378,7 +378,7 @@ export default function McpStorePageClient() {
         <section className="space-y-3">
           <div className="flex items-center gap-1.5">
             <Server className="h-4 w-4 text-muted-foreground" />
-            <h2 className="text-body font-semibold">{t('registeredTitle')}</h2>
+            <h2 className="section-title-sm">{t('registeredTitle')}</h2>
             {registeredServers.length > 0 && (
               <Badge variant="default">{registeredServers.length}</Badge>
             )}

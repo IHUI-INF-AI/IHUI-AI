@@ -96,7 +96,7 @@ export default function SchedulePage() {
       domain="edu"
     >
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{t('taskList')}</h2>
+        <h2 className="section-title">{t('taskList')}</h2>
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -112,12 +112,12 @@ export default function SchedulePage() {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error).message}
         </div>
       ) : tasks.length === 0 ? (

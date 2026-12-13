@@ -79,7 +79,7 @@ export default function SignInPage() {
   if (!allow) {
     return (
       <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="page-heading">
           {t('title')}
         </h1>
         <AuthGatePrompt message="请先登录后签到并查看记录" />
@@ -123,7 +123,7 @@ export default function SignInPage() {
               className="h-8 w-8 rounded-md object-cover"
               unoptimized
             />
-            <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h1 className="page-heading">
               {t('title')}
             </h1>
           </div>
@@ -144,7 +144,7 @@ export default function SignInPage() {
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       ) : todayQ.error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(todayQ.error as Error).message}
         </div>
       ) : (
@@ -203,7 +203,7 @@ export default function SignInPage() {
       )}
 
       {signMut.isError && (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(signMut.error as Error).message}
         </div>
       )}
@@ -267,7 +267,7 @@ export default function SignInPage() {
             <span className="whitespace-nowrap">{t('loading')}</span>
           </div>
         ) : historyQ.error ? (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="form-error-box">
             {(historyQ.error as Error).message}
           </div>
         ) : historyQ.data && historyQ.data.length > 0 ? (

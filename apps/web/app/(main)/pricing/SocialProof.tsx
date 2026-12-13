@@ -33,7 +33,7 @@ export function SocialProof(): React.JSX.Element {
 
   return (
     <section className="mx-auto mt-14 max-w-5xl text-center">
-      <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+      <h2 className="page-heading">
         {t('socialProof.title')}
       </h2>
       <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground min-[768px]:text-base">

@@ -108,7 +108,7 @@ export default async function ContactPage() {
       {/* 工作时间 */}
       <Card>
         <CardContent className="min-[640px]:p-3 p-3">
-          <h3 className="text-body font-semibold">{t('contact.hours.title')}</h3>
+          <h3 className="section-title-sm">{t('contact.hours.title')}</h3>
           <div className="mt-2 space-y-1 text-label text-muted-foreground">
             <div className="flex justify-between">
               <span>{t('contact.hours.weekday')}</span>

@@ -50,7 +50,7 @@ export default async function PaymentPage() {
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1 text-center">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="page-heading">
           {t('title')}
         </h1>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
@@ -86,7 +86,7 @@ export default async function PaymentPage() {
                 </div>
                 <CardTitle className="text-lg">{t(PLAN_NAME_KEY[plan.id])}</CardTitle>
                 <div className="mt-2 flex items-baseline gap-1">
-                  <span className="text-heading font-bold tracking-tight min-[768px]:text-display">
+                  <span className="page-heading">
                     {priceLabel}
                   </span>
                   {!isEnterprise && (

@@ -140,7 +140,7 @@ export default function OnboardingPage() {
 
       <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border p-3">
         <Network className="h-4 w-4 text-primary" />
-        <span className="text-body font-semibold">{t('mcpTitle')}</span>
+        <span className="section-title-sm">{t('mcpTitle')}</span>
         <span className="text-body text-muted-foreground">{t('mcpDesc')}</span>
         <span className="ml-auto inline-flex items-center gap-2 text-body">
           <Link

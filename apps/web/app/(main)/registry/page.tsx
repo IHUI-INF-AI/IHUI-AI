@@ -78,7 +78,7 @@ export default function RegistryPage() {
 
   return (
     <PageShell className="space-y-4">
-      <h1 className="text-lg font-semibold">资源更新中心</h1>
+      <h1 className="section-title">资源更新中心</h1>
 
       {upgradableCount > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">

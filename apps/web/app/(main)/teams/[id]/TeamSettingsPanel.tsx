@@ -51,7 +51,7 @@ export function TeamSettingsPanel({
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">
           {editErr && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="form-error">
               {editErr}
             </div>
           )}

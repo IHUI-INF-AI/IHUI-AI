@@ -224,7 +224,7 @@ export default function AiEduPage() {
         <section className="mt-16 rounded-lg border bg-card p-3">
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-6 w-6 text-destructive" />
-            <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h2 className="page-heading">
               교육 현장이 직면한 과제
             </h2>
           </div>
@@ -289,7 +289,7 @@ export default function AiEduPage() {
           <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
             {toolchain.map((t, i) => (
               <div key={i} className="rounded-lg border bg-card p-3">
-                <h3 className="text-body font-semibold">{t.name}</h3>
+                <h3 className="section-title-sm">{t.name}</h3>
                 <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
               </div>
             ))}

@@ -74,7 +74,7 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading }: Pr
               className="h-6 w-6"
               unoptimized
             />
-            <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h1 className="page-heading">
               {t('title')}
             </h1>
           </div>

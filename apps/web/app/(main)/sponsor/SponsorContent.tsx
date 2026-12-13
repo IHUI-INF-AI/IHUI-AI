@@ -130,7 +130,7 @@ export function SponsorContent(): React.JSX.Element {
 
       {/* Existing sponsors */}
       <section className="mt-16 ui-hero rounded-2xl border bg-card p-3 text-center">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="page-heading">
           {t('sponsorsTitle')}
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
@@ -151,7 +151,7 @@ export function SponsorContent(): React.JSX.Element {
 
       {/* Online donations: PayPal + Ko-fi */}
       <section className="mt-16 ui-hero rounded-2xl border bg-card p-3 text-center">
-        <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="page-heading">
           {t('onlineTitle')}
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

@@ -97,7 +97,7 @@ export default function ResourceDetailPage() {
 
   if (isLoading)
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -113,7 +113,7 @@ export default function ResourceDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error)?.message ?? t('notFound')}
         </div>
       </div>
@@ -136,7 +136,7 @@ export default function ResourceDetailPage() {
       </Link>
 
       <header className="space-y-3">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="page-heading">
           {resource.title}
         </h1>
         {resource.intro && <p className="text-label text-muted-foreground">{resource.intro}</p>}
@@ -199,7 +199,7 @@ export default function ResourceDetailPage() {
 
       {related.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold">{t('relatedResources')}</h2>
+          <h2 className="section-title">{t('relatedResources')}</h2>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {related.map((item) => (
               <Link key={item.id} href={`/resources/${item.id}`} className="group block">

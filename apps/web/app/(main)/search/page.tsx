@@ -128,7 +128,7 @@ function SearchContent() {
 
       {functionMatches.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-body font-semibold">功能入口</h2>
+          <h2 className="section-title-sm">功能入口</h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {functionMatches.map((item) => {
               const Icon = item.icon

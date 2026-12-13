@@ -46,7 +46,7 @@ export function MembersList({ members, isLoading, error, levelMap }: Props) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -54,7 +54,7 @@ export function MembersList({ members, isLoading, error, levelMap }: Props) {
   }
   if (error) {
     return (
-      <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+      <div className="form-error-box">
         {error.message}
       </div>
     )

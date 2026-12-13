@@ -167,7 +167,7 @@ export default function ReviewPage() {
             <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-500/10">
               <CheckCircle2 className="h-8 w-8 text-emerald-600" />
             </div>
-            <h2 className="text-lg font-semibold">{t('finishedTitle')}</h2>
+            <h2 className="section-title">{t('finishedTitle')}</h2>
             <p className="text-body text-muted-foreground">
               {t('finishedHint', { count: reviewedCount })}
             </p>

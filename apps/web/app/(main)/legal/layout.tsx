@@ -28,7 +28,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-4">
       <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="page-heading">
           {t('title')}
         </h1>
         <Link

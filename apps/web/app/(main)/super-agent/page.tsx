@@ -135,7 +135,7 @@ export default function SuperAgentPanelPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {t('title')}
           </h1>
           <p className="text-body text-muted-foreground">{t('subtitle')}</p>
@@ -205,7 +205,7 @@ export default function SuperAgentPanelPage() {
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="table-shell">
                 <table className="w-full min-w-[720px] border-collapse text-body">
                   <thead>
                     <tr className="bg-muted/40 text-left">
@@ -408,7 +408,7 @@ export default function SuperAgentPanelPage() {
 
           {panel.data !== undefined && panel.data.pendingRecords.length > 0 ? (
             <section className="rounded-lg border p-3" data-testid="pending-records">
-              <h2 className="text-body font-semibold">{t('recordedTitle')}</h2>
+              <h2 className="section-title-sm">{t('recordedTitle')}</h2>
               <ul className="mt-2 space-y-2">
                 {panel.data.pendingRecords.map((record) => {
                   return (

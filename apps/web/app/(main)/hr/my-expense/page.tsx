@@ -71,7 +71,7 @@ export default function MyExpensePage() {
       />
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <h2 className="text-body font-semibold">{t('expMyList')}</h2>
+        <h2 className="section-title-sm">{t('expMyList')}</h2>
         <Button size="sm" variant="outline" onClick={() => listQ.refetch()}>
           <RefreshCw className="mr-1 h-3 w-3" />
           {t('refresh')}

@@ -431,7 +431,7 @@ export default function BillingPage() {
                 {t('billing.usageEmpty')}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="table-shell">
                 <Table>
                   <TableHeader>
                     <TableRow>

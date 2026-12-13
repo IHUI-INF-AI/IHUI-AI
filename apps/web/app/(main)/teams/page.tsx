@@ -114,7 +114,7 @@ export default function TeamsPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {t('teamsPage.title')}
           </h1>
           <p className="page-subtitle">{t('teamsPage.subtitle')}</p>

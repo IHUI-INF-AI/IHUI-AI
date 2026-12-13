@@ -305,7 +305,7 @@ export function PricingContent(): React.JSX.Element {
                 )}
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">{vipLevelLabel(level, isZh, t)}</h2>
+                    <h2 className="section-title">{vipLevelLabel(level, isZh, t)}</h2>
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                       {tierLabel(level)}
                     </span>
