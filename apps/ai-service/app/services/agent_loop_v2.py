@@ -3414,6 +3414,7 @@ class AgentLoopV2:
         self._evidence_gap_nudges: int = 0
         # 前置条件修复提示(2026-12-13):同一 (工具, 报错签名) 只提一次。
         self._precondition_nudged: set[tuple[str, str]] = set()
+        self._write_attempts: dict[str, int] = {}
         # 续步守卫(2026-12-08):历史里已有真实工具结果、本回合却只用文本续答时补步。
         # 既有四道守卫都要求"本轮零动作"或"写任务/多动作目标",跨回合这一档落在射程外
         # (企业多轮集第三回合整题失败即此型)。判据单源在 core/continuation_intent.py。
@@ -3968,6 +3969,7 @@ class AgentLoopV2:
         self._write_state_epoch = 0
         self._write_state_epoch_dirty = False
         self._precondition_nudged = set()
+        self._write_attempts = {}
         self._multi_action_nudges = 0
         self._directory_removal_nudges = 0
         # 上一条 run 可能为“删目录”目标临时抬过预算；本轮先回到构造档。
@@ -4218,6 +4220,50 @@ class AgentLoopV2:
         if getattr(self, "_write_state_epoch_dirty", False):
             self._write_state_epoch += 1
             self._write_state_epoch_dirty = False
+
+    _MAX_SAME_WRITE_ATTEMPTS = 3
+    # 只对"名字明确是动作"的工具计尝试上限:判据取动词前缀白名单,
+    # 不认识的名字一律不拦(宁可漏拦,也不把 `displayCarStatus` 这类
+    # 读面工具误拦成写动作)。
+    _MUTATING_VERB_PREFIXES: tuple[str, ...] = (
+        "start", "stop", "press", "release", "activate", "deactivate",
+        "lock", "unlock", "set_", "create_", "delete_", "update_",
+        "send_", "post_", "add_", "remove_", "move_", "copy_",
+        "fill", "buy_", "cancel_", "book_", "schedule_", "retweet",
+        "upload_", "publish_", "write_", "edit_", "modify_",
+        "insert_", "toggle_", "open_", "close_",
+    )  # fmt: skip
+
+    @classmethod
+    def _is_attempt_guarded(cls, tool_name: str) -> bool:
+        name = (tool_name or "").strip().lower()
+        return bool(name) and name.startswith(cls._MUTATING_VERB_PREFIXES)
+
+    def _repeat_attempt_block(self, tc: ToolCall) -> str | None:
+        """同一写调用(同工具同参数)本 run 内第 4 次起直接拦下,要求换路径。
+
+        战场(2026-12-13 BFCL 车辆类):`startEngine` 同一参数连续失败 5 次,
+        报错每次略有不同,现有"同结果才算无进展"的守卫拦不住,白烧回合预算
+        还把状态改乱。失败调用不进幂等台账,所以这里按"尝试次数"独立计账。
+        只认动词前缀明确的写类工具:只读轮询(displayCarStatus)不在此列。
+        """
+        if not self._is_attempt_guarded(tc.name):
+            return None
+        key = self._idempotency_key(tc)
+        if key is None:
+            return None
+        attempts = getattr(self, "_write_attempts", None)
+        if attempts is None:
+            attempts = {}
+            self._write_attempts = attempts
+        count = attempts.get(key, 0) + 1
+        attempts[key] = count
+        if count <= self._MAX_SAME_WRITE_ATTEMPTS:
+            return None
+        return (
+            f"同一写调用已连续尝试 {count} 次仍未成功，本轮不再执行。"
+            "先检查前置条件是否满足，或换一个工具/参数路径；不要原地重复。"
+        )
 
     def _note_executed_tools(
         self,
@@ -11499,6 +11545,30 @@ class AgentLoopV2:
         if _idempotent_replay is not None:
             self._trace_result_ready(tc)
             return _idempotent_replay
+
+        # 同参写调用尝试上限(2026-12-13):失败不缓存,故幂等台账拦不住
+        # "报错每次略不同"的原地重试;第 4 次起直接拦,逼模型换路径。
+        _attempt_reason = self._repeat_attempt_block(tc)
+        if _attempt_reason:
+            logger.info(
+                "同参写调用超限拦截: tool=%s, session=%s",
+                tc.name,
+                self._session_id or "",
+            )
+            result = {
+                "ok": False,
+                "repeat_limit": True,
+                "note": _attempt_reason,
+            }
+            self._trace_result_ready(tc)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result=result,
+                error=_attempt_reason,
+                duration_ms=0.0,
+                error_type="repeat_limit",
+            )
 
         # 无进展收敛(2026-12-09):同一工具同一组参数已连续返回相同结果时,
         # 第 N+1 次直接拦下并回替代路径,不再白烧一轮预算。位置在一切审批/守卫
