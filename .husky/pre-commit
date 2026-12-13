@@ -1,4 +1,7 @@
 #!/bin/sh
+# 2026-12-13: restore System32 for the wscript -> cmd.exe chain in minimal PATH contexts.
+_ihui_sysroot=$(printf '%s' "${SYSTEMROOT:-C:/Windows}" | tr '\\\\' '/')
+export PATH="${_ihui_sysroot}/System32:${_ihui_sysroot}/System32/Wbem:${PATH}"
 # --- node 解析(2026-12-08 立,治 artifact-commit-failed 真根因)-------------
 # 计划任务以 SYSTEM 身份跑时 PATH 里没有 node,裸 `node` 会报
 # '"node.exe"' 不是内部或外部命令 => 钩子 rc=1 => 每次提交都被打回
@@ -112,7 +115,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIE
 # Success: echo last 5 lines. Failure: echo last 200 lines.
 # 200 instead of 40: the real cause is often pushed ABOVE the last 40 lines by
 # downstream noise (measured during forensics), so 40 hid the error itself.
-wscript //nologo scripts/hook-run-hidden.vbs pre-commit scripts/lib/pre-commit-hook.js "$@"
+"${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-commit scripts/lib/pre-commit-hook.js "$@"
 _hook_rc=$?
 if [ "$_hook_rc" -ne 0 ]; then
   printf '%s\n' "❌ Pre-commit 守门失败(rc=$_hook_rc),提交已阻止 —— 日志末 200 行:" >&2
