@@ -14,12 +14,12 @@ import type {
   NotificationSettingsScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Switch, Tappable } from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
   NotificationRingtoneConfig,
@@ -201,12 +201,8 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { ...rnType.body, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
     successText: { ...rnType.body, color: tk.success.deepText, marginBottom: rnSpacing.sm },
     saveBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.brand.cta,
     },
     saveBtnDisabled: { backgroundColor: tk.text.secondary },
     saveBtnText: { color: tk.brand.ctaForeground, ...rnType.title },

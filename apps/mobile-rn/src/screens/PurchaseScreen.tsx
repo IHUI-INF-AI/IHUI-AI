@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
@@ -525,12 +525,8 @@ function makeStyles() {
       color: tokens.text.secondary,
     },
     payBtn: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tokens, 'primary', 'medium'),
       marginTop: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     btnDisabled: { opacity: 0.5 },
     payBtnText: {

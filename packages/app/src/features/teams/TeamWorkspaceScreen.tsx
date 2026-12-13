@@ -13,7 +13,7 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
@@ -494,12 +494,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     inviteRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     inviteBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     inviteBtnText: {
       fontSize: rnType.bodySm.size,
@@ -536,11 +532,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     submitBtn: {
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     submitBtnText: {
       fontSize: rnType.body.size,
@@ -578,12 +570,9 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     emptyText: { fontSize: rnType.body.size, color: tk.text.medium },
     retryBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     retryBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size },
   })

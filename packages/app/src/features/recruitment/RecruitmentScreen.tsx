@@ -33,13 +33,7 @@
  * 是这个语义的真相 ⇒ 以完整实现提升为真相源(AGENTS §0.6)。
  */
 import { useMemo } from 'react'
-import {
-  Image,
-  StyleSheet,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from 'react-native'
+import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
 import {
   TRADER_PLAN_PROMO_KEYS,
   TRADER_PLAN_SEGMENTS,
@@ -48,9 +42,9 @@ import {
 } from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
 export interface TraderPlanPromoProps {
@@ -235,12 +229,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     buyBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['md-loose'],
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     buyText: {
       fontSize: rnType.title.size,

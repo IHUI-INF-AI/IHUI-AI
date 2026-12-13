@@ -21,7 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
 export interface MessageChatMessage {
   id: string
@@ -206,12 +206,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sendBtn: {
-      height: rnControlHeight.touch,
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     sendDisabled: { backgroundColor: tk.text.secondary },
     sendText: {
@@ -220,13 +216,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     btn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing.lg,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
   })
 }

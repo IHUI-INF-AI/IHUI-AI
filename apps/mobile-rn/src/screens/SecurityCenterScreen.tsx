@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -584,11 +584,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.inputBg,
     },
     button: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tokens, 'primary', 'touch'),
       marginTop: rnSpacing.xs,
     },
     buttonDisabled: { opacity: 0.5 },

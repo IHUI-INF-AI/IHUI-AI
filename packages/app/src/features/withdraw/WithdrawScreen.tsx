@@ -12,7 +12,7 @@ import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
 
@@ -207,11 +207,7 @@ export function WithdrawScreen({
             <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           )}
           {seg.showRecords ? (
-            <Tappable
-              accessibilityRole="button"
-              onPress={onRecords}
-              style={styles.recordsRow}
-            >
+            <Tappable accessibilityRole="button" onPress={onRecords} style={styles.recordsRow}>
               <Text style={styles.recordsText}>{recordsLabel}</Text>
             </Tappable>
           ) : null}
@@ -344,13 +340,9 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { ...rnType.body, color: tk.danger.deepText, marginTop: rnSpacing.xs },
     successText: { ...rnType.body, color: tk.success.deepText, marginTop: rnSpacing.xs },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
       // 主按钮统一走 touch=44;50 的旧值已收格。
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     btnDisabled: { backgroundColor: tk.text.secondary },
     submitText: { ...rnType.title, color: tk.brand.ctaForeground },

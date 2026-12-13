@@ -179,7 +179,7 @@ export function ChatToolsScreen() {
 
   return (
     <GlassPage
-      style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+      style={{ flex: 1, backgroundColor: tokens.surface.bg }}
       title={t('webChat.title')}
       onBack={handleBack}
       backLabel={t('common.back')}
@@ -190,7 +190,7 @@ export function ChatToolsScreen() {
           key={sourceUri}
           ref={webViewRef}
           source={{ uri: sourceUri }}
-          style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+          style={{ flex: 1, backgroundColor: tokens.surface.bg }}
           onNavigationStateChange={onNavigationStateChange}
           onError={onError}
           onHttpError={onError}

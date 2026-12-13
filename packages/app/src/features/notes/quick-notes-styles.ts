@@ -10,6 +10,7 @@
 import { StyleSheet, type TextStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { buttonAppearance } from '@ihui/ui-native'
 
 export function formatQuickNoteStamp(ts: number): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(
@@ -120,12 +121,8 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
     },
     iconBtn: {
+      ...buttonAppearance(tk, 'tertiary', 'compact'),
       width: 32,
-      height: 32,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
     },
   })
 }

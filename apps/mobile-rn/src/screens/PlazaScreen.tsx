@@ -65,16 +65,9 @@ import { rpx } from '../utils/rpx'
 import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
-import {
-  FONT_WEIGHTS,
-  rnRadius,
-  rnRadiusFor,
-  rnType,
-  rnCssLight,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnType, rnCssLight } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -626,13 +619,8 @@ const styles = StyleSheet.create({
   identitySubtext: { fontSize: rnType.bodySm.size, color: tokens.text.medium },
   identityButtons: { flexDirection: 'row', gap: rpx(24), width: '100%' },
   identityBtn: {
+    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
-    height: rnControlHeight.touch,
-    borderRadius: rnRadius.md, // control 档 sm(4)(RADIUS_ROLES:control→sm)
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: tokens.border.light,
   },
   identityBtnOutline: { borderColor: tokens.border.light, backgroundColor: tokens.surface.card },
   identityBtnPrimary: {

@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Globe2, Send } from 'lucide-react-native'
@@ -269,13 +269,8 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   primaryBtn: {
-    height: rnControlHeight.touch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
   },
   primaryBtnText: {
     fontSize: rnType.strong.size,

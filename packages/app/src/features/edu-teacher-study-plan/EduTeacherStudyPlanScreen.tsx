@@ -28,6 +28,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
 import {
+  buttonAppearance,
   KeyboardAware,
   AppModal,
   DIALOG_HEIGHT_RATIOS,
@@ -893,12 +894,8 @@ function createStyles(tk: AppThemeTokens) {
     selectPlaceholder: { flex: 1, fontSize: rnType.body.size, color: tk.text.medium },
     selectHint: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },
     createBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     createBtnText: {
       fontSize: rnType.body.size,
@@ -986,13 +983,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      minHeight: rnControlHeight.compact,
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'secondary', 'compact'),
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
     },
     actionText: { fontSize: rnType.caption.size, color: tk.text.primary },
     actionDanger: { borderColor: tk.danger.DEFAULT, backgroundColor: tk.danger.light },
@@ -1148,20 +1140,11 @@ function createStyles(tk: AppThemeTokens) {
     rowCell: { flex: 1 },
     formActions: { marginTop: rnSpacing.lg, flexDirection: 'row', gap: rnSpacing.sm },
     ghostBtn: {
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'outline', 'touch'),
     },
     ghostBtnText: { fontSize: rnType.body.size, color: tk.text.secondary },
     submitBtn: {
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     submitBtnText: {
       fontSize: rnType.body.size,

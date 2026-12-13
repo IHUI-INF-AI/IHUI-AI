@@ -19,7 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -611,13 +611,8 @@ function createStyles(tk: AppThemeTokens) {
     sourceLabelActive: { color: tk.text.primary },
     sourceHint: { fontSize: rnType.badge.size, lineHeight: 14, color: tk.text.medium },
     pickButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'medium'),
       gap: rnSpacing['xs-loose'],
-      height: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     pickButtonText: {
       fontSize: rnType.bodySm.size,
@@ -642,13 +637,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowMeta: { fontSize: rnType.caption.size, lineHeight: 15, color: tk.text.medium },
     commitButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing['xs-loose'],
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     commitButtonDisabled: { backgroundColor: tk.border.medium },
     commitButtonText: {
@@ -679,13 +669,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     resultActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     resultBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: rnControlHeight.compact,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     resultBtnText: {
       fontSize: rnType.label.size,

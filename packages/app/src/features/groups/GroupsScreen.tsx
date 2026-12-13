@@ -32,7 +32,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -475,13 +475,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     button: {
-      height: rnControlHeight.touch,
-      flexDirection: 'row',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     buttonDisabled: { opacity: 0.5 },
     buttonText: {
@@ -490,14 +485,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     secondaryButton: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.xs,
     },
     secondaryButtonText: { fontSize: rnType.label.size, color: tk.text.primary },
@@ -587,13 +576,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     smallButton: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
     },
     smallButtonText: { fontSize: rnType.label.size, color: tk.text.primary },

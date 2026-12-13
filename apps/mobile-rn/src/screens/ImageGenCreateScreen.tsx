@@ -52,8 +52,6 @@ export function ImageGenCreateScreen() {
   const [result, setResult] = useState<ImageGenResult | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const dark = resolvedTheme === 'dark'
-
   const onGenerate = async () => {
     if (!prompt.trim()) {
       appAlert(t('imageGen.promptRequired'))
@@ -103,7 +101,7 @@ export function ImageGenCreateScreen() {
 
   return (
     <GlassPage
-      style={{ flex: 1, backgroundColor: dark ? tk.gray[900] : tk.surface.light }}
+      style={{ flex: 1, backgroundColor: tk.surface.bg }}
       title={t('imageGen.createTitle')}
       onBack={() => navigation.goBack()}
       backLabel={t('common.back')}

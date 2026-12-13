@@ -18,6 +18,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { buttonAppearance } from '@ihui/ui-native'
 
 export function createStyles(tokens: AppThemeTokens) {
   return StyleSheet.create({
@@ -69,12 +70,8 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     button: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
+      ...buttonAppearance(tokens, 'primary', 'touch'),
       color: tokens.brand.ctaForeground,
-      alignItems: 'center',
-      justifyContent: 'center',
       marginTop: rnSpacing.xs,
     },
     disabled: { opacity: 0.5 },
@@ -84,13 +81,8 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.brand.ctaForeground,
     },
     outlineButton: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tokens, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     outlineText: { fontSize: rnType.body.size, color: tokens.text.primary },
     pairBox: { alignItems: 'center', gap: rnSpacing.xs, paddingVertical: rnSpacing.sm },

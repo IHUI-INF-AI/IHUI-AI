@@ -19,20 +19,13 @@ import type {
   DistributionQrSheet,
 } from '../../types'
 
-import {
-  ELEVATION_STEPS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  FONT_WEIGHTS,
-} from '@ihui/design-tokens'
+import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { AppImage, Dialog, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Dialog, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type {
@@ -661,12 +654,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     withdrawBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['md-loose'],
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
     },
     withdrawBtnDisabled: { backgroundColor: tk.border.light },
     withdrawBtnText: {

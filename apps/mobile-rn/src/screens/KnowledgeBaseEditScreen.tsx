@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -187,10 +187,7 @@ export default function KnowledgeBaseEditScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{detailError}</Text>
-            <Tappable
-              style={styles.retryBtn}
-              onPress={() => void loadDetail()}
-            >
+            <Tappable style={styles.retryBtn} onPress={() => void loadDetail()}>
               <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
             </Tappable>
           </View>
@@ -232,10 +229,7 @@ export default function KnowledgeBaseEditScreen() {
               ) : categoriesError ? (
                 <View style={styles.inlineError}>
                   <Text style={styles.errorText}>{categoriesError}</Text>
-                  <Tappable
-                    onPress={() => void loadCategories()}
-                    hitSlop={6}
-                  >
+                  <Tappable onPress={() => void loadCategories()} hitSlop={6}>
                     <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
                   </Tappable>
                 </View>
@@ -387,13 +381,8 @@ const styles = StyleSheet.create({
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
   inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
   primaryBtn: {
-    height: rnControlHeight.touch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
   },
   primaryBtnText: {
     fontSize: rnType.strong.size,

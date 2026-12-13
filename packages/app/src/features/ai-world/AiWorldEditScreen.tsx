@@ -16,7 +16,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -147,17 +147,11 @@ export function AiWorldEditScreen({
           <View style={styles.field}>
             <Text style={styles.label}>{t('aiWorldEditPage.categoryLabel')}</Text>
             {categoriesLoading ? (
-              <Loading
-                size={20}
-                style={styles.categoriesLoading} color={tk.text.secondary}
-              />
+              <Loading size={20} style={styles.categoriesLoading} color={tk.text.secondary} />
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <Tappable
-                  accessibilityRole="button"
-                  onPress={onRetryCategories}
-                >
+                <Tappable accessibilityRole="button" onPress={onRetryCategories}>
                   <Text style={styles.retryText}>{t('common.retry')}</Text>
                 </Tappable>
               </View>
@@ -266,13 +260,8 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     primaryBtn: {
-      height: rnControlHeight.touch,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     primaryBtnText: {
       fontSize: rnType.strong.size,

@@ -4,12 +4,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
 import { getDueReviews, getReviewStats, submitReview } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -455,11 +455,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   primaryBtn: {
-    height: rnControlHeight.medium,
-    borderRadius: rnRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.brand.cta,
+    ...buttonAppearance(tokens, 'primary', 'medium'),
   },
   primaryBtnText: {
     fontSize: rnType.body.size,

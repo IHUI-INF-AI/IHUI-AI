@@ -12,7 +12,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ChangePwdScreenProps }
 
@@ -109,11 +109,7 @@ export function ChangePwdScreen({
           error={showErrors ? confirmPwdError : undefined}
         />
         {onForgotOld ? (
-          <Tappable
-            style={styles.forgotRow}
-            onPress={onForgotOld}
-            accessibilityRole="button"
-          >
+          <Tappable style={styles.forgotRow} onPress={onForgotOld} accessibilityRole="button">
             <Text style={styles.forgotText}>{forgotLabel}</Text>
           </Tappable>
         ) : null}
@@ -213,12 +209,8 @@ function createStyles(tk: AppThemeTokens) {
     forgotRow: { alignItems: 'flex-end', paddingVertical: rnSpacing.xs },
     forgotText: { fontSize: rnType.body.size, color: tk.brandAccent.deep },
     submitBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.sm,
-      backgroundColor: tk.brand.cta,
-      borderRadius: rnRadius.md,
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      alignItems: 'center',
     },
     submitDisabled: { opacity: 0.6 },
     submitText: {

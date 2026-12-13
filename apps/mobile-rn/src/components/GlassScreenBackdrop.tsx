@@ -5,7 +5,6 @@
 import type { ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { loadAndroidGlassModule, nativeGlassTarget } from '../theme/native-glass'
-import { useTheme } from '../context/ThemeContext'
 import { tokens as tk } from '../theme/active-tokens'
 
 /**
@@ -23,7 +22,6 @@ export function GlassScreenBackdrop({
   sourceId: string
   children: ReactNode
 }) {
-  const { resolvedTheme } = useTheme()
   const target = nativeGlassTarget()
   const GlassBackdropSource =
     target === 'android' ? loadAndroidGlassModule()?.GlassBackdropSource : null
@@ -32,7 +30,7 @@ export function GlassScreenBackdrop({
 
   // 取样源必须自带不透明底色：页面根容器的背景在 source 之外，玻璃只采 source 自身
   // 的 RenderNode。顶部留白区若透明，capture 路径会把它读成黑色，页头变成黑条。
-  const backgroundColor = resolvedTheme === 'dark' ? tk.surface.dark : tk.surface.light
+  const backgroundColor = tk.surface.bg
 
   return (
     <GlassBackdropSource name={sourceId} style={[styles.fill, { backgroundColor }]}>

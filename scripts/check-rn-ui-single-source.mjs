@@ -39,6 +39,7 @@
  *   R23 自建分页状态机          → 分页列表走 @ihui/shared 的 usePaginatedList(过期响应丢弃 / 上拉连点锁 / 抛错必收尾)
  *   R24 Linking.openSettings    → 跳系统设置页走 @ihui/ui-native 的 openAppSettings(onFail)
  *   R25 Alert.alert / .prompt   → 确认提示走 BottomPops 的 appAlert(title, message?, buttons?)
+ *   R26 手写按钮外观块          → 按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -382,6 +383,16 @@ const RULES = [
     count: countDirectAlert,
     fix: '确认/提示一律走 apps/mobile-rn/src/components/BottomPops.tsx 的 appAlert(title, message?, buttons?);按钮档 style 只有 default / cancel / destructive 三种',
   },
+  // R26:手写按钮外观块(2026-12-14 立)。同一张脸的第二条出口 = 每屏自己写
+  // "底色 + 高度 + 圆角"三件套;实测 569 个按钮样式键、214 种键名、高度出现过 32/34/36/38/40/42/46/48/50 九个数。
+  // 唯一出口 = packages/ui-native/src/button-appearance.ts 的 buttonAppearance(tk, variant, size)。
+  // 存量按 HEAD 逐文件差值棘轮只拦新增(收编前约 400 块在本档基线里),新文件一律从 0 起判。
+  {
+    id: 'R26',
+    label: '手写按钮外观块(底色 + 高度 + 圆角三件套,未经 buttonAppearance)',
+    count: countHandRolledButtonBlocks,
+    fix: '按钮容器一律展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
+  },
 ]
 
 /**
@@ -432,6 +443,63 @@ function countDirectAlert(text, rel) {
   while ((m = re.exec(mask))) {
     if (exempted(m.index)) continue
     n += 1
+  }
+  return n
+}
+
+/**
+ * R26 专用计数:手写按钮外观块 —— 样式块同时带「底色 + 高度 + 圆角」三件套,
+ * 却没有展开 buttonAppearance 的,就是"每屏自己搓一套按钮"。
+ *
+ * 判据边界(与 scripts 里的收编口径一致):
+ * - 键名必须是按钮族(*Btn / *Button / btn / button),`submitBtnText` 这类文字键不算;
+ * - 状态叠加键(*Pressed / *Disabled / *Active / *Hover / *Face)不算按钮本体;
+ * - 方形图标钮(显式 width + height 两个数)不在此档 —— 图标钮的几何归 ICON_BUTTON_SIZES,
+ *   收进来会把 130 处图标按钮误判成"按钮乱写";
+ * - `width: '100%'` / auto / flex 仍算按钮(全宽 CTA 是常态);
+ * - 行内留痕 `button-exempt: 原因`(写在该样式键上方 6 行内)放行,一处只认领一块;
+ * - 先剥注释再判,注释里的示例不算;测试文件与 button-appearance.ts 本体免判。
+ */
+const R26_BTN_KEY = /(?:Btn|Button)$|^btn$|^button$/
+const R26_STATE_KEY = /(?:Pressed|Disabled|Active|Hover|Face)$/
+
+function countHandRolledButtonBlocks(text, rel, original) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  if (/\/packages\/ui-native\/src\/button-appearance\.ts$/.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const raw = (original || text).split('\n')
+  const lines = mask.split('\n')
+  let key = null
+  let start = 0
+  let body = []
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const km = line.match(/^\s{2,4}(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_$]+))\s*:\s*{\s*$/)
+    if (km) {
+      key = km[1] || km[2] || km[3]
+      start = i
+      body = []
+      continue
+    }
+    if (key && /^\s{2,4}\}\s*,?\s*$/.test(line)) {
+      if (R26_BTN_KEY.test(key) && !R26_STATE_KEY.test(key)) {
+        const b = body.join('\n')
+        const exempt = raw
+          .slice(Math.max(0, start - 6), start + 1)
+          .some((l) => /button-exempt:/.test(l))
+        const hasBg = /backgroundColor\s*:/.test(b)
+        const hasHeight = /(?:^|\n)\s*(?:minHeight|height)\s*:/.test(b)
+        const hasRadius = /borderRadius\s*:/.test(b)
+        const migrated = /buttonAppearance\s*\(/.test(b)
+        const width = (b.match(/^\s*width\s*:\s*([^,\n]+)/m) || [])[1]
+        const fullWidth = width ? /100%|auto|flex/.test(width) : false
+        const squareIcon = width && !fullWidth
+        if (!exempt && !migrated && hasBg && hasHeight && hasRadius && !squareIcon) n += 1
+      }
+      key = null
+    }
+    if (key) body.push(line)
   }
   return n
 }
@@ -2120,6 +2188,44 @@ function selfTest() {
     {
       text: '/* alert-exempt: 本档只判直取调用 */\nAlert.alert(t, m)',
       id: 'R25',
+      want: 0,
+    },
+    // R26 手写按钮外观块:三件套齐该拦 / 展开基座放行 / 方形图标钮不算 /
+    // 状态叠加不算 / 文字键不算 / 留痕放行
+    {
+      text:
+        "    submitBtn: {\n      height: rnControlHeight.touch,\n      borderRadius: rnRadius.md,\n      backgroundColor: tk.brand.cta,\n      alignItems: 'center',\n    },",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'touch'),\n      marginTop: 8,\n    },",
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        '    closeBtn: {\n      width: 32,\n      height: 32,\n      borderRadius: 16,\n      backgroundColor: tk.surface.muted,\n    },',
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        '    btnPressed: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        '    submitBtnText: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        '// button-exempt: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      id: 'R26',
       want: 0,
     },
   ]

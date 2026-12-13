@@ -15,7 +15,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** Agent 详情共享屏 — props 注入式跨端组件 */
 export type { AgentDetailScreenProps }
 
@@ -61,11 +61,7 @@ export function AgentDetailScreen({
           <Text style={styles.category}>{item.category}</Text>
           {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
           {onEdit ? (
-            <Tappable
-              style={styles.editBtn}
-              onPress={onEdit}
-              accessibilityRole="button"
-            >
+            <Tappable style={styles.editBtn} onPress={onEdit} accessibilityRole="button">
               <Text style={styles.editBtnText}>{t('common.edit')}</Text>
             </Tappable>
           ) : null}
@@ -213,16 +209,10 @@ function createStyles(tk: AppThemeTokens) {
     /* space-between 行内的可点读数必须先被压缩 ⇒ 锁 flexShrink:0，否则名称完整、编辑键被挤扁 */
     headMain: { flex: 1, flexShrink: 1 },
     editBtn: {
+      ...buttonAppearance(tk, 'secondary', 'compact'),
       flexShrink: 0,
-      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     editBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     name: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },

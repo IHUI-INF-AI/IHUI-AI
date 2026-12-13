@@ -11,9 +11,9 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
 /** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
 const TTS_VOICE_OPTIONS: readonly string[] = ['男声', '女声', '儿童'] as const
@@ -120,13 +120,9 @@ const styles = StyleSheet.create({
   },
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelCancelBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   panelItemPressed: {
     opacity: 0.6,

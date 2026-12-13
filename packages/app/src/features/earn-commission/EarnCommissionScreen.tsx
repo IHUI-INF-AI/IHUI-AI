@@ -4,11 +4,11 @@
 
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { EarnCommissionScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
@@ -282,12 +282,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     copyBtn: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     copyBtnText: {
       fontSize: rnType.body.size,
@@ -353,11 +349,7 @@ function createStyles(tk: AppThemeTokens) {
     // 钮面档在下面的 bottomBtn,由内层 View 承载。数值逐字搬移、未新增。
     bottomBtnBox: { marginTop: rnSpacing.sm },
     bottomBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     bottomBtnText: {
       fontSize: rnType.title.size,

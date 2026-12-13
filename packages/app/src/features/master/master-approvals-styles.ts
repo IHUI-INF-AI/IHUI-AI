@@ -8,6 +8,7 @@
 import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { buttonAppearance } from '@ihui/ui-native'
 
 export function createApprovalStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -88,14 +89,9 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     },
     cardFoot: { flexDirection: 'row', justifyContent: 'flex-end' },
     ghostButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'mini'),
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     ghostText: { fontSize: rnType.badge.size, color: tk.text.secondary },
     dangerButton: {
@@ -107,7 +103,11 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.deepText,
     },
-    dangerText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium, color: tk.surface.onBrand },
+    dangerText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.surface.onBrand,
+    },
     disabled: { opacity: 0.45 },
   })
 }

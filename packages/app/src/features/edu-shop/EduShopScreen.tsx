@@ -7,9 +7,9 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { AppImage, Dialog, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Dialog, Loading, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -356,13 +356,9 @@ function createStyles(tk: AppThemeTokens) {
     freeBadge: { ...rnType.body, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
     statusBadge: { fontSize: rnType.label.size, color: tk.text.secondary },
     buyBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
-      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     buyBtnText: {
       fontSize: rnType.body.size,
@@ -370,33 +366,17 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     moreBtn: {
-      alignItems: 'center',
-      height: rnControlHeight.regular,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
+      ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
     moreBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     minorBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     minorBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     dangerBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'danger', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.danger.DEFAULT,
     },
     dangerBtnText: {
       fontSize: rnType.body.size,

@@ -14,14 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -35,7 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
@@ -464,14 +457,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 上传 */
     uploadBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'medium'),
       gap: rnSpacing.xs,
-      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     uploadBtnText: {
       fontSize: rnType.label.size,
@@ -518,14 +506,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'compact'),
       gap: rnSpacing.xs,
-      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
     },
     actionBtnText: {
       fontSize: rnType.caption.size,

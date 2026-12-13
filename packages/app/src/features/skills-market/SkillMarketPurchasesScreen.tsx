@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -441,22 +441,13 @@ function createStyles(tk: AppThemeTokens) {
     reasonCount: { fontSize: rnType.caption.size, color: tk.text.medium },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
-      minHeight: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     secondaryBtnText: { fontSize: rnType.label.size, color: tk.text.primary },
     primaryBtn: {
-      minHeight: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'primary', 'medium'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     primaryBtnText: {
       fontSize: rnType.label.size,

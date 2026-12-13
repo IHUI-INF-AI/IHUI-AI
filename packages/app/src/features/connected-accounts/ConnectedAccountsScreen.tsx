@@ -11,7 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
  *
@@ -295,13 +295,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     meta: { fontSize: rnType.label.size, color: tk.text.medium },
     button: {
-      height: rnControlHeight.compact,
+      ...buttonAppearance(tk, 'primary', 'compact'),
       paddingHorizontal: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.xs,
     },
     buttonText: {
@@ -326,13 +321,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     outlineButton: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     outlineText: { fontSize: rnType.body.size, color: tk.text.primary },
   })

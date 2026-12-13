@@ -125,7 +125,7 @@ import {
   INPUT_AREA_LEGACY_SHADOW_OFFSET_PX,
   INPUT_AREA_LEGACY_GLYPH_LINE_PX,
 } from '@ihui/shared/ui/input-area-spec'
-import { KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 
 /** 图片/视频/文档列表项。对应原 uniapp imgs_list 项(imgUrl / fileType / filename / video_url) */
@@ -821,9 +821,7 @@ export function InputArea({
           statusBarTranslucent
           onRequestClose={() => setIsExpanded(false)}
         >
-          <KeyboardAware
-            style={styles.expandedRoot}
-          >
+          <KeyboardAware style={styles.expandedRoot}>
             <View
               style={[styles.expandedHeader, { paddingTop: Math.max(insets.top, rnSpacing.md) }]}
             >
@@ -1310,16 +1308,12 @@ const styles = StyleSheet.create({
   },
   // 发送按钮(默认变体,框外)
   sendButton: {
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     width: 44,
-    height: 44,
     // 角色档 control(按钮)→ sm(4)。44dp 边长的半数是 22,所以本档不是正圆;
     // 小程序端同位发送钮本就是 rounded-lg/rounded-md 一族,从未取过 12。
-    borderRadius: rnRadiusFor.control,
     // 同 sendInShell:主 CTA 实底走 brand.cta,不得取端内自造的 gray[900]
-    backgroundColor: tokens.brand.cta, // 图标钮,前景在同一元素的 <Send color={tokens.brand.ctaForeground}/>
     marginLeft: INPUT_AREA_STACK_GAP_PX,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   stopButton: {
     backgroundColor: tokens.danger.DEFAULT,

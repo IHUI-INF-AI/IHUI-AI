@@ -12,7 +12,7 @@ import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** 请假记录行(与 web attendance 页 LeaveRequest 同一数据面) */
 export interface EduLeaveItem {
   id: string
@@ -219,12 +219,8 @@ function createStyles(tk: AppThemeTokens) {
     reason: { fontSize: rnType.body.size, color: tk.text.medium, marginTop: rnSpacing.xs },
     actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     approveBtn: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     approveText: {
       fontSize: rnType.body.size,
@@ -232,13 +228,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     rejectBtn: {
-      height: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     rejectText: { fontSize: rnType.body.size, color: tk.text.primary },
     deleteBtn: {

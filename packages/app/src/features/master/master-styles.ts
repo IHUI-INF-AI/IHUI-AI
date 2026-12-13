@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_STYLES, FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_STYLES,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -18,6 +25,7 @@ import { createMasterBarStyles } from './master-styles-bar'
 import { createMasterDrawerStyles } from './master-styles-drawer'
 import { createMasterEditorStyles } from './master-styles-editor'
 import { createMasterMenuStyles } from './master-styles-menu'
+import { buttonAppearance } from '@ihui/ui-native'
 
 /**
  * 主体块（对话区 / 页头）：2026-12-10 O76 第二十九刀把后五块样式搬去
@@ -27,149 +35,145 @@ import { createMasterMenuStyles } from './master-styles-menu'
 export function createMasterStyles(tk: AppThemeTokens) {
   return {
     ...StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    headerAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-    },
-    headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    list: { flex: 1, paddingHorizontal: rnSpacing.md },
-    listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
-    bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
-    bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
-    // 总管回复改为竖排容器(2026-12-09):气泡下面要挂一颗朗读小喇叭;
-    // 只给助手侧换成 column,用户气泡仍是单行靠右,视觉不变。
-    assistantBlock: { alignItems: 'flex-start', gap: rnSpacing['2xs'] },
-    // 朗读按钮刻意做得很轻:12px 图标、无底无边,不让它抢气泡本身的注意力;
-    // 触摸区仍按 32×32 撑开,手指点得中。
-    speakButton: {
-      width: rnControlHeight.compact,
-      height: rnControlHeight.compact,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-    },
-    bubble: {
-      maxWidth: '86%',
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius['2xl'],
-    },
-    // 2026-12-10 抖化:iOS 消息气泡的"分侧圆角"语言 —— 用户气泡收右下角、
-    // 助手气泡收左下角,两边的"尾巴"方向一眼可辨,不再是一对对称圆角。
-    bubbleUser: {
-      backgroundColor: tk.brand.cta,
-      borderBottomRightRadius: rnRadius.md,
-    },
-    bubbleAssistant: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      borderBottomLeftRadius: rnRadius.md,
-    },
-    bubbleUserText: {
-      fontSize: rnType.strong.size,
-      lineHeight: rnType.strong.lineHeight,
-      color: tk.brand.ctaForeground,
-    },
-    bubbleAssistantText: {
-      fontSize: rnType.strong.size,
-      lineHeight: rnType.strong.lineHeight,
-      color: tk.text.primary,
-    },
-    bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
-    welcome: {
-      margin: rnSpacing.md,
-      padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-      gap: rnSpacing.sm,
-    },
-    welcomeLine: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    welcomeHint: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-      marginTop: rnSpacing.sm,
-    },
-    composer: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingTop: rnSpacing.sm,
-      paddingBottom: rnSpacing.md,
-      backgroundColor: tk.surface.bg,
-    },
-    input: {
-      flex: 1,
-      maxHeight: 120,
-      minHeight: 44,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
-    // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
-    // 与各端输入框统一的品牌色描边口径一致。
-    inputFocused: {
-      borderColor: tk.brand.cta,
-    },
-    // 2026-12-10 抖化:发送键从"内边距撑出来的矮块"改成 40×40 方形锚点,
-    // 输入条 minHeight 44,按钮 40 在同一条基线上略缩 2dp,视觉更利落;
-    // 圆角取 xl 档(方形),避免纯圆判红。
-    sendButton: {
-      width: rnControlHeight.medium,
-      height: rnControlHeight.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      opacity: 1,
-    },
-    sendButtonDisabled: { opacity: 0.4 },
-    sendButtonText: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
-    },
-    errorBar: {
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
-      padding: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    errorBarText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+      container: { flex: 1, backgroundColor: tk.surface.bg },
+      header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: rnSpacing.md,
+        paddingHorizontal: rnSpacing['sm-loose'],
+        paddingVertical: rnSpacing.md,
+      },
+      headerTitle: {
+        flex: 1,
+        fontSize: rnType.subtitle.size,
+        fontWeight: FONT_WEIGHTS.bold,
+        color: tk.text.primary,
+      },
+      headerAction: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: rnSpacing.xs,
+        paddingHorizontal: rnSpacing.sm,
+        paddingVertical: rnSpacing['xs-loose'],
+        borderRadius: rnRadius.md,
+      },
+      headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+      list: { flex: 1, paddingHorizontal: rnSpacing.md },
+      listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
+      bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
+      bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
+      // 总管回复改为竖排容器(2026-12-09):气泡下面要挂一颗朗读小喇叭;
+      // 只给助手侧换成 column,用户气泡仍是单行靠右,视觉不变。
+      assistantBlock: { alignItems: 'flex-start', gap: rnSpacing['2xs'] },
+      // 朗读按钮刻意做得很轻:12px 图标、无底无边,不让它抢气泡本身的注意力;
+      // 触摸区仍按 32×32 撑开,手指点得中。
+      speakButton: {
+        width: rnControlHeight.compact,
+        height: rnControlHeight.compact,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: rnRadius.md,
+      },
+      bubble: {
+        maxWidth: '86%',
+        paddingHorizontal: rnSpacing.md,
+        paddingVertical: rnSpacing['sm-loose'],
+        borderRadius: rnRadius['2xl'],
+      },
+      // 2026-12-10 抖化:iOS 消息气泡的"分侧圆角"语言 —— 用户气泡收右下角、
+      // 助手气泡收左下角,两边的"尾巴"方向一眼可辨,不再是一对对称圆角。
+      bubbleUser: {
+        backgroundColor: tk.brand.cta,
+        borderBottomRightRadius: rnRadius.md,
+      },
+      bubbleAssistant: {
+        backgroundColor: tk.surface.card,
+        borderWidth: 1,
+        borderColor: tk.border.light,
+        borderBottomLeftRadius: rnRadius.md,
+      },
+      bubbleUserText: {
+        fontSize: rnType.strong.size,
+        lineHeight: rnType.strong.lineHeight,
+        color: tk.brand.ctaForeground,
+      },
+      bubbleAssistantText: {
+        fontSize: rnType.strong.size,
+        lineHeight: rnType.strong.lineHeight,
+        color: tk.text.primary,
+      },
+      bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
+      welcome: {
+        margin: rnSpacing.md,
+        padding: rnSpacing.md,
+        borderRadius: rnRadius.lg,
+        borderWidth: 1,
+        borderColor: tk.border.light,
+        backgroundColor: tk.surface.card,
+        gap: rnSpacing.sm,
+      },
+      welcomeLine: {
+        fontSize: rnType.bodySm.size,
+        lineHeight: rnType.body.lineHeight,
+        color: tk.text.secondary,
+      },
+      welcomeHint: {
+        fontSize: rnType.caption.size,
+        fontWeight: FONT_WEIGHTS.bold,
+        color: tk.text.primary,
+        marginTop: rnSpacing.sm,
+      },
+      composer: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: rnSpacing.sm,
+        paddingHorizontal: rnSpacing.md,
+        paddingTop: rnSpacing.sm,
+        paddingBottom: rnSpacing.md,
+        backgroundColor: tk.surface.bg,
+      },
+      input: {
+        flex: 1,
+        maxHeight: 120,
+        minHeight: 44,
+        paddingHorizontal: rnSpacing.md,
+        paddingVertical: rnSpacing['sm-loose'],
+        borderRadius: rnRadius.md,
+        borderWidth: 1,
+        borderColor: tk.border.light,
+        backgroundColor: tk.surface.inputBg,
+        fontSize: rnType.body.size,
+        color: tk.text.primary,
+      },
+      // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
+      // 与各端输入框统一的品牌色描边口径一致。
+      inputFocused: {
+        borderColor: tk.brand.cta,
+      },
+      // 2026-12-10 抖化:发送键从"内边距撑出来的矮块"改成 40×40 方形锚点,
+      // 输入条 minHeight 44,按钮 40 在同一条基线上略缩 2dp,视觉更利落;
+      // 圆角取 xl 档(方形),避免纯圆判红。
+      sendButton: {
+        ...buttonAppearance(tk, 'primary', 'medium'),
+        width: rnControlHeight.medium,
+        opacity: 1,
+      },
+      sendButtonDisabled: { opacity: 0.4 },
+      sendButtonText: {
+        fontSize: rnType.bodySm.size,
+        fontWeight: FONT_WEIGHTS.bold,
+        color: tk.brand.ctaForeground,
+      },
+      errorBar: {
+        marginHorizontal: rnSpacing.md,
+        marginBottom: rnSpacing.sm,
+        padding: rnSpacing.sm,
+        borderRadius: rnRadius.md,
+        backgroundColor: tk.surface.card,
+        borderWidth: 1,
+        borderColor: tk.border.light,
+      },
+      errorBarText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     }),
     ...createMasterBarStyles(tk),
     ...createMasterMenuStyles(tk),

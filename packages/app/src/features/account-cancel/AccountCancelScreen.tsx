@@ -18,7 +18,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppModal, Tappable } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
 
@@ -150,11 +150,7 @@ export function AccountCancelScreen({
       </ScrollView>
 
       {/* 安卓返回键与"取消"按钮同语义关窗(缺 onRequestClose 时返回键会穿透弹"确认退出应用") */}
-      <AppModal
-        visible={showConfirmModal}
-        variant="fade"
-        onRequestClose={onCloseModal}
-      >
+      <AppModal visible={showConfirmModal} variant="fade" onRequestClose={onCloseModal}>
         <View
           style={styles.modalOverlay}
           accessibilityViewIsModal
@@ -254,12 +250,8 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     smsBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     smsBtnDisabled: {
       backgroundColor: tk.surface.muted,
@@ -273,11 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     submitBtn: {
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'danger', 'touch'),
       marginTop: rnSpacing.sm,
     },
     btnDisabled: {

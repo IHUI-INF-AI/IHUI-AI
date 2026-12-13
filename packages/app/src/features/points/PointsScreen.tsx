@@ -5,14 +5,14 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Award, Gift, ListChecks, ShoppingBag, Stamp } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -460,11 +460,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     button: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     buttonDisabled: { opacity: 0.5 },
     buttonText: {
@@ -474,16 +470,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     entryRow: { flexDirection: 'row', gap: rnSpacing.sm },
     entryBtn: {
+      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      backgroundColor: tk.surface.card,
     },
     entryText: { fontSize: rnType.label.size, color: tk.text.primary },
     txState: { paddingVertical: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
@@ -500,12 +489,7 @@ function createStyles(tk: AppThemeTokens) {
     txIn: { color: tk.success.deepText },
     txOut: { color: tk.danger.deepText },
     moreBtn: {
-      height: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'outline', 'medium'),
     },
     moreText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
   })

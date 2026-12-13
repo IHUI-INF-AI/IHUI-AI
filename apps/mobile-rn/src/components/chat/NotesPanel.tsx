@@ -12,10 +12,10 @@ import { ListDialog } from '../common/ListDialog'
 import { Mic } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import Empty from '../common/Empty'
 
@@ -102,13 +102,9 @@ const styles = StyleSheet.create({
   },
   // ── 底部取消 ──
   panelCancelBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   panelItemPressed: {
     opacity: 0.6,

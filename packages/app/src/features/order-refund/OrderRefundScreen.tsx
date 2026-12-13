@@ -21,7 +21,7 @@ import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
   id: string
@@ -331,11 +331,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     formBtn: {
+      ...buttonAppearance(tk, 'ghost', 'touch'),
       flex: 1,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     formPrimaryBtn: { backgroundColor: tk.brand.cta, height: rnControlHeight.touch },
     formPrimaryBtnText: {

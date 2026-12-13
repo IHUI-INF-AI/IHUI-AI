@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Eye, EyeOff, Save } from 'lucide-react-native'
@@ -495,13 +495,8 @@ const styles = StyleSheet.create({
   },
   textarea: { minHeight: 100, lineHeight: 21 },
   primaryBtn: {
-    height: rnControlHeight.touch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
   },
   primaryBtnText: {
     fontSize: rnType.strong.size,

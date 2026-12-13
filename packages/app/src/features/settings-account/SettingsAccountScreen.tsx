@@ -14,7 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 /** 账号设置共享屏 — props 注入式跨端组件(wrapper 负责 GET/PUT /account) */
 export type { SettingsAccountScreenProps }
 
@@ -125,12 +125,8 @@ function createStyles(tk: AppThemeTokens) {
     error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.danger.deepText },
     toast: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.success.deepText },
     saveBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
-      height: rnControlHeight.touch,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
     },
     btnDisabled: { opacity: 0.6 },
     saveText: {

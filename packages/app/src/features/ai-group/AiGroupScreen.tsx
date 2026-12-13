@@ -25,7 +25,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -325,13 +325,9 @@ function createStyles(tk: AppThemeTokens) {
     moreText: { marginLeft: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     footMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
     enterMiniBtn: {
+      ...buttonAppearance(tk, 'primary', 'compact'),
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.compact,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     enterMiniText: {
       fontSize: rnType.body.size,
@@ -434,12 +430,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     enterBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     enterBtnText: {
       fontSize: rnType.title.size,

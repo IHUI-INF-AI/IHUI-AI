@@ -8,18 +8,11 @@ import { CheckCircle2, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupSuccessScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
 
@@ -93,18 +86,10 @@ export function TopupSuccessScreen({
           ))}
         </View>
         <View style={styles.actions}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.secondaryBtn}
-            onPress={onViewOrder}
-          >
+          <Tappable accessibilityRole="button" style={styles.secondaryBtn} onPress={onViewOrder}>
             <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
           </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.primaryBtn}
-            onPress={onGoHome}
-          >
+          <Tappable accessibilityRole="button" style={styles.primaryBtn} onPress={onGoHome}>
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
           </Tappable>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
@@ -118,11 +103,7 @@ export function TopupSuccessScreen({
           )}
         </View>
         {footerLink ? (
-          <Tappable
-            accessibilityRole="button"
-            style={styles.footer}
-            onPress={footerLink.onPress}
-          >
+          <Tappable accessibilityRole="button" style={styles.footer} onPress={footerLink.onPress}>
             <View style={styles.footerMain}>
               <Text style={styles.footerTitle}>{footerLink.title}</Text>
               <Text style={styles.footerDesc}>{footerLink.desc}</Text>
@@ -212,19 +193,11 @@ function createStyles(tk: AppThemeTokens) {
     ...rowStyles,
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
     secondaryBtn: {
-      borderRadius: rnRadius.md,
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.card,
+      ...buttonAppearance(tk, 'secondary', 'touch'),
     },
     secondaryText: { fontSize: rnType.title.size, color: tk.text.primary },
     primaryBtn: {
-      borderRadius: rnRadius.md,
-      height: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.brand.cta,
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     primaryText: {
       fontSize: rnType.title.size,

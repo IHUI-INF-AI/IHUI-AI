@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -310,13 +310,9 @@ function makeStyles() {
       lineHeight: rnType.bodySm.lineHeight,
     },
     applyBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tokens, 'primary', 'compact'),
       gap: rnSpacing.xs,
-      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
     },
     applyBtnText: {
       fontSize: rnType.label.size,
@@ -364,12 +360,8 @@ function makeStyles() {
       backgroundColor: tokens.surface.inputBg,
     },
     submitBtn: {
-      height: rnControlHeight.medium,
+      ...buttonAppearance(tokens, 'primary', 'medium'),
       marginTop: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     btnDisabled: { opacity: 0.5 },
     submitBtnText: {
@@ -417,15 +409,9 @@ function makeStyles() {
       gap: rnSpacing['sm-loose'],
     },
     pageBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tokens, 'secondary', 'regular'),
       gap: rnSpacing['2xs'],
-      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      backgroundColor: tokens.surface.card,
     },
     pageBtnDisabled: { opacity: 0.4 },
     pageBtnText: { fontSize: rnType.label.size, color: tokens.text.primary },

@@ -27,7 +27,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
@@ -120,11 +120,7 @@ export function SkillMarketListScreen({
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <Tappable
-          style={styles.searchBtn}
-          onPress={onSearch}
-          accessibilityRole="button"
-        >
+        <Tappable style={styles.searchBtn} onPress={onSearch} accessibilityRole="button">
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
         </Tappable>
       </View>
@@ -363,12 +359,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     searchBtn: {
-      height: rnControlHeight.touch,
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     searchBtnText: {
       fontSize: rnType.body.size,
@@ -496,14 +488,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     pagerBtn: {
-      minHeight: rnControlHeight.regular,
+      ...buttonAppearance(tk, 'secondary', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     pagerBtnDisabled: {
       opacity: 0.4,

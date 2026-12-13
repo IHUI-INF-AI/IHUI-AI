@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   runAiAssistPlan,
   type AiAssistPlan,
@@ -20,7 +20,7 @@ import {
 } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 export interface AiPlanCardLabels {
   run: string
   running: string
@@ -199,15 +199,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     summary: { fontSize: rnType.label.size, color: tk.text.secondary },
     runBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'compact'),
       gap: rnSpacing['xs-loose'],
       alignSelf: 'flex-start',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
       paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.compact,
     },
     runText: {
       fontSize: rnType.bodySm.size,
@@ -233,20 +228,13 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
     },
     ghostBtn: {
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
+      ...buttonAppearance(tk, 'outline', 'compact'),
       paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.compact,
-      justifyContent: 'center',
     },
     ghostBtnText: { fontSize: rnType.label.size, color: tk.text.primary },
     primaryBtn: {
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
+      ...buttonAppearance(tk, 'primary', 'compact'),
       paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.compact,
-      justifyContent: 'center',
     },
     primaryBtnText: {
       fontSize: rnType.label.size,

@@ -8,11 +8,11 @@ import { Check, Clock, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { buttonAppearance, Loading } from '@ihui/ui-native'
 /** 支付结果三态(对齐 miniapp PayStatus) */
 export type PayResultStatus = 'pending' | 'paid' | 'failed'
 
@@ -201,18 +201,10 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.lg, // rpx(32)
     },
     primaryBtn: {
-      height: rnControlHeight.touch, // rpx(88)
-      borderRadius: rnRadius.md, // rpx(8)
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     secondaryBtn: {
-      height: rnControlHeight.touch, // rpx(88)
-      borderRadius: rnRadius.md, // rpx(8)
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'secondary', 'touch'),
     },
     btnPressed: {
       opacity: 0.6,
