@@ -1,0 +1,112 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * 办公能力单一真相源守卫(2026-12-13 机主定案)。
+ *
+ * 这里不测渲染细节,只钉住"入口只有一套":
+ *  - 业务页面不得绕过统一查看器直接引 PDF/Office 底层渲染器;
+ *  - 已删除的 PdfFilePreview 不得复活;
+ *  - RichFilePreview 只能是对 UniversalFilePreview 的无判型纯别名;
+ *  - 统一派发器仍以 file-preview-kind.ts 为唯一判型入口。
+ */
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const WEB_ROOT = path.resolve(HERE, '..', '..', '..', '..')
+const SRC_ROOT = path.join(WEB_ROOT, 'src')
+const APP_ROOT = path.join(WEB_ROOT, 'app')
+
+const MEDIA_DIR = 'src/components/media/'
+const ALLOWED_PDF_VIEWER_IMPORTERS = new Set([
+  `${MEDIA_DIR}FilePreview.tsx`,
+  `${MEDIA_DIR}office-convert-preview.tsx`,
+  `${MEDIA_DIR}index.ts`,
+  // 存量退役件:只许减少,不许新增引用或第二份实现。
+  'src/components/file-preview/pdf-file-preview.tsx',
+])
+const ALLOWED_OFFICE_PREVIEW_IMPORTERS = new Set([`${MEDIA_DIR}FilePreview.tsx`])
+const ALLOWED_RICH_FILE_PREVIEW_USERS = new Set([
+  'src/components/file-preview/rich-file-preview.tsx',
+  'src/components/file-preview/index.ts',
+  'src/components/ai/markdown-stream.tsx',
+])
+
+function walk(dir: string): string[] {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name === '__mocks__') {
+      return []
+    }
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) return walk(full)
+    if (!/\.(ts|tsx)$/.test(entry.name) || /\.(test|spec)\./.test(entry.name)) return []
+    return [full]
+  })
+}
+
+function relativeOf(file: string): string {
+  return path.relative(WEB_ROOT, file).replaceAll('\\', '/')
+}
+
+function sourceFiles(): string[] {
+  return [...walk(SRC_ROOT), ...walk(APP_ROOT)]
+}
+
+function violationsOf(pattern: RegExp, allowed: ReadonlySet<string>): string[] {
+  return sourceFiles()
+    .filter((file) => pattern.test(readFileSync(file, 'utf8')))
+    .map(relativeOf)
+    .filter((file) => !allowed.has(file))
+}
+
+describe('办公能力单一真相源', () => {
+  it('业务页面不得绕过统一查看器直接引 PDFViewer', () => {
+    const violations = violationsOf(/from\s+['"][^'"]*PDFViewer['"]/, ALLOWED_PDF_VIEWER_IMPORTERS)
+    expect(violations, `只允许 ${[...ALLOWED_PDF_VIEWER_IMPORTERS].join(', ')}`).toEqual([])
+  })
+
+  it('业务页面不得绕过 FilePreview 直接引 OfficePreview', () => {
+    const violations = violationsOf(
+      /import\s*\{[^}]*\bOfficePreview\b[^}]*\}\s*from\s*['"][^'"]*office-preview['"]/s,
+      ALLOWED_OFFICE_PREVIEW_IMPORTERS,
+    )
+    expect(violations, `只允许 ${[...ALLOWED_OFFICE_PREVIEW_IMPORTERS].join(', ')}`).toEqual([])
+  })
+
+  it('已退役的 PdfFilePreview 不得被新入口引用', () => {
+    const violations = violationsOf(
+      /\bPdfFilePreview\b/,
+      new Set(['src/components/file-preview/pdf-file-preview.tsx']),
+    )
+    expect(violations).toEqual([])
+  })
+
+  it('RichFilePreview 只能作为统一派发器的纯别名', () => {
+    const source = readFileSync(
+      path.join(WEB_ROOT, 'src/components/file-preview/rich-file-preview.tsx'),
+      'utf8',
+    )
+    expect(source).toContain('import { UniversalFilePreview }')
+    expect(source).toContain('<UniversalFilePreview')
+    expect(source).not.toMatch(/SUPPORTED_EXTS|previewKindOf|PDFViewer|OfficePreview|\bswitch\s*\(/)
+  })
+
+  it('新增使用 RichFilePreview 的入口必须走统一派发器', () => {
+    const violations = violationsOf(/\bRichFilePreview\b/, ALLOWED_RICH_FILE_PREVIEW_USERS)
+    expect(violations, `只允许 ${[...ALLOWED_RICH_FILE_PREVIEW_USERS].join(', ')}`).toEqual([])
+  })
+
+  it('统一派发器仍以 file-preview-kind 为唯一判型入口', () => {
+    const source = readFileSync(
+      path.join(WEB_ROOT, 'src/components/media/universal-file-preview.tsx'),
+      'utf8',
+    )
+    expect(source).toContain("from '@/lib/file-preview-kind'")
+    expect(source).toContain('previewKindOf(resolvedExt)')
+  })
+})

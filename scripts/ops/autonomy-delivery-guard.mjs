@@ -55,6 +55,27 @@ const SENTINELS = [
     needle: '已写有效清单',
     why: '非零退出但已写合法清单的救援分支',
   },
+  {
+    path: 'scripts/isolated-git.mjs',
+    needle: 'heartbeatOnce({ unitId: LOCK_UNIT',
+    source: '5d6df14a2c',
+    mode: 'restore',
+    why: '长提交 30s 心跳(防 stale 抢占后释放「无锁目录」)',
+  },
+  {
+    path: 'scripts/isolated-git.mjs',
+    needle: 'lock.stale-${process.pid}',
+    source: '5d6df14a2c',
+    mode: 'restore',
+    why: 'commitWithIndex 的 <idx>.lock 同目录改名自愈',
+  },
+  {
+    path: 'scripts/git-lock.mjs',
+    needle: 'function heartbeatOnce',
+    source: '5d6df14a2c',
+    mode: 'restore',
+    why: '可停止的单次心跳入口',
+  },
 ]
 
 function git(args, env = {}) {
@@ -192,6 +213,33 @@ function repairKernelSentinel(s, { commit = true, bodyOverride = null } = {}) {
   return { ...c, blob: blob.out, tmp }
 }
 
+/**
+ * 内核文件级恢复:哨兵片段缺失且实现是整块能力(心跳/锁自愈)时,从已知好提交
+ * 取同一文件 blob,先落临时文件 node --check,通过才单文件换树提交。
+ * 只用于 source 明确的哨兵;不做跨文件 merge,避免猜错别席改动。
+ */
+function restoreKernelFile(s) {
+  const blob = git(['rev-parse', `${s.source}:${s.path}`])
+  if (!blob.ok) return { ok: false, why: `源提交 ${s.source} 里没有 ${s.path}: ${blob.err}` }
+  const body = git(['cat-file', '-p', blob.out])
+  if (!body.ok) return { ok: false, why: `读源 blob 失败: ${body.err}` }
+  if (!body.out.includes(s.needle)) {
+    return { ok: false, why: `源提交 ${s.source}:${s.path} 也不含「${s.needle}」,拒绝恢复` }
+  }
+  mkdirSync(join(REPO, '.ihui-agent', 'tmp'), { recursive: true })
+  const tmp = join(REPO, '.ihui-agent', 'tmp', `guard-kernel-${Date.now()}-${randomBytes(3).toString('hex')}.mjs`)
+  writeFileSync(tmp, body.out, 'utf8')
+  const chk = spawnSync(NODE, ['--check', tmp], { encoding: 'utf8', windowsHide: true })
+  if (chk.status !== 0) {
+    return { ok: false, why: `源 blob 语法检查失败: ${String(chk.stderr || chk.stdout).slice(0, 500)}` }
+  }
+  const c = commitBlob(s.path, blob.out, `fix(autonomy): 哨兵恢复内核文件 ${s.path}`, [
+    `- HEAD 中缺少「${s.needle}」片段,从已知好提交 ${s.source} 恢复同一 blob。`,
+    `- 恢复前已对源 blob 跑 node --check;只换这一个文件,不碰共享索引。`,
+  ])
+  return { ...c, blob: blob.out, tmp }
+}
+
 function main() {
   let repaired = 0
   let regressions = 0
@@ -217,7 +265,7 @@ function main() {
       console.error(`⚠️ 内核哨兵未判定: ${s.path}: ${r.err}`)
       continue
     }
-    const fix = repairKernelSentinel(s)
+    const fix = s.mode === 'restore' ? restoreKernelFile(s) : repairKernelSentinel(s)
     if (fix.ok) {
       repaired += 1
       record({ action: 'kernel-sentinel-repaired', path: s.path, needle: s.needle, commit: fix.commit, why: s.why })

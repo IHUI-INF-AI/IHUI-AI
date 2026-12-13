@@ -22,7 +22,7 @@ import type {
   TicketReply,
   TicketReplyListData,
 } from './types'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
 
 const PAGE_SIZE = 15
 const STATUS_BADGE: Record<TicketStatus, string> = {
@@ -107,8 +107,7 @@ export default function AdminTicketPage() {
   })
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <div className="flex items-start justify-between">
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <LifeBuoy className="h-6 w-6 text-primary" />
@@ -277,7 +276,7 @@ export default function AdminTicketPage() {
           />
         </div>
       )}
-    </div>
+    </AdminPageContainer>
   )
 }
 
