@@ -127,7 +127,16 @@ function loadValidSizes(root) {
     return new Set(FALLBACK_SIZES)
   }
 }
-const SIZE_TOKEN_RE = /^(h|w)-(7|8|9|10|11|12|\[.+\])$/ // h-7 / h-[36px] 等;h-5/h-6(24px/20px 紧凑档)豁免
+// h-7 / h-[36px] 等字面量属"该走档位"的一档;h-5/h-6(20px/24px)豁免,依据不是"待清存量",
+// 而是"同一个高度承载了两种字号"(2026-12-13 立 2xs 档后复核):
+//   · h-6 + text-xs/text-label(12px) → 已由 2xs 档收编,29 处迁完;
+//   · h-6/h-5 + text-size-badge/text-size-caption(10px/11px)→ 微标签层,走 2xs 会把
+//     字号放大到 12px = 真实视觉改动。实测 33 处分三类形态(h-6 px-1.5 14 处 /
+//     h-6 px-2 12 处 / h-5·h-4 4 处),后两类未收敛到同一形态,为它们单独立档会造出
+//     名不副实的孤儿档(§4"新增角色必须同笔有消费方"的反面),因此保留豁免。
+// 结论:h-5/h-6 留在豁免档是有判据的选择,不是漏网 —— 谁要把它移进 SIZE_TOKEN_RE,
+// 先得把微标签层那 33 处处理掉,否则是拿放大字号换账面数字。
+const SIZE_TOKEN_RE = /^(h|w)-(7|8|9|10|11|12|\[.+\])$/
 const BAD_SIZE_RE = /^(h|w)-/ // h-*/w-* 类(SIZE_TOKEN_RE 已排除紧凑档)
 
 /**
