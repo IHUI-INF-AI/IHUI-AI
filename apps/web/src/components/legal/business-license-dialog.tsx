@@ -16,7 +16,7 @@ import {
   DialogTitle,
   TapTarget,
 } from '@ihui/ui-react'
-import { COMPANY_LICENSE } from '@ihui/shared'
+import { COMPANY_LICENSE } from '@ihui/shared/constants/company-license'
 
 /**
  * BusinessLicenseDialog — 营业执照公示弹层（《电子商务法》第十五条）

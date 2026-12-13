@@ -8,7 +8,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ScanLine } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
-import { COMPANY_LICENSE } from '@ihui/shared'
+import { COMPANY_LICENSE } from '@ihui/shared/constants/company-license'
 import { PageShell } from '@/components/common'
 
 /**

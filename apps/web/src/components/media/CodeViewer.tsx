@@ -40,7 +40,7 @@ export function CodeViewer({
   return (
     <div className={cn('group relative overflow-hidden rounded-lg', className)}>
       {showCopyButton && (
-        <Button size="icon-3xs"
+        <Button size="icon-3xs" aria-label="复制代码"
           onClick={handleCopy}
           className="absolute right-2 top-2 z-10 bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 hover:text-white group-hover:opacity-100 group-focus-within:opacity-100"
          variant="icon-muted">

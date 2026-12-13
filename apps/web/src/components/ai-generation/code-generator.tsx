@@ -36,7 +36,7 @@ function CodeBlockImpl({
 }): React.ReactElement {
   return (
     <div className="relative">
-      <Button size="icon"
+      <Button size="icon" aria-label="复制代码"
         onClick={onCopy}
         className="absolute right-2 top-2 z-10 bg-float-indicator-bg text-foreground hover:bg-muted"
        variant="icon-muted">

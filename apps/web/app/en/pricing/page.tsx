@@ -5,7 +5,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button } from '@ihui/ui-react'
-import { COMPANY_LICENSE } from '@ihui/shared'
+import { COMPANY_LICENSE } from '@ihui/shared/constants/company-license'
 import {
   Check,
   X,

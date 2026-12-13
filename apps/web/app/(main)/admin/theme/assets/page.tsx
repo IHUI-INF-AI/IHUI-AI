@@ -177,6 +177,7 @@ export default function AssetsPage() {
                   />
                   <Button
                     size="icon-3xs"
+                    aria-label="删除图片"
                     onClick={() => remove(a.id)}
                     className="absolute right-1 top-1 bg-background opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     variant="icon-muted"
