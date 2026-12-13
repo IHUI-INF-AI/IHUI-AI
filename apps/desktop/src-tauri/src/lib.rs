@@ -6879,6 +6879,21 @@ pub fn run() {
     // 劈叉成两把锁(模块头注警告的"守护整体失效")。
     let context = tauri::generate_context!();
     let app_identifier = context.config().identifier.clone();
+    // 2026-12-13(F-052):主窗由 `tauri.conf.json` 创建、不带 additionalBrowserArgs,
+    // 只能靠进程环境把系统代理交给 WebView2。这里在 Builder 之前写入**本进程环境**
+    // (不写用户级注册表,避免影响本机其他 WebView2 应用);内置浏览器子 webview 由
+    // `embedded_browser::browser_args()` 追加同一代理。未启用系统代理时保持原样。
+    #[cfg(target_os = "windows")]
+    if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
+        if let Some(proxy) = auto_refresh::system_proxy_url() {
+            std::env::set_var(
+                "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                format!(
+                    "--proxy-server={proxy} --proxy-bypass-list=localhost;127.0.0.1"
+                ),
+            );
+        }
+    }
     // 2026-11-20 立(自动更新根治):必须先于任何 reqwest Client 构造清掉空值代理环境变量,
     // 否则 tauri-plugin-updater 的默认 Client 会在 build() 阶段被 `Proxy::all("")` 毒死,
     // 更新请求零发出且只报一句不可解释的 "update failed"。详见函数头注。
