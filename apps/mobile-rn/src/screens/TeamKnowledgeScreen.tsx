@@ -3,24 +3,33 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * D29 团队级知识引擎屏(mobile-rn 原生实现,对应 Web 端 /team-knowledge)。
+ * D29 团队级知识引擎屏(mobile-rn 宿主壳)。
  *
- * 平台说明:
- * - 消费 @ihui/api-client/endpoints/team-knowledge 的 listKnowledgeSpaces /
- *   createKnowledgeSpace / listKnowledgeSpaceMembers / listKnowledgeSpaceItems /
- *   createKnowledgeSpaceItem / setKnowledgeItemStatus,不跨端 import web 文件。
- * - 端点形态同 repo-wiki:失败即 throw,统一 try/catch 取 e.message,不读 res.error。
- * - 三层下钻:teamId → 知识空间 → (成员角色 + 知识条目);teamId 落 AsyncStorage 冷启回填。
- * - 写操作(发布/归档)走 appAlert 二次确认,与 Web 端 confirmDialog 口径一致。
- * - 条目正文按 Web ItemEditDialog 的形状提交:content = { text } 且同时给 plainText。
- * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
+ * 展示层全部来自共享屏 `@ihui/rn-app/features/team-knowledge/TeamKnowledgeScreen`
+ * (与 Web 端 /team-knowledge 同一份实现)。本文件只保留平台专属:
+ * - 取数:listKnowledgeSpaces / listKnowledgeSpaceMembers / listKnowledgeSpaceItems /
+ *   createKnowledgeSpace / createKnowledgeSpaceItem / setKnowledgeItemStatus
+ *   (这组端点在失败时 throw,共享屏内部已 try/catch 落行内错误,宿主只管把错往上抛)
+ * - teamId 落 AsyncStorage,冷启回填
+ * - 新建空间 / 新建条目 / 发布归档的**表单状态与校验全在共享屏**,宿主只实现提交
+ * - 发布/归档二次确认走原生 appAlert
+ * - 导航壳 NavChrome + NavBar
+ *
+ * Web 端的成员授权/撤权、条目编辑/历史是富面板,走共享屏的 renderMembers /
+ * renderItems 注入位;RN 侧不传,共享屏渲染默认只读列表 —— 这是刻意保留的平台差异,
+ * 不是能力缺失。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
-import { TextField } from '@ihui/rn-app'
+import { View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { appAlert } from '../components/BottomPops'
+import {
+  TeamKnowledgeScreen as SharedTeamKnowledgeScreen,
+  type TeamKnowledgeConfirmOptions,
+  type TeamKnowledgeCreateItemValues,
+  type TeamKnowledgeCreateSpaceValues,
+  type TeamKnowledgeItemView,
+  type TeamKnowledgeKind,
+} from '@ihui/rn-app/features/team-knowledge/TeamKnowledgeScreen'
 import {
   createKnowledgeSpace,
   createKnowledgeSpaceItem,
@@ -31,37 +40,14 @@ import {
   type KnowledgeItemDTO,
   type KnowledgeSpaceDTO,
   type KnowledgeSpaceMemberDTO,
-  type TeamKnowledgeKind,
-  type TeamKnowledgeRole,
-  type TeamKnowledgeStatus,
 } from '@ihui/api-client/endpoints/team-knowledge'
+import { appAlert } from '../components/BottomPops'
 import NavBar from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
-import { tokens } from '../theme/active-tokens'
-import { toFriendlyOr } from '@ihui/shared/utils'
 
 const TEAM_ID_KEY = 'ihui:team-knowledge:teamId'
-const KIND_FILTERS: Array<TeamKnowledgeKind | ''> = ['', 'memory', 'wiki', 'card']
-/** 角色/类型/状态 → 文案:刻意用静态键分支而不用模板串拼键(死键扫描器只认静态 t('...')) */
-function roleLabel(t: (k: string) => string, role: TeamKnowledgeRole): string {
-  if (role === 'owner') return t('teamKnowledge.role.owner')
-  if (role === 'editor') return t('teamKnowledge.role.editor')
-  return t('teamKnowledge.role.viewer')
-}
-
-function kindLabel(t: (k: string) => string, kind: TeamKnowledgeKind): string {
-  if (kind === 'wiki') return t('teamKnowledge.kind.wiki')
-  if (kind === 'card') return t('teamKnowledge.kind.card')
-  return t('teamKnowledge.kind.memory')
-}
-
-function statusLabel(t: (k: string) => string, status: TeamKnowledgeStatus): string {
-  if (status === 'published') return t('teamKnowledge.status.published')
-  if (status === 'archived') return t('teamKnowledge.status.archived')
-  return t('teamKnowledge.status.draft')
-}
 
 export function TeamKnowledgeScreen() {
   const { t } = useI18n()
@@ -73,21 +59,6 @@ export function TeamKnowledgeScreen() {
   const [items, setItems] = useState<KnowledgeItemDTO[]>([])
   const [kind, setKind] = useState<TeamKnowledgeKind | ''>('')
   const [loading, setLoading] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
-  const [busyId, setBusyId] = useState('')
-
-  // 新建空间 / 新建条目两组内联表单(各一个布尔开关,RN 侧不用 Dialog)
-  const [spaceForm, setSpaceForm] = useState(false)
-  const [spaceName, setSpaceName] = useState('')
-  const [restricted, setRestricted] = useState(false)
-  const [itemForm, setItemForm] = useState(false)
-  const [itemTitle, setItemTitle] = useState('')
-  const [itemText, setItemText] = useState('')
-  const [saving, setSaving] = useState(false)
-
-  const isDark = resolvedTheme === 'dark'
-  const selected = spaces.find((s) => s.id === selectedId) ?? null
 
   useEffect(() => {
     void (async () => {
@@ -96,75 +67,51 @@ export function TeamKnowledgeScreen() {
     })()
   }, [])
 
-  const loadItems = useCallback(
-    async (spaceId: string, k: TeamKnowledgeKind | '') => {
-      try {
-        const [rows, memberRows] = await Promise.all([
-          listKnowledgeSpaceItems(spaceId, k ? { kind: k } : {}),
-          listKnowledgeSpaceMembers(spaceId),
-        ])
-        setItems(rows)
-        setMembers(memberRows)
-      } catch (e) {
-        setError(toFriendlyOr(e, t('common.loadFailed')))
+  /** 空间下钻:条目 + 成员并行取;失败直接抛给共享屏 */
+  const loadItems = useCallback(async (spaceId: string, k: TeamKnowledgeKind | '') => {
+    const [rows, memberRows] = await Promise.all([
+      listKnowledgeSpaceItems(spaceId, k ? { kind: k } : {}),
+      listKnowledgeSpaceMembers(spaceId),
+    ])
+    setItems(rows)
+    setMembers(memberRows)
+  }, [])
+
+  /** 按团队取空间列表;选中项失效时回退到首个空间 */
+  const onSearch = useCallback(async () => {
+    const team = teamId.trim()
+    if (!team) return
+    void AsyncStorage.setItem(TEAM_ID_KEY, team).catch(() => {})
+    setLoading(true)
+    try {
+      const rows = await listKnowledgeSpaces({ teamId: team })
+      setSpaces(rows)
+      const nextId =
+        selectedId && rows.some((s) => s.id === selectedId) ? selectedId : (rows[0]?.id ?? '')
+      setSelectedId(nextId)
+      if (nextId) await loadItems(nextId, kind)
+      else {
         setItems([])
         setMembers([])
       }
-    },
-    [t],
-  )
+    } finally {
+      setLoading(false)
+    }
+  }, [kind, loadItems, selectedId, teamId])
 
-  const load = useCallback(
-    async (team: string, silent = false) => {
-      if (!team.trim()) {
-        setError(t('teamKnowledge.needTeam'))
-        return
-      }
-      setError('')
-      if (!silent) setLoading(true)
-      try {
-        const rows = await listKnowledgeSpaces({ teamId: team.trim() })
-        setSpaces(rows)
-        const nextId =
-          selectedId && rows.some((s) => s.id === selectedId) ? selectedId : (rows[0]?.id ?? '')
-        setSelectedId(nextId)
-        if (nextId) await loadItems(nextId, kind)
-        else {
-          setItems([])
-          setMembers([])
-        }
-      } catch (e) {
-        setError(toFriendlyOr(e, t('common.loadFailed')))
-        setSpaces([])
-        setItems([])
-        setMembers([])
-      } finally {
-        setLoading(false)
-        setRefreshing(false)
-      }
-    },
-    [kind, loadItems, selectedId, t],
-  )
+  const onRefresh = useCallback(async () => {
+    await onSearch()
+  }, [onSearch])
 
-  const onSearch = useCallback(() => {
-    void AsyncStorage.setItem(TEAM_ID_KEY, teamId.trim()).catch(() => {})
-    void load(teamId)
-  }, [load, teamId])
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true)
-    void load(teamId, true)
-  }, [load, teamId])
-
-  const onPickSpace = useCallback(
-    (space: KnowledgeSpaceDTO) => {
-      setSelectedId(space.id)
-      void loadItems(space.id, kind)
+  const onSelectSpace = useCallback(
+    (id: string) => {
+      setSelectedId(id)
+      void loadItems(id, kind)
     },
     [kind, loadItems],
   )
 
-  const onPickKind = useCallback(
+  const onSelectKind = useCallback(
     (k: TeamKnowledgeKind | '') => {
       setKind(k)
       if (selectedId) void loadItems(selectedId, k)
@@ -172,409 +119,101 @@ export function TeamKnowledgeScreen() {
     [loadItems, selectedId],
   )
 
-  const onCreateSpace = useCallback(() => {
-    if (!teamId.trim()) {
-      setError(t('teamKnowledge.needTeam'))
-      return
-    }
-    if (!spaceName.trim()) {
-      setError(t('teamKnowledge.needSpaceName'))
-      return
-    }
-    setSaving(true)
-    setError('')
-    void (async () => {
-      try {
-        await createKnowledgeSpace({
-          teamId: teamId.trim(),
-          name: spaceName.trim(),
-          visibility: restricted ? 'restricted' : 'team',
-        })
-        setSpaceForm(false)
-        setSpaceName('')
-        setRestricted(false)
-        await load(teamId)
-      } catch (e) {
-        setError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
-      } finally {
-        setSaving(false)
-      }
-    })()
-  }, [load, restricted, spaceName, t, teamId])
+  /** 共享屏已判空名,这里只提交 + 刷新;失败抛回让行内 error 显示 */
+  const onCreateSpace = useCallback(
+    async (values: TeamKnowledgeCreateSpaceValues) => {
+      await createKnowledgeSpace({
+        teamId: teamId.trim(),
+        name: values.name,
+        visibility: values.visibility,
+      })
+      await onSearch()
+    },
+    [onSearch, teamId],
+  )
 
-  const onCreateItem = useCallback(() => {
-    if (!selected) return
-    if (!itemTitle.trim()) {
-      setError(t('teamKnowledge.needTitle'))
-      return
-    }
-    setSaving(true)
-    setError('')
-    void (async () => {
-      try {
-        await createKnowledgeSpaceItem(selected.id, {
-          kind: 'memory',
-          title: itemTitle.trim(),
-          content: { text: itemText },
-          plainText: itemText,
-          tags: [],
-        })
-        setItemForm(false)
-        setItemTitle('')
-        setItemText('')
-        await loadItems(selected.id, kind)
-      } catch (e) {
-        setError(toFriendlyOr(e, t('teamKnowledge.saveFailed')))
-      } finally {
-        setSaving(false)
-      }
-    })()
-  }, [itemText, itemTitle, kind, loadItems, selected, t])
+  /**
+   * 条目正文按 Web ItemEditDialog 的形状提交:content = { text } 且同时给 plainText;
+   * kind 固定 memory(共享屏默认表单只建 memory 条目)。
+   */
+  const onCreateItem = useCallback(
+    async (values: TeamKnowledgeCreateItemValues) => {
+      if (!selectedId) return
+      await createKnowledgeSpaceItem(selectedId, {
+        kind: 'memory',
+        title: values.title,
+        content: { text: values.text },
+        plainText: values.text,
+        tags: [],
+      })
+      await loadItems(selectedId, kind)
+    },
+    [kind, loadItems, selectedId],
+  )
 
-  const onSetStatus = useCallback(
-    (item: KnowledgeItemDTO, status: 'published' | 'archived') => {
-      appAlert(
-        t(status === 'published' ? 'teamKnowledge.publishBtn' : 'teamKnowledge.archiveBtn'),
-        item.title,
-        [
-          { text: t('common.cancel'), style: 'cancel' },
+  const onSetItemStatus = useCallback(
+    async (item: TeamKnowledgeItemView, status: 'published' | 'archived') => {
+      await setKnowledgeItemStatus(item.id, { status })
+      if (selectedId) await loadItems(selectedId, kind)
+    },
+    [kind, loadItems, selectedId],
+  )
+
+  const onConfirm = useCallback(
+    (options: TeamKnowledgeConfirmOptions) =>
+      new Promise<boolean>((resolve) => {
+        appAlert(options.title, options.message, [
+          { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
           {
             text: t('common.confirm'),
-            onPress: () => {
-              setBusyId(item.id)
-              void (async () => {
-                try {
-                  await setKnowledgeItemStatus(item.id, { status })
-                  if (selected) await loadItems(selected.id, kind)
-                } catch (e) {
-                  appAlert(t('common.failed'), toFriendlyOr(e, t('teamKnowledge.saveFailed')))
-                } finally {
-                  setBusyId('')
-                }
-              })()
-            },
+            style: options.destructive ? 'destructive' : 'default',
+            onPress: () => resolve(true),
           },
-        ],
-      )
-    },
-    [kind, loadItems, selected, t],
+        ])
+      }),
+    [t],
   )
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className={`flex-1 ${resolvedTheme === 'dark' ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
       <NavChrome>
         <NavBar title={t('teamKnowledge.title')} />
       </NavChrome>
 
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        className="flex-1"
-        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-      >
-        <View className="px-4 pt-1">
-          <Text className="text-xs text-neutral-600 dark:text-neutral-400">
-            {t('teamKnowledge.description')}
-          </Text>
-          <View className="mt-2 flex-row items-center">
-            <TextField
-              colorScheme={resolvedTheme}
-              value={teamId}
-              onChangeText={setTeamId}
-              placeholder={t('teamKnowledge.teamPlaceholder')}
-              placeholderTextColor={tokens.text.secondary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              className="mr-2 h-9 flex-1 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
-            />
-            <Tappable
-              disabled={loading}
-              onPress={onSearch}
-              className="mr-2 rounded-md bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
-            >
-              <Text className="text-xs text-neutral-50 dark:text-neutral-900">
-                {t('teamKnowledge.searchBtn')}
-              </Text>
-            </Tappable>
-            <Tappable
-              onPress={() => setSpaceForm((v) => !v)}
-              className="rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700"
-            >
-              <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                {t('teamKnowledge.newSpaceBtn')}
-              </Text>
-            </Tappable>
-          </View>
-        </View>
-
-        {spaceForm ? (
-          <View className="mx-4 mt-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
-            <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-              {t('teamKnowledge.newSpaceTitle')}
-            </Text>
-            <TextField
-              colorScheme={resolvedTheme}
-              value={spaceName}
-              onChangeText={setSpaceName}
-              placeholder={t('teamKnowledge.spaceNamePlaceholder')}
-              placeholderTextColor={tokens.text.secondary}
-              className="mt-2 h-9 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
-            />
-            <View className="mt-2 flex-row items-center">
-              {(['team', 'restricted'] as const).map((v) => {
-                const active = v === 'restricted' ? restricted : !restricted
-                return (
-                  <Tappable
-                    key={v}
-                    onPress={() => setRestricted(v === 'restricted')}
-                    className={`mr-2 rounded-md px-3 py-1.5 ${
-                      active
-                        ? 'bg-neutral-900 dark:bg-neutral-100'
-                        : 'bg-neutral-200 dark:bg-neutral-800'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs ${active ? 'text-neutral-50 dark:text-neutral-900' : 'text-neutral-700 dark:text-neutral-300'}`}
-                    >
-                      {t(
-                        v === 'restricted'
-                          ? 'teamKnowledge.restricted'
-                          : 'teamKnowledge.teamVisible',
-                      )}
-                    </Text>
-                  </Tappable>
-                )
-              })}
-            </View>
-            <View className="mt-3 flex-row items-center">
-              <Tappable
-                disabled={saving}
-                onPress={onCreateSpace}
-                className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
-              >
-                <Text className="text-xs text-neutral-50 dark:text-neutral-900">
-                  {t('teamKnowledge.saveBtn')}
-                </Text>
-              </Tappable>
-              <Tappable
-                onPress={() => setSpaceForm(false)}
-                className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
-              >
-                <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                  {t('teamKnowledge.cancelBtn')}
-                </Text>
-              </Tappable>
-            </View>
-          </View>
-        ) : null}
-
-        {error ? (
-          <View className="mt-3 px-4">
-            <Text className="text-sm text-red-600 dark:text-red-400">{error}</Text>
-          </View>
-        ) : null}
-
-        <View className="px-4 pt-4">
-          <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-            {t('teamKnowledge.spaceListTitle')}
-          </Text>
-          {loading && spaces.length === 0 ? (
-            <View className="items-center py-8">
-              <Text className="text-sm text-neutral-500">{t('common.loading')}</Text>
-            </View>
-          ) : spaces.length === 0 ? (
-            <View className="items-center py-8">
-              <Text className="text-sm text-neutral-500">{t('teamKnowledge.emptySpaces')}</Text>
-            </View>
-          ) : (
-            <View className="mt-2 flex-row flex-wrap">
-              {spaces.map((space) => {
-                const active = space.id === selectedId
-                return (
-                  <Tappable
-                    key={space.id}
-                    onPress={() => onPickSpace(space)}
-                    className={`mb-2 mr-2 rounded-xl border px-3 py-2 ${
-                      active
-                        ? 'border-neutral-900 bg-white dark:border-neutral-100 dark:bg-neutral-900'
-                        : 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900'
-                    }`}
-                  >
-                    <Text className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                      {space.name}
-                    </Text>
-                    <Text className="mt-0.5 text-xs text-neutral-500">
-                      {roleLabel(t, space.myRole)}
-                      {' · '}
-                      {t(
-                        space.visibility === 'restricted'
-                          ? 'teamKnowledge.restricted'
-                          : 'teamKnowledge.teamVisible',
-                      )}
-                    </Text>
-                  </Tappable>
-                )
-              })}
-            </View>
-          )}
-        </View>
-
-        {selected ? (
-          <View className="px-4 pt-2">
-            <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-              {t('teamKnowledge.membersTitle')}
-            </Text>
-            {members.length === 0 ? (
-              <Text className="mt-1 text-xs text-neutral-500">
-                {t('teamKnowledge.emptyMembers')}
-              </Text>
-            ) : (
-              <View className="mt-1 flex-row flex-wrap">
-                {members.map((m) => (
-                  <View
-                    key={m.userId}
-                    className="mb-2 mr-2 rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800"
-                  >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                      {m.userId.slice(0, 8)} · {roleLabel(t, m.role)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            <View className="mt-3 flex-row items-center justify-between">
-              <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                {t('teamKnowledge.itemsTitle')}
-              </Text>
-              <Tappable onPress={() => setItemForm((v) => !v)}>
-                <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                  {t('teamKnowledge.newItemBtn')}
-                </Text>
-              </Tappable>
-            </View>
-
-            <View className="mt-2 flex-row flex-wrap">
-              {KIND_FILTERS.map((k) => {
-                const active = kind === k
-                return (
-                  <Tappable
-                    key={k || 'all'}
-                    onPress={() => onPickKind(k)}
-                    className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                      active
-                        ? 'bg-neutral-900 dark:bg-neutral-100'
-                        : 'bg-neutral-200 dark:bg-neutral-800'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs ${active ? 'text-neutral-50 dark:text-neutral-900' : 'text-neutral-700 dark:text-neutral-300'}`}
-                    >
-                      {k ? kindLabel(t, k) : t('teamKnowledge.kindAll')}
-                    </Text>
-                  </Tappable>
-                )
-              })}
-            </View>
-
-            {itemForm ? (
-              <View className="mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
-                <TextField
-                  colorScheme={resolvedTheme}
-                  value={itemTitle}
-                  onChangeText={setItemTitle}
-                  placeholder={t('teamKnowledge.titlePlaceholder')}
-                  placeholderTextColor={tokens.text.secondary}
-                  className="h-9 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
-                />
-                <TextField
-                  colorScheme={resolvedTheme}
-                  value={itemText}
-                  onChangeText={setItemText}
-                  placeholder={t('teamKnowledge.contentPlaceholder')}
-                  placeholderTextColor={tokens.text.secondary}
-                  multiline
-                  className="mt-2 min-h-[72px] rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
-                />
-                <View className="mt-3 flex-row items-center">
-                  <Tappable
-                    disabled={saving}
-                    onPress={onCreateItem}
-                    className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
-                  >
-                    <Text className="text-xs text-neutral-50 dark:text-neutral-900">
-                      {t('teamKnowledge.saveBtn')}
-                    </Text>
-                  </Tappable>
-                  <Tappable
-                    onPress={() => setItemForm(false)}
-                    className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
-                  >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                      {t('teamKnowledge.cancelBtn')}
-                    </Text>
-                  </Tappable>
-                </View>
-              </View>
-            ) : null}
-
-            {items.length === 0 ? (
-              <View className="items-center py-8">
-                <Text className="text-sm text-neutral-500">{t('teamKnowledge.emptyItems')}</Text>
-              </View>
-            ) : (
-              items.map((item) => (
-                <View
-                  key={item.id}
-                  className="mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
-                >
-                  <View className="flex-row items-center">
-                    <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                      {item.title}
-                    </Text>
-                    <Text className="text-xs text-neutral-500">{statusLabel(t, item.status)}</Text>
-                  </View>
-                  {item.plainText ? (
-                    <Text
-                      className="mt-1 text-xs text-neutral-600 dark:text-neutral-400"
-                      numberOfLines={3}
-                    >
-                      {item.plainText}
-                    </Text>
-                  ) : null}
-                  <Text className="mt-1 text-xs text-neutral-500">
-                    {kindLabel(t, item.kind)}
-                    {' · '}v{item.revision}
-                  </Text>
-                  <View className="mt-3 flex-row items-center">
-                    <Tappable
-                      disabled={busyId === item.id || item.status === 'published'}
-                      onPress={() => onSetStatus(item, 'published')}
-                      className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
-                    >
-                      <Text className="text-xs text-neutral-50 dark:text-neutral-900">
-                        {t('teamKnowledge.publishBtn')}
-                      </Text>
-                    </Tappable>
-                    <Tappable
-                      disabled={busyId === item.id || item.status === 'archived'}
-                      onPress={() => onSetStatus(item, 'archived')}
-                      className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
-                    >
-                      <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                        {t('teamKnowledge.archiveBtn')}
-                      </Text>
-                    </Tappable>
-                  </View>
-                </View>
-              ))
-            )}
-          </View>
-        ) : null}
-
-        <View className="h-6" />
-      </ScrollView>
+      <SharedTeamKnowledgeScreen
+        t={t}
+        colorScheme={resolvedTheme}
+        teamId={teamId}
+        onChangeTeamId={setTeamId}
+        spaces={spaces.map((s) => ({
+          id: s.id,
+          name: s.name,
+          myRole: s.myRole,
+          visibility: s.visibility,
+        }))}
+        selectedSpaceId={selectedId}
+        onSelectSpace={onSelectSpace}
+        members={members.map((m) => ({ userId: m.userId, role: m.role }))}
+        items={items.map((i) => ({
+          id: i.id,
+          kind: i.kind,
+          title: i.title,
+          plainText: i.plainText,
+          status: i.status,
+          revision: i.revision,
+          tags: i.tags,
+        }))}
+        kind={kind}
+        onSelectKind={onSelectKind}
+        loading={loading}
+        onSearch={onSearch}
+        onRefresh={onRefresh}
+        onCreateSpace={onCreateSpace}
+        onCreateItem={onCreateItem}
+        onSetItemStatus={onSetItemStatus}
+        onConfirm={onConfirm}
+      />
     </View>
   )
 }
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
