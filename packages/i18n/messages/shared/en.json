@@ -1076,6 +1076,9 @@
       "collapse": "Collapse",
       "expand": "Expand",
       "expiresInMinutes": "Expires in about {minutes} min",
+      "expiresAdoptIn": "Continuing with the recommendation in {seconds}s",
+      "expiresAdoptInMinutes": "Will continue with the recommendation in about {minutes} min",
+      "statusAutoAdopting": "Continuing with the recommendation",
       "questionIndex": "Question {index} of {total}",
       "withdraw": "Withdraw",
       "responseFailed": "Submission failed",
@@ -5348,7 +5351,7 @@
     "label4": "Establishment Date",
     "label5": "Business Period",
     "label6": "Registration Authority",
-    "scopeValue": "Technical services, technical development, technical consulting, technical exchange, technical transfer, technical promotion; software development; system integration services; IT consulting services; internet information services"
+    "scopeValue": "The full business scope is recorded in Chinese on the business license; refer to the license scan."
   },
   "appPermission": {
     "intro": "IHUI AI needs the following permissions to provide full functionality",

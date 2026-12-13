@@ -196,7 +196,10 @@ from .approval_generation_cas import (
     content_digest,
 )
 from .ask_user_question import (
+    STATUS_ANSWERED,
     STATUS_CONTINUED,
+    STATUS_PENDING,
+    auto_answer_recommended,
     cancel_session_questions,
     continued_answer_message,
     create_question,
@@ -2147,11 +2150,14 @@ class AgentEventStream:
         custom_text: str,
         session_id: str,
         continued: bool = False,
+        auto_selected: bool = False,
     ) -> None:
         """question-resolved:问题结局帧(answered/timeout/withdrawn/interrupted)。
 
         `continued=True` 是定时继续的附加键(与主聊天流 `llm.py` 同形):前端词表
         只有四态,该场景按 timeout 结算,靠这个键区分"跳过"与"挂起"。
+        `auto_selected=True` 是到期自动采纳推荐项的附加键(2026-12-14):界面据此
+        显示「已自动采纳」而不是"用户已选"。
         """
         payload: dict[str, Any] = {
             "type": "question-resolved",
@@ -2163,6 +2169,8 @@ class AgentEventStream:
         }
         if continued:
             payload["continued"] = True
+        if auto_selected:
+            payload["autoSelected"] = True
         await self.emit("question-resolved", payload)
 
     async def permission_mode(
@@ -11315,13 +11323,16 @@ class AgentLoopV2:
                     break
                 remaining = (item.expires_at - datetime.now(UTC)).total_seconds()
                 if remaining <= 0:
-                    # timed 到期不判死:转入 continued(仍是 pending,可迟到答复);
-                    # 阻塞模式仍按超时收口。
-                    status = (
-                        mark_continued(item, call_id=str(tc.id or ""))
-                        if timed
-                        else await wait_for_answer(item, timeout_s=0.0)
-                    )
+                    # 2026-12-14 机主定案:到期先尝试自动采纳推荐项(与主聊天流同一策略);
+                    # 不可自动时才 timed 转入 continued / 阻塞模式按超时收口。
+                    if auto_answer_recommended(item) == STATUS_ANSWERED:
+                        status = STATUS_ANSWERED
+                    else:
+                        status = (
+                            mark_continued(item, call_id=str(tc.id or ""))
+                            if timed
+                            else await wait_for_answer(item, timeout_s=0.0)
+                        )
                     break
                 try:
                     await asyncio.wait_for(
@@ -11339,6 +11350,7 @@ class AgentLoopV2:
                 custom_text=item.custom_text,
                 session_id=session_id,
                 continued=status == STATUS_CONTINUED,
+                auto_selected=item.auto_selected,
             )
         except (asyncio.CancelledError, GeneratorExit):
             cancel_session_questions(session_id, reason="session_interrupted")

@@ -962,6 +962,9 @@
       "collapse": "折りたたむ",
       "expand": "展開",
       "expiresInMinutes": "約 {minutes} 分後に期限切れ",
+      "expiresAdoptIn": "{seconds} 秒後に推奨項目で自動続行",
+      "expiresAdoptInMinutes": "約 {minutes} 分後に推奨項目で自動続行します",
+      "statusAutoAdopting": "推奨項目で続行中",
       "questionIndex": "質問 {index} / {total}",
       "withdraw": "撤回",
       "responseFailed": "送信失敗",
@@ -5234,7 +5237,7 @@
     "label4": "設立日",
     "label5": "営業期間",
     "label6": "登記機関",
-    "scopeValue": "技術サービス、技術開発、技術コンサルティング、技術交流、技術移転、技術普及;ソフトウェア開発;システムインテグレーション;情報技術コンサルティング;インターネット情報サービス"
+    "scopeValue": "経営範囲の全文は営業執照の中国語原文に記載されています。営業執照のスキャンをご参照ください。"
   },
   "appPermission": {
     "intro": "IHUI AIは完全機能のために以下の権限が必要",

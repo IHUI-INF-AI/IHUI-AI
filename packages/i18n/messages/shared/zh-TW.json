@@ -1076,6 +1076,9 @@
       "collapse": "收合",
       "expand": "展開",
       "expiresInMinutes": "約 {minutes} 分鐘後失效",
+      "expiresAdoptIn": "{seconds} 秒後依推薦項自動繼續",
+      "expiresAdoptInMinutes": "約 {minutes} 分鐘後將依推薦項自動繼續",
+      "statusAutoAdopting": "正在依推薦項繼續",
       "questionIndex": "第 {index} / {total} 題",
       "withdraw": "撤回",
       "responseFailed": "提交失敗",
@@ -5348,7 +5351,7 @@
     "label4": "成立日期",
     "label5": "營業期限",
     "label6": "登記機關",
-    "scopeValue": "技術服務、技術開發、技術諮詢、技術交流、技術轉讓、技術推廣；軟體開發；資訊系統整合服務；資訊技術諮詢服務；網際網路資訊服務"
+    "scopeValue": "以營業執照中文登記原文為準，完整範圍見執照掃描件。"
   },
   "appPermission": {
     "intro": "智匯 AI 需要以下權限以提供完整功能",

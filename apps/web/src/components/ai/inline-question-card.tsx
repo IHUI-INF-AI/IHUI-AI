@@ -198,13 +198,22 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       if (!answer) return false
       return answer.selectedIds.length > 0 || (allowCustom && answer.customText.trim().length > 0)
     })
+  // 2026-12-14 机主定案:到期未确认不再无限期卡住 —— 每题都有合法推荐项时,
+  // 服务端在时限到达那一刻自动采纳推荐项并继续;卡片文案必须提前说清楚这件事。
+  const autoAdoptAvailable =
+    subQuestions.length > 0 &&
+    subQuestions.every((sub) =>
+      Boolean(sub.recommendedOptionId && sub.options.some((o) => o.id === sub.recommendedOptionId)),
+    )
   const terminalLabel =
     phase === 'answered'
       ? t('statusAnswered')
       : phase === 'withdrawn'
         ? t('statusWithdrawn')
         : phase === 'timeout'
-          ? t('statusTimeout')
+          ? autoAdoptAvailable
+            ? t('statusAutoAdopting')
+            : t('statusTimeout')
           : null
 
   const updateAnswer = (subId: string, update: (prev: DraftAnswer) => DraftAnswer): void => {
@@ -314,7 +323,10 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
               className={cn(
                 'rounded-full px-2 py-0.5 text-size-caption',
                 phase === 'timeout'
-                  ? 'bg-destructive/10 text-destructive'
+                  ? autoAdoptAvailable
+                    ? // 「正在按推荐项继续」是过渡态而非失败,别用报错红吓人
+                      'bg-muted text-muted-foreground'
+                    : 'bg-destructive/10 text-destructive'
                   : phase === 'withdrawn'
                     ? 'bg-muted text-muted-foreground'
                     : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -353,8 +365,12 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
           {remainingSeconds !== null && remainingSeconds > 0 && (
             <span className="tabular-nums">
               {remainingSeconds > 60
-                ? t('expiresInMinutes', { minutes: String(Math.ceil(remainingSeconds / 60)) })
-                : t('expiresIn', { seconds: String(remainingSeconds) })}
+                ? t(autoAdoptAvailable ? 'expiresAdoptInMinutes' : 'expiresInMinutes', {
+                    minutes: String(Math.ceil(remainingSeconds / 60)),
+                  })
+                : t(autoAdoptAvailable ? 'expiresAdoptIn' : 'expiresIn', {
+                    seconds: String(remainingSeconds),
+                  })}
             </span>
           )}
         </div>

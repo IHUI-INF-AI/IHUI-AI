@@ -191,4 +191,72 @@ async def test_agent_loop_timed_question_returns_pending() -> None:
     assert item.status == aq.STATUS_PENDING
     assert item.continued is True
     assert item.continued_call_id == "call-timed-1"
+
+
+def test_auto_answer_uses_recommended_option_on_expiry() -> None:
+    """2026-12-14:到期自动采纳推荐项 —— 按推荐继续,而不是把整轮卡死。"""
+    item = _make(recommended_option_id="b", recommended_reason="理由", timeout_s=1)
+    assert item.auto_selected is False
+    assert aq.auto_answer_recommended(item) == aq.STATUS_ANSWERED
+    assert item.selected_ids == ["b"]
+    assert item.auto_selected is True
+    assert item.reason == "auto_recommended_timeout"
+
+    payload = aq.tool_result_payload(item, aq.STATUS_ANSWERED, call_id="call-auto-1")
+    assert payload["ok"] is True
+    assert payload["autoSelected"] is True
+    assert payload["labels"] == ["选项 B"]
+    assert "按推荐项自动继续" in str(payload.get("message", ""))
+
+    resolved = item.resolved_payload(aq.STATUS_ANSWERED)
+    assert resolved["autoSelected"] is True
+    assert resolved["selectedOptionIds"] == ["b"]
+
+
+def test_auto_answer_skips_without_valid_recommendation() -> None:
+    """没有推荐项就不自动(宁可不猜,交回既有超时语义);
+    推荐项指向不存在的选项在 create 层就被拒,不会流到等待期。"""
+    assert aq.auto_answer_recommended(_make()) == aq.STATUS_PENDING
+    bad = aq.create_question(
+        session_id=_SESSION,
+        user_id=_USER,
+        prompt="请选择一项",
+        options=[{"id": "a", "label": "选项 A"}],
+        recommended_option_id="zzz",
+    )
+    assert isinstance(bad, dict) and bad.get("errorCode")
+
+
+def test_auto_answer_does_not_override_user_answer() -> None:
+    """用户先答了 —— 自动采纳必须让位,不覆盖、不冒充自动。"""
+    item = _make(recommended_option_id="a", timeout_s=1)
+    aq.resolve_question(
+        item.question_id, session_id=_SESSION, user_id=_USER, selected_ids=["b"]
+    )
+    assert aq.auto_answer_recommended(item) == aq.STATUS_ANSWERED
+    assert item.selected_ids == ["b"]
+    assert item.auto_selected is False
+
+
+def test_auto_answer_multi_question_requires_every_recommendation() -> None:
+    """多题批:每子题都带推荐才自动;任一缺推荐整批不自动(不提交半截答案)。"""
+    def _sub(qid: str, opt: str, rec: str) -> dict[str, object]:
+        return {
+            "id": qid,
+            "prompt": f"子题 {qid}",
+            "header": "",
+            "options": [{"id": "yes", "label": "是"}, {"id": "no", "label": "否"}],
+            "allowMultiple": False,
+            "recommendedOptionId": rec,
+        }
+
+    full = _make(questions=[_sub("q1", "yes", "yes"), _sub("q2", "no", "no")])
+    assert aq.auto_answer_recommended(full) == aq.STATUS_ANSWERED
+    assert [a["selectedOptionIds"] for a in full.answers] == [["yes"], ["no"]]
+    assert full.auto_selected is True
+
+    partial = _make(questions=[_sub("q1", "yes", "yes"), _sub("q2", "no", "")])
+    assert aq.auto_answer_recommended(partial) == aq.STATUS_PENDING
+    assert partial.answers == []
+    assert partial.auto_selected is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
