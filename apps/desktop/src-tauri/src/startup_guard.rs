@@ -354,6 +354,129 @@ fn append_to_app_log(app_id: &str, log_stem: &str, line: &str) -> bool {
 ///
 /// 判据用 Lockfile 独占打开:成功/不存在 = 已释放;ERROR_SHARING_VIOLATION(32)
 /// = 仍被占用,继续等;其他错误(如权限) = 无法判定,放行——绝不因守护卡死启动。
+/// 清掉**父进程链已经断掉**的 `msedgewebview2.exe` 进程树,返回清理的根进程数。
+///
+/// 为什么不直接按镜像名全杀:`msedgewebview2.exe` 是共享宿主,系统里其他应用
+/// (GameViewer、商店应用等)也在用;按名全杀会把别人正在用的页面一起打掉。
+/// 判据只认一条:**沿 `th32ParentProcessID` 向上走,只要遇到一个仍然存在的
+/// 非 WebView2 父进程,就说明它有人管,跳过**;一路走到不存在的 pid / System(4)
+/// 才算孤儿。孤儿只从最顶层那个 WebView2 根进程 `taskkill /T` 一次带走整棵树。
+///
+/// 该函数只在 `preflight()` 的"唯一实例继续启动"路径调用,启动早期、本进程
+/// 尚未创建自己的 WebView2,因此不会误杀自己。
+#[cfg(target_os = "windows")]
+fn reap_orphan_webview2_processes() -> usize {
+    use std::collections::{HashMap, HashSet};
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+
+    use winapi::shared::minwindef::{DWORD, FALSE, TRUE};
+    use winapi::um::handleapi::{CloseHandle, INVALID_HANDLE_VALUE};
+    use winapi::um::processthreadsapi::GetCurrentProcessId;
+    use winapi::um::tlhelp32::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+
+    struct ProcInfo {
+        ppid: DWORD,
+        name: String,
+    }
+
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot == INVALID_HANDLE_VALUE {
+        return 0;
+    }
+    let mut procs: HashMap<DWORD, ProcInfo> = HashMap::new();
+    let mut entry: PROCESSENTRY32W = unsafe { std::mem::zeroed() };
+    entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as DWORD;
+    unsafe {
+        if Process32FirstW(snapshot, &mut entry) == TRUE {
+            loop {
+                let pid = entry.th32ProcessID;
+                let name = OsString::from_wide(&entry.szExeFile)
+                    .to_string_lossy()
+                    .trim_end_matches('\0')
+                    .to_string();
+                procs.insert(
+                    pid,
+                    ProcInfo {
+                        ppid: entry.th32ParentProcessID,
+                        name,
+                    },
+                );
+                if Process32NextW(snapshot, &mut entry) != TRUE {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snapshot);
+    }
+
+    let own_pid = unsafe { GetCurrentProcessId() };
+    let mut roots: HashSet<DWORD> = HashSet::new();
+    for (&pid, info) in &procs {
+        if !info.name.eq_ignore_ascii_case("msedgewebview2.exe") {
+            continue;
+        }
+        let mut cur = pid;
+        let mut top = pid;
+        let mut orphan = false;
+        let mut seen: HashSet<DWORD> = HashSet::new();
+        for _ in 0..64 {
+            if !seen.insert(cur) {
+                break;
+            }
+            let Some(node) = procs.get(&cur) else {
+                orphan = true;
+                break;
+            };
+            let ppid = node.ppid;
+            if ppid == 0 || ppid == cur || ppid == 4 {
+                orphan = true;
+                break;
+            }
+            let Some(parent) = procs.get(&ppid) else {
+                orphan = true;
+                break;
+            };
+            if parent.name.eq_ignore_ascii_case("msedgewebview2.exe") {
+                top = ppid;
+                cur = ppid;
+                continue;
+            }
+            // 父进程还活着:它可能是正在运行的 ihui-app、也可能是别的宿主,
+            // 无论哪种都不该由本函数清理。
+            if ppid == own_pid {
+                orphan = false;
+            }
+            break;
+        }
+        if orphan {
+            roots.insert(top);
+        }
+    }
+
+    let mut killed = 0usize;
+    for pid in roots {
+        if kill_process_tree(pid) {
+            killed += 1;
+        }
+    }
+    killed
+}
+
+/// 等待 `EBWebView\Lockfile` 释放(上限 `max_wait_ms`),返回实际等待毫秒数,
+/// 0 = 无需等待。
+///
+/// 被强杀实例留下的孤儿 WebView2 browser 进程**无法从外部打开/终止**
+/// (2026-09-27 实测:OpenProcess 连 PROCESS_QUERY_LIMITED_INFORMATION 都被
+/// DACL 拒绝),但会在父进程死后 1~3 分钟自行退出。所以正确动作不是杀它们,
+/// 而是等它们释放目录锁后再建本进程的 webview——否则 wry 在主线程同步等
+/// 环境创建,窗口不显示、日志一行不写,与"双击没反应"完全同形(实测卡 102s)。
+///
+/// 判据用 Lockfile 独占打开:成功/不存在 = 已释放;ERROR_SHARING_VIOLATION(32)
+/// = 仍被占用,继续等;其他错误(如权限) = 无法判定,放行——绝不因守护卡死启动。
 #[cfg(target_os = "windows")]
 pub fn wait_for_webview_lock_release(lockfile: &Path, max_wait_ms: u64) -> u64 {
     use std::os::windows::fs::OpenOptionsExt;
@@ -567,6 +690,20 @@ pub fn preflight(app_id: &str, log_stem: &str) {
             }
         }
         // 走到这里 = 本进程将以唯一实例身份继续启动(要移交的已在上面 return / exit 离开)。
+        // 2026-12-13 补(F-052,登录态丢失/首屏裸 HTML 的根因):强杀主进程时
+        // `msedgewebview2.exe` 可能逃过 kill-on-close 作业(父进程被外部终止、
+        // 作业句柄来不及关闭),继续占用 `EBWebView\Lockfile`。下一个实例等锁
+        // 超时后仍继续启动,WebView2 拿不到原配置目录 → 以空配置启动:
+        // 表现为「未登录 + 整页无 CSS」。这里在等锁之前先按父进程链清掉
+        // **已无存活父进程**的 WebView2 孤儿;只清孤儿,不碰其他应用正在用的
+        // WebView2(它们的父进程仍活着)。清理失败不阻断启动。
+        let reaped = reap_orphan_webview2_processes();
+        if reaped > 0 {
+            log::warn!(
+                "[startup_guard] 清理了 {} 个孤儿 WebView2 进程树(父进程已退出)",
+                reaped
+            );
+        }
         // 等孤儿 WebView2 释放 EBWebView 目录锁(判据与上限见 wait_for_webview_lock_release):
         // 不等的话 wry 会在主线程同步等环境创建,窗口不显示、日志一行不写,
         // 与"双击没反应"完全同形——这正是"强制退出兜底"之后下一次双击打不开的最终一环。

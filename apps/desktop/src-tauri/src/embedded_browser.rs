@@ -243,9 +243,23 @@ pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=8 \
 ///
 /// 默认不设 ⇒ 返回值与 [`WEBVIEW2_BROWSER_ARGS`] 逐字相同(零行为变化)。
 pub fn browser_args() -> String {
+    // 2026-12-13(F-052):公网直连国际链路在部分网络下 8~14s 才吐几十 KB,
+    // WebView2 首屏 CSS 走直连就会被拖成「裸 HTML / 未登录」假象。这里把
+    // Windows 系统代理(Clash 等写入 WinINET 的那一份)显式带给**内置浏览器
+    // 子 webview**;主窗由 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 走同一条路
+    // (见 lib.rs run() 顶部)。只在系统代理启用时追加,未启用保持原参数不变;
+    // 子 webview 共用独立 profile,参数一致,不会触发 0x8007139F。
+    let mut args = WEBVIEW2_BROWSER_ARGS.to_string();
+    if !args.contains("--proxy-server") {
+        if let Some(proxy) = crate::auto_refresh::system_proxy_url() {
+            args.push_str(" --proxy-server=");
+            args.push_str(&proxy);
+            args.push_str(" --proxy-bypass-list=localhost;127.0.0.1");
+        }
+    }
     match webview_debug_port() {
-        Some(port) => format!("{WEBVIEW2_BROWSER_ARGS} --remote-debugging-port={port}"),
-        None => WEBVIEW2_BROWSER_ARGS.to_string(),
+        Some(port) => format!("{args} --remote-debugging-port={port}"),
+        None => args,
     }
 }
 
