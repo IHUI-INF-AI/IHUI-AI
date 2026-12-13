@@ -9,7 +9,7 @@
 - [x] Q85 文档: 生成 2026-12-13 自治环全链路读数日报 docs/engineering/autonomy/2026-12-13.md:**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;报告写四节:守护者/主线/派发/未通过项,每节带读到的 ts 或 mtime;验收:文件存在、读数可回查、不碰业务代码。〔已落库 58a7a8e9ce〕
 - [ ] Q86 质量: 告警“git-guardian”7 天 7 次未纳入自愈(证据:最近 2026-12-07T14:06:20.935Z;样本主题: [警告] 【git-guardian】生产资产断链:1 条路径不可达 / 证书错误 0;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 - [ ] Q87 质量: 告警“tencent-balance-negative”7 天 7 次未纳入自愈(证据:最近 2026-12-12T15:31:20.984Z;样本主题: [严重] 腾讯云账号欠费，EdgeOne 已被停用;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
-- [ ] Q35 质量: 调度任务“IHUI-Security-Audit-Boot”告警治理(证据:调度哨兵最新一轮把它列为 warn:85 条任务健康,1 条警告待确认;验收:要么修到判绿,要么在 scheduler-roster 登记 ignoreFailure/disabledIntent 并说明理由;调度哨兵复跑 0 失效)
+- [x] Q35 质量: 调度任务“IHUI-Security-Audit-Boot”告警治理(证据:调度哨兵最新一轮把它列为 warn:85 条任务健康,1 条警告待确认;验收:要么修到判绿,要么在 scheduler-roster 登记 ignoreFailure/disabledIntent 并说明理由;调度哨兵复跑 0 失效) 〔复核:IHUI-Security-Audit-Boot 已有 ignoreFailure:true,属开机顺序假缺口,2026-12-13 复关 f39c42011a〕
 - [ ] Q96 测试: 为 isolated-git 的 .idx.lock 与 privDir 同目录改名自愈补回归测试 scripts/tests/isolated-git-lock-selfheal.test.mjs;用例:①已存在 .idx.lock 时 read-tree 不被 File exists 打断 ②残留 .gitdir 目录 ENOTEMPTY 时改为 .stale 后重建 ③两条都不调用删除,只用 rename;验收:测试文件存在、node --test 全绿、不碰业务代码
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 ## 号段租约登记区(取号器专用,千段租约制)
