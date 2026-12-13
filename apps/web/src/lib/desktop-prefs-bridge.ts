@@ -60,6 +60,8 @@ export interface DesktopPrefs {
   trayMenuItems: DesktopTrayMenuItemKey[]
   /** 主窗口是否置顶(宿主默认 false;只有用户显式打开才进置顶层) */
   alwaysOnTop: boolean
+  /** 首页常驻桌面(壁纸模式):开屏首页钉在桌面上、不再以独立窗口打开;仅本机,不注入令牌 */
+  homeWallpaperMode: boolean
 }
 
 /** 补丁形态:只带要改的键;宿主按整份偏好做规范化后回传。 */
@@ -91,6 +93,7 @@ const WIRE_KEY_ALIASES = {
   unreadBadge: 'unread_badge',
   trayMenuItems: 'tray_menu_items',
   alwaysOnTop: 'always_on_top',
+  homeWallpaperMode: 'home_wallpaper_mode',
 } as const satisfies Record<keyof DesktopPrefs, string>
 
 /** 字符串 → 偏好键名的窄化(不 cast:登记表里没有的键就是不属于本契约)。 */
@@ -128,6 +131,8 @@ export function defaultDesktopPrefs(): DesktopPrefs {
     trayMenuItems: [...DESKTOP_TRAY_MENU_ITEM_KEYS],
     // 与宿主 Default 同义:默认不置顶(置顶会盖住其他程序)
     alwaysOnTop: false,
+    // 首页常驻桌面默认关:只有用户显式开启才生效
+    homeWallpaperMode: false,
   }
 }
 
@@ -162,6 +167,7 @@ export function normalizeDesktopPrefs(raw: unknown): DesktopPrefs {
   const traySingleClick = readWireField(source, 'traySingleClick')
   const unreadBadge = readWireField(source, 'unreadBadge')
   const alwaysOnTop = readWireField(source, 'alwaysOnTop')
+  const homeWallpaperMode = readWireField(source, 'homeWallpaperMode')
 
   return {
     showTrayIcon: typeof showTrayIcon === 'boolean' ? showTrayIcon : fallback.showTrayIcon,
@@ -175,6 +181,8 @@ export function normalizeDesktopPrefs(raw: unknown): DesktopPrefs {
       : fallback.traySingleClick,
     unreadBadge: typeof unreadBadge === 'boolean' ? unreadBadge : fallback.unreadBadge,
     alwaysOnTop: typeof alwaysOnTop === 'boolean' ? alwaysOnTop : fallback.alwaysOnTop,
+    homeWallpaperMode:
+      typeof homeWallpaperMode === 'boolean' ? homeWallpaperMode : fallback.homeWallpaperMode,
     trayMenuItems,
   }
 }

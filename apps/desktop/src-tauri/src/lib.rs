@@ -57,6 +57,9 @@ mod browser_bookmarks;
 mod browser_settings;
 // 2026-09-28 立:托盘/关窗/启动/角标的「行为偏好」——判定与持久化都在模块内,本文件只做接线。
 mod desktop_prefs;
+// 2026-12-13 立:首页常驻桌面(普通用户一键设置)——拉起 WallWebViewer --user,
+// 不注入任何令牌,与 admin 监控大屏壁纸(系统服务自动装配)完全隔离。
+mod home_wallpaper;
 // 本地 git/diff 通道（2026-09-27）：纯判据 / 执行层 / tauri 胶水三件套。
 // 前两个文件只依赖 std，可用 `rustc --test` 单独跑单测；胶水层只映射 DTO。
 mod git_channel_ipc;
@@ -4909,6 +4912,7 @@ mod prefs_response_tests {
             unread_badge: false,
             tray_menu_items: vec!["show".into(), "quit".into()],
             always_on_top: true,
+            home_wallpaper_mode: false,
         }
     }
 
@@ -4921,6 +4925,7 @@ mod prefs_response_tests {
             "unread_badge",
             "tray_menu_items",
             "always_on_top",
+            "home_wallpaper_mode",
             "persisted",
         ] {
             assert!(value.get(key).is_some(), "回包缺少顶层字段 {key}");
@@ -4962,6 +4967,21 @@ fn get_desktop_prefs(app: tauri::AppHandle) -> DesktopPrefs {
 #[tauri::command]
 fn set_desktop_prefs(app: tauri::AppHandle, patch: DesktopPrefsPatch) -> SetDesktopPrefsResponse {
     write_desktop_prefs(&app, patch)
+}
+
+/// 一键设置/取消「首页常驻桌面」(2026-12-13 立,普通用户自助功能)。
+///
+/// enable=true : 写用户模式开机自启 → 启动 `WallWebViewer.exe --user`(加载
+///               https://www.aizhs.top/ ,不注入任何令牌,用户在页面里登录自己的账号)
+///               → 隐藏桌面端主窗;此后开机/登录自动以壁纸形式常驻桌面。
+/// enable=false: 删除自启 → 停止宿主 → 恢复主窗。
+/// admin 监控大屏壁纸正在运行时会拒绝(同一桌面只能有一张壁纸),错误信息可直接展示。
+#[tauri::command]
+fn set_home_wallpaper_mode(
+    app: tauri::AppHandle,
+    enable: bool,
+) -> Result<serde_json::Value, String> {
+    home_wallpaper::set_mode(&app, enable)
 }
 
 /// 读浏览器内存策略(每次判定都读进程内真值,改完立即生效)。
@@ -7852,7 +7872,17 @@ pub fn run() {
             let start_hidden =
                 should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized);
             STARTUP_START_HIDDEN.store(start_hidden, std::sync::atomic::Ordering::SeqCst);
-            auto_refresh::start(app.handle().clone(), !start_hidden);
+            // 2026-12-13 立:首页常驻桌面(普通用户一键设置)——偏好开着就以壁纸形式显示首页,
+            // 主窗不弹(托盘 / 热键可唤出);探活守卫同样不得把窗口点亮。
+            let home_wallpaper_on = startup_prefs.home_wallpaper_mode;
+            auto_refresh::start(app.handle().clone(), !start_hidden && !home_wallpaper_on);
+            if home_wallpaper_on {
+                home_wallpaper::ensure_user_host(app.handle());
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+                log::info!("[home-wallpaper] 启动即常驻桌面:已拉起用户模式壁纸并保持主窗隐藏");
+            }
             // 2026-10-21 撤(票 L7220 P3):这里原来是一枚"15s 硬超时仍不可见 ⇒ 盲调
             // show()"的兜底线程。它用取可见性那个 getter(is_visible)问"亮没亮",而本票要抓的那个
             // 失效型下 webview 列表是空的、阻塞 getter 永不返回 ⇒ 线程自己也静默(取证:
@@ -8028,6 +8058,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_app_info,
+            set_home_wallpaper_mode,
             default_browser::default_browser_status,
             default_browser::default_browser_register,
             default_browser::default_browser_open_settings,

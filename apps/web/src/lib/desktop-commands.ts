@@ -39,6 +39,8 @@ export const DESKTOP_COMMANDS = {
   remoteTransportStatus: 'remote_transport_status',
   /** 托盘图标常驻开关(owner: tauri-bridge) */
   setTrayAlwaysVisible: 'set_tray_always_visible',
+  /** 一键设置/取消「首页常驻桌面」(owner: tauri-bridge) */
+  setHomeWallpaperMode: 'set_home_wallpaper_mode',
   /** 标题栏按钮明暗主题(owner: tauri-bridge) */
   setCaptionButtonTheme: 'set_caption_button_theme',
   /** 打开管理后台窗口(owner: tauri-bridge) */
