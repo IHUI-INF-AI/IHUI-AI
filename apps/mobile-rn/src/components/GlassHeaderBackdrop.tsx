@@ -81,7 +81,8 @@ export function GlassHeaderBackdrop({
           // 只有「无取样源的二级页静态面」才保留近实底(下方 solidGlass 分支)。
           tintColor={withAlpha(glassTint, scheme === 'dark' ? 0.42 : 0.38)}
           blurRadius={24}
-          refraction={false}
+          // 2026-12-14:开回 AGSL 边缘折射(关掉只剩模糊,顶栏读成磨砂白条)
+          refraction
         />
         <GlassBarLighting radius={borderRadius} />
       </View>

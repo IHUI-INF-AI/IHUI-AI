@@ -5,7 +5,8 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from './rn'
 import { AppModal } from './app-modal'
-import { cn } from '@ihui/design-tokens'
+import { GlassModalSurface } from './glass-modal-surface'
+import { cn, rnRadiusFor } from '@ihui/design-tokens'
 import { DIALOG_MAX_WIDTH_TIER } from '@ihui/shared/ui/dialog-spec'
 import type { DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
@@ -54,15 +55,15 @@ export function Dialog({
     <AppModal visible={visible} variant="fade" onRequestClose={() => onClose?.()}>
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable className="flex-1 items-center justify-center bg-black/50" onPress={onClose}>
-        <View
+        {/* 面层走统一玻璃面(顶栏/底栏/弹层同一套令牌);没有原生取样器时回落 card 实底 */}
+        <GlassModalSurface
           onStartShouldSetResponder={() => true}
+          cornerRadius={rnRadiusFor.card}
           style={[{ maxWidth, padding }, maxHeightStyle]}
           className={cn(
-            'm-4 w-full ' +
-              MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER] +
-              ' rounded-lg border border-border bg-card',
+            'm-4 w-full ' + MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER],
             // 显式传内边距时不吃设计档,免 className 与 style 抢同一属性
-            padding == null && 'p-6',
+            padding === null || padding === undefined ? 'p-6' : null,
             className,
           )}
         >
@@ -89,7 +90,7 @@ export function Dialog({
             children
           )}
           {footer ? <View className="mt-4">{footer}</View> : null}
-        </View>
+        </GlassModalSurface>
       </Pressable>
     </AppModal>
   )

@@ -42,6 +42,8 @@ import { GlassHeaderProvider, GlassScreenBackdropProvider } from '@ihui/rn-app'
 // 共享屏「问 AI」全局打开器桥(2026-12-08):RN 端注册一次,packages/app 空态/错误态自动有出口
 import { registerAiAskOpener } from '@ihui/rn-app'
 import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
+import { GlassModalProvider } from '@ihui/ui-native'
+import { NativeGlassSurface } from './src/components/NativeGlassSurface'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
 import { RootNavigator } from './src/navigation/RootNavigator'
@@ -384,29 +386,37 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   // 导航树不再为它让路。
   return (
     <View style={APP_ROOT_STYLE}>
-      {ready ? (
-        <NavigationContainer
-          ref={navigationRef}
-          linking={linking}
-          theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-          onReady={() => {
-            onNavReady()
-            reportScreenView(navigationRef.getCurrentRoute()?.name)
-            flushPendingPushNavigation()
-            if (pendingInitialDeepLinkState) {
-              const pending = pendingInitialDeepLinkState
-              pendingInitialDeepLinkState = null
-              // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
-              InteractionManager.runAfterInteractions(() => {
-                navigationRef.reset(pending)
-              })
-            }
-          }}
-          onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-        >
-          <RootNavigator />
-        </NavigationContainer>
-      ) : null}
+      {/* 弹层玻璃取样:把原生真折射塞进 ui-native 的 GlassModalSurface 插槽,
+          让 Dialog / Sheet / 端内自绘弹层共用同一套面层,不在各处再开第二份 */}
+      <GlassModalProvider
+        renderBackdrop={({ cornerRadius }) => (
+          <NativeGlassSurface cornerRadius={cornerRadius} variant="clear" />
+        )}
+      >
+        {ready ? (
+          <NavigationContainer
+            ref={navigationRef}
+            linking={linking}
+            theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+            onReady={() => {
+              onNavReady()
+              reportScreenView(navigationRef.getCurrentRoute()?.name)
+              flushPendingPushNavigation()
+              if (pendingInitialDeepLinkState) {
+                const pending = pendingInitialDeepLinkState
+                pendingInitialDeepLinkState = null
+                // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
+                InteractionManager.runAfterInteractions(() => {
+                  navigationRef.reset(pending)
+                })
+              }
+            }}
+            onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+          >
+            <RootNavigator />
+          </NavigationContainer>
+        ) : null}
+      </GlassModalProvider>
     </View>
   )
 }

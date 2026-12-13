@@ -3,39 +3,72 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 弹层实底介质（2026-12-12 玻璃回退）。
+ * 弹层玻璃介质（2026-12-14 三面统一）。
  *
- * 背景：2026-12-09 液态玻璃批次把九类弹窗/弹层/提示条统一成 `tokens.glass.bg`
- * 半透明玻璃 + GlassSheen 受光层。真机上弹层压在正文上，玻璃底把背后内容透成
- * 「字叠字」，遮罩只能加深到 0.46，整页又发闷。李总 2026-12-09 明确要求
- * 「本轮改造的玻璃样式回退到改造前的原有样式」，本文件即回退后的唯一介质源。
+ * 沿革：2026-12-09 液态玻璃批次把九类弹窗统一成 `tokens.glass.bg` 半透明面，真机上
+ * 弹层压正文出现「字叠字」→ 当日李总要求回退成实底（`SOLID_*`，见 git 历史）。
+ * 2026-12-14 李总再次定档：顶部标签栏 / 底部菜单栏 / 提示弹窗三面统一样式。
  *
- * 回退口径（对齐 12-09 前各组件逐文件原值）：
- * - 底色：亮/暗两档都取 `tokens.surface.card`，弹层不再透底；
- * - 圆角：弹层角色档 xl（底部 sheet 只留上沿）；
- * - 投影：各组件仍用原有 `ELEVATION_STEPS` 档（xl / lg 按弹层语义）；
- * - 遮罩：回退到通用档 `tokens.overlay.modal`（亮 0.4 / 暗 0.6 随主题）。
+ * 与 12-09 的差别：不再靠玻璃自己撑对比度 —— 遮罩仍是通用档 `overlay.modal`
+ * （亮 0.4 / 暗 0.6），正文先被压暗再进玻璃，采到的是压暗后的色块。
  *
- * 不在回退范围：页头 GlassHeader、TabBar、NavChrome 的原生玻璃
- * （12-05/12-06 基线），那是导航壳材质，不是本轮弹层改造。
+ * **必须是函数，不能是模块级常量**：`tokens` 是模块级可变单例，`apply('dark')` 在
+ * 运行时改值（release 包不重载 JS），模块常量会在 import 那一刻把亮色档冻死 ——
+ * 真机实测：暗色主题下弹窗仍是白面，而标题跟着主题翻成白字，直接看不见标题。
+ * 所以这里改成「按当前明暗现算」，消费方在 render 里传 `dark`。
  */
 import type { ViewStyle } from 'react-native'
-import { rnRadius } from '@ihui/design-tokens'
-import { tokens as tk } from './active-tokens'
+import { rnDarkTokens, rnLightTokens, rnRadius, withAlpha } from '@ihui/design-tokens'
 
-/** 居中弹窗 / 模态卡实底面（投影由调用方按 ELEVATION_STEPS 档追加） */
-export const SOLID_MODAL_SURFACE: ViewStyle = {
-  backgroundColor: tk.surface.card,
-  borderRadius: rnRadius.xl,
+type GlassTokens = Pick<typeof rnLightTokens, 'glass' | 'stroke' | 'overlay' | 'surface'>
+
+function bag(dark: boolean): GlassTokens {
+  return dark ? rnDarkTokens : rnLightTokens
 }
 
-/** 底部上滑弹层实底面：下沿贴屏，只留上沿圆角 */
-export const SOLID_SHEET_SURFACE: ViewStyle = {
-  backgroundColor: tk.surface.card,
-  borderTopLeftRadius: rnRadius.xl,
-  borderTopRightRadius: rnRadius.xl,
+/**
+ * 弹层面底不透明度：0.6 的 `glass.bg` 直接铺在正文上会「字叠字」（12-09 就是这一型），
+ * 0.99 又读成塑料片。取 0.86：正文只剩色块、边缘受光仍透得出来。
+ */
+const MODAL_FILL_ALPHA = 0.86
+
+/** 居中弹窗 / 模态卡玻璃面（投影由调用方按 ELEVATION_STEPS 档追加） */
+export function modalGlassSurface(dark: boolean): ViewStyle {
+  const tk = bag(dark)
+  return {
+    backgroundColor: withAlpha(tk.surface.card, MODAL_FILL_ALPHA),
+    borderRadius: rnRadius.xl,
+    borderWidth: 1,
+    borderColor: tk.stroke.default,
+  }
 }
 
-/** 模态遮罩：通用档（亮 0.4 / 暗 0.6 随主题），不再用玻璃批次加深的 0.46 */
-export const SOLID_MODAL_SCRIM = tk.overlay.modal
+/** 底部上滑弹层玻璃面：下沿贴屏，只留上沿圆角 */
+export function sheetGlassSurface(dark: boolean): ViewStyle {
+  const tk = bag(dark)
+  return {
+    backgroundColor: withAlpha(tk.surface.card, MODAL_FILL_ALPHA),
+    borderTopLeftRadius: rnRadius.xl,
+    borderTopRightRadius: rnRadius.xl,
+    borderWidth: 1,
+    borderColor: tk.stroke.default,
+  }
+}
+
+/** 模态遮罩：通用档（亮 0.4 / 暗 0.6 随主题） */
+export function modalScrim(dark: boolean): string {
+  return bag(dark).overlay.modal
+}
+
+/**
+ * 受光层：顶部内高光读「玻璃厚度」，底部暗边读「压在其上的投影」。
+ * 高光取 `glass.highlight`（`--color-glass-highlight` 派生，亮 0.72 / 暗 0.16），
+ * 与 Web `var(--color-glass-highlight)` 同一枚令牌。
+ */
+export function modalSheen(dark: boolean): { top: string; bottom: string } {
+  return {
+    top: bag(dark).glass.highlight,
+    bottom: dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.06)',
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
