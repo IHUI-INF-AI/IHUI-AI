@@ -997,7 +997,22 @@ function sendUpstreamResponse(req, res, upRes) {
   })
   upRes.on('end', () => {
     if (abandoned) return
-    const body = Buffer.concat(chunks, size)
+    let body = Buffer.concat(chunks, size)
+    // 2026-12-13 立(边缘缓存已把旧的 112KB polyfills 钉成 immutable):
+    // 只在源站改响应体不够,Cloudflare 会继续命中旧缓存;换查询串也只能绕开一次,
+    // 弱网下这个 URL 仍会卡 10~20s。最稳的做法是**直接从 HTML 里拿掉这条同步脚本**,
+    // 用一个空的内联脚本占位 —— 解析器不再等网络,现代 WebView2/Chrome 也不需要它。
+    if (/^text\/html/i.test(String(upRes.headers['content-type'] || ''))) {
+      body = Buffer.from(
+        body
+          .toString('utf8')
+          .replace(
+            /<script[^>]*\bsrc=["'][^"']*\/_next\/static\/chunks\/polyfills-[^"']+\.js["'][^>]*>\s*<\/script>/gi,
+            '<script></script>',
+          ),
+        'utf8',
+      )
+    }
     let out
     try {
       out = compressBuffer(body, encoding)
