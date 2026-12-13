@@ -10,6 +10,7 @@
 - [ ] Q87 质量: 告警“tencent-balance-negative”7 天 7 次未纳入自愈(证据:最近 2026-12-12T15:31:20.984Z;样本主题: [严重] 腾讯云账号欠费，EdgeOne 已被停用;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 - [ ] Q97 测试: 为 auto-evolve 的「会话非零退出但已写合法清单 ⇒ 按成功交落账」分支补回归测试 scripts/tests/auto-evolve-manifest-on-exit.test.mjs;用例:①清单票键不符/空 files/缺失 ⇒ 仍按 session-failed ②票键相符且 files>0 ⇒ action=session-ok 且不重派 ③原退出码只进 why 告警;验收:测试文件存在、node --test 全绿、不改业务行为
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
+- [ ] Q38 质量: 告警“scheduler-health-breach”7 天 6 次未纳入自愈(证据:最近 2026-12-12T00:44:27.935Z;样本主题: [严重] [IHUI 调度] breach — 5 条失效;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 ## 号段租约登记区(取号器专用,千段租约制)
 - [x] Q44 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=Q35~Q44(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] D94 〔千段租约〕 本机=lichunchuan-a47da79b 段=D85~D94(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-38〕〔同题原号 G-98〕〔同题原号 G-83〕〔同题原号 G-30〕〔同题原号 G-54〕〔同题原号 G-70〕
