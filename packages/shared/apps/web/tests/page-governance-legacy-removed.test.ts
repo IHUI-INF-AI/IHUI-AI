@@ -1,0 +1,159 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { vueToNextRedirects } from '../src/config/redirects.config'
+import { UI_ROUTES } from '../src/lib/ui-routes.generated'
+
+/**
+ * 旧地址零保留守卫（机主 2026-12-13 强制）。
+ *
+ * 被新页替代的旧后台页、旧页面壳、旧跳转兼容规则一律删除：
+ * 旧书签/旧外链直接 404，不再保留 308/301 薄壳，也不允许并发批次回潮。
+ */
+const legacyAdminDirs = [
+  'resource-product',
+  'resource-tag',
+  'agent-rule',
+  'user-center',
+] as const
+
+const legacyPageDirs = [
+  'article',
+  'home',
+  'member/favorites',
+  'member/feedback',
+  'member/help',
+  'member/settings',
+  'user/articles',
+  'user/ask',
+  'user/circle',
+  'user/resource',
+  'user/learn-record',
+  'user/exam',
+] as const
+
+const legacyPageFiles = [
+  'download/page.tsx',
+  'skills-market/page.tsx',
+  'member/page.tsx',
+  'user/page.tsx',
+] as const
+
+const legacySources = [
+  '/admin/resource/tag',
+  '/admin/resource-tag',
+  '/admin/resource-product',
+  '/admin/agent-rule',
+  '/admin/agent-rule-param',
+  '/admin/user-center',
+] as const
+
+const legacyExactPaths = [
+  '/admin/certificate',
+  '/admin/certificate/templates',
+  '/admin/clawdbot/analytics',
+  '/admin/clawdbot/bots',
+  '/admin/clawdbot/health',
+  '/admin/clawdbot/messages',
+  '/admin/clawdbot',
+  '/admin/clawdbot/permissions',
+  '/admin/clawdbot/sessions',
+  '/admin/clawdbot/tools',
+  '/admin/dashboard-stat',
+  '/admin/edu/answer',
+  '/admin/edu/learn/progress',
+  '/admin/edu/learn/ranking',
+  '/admin/exam/categories',
+  '/admin/exam',
+  '/admin/invoices',
+  '/admin/learn',
+  '/admin/login-logs',
+  '/admin/member/permissions',
+  '/admin/member/roles',
+  '/admin/member/users',
+  '/admin/message-templates',
+  '/admin/monitoring-dashboard',
+  '/admin/oauth-apps',
+  '/admin/operlog',
+  '/admin/relay/account-proxy',
+  '/admin/sensitive-words',
+  '/admin/shop/payments',
+  '/admin/zhs-activity',
+  '/admin/zhs-agent',
+  '/admin/zhs-user',
+  '/ask',
+  '/certificate',
+  '/cloud-agent',
+  '/developer/keys',
+  '/edu',
+  '/edu-ai',
+  '/edu/certificates',
+  '/edu/certificates/:id',
+  '/edu/courses',
+  '/edu/courses/:id',
+  '/learn/map',
+  '/messages',
+  '/models/api-docs',
+  '/models/billing',
+  '/models/chats',
+  '/models/groups',
+  '/models/keys',
+  '/models/logs',
+  '/models/overview',
+  '/models/redeem',
+  '/models/referral',
+  '/models/skills',
+  '/models/users',
+  '/skills',
+  '/start',
+  '/settings/dashboard',
+  '/student/my-comments',
+] as const
+
+const adminDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(main)', 'admin')
+
+describe('旧后台页与旧地址零保留', () => {
+  it('四个旧后台页目录已从代码树删除', () => {
+    for (const dir of legacyAdminDirs) {
+      expect(existsSync(join(adminDir, dir)), `旧目录不得回潮: ${dir}`).toBe(false)
+    }
+  })
+
+  it('六条旧地址不再保留任何兼容跳转', () => {
+    const sources = new Set(vueToNextRedirects.map((rule) => rule.source))
+    for (const source of legacySources) {
+      expect(sources.has(source), `旧地址不得保留跳转: ${source}`).toBe(false)
+    }
+  })
+
+  it('旧页面壳目录不得回潮', () => {
+    for (const dir of legacyPageDirs) {
+      expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(false)
+    }
+  })
+
+  it('旧根页/墓碑页 page.tsx 不得回潮', () => {
+    for (const file of legacyPageFiles) {
+      expect(existsSync(join(adminDir, '..', file)), `旧页面壳不得回潮: ${file}`).toBe(false)
+    }
+  })
+
+  it('54 条纯跳转旧路由不得重新出现在真实路由清单', () => {
+    const routes = new Set(UI_ROUTES.map((route) => route.path))
+    for (const path of legacyExactPaths) {
+      expect(routes.has(path), `旧路由不得回潮: ${path}`).toBe(false)
+    }
+  })
+})
+describe('agent.md 强制规则固化', () => {
+  it('旧地址零保留规则不得被并发合并丢掉', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const text = readFileSync(join(repoRoot, 'agent.md'), 'utf8')
+    expect(text).toContain('旧地址/无效地址零保留')
+    expect(text).toContain('不保留 308/301 兼容')
+    expect(text).toContain('旧目录不得回潮')
+  })
+})

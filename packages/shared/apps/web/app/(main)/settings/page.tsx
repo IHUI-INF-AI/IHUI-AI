@@ -1,0 +1,163 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useTranslations, useLocale } from 'next-intl'
+import { Building2, ChevronRight, Palette } from 'lucide-react'
+
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Alert } from '@/components/feedback'
+import {
+  DeviceManager,
+  IpWhitelist,
+  LoginHistory,
+  SecurityScore,
+  SessionManager,
+  TwoFactorAuth,
+  ThemeBackupSync,
+} from '@/components/settings'
+
+import { LanguageCard } from './LanguageCard'
+import { SidebarCard } from './SidebarCard'
+import { MiniappQrCard } from './MiniappQrCard'
+import { DesktopSettingsCard } from './DesktopSettingsCard'
+import { SIDEBAR_KEY, SUB_PAGES } from './helpers'
+
+import { useAuthStore } from '@/stores/auth'
+import { canSeeTenantAdminEntry } from '@/components/sidebar/use-nav-visibility'
+import { useMyTenantRoles } from '@/hooks/use-my-tenant-roles'
+import { PageShell } from '@/components/common'
+
+export default function SettingsPage() {
+  const t = useTranslations('settings')
+  const ta = useTranslations('appearanceSettings')
+  const locale = useLocale()
+  const [collapsed, setCollapsed] = React.useState(false)
+
+  const roleId = useAuthStore((s) => s.user?.roleId)
+  const { roles, loaded } = useMyTenantRoles()
+  // 企业应用凭据属租户管理入口:仅平台管理员或任一租户的 owner/admin 可见(与后端守卫对齐);
+  // 租户角色未加载完成期间保守隐藏,避免首帧把入口泄漏给无权用户。
+  const canManageTenantApps = canSeeTenantAdminEntry({
+    isSystemAdmin: (roleId ?? 0) >= 1,
+    tenantRoles: loaded ? roles : undefined,
+  })
+
+  React.useEffect(() => {
+    setCollapsed(localStorage.getItem(SIDEBAR_KEY) === 'true')
+  }, [])
+
+  const toggleCollapsed = (v: boolean) => {
+    setCollapsed(v)
+    localStorage.setItem(SIDEBAR_KEY, String(v))
+  }
+
+  const switchLocale = (l: string) => {
+    if (l === locale) return
+    document.cookie = `locale=${l};path=/;max-age=31536000`
+    window.location.reload()
+  }
+
+  return (
+    <PageShell className="space-y-3">
+      <Tabs defaultValue="appearance" className="flex w-full flex-col gap-3">
+        <TabsList className="grid w-full shrink-0 grid-cols-3 self-start">
+          <TabsTrigger value="appearance">{t('appearance')}</TabsTrigger>
+          <TabsTrigger value="security">{t('securityCenter')}</TabsTrigger>
+          <TabsTrigger value="all">{t('allSettings')}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="appearance" className="min-h-0">
+          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+            {/* 2026-11-15:外观与排版的统一入口(字号/字重/行高/宽度/详细度/AI 回复风格) */}
+            <Link
+              href="/settings/appearance"
+              data-testid="settings-appearance-entry"
+              className="group flex items-center gap-3 rounded-xs border p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
+            >
+              <Palette className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <div className="text-body font-medium">{ta('title')}</div>
+                <p className="mt-0.5 meta-text">{ta('subtitle')}</p>
+              </div>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+            <LanguageCard t={t} locale={locale} onSelect={switchLocale} />
+            <SidebarCard t={t} collapsed={collapsed} onToggle={toggleCollapsed} />
+            <MiniappQrCard t={t} />
+            <DesktopSettingsCard />
+            <ThemeBackupSync />
+            {canManageTenantApps && (
+              <Link
+                href="/settings/tenant-apps"
+                data-testid="tenant-apps-entry"
+                className="group flex items-center gap-3 rounded-xs border p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
+              >
+                <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-body font-medium">企业应用凭据</div>
+                  <p className="mt-0.5 meta-text">
+                    飞书/钉钉/企微/微信自建应用按租户隔离，终端成员扫码接入
+                  </p>
+                </div>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="security" className="min-h-0">
+          <Alert variant="info" title={t('securityCenter')} closable />
+          <div className="mt-2 grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+            <SecurityScore />
+            <TwoFactorAuth />
+            <DeviceManager />
+            <SessionManager />
+            <IpWhitelist />
+            <LoginHistory />
+          </div>
+        </TabsContent>
+
+        {/* 全部设置:直接消费 helpers 的 SUB_PAGES(唯一事实源),
+            原 /settings/dashboard 的 17 条索引并入本页,旧页已删除。 */}
+        <TabsContent value="all" className="min-h-0">
+          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+            {SUB_PAGES.map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group flex items-center gap-3 rounded-xs border p-4 transition-colors hover:bg-accent"
+                >
+                  <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-body font-medium">{t(item.titleKey)}</div>
+                    <p className="mt-0.5 line-clamp-2 meta-text">
+                      {t(item.descKey)}
+                    </p>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              )
+            })}
+          </div>
+        </TabsContent>
+      </Tabs>
+    </PageShell>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
