@@ -99,7 +99,7 @@ export default function TeamDocsPage() {
         <h2 className="page-title">为什么需要团队版?</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <User className="mr-1.5 inline h-4 w-4" />
               个人版
             </p>
@@ -112,7 +112,7 @@ export default function TeamDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Users className="mr-1.5 inline h-4 w-4" />
               团队版
             </p>
@@ -199,7 +199,7 @@ export default function TeamDocsPage() {
           </p>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             <div className="rounded-lg border bg-background p-3">
-              <p className="flex items-center text-body font-semibold">
+              <p className="flex items-center section-title-sm">
                 <Lock className="mr-1.5 inline h-4 w-4" />
                 SAML 2.0
               </p>
@@ -208,7 +208,7 @@ export default function TeamDocsPage() {
               </p>
             </div>
             <div className="rounded-lg border bg-background p-3">
-              <p className="flex items-center text-body font-semibold">
+              <p className="flex items-center section-title-sm">
                 <KeyRound className="mr-1.5 inline h-4 w-4" />
                 OIDC
               </p>
@@ -217,7 +217,7 @@ export default function TeamDocsPage() {
               </p>
             </div>
             <div className="rounded-lg border bg-background p-3">
-              <p className="flex items-center text-body font-semibold">
+              <p className="flex items-center section-title-sm">
                 <ClipboardList className="mr-1.5 inline h-4 w-4" />
                 LDAP
               </p>
@@ -226,7 +226,7 @@ export default function TeamDocsPage() {
               </p>
             </div>
             <div className="rounded-lg border bg-background p-3">
-              <p className="flex items-center text-body font-semibold">
+              <p className="flex items-center section-title-sm">
                 <MessageCircle className="mr-1.5 inline h-4 w-4" />
                 扫码登录
               </p>
@@ -386,7 +386,7 @@ export default function TeamDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="flex items-center text-body font-semibold">
+            <p className="flex items-center section-title-sm">
               <Building2 className="mr-1.5 inline h-4 w-4" />
               Enterprise
             </p>

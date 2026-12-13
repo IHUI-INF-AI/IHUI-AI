@@ -153,7 +153,7 @@ export default function AgentDocsPage() {
             </li>
           </ul>
 
-          <h3 className="text-lg font-semibold pt-4">示例:客服 Agent</h3>
+          <h3 className="section-title pt-4">示例:客服 Agent</h3>
           <CodeBlock
             language="markdown"
             code={`# System Prompt
@@ -239,7 +239,7 @@ export default defineAgentTemplate({
         <h2 className="page-title">发布与变现</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <Smartphone className="mr-1.5 inline h-5 w-5" />
               六端发布
             </h3>
@@ -253,7 +253,7 @@ export default defineAgentTemplate({
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <Coins className="mr-1.5 inline h-5 w-5" />
               变现模式
             </h3>

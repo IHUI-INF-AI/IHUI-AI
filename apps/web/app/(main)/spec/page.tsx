@@ -99,7 +99,7 @@ export default function SpecListPage() {
 
       <div className="grid grid-cols-1 gap-6 min-[1024px]:grid-cols-[1fr_220px]">
         <div className="space-y-3">
-          <h2 className="text-body font-semibold text-muted-foreground">历史版本</h2>
+          <h2 className="section-title-sm text-muted-foreground">历史版本</h2>
           {!allow ? (
             <AuthGatePrompt message={tGate('loginRequired')} />
           ) : isLoading ? (
@@ -128,7 +128,7 @@ export default function SpecListPage() {
         </div>
 
         <div className="space-y-3">
-          <h2 className="flex items-center gap-1.5 text-body font-semibold text-muted-foreground">
+          <h2 className="flex items-center gap-1.5 section-title-sm text-muted-foreground">
             <Layers className="h-4 w-4" />
             模板
           </h2>

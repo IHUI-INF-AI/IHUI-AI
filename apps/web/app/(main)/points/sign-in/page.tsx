@@ -214,7 +214,7 @@ export default function SignInPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-1.5 whitespace-nowrap text-body font-semibold text-muted-foreground">
+        <h2 className="flex items-center gap-1.5 whitespace-nowrap section-title-sm text-muted-foreground">
           <Calendar className="h-4 w-4 shrink-0" />
           {t('weekCalendar')}
         </h2>
@@ -257,7 +257,7 @@ export default function SignInPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-1.5 whitespace-nowrap text-body font-semibold text-muted-foreground">
+        <h2 className="flex items-center gap-1.5 whitespace-nowrap section-title-sm text-muted-foreground">
           <Flame className="h-4 w-4 shrink-0" />
           {t('history')}
         </h2>

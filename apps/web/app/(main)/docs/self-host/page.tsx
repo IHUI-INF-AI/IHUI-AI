@@ -280,7 +280,7 @@ kubectl get ingress -n ihui`}
         <h2 className="page-title">运维与监控</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <BarChart3 className="mr-1.5 inline h-5 w-5" />
               监控
             </h3>
@@ -299,7 +299,7 @@ kubectl get ingress -n ihui`}
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <Save className="mr-1.5 inline h-5 w-5" />
               备份
             </h3>

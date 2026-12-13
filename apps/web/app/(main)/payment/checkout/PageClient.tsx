@@ -483,7 +483,7 @@ function ExistingOrderCheckout({ orderNo }: { orderNo: string }) {
             <>
               <p className="text-body text-muted-foreground">{t('checkout.wechatScanDesc')}</p>
               {amount !== null && (
-                <p className="text-lg font-semibold tabular-nums">{formatCNY(amount / 100)}</p>
+                <p className="section-title tabular-nums">{formatCNY(amount / 100)}</p>
               )}
               <div className="flex justify-center py-2 rounded-lg border border-border bg-white">
                 <QRCodeCanvas value={qrCodeUrl} size={240} level="M" />

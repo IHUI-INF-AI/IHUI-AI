@@ -123,7 +123,7 @@ export default function RefundPage() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-semibold text-primary">
+                    <span className="section-title text-primary">
                       {currencyFmt.format(Number(item.refundAmount))}
                     </span>
                     <span className="text-label text-muted-foreground">

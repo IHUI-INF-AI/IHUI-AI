@@ -162,7 +162,7 @@ export function EnterpriseContent() {
                 <Target className="h-7 w-7" />
               </div>
               <div className="flex-1 min-w-0 space-y-2">
-                <h2 className="text-lg font-semibold tracking-tight">{t('positioning.title')}</h2>
+                <h2 className="section-title tracking-tight">{t('positioning.title')}</h2>
                 <p className="text-body text-muted-foreground">{t('positioning.description')}</p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {positioningTags.map((tag) => (
@@ -245,7 +245,7 @@ export function EnterpriseContent() {
                 </div>
                 <div className="text-right">
                   <div className="text-label text-muted-foreground line-through">¥18000</div>
-                  <div className="text-heading font-bold tracking-tight min-[768px]:text-display text-primary">
+                  <div className="page-heading text-primary">
                     ¥6000
                   </div>
                   <div className="text-label text-muted-foreground">{t('join.perYear')}</div>

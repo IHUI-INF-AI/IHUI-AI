@@ -130,7 +130,7 @@ export default function DistributionHomePage() {
             unoptimized
           />
           <div className="min-w-0 space-y-1">
-            <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h1 className="flex items-center gap-2 page-heading">
               <Gift className="h-7 w-7 text-primary" />
               {t('title')}
             </h1>

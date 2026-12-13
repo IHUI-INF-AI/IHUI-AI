@@ -222,7 +222,7 @@ export default function EduExamResultPage() {
       </Card>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 section-title">
           <Award className="h-5 w-5 text-primary" />
           {t('detail')}
         </h2>

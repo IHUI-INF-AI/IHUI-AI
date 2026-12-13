@@ -362,7 +362,7 @@ export default function AutomationPage() {
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                       <ExIcon className="h-4 w-4" />
                     </div>
-                    <h4 className="text-body font-semibold leading-tight">{t(ex.nameKey)}</h4>
+                    <h4 className="section-title-sm leading-tight">{t(ex.nameKey)}</h4>
                   </div>
                   <p className="line-clamp-2 text-label text-muted-foreground">{t(ex.descKey)}</p>
                   <div className="space-y-1 text-size-caption text-muted-foreground">

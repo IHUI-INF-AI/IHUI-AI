@@ -243,7 +243,7 @@ export function SkillDetailDialog({
 
         {/* 评分区 */}
         <div className="mt-5 space-y-2 pt-4">
-          <h3 className="text-body font-semibold text-foreground">{t('ratingsTitle')}</h3>
+          <h3 className="section-title-sm text-foreground">{t('ratingsTitle')}</h3>
           {ratingsLoading && (
             <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

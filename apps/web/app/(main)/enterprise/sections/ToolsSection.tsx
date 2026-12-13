@@ -97,7 +97,7 @@ export function ToolsSection() {
         {CATEGORIES.map((cat) => (
           <Card key={cat.titleKey}>
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-              <h3 className="text-body font-semibold tracking-tight">
+              <h3 className="section-title-sm tracking-tight">
                 {t(CATEGORY_KEY[cat.titleKey] ?? 'categories.unknown')}
               </h3>
               <div className="grid grid-cols-1 gap-2 min-[768px]:grid-cols-2">
@@ -121,7 +121,7 @@ export function ToolsSection() {
 
       <Card>
         <CardContent className="min-[640px]:p-3 p-3">
-          <h3 className="mb-3 text-body font-semibold tracking-tight">{t('partnersTitle')}</h3>
+          <h3 className="mb-3 section-title-sm tracking-tight">{t('partnersTitle')}</h3>
           <div className="flex flex-wrap gap-2">
             {PARTNERS.map((name) => (
               <div

@@ -106,7 +106,7 @@ export default function McpDocsPage() {
         <h2 className="page-title">100+ 预置 MCP Server</h2>
         <div className="grid grid-cols-1 gap-4">
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <FolderOpen className="mr-1.5 inline h-5 w-5" />
               文件与存储
             </h3>
@@ -118,7 +118,7 @@ export default function McpDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <Monitor className="mr-1.5 inline h-5 w-5" />
               开发工具
             </h3>
@@ -130,7 +130,7 @@ export default function McpDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <MessageCircle className="mr-1.5 inline h-5 w-5" />
               通讯协作
             </h3>
@@ -142,7 +142,7 @@ export default function McpDocsPage() {
             </ul>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="flex items-center text-lg font-semibold">
+            <h3 className="flex items-center section-title">
               <Database className="mr-1.5 inline h-5 w-5" />
               数据库
             </h3>
@@ -202,7 +202,7 @@ pip install mcp
 mcp create my-server`}
           />
 
-          <p className="text-body font-semibold pt-2">示例:查询订单的 MCP Server(TypeScript)</p>
+          <p className="section-title-sm pt-2">示例:查询订单的 MCP Server(TypeScript)</p>
           <CodeBlock
             language="ts"
             code={`import { McpServer } from '@modelcontextprotocol/sdk'

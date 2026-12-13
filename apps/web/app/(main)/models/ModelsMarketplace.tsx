@@ -651,7 +651,7 @@ function ModelCardGrid({
           <BrandIcon vendor={model.provider} size={20} />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="flex items-center gap-1.5 text-body font-semibold leading-tight [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <h3 className="flex items-center gap-1.5 section-title-sm leading-tight [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <span className="truncate">
               {model.name.startsWith('model.') ? t(model.name) : model.name}
             </span>
@@ -902,7 +902,7 @@ function ModelCardList({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 [&>span]:translate-y-[var(--text-vcenter-offset)]">
-          <span className="truncate text-body font-semibold">
+          <span className="truncate section-title-sm">
             {model.name.startsWith('model.') ? t(model.name) : model.name}
           </span>
           {model.highlight && (

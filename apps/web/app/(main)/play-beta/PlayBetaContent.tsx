@@ -101,7 +101,7 @@ export function PlayBetaContent(): React.JSX.Element {
 
           <Card className="border-border">
             <CardContent className="min-[640px]:p-3 p-3">
-              <h2 className="text-body font-semibold text-foreground">{t('join.title')}</h2>
+              <h2 className="section-title-sm text-foreground">{t('join.title')}</h2>
               <p className="page-subtitle">{t('join.desc')}</p>
               <Button asChild className="mt-3 w-full">
                 <a href={PLAY_TESTING_URL} target="_blank" rel="noopener noreferrer">
@@ -118,7 +118,7 @@ export function PlayBetaContent(): React.JSX.Element {
           {/* Why join */}
           <Card className="border-border min-[768px]:col-span-2">
             <CardContent className="min-[640px]:p-3 p-3">
-              <h2 className="mb-3 text-body font-semibold text-foreground">{t('why.title')}</h2>
+              <h2 className="mb-3 section-title-sm text-foreground">{t('why.title')}</h2>
               <ul className="space-y-2.5">
                 {whyItems.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2 text-body text-muted-foreground">
@@ -200,7 +200,7 @@ export function PlayBetaContent(): React.JSX.Element {
       {/* FAQ */}
       <Card className="mt-10 border-border">
         <CardContent className="min-[640px]:p-3 p-3">
-          <h2 className="mb-3 text-body font-semibold text-foreground">{t('faq.title')}</h2>
+          <h2 className="mb-3 section-title-sm text-foreground">{t('faq.title')}</h2>
           <div className="space-y-3">
             {FAQ.map((item) => (
               <div key={item.qKey}>

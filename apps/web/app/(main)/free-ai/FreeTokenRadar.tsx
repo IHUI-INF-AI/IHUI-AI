@@ -380,13 +380,13 @@ export function FreeTokenRadar() {
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarToday')}</div>
-            <div className="mt-0.5 text-body font-semibold text-amber-300">
+            <div className="mt-0.5 section-title-sm text-amber-300">
               ¥{fmtYuan(summary.todayCents)}
             </div>
           </div>
           <div className="rounded-lg border bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarActive')}</div>
-            <div className="mt-0.5 text-body font-semibold">
+            <div className="mt-0.5 section-title-sm">
               {summary.activeCount}
               <span className="ml-1 text-size-badge font-normal text-muted-foreground">
                 {t('radarUnitItem')}
@@ -395,7 +395,7 @@ export function FreeTokenRadar() {
           </div>
           <div className="rounded-lg border bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarUnpriced')}</div>
-            <div className="mt-0.5 text-body font-semibold">
+            <div className="mt-0.5 section-title-sm">
               {summary.unpricedCount}
               <span className="ml-1 text-size-badge font-normal text-muted-foreground">
                 {t('radarUnitItem')}
@@ -404,7 +404,7 @@ export function FreeTokenRadar() {
           </div>
           <div className="rounded-lg border bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarMonth')}</div>
-            <div className="mt-0.5 text-body font-semibold text-emerald-300">
+            <div className="mt-0.5 section-title-sm text-emerald-300">
               ¥{fmtYuan(summary.myMonthCents)}
             </div>
           </div>
@@ -568,7 +568,7 @@ export function FreeTokenRadar() {
                     </h3>
                   </div>
                   <div className="shrink-0 text-right">
-                    <div className="text-body font-semibold text-primary">
+                    <div className="section-title-sm text-primary">
                       {offer.amountCents > 0
                         ? `${t('radarApprox')}¥${fmtYuan(offer.amountCents)}`
                         : t('radarAmountUnpriced')}

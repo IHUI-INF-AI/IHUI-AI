@@ -57,7 +57,7 @@ export function PlatformNotLaunched({ platformParam }: { platformParam: string }
       </Card>
 
       <section>
-        <h2 className="mb-3 text-body font-semibold uppercase tracking-wider text-muted-foreground/70">
+        <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
           {t('downloadAvailablePlatforms')}
         </h2>
         <div className="flex flex-wrap gap-2">

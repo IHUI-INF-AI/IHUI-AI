@@ -111,7 +111,7 @@ export function StudyPlanStatsDialog({
                           </span>
                           <span
                             className={cn(
-                              'text-body font-semibold',
+                              'section-title-sm',
                               plan.completionRate >= 80
                                 ? 'text-green-600'
                                 : plan.completionRate >= 50

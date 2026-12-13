@@ -245,7 +245,7 @@ export default function EduAiLearnMapPage() {
 
       {/* 学习地图区 */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 section-title">
           <MapIcon className="h-5 w-5 text-primary" />
           {t('maps')}
         </h2>
@@ -320,7 +320,7 @@ export default function EduAiLearnMapPage() {
 
       {/* 专题课程区 */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 section-title">
           <Layers className="h-5 w-5 text-primary" />
           {t('topics')}
         </h2>

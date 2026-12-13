@@ -72,7 +72,7 @@ export function SponsorContent(): React.JSX.Element {
 
       {/* Why sponsor */}
       <section className="mt-16">
-        <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="text-center page-heading">
           {t('whyTitle')}
         </h2>
         <div className="mt-8 grid grid-cols-1 gap-6 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
@@ -81,7 +81,7 @@ export function SponsorContent(): React.JSX.Element {
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                 <Icon className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="mt-4 text-body font-semibold">{t(`${key}Title`)}</h3>
+              <h3 className="mt-4 section-title-sm">{t(`${key}Title`)}</h3>
               <p className="mt-2 text-label leading-relaxed text-muted-foreground">
                 {t(`${key}Desc`)}
               </p>
@@ -92,7 +92,7 @@ export function SponsorContent(): React.JSX.Element {
 
       {/* Tiers */}
       <section className="mt-16">
-        <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="text-center page-heading">
           {t('tiersTitle')}
         </h2>
         <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -104,7 +104,7 @@ export function SponsorContent(): React.JSX.Element {
               <div className="text-display font-normal min-[768px]:text-3xl">
                 <Icon className="h-8 w-8" />
               </div>
-              <h3 className="mt-3 text-lg font-semibold">{t(`tiers.${id}.name`)}</h3>
+              <h3 className="mt-3 section-title">{t(`tiers.${id}.name`)}</h3>
               <div className="mt-2 text-display font-bold text-primary">
                 {t(`tiers.${id}.price`)}
               </div>
@@ -140,7 +140,7 @@ export function SponsorContent(): React.JSX.Element {
           {['A', 'B', 'C', 'D'].map((initial) => (
             <div
               key={initial}
-              className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-body font-semibold text-primary"
+              className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 section-title-sm text-primary"
             >
               {initial}
             </div>

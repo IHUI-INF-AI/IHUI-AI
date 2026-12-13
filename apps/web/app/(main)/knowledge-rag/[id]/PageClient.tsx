@@ -147,7 +147,7 @@ export default function KnowledgeRagDetailPage() {
       </header>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-1.5 text-body font-semibold text-muted-foreground">
+        <h2 className="flex items-center gap-1.5 section-title-sm text-muted-foreground">
           <Search className="h-4 w-4" />
           {t('related')}
         </h2>

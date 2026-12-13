@@ -312,7 +312,7 @@ export function PricingContent(): React.JSX.Element {
                   </div>
 
                   <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-heading font-bold tracking-tight min-[768px]:text-display text-primary">
+                    <span className="page-heading text-primary">
                       {isFree ? t('free') : formatCNY(displayPrice)}
                     </span>
                     {!isFree && (

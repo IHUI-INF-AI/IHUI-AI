@@ -28,7 +28,7 @@ export function SearchControls({ tab, setTab, sort, setSort }: Props) {
   const t = useTranslations('search')
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-nowrap gap-1 table-shell bg-muted/30 p-1">
         {TABS.map((tabItem) => (
           <TapTarget
             key={tabItem.value}

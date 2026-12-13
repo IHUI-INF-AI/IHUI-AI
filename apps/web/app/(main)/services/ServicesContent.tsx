@@ -67,7 +67,7 @@ export function ServicesContent(): React.JSX.Element {
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h2 className="mt-3 text-lg font-semibold tracking-tight">
+                <h2 className="mt-3 section-title tracking-tight">
                   {t(`cards.${key}.title`)}
                 </h2>
                 <p className="mt-1 text-label text-muted-foreground">{t(`cards.${key}.desc`)}</p>
@@ -103,7 +103,7 @@ export function ServicesContent(): React.JSX.Element {
         ].map(({ value, suffix, labelKey }) => (
           <Card key={labelKey}>
             <CardContent className="min-[640px]:p-3 p-3 text-center">
-              <div className="text-heading font-bold tracking-tight min-[768px]:text-display text-primary">
+              <div className="page-heading text-primary">
                 <AnimatedNumber value={value} suffix={suffix} duration={1500} />
               </div>
               <div className="page-subtitle">{t(labelKey)}</div>
@@ -114,7 +114,7 @@ export function ServicesContent(): React.JSX.Element {
 
       {/* FAQ */}
       <section className="mt-12 space-y-4">
-        <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="text-center page-heading">
           {t('faq.title')}
         </h2>
         <div className="mx-auto max-w-3xl space-y-3">
@@ -124,7 +124,7 @@ export function ServicesContent(): React.JSX.Element {
               className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                <h3 className="text-body font-semibold min-[768px]:text-base">{item.q}</h3>
+                <h3 className="section-title-sm min-[768px]:text-base">{item.q}</h3>
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
               </summary>
               <p className="mt-3 text-body leading-relaxed text-muted-foreground">{item.a}</p>

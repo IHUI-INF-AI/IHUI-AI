@@ -121,7 +121,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col">
-      <span className="text-lg font-semibold tabular-nums leading-none">
+      <span className="section-title tabular-nums leading-none">
         {value.toLocaleString()}
       </span>
       <span className="mt-1 text-label text-muted-foreground">{label}</span>

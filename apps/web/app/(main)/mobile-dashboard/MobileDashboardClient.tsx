@@ -77,7 +77,7 @@ export function MobileDashboardClient() {
   return (
     <PageShell className="max-w-[1152px] mx-auto w-full space-y-6">
       <header className="space-y-1 px-1">
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <Smartphone className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>

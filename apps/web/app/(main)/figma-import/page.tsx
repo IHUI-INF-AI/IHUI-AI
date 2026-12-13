@@ -153,7 +153,7 @@ export default function FigmaImportPage() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <Code2 className="h-4 w-4 shrink-0 text-primary" />
-              <h2 className="truncate text-body font-semibold">
+              <h2 className="truncate section-title-sm">
                 {summary?.name || t('resultTitle')}
                 {typeof summary?.width === 'number' && typeof summary?.height === 'number' && (
                   <span className="ml-2 text-label font-normal text-muted-foreground">

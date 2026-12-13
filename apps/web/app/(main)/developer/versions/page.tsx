@@ -108,7 +108,7 @@ export default function VersionsPage() {
                 <CardContent className="min-[640px]:p-3 p-3">
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md border px-2 py-0.5 font-mono text-body font-semibold">
+                      <span className="rounded-md border px-2 py-0.5 font-mono section-title-sm">
                         v{v.version}
                       </span>
                       <span
