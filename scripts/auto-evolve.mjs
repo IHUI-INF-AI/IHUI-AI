@@ -2911,6 +2911,73 @@ export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}
   }
 }
 
+/**
+ * 配置类产物的语义闸(2026-12-13 立,Q35 实证)。
+ *
+ * 提交门只能保证“不碰判据面、能过测试”,它不保证“改动符合票面意图”。Q35 票面只点名
+ * `IHUI-Security-Audit-Boot`,会话却给十几条任务加了 `disabledIntent`,其中包含推送腿
+ * `IHUI-Push-Queue`;这份 diff 当时是人工读出来才拦下的。
+ *
+ * 这里只对 `scheduler-roster.json` 做一条窄判据:逐任务比较 HEAD 与工作树,凡是配置
+ * 发生变化的任务名,必须原样出现在票面文本里;否则整批不落,点名交回。宁可多要一次
+ * 定向说明,也不让一张票顺手把别的生产腿重新定性。
+ */
+const SCOPE_GUARDED_FILES = new Set(['scripts/data/scheduler-roster.json'])
+
+function readJsonAtHead(file) {
+  try {
+    const out = execFileSync('git', ['-C', ROOT, 'show', `HEAD:${file}`], {
+      encoding: 'utf8',
+      timeout: 30_000,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    return { ok: true, value: JSON.parse(out) }
+  } catch (e) {
+    return { ok: false, why: String(e?.stderr ?? e?.message ?? e).slice(0, 300) }
+  }
+}
+
+function readJsonWorktree(file) {
+  try {
+    return { ok: true, value: JSON.parse(readFileSync(join(ROOT, file), 'utf8')) }
+  } catch (e) {
+    return { ok: false, why: String(e?.message ?? e).slice(0, 300) }
+  }
+}
+
+function changedRosterTasks(before, after) {
+  const b = before && typeof before.tasks === 'object' && before.tasks ? before.tasks : {}
+  const a = after && typeof after.tasks === 'object' && after.tasks ? after.tasks : {}
+  const names = new Set([...Object.keys(b), ...Object.keys(a)])
+  return [...names].filter((name) => JSON.stringify(b[name]) !== JSON.stringify(a[name]))
+}
+
+function checkArtifactScope({ ticketText, files }) {
+  for (const file of files) {
+    if (!SCOPE_GUARDED_FILES.has(file)) continue
+    const before = readJsonAtHead(file)
+    const after = readJsonWorktree(file)
+    if (!before.ok || !after.ok) {
+      return {
+        ok: false,
+        action: 'artifact-scope-undetermined',
+        why: `配置语义闸取不到 HEAD/工作树 JSON,无法证明改动落在票面内(${file}):${before.why ?? after.why ?? 'unknown'}`,
+      }
+    }
+    const changed = changedRosterTasks(before.value, after.value)
+    const unnamed = changed.filter((name) => !String(ticketText ?? '').includes(name))
+    if (unnamed.length) {
+      return {
+        ok: false,
+        action: 'artifact-scope-rejected',
+        why: `配置语义闸:${file} 有 ${changed.length} 条任务配置变化,其中 ${unnamed.length} 条未在票面点名 ⇒ 整批不落。未点名:${unnamed.join(', ')}`,
+      }
+    }
+  }
+  return { ok: true }
+}
+
 export function landTicketArtifacts({
   ticketKey,
   ticketText,
@@ -2947,6 +3014,10 @@ export function landTicketArtifacts({
   }
   // 判据面闸排在 dry-run **之前**:预演档报的必须就是真跑会走的那一支 —— 否则 dry-run 说"会提交"
   // 而真跑拒落,读数自相矛盾(§0.9 判据要在真跑它的那一刻成立,预演也不许演一支假的)。
+  const scope = checkArtifactScope({ ticketText, files: dirty })
+  if (!scope.ok) {
+    return { action: scope.action, files: dirty, dropped, why: scope.why }
+  }
   const faces = protectedFaceOf(dirty)
   if (dryRun && faces.state === 'clean') {
     return {
