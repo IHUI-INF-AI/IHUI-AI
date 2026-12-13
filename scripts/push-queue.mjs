@@ -99,7 +99,7 @@ function clearStaleRefLocks() {
       return false
     }
   }
-  for (const lp of [`${GD}/refs/heads/main.lock`, `${GD}/packed-refs.lock`, `${GD}/HEAD.lock`]) {
+  for (const lp of [`${GD}/refs/heads/main.lock`, `${GD}/refs/remotes/origin/main.lock`, `${GD}/packed-refs.lock`, `${GD}/HEAD.lock`]) {
     try {
       const st = statSync(lp)
       if (Date.now() - st.mtimeMs > 1200) park(lp, lp.split('/').pop())
@@ -123,6 +123,10 @@ function clearStaleRefLocks() {
 }
 
 function fetchOrigin() {
+  // 2026-12-13 实测:并发收敛腿会在 refs/remotes/origin/main.lock 留下 0 字节残锁,
+  // `git fetch` 永远报“unable to update local ref”,而队列只看 stderr 就误判成出网不可达。
+  // 先清残锁再 fetch;锁龄保护仍在 clearStaleRefLocks 内,不碰活进程刚写的锁。
+  clearStaleRefLocks()
   const r = tryGit(['fetch', '--no-tags', 'origin', 'main'], { timeout: 90_000 })
   if (!r.ok) log('fetch 失败(按出网不可达处理):', r.out.split('\n').slice(-2).join(' | ').slice(0, 200))
   return r.ok
