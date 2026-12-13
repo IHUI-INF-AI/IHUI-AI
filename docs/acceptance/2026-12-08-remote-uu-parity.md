@@ -232,13 +232,54 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 注入链路端到端取证（2026-12-13 19:07）：独立 viewer 探针经生产 `wss://api.aizhs.top/ws/remote` 连接 Android 被控端，按 Web 控制端同款信封发送 `{"type":"input","event":{"type":"mouse_move","x":0.321,"y":0.256}}` 与 `mouse_button` 左键按下/抬起；手机此时停在桌面，点击落点为「设置」图标，随后 `dumpsys activity activities` 读到 `topResumedActivity=com.android.settings/.SubSettings`，证明生产服务端转发 → `TouchInjector` → 无障碍手势注入全链路生效，且坐标按屏幕左上角归一化、无上下翻转。
 - 仍需说明的限制：键盘输入暂不支持（普通应用没有系统级按键注入权限），页面已明示；远程触控本身不再列为未验收项。
 
+## 2026-12-14 生产上线：dist 过期根因与 Web 端到端画面验收
+
+### 连续四天「构建失败、线上不动」的根因
+
+生产自动部署环（`D:\DevEnv\ihui-jobs\auto-deploy-loop.ps1` + `auto-build.ps1`，由 nssm 服务 `IHUI-DEPLOYLOOP` 托管）从 2026-12-09 11:52 起每两分钟重试一次 `next build`，全部 `BUILD_FAIL rc=1`，线上一直停在 `deployed=3a8d3eec`。真因不在 web 源码，而在 workspace 包的 **dist 与 src 不同步**：
+
+- `D:\DevEnv\ihui-prod\packages\design-tokens\dist\index.js` 生成于 `22:18:16`，其中 `ICON_BUTTON_SIZES` 还是重构前的三档别名（`default/compact/large`）；
+- 同日 `23:06:41` 源码 `src/icon-button.ts` 与 `src/index.ts` 已改成五档真表（`3xs/2xs/sm/lg/xl`）+ 独立别名映射，而 `@ihui/ui-react` 的 `button.tsx` 里 `'icon-2xs': ICON_BUTTON_SIZES['2xs'].box` 是**模块求值期**读属性；
+- 于是 page data 收集阶段读到 `ICON_BUTTON_SIZES['2xs'] === undefined`，抛 `TypeError: Cannot read properties of undefined (reading 'box')`，构建以 `Failed to collect page data for /forbidden` 结束（部署日志只留一行 rc=22，错误栈在 `auto-build.log.err`）。
+
+`auto-build.ps1` 本就带「重建 dist 滞后的包」这一步（判据是 `src` 最大 mtime > `dist` 最大 mtime），但该步把子进程输出重定向到 `Out-Null`、只看退出码，失败时只记 `SKIP=<包名>:<rc>` —— 日志里长期是 `PKG_REBUILT= SKIP=design-tokens:1`，失败被静默吞掉，于是每轮都拿旧 dist 去编译。
+
+### 处理
+
+1. 手工重建 `@ihui/design-tokens` 的 dist：`node scripts/lib/atomic-build.mjs -p tsconfig.json --copy-assets scripts/copy-assets.mjs`，exit=0，`ICON_BUTTON_SIZES` 由 `default,compact,large` 变为 `3xs,2xs,sm,lg,xl`；
+2. `robocopy /MIR` 把该 dist 同步进生产树 `D:\DevEnv\ihui-prod\packages\design-tokens\dist` —— `D:\IHUI-AI\node_modules\@ihui\*` 是 junction，构建时 design-tokens 实际从生产树加载，只改仓库那份不生效；
+3. 下一轮自动构建 `PKG_REBUILT= SKIP=`（SKIP 为空，全部通过）→ `BUILD_OK bid=1ABYxvcvBWbG67q3kKCon sec=135` → `00:08:36 上线成功`。
+
+### 上线证据（现读）
+
+| 项 | 值 |
+| --- | --- |
+| 部署环结论 | `[2026-12-14 00:08:36] 上线成功 commit=5bcc346405fa0a98e6a9fc2843f9cc9b40b34afe BUILD_ID=1ABYxvcvBWbG67q3kKCon` |
+| 线上产物 | `D:\IHUI-AI\apps\web\.next-deploy\BUILD_ID = 1ABYxvcvBWbG67q3kKCon`，mtime `2026-12-14 00:07:02` |
+| 多设备修复是否进了产物 | 是：`.next-deploy/server/chunks/ssr/IHUI-AI_apps_web_app_(main)_remote_page_tsx_*.js` 与 `static/chunks/320w1-lh3i_8z.js` 均含「同账号有多台在线设备」 |
+| 页面探活 | `https://www.aizhs.top/remote` GET 200，1,400,204 字节 |
+
+### Web 端真实浏览器端到端（画面 + 单设备直连）
+
+内置浏览器打开 `https://www.aizhs.top/remote`，账号 `reviewer`（官方审核体验账号）：
+
+1. 空闲态：右侧显示「同账号在线设备」1 台（`李总电脑-验收 · windows · 2560×1440 · 空闲可连 · 已在线 53 分钟`）与「已关机的设备（可远程开机）」2 台，画布提示「点击上方按钮开始」（截图 `07-web-remote-idle.png`）；
+2. 点「连接本账号的设备」→ 状态先「等待被控端／等待画面…」，约 10 秒后转「画面传输中」，按钮变「断开」；
+3. **画面真实出图**：被控端桌面完整可见（顶层黑边 + 桌面应用窗口 + 底部工具条「触控／触控板／虚拟鼠标／缩小／放大／复位／键盘」），截图 `06-web-viewer-connected-desktop.png`。这一步同时证明「单设备直连」生效：只有 1 台在线时按钮直接带 `deviceId` 连到它，不再走服务端「第一台在线设备」的盲配对；
+4. 点「断开」→ 回到「未连接」，按钮恢复「连接本账号的设备」。
+
+### 仍然待办（本轮无法自行闭环的部分）
+
+- Android 被控端「断线自动重连」的真机复验未完成：验证时执行 `svc wifi disable; svc data disable`，无线 adb 走同一条链路被一起切断，手机停在断网状态，`adb connect 192.168.1.250:37673` 返回 10060，`GET /api/remote/devices` 只剩电脑。需人工开一次手机 Wi‑Fi／移动数据后补测：断网 → 恢复 → 设备自动回到列表 → 不重开共享即可被接管。
+- `auto-build.ps1` 的 dist 重建失败仍会静默（`Out-Null` + 只记 SKIP），本轮修的是「已经坏掉的那份 dist」，没有回答「它的子进程为何退出 1」；下次再有包 dist 落后，可能重现同一型故障。建议把该步输出落构建日志并加一次重试。
+
 ## 后续工作
 
 
 - 本轮把 UU 远程的三块缺口补齐并真机复验：小窗模式（含系统级画中画增强）、游戏键位与手柄映射、远程开机 WOL。至此 UU 双端的主要功能面（画质、多屏、剪贴板、文件、声音、隐私屏、悬浮球、虚拟鼠标、P2P、连接码、远程终端、小窗、手柄、WOL）全部落地。
 - 真实 `host.py` 主循环本轮已实测：输入注入（鼠标/键盘/手柄）、游戏键位转换、WOL 代理广播、MAC/广播地址上报。仍待在真机上点一遍的分支是终端、剪贴板、文件传输、多屏切换、声音回传 —— 这些本轮各自都有函数级/端到端证据（终端三条命令实跑、声音 1403 包真实解码、剪贴板与文件此前用假被控端验过），差的是"真实主机在线时按按钮"这一层。
 - 系统级小窗（Document PiP）需要真实用户点一下才会弹出：浏览器规定 `requestWindow` 必须由用户手势触发，自动化脚本的合成点击不算激活（会按设计回退到页面内小窗）。上线后人工点一次确认弹窗尺寸即可。
-- 生产 web 需要重新走部署环构建，才能把终端/小窗/手柄/远程开机入口带到线上；线上当前仍是 21:19 那版（buildId `MOfObx-3reQ898icVTu41`）。
+- 生产 web 已由部署环在 2026-12-14 00:08:36 重新构建上线（buildId `1ABYxvcvBWbG67q3kKCon`），终端／小窗／手柄／远程开机入口与「多设备直连」修复已在线；此前那条「线上仍是 21:19 那版（buildId `MOfObx-3reQ898icVTu41`）」的记录已被本次上线取代。
 - 部署环结构性冲突（多会话同工作区分叉 + converge 造 merge 提交）没有根治，本轮只做了 badRef 隔离与手动构建；这是运维层问题，不影响功能本身。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
