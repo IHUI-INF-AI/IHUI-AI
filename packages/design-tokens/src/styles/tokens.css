@@ -47,9 +47,10 @@
    * PingFang SC(macOS/iOS)→ Microsoft YaHei(Windows)→ Noto/Source Han Sans SC(Android/Linux)
    * → Hiragino Sans GB 兜底。根治仍须扩子集覆盖面(见 scripts/subset-fonts.py 与本轮交付报告)。 */
   --font-sans:
-    'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Source Han Sans SC',
-    'Hiragino Sans GB', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+    'Source Han Sans SC', 'Hiragino Sans GB', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
   /* 简体中文专用字体栈(中文 glyph 优先匹配,确保 ink 中心一致)
      - 优先 HarmonyOS Sans SC(本项目自托管,固定 ink 中心)
      - 降级 PingFang SC(macOS iOS 简体中文)
@@ -57,8 +58,8 @@
      - 降级 Noto Sans SC(Android/Linux 简体中文字体)
      - 降级 system-ui → sans-serif */
   --font-sans-sc:
-    'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Source Han Sans SC',
-    'Hiragino Sans GB', system-ui, -apple-system, sans-serif;
+    'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+    'Source Han Sans SC', 'Hiragino Sans GB', system-ui, -apple-system, sans-serif;
   --color-background: #f5f5f5;
   --color-foreground: #0a0a0a;
   --color-card: #ffffff;
@@ -455,6 +456,11 @@
    * 同日定稿反转:停靠区已改无底,这一档只剩 TabBar 胶囊在用 ⇒ 用户「别让他这么透了」⇒ 0.3 → 0.6。
    * 两端(RN glass.bg / 小程序 COLORS.glassBg / web 玻璃组件)同源生效 */
   --color-glass-bg: rgba(255, 255, 255, 0.6);
+  /* 玻璃受光边(顶部 1px 内高光):read「玻璃厚度」的唯一色源。
+   * 顶栏/底栏的受光层、弹层受光层、Web 的 GLASS_MATERIAL_CLASS 全取这一枚;
+   * RN 侧由 sync-rn-tokens 派生为 glass.highlight,端内不得另写第二份 rgba。
+   * 亮档 0.72 让白底上的边缘亮出玻璃棱线,暗档 0.16 只给一圈微光(再亮就成塑料描边)。 */
+  --color-glass-highlight: rgba(255, 255, 255, 0.72);
 
   /* ============ 图表色板(2026-07-27 立,统一 web 端图表硬编码色) ============
    * 8 色主色板对应 Tailwind blue/emerald/amber/red/violet/pink/cyan/lime-500
@@ -1023,6 +1029,8 @@ select:-webkit-autofill:focus {
   --color-agent-name: #517bff;
   /* 通用玻璃底暗色覆盖(与上方 @theme 亮色值成对;2026-10-20 随亮档 0.3 → 0.6 同步) */
   --color-glass-bg: rgba(26, 26, 26, 0.6);
+  /* 玻璃受光边暗色覆盖:0.16 只给一圈微光,再亮就成了塑料描边(与亮档 0.72 成对) */
+  --color-glass-highlight: rgba(255, 255, 255, 0.16);
   /* RN 屏幕画布暗色覆盖(bg-white ↔ dark:bg-neutral-900 #171717) */
   --color-screen-canvas: #171717;
   /* Tailwind v3 端 alpha 通道三元组的暗色分解(与上方 :root 的 *-rgb 块成对;

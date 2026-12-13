@@ -374,10 +374,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalContent: {
       width: '100%',
-      // 0.92/0.97 实拍仍能看到背后"选择金额 / ￥99"的字形;Modal 无背景模糊,只能推到 0.99,
-      // 靠深遮罩 + 冷蓝磨砂 + 顶部受光层交代玻璃质感,不再透出可读正文。
-      // color-literal-exempt: 弹层的冷蓝磨砂玻璃材质色(材质底,不是语义色;surface/text/border 都不对位)
-      backgroundColor: withAlpha('#edf5fd', 0.99),
+      // 2026-12-14 三面统一:面底取 surface.card 0.86(与 RN 端 modal-surface 同一档)。
+      // 此前写死冷蓝 #edf5fd 0.99 —— 暗色主题下卡面仍是浅色、标题却跟着翻白,真机看不见标题;
+      // 而 0.6 的玻璃底又会「字叠字」。0.86 只留色块,边缘受光透出玻璃厚度。
+      backgroundColor: withAlpha(tk.surface.card, 0.86),
       borderRadius: rnRadius['2xl'],
       borderWidth: 0,
       borderColor: 'transparent',
@@ -402,7 +402,8 @@ function createStyles(tk: AppThemeTokens) {
       left: 16,
       right: 16,
       height: StyleSheet.hairlineWidth,
-      backgroundColor: 'rgba(255,255,255,0.92)',
+      // 受光边取 glass.highlight(亮 0.72 / 暗 0.16),与顶栏/底栏/共享弹层同一枚令牌
+      backgroundColor: tk.glass.highlight,
     },
     modalTitle: {
       fontSize: rnType.heading.size,

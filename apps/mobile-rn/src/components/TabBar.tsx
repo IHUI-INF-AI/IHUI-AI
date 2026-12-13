@@ -23,7 +23,14 @@ import {
 } from 'react-native'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Building2, FileText, ShoppingCart, User, Users, type LucideIcon } from 'lucide-react-native'
+import {
+  Building2,
+  FileText,
+  ShoppingCart,
+  User,
+  Users,
+  type LucideIcon,
+} from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
 
 import { tokens } from '../theme/active-tokens'
@@ -377,7 +384,9 @@ export default function TabBar({
               )}
               blurRadius={24}
               backdropSource={nativeBackdrop}
-              refraction={false}
+              // 2026-12-14:折射开回 —— 关掉后只剩取样模糊,真机上读成磨砂而不是液态玻璃;
+              // 可读性由 tintColor(亮 0.5 / 暗 0.42)+ GlassBarLighting 兜。
+              refraction
             >
               {/* 原生层负责真实取样 + 模糊；受光层补玻璃边缘的 1px 高光与底暗边。 */}
               <GlassBarLighting pressGlow={pressGlow} radius={TAB_BAR_RADIUS} />

@@ -20,7 +20,7 @@
  *
  * 平台特有:依赖 RN Modal/Animated/useSafeAreaInsets,不适合共享。
  */
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { useEffect, useRef, useState } from 'react'
 import {
   Animated,
@@ -50,7 +50,7 @@ import {
   rnType,
   ELEVATION_STEPS,
 } from '@ihui/design-tokens'
-import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
+import { modalScrim, modalSheen, sheetGlassSurface } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import {
@@ -225,6 +225,9 @@ export function BottomPops({
 
   const contentHeightStyle: { height: number } | undefined =
     height !== undefined ? { height } : undefined
+  // 玻璃面按当前明暗现算(模块常量会冻死亮色档),与顶栏/底栏同一套 glass 令牌
+  const dark = currentRnTheme() === 'dark'
+  const sheen = modalSheen(dark)
 
   return (
     <AppModal visible={rendered} variant="none" onRequestClose={handleClose}>
@@ -234,7 +237,10 @@ export function BottomPops({
           Android 交 adjustResize,与端内既有 7 处 KAV 同一写法。 */}
       <KeyboardAware style={styles.root}>
         {/* 半透明遮罩(点击关闭) */}
-        <Animated.View pointerEvents="auto" style={[styles.mask, { opacity: maskOpacity }]}>
+        <Animated.View
+          pointerEvents="auto"
+          style={[styles.mask, { backgroundColor: modalScrim(dark), opacity: maskOpacity }]}
+        >
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={handleClose}
@@ -244,8 +250,26 @@ export function BottomPops({
 
         {/* 底部内容卡片 */}
         <Animated.View
-          style={[styles.sheet, { transform: [{ translateY }] }, { paddingBottom: insets.bottom }]}
+          style={[
+            styles.sheet,
+            sheetGlassSurface(dark),
+            { transform: [{ translateY }] },
+            { paddingBottom: insets.bottom },
+          ]}
         >
+          {/* 受光层:顶部内高光 + 底部暗边,读「玻璃厚度」;取 glass.highlight 单一源 */}
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                borderTopWidth: 1,
+                borderTopColor: sheen.top,
+                borderBottomWidth: 1,
+                borderBottomColor: sheen.bottom,
+              },
+            ]}
+          />
           {/* 标题栏(item-center:space-between,标题 + 关闭按钮)。
               抓手条在标题行上方,给 headerPanResponder 的下拉关闭手势一个可见 affordance
               (此前手势存在但零视觉暗示);pointerEvents none 让触摸直落拖拽层。
@@ -450,15 +474,13 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   mask: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: SOLID_MODAL_SCRIM,
+    // 遮罩色按明暗现算(overlay.modal),见 render 里的 modalScrim —— 不写死模块常量
   } as ViewStyle,
   sheet: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl + 原投影档)
-    ...SOLID_SHEET_SURFACE,
     overflow: 'hidden',
     ...ELEVATION_STEPS.lg,
   } as ViewStyle,

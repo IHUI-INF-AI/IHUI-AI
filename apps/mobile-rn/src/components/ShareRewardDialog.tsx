@@ -36,9 +36,9 @@ import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { SOLID_MODAL_SCRIM, SOLID_MODAL_SURFACE } from '../theme/modal-surface'
+import { modalGlassSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 // ── 尺寸常量(对齐 IntroducePopup 命名常量惯例) ──
@@ -120,9 +120,11 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
     else onClose()
   }
 
+  // 玻璃面按当前明暗现算(模块常量会在 import 时冻死亮色档)
+  const dark = currentRnTheme() === 'dark'
   return (
     <AppModal visible variant="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: modalScrim(dark) }]}>
         {/* 遮罩点击关闭:与卡片兄弟共存(对齐 IntroducePopup absoluteFill 形态) */}
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -132,6 +134,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
         <Animated.View
           style={[
             styles.card,
+            modalGlassSurface(dark),
             {
               opacity: cardOpacity,
               transform: [{ perspective: 1000 }, { scale: cardScale }, { rotateY: cardFlip }],
@@ -293,15 +296,12 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: SOLID_MODAL_SCRIM,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
   card: {
     width: '86%',
     maxWidth: 360,
-    // 2026-12-12 玻璃回退:回改造前实底卡(xl + 原投影档)
-    ...SOLID_MODAL_SURFACE,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
     overflow: 'hidden',

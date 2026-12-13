@@ -71,6 +71,8 @@ export type RnVipTokens = {
  */
 export type RnGlassTokens = {
   bg: string
+  /** 顶部 1px 内高光(玻璃厚度的唯一读法;亮/暗各一档) → `--color-glass-highlight` */
+  highlight: string
 }
 
 /**
@@ -189,6 +191,7 @@ export const rnTokens = {
      值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
   glass: {
     bg: 'rgba(255,255,255,0.6)',
+    highlight: 'rgba(255,255,255,0.72)',
   } satisfies RnGlassTokens,
   warning: {
     light: '#fffbeb',
@@ -409,6 +412,7 @@ export const rnLightTokens: RnThemeTokens = {
   /* 值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
   glass: {
     bg: 'rgba(255,255,255,0.6)',
+    highlight: 'rgba(255,255,255,0.72)',
   },
   warning: {
     light: '#fffbeb',
@@ -532,6 +536,7 @@ export const rnDarkTokens: RnThemeTokens = {
   /* 暗档值同样由 scripts/sync-rn-tokens.mjs 派生(tokens.css .dark 里成对声明) */
   glass: {
     bg: 'rgba(26,26,26,0.6)',
+    highlight: 'rgba(255,255,255,0.16)',
   },
   warning: {
     light: '#451a03',
@@ -777,6 +782,7 @@ export const rnCssLight = {
   modelTypeAv: '#2e7d32',
   modelTypeAvBg: '#e8f5e9',
   glassBg: 'rgba(255, 255, 255, 0.6)',
+  glassHighlight: 'rgba(255, 255, 255, 0.72)',
   white2: 'rgba(255, 255, 255, 0.02)',
   white3: 'rgba(255, 255, 255, 0.03)',
   white4: 'rgba(255, 255, 255, 0.04)',
@@ -1018,6 +1024,7 @@ export const rnCssDark = {
   modelTypeAv: '#2e7d32',
   modelTypeAvBg: '#e8f5e9',
   glassBg: 'rgba(26, 26, 26, 0.6)',
+  glassHighlight: 'rgba(255, 255, 255, 0.16)',
   white2: 'rgba(255, 255, 255, 0.02)',
   white3: 'rgba(255, 255, 255, 0.03)',
   white4: 'rgba(255, 255, 255, 0.04)',

@@ -21,7 +21,7 @@
  *   依赖后端 + 微信支付 SDK,以 onPay 回调预留,待接后端/微信支付,不引入新原生依赖
  * - 浅色优雅风,无渐变无霓虹,系统字体
  */
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import type { AppIcon } from '@ihui/types'
 import { useState } from 'react'
 import { Check, ShoppingCart } from 'lucide-react-native'
@@ -29,7 +29,7 @@ import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } fro
 import { AppModal } from './common/AppModal'
 
 import { ELEVATION_STEPS, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { SOLID_MODAL_SCRIM, SOLID_MODAL_SURFACE } from '../theme/modal-surface'
+import { modalGlassSurface, modalScrim, modalSheen } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
@@ -177,15 +177,32 @@ export function ConfirmPurchasePopUp({
     else onConfirm()
   }
 
+  // 玻璃面按当前明暗现算(模块常量会在 import 时冻死亮色档)
+  const dark = currentRnTheme() === 'dark'
+  const sheen = modalSheen(dark)
   return (
     <AppModal visible={visible} variant="fade" onRequestClose={onCancel}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: modalScrim(dark) }]}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={loading ? undefined : onCancel}
           accessibilityLabel={t('purchaseNotice.closeA11y')}
         />
-        <View style={styles.card}>
+        <View style={[styles.card, modalGlassSurface(dark)]}>
+          {/* 受光层:顶部内高光 + 底部暗边,读「玻璃厚度」 */}
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                borderRadius: rnRadius.xl,
+                borderTopWidth: 1,
+                borderTopColor: sheen.top,
+                borderBottomWidth: 1,
+                borderBottomColor: sheen.bottom,
+              },
+            ]}
+          />
           <View style={styles.iconWrap}>
             <Check size={28} color={tokens.success.deepText} />
           </View>
@@ -351,7 +368,6 @@ export function ConfirmPurchasePopUp({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: SOLID_MODAL_SCRIM,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: rnSpacing['2xl'],
@@ -359,8 +375,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: CARD_MAX_WIDTH,
-    // 2026-12-12 玻璃回退:回改造前实底卡(xl + 原投影档)
-    ...SOLID_MODAL_SURFACE,
+    overflow: 'hidden',
     ...ELEVATION_STEPS.lg,
     paddingHorizontal: CARD_PADDING_HORIZONTAL,
     paddingVertical: CARD_PADDING_VERTICAL,
