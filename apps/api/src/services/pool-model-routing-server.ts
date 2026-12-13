@@ -207,10 +207,14 @@ export async function isPoolChatModel(
     const rows = await listUserPoolModels(userId, {
       includeOpsPool: true,
       splitScopes: true,
-      // 发送前复核只回答“这个模型是否在本人可用号池目录里”,不需要再并发拉 12 个上游;
-      // 完整上游校验留给目录/管理工作台。fast 让冷进程也能在毫秒级回填快照,
-      // 否则目录请求落在蓝实例、发送落在绿实例时,绿实例仍会走慢查询并 409。
-      fast: true,
+      // 2026-12-13 修:此处原先传 `fast: true`,并注释「fast 让冷进程毫秒级回填快照,
+      // 否则目录请求落在蓝实例、发送落在绿实例时,绿实例仍会走慢查询并 409」。
+      // 但 listUserPoolModels 的选项类型 { refresh, includeOpsPool, splitScopes } 里
+      // **从来没有 fast**,实现也没读过它 —— 参数被静默忽略,那段注释描述的优化从未生效。
+      // 且它与 2026-11-18 的定档「所有模型必须实时验证(本轮拿不到上游清单的平台整块不出)」
+      // 正面冲突:真跳过上游就等于 return 空清单,与 fail-closed 相悖。
+      // 故按事实删掉该参数。如实记录本条的真实成本:冷实例(蓝/绿另一侧)首次复核会真的
+      // 拉上游,慢查询与 409 风险由缓存预热承担 —— 它从来没有被这个参数挡掉过。
     })
     rememberPoolChatModels(
       userId,
