@@ -133,6 +133,30 @@ function detectVendor(modelId: string): string {
   for (const rule of VENDOR_RULES) {
     if (rule.prefixes.some((p) => lower.startsWith(p))) return rule.vendor
   }
+  // 2026-12-13：网关聚合前缀（aiand/、aihubmix/、azure_ai/、openrouter/、aihubmix/coding-…）
+  // 把真实厂商藏在后面的段里，整串 startsWith 判断不到 ⇒ 全部堆进「其他」。
+  // 实测搜 kimi 得到 64 个「其他」模型，其中大半就是 Kimi/GLM/DeepSeek。
+  // 这里改用「模型名那一整段」再判一次（只认明确厂商词，不做宽泛正则，避免 Auto-Model 这类被误归）。
+  const last = lower.slice(lower.lastIndexOf('/') + 1)
+  if (last && last !== lower) {
+    for (const rule of VENDOR_RULES) {
+      if (rule.prefixes.some((p) => last.startsWith(p))) return rule.vendor
+    }
+    const marks: Array<[RegExp, string]> = [
+      [/moonshot|kimi/, 'vendorKimi'],
+      [/deepseek/, 'DeepSeek'],
+      [/qwen|tongyi/, 'vendorQwen'],
+      [/glm|zhipu|chatglm/, 'vendorZhipu'],
+      [/doubao|seed-|volc/, 'vendorDoubao'],
+      [/minimax|abab/, 'MiniMax'],
+      [/claude|anthropic/, 'Anthropic'],
+      [/gemini|gemma/, 'Gemini'],
+      [/llama|mistral|mixtral/, 'Mistral AI'],
+    ]
+    for (const [re, vendor] of marks) {
+      if (re.test(last)) return vendor
+    }
+  }
   return 'vendorOther'
 }
 
