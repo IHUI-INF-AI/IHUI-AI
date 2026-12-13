@@ -10,6 +10,7 @@
 - [ ] Q87 质量: 告警“tencent-balance-negative”7 天 7 次未纳入自愈(证据:最近 2026-12-12T15:31:20.984Z;样本主题: [严重] 腾讯云账号欠费，EdgeOne 已被停用;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 - [ ] Q38 质量: 告警“scheduler-health-breach”7 天 7 次未纳入自愈(证据:最近 2026-12-13T08:12:46.213Z;样本主题: [严重] [IHUI 调度] breach — 5 条失效;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
+- [ ] Q39 文档: 生成 2026-12-14 自治环全链路读数日报 docs/engineering/autonomy/2026-12-14.md:**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;报告写四节:守护者/主线/派发/未通过项,每节带读到的 ts 或 mtime;验收:文件存在、读数可回查、不碰业务代码。
 ## 号段租约登记区(取号器专用,千段租约制)
 - [x] O68 〔千段租约〕 本机=lichunchuan-a47da79b 段=O59~O68(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O79 〔千段租约〕 本机=lichunchuan-a47da79b 段=O70~O79(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
