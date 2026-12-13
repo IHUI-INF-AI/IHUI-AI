@@ -2301,6 +2301,8 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     `   **读上限 6 次**:同一票连续读第 7 次前必须先写一版,写不下去就按"超预算"正常退出。`,
     `   **只用原生 function calling**:禁止在正文里输出 \`<tool_call>\` / \`<parameter name=.\` 这类 XML。`,
     `   如果你发现自己正在写 XML 工具标记,立即停下,改为发真正的工具调用;否则写类计数为 0,整班作废。`,
+    `   **任何网络命令(curl/wget/npm view/pnpm view)必须带超时上限**(curl 用 \`--max-time 20\`),`,
+    `   禁止让会话挂在无上限的 DNS/TLS 等待上;超时就改用本地 lock/清单证据并如实收尾。`,
     `3. **收尾回读(2026-12-11 立,有实测依据)**:报进度、写清单之前,对你"改过的每一处"各发一次`,
     `   \`read_file\`(带行区间)回读落盘内容,确认已经是目标值。实测到过一种班次:三处改动全部落盘,`,
     `   模型却在收尾说"没有变化。现在改成剩下两处" ⇒ 被 max_iterations 切断、判 session-failed,`,
