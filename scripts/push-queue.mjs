@@ -345,12 +345,38 @@ function acquireGateLock(ref) {
 }
 
 /** 单实例:pid 文件里那个进程还活着就直接退出,避免计划任务每 2 分钟叠一个。 */
+/** 读进程命令行(Windows 无 /proc;wmic 已移除,只走 PowerShell CIM)。
+ *  取不到 ⇒ null(按未判定处理,仍看 pid 存活);取到但不含 push-queue.mjs ⇒ pid 已被复用。 */
+function pidCommandLine(pid) {
+  try {
+    const r = execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`,
+      ],
+      { encoding: 'utf8', timeout: 5_000, windowsHide: true },
+    )
+    return String(r || '').trim() || null
+  } catch {
+    return null
+  }
+}
+
 function alreadyRunning() {
   try {
     const txt = readFileSync(PID_FILE, 'utf8').trim()
     const pid = Number(txt.split(/\s+/).pop())
     if (!Number.isFinite(pid) || pid <= 0) return false
+    // pid 会被系统复用:2026-12-13 实测 pid 31460 已是 conhost.exe,推送腿却被判"还活着"
+    // 卡了 4 分钟。先看心跳龄,再核对命令行里是否还有本脚本名;两者都指向死件才让位。
+    const ageMs = Date.now() - statSync(PID_FILE).mtimeMs
+    if (ageMs > 20 * 60_000) return false
     process.kill(pid, 0)
+    const cmd = pidCommandLine(pid)
+    if (cmd && !cmd.includes('push-queue.mjs')) return false
     return true
   } catch {
     return false
