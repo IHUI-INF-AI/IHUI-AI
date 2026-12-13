@@ -1,5 +1,23 @@
 {
-  "done": 49,
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "workbuddy/auto",
+  "provider": "workbuddy",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T14:28:55+0800",
+  "elapsedMs": 4903875,
+  "items": 50,
+  "totalTurns": 171,
+  "passedTurns": 61,
+  "turnAccuracy": 0.3567,
+  "fullItemPass": 12,
+  "itemAccuracy": 0.24,
+  "infraTurns": 3,
+  "effectiveTurns": 168,
+  "effectivePassedTurns": 58,
+  "effectiveTurnAccuracy": 0.3452,
+  "effectiveItems": 48,
+  "effectiveFullItemPass": 12,
+  "effectiveItemAccuracy": 0.25,
   "results": [
     {
       "id": "multi_turn_base_50",
@@ -9025,6 +9043,52 @@
                   "ground_truth": [
                     "{\"doorStatus\": {\"driver\": \"locked\", \"passenger\": \"locked\", \"rear_left\": \"unlocked\", \"rear_right\": \"locked\"}}",
                     "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_99",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "estimate_drive_feasibility_by_mileage(distance=380.0)",
+            "fillFuelTank(fuelAmount=35.0)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"canDrive\": false}",
+                    "{\"fuelLevel\": 50.0}"
                   ]
                 }
               ]
