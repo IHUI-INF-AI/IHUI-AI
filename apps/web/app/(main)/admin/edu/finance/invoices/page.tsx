@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { Check, ChevronLeft, Loader2, Receipt } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   Button,
   SearchInput,
@@ -21,13 +21,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Invoice {
   id: string
@@ -100,8 +95,73 @@ export default function EduFinanceInvoicesPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  const columns: Column<Invoice>[] = [
+    {
+      key: 'applicant',
+      title: t('colApplicant'),
+      render: (inv) => (
+        <span className="font-medium">{inv.userName ?? inv.userId.slice(0, 8)}</span>
+      ),
+    },
+    { key: 'title', title: t('colTitle'), render: (inv) => inv.title },
+    {
+      key: 'taxNo',
+      title: t('colTaxNo'),
+      render: (inv) => <span className="font-mono text-label">{inv.taxNo}</span>,
+    },
+    {
+      key: 'type',
+      title: t('colType'),
+      render: (inv) => (
+        <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
+          {t(TYPE_KEY[inv.type] ?? 'type.unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'amount',
+      title: t('colAmount'),
+      render: (inv) => <span className="font-semibold">¥{inv.amount}</span>,
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (inv) => (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            STATUS_CLS[inv.status] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {t(STATUS_KEY[inv.status] ?? 'status.unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'appliedAt',
+      title: t('colAppliedAt'),
+      render: (inv) => <span className="text-label text-muted-foreground">{inv.appliedAt}</span>,
+    },
+    {
+      key: 'action',
+      title: t('colAction'),
+      align: 'right',
+      render: (inv) =>
+        inv.status === 'pending' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => approveMut.mutate(inv.id)}
+            disabled={approveMut.isPending}
+          >
+            <Check className="h-4 w-4" />
+            {t('issue')}
+          </Button>
+        ) : null,
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -138,103 +198,24 @@ export default function EduFinanceInvoicesPage() {
           </Select>
         </div>
       </div>
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colApplicant')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTaxNo')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colType')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colAmount')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colAppliedAt')}</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">{t('colAction')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={8} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={8} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="empty-state">
-                  <Receipt className="empty-state-icon" />
-                  {t('noInvoices')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((inv) => {
-                const cls = STATUS_CLS[inv.status] ?? 'bg-muted text-muted-foreground'
-                return (
-                  <TableRow key={inv.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-medium">
-                      {inv.userName ?? inv.userId.slice(0, 8)}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">{inv.title}</TableCell>
-                    <TableCell className="px-4 py-2.5 font-mono text-label">{inv.taxNo}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400',
-                        )}
-                      >
-                        {t(TYPE_KEY[inv.type] ?? 'type.unknown')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 font-semibold">¥{inv.amount}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                          cls,
-                        )}
-                      >
-                        {t(STATUS_KEY[inv.status] ?? 'status.unknown')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                      {inv.appliedAt}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-right">
-                      {inv.status === 'pending' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => approveMut.mutate(inv.id)}
-                          disabled={approveMut.isPending}
-                        >
-                          <Check className="h-4 w-4" />
-                          {t('issue')}
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <ListPager
-        summary={t('totalItems', { count: total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('pageInfo', { page, totalPages })}
-        prevLabel={t('prevPage')}
-        nextLabel={t('nextPage')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(inv) => inv.id}
+        loading={isLoading}
+        // 报错与“没有申请”必须分开：取不到数据不能说成没人申请开票。
+        emptyState={
+          error ? (
+            <span className="text-destructive">{(error as Error).message}</span>
+          ) : (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <Receipt className="empty-state-icon" />
+              {t('noInvoices')}
+            </span>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )

@@ -8,21 +8,16 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { ChevronLeft, Download, Layers, Loader2, Upload } from 'lucide-react'
+import { ChevronLeft, Download, Layers, Upload } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   Button,
   SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface SignupBatch {
   id: string
@@ -78,7 +73,6 @@ export default function AdminLearnSignupBatchPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -86,6 +80,47 @@ export default function AdminLearnSignupBatchPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
+
+  const columns: Column<SignupBatch>[] = [
+    {
+      key: 'batchNo',
+      title: '批次号',
+      render: (r) => <span className="font-mono text-label">{r.batchNo}</span>,
+    },
+    { key: 'targetTitle', title: '目标', render: (r) => <span className="font-medium">{r.targetTitle}</span> },
+    {
+      key: 'targetType',
+      title: '类型',
+      render: (r) => <span className="text-muted-foreground">{r.targetType}</span>,
+    },
+    { key: 'count', title: '人数', render: (r) => r.count },
+    {
+      key: 'status',
+      title: '状态',
+      render: (r) => {
+        const sc = statusOf(r.status)
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              sc.cls,
+            )}
+          >
+            {sc.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (r) => (
+        <span className="text-label text-muted-foreground">
+          {dateFmt.format(new Date(r.createdAt))}
+        </span>
+      ),
+    },
+  ]
 
   function handleExport() {
     exportToExcel(
@@ -134,79 +169,27 @@ export default function AdminLearnSignupBatchPage() {
         </Button>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">批次号</TableHead>
-              <TableHead className="px-4 py-2.5">目标</TableHead>
-              <TableHead className="px-4 py-2.5">类型</TableHead>
-              <TableHead className="px-4 py-2.5">人数</TableHead>
-              <TableHead className="px-4 py-2.5">状态</TableHead>
-              <TableHead className="px-4 py-2.5">创建时间</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Layers className="empty-state-icon" />
-                  接口未配置或加载失败
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Layers className="empty-state-icon" />
-                  暂无批量报名记录
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => {
-                const sc = statusOf(r.status)
-                return (
-                  <TableRow key={r.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-mono text-label">{r.batchNo}</TableCell>
-                    <TableCell className="px-4 py-2.5 font-medium">{r.targetTitle}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-muted-foreground">
-                      {r.targetType}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">{r.count}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                          sc.cls,
-                        )}
-                      >
-                        {sc.label}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                      {dateFmt.format(new Date(r.createdAt))}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        // 接口未配置与“暂无记录”分开：前者说明功能没接上，不能说成没人报名。
+        emptyState={
+          (error as Error | null) ? (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <Layers className="empty-state-icon" />
+              接口未配置或加载失败
+            </span>
+          ) : (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <Layers className="empty-state-icon" />
+              暂无批量报名记录
+            </span>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )
