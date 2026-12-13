@@ -1,5 +1,23 @@
 {
-  "done": 49,
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "workbuddy/auto",
+  "provider": "workbuddy",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T14:27:49+0800",
+  "elapsedMs": 4837804,
+  "items": 50,
+  "totalTurns": 159,
+  "passedTurns": 83,
+  "turnAccuracy": 0.522,
+  "fullItemPass": 20,
+  "itemAccuracy": 0.4,
+  "infraTurns": 2,
+  "effectiveTurns": 157,
+  "effectivePassedTurns": 83,
+  "effectiveTurnAccuracy": 0.5287,
+  "effectiveItems": 49,
+  "effectiveFullItemPass": 20,
+  "effectiveItemAccuracy": 0.4082,
   "results": [
     {
       "id": "multi_turn_base_0",
@@ -8237,6 +8255,51 @@
                   "ground_truth": [
                     "{\"current_directory_content\": [\"assignment.docx\", \"test\", \"submissions\", \"completed_tasks\"]}",
                     "{\"current_working_directory\": \"test\"}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_49",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_directory_content\": [\"file1.txt\", \"file2.txt\", \"file3.txt\"]}"
                   ]
                 }
               ]

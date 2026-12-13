@@ -2,11 +2,6 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
-repositories {
-    maven { url 'https://developer.huawei.com/repo/' }
-    maven { url 'https://exp.host/--/api/v2/repo' }
-}
-
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 
 /**
@@ -62,14 +57,7 @@ react {
     // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
     //
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
-    // 2026-12-13 恢复 Windows 条件(本坑第三次复发,上一次修法被并发会话回退成注释):
-    // RN 0.86.2 在 Windows 上写出的 `index.android.bundle.packager.map` 恒为 0 字节,
-    // 紧跟的 compose-source-maps.js:34 JSON.parse 直接抛 `Unexpected end of JSON input`,
-    // 整个 :app:createBundleReleaseJsAndAssets 判 FAILED(JS bundle 其实已写成功)。
-    // Windows 只留 -O;source map 仍由 compiler.map 产出,不影响任何运行行为。
-    hermesFlags = System.getProperty('os.name').toLowerCase().contains('windows')
-        ? ["-O"]
-        : ["-O", "-output-source-map"]
+    // hermesFlags = ["-O", "-output-source-map"]
 
     /* Autolinking */
     autolinkLibrariesWithApp()
@@ -139,7 +127,7 @@ android {
         applicationId 'zh.ai.sq'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((findProperty('versionCode') ?: '26160188').toString().toInteger())
+        versionCode((findProperty('versionCode') ?: '26160190').toString().toInteger())
         versionName appVersionName
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
