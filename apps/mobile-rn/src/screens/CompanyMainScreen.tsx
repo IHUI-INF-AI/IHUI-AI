@@ -3,13 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useRef } from 'react'
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import { rnRadius } from '@ihui/design-tokens'
 import { GlassPage } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, openExternal } from '@ihui/ui-native'
 import { BlurTargetView } from '@/platform/blur'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
@@ -46,9 +46,11 @@ export function CompanyMainScreen(): React.JSX.Element {
     [navigation],
   )
 
-  /** 详情只在浏览器里看：公司页的 991 条路由目录是桌面信息架构，搬进手机没有收益。 */
+  /** 详情只在浏览器里看：公司页的 991 条路由目录是桌面信息架构，搬进手机没有收益。
+   *  外链走 `openExternal`（R18 唯一出口）：返回 boolean、从不抛；失败提示由
+   *  `BottomPops` 挂的全局处理器统一弹 `common.cannotOpenLink`。 */
   const openCompanyPortal = useCallback(() => {
-    void Linking.openURL(`${WEB_BASE_URL}/company`)
+    void openExternal(`${WEB_BASE_URL}/company`)
   }, [])
 
   return (
