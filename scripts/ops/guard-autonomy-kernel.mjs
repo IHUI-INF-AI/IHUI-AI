@@ -28,7 +28,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
+const ROOT =
+  process.env.IHUI_KERNEL_GUARD_ROOT || dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 const GIT = 'C:\\Program Files\\Git\\cmd\\git.exe'
 const LOG = join(ROOT, '.ihui-agent', 'state', 'kernel-guard.jsonl')
 
