@@ -187,8 +187,9 @@ const FIXED_URL_HIDE_WEB_TABBAR = `(function () {
   try {
     var style = document.createElement('style');
     style.setAttribute('data-ihui-embed', '1');
-    style.textContent = '#sidebar-nav-desktop,#sidebar-nav-mobile,[data-testid="mobile-tab-bar"]{display:none!important;}' +
-      '[data-workspace-card]{border:0!important;border-radius:0!important;box-shadow:none!important;}';
+    style.textContent = '#sidebar-nav-desktop,#sidebar-nav-mobile,aside,[data-tagsview],[data-testid="mobile-tab-bar"]{display:none!important;}' +
+      '[data-workspace-card]{position:fixed!important;inset:0!important;z-index:9000!important;' +
+      'border:0!important;border-radius:0!important;margin:0!important;box-shadow:none!important;}';
     document.head.appendChild(style);
   } catch (e) {}
 })();`
