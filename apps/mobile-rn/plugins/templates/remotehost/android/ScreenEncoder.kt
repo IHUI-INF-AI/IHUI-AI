@@ -53,6 +53,9 @@ class ScreenEncoder(
   private var lastQueuedPts = -1L
 
   @Volatile private var running = false
+  /** 控制端断开后进入待命：不销毁 VirtualDisplay，只停发帧（2026-12-13）。 */
+  @Volatile private var paused = false
+  private var displayReady = false
   private var sps: ByteArray? = null
   private var pps: ByteArray? = null
   private var readySent = false
@@ -63,6 +66,15 @@ class ScreenEncoder(
     // 2026-12-11: 控制端会周期性补发 start（防"画面停住"自动重连），这里必须幂等 ——
     // 同一个 MediaProjection 上重复 createVirtualDisplay 会抛
     // "Don't take multiple captures..." 直接把 host 打崩（实测 host_offline 反复出现）。
+    // 2026-12-13: VirtualDisplay 与 MediaProjection 是一对一绑定，Android 14+ 对同一实例
+    // 第二次 createVirtualDisplay 直接抛 "Don't re-use the resultData / Don't take multiple captures"，
+    // 这是真机上"只能出 2~3 帧、再连就黑屏"的根因。所以 display 建过一次后只做 resume，绝不重建。
+    if (displayReady) {
+      paused = false
+      synchronized(frameLock) { frameLock.notifyAll() }
+      Log.i(TAG, "resume（复用已建立的 VirtualDisplay）")
+      return
+    }
     if (running) return
     if (codec != null) {
       try {
@@ -111,8 +123,19 @@ class ScreenEncoder(
     )
 
     running = true
+    paused = false
+    displayReady = true
     thread = Thread({ drainLoop() }, "ihui-screen-encoder").also { it.start() }
     sender = Thread({ senderLoop() }, "ihui-frame-sender").also { it.start() }
+  }
+
+  /** 控制端走了：保留 VirtualDisplay / 编码器，只停发帧，下次连接直接 resume（不再弹授权）。 */
+  @Synchronized
+  fun pause() {
+    if (!displayReady) return
+    paused = true
+    synchronized(frameLock) { frameLock.notifyAll() }
+    Log.i(TAG, "pause（保留屏幕采集，等待控制端重连）")
   }
 
   @Synchronized
@@ -120,6 +143,7 @@ class ScreenEncoder(
     // 幂等：重复 stop（控制端点"停止"后又断开连接、Service 收摊）不能把已释放的对象再释放一次。
     if (!running && codec == null) return
     running = false
+    paused = false
     synchronized(frameLock) { frameLock.notifyAll() }
     try {
       thread?.join(600)
@@ -151,6 +175,7 @@ class ScreenEncoder(
     } catch (_: Throwable) {
     }
     surface = null
+    displayReady = false
   }
 
   private fun drainLoop() {
@@ -181,7 +206,7 @@ class ScreenEncoder(
         } else {
           val key = (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
           // avcC 还没发给控制端时，帧发过去也没人解得动，直接丢，等 config buffer
-          if (readySent) {
+          if (readySent && !paused) {
             val avcc = toAvcc(raw)
             if (avcc.isNotEmpty()) enqueue(Frame(avcc, key, info.presentationTimeUs / 1000))
           }
@@ -304,8 +329,9 @@ class ScreenEncoder(
   private fun senderLoop() {
     while (true) {
       val frame = synchronized(frameLock) {
-        while (frameQueue.isEmpty()) {
+        while (frameQueue.isEmpty() || paused) {
           if (!running) return
+          if (paused) frameQueue.clear()
           frameLock.wait(100)
         }
         frameQueue.removeFirst()

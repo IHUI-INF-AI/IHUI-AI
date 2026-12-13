@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -39,17 +40,22 @@ class TouchInjector private constructor() {
 
   fun attach(s: AccessibilityService) {
     service = s
+    Log.i(TAG, "accessibility attached（手势注入与文字输入已就绪）")
   }
 
   fun detach() {
     service = null
+    Log.i(TAG, "accessibility detached")
   }
 
   val ready: Boolean get() = service != null
 
   /** 返回 true 表示这次事件被处理（或至少被理解），false 表示这种输入本端做不到。 */
   fun handle(event: org.json.JSONObject): Boolean {
-    val s = service ?: return false
+    val s = service ?: run {
+      Log.w(TAG, "handle 丢弃：无障碍服务未连接（${event.optString("type")}）")
+      return false
+    }
     val w = s.resources.displayMetrics.widthPixels.toFloat()
     val h = s.resources.displayMetrics.heightPixels.toFloat()
     when (event.optString("type")) {
@@ -225,14 +231,32 @@ class TouchInjector private constructor() {
       val gesture = GestureDescription.Builder()
         .addStroke(GestureDescription.StrokeDescription(path, start, duration))
         .build()
-      main.post { s.dispatchGesture(gesture, null, null) }
-    } catch (_: Throwable) {
+      main.post {
+        // 回调把结果落日志：注入被系统拒绝时静默失败最难查（2026-12-13 真机定位用）
+        val accepted = s.dispatchGesture(
+          gesture,
+          object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(description: GestureDescription?) {
+              Log.d(TAG, "gesture completed")
+            }
+
+            override fun onCancelled(description: GestureDescription?) {
+              Log.w(TAG, "gesture cancelled by system")
+            }
+          },
+          null,
+        )
+        if (!accepted) Log.w(TAG, "dispatchGesture rejected")
+      }
+    } catch (e: Throwable) {
       // 手势被系统拒绝（例如正在输入法动画中）时静默丢弃，不打断推流
+      Log.w(TAG, "gesture failed: ${e.message}")
     }
   }
 
   companion object {
     val instance: TouchInjector by lazy { TouchInjector() }
+    const val TAG = "IhuiTouch"
 
     private val imeEnterActionId: Int by lazy {
       runCatching {

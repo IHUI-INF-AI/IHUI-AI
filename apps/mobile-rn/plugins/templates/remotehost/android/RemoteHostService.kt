@@ -14,7 +14,9 @@ import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import kotlin.math.min
 
@@ -29,6 +31,15 @@ import kotlin.math.min
  * 帧率与码率由调用方传入，默认 60fps / 8Mbps。
  */
 class RemoteHostService : Service() {
+
+  /** 空闲收摊计时：控制端断开后保留采集待命，超时才真正 stopSelf（2026-12-13）。 */
+  private val idleHandler = Handler(Looper.getMainLooper())
+  private val idleStop = Runnable {
+    statusText = "空闲超时，已停止共享"
+    Log.i(TAG, "idle timeout, stop self")
+    running = false
+    stopSelf()
+  }
 
   private var projection: MediaProjection? = null
   private var encoder: ScreenEncoder? = null
@@ -46,6 +57,7 @@ class RemoteHostService : Service() {
     when (intent?.action) {
       ACTION_STOP -> {
         // 先置位再收摊：JS 侧 3 秒轮询读的是 running，晚置位会让按钮状态回跳
+        idleHandler.removeCallbacks(idleStop)
         running = false
         statusText = "已停止共享"
         stopSelf()
@@ -53,6 +65,13 @@ class RemoteHostService : Service() {
       }
       ACTION_START -> {
         val wsUrl = intent.getStringExtra(EXTRA_WS_URL) ?: return START_NOT_STICKY
+        // 已在共享中又被拉一次（用户重复点开启 / JS 重试）：同一个 resultData 只有一次
+        // getMediaProjection 机会，再走一遍必定抛 "Don't re-use the resultData"，直接把
+        // 已经在跑的采集打掉。这里必须原地返回（2026-12-13 真机复现）。
+        if (running && projection != null) {
+          statusText = "共享中，等待控制端连接"
+          return START_NOT_STICKY
+        }
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         val data = if (Build.VERSION.SDK_INT >= 33) {
           intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
@@ -160,6 +179,7 @@ class RemoteHostService : Service() {
       wsUrl = wsUrl,
       onStart = {
         // 控制端点了「开始」：编码器起不来就只报状态，不打断服务
+        idleHandler.removeCallbacks(idleStop)
         try {
           enc.start()
           statusText = "正在推流"
@@ -169,21 +189,31 @@ class RemoteHostService : Service() {
         }
       },
       onStop = {
-        enc.stop()
-        statusText = "控制端已停止观看"
+        // 控制端点「停止观看」只暂停发帧，不拆 VirtualDisplay：同一 MediaProjection
+        // 无法二次 createVirtualDisplay，拆了就只能重弹系统授权（2026-12-13 真机）。
+        enc.pause()
+        statusText = "待命，等待控制端连接"
       },
       onInput = { event ->
-        if (!TouchInjector.instance.handle(event)) {
-          statusText = "收到暂不支持的输入类型（密码框与组合键做不到）"
+        val type = event.optString("type")
+        val handled = TouchInjector.instance.handle(event)
+        Log.i(TAG, "input type=$type handled=$handled a11y=${TouchInjector.instance.ready}")
+        if (!handled) {
+          statusText = when (type) {
+            "text", "key" -> "没找到焦点输入框，或这里是密码框（密码与组合键不注入）"
+            else -> "收到暂不支持的输入类型"
+          }
         }
       },
       onState = { text -> statusText = text },
-      // 控制端走掉/网络断掉后没人看了：继续采集屏幕是白耗电 + 状态栏常亮「屏幕共享中」，
-      // 只有 force-stop 才清得掉。断连即收摊（2026-12-11）。
+      // 控制端走掉/网络断掉后没人看：屏幕采集不能一直跑（白耗电 + 状态栏常亮），
+      // 但也不能立刻拆 —— 拆 VirtualDisplay 就得重弹系统授权。折中是暂停采集发帧、
+      // 保持待命，空闲 30 分钟没人连才真正收摊（2026-12-13 真机：断了再连必然黑屏）。
       onDisconnect = {
-        statusText = "连接已断开，已停止共享"
-        running = false
-        stopSelf()
+        enc.pause()
+        statusText = "待命，等待控制端连接"
+        idleHandler.removeCallbacks(idleStop)
+        idleHandler.postDelayed(idleStop, IDLE_STOP_MS)
       },
     )
     client = c
@@ -192,6 +222,7 @@ class RemoteHostService : Service() {
 
   override fun onDestroy() {
     running = false
+    idleHandler.removeCallbacks(idleStop)
     try {
       client?.close()
     } catch (_: Throwable) {
@@ -225,6 +256,8 @@ class RemoteHostService : Service() {
     const val EXTRA_RESULT_DATA = "resultData"
     private const val CHANNEL_ID = "ihui-remote-host"
     private const val NOTIFICATION_ID = 4201
+    /** 控制端断开后保留待命多久（毫秒）：30 分钟。 */
+    private const val IDLE_STOP_MS = 30L * 60L * 1000L
     private const val TAG = "IhuiRemoteHost"
 
     @Volatile var running = false

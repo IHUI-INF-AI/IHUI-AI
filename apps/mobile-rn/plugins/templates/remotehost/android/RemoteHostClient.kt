@@ -65,7 +65,11 @@ class RemoteHostClient(
         when (msg.optString("type")) {
           "start" -> onStart()
           "stop" -> onStop()
-          "input" -> msg.optJSONObject("event")?.let(onInput)
+          "input" -> {
+            val ev = msg.optJSONObject("event")
+            Log.i(TAG, "recv input ${ev?.optString("type")}")
+            ev?.let(onInput)
+          }
           "host_ready" -> {
             val viewers = msg.optInt("viewers", 0)
             onState(if (viewers > 0) "控制端已进入" else "待命，等待控制端连接")
