@@ -371,7 +371,7 @@ export function FamilyNavBar() {
     >
       {/* 2026-12-13 定档：五个标签各自带底带描边 = 一排药丸，用户判为缺陷。
           改为单容器分段控件：容器一层描边+lg 圆角，段内 md 圆角、只有选中段铺品牌色。 */}
-      <div className="inline-flex items-center gap-0.5 rounded-lg border border-stroke-default bg-[var(--color-surface-card)] p-0.5">
+      <div className="inline-flex items-center gap-0.5 rounded-lg border border-stroke-default bg-[var(--color-muted-soft)] p-0.5">
         {family.items.map((item) => {
           const active = isActive(pathname, item)
           const text = tr(item.labelKey, item.label)
@@ -388,7 +388,7 @@ export function FamilyNavBar() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-body-sm font-medium hover:bg-[var(--color-surface-muted)]"
+              className="text-body-sm font-medium hover:bg-[var(--color-muted)]"
               style={SEGMENT_IDLE}
             >
               {text}
