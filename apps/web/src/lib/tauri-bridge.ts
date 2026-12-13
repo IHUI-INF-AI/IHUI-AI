@@ -378,6 +378,16 @@ export async function setTrayAlwaysVisible(enabled: boolean): Promise<void> {
   await invoke(DESKTOP_COMMANDS.setTrayAlwaysVisible, { enabled })
 }
 
+/**
+ * 一键设置/取消「首页常驻桌面」(2026-12-13 立,普通用户自助功能)。
+ * 开启后桌面端开屏首页以壁纸形式常驻桌面(不注入任何令牌,登录自己的账号);
+ * 关闭后恢复为独立窗口。仅本机生效,非 Tauri 环境静默忽略。
+ */
+export async function setHomeWallpaperMode(enable: boolean): Promise<void> {
+  if (!isTauri()) return
+  await invoke(DESKTOP_COMMANDS.setHomeWallpaperMode, { enable })
+}
+
 // ================== 窗口控制 ==================
 
 /** 显示主窗口(用于 TS 侧主动唤起,如托盘菜单的 TS 调用)。 */

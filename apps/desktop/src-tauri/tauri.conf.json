@@ -64,7 +64,8 @@
     "resources": {
       "binaries/ihui-launcher.exe": "launcher/ihui-launcher.exe",
       "bundle-cli": "cli",
-      "bundle-node": "node"
+      "bundle-node": "node",
+      "wallboard": "wallboard"
     },
     "icon": [
       "icons/32x32.png",

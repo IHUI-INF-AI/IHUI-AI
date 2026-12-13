@@ -5,7 +5,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Eye, MousePointerClick, BadgeCheck, Rocket, SquareX } from 'lucide-react'
+import { useState } from 'react'
+import { Eye, MousePointerClick, BadgeCheck, Rocket, SquareX, MonitorPlay } from 'lucide-react'
+import { toast } from 'sonner'
 import type { LucideIcon } from 'lucide-react'
 import { Button, Switch } from '@ihui/ui-react'
 import type {
@@ -15,6 +17,7 @@ import type {
   DesktopTrayMenuItemKey,
   DesktopTraySingleClick,
 } from '@/lib/desktop-prefs-bridge'
+import { setHomeWallpaperMode } from '@/lib/tauri-bridge'
 import { DesktopTrayMenuSection } from './DesktopTrayMenuSection'
 
 /**
@@ -139,6 +142,10 @@ export interface DesktopPrefsSectionProps {
  */
 export function DesktopPrefsSection({ prefs, disabled, onPatch }: DesktopPrefsSectionProps) {
   const t = useTranslations('settings')
+  // 2026-12-13 立:首页常驻桌面是本机壁纸级操作(拉起/停止宿主进程),不走普通偏好补丁,
+  // 单独命令 + 按钮式确认,忙时禁用避免连点。
+  const [homeWallpaperBusy, setHomeWallpaperBusy] = useState(false)
+
 
   const closeBehaviorOptions: readonly { value: CloseBehavior; label: string }[] = [
     { value: 'hide', label: t('desktopCloseHide') },
@@ -213,6 +220,35 @@ export function DesktopPrefsSection({ prefs, disabled, onPatch }: DesktopPrefsSe
         disabled={disabled}
         onCheckedChange={(checked) => {
           onPatch({ unreadBadge: checked })
+        }}
+      />
+
+      {/* 2026-12-13 立:首页常驻桌面(普通用户一键设置)。开启后桌面端开屏首页
+          不再以独立窗口打开,而是像壁纸一样钉在桌面上(铺满工作区、避让任务栏、可点击),
+          开机/登录自动恢复;不注入任何令牌,用户在页面里登录自己的账号。 */}
+      <SwitchRow
+        icon={MonitorPlay}
+        title={t('desktopHomeWallpaperTitle')}
+        desc={t('desktopHomeWallpaperDesc')}
+        checked={prefs.homeWallpaperMode}
+        disabled={disabled || homeWallpaperBusy}
+        onCheckedChange={(checked) => {
+          if (homeWallpaperBusy) return
+          setHomeWallpaperBusy(true)
+          void (async () => {
+            try {
+              await setHomeWallpaperMode(checked)
+              onPatch({ homeWallpaperMode: checked })
+              toast.success(
+                checked ? t('desktopHomeWallpaperOn') : t('desktopHomeWallpaperOff'),
+              )
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error)
+              toast.error(message || t('desktopHomeWallpaperFailed'))
+            } finally {
+              setHomeWallpaperBusy(false)
+            }
+          })()
         }}
       />
 

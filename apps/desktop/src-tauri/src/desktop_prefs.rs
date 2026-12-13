@@ -163,6 +163,13 @@ pub struct DesktopPrefs {
     /// 主窗口是否置顶。默认 **false**:置顶会盖住其他程序,只能由用户显式打开
     /// (2026-11-18 立,此前无此偏好 ⇒ 运行期一旦被切到置顶就没人能把它关回去)。
     pub always_on_top: bool,
+    /// 首页常驻桌面(壁纸模式)。默认 **false**。
+    ///
+    /// 2026-12-13 立:普通用户一键把桌面端开屏首页(`https://www.aizhs.top/`)钉成桌面壁纸,
+    /// 不再以独立桌面端窗口打开;不注入任何令牌,用户在页面里登录自己的账号。
+    /// 与 admin 专属的监控大屏壁纸(系统服务自动装配,注入 10 年 admin 令牌)是两套东西:
+    /// 本开关面向所有用户,仅本机、自助开启/关闭。
+    pub home_wallpaper_mode: bool,
 }
 
 /// 手写 Default:见上面那段 —— bool 的派生 Default 是 false,会把两个默认「开」的开关
@@ -179,6 +186,8 @@ impl Default for DesktopPrefs {
             // 默认不置顶:旧版本/外部残留的 WS_EX_TOPMOST 由启动路径强制清掉,
             // 这里只认用户显式保存过的那一份(缺省即 false)。
             always_on_top: false,
+            // 首页常驻桌面默认关:只有用户显式开启才生效(普通用户自助功能)
+            home_wallpaper_mode: false,
         }
     }
 }
@@ -204,6 +213,8 @@ pub struct DesktopPrefsPatch {
     pub tray_menu_items: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub always_on_top: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub home_wallpaper_mode: Option<bool>,
 }
 
 impl DesktopPrefsPatch {
@@ -217,6 +228,7 @@ impl DesktopPrefsPatch {
             unread_badge: self.unread_badge.unwrap_or(base.unread_badge),
             tray_menu_items: self.tray_menu_items.unwrap_or(base.tray_menu_items),
             always_on_top: self.always_on_top.unwrap_or(base.always_on_top),
+            home_wallpaper_mode: self.home_wallpaper_mode.unwrap_or(base.home_wallpaper_mode),
         }
     }
 }
