@@ -14,7 +14,21 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
-import { Button, Label, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Label,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  TapTarget,
+} from '@ihui/ui-react'
 
 type InvoiceAppStatus = 'pending' | 'approved' | 'rejected' | 'invoicing' | 'invoiced' | 'canceled'
 
@@ -37,7 +51,7 @@ interface AppsData {
 
 const PAGE_SIZE = 10
 const selectClass =
-  'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 const STATUS_CFG: Record<InvoiceAppStatus, { label: string; cls: string }> = {
   pending: { label: '待审核', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },

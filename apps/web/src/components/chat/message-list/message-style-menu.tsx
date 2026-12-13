@@ -27,7 +27,7 @@ import {
 import { Button } from '@ihui/ui-react'
 
 const SELECT_CLASS =
-  'h-7 rounded-md border bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-7 rounded-md border bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (

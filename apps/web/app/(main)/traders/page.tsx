@@ -85,7 +85,7 @@ const CHIP_COLORS = [
 ]
 
 const TEXTAREA_CLASS =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 function specialtyChips(specialties: string[] | undefined, className?: string) {
   const items = specialties?.filter(Boolean) ?? []

@@ -61,9 +61,18 @@ export interface NotificationCenterProps {
  *  端内再抄一份就会在新增类型时漂移。 */
 export const NOTICE_TYPE_META: Record<NoticeItem['type'], { icon: LucideIcon; tone: string }> = {
   info: { icon: Info, tone: 'bg-primary/10 text-primary' },
-  success: { icon: semanticIconComponent('success'), tone: 'bg-green-500/10 text-green-600 dark:text-green-400' },
-  warning: { icon: semanticIconComponent('warning'), tone: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400' },
-  error: { icon: semanticIconComponent('error'), tone: 'bg-red-500/10 text-red-600 dark:text-red-400' },
+  success: {
+    icon: semanticIconComponent('success'),
+    tone: 'bg-green-500/10 text-green-600 dark:text-green-400',
+  },
+  warning: {
+    icon: semanticIconComponent('warning'),
+    tone: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
+  },
+  error: {
+    icon: semanticIconComponent('error'),
+    tone: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  },
 }
 
 /** 通知中心组件,展示通知列表并提供全部已读与关闭操作。
@@ -164,7 +173,7 @@ export function NotificationCenter({
                       onDecisionItemClick?.(item)
                     }
                   }}
-                  className="flex cursor-pointer gap-2 rounded-md px-2 py-2 outline-none transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex cursor-pointer gap-2 rounded-md px-2 py-2 outline-none transition-colors hover:bg-muted/60 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-medium">
@@ -210,7 +219,7 @@ export function NotificationCenter({
                     }
                   }}
                   className={
-                    'flex gap-3 rounded-md px-2.5 py-2.5 outline-none transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus ' +
+                    'flex gap-3 rounded-md px-2.5 py-2.5 outline-none transition-colors hover:bg-muted/60 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus ' +
                     (onItemClick ? 'cursor-pointer' : '')
                   }
                 >

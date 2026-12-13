@@ -113,7 +113,7 @@ function daysAgo(n: number): string {
 }
 
 const inputCls =
-  'h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export default function VisitTrackingPage() {
   const [start, setStart] = React.useState(daysAgo(7))
@@ -135,11 +135,19 @@ export default function VisitTrackingPage() {
     pageSize,
   })
 
-  const { data: statsResp, isLoading: ls, isError: statsError } = useQuery({
+  const {
+    data: statsResp,
+    isLoading: ls,
+    isError: statsError,
+  } = useQuery({
     queryKey: ['visit-tracking', 'stats', start, end],
     queryFn: () => eduApi<{ summary: VisitStats }>(`/api/admin/visit-tracking/summary${qs}`),
   })
-  const { data: pvTrend, isLoading: lt, isError: pvError } = useQuery({
+  const {
+    data: pvTrend,
+    isLoading: lt,
+    isError: pvError,
+  } = useQuery({
     queryKey: ['visit-tracking', 'pv', start, end],
     queryFn: () => eduApi<{ list: TrendItem[] }>(`/api/admin/visit-tracking/day/pv/list${qs}`),
   })
@@ -147,11 +155,19 @@ export default function VisitTrackingPage() {
     queryKey: ['visit-tracking', 'uv', start, end],
     queryFn: () => eduApi<{ list: TrendItem[] }>(`/api/admin/visit-tracking/day/uv/list${qs}`),
   })
-  const { data: listData, isLoading: ll, isError: listError } = useQuery({
+  const {
+    data: listData,
+    isLoading: ll,
+    isError: listError,
+  } = useQuery({
     queryKey: ['visit-tracking', 'list', start, end, scope, keyword, page],
     queryFn: () => eduApi<PageList<VisitRow>>(`/api/admin/visit-tracking/log/list${listQs}`),
   })
-  const { data: pageUsage, isLoading: lp, isError: pageError } = useQuery({
+  const {
+    data: pageUsage,
+    isLoading: lp,
+    isError: pageError,
+  } = useQuery({
     queryKey: ['visit-tracking', 'pages', start, end, scope, platform, sort],
     queryFn: () =>
       eduApi<{ list: PageUsageRow[]; total: number; totalPv: number }>(

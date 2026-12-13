@@ -20,13 +20,7 @@ import type { BlogPostMeta } from '@/lib/blog'
  * 本组件把 UI 文案（标题/副标题/统计/分类标签/空态/阅读时长/阅读全文）交给客户端
  * provider 的当前 locale；文章标题/摘要/分类值属内容数据，不翻译。
  */
-export function BlogList({
-  posts,
-  categories,
-}: {
-  posts: BlogPostMeta[]
-  categories: string[]
-}) {
+export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categories: string[] }) {
   const t = useTranslations('blog')
   const locale = useLocale()
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -72,7 +66,7 @@ export function BlogList({
             <li key={post.slug}>
               <Link
                 href={`/blog/${post.slug}`}
-                className="group block h-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus rounded-lg"
+                className="group block h-full focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus rounded-lg"
               >
                 <Card
                   className={cn(

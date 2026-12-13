@@ -4,7 +4,11 @@
 
 import { formatNumber } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
-import { RELAY_WEB_LOGIN, RELAY_WEB_LOGIN_PROVIDERS, type RelayWebLoginProvider } from '@/lib/relay-web-login'
+import {
+  RELAY_WEB_LOGIN,
+  RELAY_WEB_LOGIN_PROVIDERS,
+  type RelayWebLoginProvider,
+} from '@/lib/relay-web-login'
 import { storePlatformOf, type StorePlatform } from '@ihui/shared/constants/store-platforms'
 import type { StoreCookieSummary } from '@/lib/tauri-bridge'
 
@@ -25,7 +29,11 @@ export interface StoreSessionState {
  * 应用上架平台账号 → 独立浏览器 profile 键。
  * uid 可能含中文/超长字符,先做稳定短哈希再拼平台码(ASCII、<64 字符,删了重加同 uid 仍接回原登录态)。
  */
-export function storeProfileKey(row: { id: string; providerCode: string; uid: string | null }): string {
+export function storeProfileKey(row: {
+  id: string
+  providerCode: string
+  uid: string | null
+}): string {
   const uid = row.uid?.trim()
   let key = row.id
   if (uid) {
@@ -56,9 +64,9 @@ export function storePlatformLogin(row: { providerCode: string; extraMetadata: u
 
 export const PAGE_SIZE = 20
 export const selectClass =
-  'h-8 rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-8 rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 export const textareaClass =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus font-mono text-xs'
+  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus font-mono text-xs'
 
 /** 号池统一命名规约 = 官方绑定手机号全号;掩码形态名(如 180******69)需补全/归位 */
 export const MASKED_PHONE_NAME = /^\d{3}\*{2,8}\d{2,4}$/

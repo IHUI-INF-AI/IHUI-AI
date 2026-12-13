@@ -35,7 +35,7 @@ interface GrayRule {
 
 const EMPTY = { name: '', description: '', percentage: 10, target: '' }
 const textareaClass =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 const th = 'px-4 py-2.5 font-medium'
 
 export default function GrayReleasePage() {

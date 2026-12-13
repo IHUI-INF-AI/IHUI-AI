@@ -69,7 +69,7 @@ const JIMENG_VIDEO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
 ]
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 /** 即梦视频任务行(videoGenerationTasks 表,日期字段序列化为字符串) */
 interface JimengVideoTask {

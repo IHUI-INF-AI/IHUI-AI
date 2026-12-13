@@ -1203,7 +1203,7 @@ function VisualSlideView({
               className={cn(
                 'h-auto',
                 [
-                  'absolute z-30 flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
+                  'absolute z-30 flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
                   pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
                   focusedAnnotationId === pin.id ? 'ring-4 ring-violet-300' : '',
                 ].join(' '),

@@ -137,7 +137,7 @@ function formatFiredAt(value: string | null): string {
 
 const th = 'px-4 py-2.5 font-medium'
 const selectClass =
-  'h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export default function ErrorDashboardPage() {
   const t = useTranslations('adminTools')
@@ -307,62 +307,62 @@ export default function ErrorDashboardPage() {
         ) : (
           <div className="space-y-3">
             <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className={th}>{t('errorDash.colType')}</th>
-                  <th className={th}>{t('errorDash.colMessage')}</th>
-                  <th className={th}>{t('errorDash.colEndpoint')}</th>
-                  <th className={th}>{t('errorDash.colLevel')}</th>
-                  <th className={th}>{t('errorDash.colStatus')}</th>
-                  <th className={th}>{t('errorDash.colTime')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {alerts.map((a) => {
-                  const sev = severityBadge(a.severity)
-                  const st = statusBadge(a.status)
-                  return (
-                    <tr key={a.id} className="transition-colors hover:bg-muted/30">
-                      <td className="px-4 py-2.5">
-                        <code className="font-mono text-label">{a.name}</code>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <TruncatedText value={a.message ?? '-'} className="max-w-[260px]" />
-                      </td>
-                      <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                        {a.source}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span
-                          className={cn(
-                            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                            sev.bg,
-                            sev.text,
-                          )}
-                        >
-                          {sev.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span
-                          className={cn(
-                            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                            st.bg,
-                            st.text,
-                          )}
-                        >
-                          {st.label}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
-                        {formatFiredAt(a.firedAt)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+              <table className="w-full text-body">
+                <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
+                  <tr>
+                    <th className={th}>{t('errorDash.colType')}</th>
+                    <th className={th}>{t('errorDash.colMessage')}</th>
+                    <th className={th}>{t('errorDash.colEndpoint')}</th>
+                    <th className={th}>{t('errorDash.colLevel')}</th>
+                    <th className={th}>{t('errorDash.colStatus')}</th>
+                    <th className={th}>{t('errorDash.colTime')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {alerts.map((a) => {
+                    const sev = severityBadge(a.severity)
+                    const st = statusBadge(a.status)
+                    return (
+                      <tr key={a.id} className="transition-colors hover:bg-muted/30">
+                        <td className="px-4 py-2.5">
+                          <code className="font-mono text-label">{a.name}</code>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <TruncatedText value={a.message ?? '-'} className="max-w-[260px]" />
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
+                          {a.source}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span
+                            className={cn(
+                              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                              sev.bg,
+                              sev.text,
+                            )}
+                          >
+                            {sev.label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span
+                            className={cn(
+                              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                              st.bg,
+                              st.text,
+                            )}
+                          >
+                            {st.label}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
+                          {formatFiredAt(a.firedAt)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
             <ListPager
               summary={`共 ${total} 条`}
