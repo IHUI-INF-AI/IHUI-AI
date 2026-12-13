@@ -116,7 +116,7 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
                 <TableCell className="px-4 py-2.5 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Button asChild variant="ghost" size="sm" title={t('chapters')}>
-                      <Link href={`/admin/learn/chapters?lessonId=${l.id}`}>
+                      <Link href={`/admin/edu/course/chapters?lessonId=${l.id}`}>
                         <ListOrdered className="h-4 w-4" />
                       </Link>
                     </Button>

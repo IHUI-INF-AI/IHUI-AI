@@ -64,6 +64,7 @@ import {
 } from '@/gen-ui/spec/store'
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import { useAuth } from '@/hooks/use-auth'
+import { PageShell } from '@/components/common'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** AI 页能产出的来源；rollback 只发生在管理台，不在本页 */
@@ -548,7 +549,7 @@ export default function GenUiAiPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
+    <PageShell adminSurface padded={false} back={false} className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
       <header className="space-y-1">
         <h1 className="section-title">AI 生成页面（spec 合同）</h1>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
@@ -1030,7 +1031,7 @@ export default function GenUiAiPage() {
           </div>
         )}
       </section>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

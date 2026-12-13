@@ -128,8 +128,8 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     })
   })
 
-  it('/download 精确命中 download.title(新建命名空间)', () => {
-    expect(resolvePathLabelSpec('/download')).toEqual({ ns: 'download', key: 'title' })
+  it('/download/desktop 精确命中 download.title(新建命名空间)', () => {
+    expect(resolvePathLabelSpec('/download/desktop')).toEqual({ ns: 'download', key: 'title' })
   })
 })
 

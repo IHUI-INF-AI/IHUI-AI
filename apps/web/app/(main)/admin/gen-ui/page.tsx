@@ -60,6 +60,7 @@ import { TableImportPanel } from './components/table-import-panel'
 import { SpecAuditPanel, type AuditVerifyState } from './components/spec-audit-panel'
 import { SpecHistoryPanel } from './components/spec-history-panel'
 import { parseJson, pretty, TEXTAREA_CLASS } from './gen-ui-shared'
+import { PageShell } from '@/components/common'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export default function GenUiConsolePage() {
@@ -386,7 +387,7 @@ export default function GenUiConsolePage() {
   const busy = saveDraft.isPending || publish.isPending || discard.isPending || rollback.isPending
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
+    <PageShell adminSurface padded={false} back={false} className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
       <ConfirmDialogRenderer />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -751,7 +752,7 @@ export default function GenUiConsolePage() {
           )}
         </div>
       </div>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

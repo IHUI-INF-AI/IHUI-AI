@@ -37,6 +37,11 @@ export default function EduCourseChaptersPage() {
   const [chForm, setChForm] = React.useState<ChForm>(EMPTY_CH)
   const [err, setErr] = React.useState<string | null>(null)
 
+  React.useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('lessonId')
+    if (id) setLessonId(id)
+  }, [])
+
   const { data: lessonsData } = useQuery({
     queryKey: ['edu', 'course', 'chapters', 'lessons'],
     queryFn: () =>
