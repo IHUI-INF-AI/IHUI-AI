@@ -179,7 +179,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
             <dt className="font-[weight:inherit] text-label text-muted-foreground">
               {t(HEALTH_LABEL[health])}
             </dt>
-            <dd className={`text-lg font-semibold ${HEALTH_TONE[health]}`}>
+            <dd className={`section-title ${HEALTH_TONE[health]}`}>
               {data.counts[health] ?? 0}
             </dd>
           </div>

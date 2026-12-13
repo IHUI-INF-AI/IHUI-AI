@@ -253,7 +253,7 @@ export function WorkspacePermissionDialog({
         )}
 
         {saveMutation.isError && (
-          <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+          <div className="font-[weight:inherit] flex items-start gap-2 form-error">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{(saveMutation.error as Error)?.message}</span>
           </div>

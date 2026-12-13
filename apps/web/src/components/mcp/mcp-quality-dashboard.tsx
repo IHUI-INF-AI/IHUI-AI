@@ -47,7 +47,7 @@ export function McpQualityDashboard() {
         <Badge variant="default">{data.count}</Badge>
       </div>
       <p className="text-label text-muted-foreground">{t('dashboardSubtitle')}</p>
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="table-shell bg-card">
         <table className="w-full text-label">
           <thead>
             <tr className="bg-muted/50 text-left text-muted-foreground">

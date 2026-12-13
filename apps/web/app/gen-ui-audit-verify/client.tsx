@@ -113,7 +113,7 @@ export function VerifyClient() {
 
       <section className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="rounded-xl border border-stroke-field bg-shell-panel p-5">
-          <h2 className="text-body font-semibold text-foreground">1. 选择导出包</h2>
+          <h2 className="section-title-sm text-foreground">1. 选择导出包</h2>
           <p className="font-[weight:inherit] mt-1 text-label leading-5 text-muted-foreground">
             从管理台「导出全部」下载的 <code className="rounded bg-muted px-1">.json</code>{' '}
             原样上传，不要手改。
@@ -162,7 +162,7 @@ export function VerifyClient() {
         </div>
 
         <div className="rounded-xl border border-stroke-field bg-shell-panel p-5">
-          <h2 className="text-body font-semibold text-foreground">2. 校验结果</h2>
+          <h2 className="section-title-sm text-foreground">2. 校验结果</h2>
 
           {!result && !error && !busy && (
             <p className="font-[weight:inherit] mt-6 text-body leading-6 text-muted-foreground">
@@ -242,7 +242,7 @@ export function VerifyClient() {
       </section>
 
       <section className="rounded-xl border border-stroke-field bg-shell-panel p-5">
-        <h2 className="text-body font-semibold text-foreground">离线复核</h2>
+        <h2 className="section-title-sm text-foreground">离线复核</h2>
         <p className="font-[weight:inherit] mt-1 text-label leading-5 text-muted-foreground">
           不信任本站时，用同一份公钥在本地跑 CLI；不需要 API、数据库或 HMAC secret。
         </p>

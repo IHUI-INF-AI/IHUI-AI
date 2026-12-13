@@ -298,7 +298,7 @@ export default function EnDocsPage() {
           <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
             Install the CLI, scaffold a project, and start developing in three commands.
           </p>
-          <pre className="mt-6 overflow-x-auto rounded-lg border bg-background p-3 text-label leading-relaxed text-foreground min-[768px]:text-body">
+          <pre className="mt-6 table-shell bg-background p-3 text-label leading-relaxed text-foreground min-[768px]:text-body">
             <code>{`# Install CLI
 npm install -g ihui-cli
 
@@ -327,7 +327,7 @@ cd my-ai-app && ihui dev`}</code>
                 key={mod.name}
                 className="rounded-lg border bg-card p-3"
               >
-                <div className="font-mono text-body font-semibold text-primary">{mod.name}</div>
+                <div className="font-mono section-title-sm text-primary">{mod.name}</div>
                 <p className="mt-2 text-body leading-relaxed text-muted-foreground">{mod.desc}</p>
               </div>
             ))}

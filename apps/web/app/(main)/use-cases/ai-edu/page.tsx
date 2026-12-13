@@ -169,7 +169,7 @@ export default async function AiEduPage() {
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             {capabilities.map((c) => (
               <div key={c.title} className="rounded-lg border bg-card p-3">
-                <div className="flex items-center gap-2 text-body font-semibold">
+                <div className="flex items-center gap-2 section-title-sm">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
                   {c.title}
                 </div>

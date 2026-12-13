@@ -415,7 +415,7 @@ export function GenAppWorkspaceHost() {
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-label font-bold text-white">
             A
           </span>
-          <span className="max-w-[240px] truncate text-body font-semibold text-slate-900">
+          <span className="max-w-[240px] truncate section-title-sm text-slate-900">
             {app.name}
           </span>
           <span

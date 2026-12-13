@@ -420,7 +420,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
         <div className="min-w-0 space-y-4">
           {tab === 'basic' && (
             <Card className="space-y-4">
-              <div className="flex items-center gap-2 text-body font-semibold text-slate-900">
+              <div className="flex items-center gap-2 section-title-sm text-slate-900">
                 <Sparkles className="h-4 w-4 text-[var(--gen-primary,#0f766e)]" />
                 AI 继续生成
               </div>
@@ -501,7 +501,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
           {tab === 'pages' && (
             <Card>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-body font-semibold text-slate-900">
+                <h2 className="section-title-sm text-slate-900">
                   页面（{app.spec.pages.length}）
                 </h2>
                 <span className="font-[weight:inherit] text-label text-slate-400">
@@ -541,7 +541,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
           {tab === 'data' && (
             <Card>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-body font-semibold text-slate-900">数据集合</h2>
+                <h2 className="section-title-sm text-slate-900">数据集合</h2>
                 <a
                   href={`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`}
                   className="text-label font-medium text-[var(--gen-primary,#0f766e)] hover:underline"
@@ -579,7 +579,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               <Card>
                 <div className="mb-4 flex items-center justify-between">
                   <div>
-                    <h2 className="text-body font-semibold text-slate-900">基础分析</h2>
+                    <h2 className="section-title-sm text-slate-900">基础分析</h2>
                     <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
                       访问与公开提交为生成应用广场累计口径，转化率 = 公开提交 / 访问。
                     </p>
@@ -652,7 +652,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 <>
                   <Card>
                     <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-body font-semibold text-slate-900">近 14 天提交</h2>
+                      <h2 className="section-title-sm text-slate-900">近 14 天提交</h2>
                       <span className="font-[weight:inherit] text-label text-slate-400">
                         共 {analytics.summary.recordsTotal} 条记录
                       </span>
@@ -684,7 +684,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Card>
-                      <h2 className="text-body font-semibold text-slate-900">记录状态</h2>
+                      <h2 className="section-title-sm text-slate-900">记录状态</h2>
                       <div className="mt-4 grid grid-cols-2 gap-3">
                         {[
                           ['待审核', analytics.summary.pending],
@@ -708,7 +708,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     </Card>
 
                     <Card>
-                      <h2 className="text-body font-semibold text-slate-900">集合分布</h2>
+                      <h2 className="section-title-sm text-slate-900">集合分布</h2>
                       <div className="mt-3 space-y-2">
                         {analytics.collections.map((collection) => (
                           <div
@@ -745,7 +745,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
           {tab === 'permissions' && (
             <Card className="space-y-4">
               <div>
-                <h2 className="text-body font-semibold text-slate-900">协作权限</h2>
+                <h2 className="section-title-sm text-slate-900">协作权限</h2>
                 <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
                   创建者可以改页面；数据协作者只能管理数据，不能改页面。
                 </p>
@@ -821,7 +821,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
           {tab === 'notify' && (
             <div className="space-y-4">
               <Card>
-                <h2 className="text-body font-semibold text-slate-900">通知规则</h2>
+                <h2 className="section-title-sm text-slate-900">通知规则</h2>
                 <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
                   新提交、审核通过、审核驳回、状态变更会通知对应角色。重要事件即时，普通事件汇总。
                 </p>
@@ -1030,7 +1030,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 </div>
               </Card>
               <Card>
-                <h2 className="text-body font-semibold text-slate-900">最近通知</h2>
+                <h2 className="section-title-sm text-slate-900">最近通知</h2>
                 <div className="mt-3 space-y-2">
                   {notifications.slice(0, 8).map((item) => (
                     <div key={item.id} className="py-3">
@@ -1056,7 +1056,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
           {tab === 'versions' && (
             <Card>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-body font-semibold text-slate-900">版本历史</h2>
+                <h2 className="section-title-sm text-slate-900">版本历史</h2>
                 <button
                   type="button"
                   onClick={() => void loadTab('versions')}
@@ -1112,7 +1112,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             <div className="space-y-4">
               <Card className="space-y-4">
                 <div>
-                  <h2 className="text-body font-semibold text-slate-900">自定义代码区块</h2>
+                  <h2 className="section-title-sm text-slate-900">自定义代码区块</h2>
                   <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
                     区块在独立沙箱运行，不能直连外网、不能读宿主存储。数据读写与外网请求都要先在权限清单里声明。
                   </p>
@@ -1187,7 +1187,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
 
               <Card>
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-body font-semibold text-slate-900">
+                  <h2 className="section-title-sm text-slate-900">
                     已保存区块（{codeBlocks.length}）
                   </h2>
                   <button
@@ -1267,7 +1267,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
           {tab === 'network' && (
             <Card>
               <div className="mb-4">
-                <h2 className="text-body font-semibold text-slate-900">外网请求</h2>
+                <h2 className="section-title-sm text-slate-900">外网请求</h2>
                 <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
                   自定义代码不允许直连外网。每次请求都要管理方确认，超时自动拒绝。
                 </p>

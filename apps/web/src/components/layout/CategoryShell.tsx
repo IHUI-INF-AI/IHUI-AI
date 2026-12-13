@@ -160,7 +160,7 @@ export const SHELL_TOKENS = {
   sheetContent: 'w-[90vw] p-3 min-[640px]:w-72',
   sheetHead: 'mb-3 flex items-center gap-2',
   sheetHeadIcon: `${ICON_BRICK} ${ICON_TILE_TONE_PRIMARY}`,
-  sheetHeadText: 'min-w-0 flex-1 truncate text-body font-semibold',
+  sheetHeadText: 'min-w-0 flex-1 truncate section-title-sm',
   sheetScroll: 'min-h-0 flex-1 overflow-y-auto',
 } as const
 

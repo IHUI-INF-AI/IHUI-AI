@@ -103,7 +103,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-body font-semibold text-slate-900">{title}</h3>
+            <h3 className="truncate section-title-sm text-slate-900">{title}</h3>
             <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-badge font-medium text-emerald-700">
               {app?.status === 'published' ? '已发布' : '方案'}
             </span>

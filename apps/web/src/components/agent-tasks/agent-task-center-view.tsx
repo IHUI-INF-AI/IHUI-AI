@@ -650,7 +650,7 @@ export function EmptyState({ mode, onNew }: { mode: Mode; onNew: () => void }) {
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted-foreground shadow-elevation-sm">
         <ListChecks className="h-5 w-5" />
       </span>
-      <h2 className="mt-4 text-body font-semibold">
+      <h2 className="mt-4 section-title-sm">
         {isCurrent ? t('emptyCurrentTitle') : t('emptyHistoryTitle')}
       </h2>
       <p className="mt-1 max-w-sm text-label leading-relaxed text-muted-foreground">

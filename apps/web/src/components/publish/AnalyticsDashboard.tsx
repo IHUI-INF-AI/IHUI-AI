@@ -405,7 +405,7 @@ function StatCard({
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
         <div className="text-size-badge text-muted-foreground">{label}</div>
-        <div className={cn('mt-1 text-lg font-semibold', valueClass)}>{value}</div>
+        <div className={cn('mt-1 section-title', valueClass)}>{value}</div>
       </CardContent>
     </Card>
   )

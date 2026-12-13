@@ -86,15 +86,15 @@ export function StartReview() {
         <div className="mt-3 grid grid-cols-3 gap-2">
           <div className="rounded-md bg-muted/40 px-3 py-2">
             <div className="text-caption text-muted-foreground">发布</div>
-            <div className="mt-1 text-lg font-semibold tabular-nums">{published} 篇</div>
+            <div className="mt-1 section-title tabular-nums">{published} 篇</div>
           </div>
           <div className="rounded-md bg-muted/40 px-3 py-2">
             <div className="text-caption text-muted-foreground">成功率</div>
-            <div className="mt-1 text-lg font-semibold tabular-nums">{successRate}</div>
+            <div className="mt-1 section-title tabular-nums">{successRate}</div>
           </div>
           <div className="rounded-md bg-muted/40 px-3 py-2">
             <div className="text-caption text-muted-foreground">主阵地</div>
-            <div className="mt-1 truncate text-lg font-semibold">
+            <div className="mt-1 truncate section-title">
               {top ? (PLATFORM_LABEL[top.platform] ?? top.platform) : '还没有'}
             </div>
           </div>

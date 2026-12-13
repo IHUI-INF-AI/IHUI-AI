@@ -53,7 +53,7 @@ export default function MobileMasterPage() {
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-body font-semibold text-[#2b2721]">AI 总管</p>
+          <p className="truncate section-title-sm text-[#2b2721]">AI 总管</p>
           <p className="truncate text-size-caption text-[#8a8175]">派活、查任务、收交付物</p>
         </div>
         <Link

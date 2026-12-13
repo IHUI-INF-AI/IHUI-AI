@@ -100,7 +100,7 @@ export function SpecGenerateForm({
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">
           {error && (
-            <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="font-[weight:inherit] form-error">
               {error}
             </div>
           )}

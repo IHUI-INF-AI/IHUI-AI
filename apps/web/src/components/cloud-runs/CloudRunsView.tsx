@@ -136,7 +136,7 @@ export function CloudRunsView() {
         </div>
 
         <div className="mt-4 rounded-xl border p-3">
-          <h2 className="mb-2 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('task')}
           </h2>
           <p className="whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-body">
@@ -145,7 +145,7 @@ export function CloudRunsView() {
         </div>
 
         <div className="mt-4 rounded-xl border p-3">
-          <h2 className="mb-2 flex items-center gap-2 text-body font-semibold">
+          <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('output')}
           </h2>
           {selected.output ? (

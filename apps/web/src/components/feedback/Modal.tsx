@@ -61,7 +61,7 @@ export function Modal({
           {(title || description) && (
             <div className="flex flex-col gap-1.5 pr-8">
               {title && (
-                <DialogPrimitive.Title className="text-lg font-semibold leading-none tracking-tight">
+                <DialogPrimitive.Title className="section-title leading-none tracking-tight">
                   {title}
                 </DialogPrimitive.Title>
               )}

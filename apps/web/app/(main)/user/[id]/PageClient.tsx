@@ -122,7 +122,7 @@ export default function PublicUserProfilePage() {
         />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
-            <h1 className="break-words text-heading font-bold tracking-tight min-[768px]:text-display">
+            <h1 className="break-words page-heading">
               {user.nickname || 'User'}
             </h1>
             {isSelf && (

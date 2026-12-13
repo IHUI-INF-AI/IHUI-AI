@@ -34,7 +34,7 @@ export function ProjectHeader({
         </Button>
       </Tooltip>
       <div className="min-w-0">
-        <h1 className="break-words text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="break-words page-heading">
           {projectError ? (
             <span className="text-destructive">{(projectErr as Error)?.message}</span>
           ) : projectLoading ? (

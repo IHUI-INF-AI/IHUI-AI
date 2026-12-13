@@ -331,7 +331,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
           data-testid="nav-custom-toggle"
           className="group/cgrp flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-left"
         >
-          <span className="min-w-0 whitespace-nowrap text-left text-body font-semibold uppercase tracking-wider text-muted-foreground/60">
+          <span className="min-w-0 whitespace-nowrap text-left section-title-sm uppercase tracking-wider text-muted-foreground/60">
             {t('customGroup')}
           </span>
           <ChevronDown

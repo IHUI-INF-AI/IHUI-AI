@@ -215,7 +215,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
         aria-label="总管动态"
       >
         <header className="flex shrink-0 items-center justify-between px-3 pt-3">
-          <h2 className="text-body font-semibold text-master-ink">总管动态</h2>
+          <h2 className="section-title-sm text-master-ink">总管动态</h2>
           <div className="flex items-center gap-2">
             {loading ? (
               <span className="inline-flex items-center gap-1 text-size-caption text-master-ink-faint">

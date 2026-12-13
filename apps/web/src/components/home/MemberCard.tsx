@@ -206,7 +206,7 @@ export function MemberCard() {
                       {s.unavailable ? (
                         // G-652 (a) 可选面 transport 失败:该区清空 + 计数行(绝不显示 0)
                         <>
-                          <strong className="text-lg font-semibold text-muted-foreground">
+                          <strong className="section-title text-muted-foreground">
                             {t('usageUnavailable')}
                           </strong>
                           <span className="text-label text-muted-foreground">{s.label}</span>
@@ -216,7 +216,7 @@ export function MemberCard() {
                         </>
                       ) : (
                         <>
-                          <strong className="text-lg font-semibold text-primary">{s.value}</strong>
+                          <strong className="section-title text-primary">{s.value}</strong>
                           <span className="text-label text-muted-foreground">{s.label}</span>
                         </>
                       )}

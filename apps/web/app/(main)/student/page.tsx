@@ -85,7 +85,7 @@ export default function StudentCenterPage() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="flex items-center justify-between space-y-1">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="flex items-center gap-2 page-heading">
             <BarChart3 className="h-7 w-7 text-primary" />
             {t('title')}
           </h1>

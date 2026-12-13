@@ -3643,7 +3643,7 @@ export function AISidePanel() {
                 className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden"
               >
                 <span className="flex min-w-0 items-center gap-1">
-                  <span className="min-w-0 truncate text-body font-semibold">{displayTitle}</span>
+                  <span className="min-w-0 truncate section-title-sm">{displayTitle}</span>
                   {/* 会话累计 Token / 费用徽章(2026-09-07 工作线 A;2026-09-12 W4 成本真网计价):
                   hover 展开输入/输出/请求数明细,按 currentModel 查真实价目表计费 */}
                   {!masterMode && (
@@ -4102,7 +4102,7 @@ export function AISidePanel() {
             <div
               aria-hidden="true"
               data-testid="ai-float-size-badge"
-              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover/95 px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-elevation-md ring-1 ring-stroke-subtle"
+              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover/95 px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-md ring-1 ring-stroke-subtle"
             >
               {Math.round(floatBox.width)} × {Math.round(floatBox.height)}
             </div>

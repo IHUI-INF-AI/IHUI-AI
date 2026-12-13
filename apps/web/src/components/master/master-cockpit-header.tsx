@@ -49,7 +49,7 @@ export function MasterCockpitHeader({
 }: MasterCockpitHeaderProps) {
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 overflow-hidden px-4">
-      <span className="shrink-0 whitespace-nowrap text-body font-semibold">AI 总管</span>
+      <span className="shrink-0 whitespace-nowrap section-title-sm">AI 总管</span>
       <span className="hidden min-w-0 truncate text-size-caption text-master-ink-subtle sm:inline">
         一个入口，调度、对话、增删、操控全部智能体
       </span>

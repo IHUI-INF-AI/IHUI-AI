@@ -129,7 +129,7 @@ export default function ReferralPage() {
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
                   {t('commissionSettled')}
                 </div>
-                <div className="text-lg font-semibold text-green-600">
+                <div className="section-title text-green-600">
                   {formatCnyCents(summary?.settledCents ?? 0)}
                 </div>
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
@@ -142,7 +142,7 @@ export default function ReferralPage() {
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
                   {t('commissionReversed')}
                 </div>
-                <div className="text-lg font-semibold text-[var(--color-text-secondary)]">
+                <div className="section-title text-[var(--color-text-secondary)]">
                   {formatCnyCents(summary?.reversedCents ?? 0)}
                 </div>
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">

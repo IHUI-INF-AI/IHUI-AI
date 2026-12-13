@@ -70,7 +70,7 @@ export function ConnectorCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-body font-semibold leading-tight text-foreground">
+            <span className="section-title-sm leading-tight text-foreground">
               {entry.name}
             </span>
             <Badge variant="primary">{entry.type}</Badge>

@@ -234,7 +234,7 @@ export default function WalletPage() {
   return (
     <PageShell className="mx-auto w-full max-w-5xl space-y-4">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <Wallet className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
@@ -309,7 +309,7 @@ export default function WalletPage() {
             ].map((row) => (
               <div key={row.label} className="rounded-md bg-muted/50 p-2">
                 <div className="text-label text-muted-foreground">{row.label}</div>
-                <div className={cn('mt-1 text-body font-semibold', row.primary && 'text-primary')}>
+                <div className={cn('mt-1 section-title-sm', row.primary && 'text-primary')}>
                   {formatCnyCents(row.value, { digits: 2 })}
                 </div>
               </div>

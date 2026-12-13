@@ -76,7 +76,7 @@ export function NoticeDetailDialog({
               <Icon className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="break-words text-body font-semibold leading-snug text-foreground">
+              <p className="break-words section-title-sm leading-snug text-foreground">
                 {detail.title || t('title')}
               </p>
               {detail.createdAt && (

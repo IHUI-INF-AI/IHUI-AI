@@ -1041,7 +1041,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-7 w-7" />
           </div>
-          <p className="text-lg font-semibold text-slate-900">{success.message}</p>
+          <p className="section-title text-slate-900">{success.message}</p>
           <p className="font-[weight:inherit] text-body text-slate-500">
             审核状态：{statusLabel(success.status)}
           </p>

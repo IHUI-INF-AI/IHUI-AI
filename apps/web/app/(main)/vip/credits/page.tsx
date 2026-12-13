@@ -221,7 +221,7 @@ export default function VipCreditsPage() {
       
 
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="flex items-center gap-2 page-heading">
           <Sparkles className="h-6 w-6 text-amber-500" />
           {t('creditsTitle')}
         </h1>

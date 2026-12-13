@@ -494,7 +494,7 @@ export function AiRevisionPanel({
             <MagicIcon className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-body font-semibold leading-5">{t('reviseTitle')}</h3>
+            <h3 className="section-title-sm leading-5">{t('reviseTitle')}</h3>
             <p className="truncate text-size-caption text-muted-foreground">{name}</p>
           </div>
         </div>
