@@ -32,6 +32,12 @@ describe('LaunchScreen(品牌启动屏)', () => {
     expect(root).toBeTruthy()
     // #F5F5F5 —— 与 app.json splash.backgroundColor、withSplash.cjs SPLASH_COLOR 同值
     expect(root.style.backgroundColor).toBe('rgb(245, 245, 245)')
+    // 渐变上下两端都必须同值:淡出到登录页时不能露第二张纸
+    expect(
+      Array.from(container.querySelectorAll('stop')).map((node) =>
+        (node.getAttribute('stop-color') ?? '').toUpperCase(),
+      ),
+    ).toEqual(['#F5F5F5', '#F5F5F5'])
     expect(getByText('智汇')).toBeTruthy()
     expect(getByText('AI')).toBeTruthy()
     expect(getByText('一个入口，调度所有智能体')).toBeTruthy()
@@ -54,12 +60,19 @@ describe('LaunchScreen(品牌启动屏)', () => {
     expect(getByText('AI超级应用')).toBeTruthy()
   })
 
-  it('暗档:画布换成与原生开屏同值的墨黑', () => {
+  it('暗档:画布换成与原生开屏、登录页同值的页底深灰', () => {
     env.dark = true
     const { container, getByText } = render(<LaunchScreen locale="zh" />)
     const root = container.firstElementChild as HTMLElement
-    // #0A0A0C —— 与 app.json splash.dark.backgroundColor、withSplash.cjs SPLASH_COLOR_DARK 同值
-    expect(root.style.backgroundColor).toBe('rgb(10, 10, 12)')
+    // #242424 —— 与 app.json splash.dark.backgroundColor、withSplash.cjs SPLASH_COLOR_DARK、
+    // 登录页/主应用 surface.bg 同值;否则启动屏淡出后会「黑一下再灰一下」
+    expect(root.style.backgroundColor).toBe('rgb(36, 36, 36)')
+    // 渐变上下两端都必须同值:淡出到登录页时不能露第二张纸
+    expect(
+      Array.from(container.querySelectorAll('stop')).map((node) =>
+        (node.getAttribute('stop-color') ?? '').toUpperCase(),
+      ),
+    ).toEqual(['#242424', '#242424'])
     const darkMark = Array.from(container.querySelectorAll('svg')).find(
       (node) => node.getAttribute('viewBox') === '0 95 640 450',
     )
