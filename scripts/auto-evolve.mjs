@@ -2415,21 +2415,38 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     exitCode = null
     why = r.error.message
   } else if (r.status !== 0) {
-    // 真因常在头部(ERR_MODULE_NOT_FOUND 的前两行),只截尾会把 "der:639:32" 这类
-    // 中段残渣当成原因寄出去 —— 比没有原因更贵。各取头尾并标来源。
-    const errText = excerptBothEnds(stderr, stdout)
-    const kind = classifySessionFailure({
-      status: r.status,
-      stderr: `${stderr}\n${stdout}`,
-      signal,
-    })
-    // 2026-11-05:退出码含义排在文本签名之前。exit=3 是 CLI 自己的 `no_progress` 终态
-    // (整班无工具调用 + 空正文),把它记成 session-failed 会走连败封票,记成
-    // runner-unavailable 又成了"我的腿断了"的借口 —— 两向都是错的归因。
-    action = kind.kind === 'no-progress' ? 'session-no-progress' : 'session-failed'
-    failureKind = kind.kind
-    exitCode = r.status
-    why = `exit=${r.status} ${errText}`
+    // 2026-12-13 Q96/Q97 实证:会话可能已把文件与合法清单写完,却在收尾时以非零码退出。
+    // 旧逻辑只看退出码 ⇒ session-failed 重派;第二班因文件已存在零写入,第三班继续排队,
+    // 已写好的产物一直没人落账。清单是交付契约:票键相符且有文件 ⇒ 按成功交落账,
+    // 原退出码只进 why 告警;清单缺失/不合法才走原来的失败分类。
+    let rescued = null
+    try {
+      rescued = parseArtifactManifest(readFileSync(join(ROOT, manifestPathOf(key)), 'utf8'), key)
+    } catch {
+      /* 清单不存在/读不到 ⇒ 按原失败分支 */
+    }
+    if (rescued && rescued.state === 'ok' && rescued.files.length > 0) {
+      action = 'session-ok'
+      failureKind = 'ok'
+      exitCode = 0
+      why = `exit=${r.status} 但已写有效清单(${rescued.files.length} 个文件)⇒ 按成功交落账;原退出码仅告警`
+    } else {
+      // 真因常在头部(ERR_MODULE_NOT_FOUND 的前两行),只截尾会把 "der:639:32" 这类
+      // 中段残渣当成原因寄出去 —— 比没有原因更贵。各取头尾并标来源。
+      const errText = excerptBothEnds(stderr, stdout)
+      const kind = classifySessionFailure({
+        status: r.status,
+        stderr: `${stderr}\n${stdout}`,
+        signal,
+      })
+      // 2026-11-05:退出码含义排在文本签名之前。exit=3 是 CLI 自己的 `no_progress` 终态
+      // (整班无工具调用 + 空正文),把它记成 session-failed 会走连败封票,记成
+      // runner-unavailable 又成了"我的腿断了"的借口 —— 两向都是错的归因。
+      action = kind.kind === 'no-progress' ? 'session-no-progress' : 'session-failed'
+      failureKind = kind.kind
+      exitCode = r.status
+      why = `exit=${r.status} ${errText}`
+    }
   } else {
     action = 'session-ok'
     const w = classifySessionWrites(stdout)
