@@ -23,7 +23,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
   const t = useTranslations('admin.oss')
   return (
     <div className="table-shell">
-      <table className="admin-table w-full text-body">
+      <table className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colName')}</th>

@@ -888,7 +888,7 @@ export default function PricingConsolePage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="admin-table font-[weight:inherit] w-full text-label">
+                <table className="font-[weight:inherit] w-full text-label">
                   <thead>
                     <tr className="text-left text-muted-foreground">
                       <th className="px-2 py-1">{profitGroupBy === 'model' ? '模型' : '渠道'}</th>
@@ -1020,7 +1020,7 @@ export default function PricingConsolePage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="admin-table font-[weight:inherit] w-full text-label">
+                <table className="font-[weight:inherit] w-full text-label">
                   <thead>
                     <tr className="text-left text-muted-foreground">
                       <th className="px-2 py-1">
@@ -1144,7 +1144,7 @@ export default function PricingConsolePage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="admin-table font-[weight:inherit] w-full text-label">
+              <table className="font-[weight:inherit] w-full text-label">
                 <thead className="text-left text-muted-foreground">
                   <tr className="even:bg-muted/30">
                     <th className="py-2 pr-2">模型</th>

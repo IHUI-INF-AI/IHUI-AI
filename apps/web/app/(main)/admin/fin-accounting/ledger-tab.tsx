@@ -257,7 +257,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noAccounts')} />
             ) : (
               <div className="max-h-64 overflow-auto">
-                <table className="admin-table w-full">
+                <table className="w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('accountCode')}</th>
@@ -344,7 +344,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </p>
               </div>
             )}
-            <table className="admin-table w-full">
+            <table className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('accountCode')}</th>

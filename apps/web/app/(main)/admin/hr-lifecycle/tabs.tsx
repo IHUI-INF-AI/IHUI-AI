@@ -90,7 +90,7 @@ export function BoardTab() {
         {ov.probationDue.employees.length === 0 ? (
           <Empty text={t('probationNone')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('employeeNo')}</th>
@@ -230,7 +230,7 @@ export function ContractsTab() {
         {contracts.length === 0 ? (
           <Empty text={t('noContracts')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('contractNo')}</th>
@@ -324,7 +324,7 @@ export function ContractsTab() {
         {due.length === 0 ? (
           <Empty text={t('probationNone')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('employeeNo')}</th>
@@ -508,7 +508,7 @@ export function RecruitTab() {
         {openings.length === 0 ? (
           <Empty text={t('noOpenings')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('openingCode')}</th>
@@ -567,7 +567,7 @@ export function RecruitTab() {
         {cands.length === 0 ? (
           <Empty text={t('noCandidates')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('candidateName')}</th>

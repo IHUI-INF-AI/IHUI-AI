@@ -190,7 +190,7 @@ export function InterviewTab() {
           <Empty text={t('noInterviews')} />
         ) : (
           <div className="max-h-72 overflow-auto">
-            <table className="admin-table w-full">
+            <table className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('candidateName')}</th>
@@ -304,7 +304,7 @@ export function InterviewTab() {
           <Empty text={t('noReviews')} />
         ) : (
           <div className="max-h-64 overflow-auto">
-            <table className="admin-table w-full">
+            <table className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('employeeName')}</th>

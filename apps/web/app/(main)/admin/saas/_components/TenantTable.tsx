@@ -48,7 +48,7 @@ export function TenantTable({
 
   return (
     <div className="table-shell">
-      <table className="admin-table w-full text-body" dir={isRtl ? 'rtl' : 'ltr'}>
+      <table className="w-full text-body" dir={isRtl ? 'rtl' : 'ltr'}>
         <thead className="bg-muted/40 text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-medium">{t('table.slug')}</th>

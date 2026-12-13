@@ -276,7 +276,7 @@ export default function DownloadsPage() {
                 <CardTitle className="text-base">{t('detail')}</CardTitle>
               </CardHeader>
               <CardContent>
-                <table className="admin-table w-full text-body">
+                <table className="w-full text-body">
                   <thead>
                     <tr className="text-left text-label text-muted-foreground">
                       <th className="pb-2 font-medium">{t('platform')}</th>
@@ -308,7 +308,7 @@ export default function DownloadsPage() {
           <p className="text-label text-muted-foreground">{t('pendingDesc')}</p>
         </CardHeader>
         <CardContent>
-          <table className="admin-table w-full text-body">
+          <table className="w-full text-body">
             <thead>
               <tr className="text-left text-label text-muted-foreground">
                 <th className="pb-2 font-medium">{t('platform')}</th>

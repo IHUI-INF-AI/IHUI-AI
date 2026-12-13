@@ -225,7 +225,7 @@ export function PayoutTab() {
         {batches.length === 0 ? (
           <Empty text={t('noBatches')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('periodMonth')}</th>
@@ -335,7 +335,7 @@ export function PayoutTab() {
           <Empty text={t('noPayslips')} />
         ) : (
           <div className="max-h-64 overflow-auto">
-            <table className="admin-table w-full">
+            <table className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('employeeName')}</th>
@@ -388,7 +388,7 @@ export function PayoutTab() {
               })}
             </p>
             {(cover.missingList ?? []).length > 0 && (
-              <table className="admin-table w-full">
+              <table className="w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('employeeNo')}</th>

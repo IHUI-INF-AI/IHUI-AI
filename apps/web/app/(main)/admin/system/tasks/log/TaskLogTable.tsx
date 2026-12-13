@@ -39,7 +39,7 @@ export function TaskLogTable({
   const sortIcon = (col: string) => (sort.col === col ? (sort.dir === 'desc' ? '↓' : '↑') : '')
   return (
     <div className="table-shell">
-      <table className="admin-table w-full text-body">
+      <table className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="w-10 px-4 py-2.5">

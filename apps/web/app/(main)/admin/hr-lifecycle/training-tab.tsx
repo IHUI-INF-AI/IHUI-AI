@@ -187,7 +187,7 @@ export function TrainingTab() {
         {courses.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('colCode')}</th>
@@ -247,7 +247,7 @@ export function TrainingTab() {
         {plans.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="admin-table w-full">
+          <table className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('perfCycleName')}</th>
@@ -337,7 +337,7 @@ export function TrainingTab() {
             {enrollments.length === 0 ? (
               <Empty text={t('noData')} />
             ) : (
-              <table className="admin-table w-full">
+              <table className="w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('expEmployee')}</th>

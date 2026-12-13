@@ -4,6 +4,8 @@
 
 // WATERMARK-PLACEHOLDER(本行由 scripts/watermark.mjs inject 替换为横幅)
 
+import { fileExtOf } from '../utils/file-ext'
+
 /**
  * D76 产物归属 turn 派生层(跨端单一真相源;残余票 2026-09-25 自 web 提取)。
  *
@@ -53,12 +55,9 @@ export const ARTIFACT_KIND_BY_EXT: Readonly<Record<string, ArtifactKind>> = {
   tsv: 'spreadsheet',
 }
 
-/** 文件名/路径/URL → 产物分型。取最后一段扩展名,忽略 ?query/#hash;无扩展名归 'file'。 */
+/** 文件名/路径/URL → 产物分型。扩展名解析走全仓唯一 fileExtOf;无扩展名归 'file'。 */
 export function artifactKindOf(nameOrPath: string): ArtifactKind {
-  const base = nameOrPath.split(/[?#]/, 1)[0] ?? ''
-  const dot = base.lastIndexOf('.')
-  if (dot < 0) return 'file'
-  return ARTIFACT_KIND_BY_EXT[base.slice(dot + 1).toLowerCase()] ?? 'file'
+  return ARTIFACT_KIND_BY_EXT[fileExtOf(nameOrPath)] ?? 'file'
 }
 
 // ------------------------------------------------------- turn 派生(纯函数) ----

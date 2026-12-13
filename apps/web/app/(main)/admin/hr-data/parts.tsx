@@ -114,7 +114,7 @@ export function BatchDetail({
           </p>
 
           <div className="max-h-96 overflow-auto">
-            <table className="admin-table w-full text-body">
+            <table className="w-full text-body">
               <thead className="sticky top-0 bg-background">
                 <tr className="text-left text-muted-foreground">
                   <th className="px-2 py-1">{t('colRow')}</th>
@@ -293,7 +293,7 @@ export function SettleTab({
       ) : rows.length === 0 ? (
         <p className="text-muted-foreground">{t('noMonthly')}</p>
       ) : (
-        <table className="admin-table w-full text-body">
+        <table className="w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colEmployeeNo')}</th>
@@ -420,7 +420,7 @@ export function PayrollTab({
               </strong>
             </span>
           </div>
-          <table className="admin-table w-full text-body">
+          <table className="w-full text-body">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="px-2 py-1">{t('colEmployeeNo')}</th>

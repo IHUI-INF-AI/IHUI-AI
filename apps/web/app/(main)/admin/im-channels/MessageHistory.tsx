@@ -145,7 +145,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
 
         {/* 表格(容器完整描边,无分割线) */}
         <div className="table-shell border-border">
-          <table className="admin-table w-full text-body">
+          <table className="w-full text-body">
             <thead className="bg-muted/40 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">时间</th>

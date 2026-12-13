@@ -271,7 +271,7 @@ export default function PeakPricingPage() {
       </div>
 
       <div className="table-shell">
-        <table className="admin-table w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则名</th>

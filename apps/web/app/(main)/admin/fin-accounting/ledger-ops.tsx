@@ -192,7 +192,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
                 </Button>
               </div>
               <div className="max-h-56 overflow-auto">
-                <table className="admin-table w-full">
+                <table className="w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('accountCode')}</th>

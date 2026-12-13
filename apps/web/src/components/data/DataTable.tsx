@@ -123,7 +123,7 @@ function DataTableImpl<T>({
   return (
     <div className={cn('w-full', className)}>
       <div className="overflow-x-auto rounded-md border">
-        <table className="admin-table w-full text-body" aria-busy={loading || undefined}>
+        <table className="w-full text-body" aria-busy={loading || undefined}>
           <thead className="bg-muted/50">
             <tr>
               {selectable && (

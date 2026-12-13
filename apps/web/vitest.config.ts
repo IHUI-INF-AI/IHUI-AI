@@ -38,6 +38,10 @@ export default defineConfig({
         find: /^@ihui\/shared\/chat\/artifact-turn$/,
         replacement: path.resolve(__dirname, '../../packages/shared/src/chat/artifact-turn.ts'),
       },
+      {
+        find: /^@ihui\/shared\/utils\/file-ext$/,
+        replacement: path.resolve(__dirname, '../../packages/shared/src/utils/file-ext.ts'),
+      },
       { find: /^react-native$/, replacement: 'react-native-web' },
       { find: /^lucide-react-native$/, replacement: 'lucide-react' },
       // lucide-react 1.x 只发 ESM(main 指向 dist/cjs 已不存在,module 才是 dist/esm),
