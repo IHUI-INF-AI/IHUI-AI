@@ -34,7 +34,7 @@ import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import { agentLabel } from './my-tasks-labels'
 import {
@@ -252,11 +252,12 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                 <BellOff className="h-3.5 w-3.5" aria-hidden />
               )}
             </TapTarget>
-            <TapTarget
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => setScheduleOpen(true)}
               aria-label="待办：定时任务与待你确认的事"
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <ListTodo className="h-3 w-3" aria-hidden />
               待办
@@ -266,19 +267,20 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                   {pending}
                 </span>
               ) : null}
-            </TapTarget>
-            <TapTarget
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => {
                 useAiPanelStore.getState().openMaster()
                 useMasterFollowupStore.getState().enqueue(DIGEST_PROMPT)
               }}
               aria-label="让总管复盘最近七天的运行"
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <History className="h-3 w-3" aria-hidden />
               复盘
-            </TapTarget>
+            </Button>
           </div>
         </header>
 
@@ -378,14 +380,15 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
               >
                 <RefreshCw className="h-3 w-3" aria-hidden />
               </TapTarget>
-              <TapTarget
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={() => onOpen?.('tasks')}
-                className="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+                className="h-auto gap-0.5 px-1 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
               >
                 全部
                 <ChevronRight className="h-3 w-3" aria-hidden />
-              </TapTarget>
+              </Button>
             </div>
           </div>
 

@@ -19,7 +19,7 @@ import {
   sshFieldErrorKey,
   type SshFormValues,
 } from './model'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 
 interface NewSessionMenuProps {
   loading: boolean
@@ -127,32 +127,26 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
           {t('terminalTabBar.connectType')}
         </div>
         <div className="flex gap-1 px-2 py-1.5">
-          <TapTarget
-            type="button"
-            className={cn(
-              'flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
-              connectKind === 'local'
-                ? 'bg-accent text-foreground'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
+          <SelectableChip
+            variant="muted"
+            size="sm"
+            selected={connectKind === 'local'}
             onClick={() => setConnectKind('local')}
+            className="flex-1 gap-1 px-2 py-1 text-label"
           >
             <TerminalIcon className="h-3 w-3" />
             <span>{t('terminalTabBar.local')}</span>
-          </TapTarget>
-          <TapTarget
-            type="button"
-            className={cn(
-              'flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
-              connectKind === 'ssh'
-                ? 'bg-accent text-foreground'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
+          </SelectableChip>
+          <SelectableChip
+            variant="muted"
+            size="sm"
+            selected={connectKind === 'ssh'}
             onClick={() => setConnectKind('ssh')}
+            className="flex-1 gap-1 px-2 py-1 text-label"
           >
             <Server className="h-3 w-3" />
             <span>{t('terminalTabBar.sshRemote')}</span>
-          </TapTarget>
+          </SelectableChip>
         </div>
 
         {/* 本地:Shell 类型选择 */}
@@ -223,30 +217,24 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
             </label>
             {/* 认证方式单选 */}
             <div className="flex gap-1">
-              <TapTarget
-                type="button"
-                className={cn(
-                  'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-size-badge transition-colors',
-                  sshForm.authMethod === 'password'
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                )}
+              <SelectableChip
+                variant="muted"
+                size="sm"
+                selected={sshForm.authMethod === 'password'}
                 onClick={() => setSshField({ authMethod: 'password' })}
+                className="flex-1 px-2 py-0.5 text-size-badge"
               >
                 <span>{t('terminalTabBar.password')}</span>
-              </TapTarget>
-              <TapTarget
-                type="button"
-                className={cn(
-                  'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-size-badge transition-colors',
-                  sshForm.authMethod === 'privateKey'
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                )}
+              </SelectableChip>
+              <SelectableChip
+                variant="muted"
+                size="sm"
+                selected={sshForm.authMethod === 'privateKey'}
                 onClick={() => setSshField({ authMethod: 'privateKey' })}
+                className="flex-1 px-2 py-0.5 text-size-badge"
               >
                 <span>{t('terminalTabBar.privateKey')}</span>
-              </TapTarget>
+              </SelectableChip>
             </div>
             {sshForm.authMethod === 'password' ? (
               <label className="flex flex-col gap-0.5">
@@ -271,7 +259,8 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   rows={3}
                   className="rounded-md border border-border bg-background p-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                 />
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   onClick={() => privateKeyFileRef.current?.click()}
