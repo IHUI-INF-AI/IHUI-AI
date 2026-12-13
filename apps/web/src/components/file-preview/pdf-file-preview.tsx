@@ -31,7 +31,7 @@ import { fileNameOf } from './preview-error-card'
  */
 
 /**
- * PDF 的源码档**恒定不可用**,并写明原因(沿用 message-file-preview 的同一判据,
+ * PDF 的源码档**恒定不可用**,并写明原因(沿用统一预览栈的同一判据,
  * 不另立一套可用性语义):渲染层手里只有 canvas 位图,从来没有正文字节。
  */
 const PDF_SOURCE_AVAILABILITY: PreviewSourceAvailability = {
