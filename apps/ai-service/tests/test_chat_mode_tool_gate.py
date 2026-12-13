@@ -185,22 +185,24 @@ def test_plan_and_review_stay_readonly_under_every_permission_mode(perm: str) ->
         assert tool_allowed_by_policy(resolve_mode_policy(chat, perm), "read_file")
 
 
-def test_ask_mode_blocks_everything_including_whitelisted_reads() -> None:
+def test_ask_mode_allows_tools_like_every_other_mode() -> None:
+    """2026-12-13 机主定档「所有模式都应该能跑工具」:ask × default = 全工具 + 逐个审批。"""
     p = resolve_mode_policy("ask", "default")
-    assert p["tools"] == "none"
-    assert not tool_allowed_by_policy(p, "read_file")
-    assert allowed_tool_names(p, ["read_file", "write_file"]) == frozenset()
+    assert p["tools"] == "all"
+    assert p["approval"] == "all"
+    assert tool_allowed_by_policy(p, "read_file")
+    assert allowed_tool_names(p, ["read_file", "write_file"]) == frozenset({"read_file", "write_file"})
 
 
 def test_unknown_inputs_fall_back_conservatively() -> None:
-    """**认不出**的拼写不得被读成"放宽":chat 未知 → ask(能力最窄档),permission 未知 → default。
+    """**认不出**的拼写不得被读成"放宽":chat 未知 → 工具面直接收死(tools='none'),permission 未知 → default。
 
-    旧断言写的是 chat 未知 → build,而 build 在现读的能力序里与 spec 并列最宽 ——
-    那条测试把"打错一个字母就拿到最宽工具档"当契约钉住了(守门「枚举兜底不得取宽档」判红的就是它)。
-    改判据不削守卫、也不留半红:缺席与认不出现在分两档,两档各有一条断言。
+    2026-12-13 起 ask 改为全工具档,不能再拿它当"最窄兜底";未知拼写改由 resolve_mode_policy
+    显式给 tools='none'(chat_mode 标记仍记 ask,便于日志归因),守门「枚举兜底不得取宽档」继续成立。
     """
     p = resolve_mode_policy("bogus-mode", "bogus-perm")
     assert (p["chat_mode"], p["permission_mode"]) == ("ask", "default")
+    assert p["tools"] == "none"
     assert tool_allowed_by_policy(p, "write_file") is False
 
 
@@ -435,9 +437,10 @@ def test_llm_hard_narrowing_per_mode(llm_judges: dict[str, object]) -> None:
     # 关键格:permission=bypassPermissions 也顶不开 plan 的只读承诺
     assert allows("plan", "write_file", "bypassPermissions") is False
     assert allows("review", "git_operations") is False
-    assert allows("ask", "read_file") is False
+    assert allows("ask", "read_file") is True  # 2026-12-13:ask 也全工具
     assert allows("build", "write_file") is True
     assert allows(None, "write_file") is True  # 未声明模式 = 既有默认行为
+    assert allows("bogus-mode", "read_file") is False  # 未知拼写仍收死(不借 ask 放宽)
 
 
 def test_llm_tools_filter_is_order_preserving_intersection(
@@ -447,7 +450,7 @@ def test_llm_tools_filter_is_order_preserving_intersection(
     assert callable(keep)
     src = ["write_file", "read_file", "run_command", "list_files"]
     assert keep("plan", src) == ["read_file", "list_files"]
-    assert keep("ask", src) == []
+    assert keep("ask", src) == src  # 2026-12-13:ask 全工具,保序原样
     assert keep("build", src) == src
     assert keep("plan", None) is None  # 上游未给工具清单 ⇒ 保持 None 语义
 
@@ -498,7 +501,8 @@ def test_ask_mode_reaches_backend_judgment_chain() -> None:
     api = API_ROUTE.read_text(encoding="utf-8")
     assert re.search(r"mode:\s*z\.enum\(\[[^\]]*'ask'[^\]]*\]\)", api), "api 网关不收 ask"
     allows = _load_llm_judges()["_chat_mode_allows_tool"]
-    assert callable(allows) and allows("ask", "read_file") is False
+    # 2026-12-13:ask 从"禁工具"改为"全工具"(机主定档),判定链仍须真落到后端
+    assert callable(allows) and allows("ask", "read_file") is True
 
 
 def test_ask_mode_labels_exist_in_all_five_locales() -> None:
