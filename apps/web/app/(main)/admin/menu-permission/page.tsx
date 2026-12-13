@@ -10,11 +10,11 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { Check, KeyRound, X } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { fetchApi } from '@/lib/api'
 import type { MenuPermissionListData, MenuPermissionStatus } from './types'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 const filterSchema = z.object({
   name: z.string().max(64, 'maxLength'),
@@ -39,7 +39,6 @@ const MENU_STATUS_KEYS: Record<MenuPermissionStatus, string> = {
   published: 'status_published',
   rejected: 'status_rejected',
 }
-const c = 'px-4 py-3'
 
 export default function AdminMenuPermissionPage() {
   const t = useTranslations('admin.menuPermission')
@@ -74,14 +73,68 @@ export default function AdminMenuPermissionPage() {
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / 10))
-  const head = [
-    t('colName'),
-    t('colCode'),
-    t('colPath'),
-    t('colType'),
-    t('colStatus'),
-    t('colActions'),
+  const columns: Column<MenuPermissionListData['list'][number]>[] = [
+    { key: 'name', title: t('colName'), render: (m) => <span className="font-medium">{m.name}</span> },
+    {
+      key: 'code',
+      title: t('colCode'),
+      render: (m) => (
+        <span className="font-mono text-label text-muted-foreground">{m.code ?? '—'}</span>
+      ),
+    },
+    {
+      key: 'path',
+      title: t('colPath'),
+      render: (m) => (
+        <span className="font-mono text-label text-muted-foreground">{m.path ?? '—'}</span>
+      ),
+    },
+    {
+      key: 'type',
+      title: t('colType'),
+      render: (m) => (
+        <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
+          {t(TYPE_KEY[m.type] ?? 'type_unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (m) => (
+        <span className={`rounded px-2 py-0.5 text-label ${BADGE[m.status]}`}>
+          {t(MENU_STATUS_KEYS[m.status]!)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (m) =>
+        m.status === 'pending' ? (
+          <div className="flex justify-end gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={audit.isPending}
+              onClick={() => audit.mutate({ id: m.id, status: 'published' })}
+            >
+              <Check className="h-4 w-4" />
+              {t('approve')}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={audit.isPending}
+              onClick={() => audit.mutate({ id: m.id, status: 'rejected' })}
+            >
+              <X className="h-4 w-4" />
+              {t('reject')}
+            </Button>
+          </div>
+        ) : null,
+    },
   ]
   return (
     <AdminPageContainer>
@@ -100,95 +153,15 @@ export default function AdminMenuPermissionPage() {
           />
         </form>
       </div>
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                {head.map((h, i) => (
-                  <th key={h} className={`${c} font-medium${i === 5 ? ' text-right' : ''}`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td colSpan={6} className={`${c} py-3`}>
-                      <Skeleton className="h-5 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : !list.length ? (
-                <tr>
-                  <td colSpan={6} className={`${c} py-8 text-center text-muted-foreground`}>
-                    {t('noData')}
-                  </td>
-                </tr>
-              ) : (
-                list.map((m) => (
-                  <tr key={m.id}>
-                    <td className={`${c} font-medium`}>{m.name}</td>
-                    <td className={`${c} text-muted-foreground font-mono text-label`}>
-                      {m.code ?? '—'}
-                    </td>
-                    <td className={`${c} text-muted-foreground font-mono text-label`}>
-                      {m.path ?? '—'}
-                    </td>
-                    <td className={c}>
-                      <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-                        {t(TYPE_KEY[m.type] ?? 'type_unknown')}
-                      </span>
-                    </td>
-                    <td className={c}>
-                      <span className={`rounded px-2 py-0.5 text-label ${BADGE[m.status]}`}>
-                        {t(MENU_STATUS_KEYS[m.status]!)}
-                      </span>
-                    </td>
-                    <td className={c}>
-                      <div className="flex justify-end gap-1">
-                        {m.status === 'pending' && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={audit.isPending}
-                              onClick={() => audit.mutate({ id: m.id, status: 'published' })}
-                            >
-                              <Check className="h-4 w-4" />
-                              {t('approve')}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={audit.isPending}
-                              onClick={() => audit.mutate({ id: m.id, status: 'rejected' })}
-                            >
-                              <X className="h-4 w-4" />
-                              {t('reject')}
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
-      <ListPager
-        summary={t('total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(m) => m.id}
+        loading={isLoading}
+        loadingRows={6}
+        emptyState={<span className="text-muted-foreground">{t('noData')}</span>}
+        pagination={{ page, pageSize: 10, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )
