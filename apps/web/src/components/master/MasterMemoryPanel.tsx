@@ -24,7 +24,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Brain, Loader2, RefreshCw, Trash2 } from 'lucide-react'
+import { Brain, Loader2, RefreshCw, Search, Trash2, X } from 'lucide-react'
 import {
   deleteMemoryEntry,
   deleteMemoryLayerItem,
@@ -107,13 +107,18 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
   const [sweepOpen, setSweepOpen] = useState(false)
   const [sweepBusy, setSweepBusy] = useState(false)
   const [sweepError, setSweepError] = useState<string | null>(null)
+  // 2026-12-13：记忆原子化后条目从一百出头涨到近两百，「前 8 条 + 一句『还有 N 条未展开』」
+  // 成了死胡同——用户看得到数字、点不开内容。加关键词搜索 + 逐组展开。
+  const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       const [pgRes, legacyRes] = await Promise.all([
-        getMemoryLayers(),
+        // 一次多拉一些：默认 60 条会让后 100 多条记忆落在分页之外，搜索也搜不到
+        getMemoryLayers({ limit: 100 }),
         // 旧库是附加源：它失败不影响引擎四层展示。
         listMemoryEntries<{ entries: MemoryEntry[] }>().catch(() => null),
       ])
@@ -232,14 +237,21 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
   const loaded = groups.reduce((sum, group) => sum + group.items.length, 0)
 
   // 空话排到该层末尾：真记忆优先露头。stable sort（同 noise 值保持后端时间序）。
-  const sortedGroups = useMemo(
-    () =>
-      groups.map((group) => ({
+  // 搜索在客户端做：命中的记忆往往散在几十条里，等一次接口往返不如即时过滤。
+  const sortedGroups = useMemo(() => {
+    const keyword = query.trim().toLowerCase()
+    return groups.map((group) => {
+      const filtered = keyword
+        ? group.items.filter((item) => item.text.toLowerCase().includes(keyword))
+        : group.items
+      return {
         ...group,
-        items: [...group.items].sort((a, b) => Number(Boolean(a.noise)) - Number(Boolean(b.noise))),
-      })),
-    [groups],
-  )
+        items: [...filtered].sort(
+          (a, b) => Number(Boolean(a.noise)) - Number(Boolean(b.noise)),
+        ),
+      }
+    })
+  }, [groups, query])
 
   return (
     <section className="rounded-xl bg-master-canvas p-3" aria-label="总管记忆">
@@ -266,6 +278,36 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           )}
         </TapTarget>
       </header>
+
+      {loaded > 12 ? (
+        <div className="mb-2 flex items-center gap-1.5 rounded-md bg-master-soft/60 px-2 py-1">
+          <Search className="h-3 w-3 shrink-0 text-master-ink-subtle" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={`在 ${loaded} 条记忆里找…`}
+            aria-label="搜索记忆"
+            className="min-w-0 flex-1 bg-transparent text-size-caption text-master-ink outline-none placeholder:text-master-ink-subtle"
+          />
+          {query ? (
+            <TapTarget
+              type="button"
+              onClick={() => setQuery('')}
+              className="shrink-0 rounded p-0.5 text-master-ink-subtle"
+              aria-label="清空搜索"
+            >
+              <X className="h-3 w-3" aria-hidden />
+            </TapTarget>
+          ) : null}
+        </div>
+      ) : null}
+
+      {total > loaded ? (
+        <p className="px-1 pb-1 text-size-badge leading-snug text-master-ink-subtle">
+          这次只载入了 {loaded} 条（共 {total} 条），另有 {total - loaded} 条更早的还没载入。
+        </p>
+      ) : null}
 
       {error ? (
         <p className="px-1 text-size-caption text-master-ink-subtle">读取失败：{error}</p>
@@ -300,6 +342,11 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       ) : null}
 
       <div className="space-y-3">
+        {query.trim() && loaded > 0 && sortedGroups.every((group) => group.items.length === 0) ? (
+          <p className="px-1 py-2 text-size-caption text-master-ink-subtle">
+            没有包含「{query.trim()}」的记忆。
+          </p>
+        ) : null}
         {sortedGroups.map((group) => (
           <div key={group.key} className="rounded-lg bg-master-soft/60 p-2">
             <div className="mb-0.5 flex items-baseline justify-between gap-2">
@@ -317,7 +364,9 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
               </p>
             ) : (
               <ul className="space-y-1">
-                {group.items.slice(0, perGroupLimit).map((item) => (
+                {group.items
+                  .slice(0, expanded[group.key] ? group.items.length : perGroupLimit)
+                  .map((item) => (
                   <li
                     key={item.id}
                     className="group flex items-start gap-1.5 text-size-caption leading-relaxed text-master-ink-muted"
@@ -354,10 +403,14 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                 ))}
               </ul>
             )}
-            {group.items.length > perGroupLimit ? (
-              <p className="mt-1 text-size-badge text-master-ink-subtle">
-                还有 {group.items.length - perGroupLimit} 条未展开
-              </p>
+            {group.items.length > perGroupLimit && !expanded[group.key] ? (
+              <TapTarget
+                type="button"
+                className="mt-1 rounded-md px-1 py-0.5 text-size-badge font-medium text-master-ink-muted hover:bg-master-soft"
+                onClick={() => setExpanded((prev) => ({ ...prev, [group.key]: true }))}
+              >
+                展开剩余 {group.items.length - perGroupLimit} 条
+              </TapTarget>
             ) : null}
           </div>
         ))}
