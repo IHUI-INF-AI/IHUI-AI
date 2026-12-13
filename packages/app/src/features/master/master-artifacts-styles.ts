@@ -7,6 +7,7 @@
  */
 import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { buttonAppearance } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createArtifactStyles(tk: AppThemeTokens) {
@@ -71,15 +72,10 @@ export function createArtifactStyles(tk: AppThemeTokens) {
     },
     version: { fontSize: rnType.badge.size, color: tk.text.secondary },
     openBtn: {
+      ...buttonAppearance(tk, 'outline', 'mini'),
       marginLeft: 'auto',
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     openPressed: { opacity: 0.6 },
     openText: {
