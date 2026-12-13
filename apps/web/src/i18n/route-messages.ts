@@ -15,7 +15,7 @@ import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
  * 这里只做“按顶层命名空间裁剪”，不碰任何 key 结构：
  * - 所有 shared 命名空间全量保留（Sidebar/AI 面板/登录/PWA 等全局壳都从 shared 取词）；
  * - web 只保留全局壳 + 首页营销区真正会用到的命名空间；
- * - 首页（/ 与 /en）下发给客户端的是裁剪后的词库，客户端空闲时再补全量；
+ * - 首页（/ 与 /en）下发给客户端的是裁剪后的词库，客户端切页时再补全量；
  * - 非首页仍下发全量，保证现有页面零回归。
  */
 const WEB_SHELL_KEYS = [
@@ -60,6 +60,18 @@ const WEB_SHELL_KEYS = [
   'commandPalette',
   'chatHistory',
   'chatSearchBar',
+  // AI 侧栏/工作区在首页即挂载的交互层（2026-12-13 实测首屏 console 缺词补入）。
+  'contextSelector',
+  'slashPalette',
+  'aiToolsPanel',
+  'agentTaskCenter',
+  'dispatchDialog',
+  'workPanel',
+  'webviewFrame',
+  'appearanceSettings',
+  'messageDetail',
+  'unifiedSuggestion',
+  'fileMention',
 ] as const
 
 const SHELL_KEYS = Array.from(
@@ -80,6 +92,31 @@ export function pickMessages(
   return picked
 }
 
+/**
+ * 首页专用：以 **shared 词库** 为底，只用 web 词库覆盖真正的全局壳命名空间。
+ *
+ * 2026-12-13 补(F-053)：此前 `SHELL_KEYS` 是 shared 的全部顶层 key 与 web 全局壳
+ * key 的并集，而 `pickMessages` 从合并后的 fullMessages 取值——shared 与 web
+ * 同名的 `admin`/`ai`/`chat` 等会被 web 的大命名空间覆盖，首页 RSC 一次下发
+ * 174 个命名空间（实测 470KB，`admin` 一项就 121KB）。
+ *
+ * 首页真正需要的只是 shared 的全局壳（侧栏/登录/通知等）+ web 的营销区，
+ * 不能因为 shared 里恰好有同名 key 就把 web 的整页词库带下来。非首页仍走
+ * `pickMessages` 全量，零回归。
+ */
+export function pickHomeMessages(
+  fullMessages: AbstractIntlMessages,
+  sharedMessages: AbstractIntlMessages,
+): AbstractIntlMessages {
+  const picked: AbstractIntlMessages = { ...sharedMessages }
+  for (const key of WEB_SHELL_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(fullMessages, key)) {
+      picked[key] = fullMessages[key]
+    }
+  }
+  return picked
+}
+
 const ROUTE_ALIASES: Record<string, readonly string[]> = {
   skills: ['skillMarket', 'aiSkillsPage', 'aiSkillDetail'],
   plugins: ['pluginMarket', 'pluginsStats'],
@@ -94,7 +131,7 @@ const ROUTE_ALIASES: Record<string, readonly string[]> = {
  *
  * 全局壳固定下发；页面自身命名空间按路径前缀匹配（如 /company → company*、
  * /admin/users → admin*、/ai-world → aiWorld*），避免每个路由都把 1.5MB 全量词库
- * 塞进 RSC payload。匹配不到的页面由客户端 3s 空闲补全兜底。
+ * 塞进 RSC payload。匹配不到的页面由客户端空闲补全兜底。
  */
 export function routeMessageKeys(
   pathname: string,
@@ -122,4 +159,3 @@ export function routeMessageKeys(
   }
   return Array.from(keys)
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
