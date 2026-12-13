@@ -326,15 +326,6 @@
       "evidence": "GlassBarLighting.tsx SVG stopColor(#000000)"
     },
     {
-      "component": "GlassBarShadow",
-      "value": "#17344f",
-      "file": "apps/mobile-rn/src/components/GlassBarShadow.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "玻璃底栏投影的冷蓝晕影色，属插画材质色；tokens 无同值档，硬塞语义档会丢失材质语义",
-      "evidence": "GlassBarShadow.tsx:25 stopColor"
-    },
-    {
       "component": "LiveVideoWebView",
       "value": "#000",
       "file": "apps/mobile-rn/src/components/LiveVideoWebView.tsx",

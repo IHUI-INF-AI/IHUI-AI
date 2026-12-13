@@ -1385,7 +1385,6 @@ function countSemanticColor(clean, rel, raw) {
     /\/theme\/glass-bar-surface\.ts$/,
     /\/theme\/launch-palette\.ts$/,
     /\/components\/GlassBarLighting\.tsx$/,
-    /\/components\/GlassBarShadow\.tsx$/,
     /\/components\/WechatBrandIcons\.tsx$/,
     /provider-colors\.ts$/,
     /\/lib\/web-shell\./,
