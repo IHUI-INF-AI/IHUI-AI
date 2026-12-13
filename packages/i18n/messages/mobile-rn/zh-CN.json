@@ -2692,7 +2692,10 @@
     "diffStatus_deleted": "删除",
     "noOnlineHint": "现在没有任何设备在线。任务派出去会排队等它上线；如果那台就是你自己的电脑，请在桌面端「设置 → 设备管理」点「一键启用」。",
     "offlineHint": "这台设备当前离线：派过去的任务会排队，它上线后自动执行。",
-    "delegateOfflineHint": "它现在不在线，任务会在它上线后自动开始。"
+    "delegateOfflineHint": "它现在不在线，任务会在它上线后自动开始。",
+    "remoteTitle": "远程控制电脑",
+    "remoteHint": "接管同账号在线的电脑，手势、缩放、软键盘都能用",
+    "remoteA11y": "远程控制电脑"
   },
   "pendingDecisions": {
     "title": "我的待决策",

@@ -12,6 +12,7 @@ import type { ConversationDetail, DeviceRow, DeviceTaskRow } from '@ihui/api-cli
 
 const nav = vi.hoisted(() => ({ goBack: vi.fn(), navigate: vi.fn() }))
 const pops = vi.hoisted(() => ({ appAlert: vi.fn() }))
+const toast = vi.hoisted(() => vi.fn())
 /** 可变夹具:各用例改它,被 mock 的端点在渲染时现读 */
 const state = vi.hoisted(() => ({
   devices: [] as unknown[],
@@ -21,8 +22,20 @@ const state = vi.hoisted(() => ({
   failList: false,
 }))
 
-vi.mock('@react-navigation/native', () => ({ useNavigation: () => nav }))
+vi.mock('@react-navigation/native', () => ({
+  useNavigation: () => nav,
+  // 薄壳改接共享屏后经 useHostPorts() 引到 navigation-ref,它要 createNavigationContainerRef;
+  // 本套件不验证跨树跳转,给一个永不 ready 的替身即可(与其它共享屏壳套件同一形态)。
+  createNavigationContainerRef: () => ({
+    isReady: () => false,
+    navigate: () => undefined,
+    getRootState: () => null,
+  }),
+}))
 vi.mock('../src/components/BottomPops', () => ({ appAlert: pops.appAlert }))
+// 共享屏的「已委派 / 已撤销 / 任务失败」走宿主轻提示(onToast),不再弹 appAlert;
+// 二次确认仍走 appAlert(薄壳的 onConfirm)。两通道各自断言。
+vi.mock('@ihui/shared/utils/host-toast', () => ({ showHostToast: toast }))
 vi.mock('../src/components/NavBar', () => ({
   NavBar: ({ title, onBack }: { title?: string; onBack?: () => void }) =>
     createElement('div', { 'data-role': 'navbar', onClick: onBack }, title),
@@ -185,7 +198,11 @@ describe('DevicesScreen 撤销 / 委派 / 任务', () => {
       // G2 起 delegateSession 带第三参载荷(空指令时显式 undefined) —— 参数个数同样是契约
       expect(api.delegateSession).toHaveBeenCalledWith('conv-9', 'dev-1', { mode: 'execute' }),
     )
-    expect(pops.appAlert).toHaveBeenCalledWith('已委派', expect.stringContaining('办公台式机'))
+    // 完成提示走宿主 toast(共享屏 onToast 通道),文案里必须点名设备;
+    // useHostToast 恒以 (message, options) 两参转发,无选项时第二参是 undefined。
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.stringContaining('办公台式机'), undefined),
+    )
   })
 
   it('任务面板按设备拉取并渲染状态徽章', async () => {

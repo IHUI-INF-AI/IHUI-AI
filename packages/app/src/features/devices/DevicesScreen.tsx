@@ -19,6 +19,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { formatMmSs } from '@ihui/shared/utils/format'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
@@ -75,6 +76,12 @@ export interface DevicesScreenProps {
   onToast: OnToast
   /** 不可逆动作确认(撤销设备)。返回 true 才真的执行;必填,理由同 onToast */
   onConfirm: (title: string, message: string, confirmText: string) => Promise<boolean>
+  /**
+   * 宿主专有顶部入口(不传则不渲染)。位置在「无在线设备」提示之后、配对码卡片之前。
+   * RN 传:远程控制电脑卡片 —— 该路由只有原生端有(手机接管同账号在线电脑的实时画面),
+   * web 与小程序没有对应页,故不传。
+   */
+  renderTopSlot?: () => ReactNode
 }
 
 /** 任务状态 → i18n 键(与 RN 旧屏 / Web devices 页同序) */
@@ -86,6 +93,7 @@ export function DevicesScreen({
   headerInsetTop = 0,
   onToast,
   onConfirm,
+  renderTopSlot,
 }: DevicesScreenProps) {
   assertRequiredPort('onToast', onToast)
   assertRequiredPort('onConfirm', onConfirm)
@@ -363,6 +371,9 @@ export function DevicesScreen({
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {/* 无在线设备:说清"为什么派不出去",并给出可执行的那一步 */}
         {noOnlineDevice ? <Text style={styles.hint}>{t('devices.noOnlineHint')}</Text> : null}
+
+        {/* 宿主专有顶部入口(RN:远程控制电脑卡片);不传则无节点 */}
+        {renderTopSlot ? renderTopSlot() : null}
 
         {/* 配对码卡片:大字展示 6 位码 + 剩余有效期(过期后提示重新生成) */}
         <View style={styles.card}>
