@@ -38,7 +38,7 @@ import {
   TableRow,
 } from '@ihui/ui-react'
 import { type PageData } from '@ihui/api-client'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 interface MarkRecord {
   id: string
@@ -213,7 +213,7 @@ export default function ExamMarkingPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="page-title">考试答题批阅</h1>
+        <AdminPageTitle className="page-title">考试答题批阅</AdminPageTitle>
         <div className="flex items-center gap-2">
           <SearchInput
             value={keyword}

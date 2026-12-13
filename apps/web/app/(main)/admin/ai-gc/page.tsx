@@ -15,7 +15,7 @@ import { AiGcTable } from './AiGcTable'
 import { AiGcDialog } from './AiGcDialog'
 import { PAGE_SIZE, api, EMPTY } from './helpers'
 import type { AiGcItem, AiGcList } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AiGcPage() {
   const t = useTranslations('admin.aiGc')
@@ -89,10 +89,10 @@ export default function AiGcPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Sparkles className="h-6 w-6 text-primary" />
             {t('pageHeader')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>

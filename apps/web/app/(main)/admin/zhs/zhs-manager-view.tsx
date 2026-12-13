@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { ZhsActivityView } from './views/activity-view'
 import { ZhsAgentView } from './views/agent-view'
 import { ZhsUserView } from './views/user-view'
+import { AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 export type ZhsManagerTab = 'activity' | 'agent' | 'user'
 
@@ -43,12 +44,12 @@ export function ZhsManagerView({ initialTab }: { initialTab?: string }) {
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Boxes className="h-6 w-6 text-primary" />
           智汇管理
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">智汇活动、智能体与用户统一管理</p>
       </div>
 
@@ -78,7 +79,7 @@ export function ZhsManagerView({ initialTab }: { initialTab?: string }) {
           <ZhsUserView />
         </TabsContent>
       </Tabs>
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

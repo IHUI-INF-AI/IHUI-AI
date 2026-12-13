@@ -16,7 +16,7 @@ import { MembersTable } from './MembersTable'
 import { MemberCreateDialog } from './MemberCreateDialog'
 import { MemberImportDialog } from './MemberImportDialog'
 import { MemberResetPwdDialog } from './MemberResetPwdDialog'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminMembersPage() {
   const t = useTranslations('admin.members')
@@ -60,7 +60,7 @@ export default function AdminMembersPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">

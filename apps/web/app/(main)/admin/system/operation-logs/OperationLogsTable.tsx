@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { th, BIZ_TYPE, STATUS_LABEL } from './helpers'
 import type { OperLog } from './types'
 import { formatDate } from '@/lib/date-utils'
+import { AdminTable } from '@/components/common'
 
 interface OperationLogsTableProps {
   list: OperLog[]
@@ -39,7 +40,7 @@ export function OperationLogsTable({
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="w-10 px-4 py-2.5">
@@ -127,7 +128,7 @@ export function OperationLogsTable({
             })
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

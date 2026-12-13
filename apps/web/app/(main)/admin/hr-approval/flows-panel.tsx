@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 
 import { apiOrThrow as api } from '@/lib/api'
 import { ApproverChain, appField } from './approvers'
+import { AdminTable } from '@/components/common'
 
 const BASE = '/api/hr-approval'
 
@@ -200,7 +201,8 @@ export function FlowsPanel() {
             {form.id ? t('saveFlow') : t('createFlow')}
           </Button>
           {form.id && (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
               onClick={() => setForm(EMPTY)}
             >
@@ -215,7 +217,7 @@ export function FlowsPanel() {
       ) : flows.length === 0 ? (
         <p className="text-muted-foreground">{t('noFlows')}</p>
       ) : (
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('leaveType')}</th>
@@ -246,7 +248,7 @@ export function FlowsPanel() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
     </section>
   )

@@ -32,7 +32,7 @@ import {
   Zap,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 
 const PAGE_SIZE = 20
@@ -194,10 +194,10 @@ export default function AdminRelayDiscoveryPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             动态发现审批
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">扫描上游模型清单并审批上架</p>
         </div>
         <Button onClick={() => setScanOpen(true)}>
@@ -247,7 +247,7 @@ export default function AdminRelayDiscoveryPage() {
 
       <div className="rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">模型</th>
@@ -355,7 +355,7 @@ export default function AdminRelayDiscoveryPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
 

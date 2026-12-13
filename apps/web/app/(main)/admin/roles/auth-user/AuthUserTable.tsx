@@ -12,6 +12,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { th } from './helpers'
 import type { AuthUser } from './types'
 import { formatDate } from '@/lib/date-utils'
+import { AdminTable } from '@/components/common'
 
 interface AuthUserTableProps {
   list: AuthUser[]
@@ -34,7 +35,7 @@ export function AuthUserTable({
 }: AuthUserTableProps) {
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="w-10 px-4 py-2.5">
@@ -111,7 +112,7 @@ export function AuthUserTable({
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

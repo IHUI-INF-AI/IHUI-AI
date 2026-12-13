@@ -8,6 +8,7 @@ import { Loader2, ArrowLeftRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { th } from './helpers'
 import type { ExchangeRate } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: ExchangeRate[]
@@ -22,7 +23,7 @@ export function ExchangeRateTable({ list, isLoading, onEdit, onDelete, deletePen
   const tc = useTranslations('common')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('fromCurrency')}</th>
@@ -78,7 +79,7 @@ export function ExchangeRateTable({ list, isLoading, onEdit, onDelete, deletePen
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

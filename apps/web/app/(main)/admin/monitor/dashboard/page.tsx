@@ -23,7 +23,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 /**
  * 系统监控概览(admin 监控子页)。
@@ -103,13 +103,11 @@ export default function AdminMonitorDashboardPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <LayoutDashboard className="h-6 w-6 text-primary" />
           系统监控概览
-        </h1>
-        <p className="page-subtitle">
-          CPU / 内存 / 请求 监控(无数据源的项标未判定)
-        </p>
+        </AdminPageTitle>
+        <p className="page-subtitle">CPU / 内存 / 请求 监控(无数据源的项标未判定)</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">

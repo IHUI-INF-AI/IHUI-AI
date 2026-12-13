@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
-import { CenteredText, Skeleton } from '@/components/common'
+import { CenteredText, Skeleton, AdminPageTitle, AdminPageContainer } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 
 import { useMetricsSummaryQuery } from '@/hooks/use-saas-tenants'
@@ -44,16 +44,16 @@ export default function MetricsComparisonPage() {
   })
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <BackBar />
 
       {/* 标题 + 刷新 */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             <CenteredText>{t('pageTitle')}</CenteredText>
-          </h1>
+          </AdminPageTitle>
           <p className="mt-1 text-label text-muted-foreground">
             <CenteredText>{t('pageSubtitle')}</CenteredText>
           </p>
@@ -130,7 +130,7 @@ export default function MetricsComparisonPage() {
           {t('generatedAt', { time: formatDate(data.generatedAt) })}
         </p>
       ) : null}
-    </div>
+    </AdminPageContainer>
   )
 }
 

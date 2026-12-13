@@ -9,7 +9,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { OrdersTab } from './OrdersTab'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminOrdersPage() {
   const t = useTranslations('admin.orders')
@@ -28,7 +28,7 @@ export default function AdminOrdersPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         {/* 2026-12-11:退款原先在订单页内做了一份子集表,与独立退款管理页重复;

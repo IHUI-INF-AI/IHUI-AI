@@ -27,7 +27,7 @@ import {
   XCircle,
 } from '@ihui/ui-react'
 import { type PageData } from '@ihui/api-client'
-import { ListPager, PageShell } from '@/components/common'
+import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
 
 interface ExamRecord {
   id: string
@@ -97,7 +97,7 @@ function RecordsContent() {
   return (
     <PageShell adminSurface className="space-y-4 py-6">
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex items-center gap-2">

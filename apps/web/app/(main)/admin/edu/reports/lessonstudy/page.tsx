@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
   BarChart3,
@@ -100,10 +100,8 @@ export default function EduReportsLessonStudyPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">课程学习报表</h1>
-        <p className="page-subtitle">
-          按课程统计报名、浏览、完成情况与平均进度
-        </p>
+        <AdminPageTitle className="page-title">课程学习报表</AdminPageTitle>
+        <p className="page-subtitle">按课程统计报名、浏览、完成情况与平均进度</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">

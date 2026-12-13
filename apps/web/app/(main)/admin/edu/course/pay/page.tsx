@@ -18,7 +18,7 @@ import { CoursePayTable } from './CoursePayTable'
 import { CoursePayDialog } from './CoursePayDialog'
 import { PAGE_SIZE, EMPTY_FORM, EMPTY_SEARCH, EXPORT_COLS, coursePayToForm } from './helpers'
 import type { CoursePay, CForm, CoursePaySearch } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduCoursePayPage() {
   const t = useTranslations('admin.edu.course.pay')
@@ -115,7 +115,7 @@ export default function EduCoursePayPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <CoursePayFilter

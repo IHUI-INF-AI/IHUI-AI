@@ -15,7 +15,7 @@ import { DemandAuditEditDialog } from './DemandAuditEditDialog'
 import { DemandAuditApprovalDialog } from './DemandAuditApprovalDialog'
 import { apiOrThrow } from '@/lib/api'
 import type { DemandRow, ListData } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function DemandAuditPage() {
   const t = useTranslations('admin.demandAudit')
@@ -71,10 +71,10 @@ export default function DemandAuditPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <ClipboardCheck className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => openEdit()}>

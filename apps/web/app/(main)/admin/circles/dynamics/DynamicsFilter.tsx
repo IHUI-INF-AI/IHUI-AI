@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import type { PostFilter } from './types'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   filter: PostFilter
@@ -30,10 +31,10 @@ export function DynamicsFilter({ filter, onFilterChange, onSearch, onReset }: Pr
   return (
     <div className="space-y-3">
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <MessageSquare className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">

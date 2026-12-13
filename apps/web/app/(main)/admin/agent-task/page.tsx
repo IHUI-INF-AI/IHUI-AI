@@ -21,7 +21,7 @@ import { AgentTaskDialog } from './AgentTaskDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, agentTaskToForm } from './helpers'
 import { getExportColumns } from './helpers'
 import type { AgentTask, AgentTaskForm, ListData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AgentTaskPage() {
   const t = useTranslations('admin.agentTask')
@@ -144,7 +144,7 @@ export default function AgentTaskPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

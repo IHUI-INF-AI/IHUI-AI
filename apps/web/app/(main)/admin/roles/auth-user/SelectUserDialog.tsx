@@ -13,7 +13,7 @@ import { Button, Input, Label, Checkbox, DialogFooter } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { inputCls, toggleId } from './helpers'
 import type { ListResp } from './types'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminTable } from '@/components/common'
 
 const PAGE_SIZE = 10
 
@@ -95,7 +95,7 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
 
       <div className="max-h-64 overflow-auto rounded-md border">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="sticky top-0 z-10 bg-muted/50">
               <tr>
                 <th className="w-10 px-3 py-2">
@@ -148,7 +148,7 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
 

@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, Pencil, Trash2, Lock } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { Role } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: Role[]
@@ -26,7 +27,7 @@ export function RoleTable({ list, isLoading, onEdit, onDelete }: Props) {
   })
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-medium">{t('name')}</th>
@@ -105,7 +106,7 @@ export function RoleTable({ list, isLoading, onEdit, onDelete }: Props) {
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

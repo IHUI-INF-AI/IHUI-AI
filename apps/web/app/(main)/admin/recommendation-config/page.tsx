@@ -17,7 +17,7 @@ import { RecConfigTable } from './RecConfigTable'
 import { RecConfigDialog } from './RecConfigDialog'
 import { EMPTY_FORM, slotToForm } from './helpers'
 import type { RecommendSlot, RecommendForm } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function RecommendationConfigPage() {
   const t = useTranslations('adminTools')
@@ -94,10 +94,10 @@ export default function RecommendationConfigPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <LayoutGrid className="h-6 w-6 text-primary" />
             {t('rec.title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('rec.subtitle')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>

@@ -12,7 +12,7 @@ import { Globe, Loader2, ExternalLink, Info } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface AiCategory {
@@ -74,10 +74,10 @@ export default function AdminAiWorldSitesPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Globe className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <Button size="sm" variant="outline" asChild>
           <Link href="/admin/agents">
             <ExternalLink className="h-4 w-4" />
@@ -144,7 +144,7 @@ export default function AdminAiWorldSitesPage() {
               ) : (
                 <div className="overflow-hidden rounded-lg border">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-body">
+                    <AdminTable className="w-full text-body">
                       <thead className="bg-muted/40 text-left text-label text-muted-foreground">
                         <tr>
                           <th className="px-3 py-2 font-medium">{t('table.name')}</th>
@@ -167,7 +167,7 @@ export default function AdminAiWorldSitesPage() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </AdminTable>
                   </div>
                 </div>
               )}

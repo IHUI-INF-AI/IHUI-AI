@@ -21,7 +21,7 @@ import { UserPlatformTable } from './UserPlatformTable'
 import { UserPlatformDialog } from './UserPlatformDialog'
 import { PAGE_SIZE, PERM, EMPTY_FORM, EMPTY_SEARCH, userPlatformToForm } from './helpers'
 import type { UserPlatform, CForm, SearchQ } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduUserPlatformPage() {
   const t = useTranslations('admin.eduUserPlatform')
@@ -130,7 +130,7 @@ export default function EduUserPlatformPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex gap-2">

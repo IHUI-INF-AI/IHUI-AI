@@ -7,6 +7,7 @@
 import { HardDrive, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   onCreate: () => void
@@ -17,10 +18,10 @@ export function OssConfigFilter({ onCreate }: Props) {
   return (
     <div className="flex items-start justify-between">
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <HardDrive className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <Button size="sm" onClick={onCreate}>

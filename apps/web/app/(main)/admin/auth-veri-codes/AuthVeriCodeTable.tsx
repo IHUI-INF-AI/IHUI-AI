@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { th, PERM } from './helpers'
 import type { AuthVeriCode } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: AuthVeriCode[]
@@ -21,7 +22,7 @@ export function AuthVeriCodeTable({ list, isLoading, onEdit, onDelete }: Props) 
   const t = useTranslations('adminAuthVeriCode')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>ID</th>
@@ -88,7 +89,7 @@ export function AuthVeriCodeTable({ list, isLoading, onEdit, onDelete }: Props) 
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

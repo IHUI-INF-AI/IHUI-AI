@@ -13,6 +13,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { api, PERM, RESOURCE } from './helpers'
 import { Section } from './section'
 import type { HrLeaveRequest, ListData } from './types'
+import { AdminTable } from '@/components/common'
 
 export function LeaveTab({ t }: { t: ReturnType<typeof useTranslations> }) {
   const qc = useQueryClient()
@@ -40,7 +41,7 @@ export function LeaveTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       ) : list.length === 0 ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <table className="font-[weight:inherit] w-full text-body">
+        <AdminTable className="font-[weight:inherit] w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colEmployeeNo')}</th>
@@ -82,7 +83,7 @@ export function LeaveTab({ t }: { t: ReturnType<typeof useTranslations> }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
     </Section>
   )

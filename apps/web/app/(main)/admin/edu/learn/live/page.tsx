@@ -16,7 +16,7 @@ import type { Live, LForm } from './types'
 import { LiveFilter } from './LiveFilter'
 import { LiveTable } from './LiveTable'
 import { LiveDialog } from './LiveDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduLearnLivePage() {
   const t = useTranslations('admin.edu.learn.live')
@@ -91,7 +91,7 @@ export default function EduLearnLivePage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <LiveFilter onCreate={openCreate} />

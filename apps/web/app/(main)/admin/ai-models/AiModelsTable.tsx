@@ -14,6 +14,7 @@ import { formatCompact } from '@/lib/number-format'
 import { GradeBadge, GradeRubric, GradeTooltip } from './AiModelGradeBadge'
 import { formatClock, formatLatency, formatRate } from './telemetry-format'
 import type { AiModelGovernance, ConfigTelemetry, ModelRow, TelemetryWindow } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: ModelRow[]
@@ -156,7 +157,7 @@ export function AiModelsTable({
   return (
     <div className="rounded-md border border-border">
       <div ref={scrollRef} className="overflow-x-auto">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="bg-muted/50">
             <tr>
               <th className="px-3 py-2 text-left font-medium">名称</th>
@@ -379,7 +380,7 @@ export function AiModelsTable({
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
     </div>
   )

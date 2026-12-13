@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { REFUND_STATUS_CFG, REFUND_TYPE_KEY, STATUS_KEY } from './helpers'
 import type { EduRefund } from './types'
+import { AdminTable } from '@/components/common'
 
 interface RefundTableProps {
   refunds: EduRefund[]
@@ -36,7 +37,7 @@ export function RefundTable({
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-medium">{t('orderNo')}</th>
@@ -128,7 +129,7 @@ export function RefundTable({
             })
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

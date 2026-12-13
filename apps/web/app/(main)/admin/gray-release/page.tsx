@@ -21,7 +21,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@ihui/ui-react'
-import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { cn } from '@/lib/utils'
 
 interface GrayRule {
@@ -89,10 +89,10 @@ export default function GrayReleasePage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <FlaskConical className="h-6 w-6 text-primary" />
             {t('grayRelease.title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('grayRelease.subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => setOpen(true)}>
@@ -112,7 +112,7 @@ export default function GrayReleasePage() {
         </div>
       ) : (
         <div className="table-shell">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
               <tr>
                 <th className={th}>{t('grayRelease.colName')}</th>
@@ -175,7 +175,7 @@ export default function GrayReleasePage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       )}
 

@@ -15,7 +15,7 @@ import { Blocks, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Input } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { apiFailureToError } from '@ihui/shared/utils'
 
@@ -133,10 +133,10 @@ export default function RelayPluginsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Blocks className="h-5 w-5" aria-hidden />
             插件系统
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             声明式插件,零任意代码执行;请求拦截在计费/审计前生效(403),上游头注入作用于全部渠道直连路径。
           </p>

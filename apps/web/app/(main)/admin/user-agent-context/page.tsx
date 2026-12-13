@@ -19,7 +19,7 @@ import { UserAgentContextTable } from './UserAgentContextTable'
 import { UserAgentContextDialog } from './UserAgentContextDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, userAgentContextToForm } from './helpers'
 import type { UserAgentContext, UserAgentContextForm, ListData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function UserAgentContextPage() {
   const qc = useQueryClient()
@@ -134,7 +134,7 @@ export default function UserAgentContextPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="page-title">用户Agent上下文</h1>
+        <AdminPageTitle className="page-title">用户Agent上下文</AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

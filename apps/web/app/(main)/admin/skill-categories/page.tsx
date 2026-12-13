@@ -22,7 +22,7 @@ import {
   categoryToForm,
 } from './helpers'
 import type { SkillCategory, SkillCategoryForm } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminSkillCategoriesPage() {
   const t = useTranslations('admin.skillCategories')
@@ -90,7 +90,7 @@ export default function AdminSkillCategoriesPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button onClick={openCreate} size="sm">

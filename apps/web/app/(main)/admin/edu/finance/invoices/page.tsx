@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { Check, ChevronLeft, Loader2, Receipt } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   Button,
   SearchInput,
@@ -106,7 +106,7 @@ export default function EduFinanceInvoicesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

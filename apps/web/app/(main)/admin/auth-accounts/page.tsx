@@ -18,7 +18,7 @@ import { AuthAccountsTable } from './AuthAccountsTable'
 import { AuthAccountEditDialog, AuthAccountDeleteDialog } from './AuthAccountsDialog'
 import { RESOURCE, PERM, EMPTY_FORM, EMPTY_SEARCH, EXPORT_COLS, api } from './helpers'
 import type { AuthAccount, AuthAccountForm, AuthAccountSearch } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AuthAccountsPage() {
   const t = useTranslations('adminAuthAccounts')
@@ -119,10 +119,10 @@ export default function AuthAccountsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Link2 className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={`${PERM}:export`}>
             <Button variant="outline" size="sm" onClick={handleExport}>

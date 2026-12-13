@@ -15,7 +15,7 @@ import { NotificationLogDetailDialog } from './NotificationLogDetailDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, RESOURCE, EMPTY_SEARCH, buildQueryParams } from './helpers'
 import type { NotificationLog, NotificationLogSearch, ListData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function NotificationLogsPage() {
   const t = useTranslations('admin.notificationLogs')
@@ -25,12 +25,7 @@ export default function NotificationLogsPage() {
 
   const params = React.useMemo(() => buildQueryParams(search, page, PAGE_SIZE), [search, page])
 
-  const {
-    data,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'notification-logs', params],
     queryFn: () => apiOrThrow<ListData>(`${RESOURCE}?${new URLSearchParams(params)}`),
   })
@@ -49,10 +44,10 @@ export default function NotificationLogsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Bell className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('description')}</p>
       </div>
 

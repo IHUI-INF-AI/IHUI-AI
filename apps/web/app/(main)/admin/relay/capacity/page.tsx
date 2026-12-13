@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 
@@ -131,10 +131,8 @@ export default function CapacityPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="page-title">容量与趋势</h1>
-          <p className="page-subtitle">
-            Key 池容量汇总与增长/调用趋势,实测聚合,辅助容量规划。
-          </p>
+          <AdminPageTitle className="page-title">容量与趋势</AdminPageTitle>
+          <p className="page-subtitle">Key 池容量汇总与增长/调用趋势,实测聚合,辅助容量规划。</p>
         </div>
         <div className="flex items-center gap-2">
           <Select value={String(days)} onValueChange={(v) => setDays(Number(v) || 30)}>

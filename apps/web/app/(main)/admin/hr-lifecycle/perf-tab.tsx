@@ -16,6 +16,7 @@ import { RefreshCw, Play, Square, Users, Star } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
+import { AdminTable } from '@/components/common'
 
 const PERF = '/api/hr-perf'
 
@@ -67,7 +68,12 @@ export function PerfTab() {
     mutationFn: () =>
       api(`${PERF}/cycles`, {
         method: 'POST',
-        body: JSON.stringify({ name: cycleName.trim(), cycleType, startFrom, endTo: endTo || startFrom }),
+        body: JSON.stringify({
+          name: cycleName.trim(),
+          cycleType,
+          startFrom,
+          endTo: endTo || startFrom,
+        }),
       }),
     onSuccess: () => {
       toast.success(t('done'))
@@ -97,7 +103,9 @@ export function PerfTab() {
         body: JSON.stringify({ assignments: [{ employeeId, reviewerId }] }),
       }),
     onSuccess: (r: { created?: number; skipped?: string[] }) => {
-      toast.success(`${t('done')} created=${r?.created ?? 0} skipped=${(r?.skipped ?? []).join(';')}`)
+      toast.success(
+        `${t('done')} created=${r?.created ?? 0} skipped=${(r?.skipped ?? []).join(';')}`,
+      )
       invalidate()
       reviewsQ.refetch()
     },
@@ -107,7 +115,10 @@ export function PerfTab() {
     mutationFn: (id: string) =>
       api(`${PERF}/reviews/${id}/manager`, {
         method: 'POST',
-        body: JSON.stringify({ finalScore: Number(finalScore), comment: managerComment.trim() || 'ok' }),
+        body: JSON.stringify({
+          finalScore: Number(finalScore),
+          comment: managerComment.trim() || 'ok',
+        }),
       }),
     onSuccess: () => {
       toast.success(t('done'))
@@ -128,24 +139,47 @@ export function PerfTab() {
         }
       >
         <div className="mb-3 flex flex-wrap items-end gap-2">
-          <input className={field} placeholder={t('perfCycleName')} value={cycleName} onChange={(e) => setCycleName(e.target.value)} />
-          <select className={field} value={cycleType} onChange={(e) => setCycleType(e.target.value)}>
+          <input
+            className={field}
+            placeholder={t('perfCycleName')}
+            value={cycleName}
+            onChange={(e) => setCycleName(e.target.value)}
+          />
+          <select
+            className={field}
+            value={cycleType}
+            onChange={(e) => setCycleType(e.target.value)}
+          >
             {['month', 'quarter', 'half', 'year'].map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </select>
-          <input type="date" className={field} value={startFrom} onChange={(e) => setStartFrom(e.target.value)} />
-          <input type="date" className={field} value={endTo} onChange={(e) => setEndTo(e.target.value)} />
-          <Button size="sm" disabled={!cycleName.trim() || createCycle.isPending} onClick={() => createCycle.mutate()}>
+          <input
+            type="date"
+            className={field}
+            value={startFrom}
+            onChange={(e) => setStartFrom(e.target.value)}
+          />
+          <input
+            type="date"
+            className={field}
+            value={endTo}
+            onChange={(e) => setEndTo(e.target.value)}
+          />
+          <Button
+            size="sm"
+            disabled={!cycleName.trim() || createCycle.isPending}
+            onClick={() => createCycle.mutate()}
+          >
             {t('create')}
           </Button>
         </div>
         {cycles.length === 0 ? (
           <Empty text={t('noData')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('perfCycleName')}</th>
@@ -172,13 +206,19 @@ export function PerfTab() {
                   </td>
                   <td className={td}>
                     {c.status === 'draft' ? (
-                      <button className={btnGhost} onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'open' })}>
+                      <button
+                        className={btnGhost}
+                        onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'open' })}
+                      >
                         <Play className="h-3 w-3" />
                         {t('perfOpenCycle')}
                       </button>
                     ) : null}
                     {c.status === 'reviewing' || c.status === 'open' ? (
-                      <button className={btnGhost} onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'closed' })}>
+                      <button
+                        className={btnGhost}
+                        onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'closed' })}
+                      >
                         <Square className="h-3 w-3" />
                         {t('perfCloseCycle')}
                       </button>
@@ -187,15 +227,21 @@ export function PerfTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
       {selectedCycle ? (
         <>
-          <Card title={`${t('perfLaunchTitle')} · ${cycles.find((c) => String(c.id) === selectedCycle)?.name ?? ''}`}>
+          <Card
+            title={`${t('perfLaunchTitle')} · ${cycles.find((c) => String(c.id) === selectedCycle)?.name ?? ''}`}
+          >
             <div className="mb-2 flex flex-wrap items-end gap-2">
-              <select className={field} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
+              <select
+                className={field}
+                value={employeeId}
+                onChange={(e) => setEmployeeId(e.target.value)}
+              >
                 <option value="">{t('perfAssignEmployee')}</option>
                 {employees.map((emp) => (
                   <option key={String(emp.id)} value={String(emp.id)}>
@@ -203,8 +249,17 @@ export function PerfTab() {
                   </option>
                 ))}
               </select>
-              <input className={field} placeholder={t('perfAssignReviewer')} value={reviewerId} onChange={(e) => setReviewerId(e.target.value)} />
-              <Button size="sm" disabled={!employeeId || !selectedCycle || launch.isPending} onClick={() => launch.mutate()}>
+              <input
+                className={field}
+                placeholder={t('perfAssignReviewer')}
+                value={reviewerId}
+                onChange={(e) => setReviewerId(e.target.value)}
+              />
+              <Button
+                size="sm"
+                disabled={!employeeId || !selectedCycle || launch.isPending}
+                onClick={() => launch.mutate()}
+              >
                 {t('perfLaunchTitle')}
               </Button>
             </div>
@@ -215,7 +270,10 @@ export function PerfTab() {
             ) : (
               <div className="flex flex-wrap gap-2">
                 {dist.map((d) => (
-                  <div key={String(d.grade)} className="font-[weight:inherit] rounded-md border border-stroke-subtle px-3 py-1.5 text-label">
+                  <div
+                    key={String(d.grade)}
+                    className="font-[weight:inherit] rounded-md border border-stroke-subtle px-3 py-1.5 text-label"
+                  >
                     <Star className="mr-1 inline h-3 w-3" />
                     <b>{String(d.grade)}</b> <span className="tabular-nums">{String(d.count)}</span>
                   </div>
@@ -235,7 +293,7 @@ export function PerfTab() {
             {reviews.length === 0 ? (
               <Empty text={t('noData')} />
             ) : (
-              <table className="w-full">
+              <AdminTable className="w-full">
                 <thead>
                   <tr>
                     <th className={th}>{t('expEmployee')}</th>
@@ -287,7 +345,7 @@ export function PerfTab() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             )}
           </Card>
         </>

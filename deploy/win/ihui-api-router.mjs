@@ -958,6 +958,18 @@ function applyStaticCachePolicy(req, headers) {
 }
 
 function sendUpstreamResponse(req, res, upRes) {
+  // 2026-12-13 真机根因：上游 Next 的压缩响应会同时带 content-length 与
+  // transfer-encoding: chunked；本路由抄头时又补 content-length，浏览器按 RFC 7230
+  // 直接判 “Content-Length can't be present with Transfer-Encoding”。出口 framing
+  // 一律交给 Node 决定，上游的 transfer-encoding/connection 绝不继承。
+  if (upRes.headers) {
+    const clean = { ...upRes.headers }
+    delete clean['transfer-encoding']
+    delete clean.connection
+    delete clean['keep-alive']
+    delete clean['proxy-connection']
+    upRes.headers = clean
+  }
   if (!shouldCompress(req, upRes)) {
     const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
     res.writeHead(upRes.statusCode || 502, headers)

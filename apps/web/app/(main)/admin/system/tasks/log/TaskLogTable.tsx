@@ -8,7 +8,7 @@ import { Loader2, Eye } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { th, STATUS_LABEL } from './helpers'
 import type { JobLog, SortState } from './types'
@@ -39,7 +39,7 @@ export function TaskLogTable({
   const sortIcon = (col: string) => (sort.col === col ? (sort.dir === 'desc' ? '↓' : '↑') : '')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="w-10 px-4 py-2.5">
@@ -124,7 +124,7 @@ export function TaskLogTable({
             })
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

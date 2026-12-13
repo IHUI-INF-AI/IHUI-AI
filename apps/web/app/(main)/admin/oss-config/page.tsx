@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { Button, Input, Card, CardContent } from '@ihui/ui-react'
 import type { OssConfig, OssConfigForm, OssConfigListData, OssConfigStatus } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -90,10 +90,10 @@ export default function AdminOssConfigPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Cloud className="h-6 w-6 text-primary" />
           OSS 配置
-        </h1>
+        </AdminPageTitle>
         <Button
           size="sm"
           onClick={() => {
@@ -119,7 +119,7 @@ export default function AdminOssConfigPage() {
         />
       </div>
       <div className="table-shell bg-card">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">名称</th>
@@ -210,7 +210,7 @@ export default function AdminOssConfigPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
       <ListPager
         summary={`共 ${total} 条`}

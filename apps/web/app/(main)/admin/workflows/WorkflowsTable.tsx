@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { STATUS_BADGE, TRIGGER_BADGE, TRIGGER_KEY, STATUS_KEY } from './helpers'
 import type { WorkflowItem, WfStatus } from './types'
+import { AdminTable } from '@/components/common'
 
 interface WorkflowsTableProps {
   list: WorkflowItem[]
@@ -43,7 +44,7 @@ export function WorkflowsTable({
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('name')}</th>
@@ -150,7 +151,7 @@ export function WorkflowsTable({
             })
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

@@ -12,19 +12,14 @@ import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { Loader2, ChevronLeft } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
-import {
-  getExamById,
-  getExams,
-  startExam,
-  submitExamRecord,
-} from '@ihui/api-client'
+import { getExamById, getExams, startExam, submitExamRecord } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 
 import type { Paper, Question } from './types'
 import { ProgrammingSelector } from './ProgrammingSelector'
 import { ProgrammingQuestion } from './ProgrammingQuestion'
 import { ProgrammingEditor } from './ProgrammingEditor'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 function ProgrammingContent() {
   const t = useTranslations('admin.edu.answer.programming')
@@ -112,7 +107,7 @@ function ProgrammingContent() {
     <PageShell className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button asChild variant="ghost" size="sm">

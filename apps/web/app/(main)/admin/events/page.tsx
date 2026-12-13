@@ -33,7 +33,7 @@ import {
 } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { SystemEvent, EventForm, EventType, Level } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminEventsPage() {
   const t = useTranslations('admin.events')
@@ -135,10 +135,10 @@ export default function AdminEventsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>
@@ -192,11 +192,7 @@ export default function AdminEventsPage() {
               </p>
             </div>
           )}
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <DialogFooter>
             <Button
               type="button"

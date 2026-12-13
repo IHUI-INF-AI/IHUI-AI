@@ -18,7 +18,7 @@ import { PapersTemplateTable } from './PapersTemplateTable'
 import { PapersTemplateDialog } from './PapersTemplateDialog'
 import { EMPTY_FORM, templateToForm } from './helpers'
 import type { Template, PageData, TForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduExamPapersTemplatePage() {
   const t = useTranslations('admin.edu.exam.papersTemplate')
@@ -104,7 +104,7 @@ export default function EduExamPapersTemplatePage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex items-center gap-2">

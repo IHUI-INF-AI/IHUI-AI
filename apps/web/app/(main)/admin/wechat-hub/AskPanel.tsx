@@ -27,6 +27,7 @@ import type { WechatAskResult, WechatAskSqlResult } from '@ihui/types'
 import { buildResultCsv } from './copy-result-csv'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { AdminTable } from '@/components/common'
 
 const EXAMPLES = ['上周关于预算聊了什么', '最近3天客户投诉了哪些问题', '这个月谁最活跃']
 
@@ -305,7 +306,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                         </p>
                       ) : null}
                       <div className="overflow-x-auto rounded-md border border-stroke-subtle">
-                        <table className="w-full text-size-label">
+                        <AdminTable className="w-full text-size-label">
                           <thead>
                             <tr className="text-left text-muted-foreground even:bg-muted/30">
                               {sqlColumns.map((column) => (
@@ -332,7 +333,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </AdminTable>
                       </div>
                       {sqlRows.length > 10 ? (
                         <p className="text-size-caption text-muted-foreground">

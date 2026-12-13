@@ -18,6 +18,7 @@ import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 interface AccountRow {
   code: string
@@ -192,7 +193,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
                 </Button>
               </div>
               <div className="max-h-56 overflow-auto">
-                <table className="w-full">
+                <AdminTable className="w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('accountCode')}</th>
@@ -211,7 +212,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             </>
           )}

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, ScrollText } from 'lucide-react'
 import { Badge, methodClass, statusClass } from './helpers'
 import type { ApiLog } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: ApiLog[]
@@ -21,7 +22,7 @@ export function LogTable({ list, isLoading, error, dateFmt, onSelect }: Props) {
   const t = useTranslations('admin.logs')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             {[t('time'), t('method'), t('path'), t('statusCode'), t('duration'), t('user')].map(
@@ -88,7 +89,7 @@ export function LogTable({ list, isLoading, error, dateFmt, onSelect }: Props) {
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

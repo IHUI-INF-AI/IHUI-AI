@@ -31,6 +31,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { PERM, RESOURCE as ATT_RESOURCE } from './helpers'
+import { AdminTable } from '@/components/common'
 
 const HR_SETTLE = '/api/hr-settle'
 const HR_PAYROLL = '/api/hr-payroll'
@@ -598,7 +599,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
 function EmpSalaryList({ data, t }: { data: SalaryConfigRow[]; t: TFunc }) {
   if (data.length === 0) return <p className="text-muted-foreground">{t('noData')}</p>
   return (
-    <table className="font-[weight:inherit] w-full text-body">
+    <AdminTable className="font-[weight:inherit] w-full text-body">
       <thead>
         <tr className="text-left text-muted-foreground">
           <th className="px-2 py-1">{t('colBaseSalary')}</th>
@@ -623,7 +624,7 @@ function EmpSalaryList({ data, t }: { data: SalaryConfigRow[]; t: TFunc }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </AdminTable>
   )
 }
 
@@ -638,7 +639,7 @@ function InsRateList({
 }) {
   if (data.length === 0) return <p className="text-muted-foreground">{t('noData')}</p>
   return (
-    <table className="font-[weight:inherit] w-full text-body">
+    <AdminTable className="font-[weight:inherit] w-full text-body">
       <thead>
         <tr className="text-left text-muted-foreground">
           <th className="px-2 py-1">{t('colRegion')}</th>
@@ -669,7 +670,7 @@ function InsRateList({
           </tr>
         ))}
       </tbody>
-    </table>
+    </AdminTable>
   )
 }
 
@@ -1016,7 +1017,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             {t('handoffHeadcount', { count: handoff.headcount })} · {t('handoffDisclaimer')}
           </p>
-          <table className="font-[weight:inherit] w-full text-body">
+          <AdminTable className="font-[weight:inherit] w-full text-body">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="px-2 py-1">{t('handoffGroup')}</th>
@@ -1035,7 +1036,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
           <div className="font-[weight:inherit] flex gap-4 pt-2 text-label text-muted-foreground">
             <span>
               {t('colTotalGross')}: ¥{handoff.totals.grossPay}
@@ -1077,7 +1078,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
       ) : items.length === 0 ? (
         <p className="text-muted-foreground">{t('noPayrollHint')}</p>
       ) : (
-        <table className="font-[weight:inherit] w-full text-body">
+        <AdminTable className="font-[weight:inherit] w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colEmployeeNo')}</th>
@@ -1127,7 +1128,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
               )
             })}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {/* 周期列表 */}

@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 
 import { ArticleTable } from './ArticleTable'
 import { ArticleDialog } from './ArticleDialog'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   api,
   EMPTY_FORM,
@@ -135,7 +135,7 @@ export default function AdminArticlesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">文章管理</h1>
+        <AdminPageTitle className="page-title">文章管理</AdminPageTitle>
         <p className="page-subtitle">管理文章内容、发布状态与分类</p>
       </div>
 

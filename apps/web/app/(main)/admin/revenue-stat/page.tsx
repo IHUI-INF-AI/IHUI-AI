@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { RevenueStatResponse } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 const FALLBACK: RevenueStatResponse = {
   overview: {
@@ -57,10 +57,10 @@ export default function RevenueStatPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Wallet className="h-6 w-6 text-primary" />
           营收统计
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">订单、营收、退款、净额分析</p>
       </div>
 
@@ -182,9 +182,7 @@ export default function RevenueStatPage() {
                     style={{ width: `${(c.amount / totalChannel) * 100}%` }}
                   />
                 </div>
-                <div className="section-title-sm tabular-nums">
-                  {curFmt.format(c.amount)}
-                </div>
+                <div className="section-title-sm tabular-nums">{curFmt.format(c.amount)}</div>
               </div>
             ))}
           </div>

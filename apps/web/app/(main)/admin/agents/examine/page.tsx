@@ -20,7 +20,7 @@ import { ExamineDialog } from './ExamineDialog'
 import { ExamineChatDialog } from './ExamineChatDialog'
 import { PAGE_SIZE, EMPTY_FORM, EXPORT_COLUMNS, api, formFromItem } from './helpers'
 import type { Examine, ListData, ExamineForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminExaminePage() {
   const t = useTranslations('admin.agents.examine')
@@ -137,10 +137,10 @@ export default function AdminExaminePage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <ShieldCheck className="h-6 w-6 text-primary" />
           {t('pageHeader')}
-        </h1>
+        </AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

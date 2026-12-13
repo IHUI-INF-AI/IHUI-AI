@@ -22,7 +22,7 @@ import { Gauge, Loader2, RotateCcw } from 'lucide-react'
 
 import { Badge, Button, Input, Label, Loader2 as LoaderIcon, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { RelayPoolPolicyCard } from '@/components/admin/relay-pool-policy-card'
 
 interface KeyRow {
@@ -159,10 +159,10 @@ export default function KeySchedulingPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Gauge className="h-5 w-5" aria-hidden />
           号池调度精细控制
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">
           账号级临时摘除(不打健康牌)、速率倍率覆盖、RPM 覆盖。留空 =
           恢复全局默认;改动写库后选路即时生效。
@@ -170,7 +170,7 @@ export default function KeySchedulingPage() {
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">渠道</th>
@@ -278,7 +278,7 @@ export default function KeySchedulingPage() {
               })
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       {/* 全局策略默认档(只读):本页的 per-key 覆盖就叠在这张档之上 */}

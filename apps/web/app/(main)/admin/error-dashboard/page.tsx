@@ -11,7 +11,13 @@ import { Bug, AlertTriangle, AlertOctagon, CheckCircle2, Loader2, Filter } from 
 
 import { fetchApi } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { TruncatedText, ListPager, AdminPageContainer } from '@/components/common'
+import {
+  TruncatedText,
+  ListPager,
+  AdminPageContainer,
+  AdminTable,
+  AdminPageTitle,
+} from '@/components/common'
 import { cn } from '@/lib/utils'
 // 展示元数据(中文 label / 词表外「未判定」)同样是单一真相源,页面不得自带一份英文 label。
 import {
@@ -205,10 +211,10 @@ export default function ErrorDashboardPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Bug className="h-6 w-6 text-primary" />
           {t('errorDash.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('errorDash.subtitle')}</p>
       </div>
 
@@ -306,7 +312,7 @@ export default function ErrorDashboardPage() {
         ) : (
           <div className="space-y-3">
             <div className="table-shell">
-              <table className="w-full text-body">
+              <AdminTable className="w-full text-body">
                 <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                   <tr>
                     <th className={th}>{t('errorDash.colType')}</th>
@@ -361,7 +367,7 @@ export default function ErrorDashboardPage() {
                     )
                   })}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
             <ListPager
               summary={`共 ${total} 条`}

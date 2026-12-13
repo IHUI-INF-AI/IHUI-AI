@@ -8,7 +8,18 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, ScrollText, Trash2, BarChart3, Activity, Timer } from 'lucide-react'
-import { Button, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget, SelectableChip } from '@ihui/ui-react'
+import {
+  Button,
+  Label,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  TapTarget,
+  SelectableChip,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { LogFilter } from './LogFilter'
@@ -25,7 +36,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import type { ApiLog, LogsData, LogStats } from './types'
 import { formatNumber } from '@/lib/date-utils'
-import { LogPager, AdminPageContainer } from '@/components/common'
+import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminLogsPage() {
   const t = useTranslations('admin.logs')
@@ -118,10 +129,10 @@ export default function AdminLogsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <ScrollText className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={openCleanup}>
@@ -259,11 +270,7 @@ export default function AdminLogsPage() {
             <DialogTitle>{t('cleanupTitle')}</DialogTitle>
             <DialogDescription>{t('cleanupDesc')}</DialogDescription>
           </DialogHeader>
-          {cleanupErr && (
-            <div className="form-error">
-              {cleanupErr}
-            </div>
-          )}
+          {cleanupErr && <div className="form-error">{cleanupErr}</div>}
           {cleanupResult ? (
             <div className="rounded-md bg-emerald-500/10 px-3 py-2.5 text-body text-emerald-600 dark:text-emerald-500">
               {t('cleanupSuccess', { count: cleanupResult.deleted, days: cleanupResult.days })}

@@ -32,7 +32,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface BackupJob {
@@ -209,10 +209,10 @@ export default function BackupJobsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <HardDriveDownload className="h-5 w-5" aria-hidden />
             数据库备份作业
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             pg_dump + gzip 定时备份到本地目录,成功后按保留份数清理超额产物;支持随时手动触发一次。
           </p>
@@ -301,7 +301,7 @@ export default function BackupJobsPage() {
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">名称</th>
@@ -372,7 +372,7 @@ export default function BackupJobsPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <p className="text-label text-muted-foreground">

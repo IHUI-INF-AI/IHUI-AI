@@ -14,6 +14,7 @@ import { th } from './helpers'
 import { DictTag } from '@/components/DictTag'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { DictType } from './types'
+import { AdminTable } from '@/components/common'
 
 interface DictTableProps {
   list: DictType[]
@@ -125,7 +126,7 @@ export function DictTable({
             )}
             {isOpen && (
               <div className="overflow-x-auto">
-                <table className="w-full text-body">
+                <AdminTable className="w-full text-body">
                   <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                     <tr>
                       <th className={th}>{t('dict.colLabel')}</th>
@@ -197,7 +198,7 @@ export function DictTable({
                       ))
                     )}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             )}
           </div>

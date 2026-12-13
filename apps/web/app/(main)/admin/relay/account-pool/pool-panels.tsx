@@ -10,7 +10,6 @@ import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 
-
 import {
   Badge,
   Button,
@@ -33,14 +32,9 @@ import {
 } from '@ihui/ui-react'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminTable } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
-
-
-
-
-
 
 import {
   PAGE_SIZE,
@@ -208,7 +202,7 @@ export function ProxyPoolPanel() {
 
       <div className="rounded-xl border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">代理地址</th>
@@ -333,7 +327,7 @@ export function ProxyPoolPanel() {
                 })
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
 
@@ -534,7 +528,7 @@ export function ModelCatalogPanel() {
 
       <div className="rounded-xl border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">平台</th>
@@ -631,7 +625,7 @@ export function ModelCatalogPanel() {
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
 
@@ -711,4 +705,3 @@ export function ModelCatalogPanel() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

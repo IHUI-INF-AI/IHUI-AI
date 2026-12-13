@@ -22,6 +22,7 @@ import { ArrowUpRight } from 'lucide-react'
 
 import { apiOrThrow as api } from '@/lib/api'
 import { ApproverSingle, appField } from './approvers'
+import { AdminTable } from '@/components/common'
 
 const BASE = '/api/hr-approval'
 
@@ -113,7 +114,8 @@ export function InstancesPanel() {
           onChange={setApproverId}
           placeholder={t('optionalUuid')}
         />
-        <Button variant="outline"
+        <Button
+          variant="outline"
           className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted disabled:opacity-50"
           disabled={escalateMut.isPending}
           onClick={() => escalateMut.mutate()}
@@ -149,7 +151,7 @@ export function InstancesPanel() {
       ) : list.length === 0 ? (
         <p className="text-muted-foreground">{t('noInstances')}</p>
       ) : (
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('leaveRequestId')}</th>
@@ -228,7 +230,7 @@ export function InstancesPanel() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
     </section>
   )

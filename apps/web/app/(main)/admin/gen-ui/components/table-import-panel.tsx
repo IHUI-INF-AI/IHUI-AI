@@ -21,6 +21,7 @@ import {
   type GenTableDetail,
   type GenTableRow,
 } from '../gen-ui-shared'
+import { AdminTable } from '@/components/common'
 
 const TABLE_PAGE_SIZE = 100
 
@@ -343,7 +344,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           )}
           <div className="overflow-x-auto rounded-md border border-stroke-field bg-background">
-            <table className="font-[weight:inherit] w-full min-w-[760px] border-collapse text-label">
+            <AdminTable className="font-[weight:inherit] w-full min-w-[760px] border-collapse text-label">
               <thead>
                 <tr className="bg-muted/40 text-muted-foreground">
                   <th className="px-2 py-1.5 text-left font-medium">字段</th>
@@ -380,7 +381,9 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                           id={`gen-ui-col-dict-${column.columnName}`}
                           value={dictType}
                           disabled={saveColumn.isPending}
-                          onChange={(event) => patchColumn(column, { dictType: event.target.value })}
+                          onChange={(event) =>
+                            patchColumn(column, { dictType: event.target.value })
+                          }
                           className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-label"
                         >
                           <option value="">自动/未设置</option>
@@ -412,7 +415,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                   )
                 })}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
           {saveColumn.isSuccess && saveColumn.variables && (
             <div
@@ -466,7 +469,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           ) : auditQuery.data ? (
             <div data-testid="gen-ui-audit-list" className="overflow-x-auto">
-              <table className="font-[weight:inherit] w-full min-w-[640px] border-collapse text-label">
+              <AdminTable className="font-[weight:inherit] w-full min-w-[640px] border-collapse text-label">
                 <thead>
                   <tr className="bg-muted/40 text-muted-foreground">
                     <th className="px-2 py-1.5 text-left font-medium">时间</th>
@@ -522,7 +525,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                     )
                   })}
                 </tbody>
-              </table>
+              </AdminTable>
               {auditQuery.data.list.length === 0 && (
                 <div className="py-2 text-size-caption text-muted-foreground">暂无写操作记录</div>
               )}
@@ -550,9 +553,8 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
             <div className="text-muted-foreground">
               跳过列：
-              {generated.page.skipped
-                .map((item) => `${item.column}(${item.reason})`)
-                .join('、') || '无'}
+              {generated.page.skipped.map((item) => `${item.column}(${item.reason})`).join('、') ||
+                '无'}
             </div>
             <div className="font-mono text-size-caption text-muted-foreground">
               {generated.page.capabilities.map((capability) => capability.id).join(' · ')}

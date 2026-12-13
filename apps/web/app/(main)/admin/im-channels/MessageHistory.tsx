@@ -26,6 +26,7 @@ import type {
   ImPlatformMeta,
 } from '@ihui/types'
 import type { MessageHistoryFilter } from './types'
+import { AdminTable } from '@/components/common'
 
 interface MessageHistoryProps {
   platforms: ImPlatformMeta[]
@@ -145,7 +146,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
 
         {/* 表格(容器完整描边,无分割线) */}
         <div className="table-shell border-border">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/40 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">时间</th>
@@ -212,7 +213,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
                 })
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
 
         {/* 分页 */}

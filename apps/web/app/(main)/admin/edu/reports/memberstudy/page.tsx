@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
   BarChart3,
@@ -86,7 +86,7 @@ export default function EduReportsMemberStudyPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">学员学习报表</h1>
+        <AdminPageTitle className="page-title">学员学习报表</AdminPageTitle>
         <p className="page-subtitle">按学员统计报名课程、完成数与平均进度</p>
       </div>
 

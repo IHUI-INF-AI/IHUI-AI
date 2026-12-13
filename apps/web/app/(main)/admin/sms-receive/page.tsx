@@ -33,7 +33,7 @@ import { Input } from '@ihui/ui-react'
 import { Label } from '@ihui/ui-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import {
@@ -524,10 +524,10 @@ export default function SmsReceivePage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <MessageSquareMore className="h-6 w-6 text-primary" />
           短信接码
-        </h1>
+        </AdminPageTitle>
         <div className="flex items-center gap-2 text-body text-muted-foreground">
           余额:
           {balanceLoading ? (

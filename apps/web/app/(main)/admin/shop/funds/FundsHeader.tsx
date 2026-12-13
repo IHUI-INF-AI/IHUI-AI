@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { FundAccount } from './types'
 import { formatNumber, formatCurrency } from '@/lib/date-utils'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   accounts: FundAccount[]
@@ -38,10 +39,10 @@ export function FundsHeader({ accounts }: Props) {
   return (
     <>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Wallet className="h-6 w-6 text-primary" />
           {t('funds.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('funds.subtitle')}</p>
       </div>
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">

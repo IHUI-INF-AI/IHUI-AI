@@ -14,7 +14,7 @@ import { Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/
 import { cn } from '@/lib/utils'
 import { CronEditor } from '@/components/cron/CronEditor'
 import { getNextRuns, describeCron } from '@/components/cron/cron-parser'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ScheduleTask {
@@ -74,10 +74,10 @@ export default function AdminSchedulePage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Clock className="h-6 w-6 text-primary" />
             定时任务
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">可视化编排 Cron 调度</p>
         </div>
         <Button size="sm" onClick={startNew}>

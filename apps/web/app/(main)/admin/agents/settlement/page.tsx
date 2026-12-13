@@ -15,7 +15,7 @@ import { SettlementFilter } from './SettlementFilter'
 import { SettlementTable } from './SettlementTable'
 import { PAGE_SIZE, api, fetchSettlements, createMoneyFmt } from './helpers'
 import type { Settlement, SettlementSummary } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminSettlementPage() {
   const t = useTranslations('admin.agents.settlement')
@@ -86,10 +86,10 @@ export default function AdminSettlementPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Wallet className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

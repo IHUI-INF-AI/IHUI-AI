@@ -47,8 +47,7 @@ export default function SkillVersionsPage() {
   }, [data])
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-heading font-semibold">
@@ -66,7 +65,6 @@ export default function SkillVersionsPage() {
       </div>
 
       <VersionTable skills={skills} loading={isLoading} error={error as Error | null} />
-    </div>
     </AdminPageContainer>
   )
 }

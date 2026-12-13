@@ -41,6 +41,7 @@ import { EMPTY_FORM, fmtTime, statusBadgeClass } from './helpers'
 import type { CreateSessionForm, HealthState } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 export default function CrewPage() {
   const router = useRouter()
@@ -133,13 +134,12 @@ export default function CrewPage() {
       : null
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Bot className="h-6 w-6 text-primary" /> Crew 多智能体协作
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             5 角色流水线:planner → researcher → executor → reviewer → reporter
           </p>
@@ -389,7 +389,6 @@ export default function CrewPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
     </AdminPageContainer>
   )
 }

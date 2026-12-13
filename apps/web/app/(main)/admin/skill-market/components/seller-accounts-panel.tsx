@@ -9,22 +9,13 @@
 // GET /api/admin/skills-market/settlement、GET .../seller-accounts、
 // GET .../settlement/payout-manifest（只读参考，不发起转账）。
 
-import {
-  Loader2,
-  Users,
-} from 'lucide-react'
-
+import { Loader2, Users } from 'lucide-react'
 
 import { formatPrice } from '@ihui/shared/utils'
-import {
-  type SkillSellerAccountsResponse,
-} from '@ihui/shared/skills/market'
+import { type SkillSellerAccountsResponse } from '@ihui/shared/skills/market'
 
-
-import {
-  FLAG_LABEL,
-  shortId,
-} from '../skill-market-shared'
+import { FLAG_LABEL, shortId } from '../skill-market-shared'
+import { AdminTable } from '@/components/common'
 
 export function SellerAccountsPanel({
   data,
@@ -110,7 +101,7 @@ export function SellerAccountsPanel({
       )}
 
       <div className="table-shell">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">卖家</th>
@@ -193,7 +184,7 @@ export function SellerAccountsPanel({
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
     </div>
   )

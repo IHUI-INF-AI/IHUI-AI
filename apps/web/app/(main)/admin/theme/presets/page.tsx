@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Preset {
@@ -171,7 +171,7 @@ export default function PresetsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">预设主题</h1>
+        <AdminPageTitle className="page-title">预设主题</AdminPageTitle>
         <p className="page-subtitle">一键应用内置主题</p>
       </div>
 

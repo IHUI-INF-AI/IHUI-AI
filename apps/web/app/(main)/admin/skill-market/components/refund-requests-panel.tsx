@@ -9,10 +9,7 @@
 // GET /api/admin/skills-market/settlement、GET .../seller-accounts、
 // GET .../settlement/payout-manifest（只读参考，不发起转账）。
 
-import {
-  Inbox,
-  Loader2,
-} from 'lucide-react'
+import { Inbox, Loader2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
@@ -21,11 +18,8 @@ import {
   type AdminSkillRefundRequestListResponse,
 } from '@ihui/shared/skills/market'
 
-
-import {
-  REFUND_REQUEST_STATUS_LABEL,
-  shortId,
-} from '../skill-market-shared'
+import { REFUND_REQUEST_STATUS_LABEL, shortId } from '../skill-market-shared'
+import { AdminTable } from '@/components/common'
 
 export function RefundRequestsPanel({
   data,
@@ -72,7 +66,7 @@ export function RefundRequestsPanel({
 
   return (
     <div className="overflow-x-auto rounded-xl border">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 font-medium">申请时间</th>
@@ -145,7 +139,7 @@ export function RefundRequestsPanel({
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

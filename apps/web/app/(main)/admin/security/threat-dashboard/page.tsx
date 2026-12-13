@@ -19,7 +19,7 @@ import {
 import { cn } from '@/lib/utils'
 import { fetchThreatDashboard, scoreClass, scoreBgClass, formatTime } from './helpers'
 import type { ThreatDashboardData } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 const FB: ThreatDashboardData = {
   totalChecks: 0,
@@ -72,10 +72,10 @@ export default function ThreatDashboardPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <ShieldCheck className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
           {t('refresh')}
@@ -127,7 +127,7 @@ export default function ThreatDashboardPage() {
               </CardHeader>
               <CardContent className="min-[640px]:p-3 p-3 pt-0">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-body">
+                  <AdminTable className="w-full text-body">
                     <thead>
                       <tr className="bg-muted/40 text-left text-label text-muted-foreground">
                         <th className="px-3 py-2 font-medium">{t('colIp')}</th>
@@ -170,7 +170,7 @@ export default function ThreatDashboardPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               </CardContent>
             </Card>
@@ -189,7 +189,7 @@ export default function ThreatDashboardPage() {
               </CardHeader>
               <CardContent className="min-[640px]:p-3 p-3 pt-0">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-body">
+                  <AdminTable className="w-full text-body">
                     <thead>
                       <tr className="bg-muted/40 text-left text-label text-muted-foreground">
                         <th className="px-3 py-2 font-medium">{t('colIp')}</th>
@@ -231,7 +231,7 @@ export default function ThreatDashboardPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               </CardContent>
             </Card>

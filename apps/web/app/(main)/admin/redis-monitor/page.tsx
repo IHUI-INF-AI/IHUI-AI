@@ -13,7 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { StatCard } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { RedisMonitorResponse } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 
@@ -105,10 +105,10 @@ export default function RedisMonitorPage() {
           />
         </div>
       )}
-      <h1 className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2 page-title">
         <Cpu className="h-6 w-6 text-primary" />
         Redis 监控
-      </h1>
+      </AdminPageTitle>
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-4">
         <StatCard title="键" value={nf.format(o.totalKeys)} icon={Database} loading={isLoading} />
         <StatCard
@@ -172,7 +172,7 @@ export default function RedisMonitorPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="mt-3 w-full text-body">
+            <AdminTable className="mt-3 w-full text-body">
               <thead>
                 <tr className="text-left text-label text-muted-foreground">
                   <th className="px-3 py-2 font-medium">键</th>
@@ -210,7 +210,7 @@ export default function RedisMonitorPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

@@ -17,7 +17,7 @@ import type { Teacher, TForm } from './types'
 import { TeacherFilter } from './TeacherFilter'
 import { TeacherTable } from './TeacherTable'
 import { TeacherDialog } from './TeacherDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduTeacherPage() {
   const t = useTranslations('admin.edu.teacher')
@@ -119,7 +119,7 @@ export default function EduTeacherPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <TeacherFilter search={search} onSearchChange={setSearch} onCreate={openCreate} />

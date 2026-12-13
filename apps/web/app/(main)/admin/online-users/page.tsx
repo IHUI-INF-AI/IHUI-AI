@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import { apiOrThrow } from '@/lib/api'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { DataTable, type Column, Badge } from '@/components/data'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface OnlineUser {
@@ -147,10 +147,10 @@ export default function OnlineUsersPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Users className="h-6 w-6 text-primary" />
             在线用户
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">查看当前在线用户列表,支持强制下线</p>
         </div>
         <Badge variant="success">

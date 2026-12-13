@@ -12,6 +12,7 @@ import { TYPE_BADGE } from './helpers'
 import { ANN_TYPE_KEY } from '@/lib/content'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { Announcement } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: Announcement[]
@@ -42,7 +43,7 @@ export function AnnouncementTable({
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colTitle')}</th>
@@ -144,7 +145,7 @@ export function AnnouncementTable({
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
       <ConfirmDialogRenderer />
     </div>
   )

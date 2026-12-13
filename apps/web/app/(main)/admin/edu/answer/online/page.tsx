@@ -20,7 +20,7 @@ import { AnswerInput } from './AnswerInput'
 import { PaperSelectCard } from './PaperSelectCard'
 import { TYPE_LABEL_KEY } from './helpers'
 import type { Paper, Question } from './types'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 function AnswerOnlineContent() {
   const t = useTranslations('admin.edu.answer.online')
@@ -123,7 +123,7 @@ function AnswerOnlineContent() {
     <PageShell className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button asChild variant="ghost" size="sm">

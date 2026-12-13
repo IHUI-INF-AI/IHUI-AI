@@ -22,7 +22,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 interface Overview {
@@ -115,13 +115,13 @@ export default function AdminDistributionPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">分销中心</h1>
-        <p className="page-subtitle">
-          管理分销订单、佣金结算、规则配置与提现审核
-        </p>
+        <AdminPageTitle className="page-title">分销中心</AdminPageTitle>
+        <p className="page-subtitle">管理分销订单、佣金结算、规则配置与提现审核</p>
       </div>
 
-      {ovQ.isError && <Alert variant="warning" description="统计接口暂不可用，数值暂不展示，请稍后刷新" />}
+      {ovQ.isError && (
+        <Alert variant="warning" description="统计接口暂不可用，数值暂不展示，请稍后刷新" />
+      )}
 
       <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">
         {stats.map((s) => {

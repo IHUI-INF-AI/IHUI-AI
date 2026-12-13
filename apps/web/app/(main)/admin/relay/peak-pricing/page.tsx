@@ -32,7 +32,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface PeakRule {
@@ -255,10 +255,10 @@ export default function PeakPricingPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Clock className="h-5 w-5" aria-hidden />
             分时高峰倍率
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             按 UTC+8 时段对模型倍率上浮(高峰加价 /
             低谷折扣)。倍率链末环,命中即用不叠加;优先级高者先命中。
@@ -271,7 +271,7 @@ export default function PeakPricingPage() {
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">规则名</th>
@@ -349,7 +349,7 @@ export default function PeakPricingPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <div className="rounded-lg border p-3">

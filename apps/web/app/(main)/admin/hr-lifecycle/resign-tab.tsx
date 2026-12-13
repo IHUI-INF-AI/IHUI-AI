@@ -22,6 +22,7 @@ import {
   type HrResignation,
 } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost, downloadText } from './ui'
+import { AdminTable } from '@/components/common'
 
 /** 交接清单项 → 文案键(枚举映射,禁止模板拼接) */
 const CK_LABEL = {
@@ -155,7 +156,7 @@ export function ResignTab() {
         {rows.length === 0 ? (
           <Empty text={t('noResignations')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('employee')}</th>
@@ -227,7 +228,7 @@ export function ResignTab() {
                 )
               })}
             </tbody>
-          </table>
+          </AdminTable>
         )}
 
         {settleFor && (

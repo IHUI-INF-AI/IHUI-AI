@@ -19,7 +19,7 @@ import { apiOrThrow } from '@/lib/api'
 import { toggleId } from './helpers'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { ListResp } from './types'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminPageTitle } from '@/components/common'
 
 const PAGE_SIZE = 15
 
@@ -90,10 +90,10 @@ export default function AuthUserPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Shield className="h-6 w-6 text-primary" />
           角色授权用户
-        </h1>
+        </AdminPageTitle>
         <Button size="sm" variant="outline" onClick={() => router.push('/admin/roles')}>
           <X className="h-4 w-4" />
           返回

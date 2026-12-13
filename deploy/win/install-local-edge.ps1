@@ -1,0 +1,123 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+#
+# 本机边缘加速器安装器（只用于生产源站机，不随客户端分发）
+#
+# 作用：让本机对 https://www.aizhs.top 的访问走 127.0.0.1:443 -> 127.0.0.1:8801，
+#      绕开公网 Cloudflare 跨境链路；外网 DNS 与其它用户完全不受影响。
+# 证书：本机自建根证书 + www.aizhs.top 叶证书，只把根证书加入本机“受信任的根证书颁发机构”。
+# 服务：NSSM 注册 IHUI-LOCAL-EDGE，依赖 IHUI-WEB-ROUTER，随开机自启并自动重启。
+#
+# 用法（管理员 PowerShell）：
+#   .\install-local-edge.ps1
+#   .\install-local-edge.ps1 -Uninstall
+param(
+  [switch]$Uninstall,
+  [string]$NodeExe = 'D:\DevEnv\runtimes\node\node.exe',
+  [string]$ServiceName = 'IHUI-LOCAL-EDGE',
+  [string]$UpstreamService = 'IHUI-WEB-ROUTER'
+)
+
+$ErrorActionPreference = 'Stop'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$edgeDir = Join-Path $here 'local-edge'
+$script = Join-Path $here 'ihui-local-edge.mjs'
+$hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+$nssm = Join-Path $env:SystemRoot 'System32\nssm.exe'
+
+function Assert-Admin {
+  $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+  $p = New-Object Security.Principal.WindowsPrincipal($id)
+  if (-not $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw '需要管理员权限运行。'
+  }
+}
+
+function Remove-HostsBlock {
+  $lines = Get-Content -LiteralPath $hosts | Where-Object { $_ -notmatch 'IHUI-LOCAL-EDGE' }
+  Set-Content -LiteralPath $hosts -Value $lines -Encoding ascii
+  ipconfig /flushdns | Out-Null
+}
+
+if ($Uninstall) {
+  Assert-Admin
+  if (Test-Path $nssm) { & $nssm stop $ServiceName 2>$null | Out-Null; & $nssm remove $ServiceName confirm 2>$null | Out-Null }
+  Remove-HostsBlock
+  Write-Host 'IHUI 本机加速器已卸载；根证书保留，避免影响其它本机服务。'
+  exit 0
+}
+
+Assert-Admin
+if (-not (Test-Path $script)) { throw "缺少 $script" }
+if (-not (Test-Path $NodeExe)) { throw "缺少 Node：$NodeExe" }
+if (-not (Test-Path $nssm)) { throw "缺少 NSSM：$nssm" }
+New-Item -ItemType Directory -Force -Path $edgeDir | Out-Null
+
+$rootCrt = Join-Path $edgeDir 'root.cert.pem'
+$leafCrt = Join-Path $edgeDir 'leaf.cert.pem'
+$leafKey = Join-Path $edgeDir 'leaf.key.pem'
+$pfx = Join-Path $edgeDir 'local-edge.pfx'
+$passFile = Join-Path $edgeDir 'local-edge.pfx.pass'
+
+if (-not (Test-Path $pfx)) {
+  if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) { throw '需要 openssl 生成本机证书。' }
+  Push-Location $edgeDir
+  try {
+    @'
+[req]
+distinguished_name=dn
+x509_extensions=v3_ca
+prompt=no
+[dn]
+CN=IHUI Local Edge Root
+[v3_ca]
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign
+subjectKeyIdentifier=hash
+'@ | Set-Content -LiteralPath 'root.cnf' -Encoding ascii
+    @'
+[req]
+distinguished_name=dn
+prompt=no
+[dn]
+CN=www.aizhs.top
+[v3_leaf]
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:www.aizhs.top
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+'@ | Set-Content -LiteralPath 'leaf.cnf' -Encoding ascii
+    $pw = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+    Set-Content -LiteralPath $passFile -Value $pw -Encoding ascii -NoNewline
+    openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes -keyout root.key.pem -out root.cert.pem -config root.cnf 2>$null
+    openssl req -newkey rsa:2048 -sha256 -nodes -keyout leaf.key.pem -out leaf.csr.pem -config leaf.cnf 2>$null
+    openssl x509 -req -in leaf.csr.pem -CA root.cert.pem -CAkey root.key.pem -CAcreateserial -out leaf.cert.pem -days 1825 -sha256 -extfile leaf.cnf -extensions v3_leaf 2>$null
+    openssl pkcs12 -export -out local-edge.pfx -inkey leaf.key.pem -in leaf.cert.pem -certfile root.cert.pem -passout "file:local-edge.pfx.pass" 2>$null
+  } finally { Pop-Location }
+  certutil -addstore -f Root $rootCrt | Out-Null
+  icacls $edgeDir /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null
+}
+
+& $nssm stop $ServiceName 2>$null | Out-Null
+& $nssm remove $ServiceName confirm 2>$null | Out-Null
+& $nssm install $ServiceName $NodeExe $script
+& $nssm set $ServiceName AppDirectory $here
+& $nssm set $ServiceName AppStdout (Join-Path $edgeDir 'local-edge.log')
+& $nssm set $ServiceName AppStderr (Join-Path $edgeDir 'local-edge.log.err')
+& $nssm set $ServiceName AppExit Default Restart
+& $nssm set $ServiceName AppRestartDelay 2000
+& $nssm set $ServiceName Start SERVICE_AUTO_START
+sc.exe config $ServiceName depend= $UpstreamService | Out-Null
+
+Remove-HostsBlock
+Add-Content -LiteralPath $hosts -Value "`r`n127.0.0.1 www.aizhs.top # IHUI-LOCAL-EDGE`r`n::1 www.aizhs.top # IHUI-LOCAL-EDGE" -Encoding ascii
+ipconfig /flushdns | Out-Null
+& $nssm start $ServiceName
+Start-Sleep -Seconds 2
+try {
+  $r = Invoke-WebRequest -Uri 'https://www.aizhs.top/api/health' -TimeoutSec 10 -UseBasicParsing
+  Write-Host "IHUI 本机加速器已就绪：HTTP $($r.StatusCode)，$(($r.Content).Trim())"
+} catch {
+  throw "本机加速器启动后健康检查失败：$($_.Exception.Message)"
+}

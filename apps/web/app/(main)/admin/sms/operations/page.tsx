@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, Send } from 'lucide-react'
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import { BASE } from './helpers'
 import { LogPanel } from './LogPanel'
@@ -31,10 +31,10 @@ export default function SmsOperationsPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Send className="h-6 w-6 text-primary" />
           {t('page.title')}
-        </h1>
+        </AdminPageTitle>
         <Button variant="outline" size="sm" onClick={() => setRefreshKey((k) => k + 1)}>
           <RefreshCw className={isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
           {tc('refresh')}

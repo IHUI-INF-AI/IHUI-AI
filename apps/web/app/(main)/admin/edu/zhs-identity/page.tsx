@@ -20,7 +20,7 @@ import { ZhsIdentityTable } from './ZhsIdentityTable'
 import { ZhsIdentityDialog } from './ZhsIdentityDialog'
 import { PAGE_SIZE, PERM, EMPTY, EMPTY_SEARCH, EXPORT_COLS, zhsIdentityToForm } from './helpers'
 import type { ZhsIdentity, CForm, Search } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduZhsIdentityPage() {
   const t = useTranslations('admin.eduZhsIdentity')
@@ -126,7 +126,7 @@ export default function EduZhsIdentityPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex gap-2">

@@ -16,7 +16,7 @@ import { DispatchFormView } from './DispatchFormView'
 import { DispatchResultView } from './DispatchResultView'
 import { EMPTY_FORM, parseUserIds } from './helpers'
 import type { DispatchForm, DispatchResult } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function NotificationDispatchPage() {
   const t = useTranslations('adminTools')
@@ -74,10 +74,10 @@ export default function NotificationDispatchPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Bell className="h-6 w-6 text-primary" />
           {t('nd.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('nd.subtitle')}</p>
       </div>
 

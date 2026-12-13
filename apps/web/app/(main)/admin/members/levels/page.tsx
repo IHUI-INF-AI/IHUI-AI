@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { useVipCrud } from './useVipCrud'
 import { VipTable } from './VipTable'
 import { VipFormDialog, VipDeleteDialog } from './VipDialogs'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   LEVEL_RESOURCE,
   LEVEL_PERM,
@@ -84,10 +84,10 @@ export default function VipLevelPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Crown className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
       </div>
 
       <div className="flex gap-1 rounded-lg border bg-muted/30 p-1">

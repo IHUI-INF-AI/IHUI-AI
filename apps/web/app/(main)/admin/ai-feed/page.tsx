@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { PageHeader } from '@/components/layout'
 import { fetchApi } from '@/lib/api'
 import { Loader2, RefreshCw, Activity, AlertTriangle } from 'lucide-react'
+import { AdminPageContainer } from '@/components/common'
 
 /**
  * AI 资讯采集健康看板（管理端）。
@@ -101,7 +102,7 @@ export default function AiFeedHealthPage() {
   const totalItems = list.reduce((a, x) => a + x.itemCount, 0)
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <PageHeader
         title="AI 资讯采集健康看板"
         subtitle="各数据源最近采集状态、条目量与一键重采"
@@ -194,7 +195,7 @@ export default function AiFeedHealthPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </AdminPageContainer>
   )
 }
 

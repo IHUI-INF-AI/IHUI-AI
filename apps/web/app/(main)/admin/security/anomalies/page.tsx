@@ -20,7 +20,7 @@ import {
   PAGE_SIZE,
 } from './helpers'
 import type { AnomalyEvent } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 export default function AnomaliesPage() {
   const t = useTranslations('admin.anomalies')
@@ -70,7 +70,7 @@ export default function AnomaliesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
@@ -111,7 +111,7 @@ export default function AnomaliesPage() {
           </form>
 
           <div className="table-shell border-border bg-card">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 whitespace-nowrap">{t('colTime')}</th>
@@ -220,7 +220,7 @@ export default function AnomaliesPage() {
                   })
                 )}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
 
           <ListPager

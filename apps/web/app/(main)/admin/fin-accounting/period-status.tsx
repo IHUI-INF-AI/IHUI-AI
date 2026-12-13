@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 interface PeriodStatus {
   currentPeriod: string
@@ -63,7 +64,7 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
       ) : d.periods.length === 0 ? (
         <Empty text={t('noClosedPeriods')} />
       ) : (
-        <table className="w-full">
+        <AdminTable className="w-full">
           <thead>
             <tr>
               <th className={th}>{t('period')}</th>
@@ -84,7 +85,7 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
     </Card>
   )

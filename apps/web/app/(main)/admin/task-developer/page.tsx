@@ -19,7 +19,7 @@ import { TaskDeveloperTable } from './TaskDeveloperTable'
 import { TaskDeveloperDialog } from './TaskDeveloperDialog'
 import { RESOURCE, PERMS, EMPTY_FORM, EXPORT_COLS } from './helpers'
 import type { TaskDeveloper, TaskDeveloperForm, PageData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function TaskDeveloperPage() {
   const qc = useQueryClient()
@@ -146,10 +146,10 @@ export default function TaskDeveloperPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Terminal className="h-6 w-6 text-primary" />
           任务开发者管理
-        </h1>
+        </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={PERMS.export}>
             <Button variant="outline" size="sm" onClick={handleExport}>

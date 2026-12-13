@@ -24,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TrendGranularity, VisitTrendResponse } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 const FALLBACK: VisitTrendResponse = {
@@ -70,10 +70,10 @@ export default function VisitTrendPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <TrendingUp className="h-6 w-6 text-primary" />
             访问趋势
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">PV / UV 趋势、来源与热门页面</p>
         </div>
         <div className="flex items-center gap-1 rounded-md border bg-muted/30 p-0.5">

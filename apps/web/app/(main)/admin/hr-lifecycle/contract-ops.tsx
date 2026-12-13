@@ -18,6 +18,7 @@ import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, todayStr, type HrContract } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
+import { AdminTable } from '@/components/common'
 
 interface ContractSummary {
   today: string
@@ -270,7 +271,7 @@ export function ContractOps() {
         {rows.length === 0 ? (
           <Empty text={t('noExpiring')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('contractNo')}</th>
@@ -338,7 +339,7 @@ export function ContractOps() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
 
         {action && (

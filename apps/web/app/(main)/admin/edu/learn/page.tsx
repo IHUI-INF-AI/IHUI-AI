@@ -19,7 +19,7 @@ import { LearnTable } from './LearnTable'
 import { LearnDialog } from './LearnDialog'
 import { PAGE_SIZE, EMPTY, SUB_LINKS, lessonToForm } from './helpers'
 import type { Category, Lesson, LForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduLearnPage() {
   const t = useTranslations('admin.edu.learn.index')
@@ -134,7 +134,7 @@ export default function EduLearnPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

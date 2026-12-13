@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { CalendarCheck, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
 import type { SigninRule } from './types'
-import { LogPager, AdminPageContainer } from '@/components/common'
+import { LogPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 
 const BADGE: Record<number, string> = {
@@ -62,10 +62,10 @@ export default function AdminSigninRulePage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex min-w-0 items-center gap-2 page-title">
+        <AdminPageTitle className="flex min-w-0 items-center gap-2 page-title">
           <CalendarCheck className="h-6 w-6 shrink-0 text-primary" />
           <span className="truncate">{t('title')}</span>
-        </h1>
+        </AdminPageTitle>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <SearchInput
             value={crud.search}
@@ -82,7 +82,7 @@ export default function AdminSigninRulePage() {
       </div>
       <div className="rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead>
               <tr className="text-left text-muted-foreground">
                 {head.map((h, i) => (
@@ -119,10 +119,16 @@ export default function AdminSigninRulePage() {
                     </td>
                     <td className={c}>
                       <div className="flex items-center justify-end gap-1">
-                        <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(r)}>
+                        <Button
+                          aria-label="编辑"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => crud.openEdit(r)}
+                        >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button aria-label="删除"
+                        <Button
+                          aria-label="删除"
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => void crud.remove(r.id)}
@@ -135,7 +141,7 @@ export default function AdminSigninRulePage() {
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
       <LogPager

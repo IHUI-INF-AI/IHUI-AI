@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { UserAgentAudioView } from './views/audio-view'
 import { UserAgentContextView } from './views/context-view'
 import { UserAgentImageView } from './views/image-view'
+import { AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 export type UserAgentAssetTab = 'audio' | 'context' | 'image'
 
@@ -45,12 +46,12 @@ export function UserAgentAssetsView({ initialTab }: { initialTab?: string }) {
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Boxes className="h-6 w-6 text-primary" />
           用户智能体资产
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">音频、对话上下文与图片记录统一管理</p>
       </div>
 
@@ -80,6 +81,6 @@ export function UserAgentAssetsView({ initialTab }: { initialTab?: string }) {
           <UserAgentImageView />
         </TabsContent>
       </Tabs>
-    </div>
+    </AdminPageContainer>
   )
 }

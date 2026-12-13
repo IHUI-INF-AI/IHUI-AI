@@ -11,7 +11,13 @@ import { toast } from 'sonner'
 import { Banknote, Check, X } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { TruncatedText, ListPager, AdminPageContainer } from '@/components/common'
+import {
+  TruncatedText,
+  ListPager,
+  AdminPageContainer,
+  AdminTable,
+  AdminPageTitle,
+} from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useWithdrawalMachine } from '@/lib/workflows'
 import { usePrompt } from '@/hooks/use-confirm'
@@ -97,10 +103,10 @@ export default function AdminWithdrawalPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Banknote className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
@@ -133,7 +139,7 @@ export default function AdminWithdrawalPage() {
 
       <div className="rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left">{t('colUser')}</th>
@@ -227,7 +233,7 @@ export default function AdminWithdrawalPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
 

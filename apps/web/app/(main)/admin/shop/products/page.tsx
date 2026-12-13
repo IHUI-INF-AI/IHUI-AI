@@ -20,7 +20,7 @@ import { ProductTable } from './ProductTable'
 import { ProductDialog } from './ProductDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, getExportColumns, productToForm } from './helpers'
 import type { Product, ListData, ProductForm, ProductSearch } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminShopProductsPage() {
   const t = useTranslations('admin.shop')
@@ -165,10 +165,10 @@ export default function AdminShopProductsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Package className="h-6 w-6 text-primary" />
             {t('products.title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('products.subtitle')}</p>
         </div>
         <div className="flex gap-2">
