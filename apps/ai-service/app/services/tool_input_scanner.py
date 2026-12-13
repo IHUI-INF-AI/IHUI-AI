@@ -63,8 +63,8 @@ DEFAULT_MAX_ARG_LEN = 2000
 _PATH_TRAVERSAL = re.compile(r"(?:^|[/\\])\.\.(?=[/\\]|$)")
 # 纯父目录导航:cd .. / cd ../.. —— 只改变当前目录,不读写具体文件。
 # 战场实测(BFCL base_0):`cd(folder='..')` 被 path_traversal 硬拦,
-# 模型只能改走错误路径,整题从 3/4 掉到 1/4。这里只对 cd 的“纯 .. 段”
-# 放行;`../../etc/passwd` 这类带具体目标的仍命中。
+# 模型只能改走错误路径,该题最后一回合失败、整题止步 3/4。这里只对 cd 的
+# “纯 .. 段”放行;`../../etc/passwd` 这类带具体目标的仍命中。
 _PARENT_NAV_ONLY = re.compile(r"^\.\.(?:[/\\]\.\.)*[/\\]?$")
 _PARENT_NAV_TOOLS = frozenset({"cd"})
 # 绝对绝对路径逃逸辅助(leading ~/ 也常是越权信号,此处只报 .. 分段)
