@@ -21,7 +21,7 @@ import { Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, MonitorSmartphone } from 'lucide-react-native'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { DevicesScreen as SharedDevicesScreen } from '@ihui/rn-app/features/devices/DevicesScreen'
 import { appAlert } from '../components/BottomPops'
@@ -36,7 +36,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 const CARD_STYLE = {
   flexDirection: 'row' as const,
   alignItems: 'center' as const,
-  gap: 10,
+  gap: rnSpacing['sm-loose'],
   marginBottom: 12,
   padding: 14,
   borderRadius: rnRadius.xl,

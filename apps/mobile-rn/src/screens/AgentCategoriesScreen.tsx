@@ -313,7 +313,7 @@ function makeStyles() {
     paidBadge: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 3,
+      gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,

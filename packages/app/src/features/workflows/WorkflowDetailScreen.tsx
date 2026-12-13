@@ -601,7 +601,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     primaryBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -615,7 +615,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     outlineBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -627,7 +627,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     dangerBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,

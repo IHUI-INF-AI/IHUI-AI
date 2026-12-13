@@ -20,7 +20,11 @@ import type { SettingsScreenProps, SharedNotificationToggles } from '../../types
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
 import { PasswordField } from '../../components/PasswordField'
-import { groupedListCardStyle, groupedListRowStyle } from '../../components/grouped-list/GroupedList'
+import {
+  groupedListCardStyle,
+  groupedListRowStyle,
+  groupedListSectionTitle,
+} from '../../components/grouped-list/GroupedList'
 
 import { AppImage, AppModal, Switch, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
@@ -482,8 +486,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   const cardBg = colorScheme === 'dark' ? tk.surface.muted : tk.surface.light
   // cell 标签文字:浅色 text.medium(对齐 uniapp item-label),深色沿用 text.primary
   const rowLabelColor = colorScheme === 'dark' ? tk.text.primary : tk.text.medium
-  // 分组标题:浅色 text.secondary(对齐 uniapp section-title),深色沿用 text.secondary
-  const sectionTitleColor = tk.text.secondary
   return StyleSheet.create({
     // page-bg-exempt: pageBg = tk.surface.bg(见上方常量),门静态看不到变量值,故显式自证 until 2027-12-10
     container: { flex: 1, backgroundColor: pageBg },
@@ -524,7 +526,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     subText: { fontSize: rnType.body.size, color: tk.text.secondary },
     section: { gap: rnSpacing.sm },
-    sectionTitle: { fontSize: rnType.body.size, color: sectionTitleColor },
+    // 分组标题口径与「我的」页同源:字号/颜色只由 group 工厂给(改一处两屏同变)
+    sectionTitle: groupedListSectionTitle(tk),
     // 分组卡片与行壳的唯一来源 = grouped-list 工厂:
     // 改 GROUPED_LIST_HAIRLINE / groupedListRowStyle 一处,所有引用它的屏同时变。
     sectionCard: groupedListCardStyle(),

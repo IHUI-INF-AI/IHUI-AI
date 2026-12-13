@@ -100,7 +100,7 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
     moreBenefits: 'moreBenefits',
     buttons: [{ key: 'btnConfirm', primary: true, action: 'confirm' }],
     // 对齐 Uniapp index.vue padding 10rpx 0(≈5px)
-    benefitGap: 5,
+    benefitGap: rnSpacing['xs-loose'],
   },
   indexs: {
     seg: 'indexs',
@@ -111,7 +111,7 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
       { key: 'btnClose', primary: false, action: 'close' },
     ],
     // 对齐 Uniapp indexs.vue gap 12rpx(≈6px)
-    benefitGap: 6,
+    benefitGap: rnSpacing['xs-loose'],
   },
   levelIndex: {
     seg: 'levelIndex',
@@ -120,7 +120,7 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
     levelText: 'levelText',
     buttons: [{ key: 'btnConfirm', primary: true, action: 'confirm' }],
     // 对齐 Uniapp levelIndex.vue gap 6rpx(≈3px)
-    benefitGap: 3,
+    benefitGap: rnSpacing.xs,
   },
   privateAdvisory: {
     seg: 'privateAdvisory',
@@ -128,7 +128,7 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
     moreBenefits: '',
     buttons: [{ key: 'btnConfirm', primary: true, action: 'confirm' }],
     // 对齐 Uniapp privateAdvisory 默认间距 12rpx(≈6px)
-    benefitGap: 6,
+    benefitGap: rnSpacing['xs-loose'],
   },
 }
 

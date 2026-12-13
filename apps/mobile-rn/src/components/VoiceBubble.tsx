@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   bars: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: rnSpacing.xs,
     height: 16,
   },
   bar: {

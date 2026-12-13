@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   // gap 归零、由按钮自身的水平内衬撑出 8dp 视觉间距,命中区同步加大
   msgActions: {
     flexDirection: 'row',
-    gap: 0,
+    gap: rnSpacing.none,
     marginTop: rpx(8),
     paddingLeft: rpx(taroSpacing.sm),
   },

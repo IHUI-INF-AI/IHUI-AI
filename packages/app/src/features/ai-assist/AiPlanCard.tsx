@@ -177,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
-      gap: 7,
+      gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
     title: {

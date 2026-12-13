@@ -93,7 +93,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     cardSub: { fontSize: rnType.label.size, color: tk.text.secondary },
     cardBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
     metaRow: {
       flexDirection: 'row',
@@ -196,7 +196,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     fieldValue: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
-    linkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
+    linkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['xs-loose'] },
     linkText: { flex: 1, fontSize: rnType.label.size, color: tk.brandAccent.deep },
     textarea: {
       minHeight: 96,
@@ -241,7 +241,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       alignSelf: 'flex-start',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,

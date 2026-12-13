@@ -32,7 +32,7 @@ export function createAgreementStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     subtitle: { fontSize: rnType.body.size, color: tk.text.secondary },
-    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     metaLabel: { fontSize: rnType.label.size, color: tk.text.medium },
     metaValue: { fontSize: rnType.label.size, color: tk.text.secondary },
     paragraph: {

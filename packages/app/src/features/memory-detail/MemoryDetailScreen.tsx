@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     outlineBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -326,7 +326,7 @@ function createStyles(tk: AppThemeTokens) {
     dangerBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,

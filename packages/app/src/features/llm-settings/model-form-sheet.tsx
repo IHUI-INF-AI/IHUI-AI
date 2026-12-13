@@ -375,7 +375,7 @@ export function LlmModelFormSheet({
               marginBottom: rnSpacing.xs,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'], flexShrink: 1 }}>
               <Settings2 size={14} color={tone.text.secondary} />
               <Text
                 style={{
@@ -387,7 +387,7 @@ export function LlmModelFormSheet({
                 {t('llmSettings.v2.modelParams.title')}
               </Text>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
               <Tappable
                 accessibilityRole="button"
                 accessibilityLabel={t('a11y.copyCode')}
@@ -403,7 +403,7 @@ export function LlmModelFormSheet({
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 3,
+                  gap: rnSpacing.xs,
                   padding: rnSpacing.xs,
                 }}
                 hitSlop={6}
@@ -430,11 +430,11 @@ export function LlmModelFormSheet({
               flexDirection: 'row',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: 6,
+              gap: rnSpacing['xs-loose'],
               marginBottom: rnSpacing.xs,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
               <Sparkles size={12} color={tone.text.tertiary} />
               <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
                 {t('llmSettings.v2.modelParams.presets')}

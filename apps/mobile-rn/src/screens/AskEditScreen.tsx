@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
-  field: { gap: 5 },
+  field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   input: {

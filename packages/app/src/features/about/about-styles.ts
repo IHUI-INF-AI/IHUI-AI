@@ -49,7 +49,7 @@ export function createAboutStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       alignSelf: 'flex-start',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,

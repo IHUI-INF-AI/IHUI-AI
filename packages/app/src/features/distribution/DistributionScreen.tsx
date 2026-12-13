@@ -604,7 +604,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       ...ELEVATION_STEPS.lg,
     },
-    serviceFloatInfo: { gap: 1 },
+    serviceFloatInfo: { gap: rnSpacing['2xs'] },
     serviceFloatLabel: { fontSize: rnType.caption.size, color: tk.brand.ctaForeground },
     serviceFloatAmount: {
       fontSize: rnType.body.size,

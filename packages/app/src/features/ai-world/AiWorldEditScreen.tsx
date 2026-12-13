@@ -243,7 +243,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    field: { gap: 5 },
+    field: { gap: rnSpacing['xs-loose'] },
     label: { fontSize: rnType.label.size, color: tk.text.secondary },
     input: {
       minHeight: rnControlHeight.medium,

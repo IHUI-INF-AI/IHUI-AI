@@ -237,7 +237,7 @@ export function LlmBulkDialog({
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: 6,
+    gap: rnSpacing['xs-loose'],
   })
   const tabTextStyle = (active: boolean) => ({
     fontSize: rnType.bodySm.size,
@@ -360,7 +360,7 @@ export function LlmBulkDialog({
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexDirection: 'row',
-                    gap: 5,
+                    gap: rnSpacing['xs-loose'],
                     backgroundColor: tone.surface.card,
                   }}
                 >

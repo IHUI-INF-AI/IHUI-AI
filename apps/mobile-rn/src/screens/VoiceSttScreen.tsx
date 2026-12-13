@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   uploadHint: { fontSize: rnType.caption.size, color: tokens.text.medium },
-  field: { gap: 5 },
+  field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   primaryBtn: {
     height: rnControlHeight.touch,

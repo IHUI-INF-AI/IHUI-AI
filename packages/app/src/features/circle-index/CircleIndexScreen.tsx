@@ -282,7 +282,7 @@ function createStyles(tk: AppThemeTokens) {
     stat: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 3,
+      gap: rnSpacing.xs,
     },
     statText: {
       fontSize: rnType.label.size,

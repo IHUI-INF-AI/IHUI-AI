@@ -67,7 +67,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
     favBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: 5,
       borderRadius: rnRadius.md,

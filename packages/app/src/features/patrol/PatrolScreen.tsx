@@ -934,7 +934,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
     },
-    inlineLink: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    inlineLink: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     linkText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -947,7 +947,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.lg,
       marginTop: rnSpacing.xs,
     },
-    actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    actionBtn: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     actionText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

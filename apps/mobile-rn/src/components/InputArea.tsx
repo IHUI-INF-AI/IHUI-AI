@@ -1227,7 +1227,7 @@ const styles = StyleSheet.create({
   voiceBars: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: rnSpacing.xs,
     height: INPUT_AREA_VOICE_BARS_HEIGHT_PX,
     justifyContent: 'center',
   },

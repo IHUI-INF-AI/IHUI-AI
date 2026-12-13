@@ -453,7 +453,7 @@ function SwipeableConversationItem({
             </View>
           ) : null}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: rnSpacing.xs }}>
               <Text
                 numberOfLines={1}
                 style={{
@@ -681,7 +681,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
         style={{
           height: WEB_ROW_HEIGHT,
           paddingHorizontal: WEB_ROW_PAD_X,
-          columnGap: 8,
+          columnGap: rnSpacing.sm,
         }}
         android_ripple={{ color: tokens.surface.muted }}
       >
@@ -705,7 +705,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
       </Tappable>
       {expanded ? (
         // web 分组内容:flex-col gap-0.5 + pl-2(8px 右缩进) —— gap 2、左内边距 8
-        <View style={{ rowGap: 2, paddingLeft: 8 }}>
+        <View style={{ rowGap: rnSpacing['2xs'], paddingLeft: 8 }}>
           {items.map((item) =>
             item.children && item.children.length > 0 ? (
               <NavExpandableRow key={item.key} item={item} />
@@ -1338,7 +1338,7 @@ export function Drawer(props: DrawerProps) {
                         {t('drawer.taskList')}
                       </Text>
                       {isLoggedIn ? (
-                        <View className="flex-row items-center" style={{ columnGap: 4 }}>
+                        <View className="flex-row items-center" style={{ columnGap: rnSpacing.xs }}>
                           {historyCount > 0 ? (
                             <View
                               style={{
@@ -1567,7 +1567,7 @@ export function Drawer(props: DrawerProps) {
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          columnGap: 4,
+                          columnGap: rnSpacing.xs,
                           paddingHorizontal: 8,
                           paddingVertical: 4,
                           borderRadius: rnRadiusFor.control,
@@ -1618,7 +1618,7 @@ export function Drawer(props: DrawerProps) {
                         height: WEB_MORE_HEIGHT,
                         marginTop: 4,
                         paddingHorizontal: 8,
-                        columnGap: 8,
+                        columnGap: rnSpacing.sm,
                       }}
                       android_ripple={{ color: tokens.surface.muted }}
                     >
@@ -1664,7 +1664,7 @@ export function Drawer(props: DrawerProps) {
                         style={{
                           height: 36,
                           paddingHorizontal: rnSpacing['sm-loose'],
-                          columnGap: 6,
+                          columnGap: rnSpacing['xs-loose'],
                         }}
                       >
                         <Pressable
@@ -1673,7 +1673,7 @@ export function Drawer(props: DrawerProps) {
                           accessibilityState={{ expanded: customOpen }}
                           accessibilityLabel={t('drawer.customGroup')}
                           className="flex-1 flex-row items-center active:opacity-60"
-                          style={{ columnGap: 6 }}
+                          style={{ columnGap: rnSpacing['xs-loose'] }}
                         >
                           <Text
                             numberOfLines={1}

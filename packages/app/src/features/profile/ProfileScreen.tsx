@@ -12,7 +12,11 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { groupedListCardStyle, groupedListRowStyle } from '../../components/grouped-list/GroupedList'
+import {
+  groupedListCardStyle,
+  groupedListRowStyle,
+  groupedListSectionTitle,
+} from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
@@ -433,11 +437,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.secondary,
     },
     menuSection: { gap: rnSpacing.sm },
-    sectionTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.medium,
-    },
+    // 与设置页同一口径:标题的字号/颜色只由工厂给(改一处两屏同变;字重走默认 400)
+    sectionTitle: groupedListSectionTitle(tk),
     // 与设置页同一套:分组卡片 + 行壳全部来自 grouped-list 工厂(改一处全端同变)
     menuCard: groupedListCardStyle(),
     menuItem: { ...groupedListRowStyle(tk, colorScheme), gap: rnSpacing['sm-loose'] },

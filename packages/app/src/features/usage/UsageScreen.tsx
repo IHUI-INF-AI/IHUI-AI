@@ -322,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
     },
-    modelRow: { gap: 3 },
+    modelRow: { gap: rnSpacing.xs },
     modelHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     modelName: { flex: 1, fontSize: rnType.label.size, color: tk.text.primary },
   })

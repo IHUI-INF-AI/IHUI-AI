@@ -317,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
     listGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 0,
+      gap: rnSpacing.none,
       rowGap: rnSpacing.md,
       justifyContent: 'space-between',
     },

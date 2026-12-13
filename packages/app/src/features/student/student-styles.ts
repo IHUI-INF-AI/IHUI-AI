@@ -138,7 +138,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     exportBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -179,7 +179,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
     },
-    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
     thumb: {
       width: 84,

@@ -67,7 +67,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
     badge: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
       borderRadius: rnRadius.md,

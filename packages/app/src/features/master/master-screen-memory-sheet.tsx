@@ -15,6 +15,7 @@ import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Input, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
+import { rnSpacing } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryGroup } from './master-screen-types'
@@ -63,7 +64,7 @@ export function MasterMemorySheet({
       />
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'], flex: 1 }}>
             <Brain size={16} color={tk.text.secondary} />
             <Text style={styles.sheetTitle}>{titleLabel}</Text>
             {allTotal > 0 ? (
@@ -94,7 +95,7 @@ export function MasterMemorySheet({
         </View>
 
         {allTotal > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'], marginBottom: 8 }}>
             <Search size={14} color={tk.text.secondary} />
             <View style={{ flex: 1 }}>
               <Input value={keyword} onChangeText={setKeyword} placeholder="搜记忆内容" />

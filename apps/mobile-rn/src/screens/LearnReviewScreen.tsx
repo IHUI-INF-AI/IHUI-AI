@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   resultCell: {
     flex: 1,
     alignItems: 'center',
-    gap: 3,
+    gap: rnSpacing.xs,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.bg,
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
   progressLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: rnSpacing['xs-loose'],
     paddingTop: rnSpacing['2xs'],
   },
   progressText: { fontSize: rnType.caption.size, color: tokens.text.medium },

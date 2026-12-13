@@ -1023,7 +1023,7 @@ const styles = StyleSheet.create({
   recordingWave: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: rnSpacing.xs,
     height: 18,
   } as ViewStyle,
   recordingWaveBar: {

@@ -367,7 +367,7 @@ function UserInfoCardNew({
  *  - `paddingHorizontal: rnSpacing['3xl']`(登录钮)/ `paddingVertical: rnSpacing.xs`(nameRow)/ `paddingHorizontal: rnSpacing.sm`
  *    + `paddingVertical: 6`(tokenRow / growthRow / inviteRow 的 muted 面板)/ `marginLeft: rnSpacing.xs` × 3
  *    + `marginBottom: rnSpacing.xs` × 2 / 弹窗整套(`padding: rnSpacing.xl`、`fontSize: rnType.subtitle.size`、`paddingHorizontal: rnSpacing['2xl']`、
- *    `paddingVertical: rnSpacing.sm`、`fontSize: rnType.body.size`、`marginBottom: rnSpacing.lg`、`gap: 6`、`lineHeight: 20`)
+ *    `paddingVertical: rnSpacing.sm`、`fontSize: rnType.body.size`、`marginBottom: rnSpacing.lg`、`gap: rnSpacing['xs-loose']`、`lineHeight: 20`)
  *    / initials(`fontSize: 32`)。
  *  共同锚里没有对应的档,原因只有两种:① **小程序端根本不渲染这一格**(登录钮的胶囊横向档、
  *  等级弹窗、邀请码行、initials 兜底 —— spec 文件末差异登记第 1/3/4 条);

@@ -58,7 +58,7 @@ export function createUserFansStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    rowMain: { flex: 1, gap: 3 },
+    rowMain: { flex: 1, gap: rnSpacing.xs },
     nickname: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

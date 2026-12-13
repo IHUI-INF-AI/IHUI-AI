@@ -256,7 +256,7 @@ function makeStyles() {
     badgeTextDraft: { color: tokens.text.secondary },
     summary: { fontSize: rnType.label.size, lineHeight: 17, color: tokens.text.secondary },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
     pager: {
       flexDirection: 'row',

@@ -103,7 +103,7 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
     modelRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
       paddingTop: rnSpacing.xs,
     },
     modelText: { flex: 1, fontSize: rnType.caption.size, color: tk.text.medium },

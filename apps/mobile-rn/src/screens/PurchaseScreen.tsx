@@ -466,7 +466,7 @@ function makeStyles() {
       color: tokens.brandAccent.deep,
     },
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    featureRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    featureRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     featureText: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
     label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tokens.text.secondary },
     input: {

@@ -21,7 +21,7 @@ const SkillIcon = semanticIconComponent('skill')
 
 /** 星行几何与主题无关(只有颜色走 token),故不进 createStyles */
 const starStyle = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
 })
 
 /** 五星(满星按 round(score),只读展示)—— 与 web `RatingStars` 同口径 */

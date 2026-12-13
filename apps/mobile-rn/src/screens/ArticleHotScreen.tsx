@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   rankTextTop: { color: tokens.brandAccent.deep },
-  rowMain: { flex: 1, gap: 3 },
+  rowMain: { flex: 1, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.semibold,
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
-  viewMeta: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  viewMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   cover: {
     width: 72,
     height: 52,

@@ -384,7 +384,7 @@ function makeStyles() {
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tokens.surface.card,
-      gap: 5,
+      gap: rnSpacing['xs-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemName: {

@@ -57,7 +57,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     coverFallback: { alignItems: 'center', justifyContent: 'center' },
-    info: { flex: 1, gap: 5 },
+    info: { flex: 1, gap: rnSpacing['xs-loose'] },
     title: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,

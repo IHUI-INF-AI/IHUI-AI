@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react'
 import { Platform, ScrollView, Text, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
-import { rnRadius, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
@@ -213,7 +213,7 @@ export function MasterPersonaSheet({
               justifyContent: 'flex-end',
               alignItems: 'center',
               marginTop: 16,
-              gap: 8,
+              gap: rnSpacing.sm,
             }}
           >
             <Tappable
@@ -241,7 +241,7 @@ export function MasterPersonaSheet({
                 paddingHorizontal: 14,
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 4,
+                gap: rnSpacing.xs,
                 justifyContent: 'center',
                 borderRadius: rnRadius.md,
                 backgroundColor: tk.brand.cta,

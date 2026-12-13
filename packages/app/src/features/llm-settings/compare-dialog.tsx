@@ -168,7 +168,7 @@ export function LlmCompareDialog({
   const chipBase: ViewStyle = {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.xs,
     paddingVertical: 4,
     borderRadius: rnRadius.md,
@@ -296,7 +296,7 @@ export function LlmCompareDialog({
         >
           <X size={20} color={tone.text.primary} />
         </Tappable>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] }}>
           <ArrowLeftRight size={16} color={tone.text.primary} />
           <Text
             style={{
@@ -456,7 +456,7 @@ export function LlmCompareDialog({
                   <Tappable
                     accessibilityRole="button"
                     onPress={() => toggle(o.model.id)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, marginTop: 4 }}
                   >
                     <X size={10} color={tone.text.tertiary} />
                     <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>

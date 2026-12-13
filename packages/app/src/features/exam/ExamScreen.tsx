@@ -220,7 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     gridWrap: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 0,
+      gap: rnSpacing.none,
       rowGap: rnSpacing['sm-loose'],
       justifyContent: 'space-between',
     },
