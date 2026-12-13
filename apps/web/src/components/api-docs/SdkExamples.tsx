@@ -309,7 +309,7 @@ export function SdkExamples(): React.JSX.Element {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Code2 className="h-4 w-4 text-primary" />
-            <p className="text-body font-semibold">{t('sdkExamplesTitle')}</p>
+            <p className="section-title-sm">{t('sdkExamplesTitle')}</p>
           </div>
           <Button
             variant="bare"

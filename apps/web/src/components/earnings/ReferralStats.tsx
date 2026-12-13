@@ -39,7 +39,7 @@ export function ReferralStats({ data, loading }: Props) {
       <CardContent className="min-[640px]:p-3 p-3">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-body font-semibold">{t('referralStats')}</p>
+            <p className="section-title-sm">{t('referralStats')}</p>
             <p className="text-label text-muted-foreground">{t('referralStatsDesc')}</p>
           </div>
           <p className="text-body font-bold">{total}</p>

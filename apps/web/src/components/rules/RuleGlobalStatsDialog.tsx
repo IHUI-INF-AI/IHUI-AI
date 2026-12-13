@@ -90,7 +90,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
     >
       <div className="flex max-h-[80vh] w-full max-w-lg flex-col space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
-          <span className="text-body font-semibold">
+          <span className="section-title-sm">
             <BarChart3 className="mr-1 inline h-3.5 w-3.5" />
             {t('globalStats')}
           </span>
@@ -98,7 +98,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {tCommon('loading')}
           </div>

@@ -182,7 +182,7 @@ export default async function AiEduPage() {
         {/* 技术栈 */}
         <section className="mt-12 space-y-4">
           <h2 className="page-title">8 端同源技术栈</h2>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>

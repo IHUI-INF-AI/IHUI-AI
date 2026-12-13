@@ -132,7 +132,7 @@ export function ErrorCodeTable(): React.JSX.Element {
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-primary" />
-          <p className="text-body font-semibold">{t('errorCodesTitle')}</p>
+          <p className="section-title-sm">{t('errorCodesTitle')}</p>
         </div>
         <p className="text-label text-muted-foreground">{t('errorCodesDesc')}</p>
 

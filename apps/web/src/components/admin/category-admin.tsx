@@ -118,7 +118,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
   const colSpan = showCreatedAt ? 5 : 4
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -132,7 +132,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={colSpan} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={colSpan} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {labels.loading}
                 </TableCell>
@@ -145,8 +145,8 @@ export function AdminCategoryTable<T extends AdminCategory>({
               </TableRow>
             ) : list.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={colSpan} className="px-4 py-10 text-center text-muted-foreground">
-                  <FolderTree className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                <TableCell colSpan={colSpan} className="empty-state">
+                  <FolderTree className="empty-state-icon" />
                   {labels.noData}
                 </TableCell>
               </TableRow>
@@ -270,7 +270,7 @@ export function AdminCategoryDialog({
             <DialogTitle>{editing ? labels.editTitle : labels.createTitle}</DialogTitle>
           </DialogHeader>
           {err && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="form-error">
               {err}
             </div>
           )}

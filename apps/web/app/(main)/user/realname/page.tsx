@@ -117,7 +117,7 @@ export default function RealnamePage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看实名信息" />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('realname.loading')}
         </div>
@@ -129,7 +129,7 @@ export default function RealnamePage() {
             </div>
             <div className="space-y-1">
               <p className="text-body text-muted-foreground">{t('realname.approvedTitle')}</p>
-              <p className="text-lg font-semibold">{info?.realName ?? '-'}</p>
+              <p className="section-title">{info?.realName ?? '-'}</p>
               <p className="text-label text-muted-foreground">
                 {t('realname.auditTime')}：{info?.authAt ? formatDate(info.authAt) : '-'}
               </p>
@@ -143,7 +143,7 @@ export default function RealnamePage() {
               <Clock className="h-6 w-6 text-amber-600 dark:text-amber-500" />
             </div>
             <div className="space-y-1">
-              <p className="text-lg font-semibold">{t('realname.pendingTitle')}</p>
+              <p className="section-title">{t('realname.pendingTitle')}</p>
               <p className="text-body text-muted-foreground">{t('realname.pendingHint')}</p>
             </div>
           </CardContent>
@@ -157,7 +157,7 @@ export default function RealnamePage() {
                   <XCircle className="h-6 w-6 text-red-600 dark:text-red-500" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-lg font-semibold">{t('realname.rejectedTitle')}</p>
+                  <p className="section-title">{t('realname.rejectedTitle')}</p>
                   <p className="text-body text-red-600 dark:text-red-500">
                     {t('realname.rejectedReason')}：{info?.rejectReason ?? t('realname.noReason')}
                   </p>

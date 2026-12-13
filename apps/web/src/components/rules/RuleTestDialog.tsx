@@ -44,7 +44,7 @@ function RuleTestDialog() {
     >
       <div className="w-full max-w-md space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
-          <span className="text-body font-semibold">
+          <span className="section-title-sm">
             {t('testRuleTitle', { name: testDialogRule.name })}
           </span>
           <CloseButton aria-label={tCommon('close')} onClick={closeTestDialog} />

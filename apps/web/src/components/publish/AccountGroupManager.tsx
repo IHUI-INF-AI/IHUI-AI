@@ -240,7 +240,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-muted-foreground" />
-          <h3 className="text-body font-semibold">{t('groups.title')}</h3>
+          <h3 className="section-title-sm">{t('groups.title')}</h3>
           {groups.length > 0 && (
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
               {groups.length}

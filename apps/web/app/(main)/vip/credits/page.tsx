@@ -241,7 +241,7 @@ export default function VipCreditsPage() {
           )}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {(error as Error).message}
         </div>
       ) : !product ? (

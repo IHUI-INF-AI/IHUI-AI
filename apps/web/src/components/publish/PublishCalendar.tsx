@@ -141,7 +141,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
             <Button aria-label="上一页" type="button" variant="ghost" size="icon" onClick={prevMonth}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="text-body font-semibold">{monthLabel}</span>
+            <span className="section-title-sm">{monthLabel}</span>
             <Button aria-label="下一页" type="button" variant="ghost" size="icon" onClick={nextMonth}>
               <ChevronRight className="h-4 w-4" />
             </Button>

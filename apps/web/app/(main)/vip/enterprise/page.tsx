@@ -109,7 +109,7 @@ export default function VipEnterprisePage() {
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
             <MailCheck className="h-10 w-10 text-success" />
-            <div className="text-lg font-semibold">{successTitle}</div>
+            <div className="section-title">{successTitle}</div>
             <div className="font-[weight:inherit] max-w-md text-body text-text-secondary">
               {successDesc}
               如需补充信息，可直接回复受理编号 {mutation.data?.id.slice(0, 8)}。
@@ -130,7 +130,7 @@ export default function VipEnterprisePage() {
         <CardContent className="space-y-2 py-6">
           <div className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-brand" />
-            <span className="text-lg font-semibold">企业版 · 询价与席位方案</span>
+            <span className="section-title">企业版 · 询价与席位方案</span>
           </div>
           <div className="font-[weight:inherit] text-body text-text-secondary">
             企业版 ¥19,800 / 年，含 360,000 点算力额度、专属交付与团队席位管理。
@@ -141,7 +141,7 @@ export default function VipEnterprisePage() {
 
       <Card>
         <CardContent className="space-y-2 py-5">
-          <div className="text-body font-semibold">先做一次免费企业诊断（30 分钟，线上）</div>
+          <div className="section-title-sm">先做一次免费企业诊断（30 分钟，线上）</div>
           <div className="font-[weight:inherit] text-body text-text-secondary">
             不签约、不付费。我们有专人跟您把现状过一遍，讲清三件事：
           </div>
@@ -158,7 +158,7 @@ export default function VipEnterprisePage() {
 
       <Card>
         <CardContent className="space-y-2 py-5">
-          <div className="text-body font-semibold">企业版交付清单与服务承诺</div>
+          <div className="section-title-sm">企业版交付清单与服务承诺</div>
           <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
             <li>· 5 个席位起，可加席位；团队共享 360,000 点 / 年算力</li>
             <li>· 私有知识库 1 个：公司资料、产品手册、话术库变成 AI 可调用的知识</li>
@@ -174,7 +174,7 @@ export default function VipEnterprisePage() {
         <CardContent className="space-y-2 py-5">
           <div className="flex items-center gap-2">
             <Server className="h-5 w-5 text-brand" />
-            <span className="text-lg font-semibold">
+            <span className="section-title">
               私有化部署授权 · ¥{privateYearYuan.toLocaleString('zh-CN')} / 年
             </span>
           </div>

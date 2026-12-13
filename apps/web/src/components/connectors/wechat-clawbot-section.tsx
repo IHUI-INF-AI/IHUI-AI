@@ -78,7 +78,7 @@ export function WechatClawbotSection() {
         <PlatformIcon type="wechat" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-body font-semibold">{t('wechatClawbotTitle')}</p>
+            <p className="section-title-sm">{t('wechatClawbotTitle')}</p>
             <Badge variant="default">{t('wechatClawbotBadge')}</Badge>
           </div>
           <p className="text-label text-muted-foreground">{t('wechatClawbotHint')}</p>

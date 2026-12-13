@@ -154,7 +154,7 @@ export function Drawer({
       >
         <div className="flex items-center justify-between bg-muted/40 p-3">
           {title && (
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2 id={titleId} className="section-title">
               {title}
             </h2>
           )}

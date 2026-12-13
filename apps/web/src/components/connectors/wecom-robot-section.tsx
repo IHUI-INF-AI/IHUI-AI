@@ -84,7 +84,7 @@ export function WecomRobotSection() {
         <PlatformIcon type="wecom" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
           <div className="flex items-center gap-2">
-            <p className="text-body font-semibold">{t('wecomRobotTitle')}</p>
+            <p className="section-title-sm">{t('wecomRobotTitle')}</p>
             {status?.authorized ? (
               <Badge variant="success">{t('wecomRobotAuthorized')}</Badge>
             ) : status?.expired ? (

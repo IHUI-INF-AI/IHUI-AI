@@ -67,7 +67,7 @@ export function WechatHubSection() {
         <PlatformIcon type="wechat" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-body font-semibold">{t('wechatHubTitle')}</p>
+            <p className="section-title-sm">{t('wechatHubTitle')}</p>
             <Badge variant="default">{t('wechatHubBadge')}</Badge>
           </div>
           <p className="text-label text-muted-foreground">{t('wechatHubHint')}</p>

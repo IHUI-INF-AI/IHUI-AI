@@ -141,7 +141,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold">{t('quickCallTitle')}</h2>
+      <h2 className="section-title">{t('quickCallTitle')}</h2>
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
         {!fixedServerId && (

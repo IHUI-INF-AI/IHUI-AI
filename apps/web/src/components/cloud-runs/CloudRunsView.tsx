@@ -106,7 +106,7 @@ export function CloudRunsView() {
 
         <div className="rounded-xl border p-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-body font-semibold">{t('runId')}</span>
+            <span className="section-title-sm">{t('runId')}</span>
             <span className="inline-flex items-center gap-1.5 text-body font-medium">
               <span className={`h-2 w-2 rounded-full ${statusDot(selected.status)}`} />
               {statusLabel(selected.status)}

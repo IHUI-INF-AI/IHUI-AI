@@ -709,7 +709,7 @@ export function ContextUsageRing({
           >
             {/* 标题 */}
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-body font-semibold">{t('title')}</span>
+              <span className="section-title-sm">{t('title')}</span>
               <span
                 className={cn(
                   'rounded-md px-1.5 py-0.5 text-size-badge font-medium',

@@ -387,7 +387,7 @@ export function StartCommandBar() {
         <div className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3">
           <p className="text-caption font-medium text-foreground">确认创建这条自动化</p>
           <div className="mt-2 rounded-md border border-border bg-card p-3">
-            <p className="text-body font-semibold">{phase.plan.automation.name}</p>
+            <p className="section-title-sm">{phase.plan.automation.name}</p>
             <p className="mt-1 text-caption text-muted-foreground">
               {phase.plan.automation.scheduleLabel} · 时区 {phase.plan.automation.timezone}
             </p>

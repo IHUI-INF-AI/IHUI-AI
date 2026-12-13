@@ -318,7 +318,7 @@ export function GuideCard() {
           <Sparkles className="h-4 w-4" />
         </span>
         <div>
-          <h2 className="text-body font-semibold">{t('guideTitle')}</h2>
+          <h2 className="section-title-sm">{t('guideTitle')}</h2>
           <p className="mt-0.5 text-caption text-muted-foreground">{t('guideSubtitle')}</p>
         </div>
       </div>
@@ -597,7 +597,7 @@ export function TaskDetail({
 
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-body font-semibold">{t('timeline')}</h3>
+          <h3 className="section-title-sm">{t('timeline')}</h3>
           <span className="text-caption text-muted-foreground">{t('timelineHint')}</span>
         </div>
         <div className="mt-4">

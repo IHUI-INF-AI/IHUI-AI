@@ -99,7 +99,7 @@ export function ResponseViewer({
           {/* 响应 Tab */}
           <TabsContent value="response" className="mt-3 flex-1 overflow-y-auto">
             {error ? (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+              <div className="form-error">
                 {error}
               </div>
             ) : displayContent ? (

@@ -26,7 +26,7 @@ export function RoutinesPanel({ routines, onToggle, onRun }: RoutinesPanelProps)
   return (
     <div className="rounded-xl border bg-card">
       <div className="bg-muted/40 px-4 py-2.5">
-        <h3 className="text-body font-semibold">例行程序</h3>
+        <h3 className="section-title-sm">例行程序</h3>
       </div>
       <ul className="space-y-1">
         {routines.length === 0 ? (

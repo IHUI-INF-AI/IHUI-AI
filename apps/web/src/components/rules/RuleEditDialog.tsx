@@ -95,7 +95,7 @@ function RuleEditDialog() {
     >
       <div className="w-full max-w-lg space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
-          <span className="text-body font-semibold">
+          <span className="section-title-sm">
             {editingRule ? t('editRuleTitle') : t('newRule')}
           </span>
           <CloseButton aria-label={tCommon('close')} onClick={closeEditor} />

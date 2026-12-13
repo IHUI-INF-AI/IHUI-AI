@@ -70,7 +70,7 @@ export function RepositoryFilesSection() {
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">{t('title')}</h2>
+          <h2 className="section-title">{t('title')}</h2>
           <span className="text-body text-muted-foreground">
             {t('count', { count: data.length })}
           </span>

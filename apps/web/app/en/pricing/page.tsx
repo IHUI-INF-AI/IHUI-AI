@@ -289,7 +289,7 @@ export default function PricingLandingPage() {
           </div>
           <div className="overflow-x-auto">
             <div className="grid min-w-[640px] grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-2">
-              <div className="text-body font-semibold">Feature</div>
+              <div className="section-title-sm">Feature</div>
               <div className="text-center text-body font-semibold">Free</div>
               <div className="text-center text-body font-semibold">Individual</div>
               <div className="text-center text-body font-semibold">Team</div>

@@ -698,7 +698,7 @@ function HookLogsDialog({ hookId, onClose }: { hookId: string; onClose: () => vo
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-3 thin-scroll">
           {isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               <span>{t('loading')}</span>
             </div>

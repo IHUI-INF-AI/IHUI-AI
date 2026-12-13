@@ -232,7 +232,7 @@ export default function UseCasesIndexPage() {
                         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                           <Icon className="h-5 w-5 text-primary" />
                         </div>
-                        <h3 className="text-lg font-semibold">{uc.title}</h3>
+                        <h3 className="section-title">{uc.title}</h3>
                       </div>
                       <ArrowRight className="h-5 w-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
                     </div>
