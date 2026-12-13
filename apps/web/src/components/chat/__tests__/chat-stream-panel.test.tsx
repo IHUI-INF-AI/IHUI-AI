@@ -100,5 +100,25 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
     expect(screen.queryByTestId('chat-stream-empty')).toBeNull()
     expect(screen.getByTestId('chat-stream-message-list').getAttribute('data-count')).toBe('1')
   })
+
+  it('floatingAboveInput 浮在输入区上方且不占布局,与 beforeInput 并存', () => {
+    const { container } = render(
+      <ChatStreamPanel
+        {...baseProps}
+        beforeInput={<div data-testid="chat-stream-before-input">工具条</div>}
+        floatingAboveInput={<div data-testid="chat-stream-floating">提问卡</div>}
+        data-testid="chat-stream-panel"
+      />,
+    )
+
+    const floating = screen.getByTestId('chat-stream-floating')
+    expect(floating.parentElement?.className).toContain('absolute')
+    expect(floating.parentElement?.className).toContain('bottom-full')
+    // 浮层在输入区外壳内、输入框之前 —— 顺序错了会盖住输入框或跑到消息区
+    const shell = floating.closest('div.relative')
+    expect(shell?.contains(screen.getByTestId('chat-stream-message-input'))).toBe(true)
+    expect(screen.getByTestId('chat-stream-before-input')).toBeTruthy()
+    expect(container.querySelector('[data-testid="chat-stream-panel"]')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

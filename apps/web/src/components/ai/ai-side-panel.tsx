@@ -3345,6 +3345,15 @@ export function AISidePanel() {
           <CostEstimateBar />
         </>
       }
+      // 提问卡浮在输入区上方(2026-12-13):原挂消息流 trailing,会话短时离输入框很远、
+      // 还占位压消息区。改走 floatingAboveInput:不占布局、底边贴住输入区上沿。
+      floatingAboveInput={
+        <InlineQuestionCard
+          question={pendingQuestion}
+          onSubmit={submitQuestionResponse}
+          className="animate-in fade-in-0 slide-in-from-bottom-2 w-full duration-(--duration-unified) ease-unified"
+        />
+      }
       afterInput={
         <>
           {importProvenance && (
@@ -3416,13 +3425,6 @@ export function AISidePanel() {
                 total: 60,
               }
             : undefined,
-        trailing: (
-          <InlineQuestionCard
-            question={pendingQuestion}
-            onSubmit={submitQuestionResponse}
-            className="mb-2 px-1"
-          />
-        ),
       }}
     />
   )

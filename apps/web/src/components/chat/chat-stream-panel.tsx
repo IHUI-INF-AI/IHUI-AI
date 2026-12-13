@@ -59,6 +59,14 @@ export interface ChatStreamPanelProps
   messageListAfter?: React.ReactNode
   /** 消息区与输入框之间的宿主工具条(工具面板、压缩/成本状态栏等) */
   beforeInput?: React.ReactNode
+  /**
+   * 悬浮在输入区正上方的宿主浮层(2026-12-13 立,首个使用方 = AI 提问卡)。
+   *
+   * 与 beforeInput 的区别:beforeInput 是**占位**元素,会把消息区压矮;本插槽用 absolute
+   * 悬在输入区外壳上,不占布局,浮层投影落在消息内容上 —— 这就是"贴住输入框 + 浮起来"。
+   * 浮层自身负责最大高度与内部滚动,宿主负责宽度与内边距。
+   */
+  floatingAboveInput?: React.ReactNode
   /** 输入框之后的宿主弹窗/终端坞 */
   afterInput?: React.ReactNode
   /** 发送入口(透传 MessageInput;附件由宿主决定是否消费) */
@@ -87,6 +95,7 @@ export function ChatStreamPanel({
   messageListBefore,
   messageListAfter,
   beforeInput,
+  floatingAboveInput,
   afterInput,
   onSend,
   onStop,
@@ -131,20 +140,28 @@ export function ChatStreamPanel({
         {messageListAfter}
       </div>
 
-      {beforeInput}
+      {/* 输入区外壳:悬浮插槽相对它定位,卡片底边贴住工具条/输入框上沿,
+          自身向上展开、盖在消息区之上(不占布局高度)。 */}
+      <div className="relative">
+        {floatingAboveInput ? (
+          <div className="absolute inset-x-0 bottom-full z-20 px-2 pb-1">{floatingAboveInput}</div>
+        ) : null}
 
-      <MessageInput
-        onSend={onSend}
-        onStop={onStop}
-        isStreaming={isStreaming}
-        placeholder={placeholder}
-        sendLabel={resolvedSendLabel}
-        stopLabel={resolvedStopLabel}
-        model={model}
-        onModelChange={onModelChange}
-        modelLabel={resolvedModelLabel}
-        {...inputProps}
-      />
+        {beforeInput}
+
+        <MessageInput
+          onSend={onSend}
+          onStop={onStop}
+          isStreaming={isStreaming}
+          placeholder={placeholder}
+          sendLabel={resolvedSendLabel}
+          stopLabel={resolvedStopLabel}
+          model={model}
+          onModelChange={onModelChange}
+          modelLabel={resolvedModelLabel}
+          {...inputProps}
+        />
+      </div>
 
       {afterInput}
     </div>
