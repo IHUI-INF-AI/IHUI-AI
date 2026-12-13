@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Check, X } from 'lucide-react'
-import { RevealOnView } from '@/components/common'
+import { RevealOnView } from '@/components/common/RevealOnView'
 
 /**
  * 第 5 页:智汇 AI vs Claude Code vs Cursor vs ChatGPT 8 行竞品对比表

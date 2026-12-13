@@ -14,7 +14,7 @@ import {
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
-import { RevealOnView } from '@/components/common'
+import { RevealOnView } from '@/components/common/RevealOnView'
 
 /**
  * 第 2 页:核心能力 — Bento 数字网格

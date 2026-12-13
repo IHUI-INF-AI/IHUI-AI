@@ -10,7 +10,7 @@ import { Calendar, FileText, Loader2, Tag } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { SafeHtml } from '@/components/common'
+import { SafeHtml } from '@/components/common/SafeHtml'
 
 /**
  * AgreementDialog — 用户协议/隐私政策弹窗

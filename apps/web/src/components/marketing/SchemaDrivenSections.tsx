@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { Check, Globe, ShieldCheck, Users, Zap } from 'lucide-react'
-import { AnimatedNumber, RevealOnView } from '@/components/common'
+import { AnimatedNumber } from '@/components/common/AnimatedNumber'
+import { RevealOnView } from '@/components/common/RevealOnView'
 import { Marquee } from '@/components/marketing/Marquee'
 import { GithubStarBanner } from '@/components/marketing/GithubStarBanner'
 import { BrandMarquee } from '@/components/marketing/BrandMarquee'
