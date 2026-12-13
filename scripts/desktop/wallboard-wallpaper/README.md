@@ -99,3 +99,12 @@ cookie 没有写盘，下次启动仍是未登录。
 - Chrome --app 窗口自带一条深色标题栏（"IHUI AI · 生产在线监控大屏"），属 Chrome 自绘，系统样式去不掉。
 - 方案：挂载时把窗口整体上移 CaptionH=36px、高度加回同值，标题栏被 SHELLDLL_DefView 裁剪出可见区，页面内容正好从工作区 0 像素铺满到 816（视口实测 1524×818），底部任务栏（纯黑）不受影响。
 - 若 Chrome 版本升级导致标题栏高度变化：改 WallBoardWallpaper.cs 的 CaptionH 常量（当前 36 = 标题栏 30 + 边框 6），重新 csc 编译并重启守护即可。
+
+## 2026-12-13 深夜：改用原生 WebView2 宿主（彻底无浏览器 UI）
+- 新宿主 WallWebViewer.exe（源码 WallWebViewer.cs）：无边框 WinForms 窗口承载 WebView2，直接挂进桌面层（SHELLDLL_DefView）。没有标题栏、没有地址栏、没有任何 Chrome 元素，页面从工作区 0 像素铺满，不需要负偏移裁切。
+- 依赖：系统需已安装 WebView2 Runtime（本机 C:\Program Files (x86)\Microsoft\EdgeWebView\Application\158.0.4370.61）；SDK DLL 从 NuGet 包 Microsoft.Web.WebView2 1.0.2903.40 解压（本机解压目录 D:\DevEnv\Tools\webview2-sdk），把 lib\net462 下 Core/WinForms 两个 DLL 和 runtimes\win-x64\native\WebView2Loader.dll 复制到本目录。
+- 登录：读取同目录 .admin-token，注入 auth_token cookie + localStorage 登录快照；用户数据目录 %LOCALAPPDATA%\IHUIWallpaper\wv2 持久化，一次登录长期有效，仅本机。
+- 调试：内置 --remote-debugging-port=9224（仅本机回环），可用 CDP 截图/取值/点击。
+- 命令与热键与旧版一致：--stop / --toggle / --taskbar-black / --taskbar-restore，Ctrl+Alt+B 切换内嵌/普通窗口。
+- 开机自启 lnk 已改为 WallWebViewer.exe；旧 WallBoardWallpaper.exe 保留作后备，不再自启。
+- 编译：csc /nologo /target:winexe /out:WallWebViewer.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll /r:Microsoft.Web.WebView2.WinForms.dll WallWebViewer.cs
