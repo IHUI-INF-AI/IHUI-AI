@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { COMPANY_LICENSE } from '@ihui/shared'
 
 import { useState, useMemo } from 'react'
 import {
@@ -23,19 +24,22 @@ import { Tappable } from '@ihui/ui-native'
 export type { BusinessLicenseScreenProps }
 
 /**
- * 与小程序 pkg-about/about/business-license 同一组工商信息(值按可核事实对齐,标签走 i18n)。
+ * 与小程序 pkg-about/about/business-license 同一组工商信息（标签走 i18n，值全部来自
+ * @ihui/shared 的 COMPANY_LICENSE，与 Web 售卖页合规公示同源）。
  *
- * 2026-12-06:信用代码与登记机关此前是广州示例值(`91440101MA9X0000X1` / 广州市市场监督管理局),
- * 与吉林主体不符 —— 已改回占位「—」,待按营业执照原件补录真实值后再填;不要再用任何示例码冒充。
+ * 2026-12-06：信用代码与登记机关此前是广州示例值（91440101MA9X0000X1 / 广州市市场监督管理局），
+ * 与吉林主体不符，当时改回「—」占位待补录。
+ * 2026-12-13：已按营业执照原件补录真实值（91220100MAE51LM0XE、长春市市场监督管理局长春新区分局），
+ * 同时修正注册资本（原写 1000 万，执照为壹佰万元整）与成立日期（原写 2023-06-15，执照为 2024-12-02）。
  */
 const LICENSE_VALUES = [
-  '—',
-  '吉林省爱智汇人工智能科技有限公司',
-  '有限责任公司',
-  '1000万元人民币',
-  '2023-06-15',
-  '2023-06-15 至 长期',
-  '—',
+  COMPANY_LICENSE.creditCode,
+  COMPANY_LICENSE.name,
+  COMPANY_LICENSE.type,
+  COMPANY_LICENSE.capital,
+  COMPANY_LICENSE.established,
+  COMPANY_LICENSE.businessTerm,
+  COMPANY_LICENSE.authority,
 ]
 
 /**

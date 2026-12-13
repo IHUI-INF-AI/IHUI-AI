@@ -27,6 +27,10 @@ import { ContactDialog } from './ContactDialog'
 import { Tooltip } from '@/components/feedback'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { TapTarget } from '@ihui/ui-react'
+import {
+  BUSINESS_LICENSE_PUBLIC,
+  BusinessLicenseLink,
+} from '@/components/legal/business-license-dialog'
 
 /**
  * SiteFooter — 公司信息 + 生态平台 + 推广平台 + 二维码 + 协议/联系弹窗
@@ -252,6 +256,7 @@ function useDialogSwitch() {
 
 export function SiteFooter({ className }: { className?: string }) {
   const t = useTranslations('footer')
+  const tbl = useTranslations('businessLicense')
   const dlg = useDialogSwitch()
 
   // 2026-08-12 加:Row 1 第一栏底部"代码仓库"小节,平衡左右栏视觉对称
@@ -352,6 +357,13 @@ export function SiteFooter({ className }: { className?: string }) {
                 <br />
                 {t('addressLine2')}
               </p>
+              {/* 2026-12-13：营业执照公示（电子商务法第 15 条），信用代码与注册地址为执照原文 */}
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {tbl('creditCode')} {BUSINESS_LICENSE_PUBLIC.creditCode}
+              </p>
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {tbl('address')} {BUSINESS_LICENSE_PUBLIC.address}
+              </p>
               <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('companyContact')}
               </p>
@@ -360,6 +372,7 @@ export function SiteFooter({ className }: { className?: string }) {
               </p>
             </div>
             <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
+              <BusinessLicenseLink className={FOOTER_BTN} />
               <Link
                 href="/about"
                 className={FOOTER_BTN}
