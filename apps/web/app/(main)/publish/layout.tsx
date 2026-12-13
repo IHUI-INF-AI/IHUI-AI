@@ -51,7 +51,7 @@ export default function PublishLayout({ children }: { children: React.ReactNode 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
       <nav

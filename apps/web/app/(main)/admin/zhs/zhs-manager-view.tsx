@@ -45,11 +45,11 @@ export function ZhsManagerView({ initialTab }: { initialTab?: string }) {
   return (
     <div className="space-y-4 px-4 py-4">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Boxes className="h-6 w-6 text-primary" />
           智汇管理
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">智汇活动、智能体与用户统一管理</p>
+        <p className="page-subtitle">智汇活动、智能体与用户统一管理</p>
       </div>
 
       <Tabs value={tab} onValueChange={changeTab}>

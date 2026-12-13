@@ -98,11 +98,11 @@ export default function AdminSystemMonitorPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <MonitorCog className="h-6 w-6 text-primary" />
           {t('monitor.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('monitor.subtitle')}</p>
+        <p className="page-subtitle">{t('monitor.subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">

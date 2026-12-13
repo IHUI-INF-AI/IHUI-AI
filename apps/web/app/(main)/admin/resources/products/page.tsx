@@ -142,8 +142,8 @@ export default function AdminResourceProductsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">{t('productsTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('productsSubtitle')}</p>
+        <h1 className="page-title">{t('productsTitle')}</h1>
+        <p className="page-subtitle">{t('productsSubtitle')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

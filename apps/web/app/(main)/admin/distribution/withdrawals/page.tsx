@@ -76,8 +76,8 @@ export default function AdminDistributionWithdrawalsPage() {
       </Link>
 
       <div>
-        <h1 className="text-display font-bold tracking-tight">提现申请</h1>
-        <p className="mt-1 text-body text-muted-foreground">审核用户提现请求</p>
+        <h1 className="page-title">提现申请</h1>
+        <p className="page-subtitle">审核用户提现请求</p>
       </div>
 
       {listQ.isError && (

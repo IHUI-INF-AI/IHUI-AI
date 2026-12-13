@@ -73,7 +73,7 @@ export default function ChatHistoryPage() {
     <PageShell className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Clock className="h-6 w-6 text-primary" />
             {t('title')}
             {total > 0 && (
@@ -82,7 +82,7 @@ export default function ChatHistoryPage() {
               </span>
             )}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Tooltip content={t('viewFavorites')}>

@@ -124,7 +124,7 @@ export default function OnboardingPage() {
                       {t(STEP_TITLE_KEY[key])}
                     </span>
                   </div>
-                  <p className="mt-1 text-body text-muted-foreground">{t(STEP_DESC_KEY[key])}</p>
+                  <p className="page-subtitle">{t(STEP_DESC_KEY[key])}</p>
                 </div>
                 <Link
                   href={href}

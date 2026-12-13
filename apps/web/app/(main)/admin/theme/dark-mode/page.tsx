@@ -106,8 +106,8 @@ export default function DarkModePage() {
     <form onSubmit={save} className="space-y-4 px-4 py-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">暗色模式</h1>
-          <p className="mt-1 text-body text-muted-foreground">配置站点暗色主题</p>
+          <h1 className="page-title">暗色模式</h1>
+          <p className="page-subtitle">配置站点暗色主题</p>
         </div>
         <Button type="submit" size="sm" disabled={saving}>
           <Save className="h-4 w-4" />

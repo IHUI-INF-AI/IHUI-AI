@@ -264,7 +264,7 @@ export default function WalletPage() {
                 />
               </div>
             </div>
-            <div className="mt-2 text-display font-bold tracking-tight">
+            <div className="mt-2 page-title">
               {balanceQ.isLoading ? (
                 <span className="inline-block h-7 w-20 animate-pulse rounded bg-muted" />
               ) : (

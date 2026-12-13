@@ -22,7 +22,7 @@ export default async function RulesPage() {
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
       <div>
         <h1 className="text-display font-bold leading-tight">{t('pageTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('pageSubtitle')}</p>
+        <p className="page-subtitle">{t('pageSubtitle')}</p>
       </div>
       <RulesManager />
     </PageShell>

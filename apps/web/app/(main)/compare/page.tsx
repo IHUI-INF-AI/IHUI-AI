@@ -359,7 +359,7 @@ export default function CompareIndexPage() {
           <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             综合对比表
           </h2>
-          <p className="mt-1 text-body text-muted-foreground">7 大平台 12 项指标一目了然</p>
+          <p className="page-subtitle">7 大平台 12 项指标一目了然</p>
           <div className="mt-6 overflow-x-auto rounded-lg border bg-card shadow-elevation-sm">
             <table className="w-full min-w-[760px]">
               <thead>
@@ -411,7 +411,7 @@ export default function CompareIndexPage() {
           <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             更多深度对比
           </h2>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             IHUI-AI 与另外 {MORE_COUNT} 个竞品的逐一深度对比
           </p>
           <div className="mt-6 space-y-4">

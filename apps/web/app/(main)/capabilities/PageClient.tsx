@@ -73,7 +73,7 @@ export default function IhuiCapabilitiesPageClient() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BadgeCheck className="h-6 w-6 text-primary" />
-          <h1 className="text-display font-bold tracking-tight">IHUI 能力矩阵</h1>
+          <h1 className="page-title">IHUI 能力矩阵</h1>
           <Badge variant="default">{items.length} 项</Badge>
         </div>
         <p className="text-label text-muted-foreground">

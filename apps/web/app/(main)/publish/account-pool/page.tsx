@@ -243,7 +243,7 @@ export default function AccountPoolPage() {
         <div className="flex items-start gap-3">
           <div>
             <h1 className="text-display font-semibold tracking-tight">发布账号池</h1>
-            <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+            <p className="font-[weight:inherit] page-subtitle">
               一个平台多个号统一管理:自动取号、真实登录态体检、掉线一键重扫、扫完回池。
             </p>
           </div>

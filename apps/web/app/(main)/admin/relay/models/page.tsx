@@ -185,11 +185,11 @@ export default function AdminRelayModelsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Package className="h-6 w-6 text-primary" />
           模型管理
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">中转站模型上下架、定价倍率与展示排序</p>
+        <p className="page-subtitle">中转站模型上下架、定价倍率与展示排序</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

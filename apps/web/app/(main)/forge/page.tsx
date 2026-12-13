@@ -341,7 +341,7 @@ export default function ForgePage() {
             <Workflow className="h-6 w-6 text-sky-500" />
             {t('title')}
           </h1>
-          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+          <p className="font-[weight:inherit] page-subtitle">
             {t('subtitle')}
           </p>
         </div>

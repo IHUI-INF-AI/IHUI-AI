@@ -122,8 +122,8 @@ export default function AdminPointRecordsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">{t('recordsTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('recordsSubtitle')}</p>
+        <h1 className="page-title">{t('recordsTitle')}</h1>
+        <p className="page-subtitle">{t('recordsSubtitle')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

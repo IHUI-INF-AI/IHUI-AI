@@ -33,7 +33,7 @@ export default function EarningsPage() {
       {/* Header */}
       <header className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Coins className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
             {t('title')}
           </h1>

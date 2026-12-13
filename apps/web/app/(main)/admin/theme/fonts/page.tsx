@@ -82,8 +82,8 @@ export default function FontsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">字体配置</h1>
-        <p className="mt-1 text-body text-muted-foreground">管理自定义与系统字体</p>
+        <h1 className="page-title">字体配置</h1>
+        <p className="page-subtitle">管理自定义与系统字体</p>
       </div>
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}

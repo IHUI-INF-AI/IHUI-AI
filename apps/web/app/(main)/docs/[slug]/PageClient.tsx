@@ -55,7 +55,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
       </Link>
 
       <header className="space-y-2">
-        <h1 className="text-display font-bold tracking-tight">{headingText}</h1>
+        <h1 className="page-title">{headingText}</h1>
         {doc && (
           <div className="flex items-center gap-2 text-label text-muted-foreground">
             <span className="inline-flex rounded-md bg-muted px-2 py-0.5 font-medium">

@@ -186,7 +186,7 @@ export default function WithdrawRecordsPage() {
                       {(summaryQ.error as Error).message}
                     </div>
                   ) : (
-                    <div className="text-display font-bold tracking-tight">{s.value}</div>
+                    <div className="page-title">{s.value}</div>
                   )}
                 </CardContent>
               </Card>

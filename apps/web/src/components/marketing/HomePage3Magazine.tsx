@@ -318,7 +318,7 @@ export function HomePage3Magazine() {
     <div className="flex flex-1 flex-col space-y-4">
       <header className="flex flex-col items-center gap-3 text-center">
         <div className="flex flex-col items-center gap-1">
-          <h2 className="text-display font-bold tracking-tight min-[768px]:text-3xl">
+          <h2 className="page-title min-[768px]:text-3xl">
             {t('title')}
           </h2>
           <h3 className="text-label font-medium uppercase tracking-[0.3em] text-muted-foreground/70">

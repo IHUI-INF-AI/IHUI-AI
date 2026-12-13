@@ -312,7 +312,7 @@ export default function A2APage() {
     <PageShell className="space-y-4">
       
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Network className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>

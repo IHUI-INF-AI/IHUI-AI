@@ -169,8 +169,8 @@ export default function AgentWorkbenchPage() {
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-display font-bold tracking-tight">Agent 工作台</h1>
-            <p className="mt-1 text-body text-muted-foreground">可视化创建、管理和监控 AI Agent</p>
+            <h1 className="page-title">Agent 工作台</h1>
+            <p className="page-subtitle">可视化创建、管理和监控 AI Agent</p>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex rounded-md border p-0.5">

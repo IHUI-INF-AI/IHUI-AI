@@ -73,7 +73,7 @@ export function ServicesContent(): React.JSX.Element {
                 </h2>
                 <p className="mt-1 text-label text-muted-foreground">{t(`cards.${key}.desc`)}</p>
                 <div className="mt-3 flex items-baseline gap-1">
-                  <span className="text-display font-bold tracking-tight text-primary">
+                  <span className="page-title text-primary">
                     {t(`cards.${key}.price`)}
                   </span>
                   <span className="text-body text-muted-foreground">{t(`cards.${key}.unit`)}</span>
@@ -107,7 +107,7 @@ export function ServicesContent(): React.JSX.Element {
               <div className="text-heading font-bold tracking-tight min-[768px]:text-display text-primary">
                 <AnimatedNumber value={value} suffix={suffix} duration={1500} />
               </div>
-              <div className="mt-1 text-body text-muted-foreground">{t(labelKey)}</div>
+              <div className="page-subtitle">{t(labelKey)}</div>
             </CardContent>
           </Card>
         ))}

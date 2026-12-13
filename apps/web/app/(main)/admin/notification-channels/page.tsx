@@ -123,11 +123,11 @@ export default function NotificationChannelsPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Bell className="h-6 w-6 text-primary" />
             {t('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('description')}</p>
+          <p className="page-subtitle">{t('description')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />

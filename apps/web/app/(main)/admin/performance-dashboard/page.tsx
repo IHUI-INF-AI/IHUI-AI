@@ -95,11 +95,11 @@ export default function PerformanceDashboardPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Gauge className="h-6 w-6 text-primary" />
           {t('performance.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('performance.subtitle')}</p>
+        <p className="page-subtitle">{t('performance.subtitle')}</p>
       </div>
 
       {/* 统计卡片 */}

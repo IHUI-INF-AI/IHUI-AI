@@ -53,7 +53,7 @@ export function CompassSection() {
                 </div>
                 <div>
                   <h3 className="text-base font-semibold tracking-tight">{q.title}</h3>
-                  <p className="mt-1 text-body text-muted-foreground">{q.description}</p>
+                  <p className="page-subtitle">{q.description}</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {q.examples.map((ex) => (

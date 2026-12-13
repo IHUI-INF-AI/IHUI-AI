@@ -330,7 +330,7 @@ export default function McpStorePageClient() {
         <header className="space-y-1">
           <div className="flex items-center gap-2">
             <Store className="h-6 w-6 text-primary" />
-            <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+            <h1 className="page-title">{t('title')}</h1>
             {!isLoading && !error && (
               <Badge variant="primary">
                 {t('count', { count: store?.count ?? servers.length })}

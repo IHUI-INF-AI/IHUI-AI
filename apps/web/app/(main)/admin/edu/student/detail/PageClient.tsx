@@ -187,7 +187,7 @@ export default function EduStudentDetailPage() {
           <Avatar name={data.nickname} size="xl" />
           <div>
             <h1 className="text-display font-bold">{data.nickname}</h1>
-            <p className="mt-1 text-body text-muted-foreground">
+            <p className="page-subtitle">
               {data.phone ?? t('noPhone')} · {data.email ?? t('noEmail')} ·{' '}
               <span
                 className={cn(

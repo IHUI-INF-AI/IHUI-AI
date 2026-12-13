@@ -128,7 +128,7 @@ export default function WebToolsPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Globe className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>

@@ -147,7 +147,7 @@ export default function HelpPage() {
                           {fmt(a.updatedAt)}
                         </span>
                       </div>
-                      <p className="mt-1 text-body text-muted-foreground">
+                      <p className="page-subtitle">
                         {a.summary || excerptFromContent(a.content)}
                       </p>
                     </CardContent>

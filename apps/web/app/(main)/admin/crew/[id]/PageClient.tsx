@@ -234,7 +234,7 @@ export default function CrewSessionDetailPage() {
                         {fmtTime(t.startedAt)} → {fmtTime(t.completedAt)}
                       </span>
                     </div>
-                    <p className="mt-1 text-body text-muted-foreground">{t.description}</p>
+                    <p className="page-subtitle">{t.description}</p>
                     {t.outputData && (
                       <pre className="mt-2 overflow-x-auto rounded bg-muted/50 p-2 text-label">
                         {t.outputData}

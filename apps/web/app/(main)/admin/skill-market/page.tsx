@@ -252,8 +252,8 @@ export default function AdminSkillMarketPage() {
   return (
     <div className="space-y-4 px-4 py-6">
       <div>
-        <h1 className="text-display font-bold tracking-tight">技能市场交易</h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <h1 className="page-title">技能市场交易</h1>
+        <p className="page-subtitle">
           查看单次买断流水、作者分成与退款状态；退款会回收买家的安装资格。
         </p>
       </div>

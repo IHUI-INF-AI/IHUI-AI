@@ -394,10 +394,10 @@ export default function AdminRelayChannelsPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Layers className="h-6 w-6 text-primary" /> 渠道统一管理
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             聚合渠道组、一键测速与熔断状态可视化
           </p>
         </div>

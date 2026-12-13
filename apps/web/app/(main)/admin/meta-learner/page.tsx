@@ -181,7 +181,7 @@ export default function MetaLearnerPage() {
     <AdminPageContainer>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Brain className="h-7 w-7 text-primary" />
             {t('title')}
           </h1>

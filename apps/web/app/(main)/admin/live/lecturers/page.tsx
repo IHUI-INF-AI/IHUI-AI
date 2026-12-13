@@ -124,8 +124,8 @@ export default function AdminLiveLecturersPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">{t('lecturersTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('lecturersSubtitle')}</p>
+        <h1 className="page-title">{t('lecturersTitle')}</h1>
+        <p className="page-subtitle">{t('lecturersSubtitle')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

@@ -219,7 +219,7 @@ export default function SkillEarningsPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Receipt className="h-6 w-6 text-primary" />
-            <h1 className="text-display font-bold tracking-tight">{t('earningsTitle')}</h1>
+            <h1 className="page-title">{t('earningsTitle')}</h1>
           </div>
           <p className="text-label text-muted-foreground">{t('earningsSubtitle')}</p>
         </div>

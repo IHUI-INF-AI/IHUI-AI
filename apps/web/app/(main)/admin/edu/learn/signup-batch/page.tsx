@@ -105,8 +105,8 @@ export default function AdminLearnSignupBatchPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">批量报名管理</h1>
-        <p className="mt-1 text-body text-muted-foreground">管理批量报名记录,支持导入与导出</p>
+        <h1 className="page-title">批量报名管理</h1>
+        <p className="page-subtitle">管理批量报名记录,支持导入与导出</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

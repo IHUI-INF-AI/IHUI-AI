@@ -71,11 +71,11 @@ export default function MobileAdapterPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Smartphone className="h-6 w-6 text-primary" />
           {t('mobile.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('mobile.subtitle')}</p>
+        <p className="page-subtitle">{t('mobile.subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 min-[1024px]:grid-cols-3">

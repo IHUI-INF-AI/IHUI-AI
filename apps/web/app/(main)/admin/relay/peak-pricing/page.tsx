@@ -255,11 +255,11 @@ export default function PeakPricingPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Clock className="h-5 w-5" aria-hidden />
             分时高峰倍率
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             按 UTC+8 时段对模型倍率上浮(高峰加价 /
             低谷折扣)。倍率链末环,命中即用不叠加;优先级高者先命中。
           </p>

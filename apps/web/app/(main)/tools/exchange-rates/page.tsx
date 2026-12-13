@@ -622,7 +622,7 @@ export default function ExchangeRatesToolPage() {
           <Coins className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-display font-bold tracking-tight">汇率参考与换算</h1>
+          <h1 className="page-title">汇率参考与换算</h1>
           <p className="text-label text-muted-foreground">
             25 个法币 + USDT · 参考汇率，不是交易报价
           </p>

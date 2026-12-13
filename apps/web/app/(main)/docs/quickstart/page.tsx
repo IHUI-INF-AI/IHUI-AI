@@ -291,7 +291,7 @@ export default function QuickstartPage() {
 
       {/* 在线版 5 步 */}
       <section id="step-1" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">方式一:在线版(5 分钟上手)</h2>
+        <h2 className="page-title">方式一:在线版(5 分钟上手)</h2>
 
         <ol className="space-y-6">
           <li className="rounded-lg border bg-card p-3">
@@ -467,7 +467,7 @@ export default function QuickstartPage() {
 
       {/* 自托管 */}
       <section id="self-host" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">方式二:自托管(5 分钟 Docker 部署)</h2>
+        <h2 className="page-title">方式二:自托管(5 分钟 Docker 部署)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             适合需要数据私有化、定制化、合规审计的企业用户。
@@ -510,7 +510,7 @@ open http://localhost:8801`}
 
       {/* 下一步 */}
       <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
-        <h2 className="text-display font-bold tracking-tight">下一步</h2>
+        <h2 className="page-title">下一步</h2>
         <p className="font-[weight:inherit] mx-auto mt-2 max-w-2xl text-body text-muted-foreground">
           上手后,深入探索智汇 AI 的更多能力。
         </p>

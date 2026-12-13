@@ -65,7 +65,7 @@ export default function ApiDocsPage() {
 
       {/* Base URL + 认证 */}
       <section id="auth" className="space-y-6">
-        <h2 className="text-display font-bold tracking-tight">基础信息</h2>
+        <h2 className="page-title">基础信息</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <div>
             <p className="text-body font-semibold">Base URL</p>
@@ -112,7 +112,7 @@ X-RateLimit-Reset: 1699900000`}
 
       {/* 对话 API */}
       <section id="chat" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">AI 对话 API</h2>
+        <h2 className="page-title">AI 对话 API</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <h3 className="text-lg font-semibold">POST /v1/chat/completions</h3>
           <p className="font-[weight:inherit] text-body text-muted-foreground">OpenAI 兼容接口,支持流式(SSE)和非流式。</p>
@@ -156,7 +156,7 @@ data: [DONE]`}
 
       {/* Agent API */}
       <section id="agent-api" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">Agent 管理 API</h2>
+        <h2 className="page-title">Agent 管理 API</h2>
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
@@ -194,7 +194,7 @@ data: [DONE]`}
 
       {/* 错误码 */}
       <section id="errors" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">错误码</h2>
+        <h2 className="page-title">错误码</h2>
         <div className="rounded-lg border bg-card p-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">统一响应格式:</p>
           <CodeBlock
@@ -244,7 +244,7 @@ data: [DONE]`}
 
       {/* SDK */}
       <section id="sdk" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">SDK</h2>
+        <h2 className="page-title">SDK</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-3">
           <div className="rounded-lg border bg-card p-3">
             <h3 className="text-lg font-semibold">JavaScript</h3>
@@ -278,7 +278,7 @@ client.Chat(ctx, "你好")`}
       </section>
 
       <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
-        <h2 className="text-display font-bold tracking-tight">下一步</h2>
+        <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/docs/mcp"

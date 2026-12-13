@@ -96,10 +96,10 @@ export default function EduTeacherDetailPage() {
           <Avatar name={data.nickname} size="xl" />
           <div>
             <h1 className="text-display font-bold">{data.nickname}</h1>
-            <p className="mt-1 text-body text-muted-foreground">
+            <p className="page-subtitle">
               {data.title} · {data.phone ?? t('noContact')}
             </p>
-            {data.intro && <p className="mt-1 text-body text-muted-foreground">{data.intro}</p>}
+            {data.intro && <p className="page-subtitle">{data.intro}</p>}
           </div>
         </div>
       </div>

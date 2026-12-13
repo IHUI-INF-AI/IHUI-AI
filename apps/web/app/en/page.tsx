@@ -162,7 +162,7 @@ export default function EnglishHomePage() {
         {/* Key Features Grid */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               Everything You Need to Ship AI
             </h2>
             <p className="mt-3 text-muted-foreground">
@@ -187,7 +187,7 @@ export default function EnglishHomePage() {
         {/* Supported Models Section */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               176+ AI Models, One API
             </h2>
             <p className="mt-3 text-muted-foreground">
@@ -214,7 +214,7 @@ export default function EnglishHomePage() {
         {/* 8-End Platform Section */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+            <h2 className="page-title text-foreground md:text-3xl">
               Eight Platforms, One Codebase
             </h2>
             <p className="mt-3 text-muted-foreground">
@@ -244,7 +244,7 @@ export default function EnglishHomePage() {
                 <Code className="h-7 w-7" />
               </div>
               <div className="max-w-2xl">
-                <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+                <h2 className="page-title text-foreground md:text-3xl">
                   Open Source. Apache 2.0.
                 </h2>
                 <p className="mt-4 text-muted-foreground">
@@ -282,7 +282,7 @@ export default function EnglishHomePage() {
 
         {/* Footer CTA */}
         <section className="mb-8 text-center">
-          <h2 className="text-display font-bold tracking-tight text-foreground md:text-3xl">
+          <h2 className="page-title text-foreground md:text-3xl">
             Ready to build your AI agent?
           </h2>
           <p className="mt-3 text-muted-foreground">Start free. No credit card required.</p>

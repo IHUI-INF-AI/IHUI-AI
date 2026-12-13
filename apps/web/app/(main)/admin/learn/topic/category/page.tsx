@@ -254,8 +254,8 @@ export default function AdminLearnTopicCategoryPage() {
   return (
     <div className="space-y-4 px-4 py-4">
       <div>
-        <h1 className="text-display font-bold tracking-tight">学习专题分类</h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <h1 className="page-title">学习专题分类</h1>
+        <p className="page-subtitle">
           管理学习专题下的分类,支持排序与状态切换
         </p>
       </div>

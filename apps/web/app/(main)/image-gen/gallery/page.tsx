@@ -72,11 +72,11 @@ export default function ImageGenGalleryPage() {
       </Link>
 
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Images className="h-6 w-6 text-primary" />
           公开画廊
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">社区创作的图片作品</p>
+        <p className="page-subtitle">社区创作的图片作品</p>
       </div>
 
       {!allow ? (

@@ -86,8 +86,8 @@ export default function EduReportsMemberStudyPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">学员学习报表</h1>
-        <p className="mt-1 text-body text-muted-foreground">按学员统计报名课程、完成数与平均进度</p>
+        <h1 className="page-title">学员学习报表</h1>
+        <p className="page-subtitle">按学员统计报名课程、完成数与平均进度</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">

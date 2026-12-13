@@ -134,7 +134,7 @@ function SuccessContent() {
           <CardContent className="flex flex-col items-center gap-6 px-4 py-6 text-center">
             <CheckCircle2 className="h-16 w-16 text-emerald-500" />
             <div className="space-y-1">
-              <h1 className="text-display font-bold tracking-tight">{t('rechargeSuccess')}</h1>
+              <h1 className="page-title">{t('rechargeSuccess')}</h1>
               <p className="text-body text-muted-foreground">{t('rechargeSuccessDesc')}</p>
             </div>
             {(orderNo || amountText) && (

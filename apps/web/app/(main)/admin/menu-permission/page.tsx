@@ -86,7 +86,7 @@ export default function AdminMenuPermissionPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex min-w-0 items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex min-w-0 items-center gap-2 page-title">
           <KeyRound className="h-6 w-6 shrink-0 text-primary" />
           <span className="truncate">{t('title')}</span>
         </h1>

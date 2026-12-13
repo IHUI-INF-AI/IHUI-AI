@@ -131,8 +131,8 @@ export default function AdminPointPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('channelsTitle')}</h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('channelsSubtitle')}</p>
+          <h1 className="page-title">{t('channelsTitle')}</h1>
+          <p className="page-subtitle">{t('channelsSubtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">

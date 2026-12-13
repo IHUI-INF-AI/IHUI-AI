@@ -39,8 +39,8 @@ export default function AdminNewsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('articlesTitle')}</h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('articlesSubtitle')}</p>
+          <h1 className="page-title">{t('articlesTitle')}</h1>
+          <p className="page-subtitle">{t('articlesSubtitle')}</p>
         </div>
         <Button asChild variant="outline" size="sm">
           <Link href="/admin/news/categories">

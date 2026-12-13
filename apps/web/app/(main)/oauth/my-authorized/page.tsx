@@ -71,11 +71,11 @@ export default function MyAuthorizedPage() {
   return (
     <PageShell className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <KeyRound className="h-6 w-6 text-primary" />
           {t('myAuthorized')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('myAuthorizedDesc')}</p>
+        <p className="page-subtitle">{t('myAuthorizedDesc')}</p>
       </div>
 
       {error && (

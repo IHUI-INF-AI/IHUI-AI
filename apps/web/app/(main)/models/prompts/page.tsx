@@ -313,8 +313,8 @@ export default function PromptsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-display font-bold tracking-tight">{t('prompts.title')}</h1>
-            <p className="mt-1 text-body text-muted-foreground">{t('prompts.subtitle')}</p>
+            <h1 className="page-title">{t('prompts.title')}</h1>
+            <p className="page-subtitle">{t('prompts.subtitle')}</p>
           </div>
           <Button className="gap-1.5" onClick={openCreate}>
             <Plus className="h-4 w-4" />

@@ -137,8 +137,8 @@ export default function AdminInvoiceTitlesPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">发票抬头管理</h1>
-          <p className="mt-1 text-body text-muted-foreground">管理用户与企业发票抬头信息</p>
+          <h1 className="page-title">发票抬头管理</h1>
+          <p className="page-subtitle">管理用户与企业发票抬头信息</p>
         </div>
         <Button onClick={openCreate} size="sm">
           <Plus className="h-4 w-4" />

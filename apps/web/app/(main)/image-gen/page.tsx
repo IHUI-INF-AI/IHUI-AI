@@ -87,11 +87,11 @@ export default function ImageGenPage() {
   return (
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <ImageIcon className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       <nav className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">

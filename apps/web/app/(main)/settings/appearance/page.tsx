@@ -45,11 +45,11 @@ export default function AppearanceSettingsPage() {
   return (
     <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <div className="shrink-0">
-        <h1 className="text-display font-bold tracking-tight flex items-center gap-2">
+        <h1 className="page-title flex items-center gap-2">
           <Palette className="h-6 w-6 shrink-0" aria-hidden="true" />
           {t('title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-8">

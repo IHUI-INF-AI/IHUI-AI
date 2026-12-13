@@ -103,7 +103,7 @@ export default function RelayOverviewPage() {
   if (!allow) {
     return (
       <PageShell className="space-y-4">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Zap className="h-6 w-6 text-primary" />
           中转站概览
         </h1>
@@ -124,11 +124,11 @@ export default function RelayOverviewPage() {
   return (
     <PageShell className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Zap className="h-6 w-6 text-primary" />
           中转站概览
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           模型 API 中转站 · 我的 Key 与近 30 天用量
         </p>
       </div>

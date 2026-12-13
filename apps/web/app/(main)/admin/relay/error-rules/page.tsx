@@ -185,11 +185,11 @@ export default function ErrorRulesPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <ShieldAlert className="h-5 w-5" aria-hidden />
             上游错误透传规则
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             把上游错误改写为对客状态码与文案,避免泄漏上游身份与原始报错;未命中规则时按默认透传口径处理。
           </p>
         </div>

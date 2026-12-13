@@ -201,7 +201,7 @@ export function AppDataManager({
             <Database className="h-4 w-4" />
             数据管理
           </div>
-          <h1 className="mt-1 text-display font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 page-title text-slate-900">
             {collection.name}
           </h1>
           <p className="font-[weight:inherit] mt-1 text-body text-slate-500">

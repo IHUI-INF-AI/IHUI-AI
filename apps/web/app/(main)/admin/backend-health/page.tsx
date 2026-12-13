@@ -73,11 +73,11 @@ export default function BackendHealthPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Activity className="h-6 w-6 text-primary" />
           {t('backendHealth.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('backendHealth.subtitle')}</p>
+        <p className="page-subtitle">{t('backendHealth.subtitle')}</p>
       </div>
 
       {/* 服务状态卡片 */}

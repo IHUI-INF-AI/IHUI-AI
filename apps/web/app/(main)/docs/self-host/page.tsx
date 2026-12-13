@@ -89,7 +89,7 @@ export default function SelfHostPage() {
 
       {/* 方式一:Docker Compose */}
       <section id="docker-compose" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">
+        <h2 className="page-title">
           方式一:Docker Compose 单机版(5 分钟)
         </h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
@@ -170,7 +170,7 @@ open http://localhost:8801
 
       {/* 方式二:K8s */}
       <section id="kubernetes" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">
+        <h2 className="page-title">
           方式二:Kubernetes Helm Chart(高可用)
         </h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
@@ -248,7 +248,7 @@ kubectl get ingress -n ihui`}
 
       {/* 配置详解 */}
       <section id="config" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">核心配置项</h2>
+        <h2 className="page-title">核心配置项</h2>
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2 rounded bg-muted/60 p-3 text-label font-semibold min-[768px]:grid-cols-3">
             <div>环境变量</div>
@@ -277,7 +277,7 @@ kubectl get ingress -n ihui`}
 
       {/* 运维 */}
       <section id="ops" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">运维与监控</h2>
+        <h2 className="page-title">运维与监控</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
             <h3 className="flex items-center text-lg font-semibold">
@@ -317,7 +317,7 @@ kubectl get ingress -n ihui`}
 
       {/* 下一步 */}
       <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
-        <h2 className="text-display font-bold tracking-tight">下一步</h2>
+        <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <a
             href="/docs/api"

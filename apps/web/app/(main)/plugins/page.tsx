@@ -19,7 +19,7 @@ export default async function PluginsPage() {
     <PageShell className="space-y-4">
       <div>
         <h1 className="text-display font-bold leading-tight">{t('title')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <PluginMarketplace />
     </PageShell>

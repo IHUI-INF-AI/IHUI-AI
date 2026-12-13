@@ -134,11 +134,11 @@ export default function UserAttributesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Tags className="h-5 w-5" aria-hidden />
           用户自定义属性
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           给中转站用户挂 KV 标签,供分组 / 风控 /
           运营筛选使用。同一用户同键只保留一个值,重复保存即覆盖。
         </p>

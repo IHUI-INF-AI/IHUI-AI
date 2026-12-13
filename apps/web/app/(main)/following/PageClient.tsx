@@ -95,11 +95,11 @@ function FollowingContent() {
     <div className="py-4 mx-auto max-w-3xl space-y-4 px-4">
       <BackButton />
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Users className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">

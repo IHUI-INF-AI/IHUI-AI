@@ -142,7 +142,7 @@ export default function WithdrawPage() {
         {t('backToWallet')}
       </Link>
 
-      <h1 className="text-display font-bold tracking-tight">{t('withdrawTitle')}</h1>
+      <h1 className="page-title">{t('withdrawTitle')}</h1>
 
       {/* 2026-09-30 登录态门 */}
       {!allow ? (

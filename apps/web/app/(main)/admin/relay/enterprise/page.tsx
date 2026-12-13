@@ -171,11 +171,11 @@ export default function EnterprisePage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Building2 className="h-5 w-5" aria-hidden />
             企业合规
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">
+          <p className="page-subtitle">
             企业认证 / 发票 / 合同 / 对公结算;对公确认后自动完成订单并激活订阅。
           </p>
         </div>

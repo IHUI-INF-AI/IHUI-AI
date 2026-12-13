@@ -209,7 +209,7 @@ export default function OrderDetailPage() {
       </Button>
 
       <div className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <TruncatedText
           value={order.orderNo}
           className="max-w-full font-mono text-body text-muted-foreground"

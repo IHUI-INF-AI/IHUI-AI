@@ -138,7 +138,7 @@ export default async function AiEduPage() {
 
         {/* 痛点 */}
         <section className="mt-12 space-y-4">
-          <h2 className="text-display font-bold tracking-tight">教培行业面临的真实挑战</h2>
+          <h2 className="page-title">教培行业面临的真实挑战</h2>
           <ul className="space-y-2 text-body text-muted-foreground min-[768px]:text-base">
             <li className="flex gap-2">
               <span className="text-rose-500">•</span>
@@ -165,7 +165,7 @@ export default async function AiEduPage() {
 
         {/* 解决方案 */}
         <section className="mt-12 space-y-4">
-          <h2 className="text-display font-bold tracking-tight">IHUI AI 教育 Agent 解决方案</h2>
+          <h2 className="page-title">IHUI AI 教育 Agent 解决方案</h2>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             {capabilities.map((c) => (
               <div key={c.title} className="rounded-lg border bg-card p-3">
@@ -181,7 +181,7 @@ export default async function AiEduPage() {
 
         {/* 技术栈 */}
         <section className="mt-12 space-y-4">
-          <h2 className="text-display font-bold tracking-tight">8 端同源技术栈</h2>
+          <h2 className="page-title">8 端同源技术栈</h2>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
@@ -224,7 +224,7 @@ export default async function AiEduPage() {
         {/* CTA */}
         <section className="mt-12 rounded-lg border bg-card p-3 text-center">
           <Wrench className="mx-auto h-6 w-6 text-primary" />
-          <h2 className="mt-3 text-display font-bold tracking-tight">30 分钟搭建 AI 教育 Agent</h2>
+          <h2 className="mt-3 page-title">30 分钟搭建 AI 教育 Agent</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">
             注册即用,Apache 2.0 开源,可私有化部署;Web/API/AI
             Service/Desktop/Extension/Mobile/Miniapp/CLI 8 端同源。

@@ -44,7 +44,7 @@ export function SocialProof(): React.JSX.Element {
           <Card key={labelKey} className="border-border">
             <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-2 p-3">
               <Icon className="h-5 w-5 text-primary" />
-              <div className="text-display font-bold tracking-tight text-foreground min-[768px]:text-3xl">
+              <div className="page-title text-foreground min-[768px]:text-3xl">
                 <AnimatedNumber value={value} decimals={decimals ?? 0} suffix={suffix ?? ''} />
               </div>
               <div className="text-label text-muted-foreground min-[768px]:text-body">

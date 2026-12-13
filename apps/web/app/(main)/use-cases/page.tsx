@@ -210,8 +210,8 @@ export default function UseCasesIndexPage() {
           <section key={group.title} className="mt-12 space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 className="text-display font-bold tracking-tight">{group.title}</h2>
-                <p className="mt-1 text-body text-muted-foreground">{group.subtitle}</p>
+                <h2 className="page-title">{group.title}</h2>
+                <p className="page-subtitle">{group.subtitle}</p>
               </div>
               <span className="text-label font-medium text-muted-foreground">
                 {group.items.length} 个用例

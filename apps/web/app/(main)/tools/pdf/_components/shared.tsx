@@ -21,7 +21,7 @@ export function ToolHeader({ title, description }: { title: string; description:
         <ArrowLeft className="h-4 w-4" />
         PDF 工具
       </Link>
-      <h1 className="text-display font-bold tracking-tight">{title}</h1>
+      <h1 className="page-title">{title}</h1>
       <p className="text-label text-muted-foreground">{description}</p>
     </header>
   )

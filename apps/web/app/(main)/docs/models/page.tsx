@@ -143,7 +143,7 @@ export default function ModelsDocsPage() {
 
       {/* 支持的模型 */}
       <section id="supported-models" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">支持的模型(100+)</h2>
+        <h2 className="page-title">支持的模型(100+)</h2>
         <div className="space-y-4">
           <div className="rounded-lg border bg-card p-3">
             <p className="flex items-center text-body font-semibold">
@@ -280,7 +280,7 @@ export default function ModelsDocsPage() {
 
       {/* Provider 健康检查 */}
       <section id="provider-health" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">Provider 健康检查(独家)</h2>
+        <h2 className="page-title">Provider 健康检查(独家)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             智汇 AI 每 5 分钟探测所有 Provider,自动剔除"账户没钱 / Key 失效 / 接不通"的 Provider,
@@ -323,7 +323,7 @@ export default function ModelsDocsPage() {
 
       {/* 自动 Fallback */}
       <section id="fallback" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">自动 Fallback(高可用)</h2>
+        <h2 className="page-title">自动 Fallback(高可用)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             配置 fallback 链,主模型失败时自动切换备用模型,用户无感知:
@@ -358,7 +358,7 @@ export default function ModelsDocsPage() {
 
       {/* Combo 链 */}
       <section id="combo-chain" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">Combo 链(组合调用)</h2>
+        <h2 className="page-title">Combo 链(组合调用)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             把多个模型串联 / 并联调用,实现单模型无法完成的能力:
@@ -410,7 +410,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
 
       {/* Token 压缩 */}
       <section id="token-compaction" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">Token 压缩(降本利器)</h2>
+        <h2 className="page-title">Token 压缩(降本利器)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             长对话自动压缩历史消息,降低 Token 消耗 60%+,质量损失 &lt; 5%:
@@ -459,7 +459,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
 
       {/* 统一积分池 */}
       <section id="credits" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">统一积分池</h2>
+        <h2 className="page-title">统一积分池</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             不用每个厂商单独充值,智汇 AI 统一积分池,一套账单全模型通用:

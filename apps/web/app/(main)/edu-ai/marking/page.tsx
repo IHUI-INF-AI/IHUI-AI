@@ -198,7 +198,7 @@ export default function EduAiMarkingPage() {
     <PageShell className="mx-auto w-full max-w-3xl space-y-4 py-2">
       
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <PenLine className="h-6 w-6 text-primary" />
           {t('photoTitle')}
         </h1>

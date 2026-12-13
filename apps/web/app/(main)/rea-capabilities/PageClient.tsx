@@ -87,7 +87,7 @@ export default function ReaCapabilitiesPageClient() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BadgeCheck className="h-6 w-6 text-primary" />
-          <h1 className="text-display font-bold tracking-tight">REA 逆向能力目录</h1>
+          <h1 className="page-title">REA 逆向能力目录</h1>
           <Badge variant="default">{items.length} 项</Badge>
         </div>
         <p className="text-label text-muted-foreground">

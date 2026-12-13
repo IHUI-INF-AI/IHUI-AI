@@ -209,7 +209,7 @@ export function TicketDetailDialog({
                 ))}
               </div>
               {existingRating.comment && (
-                <p className="mt-1 text-body text-muted-foreground">{existingRating.comment}</p>
+                <p className="page-subtitle">{existingRating.comment}</p>
               )}
             </div>
           ) : canRate ? (

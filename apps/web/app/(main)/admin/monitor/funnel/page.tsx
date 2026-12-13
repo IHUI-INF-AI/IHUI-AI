@@ -101,11 +101,11 @@ export default function AdminMonitorFunnelPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Filter className="h-6 w-6 text-primary" />
             业务漏斗仪表盘
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">关键业务转化漏斗分析</p>
+          <p className="page-subtitle">关键业务转化漏斗分析</p>
         </div>
         {/* 档位选择器已摘除(2026-11-01):后端只有一套真漏斗 GET /api/earnings/funnel
             (register→active→byok→vip),原先的 signup/purchase/activation/retention 四档

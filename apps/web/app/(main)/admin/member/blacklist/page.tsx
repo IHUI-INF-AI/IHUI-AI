@@ -86,11 +86,11 @@ export default function AdminMemberBlacklistPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Ban className="h-6 w-6 text-primary" />
           会员黑名单
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">管理被封禁的用户/IP/设备</p>
+        <p className="page-subtitle">管理被封禁的用户/IP/设备</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

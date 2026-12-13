@@ -103,7 +103,7 @@ export default function RagDocsPage() {
 
       {/* 什么是 RAG */}
       <section id="what-is-rag" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">什么是 RAG?</h2>
+        <h2 className="page-title">什么是 RAG?</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             <strong>RAG(Retrieval-Augmented Generation,检索增强生成)</strong>
@@ -127,7 +127,7 @@ export default function RagDocsPage() {
 
       {/* 完整流程 */}
       <section id="pipeline" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">智汇 AI RAG 全流程</h2>
+        <h2 className="page-title">智汇 AI RAG 全流程</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <CodeBlock
             language="text"
@@ -184,7 +184,7 @@ export default function RagDocsPage() {
 
       {/* 创建知识库 */}
       <section id="create-kb" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">创建第一个知识库</h2>
+        <h2 className="page-title">创建第一个知识库</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
@@ -226,7 +226,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
 
       {/* 混合检索 */}
       <section id="hybrid-search" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">三路混合检索(核心优势)</h2>
+        <h2 className="page-title">三路混合检索(核心优势)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             纯向量检索对"专有名词 / 代码 / 型号"等关键词不敏感,纯 BM25
@@ -235,19 +235,19 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
           <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
             <div className="rounded-lg border bg-background p-3">
               <p className="text-body font-semibold">① 向量检索</p>
-              <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+              <p className="font-[weight:inherit] page-subtitle">
                 bge-m3 编码 query → pgvector HNSW 查询 → 返回 Top-20 语义相似片段
               </p>
             </div>
             <div className="rounded-lg border bg-background p-3">
               <p className="text-body font-semibold">② BM25 关键词</p>
-              <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+              <p className="font-[weight:inherit] page-subtitle">
                 jieba 中文分词 + ts_vector → PostgreSQL 全文检索 → 返回 Top-20 关键词匹配片段
               </p>
             </div>
             <div className="rounded-lg border bg-background p-3">
               <p className="text-body font-semibold">③ 知识图谱</p>
-              <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+              <p className="font-[weight:inherit] page-subtitle">
                 LLM 抽取实体 + 关系 → Neo4j 图查询 → 返回关联实体片段(解决多跳推理)
               </p>
             </div>
@@ -267,7 +267,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
 
       {/* 支持的文档类型 */}
       <section id="file-types" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">支持的文档类型</h2>
+        <h2 className="page-title">支持的文档类型</h2>
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
@@ -324,7 +324,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
 
       {/* Embedding 模型 */}
       <section id="embedding-models" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">支持的 Embedding 模型</h2>
+        <h2 className="page-title">支持的 Embedding 模型</h2>
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
@@ -376,7 +376,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
 
       {/* 引用溯源 */}
       <section id="citation" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">引用溯源(防幻觉关键)</h2>
+        <h2 className="page-title">引用溯源(防幻觉关键)</h2>
         <div className="rounded-lg border bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             智汇 AI 的每个 RAG 回答都附引用编号 [1] [2] [3],点击跳转到原文位置并高亮:
@@ -403,7 +403,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
 
       {/* 最佳实践 */}
       <section id="best-practices" className="mt-16 space-y-6">
-        <h2 className="text-display font-bold tracking-tight">最佳实践</h2>
+        <h2 className="page-title">最佳实践</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
           <div className="rounded-lg border bg-card p-3">
             <p className="flex items-center text-body font-semibold">

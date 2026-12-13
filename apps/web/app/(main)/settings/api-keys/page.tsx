@@ -74,7 +74,7 @@ export default function ApiKeysSettingsPage() {
     <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <header className="flex shrink-0 items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <KeyRound className="h-6 w-6 text-primary" />
             API 密钥管理
           </h1>

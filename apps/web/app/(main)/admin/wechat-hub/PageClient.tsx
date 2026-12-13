@@ -113,11 +113,11 @@ export default function PageClient() {
     <div className="space-y-4 px-1">
       <BackButton />
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <MessagesSquare className="h-6 w-6 text-primary" />
           <span>微信智联</span>
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           扫码登录 → 实时收消息 → 联系人/群管理 → 自动回复与定时日报 → 知识库 RAG → 群发与朋友圈 →
           AI 分析，全链路可审计。
         </p>

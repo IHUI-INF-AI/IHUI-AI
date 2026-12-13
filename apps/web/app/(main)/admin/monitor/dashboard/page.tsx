@@ -103,11 +103,11 @@ export default function AdminMonitorDashboardPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <LayoutDashboard className="h-6 w-6 text-primary" />
           系统监控概览
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           CPU / 内存 / 请求 监控(无数据源的项标未判定)
         </p>
       </div>

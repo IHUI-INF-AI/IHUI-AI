@@ -142,8 +142,8 @@ export default function AgentSecurityPage() {
   return (
     <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <div className="shrink-0">
-        <h1 className="text-display font-bold tracking-tight">{t('agentSecurityTitle')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('agentSecurityDesc')}</p>
+        <h1 className="page-title">{t('agentSecurityTitle')}</h1>
+        <p className="page-subtitle">{t('agentSecurityDesc')}</p>
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">

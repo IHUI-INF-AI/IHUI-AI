@@ -173,7 +173,7 @@ export default function MyArticlesPage() {
                         </div>
                       </div>
                       {article.summary && (
-                        <p className="mt-1 text-body text-muted-foreground">{article.summary}</p>
+                        <p className="page-subtitle">{article.summary}</p>
                       )}
                       <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-label text-muted-foreground">
                         <span className="flex items-center gap-1">

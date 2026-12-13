@@ -90,7 +90,7 @@ export default function AdminOssConfigPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Cloud className="h-6 w-6 text-primary" />
           OSS 配置
         </h1>

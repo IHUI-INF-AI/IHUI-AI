@@ -32,7 +32,7 @@ export default function BusinessLicensePage() {
             <Building2 className="h-7 w-7" />
           </div>
           <h2 className="text-base font-medium">{t('companyName')}</h2>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </CardContent>
       </Card>
 

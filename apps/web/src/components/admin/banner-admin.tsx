@@ -268,7 +268,7 @@ export function BannerAdminPage({
     <div className="space-y-4 px-4 py-4">
       <BackButton />
       <div className="flex items-center justify-between">
-        <h1 className="text-display font-bold tracking-tight">{copy.title}</h1>
+        <h1 className="page-title">{copy.title}</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

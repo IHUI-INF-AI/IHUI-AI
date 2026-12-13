@@ -159,11 +159,11 @@ export default function KeySchedulingPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Gauge className="h-5 w-5" aria-hidden />
           号池调度精细控制
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">
+        <p className="page-subtitle">
           账号级临时摘除(不打健康牌)、速率倍率覆盖、RPM 覆盖。留空 =
           恢复全局默认;改动写库后选路即时生效。
         </p>

@@ -50,11 +50,11 @@ export default function UserStatPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Users className="h-6 w-6 text-primary" />
           用户统计
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">用户增长、活跃与留存指标</p>
+        <p className="page-subtitle">用户增长、活跃与留存指标</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">

@@ -67,8 +67,8 @@ export default function AssetsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="text-display font-bold tracking-tight">品牌资产</h1>
-        <p className="mt-1 text-body text-muted-foreground">管理 Logo / Favicon / 品牌图片</p>
+        <h1 className="page-title">品牌资产</h1>
+        <p className="page-subtitle">管理 Logo / Favicon / 品牌图片</p>
       </div>
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}

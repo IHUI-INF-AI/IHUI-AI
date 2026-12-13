@@ -109,11 +109,11 @@ export default function AdminOssFilesPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <HardDrive className="h-6 w-6 text-primary" />
             文件管理
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">管理对象存储中的文件</p>
+          <p className="page-subtitle">管理对象存储中的文件</p>
         </div>
         <HasPermi code="system:oss:export">
           <Button variant="outline" size="sm" onClick={handleExport}>

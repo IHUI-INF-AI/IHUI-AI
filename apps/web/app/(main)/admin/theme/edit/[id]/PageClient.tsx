@@ -149,7 +149,7 @@ export default function EditThemePage() {
   return (
     <div className="space-y-4">
       <BackButton />
-      <h1 className="text-display font-bold tracking-tight">编辑主题</h1>
+      <h1 className="page-title">编辑主题</h1>
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>

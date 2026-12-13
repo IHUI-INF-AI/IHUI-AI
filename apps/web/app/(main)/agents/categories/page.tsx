@@ -61,11 +61,11 @@ export default function AgentCategoriesPage() {
       </Link>
 
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Tag className="h-6 w-6 text-primary" />
           智能体分类
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">浏览所有智能体分类</p>
+        <p className="page-subtitle">浏览所有智能体分类</p>
       </div>
 
       {isLoading ? (

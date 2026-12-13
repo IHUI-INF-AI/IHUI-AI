@@ -236,7 +236,7 @@ export default function EduAiLearnMapPage() {
       
 
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <MapIcon className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
@@ -293,7 +293,7 @@ export default function EduAiLearnMapPage() {
                     <div className="min-w-0">
                       <p className="line-clamp-1 font-medium">{map.title}</p>
                       {map.description && (
-                        <p className="line-clamp-2 mt-1 text-body text-muted-foreground">
+                        <p className="line-clamp-2 page-subtitle">
                           {map.description}
                         </p>
                       )}

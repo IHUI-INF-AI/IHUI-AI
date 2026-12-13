@@ -437,7 +437,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
                   <BIcon className="h-6 w-6 text-primary" />
                 </div>
                 <h3 className="mt-3 text-base font-semibold">{b.title}</h3>
-                <p className="mt-1 text-body text-muted-foreground">{b.desc}</p>
+                <p className="page-subtitle">{b.desc}</p>
               </div>
             )
           })}

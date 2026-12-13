@@ -129,8 +129,8 @@ export default function EduCoursePlatformLogPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <h1 className="page-title">{t('title')}</h1>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <HasPermi code={`${PERM}add`}>

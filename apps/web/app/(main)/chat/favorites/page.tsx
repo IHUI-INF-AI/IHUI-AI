@@ -41,11 +41,11 @@ export default function ChatFavoritesPage() {
     <PageShell className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <Star className="h-6 w-6 text-primary" />
             {t('favoritesTitle')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('favoritesSubtitle')}</p>
+          <p className="page-subtitle">{t('favoritesSubtitle')}</p>
         </div>
         <Button variant="outline" size="sm" asChild>
           <Link href="/chat/history">{t('backToHistory')}</Link>

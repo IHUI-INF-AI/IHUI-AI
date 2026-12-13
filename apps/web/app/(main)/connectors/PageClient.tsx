@@ -88,7 +88,7 @@ export default function ConnectorsPageClient() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Library className="h-6 w-6 text-primary" />
-            <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+            <h1 className="page-title">{t('title')}</h1>
             {allow && !isLoading && !error && (
               <Badge variant="primary">
                 {t('count', { count: list?.count ?? connectors.length })}
