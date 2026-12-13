@@ -170,7 +170,13 @@ function buildItems({ max = 5 } = {}) {
 
   const sched = runJson('security/check-scheduler-health.mjs', [], 240_000)
   if (sched.ok) {
+    const rows = Array.isArray(sched.json.rows) ? sched.json.rows : []
     for (const name of (sched.json.warns ?? []).slice(0, 2)) {
+      // 2026-12-13 立(Q35 实证):哨兵的 warns 里有一档是「已登记 ignoreFailure 的非关键腿」,
+      // 它按设计只留痕、不告警。这种 warn 不是缺口,不能再挖成“告警治理”票——
+      // 否则会出现“票面要求登记 ignoreFailure,而 roster 里早就登记了”的空转票。
+      const row = rows.find((r) => r?.name === name)
+      if (row && /ignoreFailure|非关键维护腿|已登记/.test(String(row.reason ?? ''))) continue
       const marker = `调度任务“${name}”`
       if (alreadyOpen(plan, marker)) continue
       items.push({
@@ -179,7 +185,7 @@ function buildItems({ max = 5 } = {}) {
         classes: ['质量'],
         marker,
         title: `调度任务“${name}”告警治理`,
-        evidence: `调度哨兵最新一轮把它列为 warn:${String(sched.json.reason ?? '').slice(0, 80)}`,
+        evidence: `调度哨兵最新一轮把它列为 warn:${String(row?.reason ?? sched.json.reason ?? '').slice(0, 80)}`,
         acceptance: '要么修到判绿,要么在 scheduler-roster 登记 ignoreFailure/disabledIntent 并说明理由;调度哨兵复跑 0 失效',
         score: 20,
       })
