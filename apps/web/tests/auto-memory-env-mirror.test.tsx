@@ -99,7 +99,6 @@ vi.mock('@ihui/ui-react', () => {
 
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
 vi.mock('@/components/memory/MemoryCard', () => ({ MemoryCard: () => null }))
-vi.mock('@/components/memory/MemoryScopeTabs', () => ({ MemoryScopeTabs: () => null }))
 vi.mock('@/components/memory/MemoryTypeFilter', () => ({ MemoryTypeFilter: () => null }))
 vi.mock('@/components/common', () => ({ BackButton: () => null }))
 // 2026-12-07 收编：页面渲染体改为共享屏，测试只需它把横幅槽渲染出来
