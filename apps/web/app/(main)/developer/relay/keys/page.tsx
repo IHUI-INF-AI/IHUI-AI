@@ -36,7 +36,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
@@ -309,8 +309,7 @@ export default function RelayKeysPage() {
   // 2026-09-30 登录态门:未登录时用登录引导替换数据区
   if (!allow) {
     return (
-      <div className="px-4 py-4 space-y-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <div>
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
             <Key className="h-6 w-6 text-primary" />
@@ -319,13 +318,12 @@ export default function RelayKeysPage() {
           <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         <AuthGatePrompt message={t('needLogin')} />
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <div className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex items-start justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
@@ -981,7 +979,7 @@ export default function RelayKeysPage() {
         </Dialog>
       )}
       <ConfirmDialogRenderer />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

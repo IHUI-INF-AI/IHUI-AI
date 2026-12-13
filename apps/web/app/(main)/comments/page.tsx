@@ -14,7 +14,7 @@ import { Button } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback'
 import { CommentItem } from '@/components/business'
 import { useAuthStore } from '@/stores/auth'
-import { BackButton, AuthGatePrompt, ListPager } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MyComment {
@@ -100,8 +100,7 @@ export default function MyCommentsPage() {
   const userName = user?.nickname ?? 'U'
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-4xl space-y-4">
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
           <MessageSquare className="h-7 w-7 text-primary" />
@@ -190,7 +189,7 @@ export default function MyCommentsPage() {
         onCancel={() => setDeleteTarget(null)}
         loading={delMut.isPending}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

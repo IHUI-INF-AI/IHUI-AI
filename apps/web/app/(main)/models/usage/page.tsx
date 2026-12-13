@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { AlertCircle, BarChart3, Clock, DollarSign, RefreshCw, Zap } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, TapTarget } from '@ihui/ui-react'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
@@ -183,8 +183,7 @@ function TrendChart({
 
 function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
   return (
-    <div className="space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex justify-end">
         <div className="flex items-center gap-1 rounded-lg border border-stroke-subtle bg-muted/30 p-1">
           {RANGE_KEYS.map((key) => (
@@ -229,7 +228,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 
@@ -237,8 +236,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
 
 function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
-    <div className="space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <AlertCircle className="mb-3 h-10 w-10 text-destructive" />
         <p className="mb-1 text-body font-medium">{error}</p>
@@ -248,7 +246,7 @@ function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) 
           重试
         </Button>
       </div>
-    </div>
+    </PageShell>
   )
 }
 
@@ -256,8 +254,7 @@ function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) 
 
 function EmptyState({ t }: { t: ReturnType<typeof useTranslations> }) {
   return (
-    <div className="space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
         <BarChart3 className="mb-3 h-10 w-10 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('usage.chart.noData')}</p>
@@ -266,7 +263,7 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations> }) {
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.usage_empty' }} />
         </div>
       </div>
-    </div>
+    </PageShell>
   )
 }
 
@@ -365,8 +362,7 @@ export default function UsagePage() {
   const dailyData = globalData?.daily_breakdown ?? {}
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
 
       {/* 时间范围选择 */}
       <div className="flex justify-end">
@@ -483,7 +479,7 @@ export default function UsagePage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -13,7 +13,6 @@ import { Clock, Loader2, LogIn, Plus, Star } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { sortPinnedFirst } from '@ihui/shared'
-import { BackButton } from '@/components/common'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { ConversationList, type Conversation } from '@/components/chat/conversation-list'
@@ -21,6 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useDebounce } from '@/hooks/use-debounce'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
+import { PageShell } from '@/components/common'
 
 interface ConversationsResponse {
   conversations: Conversation[]
@@ -70,8 +70,7 @@ export default function ChatHistoryPage() {
   const total = data?.total ?? items.length
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
-      <BackButton />
+    <PageShell className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
@@ -138,7 +137,7 @@ export default function ChatHistoryPage() {
       ) : (
         <ConversationList items={items} />
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

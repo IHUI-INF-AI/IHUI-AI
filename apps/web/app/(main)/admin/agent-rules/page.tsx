@@ -26,7 +26,7 @@ import {
   PARAMS_EXPORT_COLS,
 } from './helpers'
 import type { AgentRule, RuleParam, RuleForm } from './types'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 
 export default function AgentRulesPage() {
   const t = useTranslations('admin.agentRules')
@@ -166,8 +166,7 @@ export default function AgentRulesPage() {
   const paramsTotalPages = Math.max(1, Math.ceil(paramsTotal / PAGE_SIZE))
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
-      <BackButton />
+    <PageShell className="max-w-6xl mx-auto space-y-4">
       <div>
         <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
@@ -247,7 +246,7 @@ export default function AgentRulesPage() {
           />
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

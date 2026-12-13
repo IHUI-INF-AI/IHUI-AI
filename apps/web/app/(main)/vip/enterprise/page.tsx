@@ -11,9 +11,9 @@ import { useMutation } from '@tanstack/react-query'
 import { Building2, Loader2, MailCheck, Server } from 'lucide-react'
 import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
-import { BackButton } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { PageShell } from '@/components/common'
 
 interface LeadReceipt {
   received: boolean
@@ -105,8 +105,7 @@ export default function VipEnterprisePage() {
           ? '我们会在一个工作日内联系您，确认服务器环境与部署方式；确认清单后再付款，不先付。'
           : '我们会在一个工作日内联系您，按您的团队规模给出席位方案与报价。'
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
-        <BackButton />
+      <PageShell className="mx-auto w-full max-w-2xl space-y-4">
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
             <MailCheck className="h-10 w-10 text-success" />
@@ -120,13 +119,12 @@ export default function VipEnterprisePage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </PageShell>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-2xl space-y-4">
 
       <Card>
         <CardContent className="space-y-2 py-6">
@@ -308,7 +306,7 @@ export default function VipEnterprisePage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

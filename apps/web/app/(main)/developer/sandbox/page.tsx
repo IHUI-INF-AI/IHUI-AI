@@ -13,8 +13,8 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { BackButton } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 interface HeaderRow {
   key: string
@@ -91,8 +91,7 @@ export default function SandboxPage() {
   }
 
   return (
-    <div className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div>
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
           <FlaskConical className="h-5 w-5 text-primary" />
@@ -216,7 +215,7 @@ export default function SandboxPage() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

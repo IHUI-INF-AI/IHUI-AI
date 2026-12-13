@@ -25,7 +25,7 @@ import { StatisticsTable } from './StatisticsTable'
 import { api, buildOverviewCards } from './helpers'
 import type { OverviewStatistics, SnapshotListData, SnapshotType } from './types'
 import { formatNumber } from '@/lib/date-utils'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 interface UserGrowthPoint {
   date: string
@@ -136,8 +136,7 @@ export default function StatisticsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <StatisticsFilter />
 
       <section className="space-y-3">
@@ -220,7 +219,7 @@ export default function StatisticsPage() {
         <h2 className="text-lg font-semibold">{t('snapshots')}</h2>
         <StatisticsTable list={snapshotsData?.list ?? []} />
       </section>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -13,9 +13,9 @@ import { QRCodeCanvas } from 'qrcode.react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableCard } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
+import { PageShell } from '@/components/common'
 
 interface CreditProduct {
   id: string
@@ -217,8 +217,8 @@ export default function VipCreditsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
-      <BackButton fallbackHref="/vip" />
+    <PageShell className="mx-auto w-full max-w-4xl space-y-4">
+      
 
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
@@ -384,7 +384,7 @@ export default function VipCreditsPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -41,9 +41,9 @@ import type { NotificationItem as NotificationRow, NotificationPartition } from 
 import { apiFailureToError } from '@ihui/shared/utils'
 import { Button } from '@ihui/ui-react'
 import { NotificationListScreen } from '@ihui/rn-app/features/notification/NotificationListScreen'
-import { BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
+import { PageShell } from '@/components/common'
 
 const PAGE_SIZE = 10
 
@@ -202,8 +202,7 @@ export default function NotificationsPage() {
   const emptyDescription = partition === 'archived' ? t('emptyArchivedDescription') : t('emptyDescription')
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="flex min-w-0 items-center gap-2 text-display font-bold tracking-tight">
@@ -274,7 +273,7 @@ export default function NotificationsPage() {
           )
         }}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

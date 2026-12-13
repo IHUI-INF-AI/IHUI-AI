@@ -36,7 +36,7 @@ import {
   eduMealTemplateNames,
   eduMealUpdate,
 } from '@ihui/api-client'
-import { BackButton, toast } from '@/components/common'
+import { toast, PageShell } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { Card, CardContent, CardHeader, CardTitle, Button, Dialog, DialogContent, DialogHeader, DialogTitle, Badge, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -450,14 +450,13 @@ export default function MealPage() {
   /* ── Loading / Error states ── */
   if (mealsError) {
     return (
-      <div className="space-y-4 px-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.edu-management.meal.error' }}
           variant="danger"
           description={t('page.loadError')}
         />
-      </div>
+      </PageShell>
     )
   }
 

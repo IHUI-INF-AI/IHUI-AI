@@ -42,7 +42,6 @@ import {
   TooltipContent,
   TooltipProvider,
 } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import {
   createPrompt,
   deletePrompt,
@@ -53,7 +52,7 @@ import {
   updatePrompt,
 } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 
 interface PromptSummary {
   name: string
@@ -310,8 +309,7 @@ export default function PromptsPage() {
 
   return (
     <TooltipProvider>
-      <div className="px-4 space-y-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -462,7 +460,7 @@ export default function PromptsPage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </PageShell>
 
       {/* Create / Edit Dialog */}
       <Dialog open={formOpen} onOpenChange={(o: boolean) => !o && setFormOpen(false)}>

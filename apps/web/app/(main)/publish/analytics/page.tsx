@@ -18,7 +18,6 @@ import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { BackButton } from '@/components/common'
 import {
   AnalyticsDashboard,
   type AnalyticsPeriod,
@@ -28,6 +27,7 @@ import {
 } from '@/components/publish/AnalyticsDashboard'
 import { DouyinOfficialCard, type DouyinAnalytics } from '@/components/publish/DouyinOfficialCard'
 import { dedupeContent, rankTopContent, type ContentPerformance } from '@/lib/publish/top-content'
+import { PageShell } from '@/components/common'
 
 interface OverviewResponse {
   totalPublished: number
@@ -124,8 +124,7 @@ export default function AnalyticsPage() {
   }, [period, t, toast])
 
   return (
-    <div className="px-4 space-y-3">
-      <BackButton />
+    <PageShell className="space-y-3">
       <div>
         <h2 className="text-base font-semibold">{t('analytics.title')}</h2>
         <p className="text-label text-muted-foreground">{t('analytics.subtitle')}</p>
@@ -151,7 +150,7 @@ export default function AnalyticsPage() {
           />
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

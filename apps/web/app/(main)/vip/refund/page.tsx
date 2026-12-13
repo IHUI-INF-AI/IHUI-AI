@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Receipt, RotateCcw } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 /**
  * 退款与发票说明。数字商品最容易起纠纷的两件事，在这里一次讲清：
@@ -22,8 +22,7 @@ export default function VipRefundPage() {
   const isZh = locale.startsWith('zh')
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-2xl space-y-4">
 
       {!isZh && (
         <div className="rounded-md border bg-muted/40 p-3 text-label text-muted-foreground">
@@ -104,7 +103,7 @@ export default function VipRefundPage() {
         </Link>
         {t('footerAfter')}
       </div>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

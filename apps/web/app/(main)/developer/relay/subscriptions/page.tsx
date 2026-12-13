@@ -12,7 +12,6 @@ import { Check, Loader2, Sparkles, Zap, Building2 } from 'lucide-react'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { BackButton } from '@/components/common'
 import { formatCnyCents } from '@/lib/display-currency'
 import { AiAlert } from '@/components/ai/ai-assist'
 import {
@@ -20,6 +19,7 @@ import {
   subscribeApiPlan,
   type PlanInfo,
 } from '@/lib/api-client-subscriptions'
+import { PageShell } from '@/components/common'
 
 /** 订阅方案图标映射(按 sortOrder:1=Starter/2=Pro/3=Enterprise)。 */
 function planIcon(name: string): React.ReactNode {
@@ -70,8 +70,7 @@ export default function RelaySubscriptionsPage() {
   const activePlan = status?.activePlan
 
   return (
-    <div className="px-4 py-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div>
         <h1 className="text-display font-bold tracking-tight">API 订阅</h1>
         <p className="mt-1 text-body text-muted-foreground">
@@ -171,7 +170,7 @@ export default function RelaySubscriptionsPage() {
           })}
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

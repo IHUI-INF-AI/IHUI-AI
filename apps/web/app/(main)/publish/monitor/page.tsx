@@ -17,10 +17,10 @@ import { useTranslations } from 'next-intl'
 import { RefreshCw, BarChart3, Loader2, Plus } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { BackButton } from '@/components/common'
 import { Button, StatCard, StatGrid } from '@ihui/ui-react'
 import { MonitorCard, type MonitorItem } from './MonitorCard'
 import { AcceptancePanel } from './AcceptancePanel'
+import { PageShell } from '@/components/common'
 
 export default function MonitorPage() {
   const t = useTranslations('publishMonitor')
@@ -75,8 +75,7 @@ export default function MonitorPage() {
   }
 
   return (
-    <div className="px-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <StatGrid cols={3} className="flex-1">
           <StatCard label={t('summarySuccess')} value={success} variant="success" />
@@ -133,7 +132,7 @@ export default function MonitorPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

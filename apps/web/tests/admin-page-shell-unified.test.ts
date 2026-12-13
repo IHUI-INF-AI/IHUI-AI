@@ -20,13 +20,13 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('后台页面外壳统一守门（2026-12-13）', () => {
-  it('AdminPageContainer 是唯一壳：内部固定复用 PageContainer + BackButton', () => {
+  it('后台壳只复用 PageShell，不另养一套 PageContainer + BackButton', () => {
     const src = fs.readFileSync(path.join(commonRoot, 'AdminPageContainer.tsx'), 'utf8')
-    expect(src).toContain("from './PageContainer'")
-    expect(src).toContain("from './BackButton'")
-    expect(src).toContain('<PageContainer')
-    expect(src).toContain('data-admin-page')
-    expect(src).toContain('<BackButton />')
+    expect(src).toContain("from './PageShell'")
+    expect(src).toContain('<PageShell adminSurface')
+    expect(src).not.toContain("from './PageContainer'")
+    expect(src).not.toContain("from './BackButton'")
+    expect(src).not.toContain('<BackButton')
   })
 
   it('AdminTablePage 不再自己复制返回键与标题壳', () => {

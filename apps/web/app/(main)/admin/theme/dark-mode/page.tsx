@@ -18,8 +18,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { BackButton } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { PageShell } from '@/components/common'
 
 interface DarkConfig {
   enabled: boolean
@@ -47,8 +47,7 @@ function ColorField({
   onChange: (v: string) => void
 }) {
   return (
-    <div className="space-y-1.5">
-      <BackButton />
+    <PageShell className="space-y-1.5">
       <Label className="text-label">{label}</Label>
       <div className="flex items-center gap-2">
         <input
@@ -63,7 +62,7 @@ function ColorField({
           className="h-8 text-label"
         />
       </div>
-    </div>
+    </PageShell>
   )
 }
 

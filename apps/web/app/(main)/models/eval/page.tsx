@@ -39,7 +39,7 @@ import {
   Label,
   IconButton,
 } from '@ihui/ui-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -179,8 +179,7 @@ export default function EvalPage() {
   const runs = runsQ.data ?? []
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="text-display font-bold tracking-tight">{t('eval.title')}</h1>
         <p className="text-label text-muted-foreground">{t('eval.subtitle')}</p>
@@ -512,7 +511,7 @@ export default function EvalPage() {
 
       {/* ========== VIEW RUN DETAIL DIALOG ========== */}
       <RunDetailDialog run={viewRun} onClose={() => setViewRun(null)} />
-    </div>
+    </PageShell>
   )
 }
 

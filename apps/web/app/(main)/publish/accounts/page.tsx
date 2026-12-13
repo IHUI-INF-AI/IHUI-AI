@@ -43,7 +43,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { getAccountsHealthSummary, type CookieHealthInfo } from '@ihui/api-client'
 import { PLATFORM_KEY } from '../helpers'
@@ -72,6 +71,7 @@ import { CookieAutoRefreshChip } from '@/components/publish/CookieAutoRefreshChi
 import { KeepaliveCenterPanel } from '@/components/publish/KeepaliveCenterPanel'
 import { BatchImportDialog } from '@/components/publish/BatchImportDialog'
 import { AccountGroupManager } from '@/components/publish/AccountGroupManager'
+import { PageShell } from '@/components/common'
 
 /** 扩展 PublishAccount 加入风控字段(API 暂未返回时 riskLevel 为 undefined → 显示"未评估") */
 interface AccountWithRisk extends PublishAccount {
@@ -234,8 +234,7 @@ export default function AccountsPage() {
   }
 
   return (
-    <div className="px-4 space-y-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold">{t('accounts.title')}</h2>
@@ -688,7 +687,7 @@ export default function AccountsPage() {
         onOpenChange={setBatchOpen}
         onSuccess={() => void reload()}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -15,7 +15,7 @@ import { Bell, Loader2, ReceiptText, Settings, Wallet } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { TokenUsagePanel } from '@/components/ai/token-usage-panel'
 import { RoutinesPanel } from '@/components/ai/routines-panel'
 import { VoiceRecord } from '@/components/chat/voice-record'
@@ -134,21 +134,19 @@ export default function ProfilePage() {
   // 也不让编辑表单在匿名态可提交。就绪前给一个小转圈,避免已登录用户首帧闪一下登录门。
   if (!ready) {
     return (
-      <div className="space-y-4 px-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <div className="flex justify-center py-16 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
-      </div>
+      </PageShell>
     )
   }
 
   if (!allow) {
     return (
-      <div className="space-y-4 px-4 py-4">
-        <BackButton />
+      <PageShell className="space-y-4">
         <AuthGatePrompt message="请先登录后查看个人资料" className="py-16" />
-      </div>
+      </PageShell>
     )
   }
 
@@ -160,8 +158,7 @@ export default function ProfilePage() {
   ]
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
+    <PageShell className="space-y-4">
       <ProfileAvatar
         avatar={user?.avatar ?? undefined}
         nickname={user?.nickname ?? 'U'}
@@ -222,7 +219,7 @@ export default function ProfilePage() {
         saved={saved}
         errorMsg={errorMsg}
       />
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
