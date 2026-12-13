@@ -6,6 +6,21 @@
   "knownDeadLinks": ["user/resource", "admin/dashboard-stat"],
   "deadLinksExpiry": "2026-12-31",
   "unmapped": 0,
+  "gapRoutes": [
+    "vip/credits",
+    "vip/enterprise",
+    "vip/referral",
+    "vip/refund",
+    "company/capabilities",
+    "company/departments/[dept]",
+    "remote-terminal",
+    "tools/pdf/convert",
+    "openclaw",
+    "models/openclaw",
+    "tools/exchange-rates",
+    "skills/market/purchases",
+    "skills/market/earnings"
+  ],
   "nativeDuplicateRoutes": [
     "edu-ai/policy",
     "edu-ai/certification",
@@ -51,5 +66,5 @@
     "registry",
     "agents/create"
   ],
-  "note": "门户(WebView)只许减不许增：portalEntries 是上限；nativeDuplicateRoutes 是「已有原生屏却仍挂门户」的存量债务队列，只许缩；knownDeadLinks 是「web 页在飞/未落地」的短期欠账，到期日 deadLinksExpiry 前必须归零；unmapped 必须为 0。"
+  "note": "门户(WebView)只许减不许增：portalEntries 是上限；nativeDuplicateRoutes 是「已有原生屏却仍挂门户」的存量债务队列，只许缩；gapRoutes 是「web 有、RN 零承载」的存量缺口，只许缩（新增页面不许登记成 gap 拖账）；knownDeadLinks 是「web 页在飞/未落地」的短期欠账，到期日 deadLinksExpiry 前必须归零；unmapped 必须为 0。"
 }

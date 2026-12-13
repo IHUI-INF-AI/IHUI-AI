@@ -110,6 +110,7 @@ export function evaluateContract({
   portalRowCount = null,
   portalUnmatched = [],
   mapRows = [],
+  gapRoutes = [],
   baseline,
   deletedRoutes = [],
 } = {}) {
@@ -120,9 +121,10 @@ export function evaluateContract({
   if (
     !baseline ||
     !Number.isInteger(baseline.portalEntries) ||
-    !Array.isArray(baseline.nativeDuplicateRoutes)
+    !Array.isArray(baseline.nativeDuplicateRoutes) ||
+    !Array.isArray(baseline.gapRoutes)
   ) {
-    push('R0', '基线形状坏:portalEntries 必须是整数、nativeDuplicateRoutes 必须是数组')
+    push('R0', '基线形状坏:portalEntries 必须是整数、nativeDuplicateRoutes / gapRoutes 必须是数组')
     return violations
   }
 
@@ -190,6 +192,16 @@ export function evaluateContract({
   if (r5a.length) push('R5a', `web 页已删除但门户仍挂着 ${r5a.length} 条 —— 必须同批删条目`, r5a)
   if (r5b.length) push('R5b', `web 页已删除但跨端台账仍有 ${r5b.length} 行 —— 必须同批删行`, r5b)
 
+  // R6:新增 web 页不许登记成 gap 拖账 —— 要么同批建屏(aligned),要么按规则豁免(excluded)
+  const allowedGap = new Set((baseline?.gapRoutes ?? []).map(normalizeRoute))
+  const newGap = gapRoutes.map(normalizeRoute).filter((r) => !allowedGap.has(r))
+  if (newGap.length)
+    push(
+      'R6',
+      `新增 ${newGap.length} 条 web 页被登记成 gap(零承载拖账)—— 必须同批建原生屏,存量缺口只许缩`,
+      newGap,
+    )
+
   return violations
 }
 
@@ -198,8 +210,15 @@ function loadBaseline(face) {
   if (text === null) return { unreadable: true, why: `基线取不到(${BASELINE_REL} @ ${face})` }
   try {
     const json = JSON.parse(text)
-    if (!Number.isInteger(json.portalEntries) || !Array.isArray(json.nativeDuplicateRoutes)) {
-      return { unreadable: true, why: '基线字段形状坏: portalEntries / nativeDuplicateRoutes 缺' }
+    if (
+      !Number.isInteger(json.portalEntries) ||
+      !Array.isArray(json.nativeDuplicateRoutes) ||
+      !Array.isArray(json.gapRoutes)
+    ) {
+      return {
+        unreadable: true,
+        why: '基线字段形状坏: portalEntries / nativeDuplicateRoutes / gapRoutes 缺',
+      }
     }
     return { data: json }
   } catch (e) {
@@ -259,6 +278,7 @@ function run({ face = 'head', json = false, full = false } = {}) {
     portalRowCount: portal.rows?.length ?? 0,
     portalUnmatched: evaluated.portalUnmatched ?? [],
     mapRows,
+    gapRoutes: (evaluated.judgedGap ?? []).map((x) => x.web ?? x.route),
     baseline: baseline.data,
     deletedRoutes,
   })
@@ -275,6 +295,8 @@ function run({ face = 'head', json = false, full = false } = {}) {
       return aligned.has(r)
     }).length,
     knownDuplicateBudget: baseline.data.nativeDuplicateRoutes.length,
+    gapQueue: (evaluated.judgedGap ?? []).length,
+    knownGapBudget: baseline.data.gapRoutes.length,
     deadLinks: (evaluated.portalUnmatched ?? []).length,
     knownDeadLinks: (baseline.data.knownDeadLinks ?? []).length,
     unmapped: (evaluated.unmapped ?? []).length,
@@ -284,7 +306,8 @@ function run({ face = 'head', json = false, full = false } = {}) {
   const state = violations.length ? 'violated' : 'pass'
   say(
     `WEB-RN-SYNC face=${face} state=${state} web=${counts.webRoutes} portal=${counts.portalEntries}(基线${counts.portalBaseline}) ` +
-      `重复队列=${counts.duplicateQueue}/${counts.knownDuplicateBudget} 死链=${counts.deadLinks} 未登记=${counts.unmapped} 本次删除=${counts.deletedRoutes}`,
+      `重复队列=${counts.duplicateQueue}/${counts.knownDuplicateBudget} 缺口=${counts.gapQueue}/${counts.knownGapBudget} ` +
+      `死链=${counts.deadLinks} 未登记=${counts.unmapped} 本次删除=${counts.deletedRoutes}`,
   )
 
   if (violations.length) {
@@ -313,6 +336,7 @@ function selfTest() {
     nativeDuplicateRoutes: ['news'],
     knownDeadLinks: [],
     deadLinksExpiry: '2027-01-01',
+    gapRoutes: [],
   }
   const row = (web, status = 'aligned') => ({ web, status })
   const clean = {
@@ -393,6 +417,18 @@ function selfTest() {
     deletedRoutesFromNameStatus(
       'R100\tapps/web/app/(main)/old/page.tsx\tapps/web/app/(main)/new/page.tsx',
     ).routes[0] === 'old',
+  )
+  ok(
+    'T12 新增 gap 拖账被判红',
+    evaluateContract({ ...clean, gapRoutes: ['brand-new'] }).some((v) => v.rule === 'R6'),
+  )
+  ok(
+    'T12b 存量 gap 不判红(只许缩)',
+    evaluateContract({
+      ...clean,
+      baseline: { ...base, gapRoutes: ['old-gap'] },
+      gapRoutes: ['old-gap'],
+    }).length === 0,
   )
   ok(
     'T11 基线形状坏 ⇒ 不判绿(R0)',
