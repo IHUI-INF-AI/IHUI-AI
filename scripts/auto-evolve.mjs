@@ -2193,7 +2193,7 @@ function isProviderQuotaFailure(res) {
   return /RateLimitError|rate limit|FREE_LIMIT|Free limit reached|Payment Required|429/.test(text)
 }
 
-function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken = '') {
+function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken = '', extraContext = '') {
   const key = ticketKeyOf(ticket.text)
   if (!gates.sessionCommandTemplate.trim()) {
     return {
@@ -2239,6 +2239,17 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     ``,
     renderTicketScope(scope),
     ``,
+    ...(extraContext
+      ? [
+          `## 上一轮落账闸失败证据(只修这些,不要扩大改动)`,
+          ``,
+          extraContext,
+          ``,
+          `这轮不是从头再做:目标文件里已经有上一轮的改动。先读失败点对应的文件片段,`,
+          `只把失败修掉;修完重写落账清单。禁止改判据面、禁止删测试来换绿。`,
+          ``,
+        ]
+      : []),
     ...boardDigestLines(),
     `按 AGENTS.md 全部强制条款执行本票;只改本任务文件。`,
     `**取材纪律(2026-11-04 立,有实测依据)**:禁止整份读取 \`PROJECT_PLAN.md\` / \`AGENTS.md\`(本仓现读`,
@@ -2976,6 +2987,7 @@ export function landTicketArtifacts({
         dropped,
         why: gate.why || '代码面私有尺子判红',
         codeRuler: gate.codeRuler ?? null,
+        layers: gate.layers ?? null,
       }
     }
   }
@@ -4702,7 +4714,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       const derivedManifest = declaredMissing ? manifestTextFromPaths(key, res.wrotePaths) : null
       const derivedPresent = derivedManifest !== null && derivedManifest !== undefined
       const manifestSource = !declaredMissing ? 'session' : derivedPresent ? 'transcript' : 'none'
-      const landed = landTicketArtifacts({
+      let landed = landTicketArtifacts({
         ticketKey: key,
         ticketText: ticket.text,
         manifestText: declaredManifest ?? derivedManifest,
@@ -4721,6 +4733,75 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         manifestSource,
         why: landed.why,
       })
+      // 落账闸拦下后,带失败证据同轮再修一次(2026-12-13 立,Q88 实证):
+      // 首轮 AI 真写了盘,但把自测逐字断言的契约串改坏 ⇒ T0 红,票没落账。
+      // 旧行为只会丢弃、等下一小时重派;这等于让"能修的小错"白烧一整班。
+      // 这里只重派一次,且把失败层/退出码/末段输出原样交给会话;修不好仍按原路收口,不无限循环。
+      if (landed.action === 'artifact-code-regression') {
+        const failedLayers = Array.isArray(landed.layers) ? landed.layers : []
+        const evidence = (
+          failedLayers.length
+            ? failedLayers
+                .map((l) => `### ${l.layer} ${l.label}(rc=${l.exitCode})\n${String(l.output ?? '').slice(-4000)}`)
+                .join('\n\n')
+            : String(landed.why ?? '')
+        ).slice(0, 12000)
+        console.log(`↻ 落账闸拦下 ⇒ 带失败证据重派一次(票键 ${key})`)
+        record({
+          mode: 'dispatch',
+          action: 'gate-repair-retry',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          failedLayers: failedLayers.map((l) => l.layer),
+          why: landed.why,
+        })
+        const repair = dispatchSession(
+          gates,
+          ticket,
+          false,
+          usedModel,
+          sessionToken,
+          `闸门结论:${landed.why ?? ''}\n\n${evidence}`,
+        )
+        record({
+          mode: 'dispatch',
+          action: repair.action,
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          retryOf: 'gate-repair',
+          exitCode: repair.exitCode ?? null,
+          durationMs: repair.durationMs ?? null,
+          tokens: repair.tokens ?? null,
+          tokensMeasured: repair.tokensMeasured === true,
+          writeOk: repair.writeOk ?? null,
+          writeTried: repair.writeTried ?? null,
+          failureKind: repair.failureKind ?? null,
+          why: repair.why ?? '',
+        })
+        if (repair.action === 'session-ok') {
+          res = repair
+          const again = landTicketArtifacts({
+            ticketKey: key,
+            ticketText: ticket.text,
+            manifestText: readArtifactManifest(key) ?? manifestTextFromPaths(key, repair.wrotePaths),
+            statusFn: gitPorcelainOf,
+            commitFn: runLandCommit,
+            preCommitGate: gateOfTicket(key, ticket.text),
+            dryRun: false,
+          })
+          record({
+            mode: 'dispatch',
+            action: again.action,
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            files: again.files,
+            dropped: again.dropped,
+            manifestSource: 'gate-repair',
+            why: again.why,
+          })
+          landed = again
+        }
+      }
       if (landed.action === 'artifact-committed') {
         console.log(
           `✅ 落账:代提交 ${landed.files.length} 枚 —— ${landed.files.join(', ')}${landed.dropped.length ? `(剔除无改动 ${landed.dropped.length} 枚)` : ''}`,
