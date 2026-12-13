@@ -266,7 +266,7 @@ export function BannerAdminPage({
   return (
     <PageShell adminSurface className="space-y-4">
       <div className="flex items-center justify-between">
-        <AdminPageTitle className="page-title">{copy.title}</AdminPageTitle>
+        <AdminPageTitle>{copy.title}</AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

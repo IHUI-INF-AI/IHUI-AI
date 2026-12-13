@@ -453,7 +453,7 @@ export function AdminCategoryPage({
         </Button>
       ) : null}
       <div>
-        <AdminPageTitle className="page-title">{t('categoriesTitle')}</AdminPageTitle>
+        <AdminPageTitle>{t('categoriesTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('categoriesSubtitle')}</p>
       </div>
 

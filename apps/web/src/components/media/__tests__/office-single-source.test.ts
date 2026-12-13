@@ -399,5 +399,7 @@ describe('办公能力单一真相源', () => {
     )
     const agents = readFileSync(path.resolve(WEB_ROOT, '..', '..', 'AGENTS.md'), 'utf8')
     expect(agents).toContain('Word 导出必须真实 OOXML')
+    expect(agents).toContain('课堂工作台边界')
+    expect(agents).toContain('只保留打印/PDF 与本地 JSON')
   })
 })
