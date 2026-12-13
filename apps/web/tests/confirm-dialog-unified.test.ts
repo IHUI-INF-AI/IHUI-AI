@@ -12,7 +12,7 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, ent.name)
     if (ent.isDirectory()) {
-      if (ent.name === 'node_modules' || ent.name === '.next') continue
+      if (ent.name === 'node_modules' || ent.name === '.git' || ent.name.startsWith('.next') || ent.name === 'coverage') continue
       walk(p, out)
     } else if (/\.(ts|tsx)$/.test(ent.name)) out.push(p)
   }
