@@ -10,10 +10,11 @@ import { formatMmSs } from '@ihui/shared/utils/format'
 import { DEVICE_TASK_STATUS_KEY } from '@ihui/rn-app/features/devices/device-task-status'
 
 const ROOT = path.resolve(__dirname, '..')
-const SCREENS = [
-  path.resolve(ROOT, '../../packages/app/src/features/devices/DevicesScreen.tsx'),
-  path.resolve(ROOT, 'src/screens/DevicesScreen.tsx'),
-]
+// 两个落点各取具名常量(noUncheckedIndexedAccess 下 SCREENS[0] 是 `string | undefined`,
+// 直接喂给 readFileSync 会被 typecheck 判红)。
+const SHARED_DEVICES = path.resolve(ROOT, '../../packages/app/src/features/devices/DevicesScreen.tsx')
+const SHELL_DEVICES = path.resolve(ROOT, 'src/screens/DevicesScreen.tsx')
+const SCREENS = [SHARED_DEVICES, SHELL_DEVICES]
 
 describe('formatMmSs', () => {
   it('常规读秒不补分钟位零、秒位补零', () => {
@@ -69,10 +70,10 @@ describe('两版 DevicesScreen 不得再各养一份', () => {
   // 渲染/取数/配对码全在共享屏 ⇒ "反向消费"断言不能再挂在壳上,否则删掉的 916 行实现
   // 反倒被当成必须存在的证据。分层钉:共享屏消费共享实现,壳只做宿主注入。
   it('共享屏消费共享实现,端内壳只做宿主注入', () => {
-    const shared = fs.readFileSync(SCREENS[0], 'utf8')
+    const shared = fs.readFileSync(SHARED_DEVICES, 'utf8')
     expect(shared).toContain('formatMmSs(')
     expect(shared).toContain('DEVICE_TASK_STATUS_KEY')
-    const shell = fs.readFileSync(SCREENS[1], 'utf8')
+    const shell = fs.readFileSync(SHELL_DEVICES, 'utf8')
     expect(shell, '端内壳没委托共享屏').toContain(
       "from '@ihui/rn-app/features/devices/DevicesScreen'",
     )
