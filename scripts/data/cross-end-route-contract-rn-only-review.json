@@ -1,8 +1,8 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 62,
-  "totalScreens": 52,
-  "decidedNotApplicable": 52,
+  "totalRoutes": 59,
+  "totalScreens": 51,
+  "decidedNotApplicable": 51,
   "decidedPlatformDifference": 42,
   "needsReview": 0,
   "screens": [
@@ -436,8 +436,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/LearnMapScreen.tsx",
       "routes": [
-        "edu-ai/map",
-        "learn/map"
+        "edu-ai/map"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -667,21 +666,6 @@
       "disposition": "decided-not-applicable"
     },
     {
-      "rn": "apps/mobile-rn/src/screens/SkillMarketPurchasesScreen.tsx",
-      "routes": [
-        "skills-market/purchases"
-      ],
-      "priorVerdicts": [
-        {
-          "verdict": "not-applicable",
-          "route": "-",
-          "at": "2026-11-28"
-        }
-      ],
-      "decision": null,
-      "disposition": "decided-not-applicable"
-    },
-    {
       "rn": "apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx",
       "routes": [
         "team-knowledge"
@@ -713,8 +697,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/UserArticlesScreen.tsx",
       "routes": [
-        "student/my-articles",
-        "user/articles"
+        "student/my-articles"
       ],
       "priorVerdicts": [],
       "decision": {

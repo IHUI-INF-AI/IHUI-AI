@@ -82,7 +82,7 @@ describe('chat-workbench-shell-spec 契约(⑤ 发送链 URL 目标档)', () => 
     ['工作台本体留在工作台', '/chat/workbench', WORKBENCH_ROUTE],
     ['工作台子路径也留在工作台', '/chat/workbench/deep', WORKBENCH_ROUTE],
     [' /chat 本体旧行为逐字不变', '/chat', '/chat'],
-    ['侧栏在他页发新会话仍回 /chat(/home)', '/home', '/chat'],
+    ['侧栏在他页发新会话仍回 /chat(根页)', '/', '/chat'],
     ['历史页兄弟面维持旧行为', '/chat/history', '/chat'],
     ['同名前缀的别的域不误伤(/chatx)', '/chatx/workbench-fake', '/chat'],
   ])('%s', (_case, pathname, want) => {

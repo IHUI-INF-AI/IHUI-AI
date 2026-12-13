@@ -15,6 +15,7 @@ import * as React from 'react'
 import { usePageSpec } from '@/gen-ui/spec/use-page-spec'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { ChevronLeft } from 'lucide-react'
+import { PageShell } from '@/components/common'
 
 const SOURCE_LABEL: Record<string, string> = {
   fallback: '代码 fallback',
@@ -33,7 +34,7 @@ export default function GenUiPreviewPage() {
   const state = usePageSpec(specId, null)
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
+    <PageShell adminSurface padded={false} back={false} className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
         <a className="underline" href="/admin/gen-ui">
           <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
@@ -60,7 +61,7 @@ export default function GenUiPreviewPage() {
       ) : (
         <GenericCrudPage spec={state.spec} />
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
