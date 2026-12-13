@@ -2549,6 +2549,23 @@ export function healContent(targetSrc, missing, declared = null, opts = {}) {
    */
   const candidates0 = (missing ?? []).filter((e) => !registrationAlreadyPresent(targetSrc, e))
   /**
+   * 已删目标的空票不得回捞(2026-12-13 立):并发旧基线会把“清理 mine-work.fix.tmp.mjs”
+   * 这种目标早已删除的票重新塞进缺口,若这里再回插,就会形成“摘掉→回捞→再派空票”的循环。
+   * 只拦票面明确带项目相对路径且至少一条不存在的;没有路径的行照旧走原逻辑。
+   */
+  const candidatesAlive = candidates0.filter((e) => {
+    const text = String(e?.line ?? '')
+    const paths = [
+      ...new Set(
+        [...text.matchAll(/(?:^|[\s(（'"`])((?:scripts|apps|packages|docs|src|tests|tools)\/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+)/g)].map(
+          (m) => m[1],
+        ),
+      ),
+    ]
+    return !(paths.length > 0 && paths.some((p) => !existsSync(path.join(ROOT, p))))
+  })
+  const skippedStaleTargets = candidates0.length - candidatesAlive.length
+  /**
    * 第三形态的**回捞侧刹车**(与检测侧同一个谓词,`collectedInDriftComment`,§0.6 单源):
    * 原文已被收拢进漂移注释的那些行不得插回开放态 —— 检测侧本来就不会把它们交给这里,
    * 这一道是给"绕过检测侧直接喂 missing 清单"的调用方(自愈之外的手工/第三方通道)兜底:
@@ -2567,7 +2584,7 @@ export function healContent(targetSrc, missing, declared = null, opts = {}) {
       ? declared.keyIndex
       : null
   let skippedDeclared = 0
-  const candidatesDeclared = candidates0.filter((e) => {
+  const candidatesDeclared = candidatesAlive.filter((e) => {
     if (typeof e.line === 'string') {
       if (declaredRowSetLocal && declaredRowSetLocal.has(e.line)) {
         skippedDeclared += 1
