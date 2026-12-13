@@ -20,21 +20,29 @@ import { cn } from '@/lib/utils'
 interface PageContainerProps extends React.HTMLAttributes<HTMLElement> {
   /** 关闭水平/垂直留白(用于全屏/编辑器等有意出血的页面),默认 true */
   padded?: boolean
-  /** 语义标签,默认 div；需要 main/section 时传入，避免页面再复制一层容器 */
-  as?: React.ElementType
+  /** 语义标签,默认 div；需要 main 时传入，避免页面再复制一层容器 */
+  as?: 'div' | 'main'
 }
 
 export function PageContainer({
   padded = true,
-  as: Comp = 'div',
+  as = 'div',
   className,
   children,
   ...props
 }: PageContainerProps) {
+  const classes = cn(padded && 'px-4 py-4', className)
+  if (as === 'main') {
+    return (
+      <main className={classes} {...props}>
+        {children}
+      </main>
+    )
+  }
   return (
-    <Comp className={cn(padded && 'px-4 py-4', className)} {...props}>
+    <div className={classes} {...props}>
       {children}
-    </Comp>
+    </div>
   )
 }
 

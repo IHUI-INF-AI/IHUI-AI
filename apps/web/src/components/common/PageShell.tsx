@@ -36,7 +36,7 @@ export function PageShell({
   back?: boolean
   backFallbackHref?: string
   adminSurface?: boolean
-  as?: React.ElementType
+  as?: 'div' | 'main'
 }) {
   return (
     <PageContainer
