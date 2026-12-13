@@ -164,7 +164,7 @@ export default function AiCareerScreen() {
         return
       }
       const bytes = new Uint8Array(await resp.arrayBuffer())
-      const ext = format === 'pdf' ? 'pdf' : format === 'word' ? 'doc' : 'pptx'
+      const ext = format === 'pdf' ? 'pdf' : format === 'word' ? 'docx' : 'pptx'
       const file = new File(Paths.cache, `ai-career-report-${Date.now()}.${ext}`)
       file.write(bytes)
       if (Platform.OS === 'ios') {

@@ -386,4 +386,18 @@ describe('办公能力单一真相源', () => {
     )
     expect(violations, '只允许 ' + [...allowed].join(', ')).toEqual([])
   })
+  it('Word 导出必须是真实 DOCX,禁止 HTML 伪 .doc 回潮', () => {
+    const apiRoot = path.join(WEB_ROOT, '..', 'api', 'src')
+    const route = readFileSync(path.join(apiRoot, 'routes/user/ai-modules-routes.ts'), 'utf8')
+    const builder = readFileSync(path.join(apiRoot, 'utils/docx-builder.ts'), 'utf8')
+    expect(route).toContain('buildDocx')
+    expect(route).toContain('filename="${filenameBase}.docx"')
+    expect(route).not.toContain('application/msword')
+    expect(route).not.toContain('filename="${filenameBase}.doc"')
+    expect(builder).toContain(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
+    )
+    const agents = readFileSync(path.resolve(WEB_ROOT, '..', '..', 'AGENTS.md'), 'utf8')
+    expect(agents).toContain('Word 导出必须真实 OOXML')
+  })
 })
