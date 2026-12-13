@@ -26,6 +26,7 @@ import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { formatFrom, getActiveCurrency } from '@/lib/display-currency'
 import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
+import { resolveVendorBrand } from '@/lib/vendor-brand'
 
 interface RegionPricing {
   cn?: number | null
@@ -311,7 +312,19 @@ export function ModelsPricingContent(): React.JSX.Element {
             <Card key={vendor}>
               <CardHeader className="p-3 pb-3">
                 <CardTitle className="flex items-center justify-between gap-2 text-base">
-                  <span className="min-w-0 truncate">{vendorLabel(vendor, t)}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {/* 厂商品牌图标（官方素材，来自 lib/vendor-brand 的单一来源）；
+                        无公开素材的厂商回落到 generic，不用首字母色块冒充。 */}
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 品牌 SVG 需保留原始比例,不走固定尺寸优化 */}
+                    <img
+                      src={resolveVendorBrand(vendorLabel(vendor, t), items[0]?.modelId).src}
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="h-4 w-4 shrink-0 object-contain"
+                    />
+                    <span className="min-w-0 truncate">{vendorLabel(vendor, t)}</span>
+                  </span>
                   <span className="shrink-0 whitespace-nowrap text-label font-normal text-muted-foreground tabular-nums">
                     {t('modelCount', { count: items.length })}
                   </span>

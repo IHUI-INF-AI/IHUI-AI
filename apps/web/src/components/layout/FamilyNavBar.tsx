@@ -336,24 +336,23 @@ function findFamily(pathname: string): Family | null {
 
 /** 字号/字重走项目档名（2026-12-10 单源收口）：13 号 = text-body-sm，
  *  字重交回 font-semibold / font-medium；原来 inline 裸写 fontSize:13 + fontWeight:600/500 判红门 332。 */
-const PILL_BASE: CSSProperties = {
-  borderRadius: rnRadius['2xl'], // 2026-12-10 定档收口:999 超 2xl 上限(B9);胶囊改圆角矩形,仍够软
-  padding: '5px 14px',
+const SEGMENT_BASE: CSSProperties = {
+  borderRadius: rnRadius.md, // 分段控件内段=control/chip 档(md),不再用 2xl 药丸
+  padding: '5px 12px',
   textDecoration: 'none',
   whiteSpace: 'nowrap',
+  transition: 'background-color 120ms ease, color 120ms ease',
 }
 
-const PILL_ACTIVE: CSSProperties = {
-  ...PILL_BASE,
+const SEGMENT_ACTIVE: CSSProperties = {
+  ...SEGMENT_BASE,
   color: '#fff',
   background: 'var(--color-brand-accent-deep, #4A7A96)',
 }
 
-const PILL_IDLE: CSSProperties = {
-  ...PILL_BASE,
+const SEGMENT_IDLE: CSSProperties = {
+  ...SEGMENT_BASE,
   color: 'var(--color-text-secondary, #66727d)',
-  background: 'var(--color-surface-card, #fff)',
-  border: '1px solid var(--color-border-light, #e8edf2)',
 }
 
 export function FamilyNavBar() {
@@ -368,31 +367,35 @@ export function FamilyNavBar() {
   return (
     <nav
       aria-label={tr(family.ariaLabelKey, family.ariaLabel)}
-      className="flex shrink-0 gap-2 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
+      className="flex shrink-0 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
     >
-      {family.items.map((item) => {
-        const active = isActive(pathname, item)
-        const text = tr(item.labelKey, item.label)
-        return active ? (
-          <span
-            key={item.href}
-            aria-current="page"
-            className="text-body-sm font-semibold"
-            style={PILL_ACTIVE}
-          >
-            {text}
-          </span>
-        ) : (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="text-body-sm font-medium"
-            style={PILL_IDLE}
-          >
-            {text}
-          </Link>
-        )
-      })}
+      {/* 2026-12-13 定档：五个标签各自带底带描边 = 一排药丸，用户判为缺陷。
+          改为单容器分段控件：容器一层描边+lg 圆角，段内 md 圆角、只有选中段铺品牌色。 */}
+      <div className="inline-flex items-center gap-0.5 rounded-lg border border-stroke-default bg-[var(--color-surface-card)] p-0.5">
+        {family.items.map((item) => {
+          const active = isActive(pathname, item)
+          const text = tr(item.labelKey, item.label)
+          return active ? (
+            <span
+              key={item.href}
+              aria-current="page"
+              className="text-body-sm font-semibold"
+              style={SEGMENT_ACTIVE}
+            >
+              {text}
+            </span>
+          ) : (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-body-sm font-medium hover:bg-[var(--color-surface-muted)]"
+              style={SEGMENT_IDLE}
+            >
+              {text}
+            </Link>
+          )
+        })}
+      </div>
     </nav>
   )
 }
