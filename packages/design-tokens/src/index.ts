@@ -117,12 +117,14 @@ export {
 } from './close-button.js'
 
 // 图标按钮统一样式 token — 全项目图标按钮尺寸单一真相源,
-// 两档制(2026-12-11 修订):default 32×32 / compact 24×24(行内紧凑),
-// ui-react IconButton 组件 + 标题栏/工具栏散装图标按钮全部引用;
-// 主行动档(发送/停止/Steer)尺寸同源 default 档(2026-10-08 收编)。
+// 五档制(2026-12-13 归一):3xs 24 / 2xs 28 / sm 32 / lg 36 / xl 40,
+// <Button size="icon-*"> 与 IconButton 薄壳都引用它;
+// IconButton 对外的 default/compact/large 只是 sm/3xs/xl 三个别名(见 ICON_BUTTON_SIZE_ALIAS)。
+// 主行动档(发送/停止/Steer)尺寸同源 sm 档(2026-10-08 收编)。
 export {
   ICON_BUTTON_SIZES,
   ICON_BUTTON_SIZE,
+  ICON_BUTTON_SIZE_ALIAS,
   ICON_BUTTON_ICON_SIZE,
   ICON_BUTTON_BASE_CLASS,
   ICON_BUTTON_ACTION_BASE_CLASS,
@@ -130,7 +132,7 @@ export {
   iconButtonClasses,
   iconButtonIconClasses,
 } from './icon-button.js'
-export type { IconButtonSize } from './icon-button.js'
+export type { IconButtonSize, IconButtonTierName } from './icon-button.js'
 
 // 键盘焦点环唯一真相源(2026-12-11 立):同一串类此前硬编码在 button/icon-button/close-button
 // 三处,并被 apps/web 的 280 行 / 209 个文件逐字手抄。新增可点层一律引用本常量,

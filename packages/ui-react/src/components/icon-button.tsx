@@ -23,16 +23,20 @@
  * 需要 cloneElement 把自定义类写进子图标(Button 的 [&_svg]:size-* 父级选择器会压过子元素覆盖)。
  */
 import * as React from 'react'
-import { iconButtonClasses, type IconButtonSize } from '@ihui/design-tokens'
+import {
+  iconButtonClasses,
+  ICON_BUTTON_SIZE_ALIAS,
+  type IconButtonSize,
+} from '@ihui/design-tokens'
 import { cn } from '../lib/utils'
 import { Button } from './button'
 
-/** 旧三档 → Button icon-* 档:32 → icon-sm(=icon-xs=icon,同一份 32px 表) */
-const SIZE_TO_BUTTON_SIZE: Record<IconButtonSize, 'icon-sm' | 'icon-3xs' | 'icon-xl'> = {
-  default: 'icon-sm',
-  compact: 'icon-3xs',
-  large: 'icon-xl',
-}
+/**
+ * 旧三档 → Button 的 icon-* 档:由 ICON_BUTTON_SIZE_ALIAS 单源派生(不再本地抄一份映射表)。
+ * default → sm(32) / compact → 3xs(24) / large → xl(40)。
+ */
+const buttonSizeOf = (size: IconButtonSize) =>
+  `icon-${ICON_BUTTON_SIZE_ALIAS[size]}` as 'icon-sm' | 'icon-3xs' | 'icon-xl'
 
 export type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   /** 尺寸档:default 32×32(默认) / compact 24×24(行内紧凑) / large 40×40(浮层翻页) */
@@ -45,7 +49,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       ref={ref}
       type={type}
       variant="icon-muted"
-      size={SIZE_TO_BUTTON_SIZE[size]}
+      size={buttonSizeOf(size)}
       className={cn(iconButtonClasses(size), className)}
       {...props}
     >
