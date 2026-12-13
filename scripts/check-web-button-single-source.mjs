@@ -175,6 +175,19 @@ const FIX_HINT =
   '改用 `@ihui/ui-react` 的 <Button>(或 className={cn(buttonVariants({ variant, size }))});' +
   ' 图标按钮用 <Button size="icon" variant="ghost">;确有结构性理由的行内写 `button-exempt: <原因>`。'
 
+/**
+ * 定向提示(2026-12-13 立):基座包里的裸 <button> 只有两种正当身份,
+ * 但门无法自动分辨"SELF_FILES 该加一条"与"这里该改走 Button",所以必须由人明确选择。
+ *
+ * 为什么不做自动发现放过:自动识别的特征(className 透传 / cva)在业务组件里也常见,
+ * 一旦自动放过就是 fail-open —— 违反 §10「失效方向必须是多要一次定向说明,绝不能是多放一次跳门」。
+ * 所以本门保持 fail-closed(不登记就红),只把红字从"你违规了"改成"你可以做什么"。
+ */
+const FAMILY_ROOT_HINT =
+  '基座包里的裸 <button> 有两种正当身份,请明确选一种:' +
+  '① 族根本体(按钮外观由这个文件定义)→ 同批把该路径加入本脚本 SELF_FILES;' +
+  '② 复合组件里的一套自搓外观 → 改走 <Button> / <TapTarget>。本门不自动放过。'
+
 /** 从 `<button` 起始位置取完整开标签(花括号/引号感知;返回原文区间与是否自闭合)。 */
 function tagEnd(s, start) {
   let i = start + 1
@@ -273,7 +286,14 @@ function scanTsx(rel, text, sink) {
     const line = lineAt(masked, m.index)
     if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
       continue
-    sink.push({ file: rel, line, kind: 'rawButton', value: cls.trim().slice(0, 120) })
+    sink.push({
+      file: rel,
+      line,
+      kind: 'rawButton',
+      value: cls.trim().slice(0, 120),
+      // 基座包内被判红时附定向提示:这里要么是族根本体(登记 SELF_FILES),要么该改走 Button。
+      hint: rel.startsWith('packages/ui-react/src/') ? FAMILY_ROOT_HINT : null,
+    })
   }
 }
 
@@ -935,6 +955,23 @@ function selfTest() {
       want: 0,
     },
   ]
+  /**
+   * SELF_FILES 腐烂探针(2026-12-13 立)。
+   *
+   * 白名单本质是一组"免判"授权,按 §7「豁免验过才免且会到期」,授权必须有真相源兜着。
+   * 文件被删/改名而条目还挂着时,下一个人照表找不到族根本体、却以为门在保护它 ——
+   * 白名单就成了"遗忘清单"。这条探针让腐烂在自检这一刻暴露,而不是等到某次误判才发现。
+   *
+   * 只判"文件在不在",不判"还是不是族根":后者要读组件语义,机器判准会得出第二套解读;
+   * 而"白名单里某文件已不再是族根"的唯一后果是该文件被少判 —— 属人审范畴,已在头注写明登记义务。
+   */
+  for (const p of SELF_FILES) {
+    if (readWorktreeFile(ROOT, p) === null) {
+      bad += 1
+      console.error(`SELF_TEST=FAIL case=SELF_FILES 无孤儿 want=文件存在 got=读不到 ${p}`)
+    }
+  }
+
   for (const c of crossCases) {
     const got = scanCrossFileConstOutline(c.entries)
     const ok = got.length === c.want && (!c.wantFile || got.every((g) => g.file === c.wantFile))
@@ -947,7 +984,7 @@ function selfTest() {
   }
   if (bad) process.exit(1)
   console.log(
-    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + ratchet.length + crossCases.length} cases)`,
+    `SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + tapCases.length + ratchet.length + crossCases.length + SELF_FILES.length} cases;含 SELF_FILES 孤儿探针 ${SELF_FILES.length} 条)`,
   )
   process.exit(0)
 }
@@ -1111,7 +1148,11 @@ function main() {
       console.error(
         `WEB_BUTTON_SINGLE_SOURCE=FAIL (全量档:${judged.length} 处自搓按钮, face=${face})`,
       )
-      if (listMode) for (const v of judged) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+      if (listMode)
+        for (const v of judged) {
+          console.error(`  ${v.file}:${v.line}  ${v.value}`)
+          if (v.hint) console.error(`     ↳ ${v.hint}`)
+        }
       console.error(FIX_HINT)
     }
     if (outlined.length) {
@@ -1199,7 +1240,11 @@ function main() {
     for (const r of increased) {
       console.error(`  ${r.file} 现 ${r.now} 处 / 锚点 ${r.anchor} 处 ⇒ 新增 ${r.added}`)
     }
-    if (listMode) for (const v of judged) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    if (listMode)
+      for (const v of judged) {
+        console.error(`  ${v.file}:${v.line}  ${v.value}`)
+        if (v.hint) console.error(`     ↳ ${v.hint}`)
+      }
     console.error(FIX_HINT)
   } else {
     console.log(
