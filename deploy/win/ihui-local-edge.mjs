@@ -8,6 +8,7 @@
 // 上游仍是同一套生产 Next 路由，Cookie 域、登录态、Service Worker 作用域全部保持 www.aizhs.top 不变。
 
 import http from 'node:http'
+import http2 from 'node:http2'
 import https from 'node:https'
 import net from 'node:net'
 import { readFileSync } from 'node:fs'
@@ -20,6 +21,8 @@ const UPSTREAM_HOST = '127.0.0.1'
 const UPSTREAM_PORT = Number(process.env.IHUI_LOCAL_EDGE_UPSTREAM_PORT || 8801)
 const LISTEN_HOST_V4 = '127.0.0.1'
 const LISTEN_HOST_V6 = '::1'
+const LISTEN_PORT = Number(process.env.IHUI_LOCAL_EDGE_PORT || 443)
+const USE_H2 = process.env.IHUI_LOCAL_EDGE_H2 !== '0'
 const HOST = 'www.aizhs.top'
 
 function loadPfx() {
@@ -30,6 +33,7 @@ function loadPfx() {
 
 function upstreamHeaders(req) {
   const headers = { ...req.headers }
+  for (const key of Object.keys(headers)) { if (key.startsWith(':')) delete headers[key] }
   headers.host = HOST
   headers['x-forwarded-host'] = HOST
   headers['x-forwarded-proto'] = 'https'
@@ -47,6 +51,7 @@ const HOP_BY_HOP = [
   'proxy-connection',
   'te',
   'trailer',
+  'transfer-encoding',
   'upgrade',
 ]
 
@@ -95,7 +100,8 @@ function handle(req, res) {
 
 function createServer(host) {
   const { pfx, passphrase } = loadPfx()
-  const server = https.createServer({ pfx, passphrase, minVersion: 'TLSv1.2' }, handle)
+  const tls = { pfx, passphrase, minVersion: 'TLSv1.2' }
+  const server = USE_H2 ? http2.createSecureServer({ ...tls, allowHTTP1: true }, handle) : https.createServer(tls, handle)
   server.keepAliveTimeout = 65000
   server.headersTimeout = 70000
   server.on('upgrade', (req, socket, head) => {
@@ -133,7 +139,7 @@ function createServer(host) {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n')
     else socket.destroy()
   })
-  server.listen(443, host, () => console.log(`IHUI local edge listening https://${host}:443 -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
+  server.listen(LISTEN_PORT, host, () => console.log(`IHUI local edge listening https://${host}:443 -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
   return server
 }
 
