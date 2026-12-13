@@ -134,7 +134,7 @@ export default function UserAttributesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Tags className="h-5 w-5" aria-hidden />
           用户自定义属性
         </AdminPageTitle>

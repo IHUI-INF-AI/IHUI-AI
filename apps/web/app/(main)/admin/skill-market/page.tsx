@@ -253,7 +253,7 @@ export default function AdminSkillMarketPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">技能市场交易</AdminPageTitle>
+        <AdminPageTitle>技能市场交易</AdminPageTitle>
         <p className="page-subtitle">
           查看单次买断流水、作者分成与退款状态；退款会回收买家的安装资格。
         </p>

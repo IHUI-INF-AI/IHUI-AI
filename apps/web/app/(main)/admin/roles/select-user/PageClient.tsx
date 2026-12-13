@@ -85,7 +85,7 @@ export default function SelectUserPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between">
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <UserPlus className="h-6 w-6 text-primary" />
           选择授权用户
         </AdminPageTitle>

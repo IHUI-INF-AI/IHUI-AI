@@ -17,7 +17,7 @@ export function CompanyTypeFilter({ onCreate }: Props) {
   return (
     <>
       <div>
-        <AdminPageTitle className="page-title">公司类型管理</AdminPageTitle>
+        <AdminPageTitle>公司类型管理</AdminPageTitle>
         <p className="page-subtitle">管理会员公司的分类类型</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

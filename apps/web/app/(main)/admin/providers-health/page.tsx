@@ -74,7 +74,7 @@ export default function ProvidersHealthPage() {
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Activity className="h-6 w-6 text-primary" />
             Provider 余额与健康状态
           </AdminPageTitle>

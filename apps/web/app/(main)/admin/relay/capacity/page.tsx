@@ -131,7 +131,7 @@ export default function CapacityPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <AdminPageTitle className="page-title">容量与趋势</AdminPageTitle>
+          <AdminPageTitle>容量与趋势</AdminPageTitle>
           <p className="page-subtitle">Key 池容量汇总与增长/调用趋势,实测聚合,辅助容量规划。</p>
         </div>
         <div className="flex items-center gap-2">

@@ -108,7 +108,7 @@ export default function RealnameAuditPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <ShieldCheck className="h-6 w-6 text-primary" />
             实名认证审核
           </AdminPageTitle>

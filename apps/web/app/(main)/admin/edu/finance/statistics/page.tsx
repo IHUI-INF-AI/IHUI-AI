@@ -56,7 +56,7 @@ export default function EduFinanceStatisticsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{tc('title')}</AdminPageTitle>
+        <AdminPageTitle>{tc('title')}</AdminPageTitle>
         <p className="page-subtitle">{tc('subtitle')}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

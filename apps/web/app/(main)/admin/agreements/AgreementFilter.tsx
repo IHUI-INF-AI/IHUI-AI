@@ -17,7 +17,7 @@ export function AgreementFilter({ onCreate }: Props) {
   const tc = useTranslations('common')
   return (
     <div className="flex items-center justify-between">
-      <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+      <AdminPageTitle>{t('title')}</AdminPageTitle>
       <Button size="sm" onClick={onCreate}>
         <Plus className="h-4 w-4" />
         {tc('create')}

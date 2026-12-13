@@ -186,7 +186,7 @@ export default function AdminRelayOverviewPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Server className="h-6 w-6 text-primary" />
           模型中转站
         </AdminPageTitle>

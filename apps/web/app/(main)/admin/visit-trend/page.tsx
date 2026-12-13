@@ -70,7 +70,7 @@ export default function VisitTrendPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <TrendingUp className="h-6 w-6 text-primary" />
             访问趋势
           </AdminPageTitle>

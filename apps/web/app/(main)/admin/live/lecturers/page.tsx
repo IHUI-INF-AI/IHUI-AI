@@ -124,7 +124,7 @@ export default function AdminLiveLecturersPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('lecturersTitle')}</AdminPageTitle>
+        <AdminPageTitle>{t('lecturersTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('lecturersSubtitle')}</p>
       </div>
 

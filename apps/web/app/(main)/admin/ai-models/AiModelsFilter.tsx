@@ -43,7 +43,7 @@ export function AiModelsFilter({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <AdminPageTitle className="flex min-w-0 items-center gap-2 page-title">
+        <AdminPageTitle className="flex min-w-0 items-center gap-2">
           <span className="truncate">AI 模型配置</span>
         </AdminPageTitle>
         <Button size="sm" className="shrink-0" onClick={onCreate}>

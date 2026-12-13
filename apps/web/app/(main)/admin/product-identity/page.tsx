@@ -136,7 +136,7 @@ export default function ProductIdentityPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <AdminPageTitle className="page-title">产品身份管理</AdminPageTitle>
+        <AdminPageTitle>产品身份管理</AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

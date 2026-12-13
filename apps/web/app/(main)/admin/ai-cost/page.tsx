@@ -320,7 +320,7 @@ export default function AiCostPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Coins className="h-6 w-6 text-primary" />
             {t('title')}
           </AdminPageTitle>

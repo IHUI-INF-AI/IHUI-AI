@@ -71,7 +71,7 @@ export default function PageClient() {
   return (
     <PageShell adminSurface className="space-y-4">
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <MessageSquare className="h-6 w-6 text-primary" />
           <span>IM 渠道管理</span>
         </AdminPageTitle>

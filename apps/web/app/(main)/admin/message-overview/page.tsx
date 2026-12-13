@@ -120,7 +120,7 @@ export default function MessageOverviewPage() {
   return (
     <AdminPageContainer>
       <header className="space-y-1">
-        <AdminPageTitle className="page-title">消息概览</AdminPageTitle>
+        <AdminPageTitle>消息概览</AdminPageTitle>
         <p className="text-label text-muted-foreground">通知 / 公告 / 私信总数与近 7 天通知趋势</p>
       </header>
 
