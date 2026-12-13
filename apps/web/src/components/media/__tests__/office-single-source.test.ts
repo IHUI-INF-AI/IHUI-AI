@@ -426,6 +426,33 @@ describe('办公能力单一真相源', () => {
       if (dotLastIndexOf) expect(src, rel).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
     }
   })
+  it('服务端与 CLI 扩展名解析必须复用 fileExtOf,不得留第二份实现', () => {
+    const root = path.resolve(WEB_ROOT, '..', '..')
+    const read = (rel: string): string => readFileSync(path.join(root, rel), 'utf8')
+    const fnBody = (src: string, name: string): string => {
+      const at = src.indexOf(`function ${name}`)
+      if (at < 0) throw new Error(`missing ${name}`)
+      const end = src.indexOf('\n}', at)
+      return src.slice(at, end < 0 ? undefined : end)
+    }
+    const scanner = read('apps/api/src/plugins/upload-scanner.ts')
+    expect(fnBody(scanner, 'extractExt')).toContain('fileExtOf(filename)')
+    expect(fnBody(scanner, 'extractExt')).not.toMatch(/split\(['"]\.['"]\)\.pop/)
+    const validator = read('apps/api/src/utils/file-type-validator.ts')
+    expect(fnBody(validator, 'extractExt')).toContain('fileExtOf(filename)')
+    expect(validator).not.toContain("from 'node:path'")
+    for (const rel of [
+      'apps/api/src/routes/feature-center.ts',
+      'apps/api/src/routes/ai-audio.ts',
+      'apps/api/src/routes/hr-import.ts',
+      'apps/api/src/services/cli-import/index.ts',
+      'apps/cli/src/lsp/language-table.ts',
+    ]) {
+      const src = read(rel)
+      expect(src, rel).toContain('fileExtOf(')
+      expect(src, rel).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
+    }
+  })
   it('低层 FilePreview 只允许统一派发器直引', () => {
     const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
     const violations = violationsOf(

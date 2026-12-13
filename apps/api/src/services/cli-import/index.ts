@@ -15,6 +15,7 @@
  */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
 
 import type { CliConfigSource, ImportPreview } from '@ihui/types'
 
@@ -276,10 +277,10 @@ export const CONFIG_UPLOAD_ALLOWED_EXTS: readonly string[] = [
   ...new Set(PARSERS.flatMap((p) => entryExtensions(p))),
 ]
 
-/** 取小写扩展名;无扩展名返回空串。 */
+/** 取小写扩展名(含点);无扩展名返回空串。唯一解析实现 `fileExtOf`。 */
 function extOf(fileName: string): string {
-  const i = fileName.lastIndexOf('.')
-  return i >= 0 ? fileName.slice(i).toLowerCase() : ''
+  const ext = fileExtOf(fileName)
+  return ext ? `.${ext}` : ''
 }
 
 /** 按文件名判定是否允许上传;无扩展名一律拒(判不出解析器,也不该放行任意二进制)。 */

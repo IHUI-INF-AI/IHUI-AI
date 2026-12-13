@@ -19,6 +19,7 @@ import { wsUpgradeRequiresCredential } from '../plugins/ws-helpers.js'
 import { z } from 'zod'
 import { checkAuth } from '../plugins/auth.js'
 import { verifyAccessToken } from '@ihui/auth'
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
 import { success, error } from '../utils/response.js'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
@@ -744,7 +745,7 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     const AUDIO_MAX_SIZE = 25 * 1024 * 1024 // 25MB(DashScope ASR 限制)
     const AUDIO_ALLOWED_EXTS = ['.wav', '.mp3', '.m4a', '.aac', '.ogg', '.flac']
     const filename = file.filename ?? 'audio.wav'
-    const ext = filename.toLowerCase().slice(filename.lastIndexOf('.'))
+    const ext = `.${fileExtOf(filename)}`
     if (!AUDIO_ALLOWED_EXTS.includes(ext)) {
       reply.status(400).send(error(400, `仅支持音频格式: ${AUDIO_ALLOWED_EXTS.join(', ')}`))
       return

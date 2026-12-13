@@ -4,6 +4,7 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
 
 import {
   listImportBatches,
@@ -80,7 +81,7 @@ export const hrImportRoutes: FastifyPluginAsync = async (server) => {
       }
 
       const filename = file.filename ?? ''
-      const ext = filename.toLowerCase().slice(filename.lastIndexOf('.'))
+      const ext = `.${fileExtOf(filename)}`
       if (!IMPORT_ALLOWED_EXTS.includes(ext)) {
         file.file.resume()
         reply.status(400).send(error(400, `仅支持 ${IMPORT_ALLOWED_EXTS.join(' / ')} 格式的打卡表`))

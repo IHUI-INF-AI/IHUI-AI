@@ -10,6 +10,7 @@ import type {
   preHandlerHookHandler,
 } from 'fastify'
 import fp from 'fastify-plugin'
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
 import { ALLOWED_EXTENSIONS } from '../utils/file-type-validator.js'
 
 /**
@@ -126,10 +127,9 @@ export function sanitizeFilename(filename: string, maxLen = 128): string {
   return name
 }
 
-/** 从文件名提取小写扩展名（不含点）。 */
+/** 从文件名提取小写扩展名（不含点；全仓唯一实现 `fileExtOf`）。 */
 export function extractExt(filename: string): string {
-  if (!filename || !filename.includes('.')) return ''
-  return filename.split('.').pop()!.toLowerCase().trim()
+  return fileExtOf(filename)
 }
 
 export interface ScanResult {
