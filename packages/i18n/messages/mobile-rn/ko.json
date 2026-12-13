@@ -8525,5 +8525,15 @@
     "convert": "변환",
     "asOf": "적용 시각",
     "amountInvalid": "0보다 큰 금액을 입력하세요"
+  },
+  "earningsScreen": {
+    "title": "스킬 수익",
+    "net": "누적 순수익",
+    "available": "출금 가능",
+    "thisMonth": "이번 달 순액",
+    "suggested": "권장 정산",
+    "paid": "정산 완료",
+    "refunded": "환불됨",
+    "empty": "수익 기록 없음"
   }
 }

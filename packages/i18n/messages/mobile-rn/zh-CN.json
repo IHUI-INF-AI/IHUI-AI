@@ -8525,5 +8525,15 @@
     "convert": "换算",
     "asOf": "生效时间",
     "amountInvalid": "请输入大于 0 的金额"
+  },
+  "earningsScreen": {
+    "title": "技能收益",
+    "net": "累计净收益",
+    "available": "可提现",
+    "thisMonth": "本月净额",
+    "suggested": "建议结算",
+    "paid": "已结算",
+    "refunded": "已退款",
+    "empty": "暂无收益记录"
   }
 }
