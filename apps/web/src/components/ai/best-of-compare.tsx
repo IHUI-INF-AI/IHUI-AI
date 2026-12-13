@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Crown, GitCompareArrows, Trophy } from 'lucide-react'
 
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableCard, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useBestOfStore } from '@/stores/best-of'
 import type { BestOfCandidate } from '@/api/best-of-api'
@@ -174,14 +174,15 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
           const isSelected = selected?.candidate_id === c.candidate_id
           const isWinner = result.winner.candidate_id === c.candidate_id
           return (
-            <button
+            <SelectableCard
               key={c.candidate_id}
-              type="button"
+              layout="column"
+              selected={isSelected}
               data-testid={`best-of-candidate-${c.candidate_id}`}
               onClick={() => setSelected(c.candidate_id)}
               className={cn(
-                'flex min-w-0 flex-col rounded-lg border p-2.5 text-left transition-colors',
-                isSelected ? 'border-brand-accent-deep bg-primary/5' : 'hover:bg-accent/40',
+                'min-w-0 items-start gap-0 rounded-lg p-2.5 text-left',
+                !isSelected && 'hover:bg-accent/40',
               )}
             >
               <div className="flex items-center gap-1.5">
@@ -239,7 +240,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                   {c.content}
                 </p>
               )}
-            </button>
+            </SelectableCard>
           )
         })}
       </div>

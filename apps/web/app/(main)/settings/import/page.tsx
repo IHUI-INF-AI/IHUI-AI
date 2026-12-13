@@ -18,7 +18,16 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 
-import { Button, Card, CardContent, Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  SelectableCard,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 import { Container } from '@/components/layout'
 import { Alert } from '@/components/feedback'
@@ -39,6 +48,7 @@ import type {
   ImportPreview,
   SourceInfo,
 } from './types'
+import { cn } from '@/lib/utils'
 
 const CONFLICT_STRATEGIES: ImportConflictStrategy[] = ['overwrite', 'skip', 'clone']
 
@@ -198,19 +208,19 @@ function CliImportSection() {
               {sources.map((s) => {
                 const active = source === s.source
                 return (
-                  <button
+                  <SelectableCard
                     key={s.source}
-                    type="button"
+                    layout="row"
+                    selected={active}
                     onClick={() => setSource(s.source)}
-                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-label transition-colors ${
-                      active
-                        ? 'border-brand-accent-deep bg-primary/5 text-foreground'
-                        : 'border-border text-muted-foreground hover:bg-accent'
-                    }`}
+                    className={cn(
+                      'text-label',
+                      !active && 'border-border text-muted-foreground hover:bg-accent',
+                    )}
                   >
                     <span className="flex-1 truncate">{t(sourceLabelKey(s.source) as never)}</span>
                     {active && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />}
-                  </button>
+                  </SelectableCard>
                 )
               })}
             </div>

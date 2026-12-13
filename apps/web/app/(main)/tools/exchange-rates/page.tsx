@@ -7,7 +7,18 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftRight, Check, ChevronRight, Coins, Download, Info, Link2, RefreshCw, Search, Timer } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronRight,
+  Coins,
+  Download,
+  Info,
+  Link2,
+  RefreshCw,
+  Search,
+  Timer,
+} from 'lucide-react'
 import {
   Button,
   Card,
@@ -16,9 +27,11 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  SelectableCard,
 } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 /**
  * 汇率参考与换算（2026-12-12 立）。
@@ -186,7 +199,10 @@ function HistoryChart({ data }: { data: FxHistory }) {
     padX + (index * (width - padX * 2)) / Math.max(1, data.points.length - 1)
   const y = (value: number) => height - padY - ((value - low) / span) * (height - padY * 2)
   const line = data.points
-    .map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index).toFixed(2)},${y(point.rate).toFixed(2)}`)
+    .map(
+      (point, index) =>
+        `${index === 0 ? 'M' : 'L'}${x(index).toFixed(2)},${y(point.rate).toFixed(2)}`,
+    )
     .join(' ')
   const area = `${line} L${x(data.points.length - 1).toFixed(2)},${height - padY} L${padX},${height - padY} Z`
   const first = data.points[0]
@@ -204,9 +220,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
     if (rect.width <= 0) return
     const plotRatio =
       (((event.clientX - rect.left) / rect.width) * width - padX) / (width - padX * 2)
-    const index = Math.round(
-      Math.max(0, Math.min(1, plotRatio)) * (data.points.length - 1),
-    )
+    const index = Math.round(Math.max(0, Math.min(1, plotRatio)) * (data.points.length - 1))
     setActiveIndex(index)
   }
 
@@ -220,9 +234,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
           </span>{' '}
           {data.quote}
           {active ? (
-            <span className="ml-2 text-label text-muted-foreground">
-              {formatDay(active.date)}
-            </span>
+            <span className="ml-2 text-label text-muted-foreground">{formatDay(active.date)}</span>
           ) : null}
         </div>
         <div
@@ -289,7 +301,12 @@ function HistoryChart({ data }: { data: FxHistory }) {
             <circle cx={x(activeIndex)} cy={y(active.rate)} r="4" fill="currentColor" />
           </>
         ) : (
-          <circle cx={x(data.points.length - 1)} cy={y(last?.rate ?? 0)} r="3.5" fill="currentColor" />
+          <circle
+            cx={x(data.points.length - 1)}
+            cy={y(last?.rate ?? 0)}
+            r="3.5"
+            fill="currentColor"
+          />
         )}
       </svg>
 
@@ -318,7 +335,9 @@ function HistoryChart({ data }: { data: FxHistory }) {
               dailyChange === null ? '' : dailyChange >= 0 ? 'text-emerald-600' : 'text-rose-600'
             }`}
           >
-            {dailyChange === null ? '—' : `${dailyChange >= 0 ? '+' : ''}${dailyChange.toFixed(2)}%`}
+            {dailyChange === null
+              ? '—'
+              : `${dailyChange >= 0 ? '+' : ''}${dailyChange.toFixed(2)}%`}
           </div>
         </div>
       </div>
@@ -422,7 +441,10 @@ export default function ExchangeRatesToolPage() {
     staleTime: 30_000,
   })
 
-  const currencies = React.useMemo(() => currenciesQuery.data?.list ?? [], [currenciesQuery.data?.list])
+  const currencies = React.useMemo(
+    () => currenciesQuery.data?.list ?? [],
+    [currenciesQuery.data?.list],
+  )
   const metaMap = React.useMemo(
     () => new Map(currencies.map((item) => [item.code, item])),
     [currencies],
@@ -666,9 +688,7 @@ export default function ExchangeRatesToolPage() {
           className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-label text-amber-900"
         >
           <Info className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">
-            参考快照暂时不可用；金额换算仍会尝试实时报价。
-          </span>
+          <span className="min-w-0 flex-1">参考快照暂时不可用；金额换算仍会尝试实时报价。</span>
           <Button
             type="button"
             variant="outline"
@@ -868,20 +888,14 @@ export default function ExchangeRatesToolPage() {
       <Card>
         <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-start min-[640px]:justify-between">
           <div>
-            <CardTitle>
-              近 {historyDays === 365 ? '1 年' : `${historyDays} 天`}参考走势
-            </CardTitle>
+            <CardTitle>近 {historyDays === 365 ? '1 年' : `${historyDays} 天`}参考走势</CardTitle>
             <CardDescription>
               {historyEnabled
                 ? `${from} → ${to} · 按交易日展示`
                 : 'USDT 与部分币种暂无免费日线数据，只提供当前参考价'}
             </CardDescription>
           </div>
-          <div
-            className="flex flex-wrap gap-1"
-            role="group"
-            aria-label="历史走势区间"
-          >
+          <div className="flex flex-wrap gap-1" role="group" aria-label="历史走势区间">
             {HISTORY_RANGES.map((range) => {
               const active = historyDays === range.days
               return (
@@ -913,9 +927,7 @@ export default function ExchangeRatesToolPage() {
             </p>
           ) : historyQuery.isError ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="text-label text-muted-foreground">
-                历史参考暂时加载失败，请稍后重试。
-              </p>
+              <p className="text-label text-muted-foreground">历史参考暂时加载失败，请稍后重试。</p>
               <Button
                 type="button"
                 variant="outline"
@@ -923,7 +935,9 @@ export default function ExchangeRatesToolPage() {
                 onClick={() => void historyQuery.refetch()}
                 disabled={historyQuery.isFetching}
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${historyQuery.isFetching ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${historyQuery.isFetching ? 'animate-spin' : ''}`}
+                />
                 重新加载
               </Button>
             </div>
@@ -941,7 +955,9 @@ export default function ExchangeRatesToolPage() {
         <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
           <div>
             <CardTitle>全部参考币种</CardTitle>
-            <CardDescription>点任一币种，把它设为换算源；中文名、符号和小数位来自服务端</CardDescription>
+            <CardDescription>
+              点任一币种，把它设为换算源；中文名、符号和小数位来自服务端
+            </CardDescription>
           </div>
           <div className="relative w-full min-[640px]:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -978,16 +994,16 @@ export default function ExchangeRatesToolPage() {
                 const perUsd = item.code === 'USD' ? 1 : live?.usdPer?.[item.code]
                 const active = item.code === from
                 return (
-                  <button
+                  <SelectableCard
                     key={item.code}
-                    type="button"
+                    layout="block"
+                    variant="outline"
+                    selected={active}
                     onClick={() => pickFrom(item.code)}
-                    aria-pressed={active}
-                    className={`rounded-lg border p-3 text-left transition-colors ${
-                      active
-                        ? 'border-stroke-selected bg-primary/5'
-                        : 'border-border bg-background hover:bg-accent'
-                    }`}
+                    className={cn(
+                      'rounded-lg',
+                      active ? 'bg-primary/5' : 'border-border bg-background hover:bg-accent',
+                    )}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-body font-semibold">{item.nameZh}</span>
@@ -1001,7 +1017,7 @@ export default function ExchangeRatesToolPage() {
                     <div className="mt-2 text-label tabular-nums text-muted-foreground">
                       1 USD = {formatRate(perUsd)} {item.code}
                     </div>
-                  </button>
+                  </SelectableCard>
                 )
               })}
             </div>
