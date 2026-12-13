@@ -41,7 +41,7 @@ import { gitRaw } from './lib/face-reader.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(__dirname, '..')
-export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/page.tsx'
+export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'
 const WEB = resolve(REPO_ROOT, 'apps/web')
 const TMP = resolve(REPO_ROOT, '.ihui-agent', 'tmp', 'wallboard-readout')
 

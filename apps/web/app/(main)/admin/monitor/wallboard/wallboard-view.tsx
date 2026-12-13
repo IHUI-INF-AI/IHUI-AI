@@ -7,7 +7,7 @@ import { isNum, isUnset, thresholdTone, type StatusTone } from './unknown-state'
 import { tzParts } from './data-time'
 
 /**
- * 生产在线端监控大屏(/admin/monitor/wallboard)。
+ * 生产在线端监控大屏(/admin/monitor/panels?view=wallboard)。
  *
  * 数据面:GET /api/admin/ops-wallboard/overview(5s 轮询)+ /ops-wallboard/trend(20s 轮询)。
  * 视觉定位:控制中心/工业 HUD —— 圆角面板 + 等宽数字 + 辉光描边,

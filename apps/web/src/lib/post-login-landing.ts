@@ -11,7 +11,7 @@ import { isAdmin } from '@ihui/shared/auth/auth-utils'
  * 主站登录弹窗(LoginDialog)等登录落点一律经 resolvePostLoginLanding 取用,
  * 勿在别处另写一份落地路径。
  */
-export const ADMIN_POST_LOGIN_LANDING = '/admin/monitor/wallboard'
+export const ADMIN_POST_LOGIN_LANDING = '/admin/monitor/panels?view=wallboard'
 
 /** resolvePostLoginLanding 只需要的身份字段(结构上兼容 AuthUser / AuthTokenUser)。 */
 export interface PostLoginUser {

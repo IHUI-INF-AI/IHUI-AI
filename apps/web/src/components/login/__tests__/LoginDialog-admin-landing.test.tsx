@@ -10,7 +10,7 @@
  * (`handleLoginSuccess`),表单登录成功与桌面深链换 token 成功都走它。这里用「派发事件」这条
  * 确定性入口真渲染组件、真跑那个回调,验的是**实际行为**,而不是"助手函数被调用过":
  *   - 管理员 + 无显式目标 ⇒ 弹「要不要看数据大屏」选择窗,不自动跳;
- *   - 选择「看大屏」⇒ 跳到 /admin/monitor/wallboard;选择「先不用」⇒ 留在当前页;
+ *   - 选择「看大屏」⇒ 跳到 /admin/monitor/panels?view=wallboard;选择「先不用」⇒ 留在当前页;
  *   - 普通用户 + 无显式目标 ⇒ 不弹窗不跳(维持留在当前页);
  *   - 带显式目标(登录守卫带回)⇒ 目标逐字不变,不被大屏落点旁路。
  */
@@ -112,7 +112,7 @@ describe('LoginDialog 登录成功落点', () => {
     fireLoginSuccess()
     fireEvent.click(await screen.findByText('看大屏'))
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith('/admin/monitor/wallboard')
+      expect(pushMock).toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard')
     })
   })
 
@@ -142,7 +142,7 @@ describe('LoginDialog 登录成功落点', () => {
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith('/chat/history')
     })
-    expect(pushMock).not.toHaveBeenCalledWith('/admin/monitor/wallboard')
+    expect(pushMock).not.toHaveBeenCalledWith('/admin/monitor/panels?view=wallboard')
   })
 
   it('身份缺失 + 无显式目标 → 不跳转', async () => {

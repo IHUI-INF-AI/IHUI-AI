@@ -4,7 +4,7 @@
 //       无标题栏、无地址栏、无任何浏览器元素 —— 页面内容直接从 0 像素开始。
 //
 // 两种模式（2026-12-13 立，权限隔离）：
-//   admin 模式（默认）：加载监控大屏 /admin/monitor/wallboard，读取同目录 .admin-token（10 年 JWT），
+//   admin 模式（默认）：加载监控大屏 /admin/monitor/panels?view=wallboard，读取同目录 .admin-token（10 年 JWT），
 //                      注入 auth_token cookie + localStorage 登录快照，数据目录 wv2，CDP 9224。
 //                      由系统服务自动装配（ensure-wallpaper.ps1 + session-boot.ps1），仅 admin 电脑。
 //   user  模式（--user）：加载首页 https://www.aizhs.top/，**不注入任何令牌**，用户在页面里登录
@@ -40,7 +40,7 @@ namespace IHUIWallpaper
     internal static class Cfg
     {
         internal static bool UserMode;
-        internal static string Url = "https://www.aizhs.top/admin/monitor/wallboard";
+        internal static string Url = "https://www.aizhs.top/admin/monitor/panels?view=wallboard";
         internal static string LogPrefix = "[wv2]";
         internal static string DataDirName = "wv2";
         internal static int CdpPort = 9224;
