@@ -25,6 +25,7 @@ import {
   type SpecTemplate,
 } from '@ihui/shared/spec/index'
 import { generateSpec } from '@/lib/spec-api'
+import { cn } from '@/lib/utils'
 
 interface SpecGenerateFormProps {
   defaultWorkspacePath?: string
@@ -119,19 +120,20 @@ export function SpecGenerateForm({
             <Label>分析范围</Label>
             <div className="grid grid-cols-1 gap-2 min-[768px]:grid-cols-3">
               {scopeOptions.map((opt) => (
-                <button
+                <SelectableCard
                   key={opt.value}
-                  type="button"
+                  layout="block"
+                  variant="ring"
+                  selected={scopeType === opt.value}
                   onClick={() => setScopeType(opt.value)}
-                  className={`rounded-md border px-3 py-2 text-left transition-colors ${
-                    scopeType === opt.value
-                      ? 'outline outline-1 outline-border bg-primary/5 text-foreground'
-                      : 'border-border bg-background text-muted-foreground hover:bg-accent'
-                  }`}
+                  className={cn(
+                    'px-3 py-2',
+                    scopeType !== opt.value && 'bg-background text-muted-foreground',
+                  )}
                 >
                   <div className="text-body font-medium">{opt.label}</div>
                   <div className="font-[weight:inherit] text-label opacity-70">{opt.desc}</div>
-                </button>
+                </SelectableCard>
               ))}
             </div>
             {scopeType !== 'workspace' && (
@@ -184,22 +186,24 @@ export function SpecGenerateForm({
             <Label>快速选择模板</Label>
             <div className="grid grid-cols-2 gap-2">
               {SPEC_BUILTIN_TEMPLATES.map((tpl) => (
-                <button
+                <SelectableCard
                   key={tpl.id}
-                  type="button"
+                  layout="block"
+                  selected={selectedTemplate?.id === tpl.id}
                   onClick={() => setSelectedTemplate(tpl)}
                   disabled={loading}
-                  className={`rounded-md border px-3 py-2 text-left transition-colors ${
+                  className={cn(
+                    'px-3 py-2',
                     selectedTemplate?.id === tpl.id
-                      ? 'border-brand-accent-deep bg-primary/5'
-                      : 'border-border bg-background hover:bg-accent'
-                  }`}
+                      ? 'text-foreground'
+                      : 'border-border bg-background hover:bg-accent',
+                  )}
                 >
                   <div className="text-body font-medium text-foreground">{tpl.name}</div>
                   <div className="font-[weight:inherit] text-label text-muted-foreground">
                     {tpl.description}
                   </div>
-                </button>
+                </SelectableCard>
               ))}
             </div>
             {selectedTemplate && (

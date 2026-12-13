@@ -340,21 +340,19 @@ function CliImportSection() {
                 {CONFLICT_STRATEGIES.map((s) => {
                   const active = strategy === s
                   return (
-                    <button
+                    <SelectableCard
                       key={s}
-                      type="button"
+                      layout="block"
+                      variant="ring"
+                      selected={active}
                       onClick={() => setStrategy(s)}
-                      className={`rounded-md border px-2 py-1.5 text-left text-size-caption transition-colors ${
-                        active
-                          ? 'outline outline-1 outline-border bg-primary/5'
-                          : 'border-border hover:bg-accent'
-                      }`}
+                      className="px-2 py-1.5 text-size-caption"
                     >
                       <p className="font-medium">{t(s as never)}</p>
                       <p className="mt-0.5 text-muted-foreground">
                         {t((CONFLICT_STRATEGY_DESC_KEY[s] ?? 'unknownDesc') as never)}
                       </p>
-                    </button>
+                    </SelectableCard>
                   )
                 })}
               </div>

@@ -59,6 +59,7 @@ const cardVariants = cva(
       variant: {
         accent: '',
         outline: '',
+        ring: '',
       },
       selected: {
         true: '',
@@ -82,6 +83,17 @@ const cardVariants = cva(
         selected: false,
         class: 'hover:border-stroke-strong hover:bg-muted/40',
       },
+      // ring:选中时不改 border 颜色,而是在外面叠一圈 1px outline。
+      // 为什么需要这一档:卡片 border 是 1px,选中若把 border 换成强调色再变粗成 2px,
+      // 整卡会比邻居多占 1px、一行卡片里出现错位。outline 不占布局,是 AGENTS §4
+      // 「状态不改宽,仅强调容器允许 2px」唯一合规的「加粗」写法。
+      // 原写法 `outline-border` 是旧别名,这里改用角色正名 `outline-stroke-default`(同值)。
+      {
+        variant: 'ring',
+        selected: true,
+        class: 'outline outline-1 outline-stroke-default bg-primary/5 text-foreground',
+      },
+      { variant: 'ring', selected: false, class: 'border-border hover:bg-accent' },
     ],
     defaultVariants: { layout: 'block', variant: 'accent', selected: false },
   },

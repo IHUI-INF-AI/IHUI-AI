@@ -35,6 +35,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  SelectableCard,
 } from '@ihui/ui-react'
 
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -43,6 +44,7 @@ import type {
   ImportAnalysisCategory,
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
+import { cn } from '@/lib/utils'
 
 export interface ImportAnalysisDialogProps {
   readonly open: boolean
@@ -193,23 +195,24 @@ export function ImportAnalysisDialog({
                   </p>
                   <div className="grid grid-cols-1 gap-1.5 min-[480px]:grid-cols-2">
                     {catalog.recommended.map((s) => (
-                      <button
+                      <SelectableCard
                         key={s.id}
-                        type="button"
+                        layout="block"
+                        variant="outline"
+                        selected={selectedId === s.id}
                         data-testid="import-analysis-recommended"
                         data-scenario-id={s.id}
                         onClick={() => handleSelect(s)}
-                        className={
-                          selectedId === s.id
-                            ? 'rounded-md border border-stroke-selected bg-primary/10 p-2 text-left'
-                            : 'rounded-md border border-border p-2 text-left hover:bg-accent'
-                        }
+                        className={cn(
+                          'p-2',
+                          selectedId === s.id ? 'text-foreground' : 'border-border hover:bg-accent',
+                        )}
                       >
                         <span className="block text-label font-medium">{s.title}</span>
                         <span className="mt-0.5 block text-size-caption text-muted-foreground">
                           {s.useCase || s.description}
                         </span>
-                      </button>
+                      </SelectableCard>
                     ))}
                   </div>
                 </>

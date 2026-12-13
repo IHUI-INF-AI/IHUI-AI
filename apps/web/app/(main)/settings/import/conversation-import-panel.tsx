@@ -43,7 +43,7 @@ import {
   Upload,
 } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, SelectableCard } from '@ihui/ui-react'
 import {
   addConversationToKnowledge,
   commitConversationImport,
@@ -63,6 +63,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { formatSpeakerList, readImportProvenance } from '@ihui/shared/import-analysis'
 import { formatSize } from './helpers'
+import { cn } from '@/lib/utils'
 
 /**
  * 「用场景分析」弹窗按需加载(D28 补齐层)。
@@ -499,24 +500,24 @@ export function ConversationImportPanel() {
             {IMPORT_SOURCES.map((s) => {
               const active = source === s.value
               return (
-                <button
+                <SelectableCard
                   key={s.value}
-                  type="button"
+                  layout="column"
+                  selected={active}
                   data-testid="import-source-card"
                   data-source={s.value}
                   onClick={() => setSource(s.value)}
-                  className={`flex flex-col items-start gap-1 rounded-md border px-3 py-2 text-left transition-colors ${
-                    active
-                      ? 'border-brand-accent-deep bg-primary/5 text-foreground'
-                      : 'border-border text-muted-foreground hover:bg-accent'
-                  }`}
+                  className={cn(
+                    'items-start gap-1 px-3 py-2 text-left',
+                    !active && 'border-border text-muted-foreground hover:bg-accent',
+                  )}
                 >
                   <span className="flex w-full items-center gap-2 text-label font-medium">
                     <span className="flex-1 truncate">{t(s.labelKey)}</span>
                     {active && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />}
                   </span>
                   <span className="line-clamp-2 text-size-badge leading-tight">{t(s.hintKey)}</span>
-                </button>
+                </SelectableCard>
               )
             })}
           </div>
