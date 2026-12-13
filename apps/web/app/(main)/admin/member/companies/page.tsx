@@ -19,7 +19,7 @@ import { CompanyDialog } from './CompanyDialog'
 import { PAGE_SIZE, EMPTY_FORM, fetchCompanies } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Company } from './types'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
 
 export default function AdminMemberCompaniesPage() {
   const t = useTranslations('admin.member')
@@ -138,8 +138,7 @@ export default function AdminMemberCompaniesPage() {
   const companies = data?.list ?? []
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <div>
         <h1 className="text-display font-bold tracking-tight">{t('companiesTitle')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('companiesSubtitle')}</p>
@@ -195,7 +194,7 @@ export default function AdminMemberCompaniesPage() {
         onClose={closeDialog}
         onSubmit={submit}
       />
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

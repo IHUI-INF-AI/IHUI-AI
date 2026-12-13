@@ -14,7 +14,7 @@ import { OssConfigDialog } from './OssConfigDialog'
 import { apiOrThrow } from '@/lib/api'
 import { normList, parseJson, EMPTY_FORM, ossDriverToForm } from './helpers'
 import type { OssDriver, OssForm } from './types'
-import { BackButton } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 export default function AdminOssPage() {
@@ -94,8 +94,7 @@ export default function AdminOssPage() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <OssConfigFilter onCreate={openCreate} />
       <OssConfigTable
         list={list}
@@ -115,7 +114,7 @@ export default function AdminOssPage() {
         onClose={close}
       />
       <ConfirmDialogRenderer />
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
