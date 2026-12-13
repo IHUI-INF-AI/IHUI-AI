@@ -8,10 +8,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ListOrdered, Loader2 } from 'lucide-react'
+import { ChevronLeft, ListOrdered } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
-import { cn } from '@/lib/utils'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   Button,
   SearchInput,
@@ -20,12 +20,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
 
 interface LearnRecord {
@@ -75,8 +69,46 @@ export default function EduLearnRecordsPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  const columns: Column<LearnRecord>[] = [
+    {
+      key: 'student',
+      title: t('colStudent'),
+      render: (r) => (
+        <span className="font-medium">{r.userName ?? r.userId.slice(0, 8)}</span>
+      ),
+    },
+    {
+      key: 'type',
+      title: t('colType'),
+      render: (r) => (
+        <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
+          {TYPES.includes(r.type) ? t(TYPE_KEY[r.type] ?? 'type.unknown') : r.type}
+        </span>
+      ),
+    },
+    {
+      key: 'title',
+      title: t('colTitle'),
+      render: (r) => (
+        <div>
+          <div className="font-medium">{r.title}</div>
+          {r.description && (
+            <div className="max-w-xs break-words text-label text-muted-foreground">
+              {r.description}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    { key: 'hours', title: t('colDuration'), render: (r) => t('hours', { count: r.hours }) },
+    {
+      key: 'occurredAt',
+      title: t('colTime'),
+      render: (r) => <span className="text-label text-muted-foreground">{r.occurredAt}</span>,
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -114,80 +146,24 @@ export default function EduLearnRecordsPage() {
           </Select>
         </div>
       </div>
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colStudent')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colType')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colDuration')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTime')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <ListOrdered className="empty-state-icon" />
-                  {t('empty')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => (
-                <TableRow key={r.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">
-                    {r.userName ?? r.userId.slice(0, 8)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400',
-                      )}
-                    >
-                      {TYPES.includes(r.type) ? t(TYPE_KEY[r.type] ?? 'type.unknown') : r.type}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <div className="font-medium">{r.title}</div>
-                    {r.description && (
-                      <div className="max-w-xs break-words text-label text-muted-foreground">
-                        {r.description}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{t('hours', { count: r.hours })}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {r.occurredAt}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <ListPager
-        summary={t('totalItems', { count: total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('pageInfo', { page, totalPages })}
-        prevLabel={t('prevPage')}
-        nextLabel={t('nextPage')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        // 报错与“没有记录”分开：取不到数据不能显示成学员没学习。
+        emptyState={
+          error ? (
+            <span className="text-destructive">{(error as Error).message}</span>
+          ) : (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <ListOrdered className="empty-state-icon" />
+              {t('empty')}
+            </span>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )

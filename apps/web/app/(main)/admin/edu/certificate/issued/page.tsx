@@ -21,15 +21,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface IssuedCert {
   id: string
@@ -71,8 +66,65 @@ export default function EduCertificateIssuedPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  const columns: Column<IssuedCert>[] = [
+    {
+      key: 'certificateNo',
+      title: t('colCertificateNo'),
+      render: (c) => <span className="font-mono text-label">{c.certificateNo}</span>,
+    },
+    {
+      key: 'title',
+      title: t('colTitle'),
+      render: (c) => <span className="font-medium">{c.title}</span>,
+    },
+    {
+      key: 'recipient',
+      title: t('colRecipient'),
+      render: (c) => c.recipientName ?? c.nickname ?? '-',
+    },
+    {
+      key: 'source',
+      title: t('colSource'),
+      render: (c) => (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            c.source === 'exam'
+              ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+              : c.source === 'learn'
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+          )}
+        >
+          {c.source === 'exam'
+            ? t('sourceExamShort')
+            : c.source === 'learn'
+              ? t('sourceLearnShort')
+              : c.source === 'manual'
+                ? t('sourceManualShort')
+                : (c.source ?? '-')}
+        </span>
+      ),
+    },
+    {
+      key: 'templateName',
+      title: t('colTemplate'),
+      render: (c) => (
+        <span className="text-label text-muted-foreground">{c.templateName ?? '-'}</span>
+      ),
+    },
+    {
+      key: 'issuedAt',
+      title: t('colIssuedAt'),
+      render: (c) => (
+        <span className="text-label text-muted-foreground">
+          {c.issuedAt ? formatDateOnly(c.issuedAt) : '-'}
+        </span>
+      ),
+    },
+  ]
   const bySource = {
     exam: rows.filter((r) => r.source === 'exam').length,
     learn: rows.filter((r) => r.source === 'learn').length,
@@ -139,90 +191,23 @@ export default function EduCertificateIssuedPage() {
           </Select>
         </div>
       </div>
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colCertificateNo')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colRecipient')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colSource')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTemplate')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colIssuedAt')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Award className="empty-state-icon" />
-                  {t('empty')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((c) => (
-                <TableRow key={c.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-mono text-label">
-                    {c.certificateNo}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 font-medium">{c.title}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    {c.recipientName ?? c.nickname ?? '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                        c.source === 'exam'
-                          ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                          : c.source === 'learn'
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                            : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-                      )}
-                    >
-                      {c.source === 'exam'
-                        ? t('sourceExamShort')
-                        : c.source === 'learn'
-                          ? t('sourceLearnShort')
-                          : c.source === 'manual'
-                            ? t('sourceManualShort')
-                            : (c.source ?? '-')}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {c.templateName ?? '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {c.issuedAt ? formatDateOnly(c.issuedAt) : '-'}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <ListPager
-        summary={t('totalItems', { count: total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('pageOf', { page, totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(c) => c.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <span className="text-destructive">{(error as Error).message}</span>
+          ) : (
+            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+              <Award className="empty-state-icon" />
+              {t('empty')}
+            </span>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )
