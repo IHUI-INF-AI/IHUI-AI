@@ -433,13 +433,23 @@ function scanBareOutline(rel, text, sink, suspectSink) {
     const KNOWN_CN_COMPONENT = /^(Button|TapTarget|IconButton)$/
     if (isLiteralClassName(lines[i]) && !KNOWN_CN_COMPONENT.test(owner)) {
       if (/^[A-Z]/.test(owner)) {
-        suspectSink?.push({ file: rel, line: i + 1, kind: 'bareOutlineSuspect', value: lines[i].trim().slice(0, 120) })
+        suspectSink?.push({
+          file: rel,
+          line: i + 1,
+          kind: 'bareOutlineSuspect',
+          value: lines[i].trim().slice(0, 120),
+        })
       }
       continue // 原生标签或未知组件字面量:不判红
     }
     if (isLiteralClassName(lines[i]) && KNOWN_CN_COMPONENT.test(owner)) {
       // 已知组件会把 className 交给 cn()/twMerge ⇒ 裸 outline 被吞
-      sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: lines[i].trim().slice(0, 120) })
+      sink.push({
+        file: rel,
+        line: i + 1,
+        kind: 'bareOutline',
+        value: lines[i].trim().slice(0, 120),
+      })
       continue
     }
     const before = masked.slice(0, offsets[i] + lines[i].search(BARE_OUTLINE_RE))
@@ -447,16 +457,31 @@ function scanBareOutline(rel, text, sink, suspectSink) {
       // 变量字面量逃逸:命中行本身不在 wrapper 内,但变量在别处落进了 cn()
       const varName = owningVarName(lines, i)
       if (varName && wrapperArgsHave(masked, varName)) {
-        sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: `${lines[i].trim().slice(0, 100)} [变量 ${varName} 经 cn() 使用]` })
+        sink.push({
+          file: rel,
+          line: i + 1,
+          kind: 'bareOutline',
+          value: `${lines[i].trim().slice(0, 100)} [变量 ${varName} 经 cn() 使用]`,
+        })
         continue
       }
       // 同一变量的第二种合流方式:被已知 cn 组件以 `className={CONST}` 接收(不经显式 cn 调用)
       if (varName && cnComponentReceives(masked, varName)) {
-        sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: `${lines[i].trim().slice(0, 100)} [变量 ${varName} 传给已知 cn 组件的 className]` })
+        sink.push({
+          file: rel,
+          line: i + 1,
+          kind: 'bareOutline',
+          value: `${lines[i].trim().slice(0, 100)} [变量 ${varName} 传给已知 cn 组件的 className]`,
+        })
         continue
       }
       // 静态读不准:不判红也不装作无事,单列成清单靠诉人工复核
-      suspectSink?.push({ file: rel, line: i + 1, kind: 'bareOutlineSuspect', value: lines[i].trim().slice(0, 120) })
+      suspectSink?.push({
+        file: rel,
+        line: i + 1,
+        kind: 'bareOutlineSuspect',
+        value: lines[i].trim().slice(0, 120),
+      })
       continue
     }
     sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: lines[i].trim().slice(0, 120) })
@@ -850,7 +875,10 @@ function selfTest() {
           'lib/row.ts',
           "export const ROW_CLASS =\n  'flex focus-visible:outline focus-visible:outline-2'\n",
         ],
-        ['comp/toggle.tsx', 'export function T() {\n  return <button className={ROW_CLASS}>x</button>\n}\n'],
+        [
+          'comp/toggle.tsx',
+          'export function T() {\n  return <button className={ROW_CLASS}>x</button>\n}\n',
+        ],
       ],
       want: 0,
     },
@@ -965,9 +993,7 @@ function main() {
     )
   } catch (e) {
     if (e instanceof Undetermined) {
-      console.error(
-        `FOCUS_BARE_OUTLINE=UNDETERMINED 额外射程枚举失败(face=${face}):${e.message}`,
-      )
+      console.error(`FOCUS_BARE_OUTLINE=UNDETERMINED 额外射程枚举失败(face=${face}):${e.message}`)
       process.exit(2)
     }
     throw e
@@ -1003,7 +1029,9 @@ function main() {
       }
     } catch (e) {
       if (e instanceof Undetermined) {
-        console.error(`FOCUS_BARE_OUTLINE=UNDETERMINED 第 4 层(常量跨文件)取材失败(face=${face}):${e.message}`)
+        console.error(
+          `FOCUS_BARE_OUTLINE=UNDETERMINED 第 4 层(常量跨文件)取材失败(face=${face}):${e.message}`,
+        )
         process.exit(2)
       }
       throw e
@@ -1019,8 +1047,14 @@ function main() {
   }
 
   if (fullMode) {
-    if (!judged.length && !outlined.length) {
-      console.log(`WEB_BUTTON_SINGLE_SOURCE=PASS (全量档:0 自搓按钮 / 0 裸 outline, face=${face})`)
+    // 2026-12-13 改:PASS 的早退条件必须把 tapAsButton 一起算进来。
+    // 原写法只看 judged/outlined —— 自搓按钮一清零就直接 exit 0,后面
+    // TAPTARGET_AS_BUTTON 那一段(当时 90 处「TapTarget 实为按钮形态」)整段被跳过,
+    // 屏幕上只剩一行 PASS。这不是通过,是没判(AGENTS §0.3「没判绝不写成判过」)。
+    if (!judged.length && !outlined.length && !tapAsButton.length) {
+      console.log(
+        `WEB_BUTTON_SINGLE_SOURCE=PASS (全量档:0 自搓按钮 / 0 裸 outline / 0 TapTarget 误用, face=${face})`,
+      )
       process.exit(0)
     }
     if (judged.length) {
@@ -1046,9 +1080,10 @@ function main() {
       console.error(
         `FOCUS_BARE_OUTLINE_SUSPECT=INFO (${outlineSuspects.length} 处裸 outline 静态读不准是否经 twMerge —— 不计入红,列清单靠人工复核;若确在 cn() 内改用 outline-solid, face=${face})`,
       )
-      if (listMode) for (const v of outlineSuspects) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+      if (listMode)
+        for (const v of outlineSuspects) console.error(`  ${v.file}:${v.line}  ${v.value}`)
     }
-    if (!judged.length && !outlined.length) process.exit(0)
+    if (!judged.length && !outlined.length && !tapAsButton.length) process.exit(0)
     process.exit(1)
   }
 
@@ -1081,7 +1116,8 @@ function main() {
       scanTsx(rel, text, anchorSink)
       scanBareOutline(rel, text, anchorOutlineSink)
       scanTaptarget(rel, text, anchorTapSink)
-    }  }
+    }
+  }
 
   const { increased, added, stock } = compareWithAnchor(judged, anchorSink)
   const oc = compareWithAnchor(outlined, anchorOutlineSink)
@@ -1128,7 +1164,9 @@ function main() {
       console.error(`  ${r.file} 现 ${r.now} 处 / 锚点 ${r.anchor} 处 ⇒ 新增 ${r.added}`)
     }
     if (listMode) for (const v of tapAsButton) console.error(`  ${v.file}:${v.line}  ${v.value}`)
-    console.error('按钮形态的可点层改用 <Button variant="ghost|outline|secondary">;只有容器型(整块卡片/整行/上传区)才用 TapTarget。')
+    console.error(
+      '按钮形态的可点层改用 <Button variant="ghost|outline|secondary">;只有容器型(整块卡片/整行/上传区)才用 TapTarget。',
+    )
   }
   if (outlineFail) {
     console.error(
