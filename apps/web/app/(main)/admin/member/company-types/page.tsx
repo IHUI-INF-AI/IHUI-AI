@@ -5,17 +5,21 @@
 'use client'
 
 import * as React from 'react'
-import { confirmDialog } from '@/components/feedback'
+import { confirmDialog, Tooltip } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { Edit, Trash2, Building2 } from 'lucide-react'
 
 import { CompanyTypeFilter } from './CompanyTypeFilter'
-import { CompanyTypeTable } from './CompanyTypeTable'
 import { CompanyTypeDialog } from './CompanyTypeDialog'
 import { PAGE_SIZE, fetchCompanyTypes, EMPTY_FORM, companyTypeToForm } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { CompanyType, CompanyTypeForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { cn } from '@/lib/utils'
+import { formatDateOnly } from '@/lib/date-utils'
+import { Button } from '@ihui/ui-react'
 
 export default function AdminMemberCompanyTypesPage() {
   const qc = useQueryClient()
@@ -101,32 +105,93 @@ export default function AdminMemberCompanyTypesPage() {
   }
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const types = data?.list ?? []
+
+  const columns: Column<CompanyType>[] = [
+    { key: 'name', title: '名称', render: (t) => <span className="font-medium">{t.name}</span> },
+    { key: 'description', title: '描述', render: (t) => t.description ?? '—' },
+    { key: 'sort', title: '排序', render: (t) => t.sort },
+    {
+      key: 'status',
+      title: '状态',
+      render: (t) => {
+        const enabled = t.status === 1
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              enabled
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn('h-1.5 w-1.5 rounded-full', enabled ? 'bg-emerald-500' : 'bg-muted-foreground')}
+            />
+            {enabled ? '启用' : '禁用'}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (t) => (
+        <span className="text-label text-muted-foreground">
+          {t.createdAt ? formatDateOnly(t.createdAt) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (t) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="编辑">
+            <Button variant="ghost" size="sm" onClick={() => openEdit(t)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content="删除">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDelete(t)}
+                className="text-destructive hover:text-destructive"
+                disabled={deleteMut.isPending}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
       <CompanyTypeFilter onCreate={openCreate} />
-      <CompanyTypeTable
-        list={types}
-        isLoading={isLoading}
-        error={error as Error | null}
-        deletePending={deleteMut.isPending}
-        onEdit={openEdit}
-        onDelete={handleDelete}
+      <DataTable
+        columns={columns}
+        data={types}
+        rowKey={(t) => t.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <span className="text-destructive">{(error as Error).message}</span>
+          ) : (
+            <div className="empty-state">
+              <Building2 className="empty-state-icon" />
+              暂无数据
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
-        <ListPager
-          summary={`第 ${page} / ${totalPages} 页`}
-          page={page}
-          totalPages={totalPages}
-          prevLabel={'上一页'}
-          nextLabel={'下一页'}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
-      </div>
       <CompanyTypeDialog
         open={open}
         editing={editing}
