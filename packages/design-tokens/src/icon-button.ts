@@ -28,15 +28,15 @@
  * 尺寸同源 default 档;差异仅保留 rounded-md 方形(2026-09-30 用户规则:禁止圆形发送按钮)与状态配色块(消费点给)。
  */
 
-/** 图标按钮尺寸档表:default 32×32(默认)、compact 24×24(行内紧凑) */
+/** 图标按钮尺寸档表:default 32×32(默认)、compact 24×24(行内紧凑)、large 40×40(浮层翻页) */
 export const ICON_BUTTON_SIZES = {
   default: { box: 'h-8 w-8', icon: 'h-4 w-4' },
   compact: { box: 'h-6 w-6', icon: 'h-3.5 w-3.5' },
-  // 2026-12-13 立档:28×28。此前工具条图标钮只能靠 `h-7 w-7` 在调用点硬覆盖
-  // (AGENTS §4 明令禁止 className 覆盖高度);实测 work-panel 的 ToolbarButton
-  // 有 7 个调用点走 28px,一刀切收到 32 会把密集工具条整体撑宽 —— 这是坏影响。
-  // 档高与 Button 的 xs 档(h-7)对齐,两族在"28px"上同名同高。
-  xs: { box: 'h-7 w-7', icon: 'h-4 w-4' },
+  // 2026-12-13 立档后又同日删除:28×28 曾为 work-panel 的 ToolbarButton 而立(它靠
+  // `h-7 w-7` 在调用点硬覆盖,§4 禁止)。同日 ToolbarButton 整体迁到 <Button> 的
+  // icon-muted 变体 + icon-2xs 档(28px,与 xs 同高同图标 16px),本档因此 0 消费 ——
+  // 按 §4「新增角色必须同笔有消费方」的反面删除,不留孤儿档。
+  // 28px 需求现在只有一个家:@ihui/ui-react 的 Button `size="icon-2xs"`。
   // 2026-12-13 立档:40×40。此前 40px 的图标钮只能靠 className="h-10 w-10"
   // 在调用点硬覆盖(AGENTS §4 明令禁止 className 覆盖高度)。web 端实测有两处
   // 真实需求:分享页图片浮层的左右翻页钮 —— 压在照片上,32 太小按不准、

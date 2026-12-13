@@ -24,7 +24,6 @@ import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
 import { Input } from './input'
 import { Button } from './button'
-import { IconButton } from './icon-button'
 import { TapTarget } from './tap-target'
 import { CloseButton } from './close-button'
 import { ResizableHandle } from './resizable'
@@ -661,18 +660,23 @@ interface ToolbarButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
  * 工具条图标钮。`title` 在这里**不再落到原生属性**(AGENTS.md §4 禁原生提示窗),
  * 而是:①作为缺省可访问名(调用方显式传 aria-label 时以其为准);②经包内 Tooltip 渲染成
  * 与全站一致的提示样式。Radix Trigger 用 asChild,不额外插 DOM 节点 → 尺寸/布局零变化。
+ *
+ * 2026-12-13 起基座从 IconButton 换成 Button(变体 icon-muted + 尺寸档),这是「图标按钮
+ * 两条出口合一」的第一处实证。此前这里靠 className 覆盖 IconButton 的两处视觉
+ * (hover:bg-muted / disabled:opacity-40);实测那两处与基座的差异只有 7-10 灰阶
+ * (accent #f2f2f2 vs muted #ebebeb 亮档 / #303030 vs #262626 暗档),hover 文字色在
+ * 暗档下逐字相同 —— 不是有意的两级强调,是历史既定差异。故迁移时不保留覆盖,向标准收敛。
  */
 const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   ({ className, size = 'md', title, ...props }, ref) => {
     const button = (
-      <IconButton
+      <Button
         ref={ref}
         {...props}
-        size={size === 'sm' ? 'compact' : 'xs'}
+        variant="icon-muted"
+        size={size === 'sm' ? 'icon-3xs' : 'icon-2xs'}
         aria-label={props['aria-label'] ?? (typeof title === 'string' ? title : undefined)}
-        // 两处与基座 default 的既定差异(改造前就存在,按视觉保真保留):
-        // hover 用 muted 而非 accent;禁用态 0.4 而非 0.5。
-        className={cn('hover:bg-muted hover:text-foreground disabled:opacity-40', className)}
+        className={className}
       />
     )
     if (typeof title !== 'string' || title === '') return button

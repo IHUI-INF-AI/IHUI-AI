@@ -53,6 +53,14 @@ const buttonVariants = cva(
         // 外观 100% 由 className 决定**。要用品牌色请用 default/outline/ghost 等语义档,
         // 只有「外观确实自成一派」时才用本档,并在调用点写清为什么。
         bare: 'bg-transparent text-foreground font-normal text-[length:inherit] whitespace-normal',
+        // 2026-12-13 立档:图标钮「弱化字色」档 —— 收编 IconButton 基座的视觉。
+        // 背景:全项目图标按钮长期有两条出口 —— <Button size="icon-*">(181 处) 与
+        // <IconButton>(85 处)。两族的**档位刻度还是错位的**(本档配套的 icon-3xs 就是为补
+        // 24px 那一段),但视觉差异只有「字色降一档 + hover accent」。
+        // 本条把那个视觉差异立成变体,于是两条出口能共用同一个基座,而语义分层留在变体上。
+        // 逐字取自 ICON_BUTTON_BASE_CLASS 的视觉部分(不含尺寸,尺寸归 size 档)。
+        // 只配 icon-* 尺寸档使用;配 default(不带内边距)会得到一个没有内边距的空壳,故不行。
+        'icon-muted': 'bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground',
         // web 独占档位
         secondary:
           'bg-secondary text-secondary-foreground shadow-elevation-sm hover:bg-secondary/80',
@@ -98,6 +106,12 @@ const buttonVariants = cva(
         // 使全仓存在此类违规时**所有会话都提交不了**(实测 UnifiedTaskDashboard 3 处)。
         // 按 §4「需要新高度先在 size 表立档」立档,禁止继续逐处打补丁。
         'icon-2xs': 'h-7 w-7',
+        // 2026-12-13 立档:24px 图标档,补「IconButton compact」那一段刻度。
+        // 此前 24px 需求的图标钮只能走 <IconButton size="compact">(<Button> 没有 24px
+        // 的 icon 档,最近的 icon-2xs 是 28px),这就是两族刻度的错位点之一。
+        // 图标随档缩到 14px:基座写的是 [&_svg]:size-4,这里 [&_svg]:size-3.5 覆盖它 ——
+        // 已实测 tailwind-merge 把两者当同组冲突(后写胜出),不会两个都留着。
+        'icon-3xs': 'h-6 w-6 [&_svg]:size-3.5',
         // 注意:icon-xs/icon-sm/icon 三档当前同值(ICON_BUTTON_SIZE = 'h-8 w-8'),
         // 仅保留名称以兼容既有调用。AGENTS.md §4 曾把它们描述成 h-7/h-8/h-9 三个
         // 不同高度,属文档与实现的漂移,已于同日一并修正(误按文档用 icon-xs 期望
