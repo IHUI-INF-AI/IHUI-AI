@@ -83,6 +83,55 @@ function Wait-RouterHealthy([int]$Seconds = 90) {
     return $false
 }
 
+function Test-ContentContract {
+    # 2026-12-13:构建/切流成功 ≠ 页面内容正确。实测曾出现“BUILD_OK + 200”，
+    # 线上仍是旧的「0/11 项支持」和「节点画布画布」。这里把用户能看到的
+    # 关键文案做成切流门：任一不满足就不落 marker、不结束 deploy。
+    $fail = @()
+    try {
+        $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8801/use-cases' -UseBasicParsing -TimeoutSec 5
+        if ($r.StatusCode -ne 200 -or $r.Content -notmatch '15 个可落地') {
+            $fail += "use-cases status=$($r.StatusCode) missing=15 个可落地"
+        }
+    } catch { $fail += ('use-cases EXC ' + $_.Exception.Message) }
+    try {
+        $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8801/compare' -UseBasicParsing -TimeoutSec 5
+        if ($r.StatusCode -ne 200 -or $r.Content -notmatch '34 个主流 AI 平台') {
+            $fail += "compare status=$($r.StatusCode) missing=34 个主流 AI 平台"
+        }
+    } catch { $fail += ('compare EXC ' + $_.Exception.Message) }
+
+    $compareRoot = Join-Path $Repo 'apps\web\app\(main)\compare'
+    if (Test-Path -LiteralPath (Join-Path $compareRoot 'ihui-vs-dify\compare-content')) {
+        $fail += 'old compare-content still exists'
+    }
+    $slugs = @(Get-ChildItem -LiteralPath $compareRoot -Directory -Filter 'ihui-vs-*' -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'page.tsx') } |
+        ForEach-Object { $_.Name })
+    if ($slugs.Count -lt 34) { $fail += "compare slugs=$($slugs.Count) < 34" }
+    foreach ($slug in $slugs) {
+        try {
+            $r = Invoke-WebRequest -Uri ("http://127.0.0.1:8801/compare/" + $slug) -UseBasicParsing -TimeoutSec 5
+            if ($r.StatusCode -ne 200) { $fail += "$slug status=$($r.StatusCode)"; continue }
+            if ($r.Content -match '0/11 项支持|画布画布|节点画布节点') { $fail += "$slug old-copy" }
+            if ($r.Content -notmatch '项覆盖') { $fail += "$slug missing-cover" }
+        } catch { $fail += ("$slug EXC " + $_.Exception.Message) }
+    }
+    return $fail
+}
+
+function Wait-ContentContract([int]$Seconds = 90) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    $last = @()
+    while ((Get-Date) -lt $deadline) {
+        $last = @(Test-ContentContract)
+        if ($last.Count -eq 0) { return $true }
+        Start-Sleep -Seconds 3
+    }
+    W ('CONTENT GATE FAIL n=' + $last.Count + ' :: ' + (($last | Select-Object -First 8) -join ' | '))
+    return $false
+}
+
 function Invoke-Deploy([string]$commit) {
     $depLog = Join-Path $Jobs 'deploy-main.log'
     Remove-Item $depLog -ErrorAction SilentlyContinue
@@ -120,6 +169,10 @@ function Invoke-Deploy([string]$commit) {
             }
             if (-not $healthy) {
                 W 'DEPLOY DONE 但 8801 持续未恢复 200，保留 deploy 进程继续收尾并判失败'
+                return $false
+            }
+            if (-not (Wait-ContentContract -Seconds 90)) {
+                W 'DEPLOY DONE 但关键页面文案契约未通过，保留 deploy 进程继续收尾并判失败'
                 return $false
             }
             Start-Sleep -Seconds 3
