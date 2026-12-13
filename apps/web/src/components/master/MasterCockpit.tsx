@@ -74,6 +74,23 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
     if (initialView) setOpsView(initialView)
   }, [initialView])
 
+  // 2026-12-13：1280–1535 的屏上，停靠面板会吃掉约 500px，把驾驶舱压成
+  // 「主区 460 + 右栏 260」的夹心 —— 门槛只挡住了"自动打开"，上次留着开的面板照样挤。
+  // 这一页的主体是库与动态、对话是独立动作，所以只在这一页把已开的停靠面板落成浮窗；
+  // 离开这一页仍是全站统一的停靠样式，不动 AI_PANEL_BREAKPOINTS（那会影响所有页面）。
+  // 面板是在本页挂载之后才被点开的，所以订阅 open / floatMode，不能只在挂载时判一次。
+  // 只干预一次：用户随后手动点「停靠」是自己的选择，不再强行拉回浮窗。
+  const panelOpen = useAiPanelStore((s) => s.open)
+  const panelFloatMode = useAiPanelStore((s) => s.floatMode)
+  const floatForcedRef = React.useRef(false)
+  React.useEffect(() => {
+    if (floatForcedRef.current) return
+    if (!panelOpen || panelFloatMode) return
+    if (readViewportWidth() >= AUTO_OPEN_PANEL_MIN_WIDTH) return
+    floatForcedRef.current = true
+    useAiPanelStore.getState().setFloatMode(true)
+  }, [panelOpen, panelFloatMode])
+
   // 收抽屉的唯一出口：从带参数的深链进来的（`/master?view=tasks`、`/master/tasks`、
   // `/master/agents?view=collab`），顺手把地址退回驾驶舱根，免得用户关掉抽屉后刷新又弹回来。
   const closeOps = React.useCallback(() => {
