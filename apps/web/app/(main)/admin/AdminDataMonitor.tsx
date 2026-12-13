@@ -162,7 +162,7 @@ export function AdminDataMonitor() {
           </CardHeader>
           <CardContent className="space-y-2">
             {loading && (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 <Loader2 className="h-4 w-4 animate-spin" />
               </div>
             )}

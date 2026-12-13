@@ -31,7 +31,7 @@ interface Props {
 export function CourseAuditTable({ list, isLoading, error, onAudit }: Props) {
   const t = useTranslations('admin.edu.course.audit')
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>
@@ -50,7 +50,7 @@ export function CourseAuditTable({ list, isLoading, error, onAudit }: Props) {
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={10} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={10} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </TableCell>
@@ -63,8 +63,8 @@ export function CourseAuditTable({ list, isLoading, error, onAudit }: Props) {
             </TableRow>
           ) : list.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={10} className="px-4 py-10 text-center text-muted-foreground">
-                <ClipboardCheck className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <TableCell colSpan={10} className="empty-state">
+                <ClipboardCheck className="empty-state-icon" />
                 {t('empty')}
               </TableCell>
             </TableRow>

@@ -89,7 +89,7 @@ export function AuthUserVipTable({
       loading={isLoading}
       emptyState={
         <div className="py-3">
-          <Crown className="mx-auto mb-2 h-8 w-8 opacity-40" />
+          <Crown className="empty-state-icon" />
           {t('noData')}
         </div>
       }

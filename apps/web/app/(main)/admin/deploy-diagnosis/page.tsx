@@ -186,7 +186,7 @@ export default function DeployDiagnosisPage() {
       {report ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{t('reportTitle')}</h2>
+            <h2 className="section-title">{t('reportTitle')}</h2>
             <span className="text-label text-muted-foreground">
               {meta?.model ? `${t('model')}: ${meta.model}` : ''}
               {meta?.model && meta.durationMs !== undefined ? ' · ' : ''}

@@ -105,9 +105,9 @@ export default function BehaviorPage() {
 
       {/* 统计卡片 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('overview')}</h2>
+        <h2 className="section-title">{t('overview')}</h2>
         {loadingStats ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loading')}
           </div>
@@ -132,7 +132,7 @@ export default function BehaviorPage() {
 
       {/* 浏览记录列表 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('watchList')}</h2>
+        <h2 className="section-title">{t('watchList')}</h2>
         <DataTable
           columns={columns}
           data={watchData?.list ?? []}

@@ -181,7 +181,7 @@ export default function DownloadsPage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
-      <h1 className="text-lg font-semibold">{t('title')}</h1>
+      <h1 className="section-title">{t('title')}</h1>
 
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 py-4">
@@ -222,7 +222,7 @@ export default function DownloadsPage() {
       </Card>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : error ? (

@@ -68,7 +68,7 @@ export default function CommentLogsPage() {
         loading={isLoading}
         emptyState={
           <div className="py-3">
-            <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            <MessageSquare className="empty-state-icon" />
             {t('noData')}
           </div>
         }

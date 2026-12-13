@@ -151,14 +151,14 @@ export default function AdminDistributionRulesPage() {
           <TableBody>
             {listQ.isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   加载中...
                 </TableCell>
               </TableRow>
             ) : items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="empty-state">
                   暂无规则,点击"新增规则"创建
                 </TableCell>
               </TableRow>

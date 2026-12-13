@@ -83,13 +83,13 @@ export default function BackendHealthPage() {
       {/* 服务状态卡片 */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t('backendHealth.services')}</h2>
+          <h2 className="section-title">{t('backendHealth.services')}</h2>
           <span className="text-body text-muted-foreground">
             {t('backendHealth.healthyCount', { healthy: healthyCount, total: servicesList.length })}
           </span>
         </div>
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {tc('search')}
           </div>
@@ -149,7 +149,7 @@ export default function BackendHealthPage() {
 
       {/* 响应时间 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('backendHealth.responseTime')}</h2>
+        <h2 className="section-title">{t('backendHealth.responseTime')}</h2>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t('backendHealth.responseTimeDesc')}</CardTitle>
@@ -189,13 +189,13 @@ export default function BackendHealthPage() {
 
       {/* 最近事件 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('backendHealth.recentEvents')}</h2>
+        <h2 className="section-title">{t('backendHealth.recentEvents')}</h2>
         {eventsList.length === 0 ? (
           <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
             {t('backendHealth.noData')}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>

@@ -39,7 +39,7 @@ export function ChapterList({
   if (!lessonId) {
     return (
       <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
-        <ListOrdered className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <ListOrdered className="empty-state-icon" />
         {t('selectCourseFirst')}
       </div>
     )
@@ -55,7 +55,7 @@ export function ChapterList({
   if (noEndpoint) {
     return (
       <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
-        <ListOrdered className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <ListOrdered className="empty-state-icon" />
         {t('endpointNotConfigured')}
       </div>
     )
@@ -63,7 +63,7 @@ export function ChapterList({
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
-        <ListOrdered className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <ListOrdered className="empty-state-icon" />
         {t('noChapters')}
       </div>
     )

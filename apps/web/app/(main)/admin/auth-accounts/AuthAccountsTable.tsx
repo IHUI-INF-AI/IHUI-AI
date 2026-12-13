@@ -93,7 +93,7 @@ export function AuthAccountsTable({
       loading={isLoading}
       emptyState={
         <div className="py-3">
-          <Link2 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+          <Link2 className="empty-state-icon" />
           {t('noData')}
         </div>
       }

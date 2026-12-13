@@ -50,7 +50,7 @@ export function ApiAppCreateDialog({
             <DialogDescription>{t('createDesc')}</DialogDescription>
           </DialogHeader>
           {err && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="form-error">
               {err}
             </div>
           )}
@@ -151,7 +151,7 @@ export function ApiAppDeleteDialog({
           <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
         {err && (
-          <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+          <div className="form-error">
             {err}
           </div>
         )}

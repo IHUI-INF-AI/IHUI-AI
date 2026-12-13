@@ -35,7 +35,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
   if (!classId) {
     return (
       <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
-        <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <Users className="empty-state-icon" />
         {t('enterClassId')}
       </div>
     )
@@ -51,7 +51,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
   if (noEndpoint) {
     return (
       <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
-        <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <Users className="empty-state-icon" />
         {t('endpointNotConfigured')}
       </div>
     )
@@ -59,14 +59,14 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border px-4 py-10 text-center text-muted-foreground">
-        <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+        <Users className="empty-state-icon" />
         {t('noMembers')}
       </div>
     )
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>

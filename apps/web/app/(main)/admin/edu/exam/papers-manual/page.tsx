@@ -134,7 +134,7 @@ export default function EduExamPapersManualPage() {
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -147,20 +147,20 @@ export default function EduExamPapersManualPage() {
           <TableBody>
             {!paperId ? (
               <TableRow>
-                <TableCell colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={4} className="empty-state">
                   {t('selectPaperFirst')}
                 </TableCell>
               </TableRow>
             ) : isLoading ? (
               <TableRow>
-                <TableCell colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={4} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {t('loading')}
                 </TableCell>
               </TableRow>
             ) : (questions ?? []).length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell colSpan={4} className="empty-state">
                   {t('noQuestions')}
                 </TableCell>
               </TableRow>
