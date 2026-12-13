@@ -21,7 +21,7 @@ import { UserCenterEditDialog } from './UserCenterEditDialog'
 import { UserCenterIdentityDialog } from './UserCenterIdentityDialog'
 import { UserCenterAssignDialog } from './UserCenterAssignDialog'
 import { UserCenterDeleteDialog } from './UserCenterDeleteDialog'
-import { BackButton, ListPager } from '@/components/common'
+import { ListPager, AdminPageContainer } from '@/components/common'
 
 export default function UserCenterPage() {
   const qc = useQueryClient()
@@ -107,8 +107,7 @@ export default function UserCenterPage() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
-      <BackButton />
+    <AdminPageContainer>
       <div className="flex items-center justify-between">
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <Users className="h-6 w-6 text-primary" />
@@ -178,7 +177,7 @@ export default function UserCenterPage() {
         onClose={() => setDelTarget(null)}
         onInvalidate={invalidate}
       />
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
