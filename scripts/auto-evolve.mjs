@@ -2447,6 +2447,7 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
   const tokensMeasured = meter.measured
   const costUsd = meter.costUsd
   const stdout = r.stdout ?? ''
+  const sessionStopReason = meter.stopReason
   const stderr = r.stderr ?? ''
   const signal = r.signal ?? null
   // 第 4 格·会话全文落盘:成败都落盘(否则 A7 的每一条 drift 只能靠猜,§0.3)。
@@ -2506,21 +2507,32 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
       exitCode = 0
       why = `exit=${r.status} 但已写有效清单(${rescued.files.length} 个文件)⇒ 按成功交落账;原退出码仅告警`
     } else {
-      // 真因常在头部(ERR_MODULE_NOT_FOUND 的前两行),只截尾会把 "der:639:32" 这类
-      // 中段残渣当成原因寄出去 —— 比没有原因更贵。各取头尾并标来源。
-      const errText = excerptBothEnds(stderr, stdout)
-      const kind = classifySessionFailure({
-        status: r.status,
-        stderr: `${stderr}\n${stdout}`,
-        signal,
-      })
-      // 2026-11-05:退出码含义排在文本签名之前。exit=3 是 CLI 自己的 `no_progress` 终态
-      // (整班无工具调用 + 空正文),把它记成 session-failed 会走连败封票,记成
-      // runner-unavailable 又成了"我的腿断了"的借口 —— 两向都是错的归因。
-      action = kind.kind === 'no-progress' ? 'session-no-progress' : 'session-failed'
-      failureKind = kind.kind
-      exitCode = r.status
-      why = `exit=${r.status} ${errText}`
+      if (sessionStopReason === 'max_iterations') {
+        // 2026-12-13 实测:模型 30 轮把 Q40 的五处替换做了一半,stopReason=max_iterations;
+        // 旧链先按 stderr 的 [skills] 警告归成 environment,立刻 5s 重试同一张票,
+        // 既掩盖了"票面过大"的真因,又把同一会话再烧一遍。max_iterations 是票面/预算问题:
+        // 记 ticket-too-big,不触发 transport/environment 的即时重试,也不按该类连败封票。
+        action = 'session-failed'
+        failureKind = 'ticket-too-big'
+        exitCode = r.status
+        why = 'stopReason=max_iterations:模型轮次耗尽未收口 ⇒ 按票面过大归因,不按环境故障即时重试'
+      } else {
+        // 真因常在头部(ERR_MODULE_NOT_FOUND 的前两行),只截尾会把 "der:639:32" 这类
+        // 中段残渣当成原因寄出去 —— 比没有原因更贵。各取头尾并标来源。
+        const errText = excerptBothEnds(stderr, stdout)
+        const kind = classifySessionFailure({
+          status: r.status,
+          stderr: `${stderr}\n${stdout}`,
+          signal,
+        })
+        // 2026-11-05:退出码含义排在文本签名之前。exit=3 是 CLI 自己的 `no_progress` 终态
+        // (整班无工具调用 + 空正文),把它记成 session-failed 会走连败封票,记成
+        // runner-unavailable 又成了"我的腿断了"的借口 —— 两向都是错的归因。
+        action = kind.kind === 'no-progress' ? 'session-no-progress' : 'session-failed'
+        failureKind = kind.kind
+        exitCode = r.status
+        why = `exit=${r.status} ${errText}`
+      }
     }
   } else {
     action = 'session-ok'
