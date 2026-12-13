@@ -25,11 +25,17 @@
 
 import { existsSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { inflateRawSync } from 'node:zlib'
 import mammoth from 'mammoth'
 import * as XLSX from '@e965/xlsx'
+import {
+  extOfMime,
+  fileExtOf,
+  MARKDOWN_CONVERT_EXTS,
+  PLAIN_TEXT_EXTS,
+} from '@ihui/shared/utils'
 import { logger } from '../utils/logger.js'
 import { MAX_FILE_SIZE } from './document-parser.js'
 
@@ -84,63 +90,41 @@ async function loadAnydoc(): Promise<AnydocModule | null> {
   return anydocModule
 }
 
-/** anydoc 主路径覆盖的扩展名(小写含点)。 */
-export const ANYDOC_EXTS = new Set([
-  '.doc',
-  '.docx',
-  '.ppt',
-  '.pptx',
-  '.xls',
-  '.xlsx',
-  '.xlsm',
-  '.ods',
-  '.odt',
-  '.odp',
-  '.rtf',
-  '.epub',
-  '.csv',
-  '.pdf',
-])
+/** 纯文本档由本地直读,不进 anydoc;其余转换能力从 shared 唯一源派生。 */
+const PURE_TEXT_CONVERT_EXTS = PLAIN_TEXT_EXTS
+
+/** anydoc 主路径覆盖的扩展名(小写含点;由 shared MARKDOWN_CONVERT_EXTS 派生)。 */
+export const ANYDOC_EXTS = new Set(
+  [...MARKDOWN_CONVERT_EXTS]
+    .filter((ext) => !PURE_TEXT_CONVERT_EXTS.has(ext))
+    .map((ext) => `.${ext}`),
+)
 
 /** 支持 toDocument 文档模型的扩展名:从主表派生,pdf/csv 无文档模型。 */
 const ANYDOC_DOCUMENT_EXTS = new Set(
   [...ANYDOC_EXTS].filter((ext) => ext !== '.pdf' && ext !== '.csv'),
 )
 
-/** 资产 mediaType -> 落盘扩展名(未知图片 .img,其余 .bin)。 */
-const MEDIA_EXTENSIONS: Record<string, string> = {
-  'image/png': '.png',
-  'image/jpeg': '.jpg',
-  'image/jpg': '.jpg',
-  'image/gif': '.gif',
-  'image/webp': '.webp',
-  'image/bmp': '.bmp',
-  // 2026-10-31 安全强化第 10 批 R10：SVG **刻意不映射为 .svg**。
-  // 落盘目录是 uploads/public（对外静态可读，见 routes/files.ts extract-assets 的
-  // writeToDir = UPLOAD_DIR）。.svg 在那里是可执行文档：SVG 内 <script> 一旦被
-  // 顶层导航打开，即以 api 同源执行（/uploads 的 CSP sandbox 只挡住了直连这一条，
-  // 但任何"代理/预览/内嵌"第二跳都会重新打开它，ai-feed/image-proxy 就是实例）。
-  // 落到 .img（image/* 的默认扩展）⇒ 静态服务以 application/octet-stream + nosniff
-  // 返回，永不作为文档渲染；资产本身仍可取回（下载/再处理不受影响）。
-  'image/svg+xml': '.img',
-  'image/tiff': '.tif',
-  'image/x-icon': '.ico',
-  'image/avif': '.avif',
-  'image/heic': '.heic',
-  'image/heif': '.heif',
-  'application/pdf': '.pdf',
-  'application/msword': '.doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
-  'application/octet-stream': '.bin',
+/** 资产 mediaType 的扩展名统一走 shared extOfMime;安全例外见 assetExtension。 */
+
+/** 扩展名格式化为带点小写;无扩展名返回空串(只走 shared fileExtOf)。 */
+function dottedFileExt(name: string): string {
+  const ext = fileExtOf(name)
+  return ext ? `.${ext}` : ''
 }
 
 /** 按 MIME 推导资产落盘扩展名。 */
 function assetExtension(mediaType: string): string {
   if (!mediaType) return '.bin'
   const mt = mediaType.toLowerCase()
-  if (MEDIA_EXTENSIONS[mt]) return MEDIA_EXTENSIONS[mt]
+  // 安全覆盖:SVG 落 .img(静态服务按 application/octet-stream + nosniff,永不作为文档渲染);
+  // TIFF 不在 shared canonical 表内,按既有规则落 .tif。
+  if (mt === 'image/svg+xml') return '.img'
+  if (mt === 'image/tiff') return '.tif'
+  if (mt === 'application/octet-stream') return '.bin'
+  const ext = extOfMime(mt)
+  if (ext) return `.${ext}`
   if (mt.startsWith('image/')) return '.img'
-  if (mt.startsWith('audio/')) return '.bin'
   return '.bin'
 }
 
@@ -505,9 +489,9 @@ export async function convertToMarkdownDetailed(
     return { markdown: '', error: sizeCheck.error, statusCode: sizeCheck.statusCode }
   }
   // 类型判定优先用原始文件名(落盘名可能是无后缀 UUID)
-  const ext = extname(originalName && extname(originalName) ? originalName : filePath).toLowerCase()
+  const ext = dottedFileExt(originalName && fileExtOf(originalName) ? originalName : filePath)
   // 磁盘文件自身是否有后缀(决定 anydoc 走路径还是字节路径)
-  const diskExt = extname(filePath).toLowerCase()
+  const diskExt = dottedFileExt(filePath)
 
   // .txt/.md:直接读取 UTF-8
   if (ext === '.txt' || ext === '.md' || ext === '.markdown') {
@@ -702,8 +686,8 @@ export async function extractDocumentAssets(
   if (!filePath || !existsSync(filePath)) {
     return { assets: [], error: '文件不存在或路径无效' }
   }
-  const ext = extname(originalName && extname(originalName) ? originalName : filePath).toLowerCase()
-  const diskExt = extname(filePath).toLowerCase()
+  const ext = dottedFileExt(originalName && fileExtOf(originalName) ? originalName : filePath)
+  const diskExt = dottedFileExt(filePath)
 
   // .txt/.md 等纯文本无文档模型
   if (!ANYDOC_DOCUMENT_EXTS.has(ext) && ext !== '.pdf') {

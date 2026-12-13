@@ -15,7 +15,7 @@
  */
 
 import ExcelJS from 'exceljs'
-import { extname } from 'node:path'
+import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
 
 // =============================================================================
 // 类型定义
@@ -376,24 +376,12 @@ function coerceValue(value: ExcelJS.CellValue, colType: ColumnType): unknown {
 }
 
 /**
- * 根据文件扩展名猜测 Content-Type。
+ * 根据文件扩展名猜测 Content-Type(唯一 MIME 源 shared file-mime;仅 3D 资产例外)。
  */
 export function guessContentType(filename: string): string {
-  const ext = extname(filename).toLowerCase()
-  const typeMap: Record<string, string> = {
-    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    '.xls': 'application/vnd.ms-excel',
-    '.csv': 'text/csv',
-    '.pdf': 'application/pdf',
-    '.zip': 'application/zip',
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.mp4': 'video/mp4',
-    '.obj': 'application/octet-stream',
-    '.glb': 'model/gltf-binary',
-    '.stl': 'application/octet-stream',
-  }
-  return typeMap[ext] ?? 'application/octet-stream'
+  const ext = fileExtOf(filename)
+  if (ext === 'obj' || ext === 'stl') return 'application/octet-stream'
+  if (ext === 'glb') return 'model/gltf-binary'
+  return mimeOfFile(filename, 'application/octet-stream')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -17,8 +17,6 @@ import {
   Copy,
   Check,
   List,
-  Sparkles,
-  MessageSquare,
   X,
   ChevronLeft,
   ChevronRight,
@@ -27,13 +25,12 @@ import { useTranslations } from 'next-intl'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { fetchApi, fetchRaw } from '@/lib/api'
+import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
 import { Card, CardContent, Input, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
-import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
-import { UniversalFilePreview } from '@/components/media/universal-file-preview'
+import { FileViewerDialog } from '@/components/media/file-viewer-dialog'
 import { documentFormatOf, type DocumentFormat } from '@/lib/file-preview-kind'
 import { DocumentAnnotationsPanel } from '@/components/docs/document-annotations-panel'
 import {
@@ -231,7 +228,6 @@ const DOC_PREVIEW_OVERLAY_ID = 'feature-center-documents-preview'
 
 export default function DocumentsPage() {
   const t = useTranslations('featureCenter.documents')
-  const fileT = useTranslations('docs.projectFiles')
   const { data, isLoading } = useQuery({
     queryKey: ['feature-center-docs'],
     queryFn: fetchDocs,
@@ -336,12 +332,6 @@ export default function DocumentsPage() {
     ? previewDoc.description.split('/').pop() || previewDoc.title || ''
     : ''
   const previewDocId = previewDoc?.id ?? ''
-  // 文件档带鉴权取字节:直接给 <img>/<iframe> 用裸 URL 不会带 Authorization,
-  // 顶层文档(仅管理员)会 401;统一取 blob 后再渲染,和项目文件/IDE 同一条路径。
-  const [filePreviewUrl, setFilePreviewUrl] = React.useState('')
-  const [filePreviewBlob, setFilePreviewBlob] = React.useState<Blob | null>(null)
-  const [filePreviewFailed, setFilePreviewFailed] = React.useState(false)
-  const [fileAiTarget, setFileAiTarget] = React.useState<FileViewerTarget | null>(null)
   const [annotationsOpen, setAnnotationsOpen] = React.useState(false)
   const [annotationsRefreshKey, setAnnotationsRefreshKey] = React.useState(0)
   const [annotationPins, setAnnotationPins] = React.useState<readonly PreviewAnnotationPin[]>([])
@@ -380,34 +370,11 @@ export default function DocumentsPage() {
   const handleAnnotationsMutated = React.useCallback(() => {
     setAnnotationsRefreshKey((value) => value + 1)
   }, [])
-  React.useEffect(() => {
-    if (!filePreviewSrc) {
-      setFilePreviewUrl('')
-      setFilePreviewBlob(null)
-      setFilePreviewFailed(false)
-      return
-    }
-    let cancelled = false
-    let objectUrl: string | null = null
-    setFilePreviewUrl('')
-    setFilePreviewBlob(null)
-    setFilePreviewFailed(false)
-    setFileAiTarget(null)
-    void fetchRaw(filePreviewSrc)
-      .then((blob) => {
-        if (cancelled) return
-        objectUrl = URL.createObjectURL(blob)
-        setFilePreviewBlob(blob)
-        setFilePreviewUrl(objectUrl)
-      })
-      .catch(() => {
-        if (!cancelled) setFilePreviewFailed(true)
-      })
-    return () => {
-      cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [filePreviewSrc])
+  // 取件身份只由文件地址和文件名决定;批注刷新不得触发 blob 重新拉取。
+  const fileViewerTarget = React.useMemo(
+    () => (filePreviewSrc ? { name: filePreviewName, src: filePreviewSrc } : null),
+    [filePreviewSrc, filePreviewName],
+  )
 
   /**
    * D91 锚点 → 文档线程持久化(2026-11-27 立)。
@@ -580,7 +547,6 @@ export default function DocumentsPage() {
   function closePreview() {
     setPreviewId(null)
     setNavigatedSlug(null)
-    setFileAiTarget(null)
     setAnnotationsOpen(false)
   }
 
@@ -588,7 +554,6 @@ export default function DocumentsPage() {
   function goToDoc(doc: DocItem) {
     setPreviewId(doc.id)
     setNavigatedSlug(null)
-    setFileAiTarget(null)
     setAnnotationsOpen(false)
   }
 
@@ -724,7 +689,7 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {previewDoc && (
+      {previewDoc && isMarkdownPreview && (
         <Card className="fixed inset-4 z-modal flex flex-col overflow-hidden min-[768px]:inset-x-1/4 min-[768px]:top-1/4 min-[768px]:bottom-1/4 relative">
           <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
             <div className="flex shrink-0 items-center justify-between gap-2">
@@ -759,42 +724,6 @@ export default function DocumentsPage() {
                     <List className="h-4 w-4" />
                   </Button>
                 )}
-                {filePreviewSrc ? (
-                  <Button
-                    variant={annotationsOpen ? 'secondary' : 'ghost'}
-                    size="sm"
-                    onClick={() => {
-                      setAnnotationsOpen((value) => {
-                        if (value) setFocusedAnnotationId(null)
-                        return !value
-                      })
-                    }}
-                    className="gap-1.5"
-                    aria-label="打开文档批注"
-                    title="打开文档批注"
-                  >
-                    <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                    <span className="hidden text-xs sm:inline">批注</span>
-                  </Button>
-                ) : null}
-                {filePreviewSrc ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setFileAiTarget({
-                        name: filePreviewName,
-                        load: filePreviewBlob
-                          ? async () => filePreviewBlob as Blob
-                          : () => fetchRaw(filePreviewSrc),
-                      })
-                    }
-                    className="gap-1.5"
-                  >
-                    <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                    <span className="hidden text-xs sm:inline">{fileT('aiAnalyze')}</span>
-                  </Button>
-                ) : null}
                 <Button variant="ghost" size="sm" onClick={closePreview}>
                   {t('close')}
                 </Button>
@@ -846,32 +775,7 @@ export default function DocumentsPage() {
                 )}
               </div>
             )}
-            {filePreviewSrc ? (
-              <div className="flex-1 overflow-auto rounded-md border p-2">
-                {filePreviewFailed ? (
-                  <p className="py-8 text-center text-body text-muted-foreground">
-                    {t('previewFailed')}
-                  </p>
-                ) : filePreviewUrl ? (
-                  <UniversalFilePreview
-                    src={filePreviewUrl}
-                    name={filePreviewName}
-                    className="max-h-[60vh]"
-                    annotationPins={annotationPins}
-                    focusedAnnotationId={focusedAnnotationId}
-                    onAnnotationSelect={selectAnnotation}
-                    documentId={previewDocId}
-                    documentName={filePreviewName}
-                    onAnnotationsMutated={handleAnnotationsMutated}
-                  />
-                ) : (
-                  <div className="empty-state-center">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {t('loading')}
-                  </div>
-                )}
-              </div>
-            ) : displayLoading ? (
+            {displayLoading ? (
               <div className="empty-state-center">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('loading')}
@@ -1069,6 +973,21 @@ export default function DocumentsPage() {
         </Card>
       )}
 
+      {fileViewerTarget ? (
+        <FileViewerDialog
+          target={fileViewerTarget}
+          annotations={{
+            documentId: previewDocId,
+            pins: annotationPins,
+            focusedId: focusedAnnotationId,
+            onSelect: selectAnnotation,
+            onMutated: handleAnnotationsMutated,
+            onOpen: () => setAnnotationsOpen(true),
+          }}
+          onClose={closePreview}
+        />
+      ) : null}
+
       {annotationsOpen && filePreviewSrc && previewDoc ? (
         <div className="fixed inset-y-2 right-2 z-popover w-[min(92vw,380px)]">
           <DocumentAnnotationsPanel
@@ -1083,16 +1002,6 @@ export default function DocumentsPage() {
             }}
           />
         </div>
-      ) : null}
-
-      {fileAiTarget ? (
-        <FileViewerDialog
-          target={fileAiTarget}
-          onClose={() => {
-            setFileAiTarget(null)
-            setPreviewId(null)
-          }}
-        />
       ) : null}
     </div>
   )

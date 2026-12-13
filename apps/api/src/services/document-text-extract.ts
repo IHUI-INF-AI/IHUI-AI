@@ -14,7 +14,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { extname } from 'node:path'
+import { AI_ANALYZE_EXTS, fileExtOf } from '@ihui/shared/utils'
 import { parseDocument, FileTooLargeError, UnsupportedFormatError } from './document-parser.js'
 import {
   convertOfficeToPdf,
@@ -22,33 +22,11 @@ import {
   OfficeConversionError,
 } from './office-converter.js'
 
-/** 可提取正文的文档扩展名(小写、无点)。新增格式只改这里。 */
-export const DOCUMENT_TEXT_EXTS = new Set([
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'odt',
-  'odp',
-  'ods',
-  'rtf',
-  'epub',
-  'csv',
-  'tsv',
-  'txt',
-  'md',
-  'markdown',
-  'json',
-  'html',
-  'htm',
-])
+/** 可提取正文的文档扩展名(唯一源 shared document-capabilities;本处不再维护第二张表)。 */
+export const DOCUMENT_TEXT_EXTS = AI_ANALYZE_EXTS
 
 export function extOfDocumentName(name: string): string {
-  const ext = extname(name).slice(1).toLowerCase()
-  return ext
+  return fileExtOf(name)
 }
 
 export function isExtractableDocument(name: string): boolean {

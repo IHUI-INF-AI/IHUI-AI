@@ -27,6 +27,7 @@ import { AiDocumentPanel, canAnalyzeWithAi } from './ai-document-panel'
 import { AiRevisionPanel } from './ai-revision-panel'
 import { FileVersionHistory } from './file-version-history'
 import { UniversalFilePreview } from './universal-file-preview'
+import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /**
@@ -54,9 +55,24 @@ export interface FileViewerTarget {
   readonly fileId?: string
 }
 
+/**
+ * 批注是查看器的附加层,不参与取件身份。
+ * 与 `target` 分开,避免批注 pin 刷新导致 blob 重新拉取。
+ */
+export interface FileViewerAnnotations {
+  readonly documentId: string
+  readonly pins?: readonly PreviewAnnotationPin[]
+  readonly focusedId?: string | null
+  readonly onSelect?: (id: string) => void
+  readonly onMutated?: () => void
+  /** 文档中心:打开批注侧栏,仍由本弹窗统一承接入口。 */
+  readonly onOpen?: () => void
+}
+
 interface Props {
   target: FileViewerTarget | null
   onClose: () => void
+  annotations?: FileViewerAnnotations
 }
 
 function formatBytes(bytes: number): string {
@@ -72,7 +88,7 @@ function formatBytes(bytes: number): string {
 }
 
 
-export function FileViewerDialog({ target, onClose }: Props) {
+export function FileViewerDialog({ target, onClose, annotations }: Props) {
   const t = useTranslations('docs.projectFiles')
   const [url, setUrl] = React.useState<string | null>(null)
   const [blob, setBlob] = React.useState<Blob | null>(null)
@@ -264,6 +280,19 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   </span>
                 </Button>
               ) : null}
+              {annotations?.onOpen ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={annotations.onOpen}
+                  aria-label="文档批注"
+                  title="文档批注"
+                  className="gap-1.5"
+                >
+                  <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">批注</span>
+                </Button>
+              ) : null}
               <Button
                 variant="ghost"
                 size="sm"
@@ -326,6 +355,12 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   src={url}
                   name={target.name}
                   className={expanded ? 'max-h-[72vh]' : 'max-h-[60vh]'}
+                  annotationPins={annotations?.pins}
+                  focusedAnnotationId={annotations?.focusedId}
+                  onAnnotationSelect={annotations?.onSelect}
+                  documentId={annotations?.documentId}
+                  documentName={target.name}
+                  onAnnotationsMutated={annotations?.onMutated}
                 />
               ) : null}
             </div>

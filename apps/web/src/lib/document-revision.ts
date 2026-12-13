@@ -16,7 +16,7 @@
  */
 
 import { buildPartialContent, computeHunkDiff, type HunkDiff } from './hunk-diff'
-import { fileExtOf } from '@ihui/shared/utils'
+import { fileExtOf, mimeOfExt, textMimeOfExt } from '@ihui/shared/utils'
 import { patchDocxParagraphTexts, type DocxPatchReason } from './docx-revision'
 import { TEXT_REVISION_EXTS, previewExtOf } from './file-preview-kind'
 
@@ -92,21 +92,7 @@ export function mergeRevision(
   return buildPartialContent(originalText, diff.hunks, accepted)
 }
 
-const MIME_BY_EXT: Record<string, string> = {
-  txt: 'text/plain;charset=utf-8',
-  text: 'text/plain;charset=utf-8',
-  md: 'text/markdown;charset=utf-8',
-  markdown: 'text/markdown;charset=utf-8',
-  csv: 'text/csv;charset=utf-8',
-  tsv: 'text/tab-separated-values;charset=utf-8',
-  log: 'text/plain;charset=utf-8',
-  jsonl: 'application/x-ndjson;charset=utf-8',
-  json: 'application/json;charset=utf-8',
-  html: 'text/html;charset=utf-8',
-  htm: 'text/html;charset=utf-8',
-}
-
-const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+const DOCX_MIME = mimeOfExt('docx')
 
 /** TS 5.7 的 Uint8Array 带 ArrayBufferLike 泛型,BlobPart 只接受 ArrayBuffer;拷一份归一到 ArrayBuffer。 */
 function bytesToBlobPart(bytes: Uint8Array): ArrayBuffer {
@@ -162,7 +148,7 @@ export async function exportRevision(input: RevisionExportInput): Promise<Revisi
       }
     }
     return {
-      blob: new Blob([input.mergedText], { type: MIME_BY_EXT.md }),
+      blob: new Blob([input.mergedText], { type: textMimeOfExt('md') }),
       filename: revisionFileName(input.name, 'md'),
       mode: 'markdown',
       fallbackReason: patched.reason,
@@ -170,7 +156,7 @@ export async function exportRevision(input: RevisionExportInput): Promise<Revisi
   }
 
   if (TEXT_REVISION_EXTS.has(ext)) {
-    const mime = MIME_BY_EXT[ext] ?? MIME_BY_EXT.txt
+    const mime = textMimeOfExt(ext)
     return {
       blob: new Blob([input.mergedText], { type: mime }),
       filename: revisionFileName(input.name, ext),
@@ -179,7 +165,7 @@ export async function exportRevision(input: RevisionExportInput): Promise<Revisi
   }
 
   return {
-    blob: new Blob([input.mergedText], { type: MIME_BY_EXT.md }),
+    blob: new Blob([input.mergedText], { type: textMimeOfExt('md') }),
     filename: revisionFileName(input.name, 'md'),
     mode: 'markdown',
   }

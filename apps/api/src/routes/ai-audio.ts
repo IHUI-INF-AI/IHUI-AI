@@ -20,6 +20,7 @@ import { z } from 'zod'
 import { checkAuth } from '../plugins/auth.js'
 import { verifyAccessToken } from '@ihui/auth'
 import { fileExtOf } from '@ihui/shared/utils/file-ext'
+import { UPLOAD_AUDIO_EXTS } from '@ihui/shared/utils/upload-policy'
 import { success, error } from '../utils/response.js'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
@@ -743,7 +744,7 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     }
     // 2026-07-24 安全加固:音频文件类型校验 + 大小限制(防 CWE-434)
     const AUDIO_MAX_SIZE = 25 * 1024 * 1024 // 25MB(DashScope ASR 限制)
-    const AUDIO_ALLOWED_EXTS = ['.wav', '.mp3', '.m4a', '.aac', '.ogg', '.flac']
+    const AUDIO_ALLOWED_EXTS = [...UPLOAD_AUDIO_EXTS].map((ext) => '.' + ext)
     const filename = file.filename ?? 'audio.wav'
     const ext = `.${fileExtOf(filename)}`
     if (!AUDIO_ALLOWED_EXTS.includes(ext)) {

@@ -217,13 +217,14 @@ describe('R10-3 分片合并产物必须过内容类型闸', () => {
 // R10-4 文档资产不落 .svg
 // ---------------------------------------------------------------------------
 describe('R10-4 文档资产抽取不再把 SVG 落成 .svg 进公开目录', () => {
-  it('MEDIA_EXTENSIONS 中 image/svg+xml 不映射为 .svg', () => {
+  it('assetExtension 中 image/svg+xml 不映射为 .svg', () => {
     const src = read('apps', 'api', 'src', 'services', 'markdown-converter-service.ts')
-    const start = src.indexOf('const MEDIA_EXTENSIONS')
+    const start = src.indexOf('function assetExtension')
     expect(start).toBeGreaterThan(-1)
-    const block = src.slice(start, src.indexOf('}', start))
+    const block = src.slice(start, src.indexOf('\n}', start))
     expect(block).not.toContain("'image/svg+xml': '.svg'")
-    expect(block).toContain("'image/svg+xml': '.img'")
+    expect(block).toContain("mt === 'image/svg+xml'")
+    expect(block).toContain("return '.img'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -30,6 +30,8 @@ import {
 import { UnsupportedFormatError, FileTooLargeError } from '../services/document-parser.js'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { extractExt, getCanonicalMime, checkMagicNumber } from '../utils/file-type-validator.js'
+import { mimeOfExt } from '@ihui/shared/utils/file-mime'
+import { KNOWLEDGE_UPLOAD_EXTS } from '@ihui/shared/utils/document-capabilities'
 
 const ingestSchema = z.object({
   title: z.string().min(1),
@@ -281,15 +283,6 @@ export const knowledgeRagRoutes: FastifyPluginAsync = async (server) => {
     // 用探测结果决定解析器与 sourceType,阻断「伪装可执行文件」「.txt 声明 application/pdf」。
     // 知识库既有支持的纯文本/HTML 不在二进制白名单内,按下表归一,不误伤。
     const ext = extractExt(filename)
-    const KNOWLEDGE_TEXT_MIMES: Record<string, string> = {
-      html: 'text/html',
-      htm: 'text/html',
-      md: 'text/markdown',
-      markdown: 'text/markdown',
-      txt: 'text/plain',
-      text: 'text/plain',
-      csv: 'text/csv',
-    }
     const canonicalMime = getCanonicalMime(ext)
     let effectiveMime = data.mimetype ?? 'application/octet-stream'
     if (canonicalMime) {
@@ -298,8 +291,9 @@ export const knowledgeRagRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, '文件内容与扩展名声明的类型不一致'))
       }
       effectiveMime = canonicalMime
-    } else if (KNOWLEDGE_TEXT_MIMES[ext]) {
-      effectiveMime = KNOWLEDGE_TEXT_MIMES[ext]
+    } else if (KNOWLEDGE_UPLOAD_EXTS.has(ext) && mimeOfExt(ext, '')) {
+      // 纯文本/HTML 不在二进制白名单内,按 shared MIME 唯一源归一,不误伤。
+      effectiveMime = mimeOfExt(ext)
     } else {
       return reply.status(400).send(error(400, `不支持的文件类型: .${ext || '(无扩展名)'}`))
     }

@@ -47,6 +47,11 @@ export * from './deep-equal-records'
 export * from './error-attribution'
 export * from './error-messages'
 export * from './file-helpers'
+// MIME 唯一出口(2026-12-14 补回):`mimeOfFile`/`extOfMime` 曾被并发改动从索引摘掉,
+// CLI 产物仓与知识库命令因此 import 失败;文件实现仍在,索引必须显式转出。
+export * from './file-mime'
+// 文档能力集合(AI 分析/转 Markdown/AI 修订/业务入口键集)唯一源,2026-12-14 收口。
+export * from './document-capabilities'
 // G-425 截断判定唯一实现(五端共用判据;端内差异只在"提示往哪放")
 export * from './finish-reason'
 export * from './form-styles'

@@ -145,6 +145,7 @@ import { knowledgeRagService } from '../services/knowledge-rag-service.js'
 import { UnsupportedFormatError, FileTooLargeError } from '../services/document-parser.js'
 import { XlsxFileTooLargeError } from '../services/xlsx-parser.js'
 import { getUserId, mintInternalJwt, jsonInit, asObj } from './v1-shared.js'
+import { KNOWLEDGE_UPLOAD_EXTS as ALLOWED_UPLOAD_EXTS } from '@ihui/shared/utils/document-capabilities'
 
 // =============================================================================
 // 常量
@@ -174,21 +175,7 @@ const MESSAGE_BUS_DEFAULT_PRIORITY = 'normal' as const
 /** /knowledge/documents/upload 单文件大小上限 10MB(Excel 大文件应走数据导入) */
 const UPLOAD_MAX_SIZE = 10 * 1024 * 1024
 
-/** /knowledge/documents/upload 允许的文件扩展名白名单 */
-const ALLOWED_UPLOAD_EXTS = new Set([
-  'xlsx',
-  'xlsm',
-  'xls',
-  'csv',
-  'pdf',
-  'docx',
-  'md',
-  'markdown',
-  'txt',
-  'log',
-  'html',
-  'htm',
-])
+/** /knowledge/documents/upload 允许的文件扩展名:唯一能力集在 shared document-capabilities。 */
 
 /** 鉴权后注入 request 的 API Key 上下文(与 AuthenticatedApiKey 结构一致)。 */
 interface ApiKeyContext {

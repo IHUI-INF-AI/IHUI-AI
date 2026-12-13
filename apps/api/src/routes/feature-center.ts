@@ -8,7 +8,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
-import { fileExtOf } from '@ihui/shared/utils/file-ext'
+import { fileExtOf, mimeOfExt } from '@ihui/shared/utils'
+import { DOCUMENT_CENTER_FILE_EXTS as DOC_FILE_EXTS } from '@ihui/shared/utils/document-capabilities'
 import { db } from '../db/index.js'
 import { agents, docs, sdks, aiModelConfig, users } from '@ihui/database'
 import { success } from '../utils/response.js'
@@ -113,54 +114,8 @@ async function scanDocsRecursive(
   return results.sort()
 }
 
-// 文档中心可浏览的非 Markdown 文件档(办公/表格/文本/图片/归档)。
-// 刻意不收源码脚本(mjs/sh/ts 等):它们是仓库工具,不是文档中心的"文件"。
-const DOC_FILE_EXTS: ReadonlySet<string> = new Set([
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'odt',
-  'ods',
-  'odp',
-  'rtf',
-  'epub',
-  'csv',
-  'tsv',
-  'txt',
-  'json',
-  'html',
-  'htm',
-  'png',
-  'jpg',
-  'jpeg',
-  'gif',
-  'webp',
-  'bmp',
-  'svg',
-  'avif',
-  'mp3',
-  'm4a',
-  'wav',
-  'aac',
-  'flac',
-  'ogg',
-  'mp4',
-  'webm',
-  'mov',
-  'm4v',
-  'glb',
-  'gltf',
-  'obj',
-  'stl',
-  'log',
-  'jsonl',
-  'zip',
-])
-
+// 文档中心可浏览的非 Markdown 文件档(办公/表格/文本/图片/音视频/归档)。
+// 唯一能力集在 shared document-capabilities,路由不得再抄扩展名。
 /** 小写无点扩展名(文件名无点 ⇒ 空串;唯一实现 `fileExtOf`)。 */
 function extOfName(name: string): string {
   return fileExtOf(name)
@@ -919,14 +874,8 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
   // 权限:仅公开子目录(developer/user/enterprise-service)下的资源可匿名访问,
   //      顶层敏感文档目录的图片需管理员(与文档白名单策略一致)
   // -------------------------------------------------------------------------
-  const MIME_MAP: Record<string, string> = {
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-    '.webp': 'image/webp',
-    '.svg': 'image/svg+xml',
-  }
+  // 文档图片资源代理:仅放行文档里实际会用到的图片档(安全面),MIME 一律取 shared 单一源。
+  const DOC_ASSET_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'])
   server.get('/documents/asset/*', async (request, reply) => {
     try {
       const wildcard = (request.params as { '*': string })['*'] ?? ''
@@ -943,13 +892,13 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
         if (!admin) return reply.code(404).send()
       }
       // 仅允许图片扩展名
-      const ext = normalized.toLowerCase().match(/\.(png|jpe?g|gif|webp|svg)$/)
-      if (!ext) return reply.code(404).send()
+      const ext = fileExtOf(normalized)
+      if (!ext || !DOC_ASSET_IMAGE_EXTS.has(ext)) return reply.code(404).send()
       const filePath = join(DOCS_DIR, normalized)
       const buf = await readFile(filePath)
       // 2026-10-31 R12:SVG 可承载脚本,顶层直出必须断源 + 禁嗅探(与 ai-feed sandbox 口径同源)。
       return reply
-        .type(MIME_MAP[`.${ext[1]}`] ?? 'application/octet-stream')
+        .type(mimeOfExt(ext, 'application/octet-stream'))
         .header('X-Content-Type-Options', 'nosniff')
         .header('Content-Security-Policy', 'sandbox')
         .send(buf)

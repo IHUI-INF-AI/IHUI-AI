@@ -21,6 +21,7 @@
  */
 
 import { parseCsv } from './csv-preview'
+import { extOfMime } from '@ihui/shared/utils'
 
 /** 文本型预览的字节上限(超出即判"过大"错误卡;与 office 侧 10MB 软门同源思路,按文本量收紧)。 */
 export const RICH_PREVIEW_MAX_TEXT_BYTES = 2 * 1024 * 1024
@@ -34,20 +35,10 @@ export type DelimitedFormat = 'csv' | 'tsv'
 
 
 
-const IMAGE_MIME_TO_EXT: ReadonlyMap<string, string> = new Map([
-  ['image/png', 'png'],
-  ['image/jpeg', 'jpg'],
-  ['image/jpg', 'jpg'],
-  ['image/webp', 'webp'],
-  ['image/gif', 'gif'],
-  ['image/avif', 'avif'],
-  ['image/svg+xml', 'svg'],
-])
-
 /** 取体拿到的 MIME → 扩展名(无点);不在表内返回空串,由调用方保留原名(不猜后缀)。 */
 export function imageExtFromMime(mime: string): string {
   const key = (mime.split(';')[0] ?? '').trim().toLowerCase()
-  return IMAGE_MIME_TO_EXT.get(key) ?? ''
+  return key.startsWith('image/') ? extOfMime(key) : ''
 }
 
 /**

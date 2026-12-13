@@ -22,6 +22,7 @@ import {
   permissionModeWire,
 } from '@ihui/types/permission-mode'
 import type { PermissionModeId } from '@ihui/types/permission-mode'
+import { mimeOfFile } from '@ihui/shared/utils/file-mime'
 import {
   existsSync,
   lstatSync,
@@ -4897,33 +4898,9 @@ export interface BrowseEntry {
   modified: number
 }
 
-const RAW_MIME_BY_EXT: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.bmp': 'image/bmp',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.pdf': 'application/pdf',
-  '.doc': 'application/msword',
-  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  '.xls': 'application/vnd.ms-excel',
-  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  '.ppt': 'application/vnd.ms-powerpoint',
-  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  '.mp3': 'audio/mpeg',
-  '.wav': 'audio/wav',
-  '.ogg': 'audio/ogg',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.zip': 'application/zip',
-}
-
-/** 原始字节下载的 MIME 判定:只认扩展名白名单,未知一律 octet-stream(不猜内容)。 */
+/** 原始字节下载的 MIME 判定:唯一源 shared file-mime,未知一律 octet-stream(不猜内容)。 */
 function rawMimeForPath(fullPath: string): string {
-  return RAW_MIME_BY_EXT[extname(fullPath).toLowerCase()] ?? 'application/octet-stream'
+  return mimeOfFile(fullPath, 'application/octet-stream')
 }
 
 class FSBridge {

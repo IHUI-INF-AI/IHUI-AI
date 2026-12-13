@@ -5,7 +5,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
-import { extname, join, resolve, sep } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import sharp from 'sharp'
@@ -35,6 +35,7 @@ import {
   MAX_MULTIPART_UPLOAD_SIZE,
 } from '../utils/file-type-validator.js'
 import { FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
+import { fileExtOf } from '@ihui/shared/utils'
 import { registerUploadedFile } from '../services/upload-file-registry.js'
 
 const ADMIN_ROLE_ID = 1
@@ -605,7 +606,7 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(404).send(error(404, '资产不存在'))
       }
 
-      const mime = getCanonicalMime(extname(filename).slice(1)) ?? 'application/octet-stream'
+      const mime = getCanonicalMime(fileExtOf(filename)) ?? 'application/octet-stream'
       reply.header('Cache-Control', 'private, max-age=300')
       reply.header('X-Content-Type-Options', 'nosniff')
       return reply.type(mime).send(createReadStream(target))
