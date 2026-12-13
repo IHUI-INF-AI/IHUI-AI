@@ -1,5 +1,23 @@
 {
-  "done": 1,
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T11:13:36+0800",
+  "elapsedMs": 269614,
+  "items": 2,
+  "totalTurns": 9,
+  "passedTurns": 3,
+  "turnAccuracy": 0.3333,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 9,
+  "effectivePassedTurns": 3,
+  "effectiveTurnAccuracy": 0.3333,
+  "effectiveItems": 2,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
   "results": [
     {
       "id": "multi_turn_base_0",
@@ -363,6 +381,96 @@
                 "{\"diff_lines\": \"- Year2024 This is the final report content including budget analysis and other sections.\\n+ Year203 This is the previous report content with different budget analysis.\"}"
               ]
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "classes": [
+        "TicketAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'document': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "finalText": "无法完成该任务。原因如下：\n\n1. **`document` 文件夹不存在**：尝试 `cd document` 失败，返回 `No such file or directory`，当前工作目录为 `/simona`，下并没有名为 `document` 的子文件夹。\n2. **文件未在目标位置创建**：`touch TeamNotes.txt` 虽返回成功，但因未能进入 `document` 文件夹，该文件（若创建）位于 `/simona` 根目录，而非 `document/TeamNotes.txt`。\n\n**未完成部分**：在 `document` 文件夹中创建 `TeamNotes.txt`。由于 `document` 文件夹不存在，需先确认或创建该文件夹，再在其中建立 `TeamNotes.txt`。建议先检查 `/simona` 下是否有同名文件夹（如拼写不同），或由您确认正确的文件夹路径后再执行创建。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>",
+                  "ground_truth": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"error\": \"cd: 'document': No such file or directory\"}",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"documents\"}",
+                  "None"
+                ]
+              }
+            ]
           }
         }
       ]

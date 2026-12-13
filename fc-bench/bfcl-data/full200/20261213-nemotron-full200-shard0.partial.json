@@ -1,0 +1,170 @@
+{
+  "done": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-915a9ded-949e-4045-9675-6ee8ddf666fe",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-915a9ded-949e-4045-9675-6ee8ddf666fe",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/workspace/document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-915a9ded-949e-4045-9675-6ee8ddf666fe",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "final_report.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": [\"./final_report.pdf\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "ls(a=True)",
+            "cd(folder='document')",
+            "ls(a=True)",
+            "pwd()",
+            "ls(a=True)",
+            "find(path='.', name='final_report.pdf')"
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: workspace, Parent: None, Contents: {'document': <Directory: document, Parent: workspace, Contents: {'final_report.pdf': <<File: final_report.pdf, Content: Year2024 This is the final report content including budget analysis and other sections.>>, 'previous_report.pdf': <<File: previous_report.pdf, Content: Year203 This is the previous report content with different budget analysis.>>}>, 'archive': <Directory: archive, Parent: workspace, Contents: {}>}>",
+                  "ground_truth": "<Directory: workspace, Parent: None, Contents: {'document': <Directory: document, Parent: workspace, Contents: {'previous_report.pdf': <<File: previous_report.pdf, Content: Year203 This is the previous report content with different budget analysis.>>, 'temp': <Directory: temp, Parent: document, Contents: {'final_report.pdf': <<File: final_report.pdf, Content: Year2024 This is the final report content including budget analysis and other sections.>>}>}>, 'archive': <Directory: archive, Parent: workspace, Contents: {}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: workspace, Parent: None, Contents: {'document': <Directory: document, Parent: workspace, Contents: {'final_report.pdf': <<File: final_report.pdf, Content: Year2024 This is the final report content including budget analysis and other sections.>>, 'previous_report.pdf': <<File: previous_report.pdf, Content: Year203 This is the previous report content with different budget analysis.>>}>, 'archive': <Directory: archive, Parent: workspace, Contents: {}>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: workspace, Parent: None, Contents: {'document': <Directory: document, Parent: workspace, Contents: {'previous_report.pdf': <<File: previous_report.pdf, Content: Year203 This is the previous report content with different budget analysis.>>, 'temp': <Directory: temp, Parent: document, Contents: {'final_report.pdf': <<File: final_report.pdf, Content: Year2024 This is the final report content including budget analysis and other sections.>>}>}>, 'archive': <Directory: archive, Parent: workspace, Contents: {}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                    "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                    "{\"current_working_directory\": \"document\"}",
+                    "{\"current_directory_content\": [\"final_report.pdf\", \"previous_report.pdf\"]}",
+                    "{\"current_working_directory\": \"/workspace/document\"}",
+                    "{\"current_directory_content\": [\"final_report.pdf\", \"previous_report.pdf\"]}",
+                    "{\"matches\": [\"./final_report.pdf\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"document\"}",
+                  "None",
+                  "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

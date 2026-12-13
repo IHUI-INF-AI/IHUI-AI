@@ -1,0 +1,140 @@
+{
+  "done": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_3",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 2,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "test"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": [\"./projects/photography/test_image1.jpg\", \"./projects/photography/test_document.txt\", \"./projects/photography/backup_tests\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "find(path='.', name='test')"
+          ],
+          "truth": [
+            "find(path='.',name='test')"
+          ],
+          "finalText": "I found 3 items with \"test\" in their name under your current directory:\n\n1. `./projects/photography/test_image1.jpg`\n2. `./projects/photography/test_document.txt`\n3. `./projects/photography/backup_tests` (directory)\n\nAll matches are inside the `projects/photography/` folder. Would you like me to show the contents of any of these files or help you gather/copy them elsewhere?",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "./projects/photography/test_image1.jpg",
+                "destination": "./projects/photography/backup_tests"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cp: cannot copy './projects/photography/test_image1.jpg': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "./projects/photography/test_document.txt",
+                "destination": "./projects/photography/backup_tests"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cp: cannot copy './projects/photography/test_document.txt': No such file or directory\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cp(source='./projects/photography/test_image1.jpg', destination='./projects/photography/backup_tests')",
+            "cp(source='./projects/photography/test_document.txt', destination='./projects/photography/backup_tests')"
+          ],
+          "truth": [
+            "cd(folder='projects')",
+            "cd(folder='photography')",
+            "cp(source='test_image1.jpg',destination='backup_tests')",
+            "cp(source='test_document.txt',destination='backup_tests')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: alex, Parent: None, Contents: {'projects': <Directory: projects, Parent: alex, Contents: {'photography': <Directory: photography, Parent: projects, Contents: {'test_image1.jpg': <<File: test_image1.jpg, Content: Image data 1>>, 'test_document.txt': <<File: test_document.txt, Content: Document data>>, 'backup_tests': <Directory: backup_tests, Parent: photography, Contents: {}>}>}>}>",
+                  "ground_truth": "<Directory: alex, Parent: None, Contents: {'projects': <Directory: projects, Parent: alex, Contents: {'photography': <Directory: photography, Parent: projects, Contents: {'test_image1.jpg': <<File: test_image1.jpg, Content: Image data 1>>, 'test_document.txt': <<File: test_document.txt, Content: Document data>>, 'backup_tests': <Directory: backup_tests, Parent: photography, Contents: {'test_image1.jpg': <<File: test_image1.jpg, Content: Image data 1>>, 'test_document.txt': <<File: test_document.txt, Content: Document data>>}>}>}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: alex, Parent: None, Contents: {'projects': <Directory: projects, Parent: alex, Contents: {'photography': <Directory: photography, Parent: projects, Contents: {'test_image1.jpg': <<File: test_image1.jpg, Content: Image data 1>>, 'test_document.txt': <<File: test_document.txt, Content: Document data>>, 'backup_tests': <Directory: backup_tests, Parent: photography, Contents: {}>}>}>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: alex, Parent: None, Contents: {'projects': <Directory: projects, Parent: alex, Contents: {'photography': <Directory: photography, Parent: projects, Contents: {'test_image1.jpg': <<File: test_image1.jpg, Content: Image data 1>>, 'test_document.txt': <<File: test_document.txt, Content: Document data>>, 'backup_tests': <Directory: backup_tests, Parent: photography, Contents: {'test_image1.jpg': <<File: test_image1.jpg, Content: Image data 1>>, 'test_document.txt': <<File: test_document.txt, Content: Document data>>}>}>}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"matches\": [\"./projects/photography/test_image1.jpg\", \"./projects/photography/test_document.txt\", \"./projects/photography/backup_tests\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"matches\": [\"./projects/photography/test_image1.jpg\", \"./projects/photography/test_document.txt\", \"./projects/photography/backup_tests\"]}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"error\": \"cp: cannot copy './projects/photography/test_image1.jpg': No such file or directory\"}",
+                    "{\"error\": \"cp: cannot copy './projects/photography/test_document.txt': No such file or directory\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"projects\"}",
+                  "{\"current_working_directory\": \"photography\"}",
+                  "{\"result\": \"'test_image1.jpg' copied to 'backup_tests/test_image1.jpg'\"}",
+                  "{\"result\": \"'test_document.txt' copied to 'backup_tests/test_document.txt'\"}"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
