@@ -6,11 +6,15 @@
 
 import { useTranslations } from 'next-intl'
 import { FilePreview } from './FilePreview'
-import { SUPPORTED_EXTS } from './office-preview'
 import { OfficeConvertPreview } from './office-convert-preview'
 import { DelimitedFilePreview } from '@/components/file-preview/delimited-file-preview'
 import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-error-card'
-import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
+import {
+  OFFICE_CONVERT_EXTS,
+  OFFICE_RENDER_EXTS,
+  previewExtOf,
+  previewKindOf,
+} from '@/lib/file-preview-kind'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
@@ -49,9 +53,6 @@ export interface UniversalFilePreviewProps {
   readonly documentName?: string
   readonly onAnnotationsMutated?: () => void
 }
-
-/** 浏览器不解析、改由服务端 LibreOffice 转 PDF 的旧版文档格式。 */
-const CONVERTIBLE_OFFICE_EXTS = new Set(['doc', 'ppt', 'odt', 'odp', 'ods', 'rtf'])
 
 export function UniversalFilePreview({
   src,
@@ -95,10 +96,10 @@ export function UniversalFilePreview({
         />
       )
     case 'office':
-      // 支持清单的唯一真相源仍是 OfficePreview 的 SUPPORTED_EXTS;docx/xlsx/xls/pptx
-      // 在浏览器内真渲染,旧版 doc/ppt/odt/rtf 走服务端 LibreOffice → PDF。
-      if (!SUPPORTED_EXTS.has(resolvedExt)) {
-        if (CONVERTIBLE_OFFICE_EXTS.has(resolvedExt)) {
+      // 能力表唯一真相源是 lib/file-preview-kind:docx/xlsx/xls/pptx 在浏览器内
+      // 真渲染,旧版 doc/ppt/odt/rtf 走服务端 LibreOffice → PDF。
+      if (!OFFICE_RENDER_EXTS.has(resolvedExt)) {
+        if (OFFICE_CONVERT_EXTS.has(resolvedExt)) {
           return (
             <OfficeConvertPreview
               src={src}

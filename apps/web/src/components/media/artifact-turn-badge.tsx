@@ -17,7 +17,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { SUPPORTED_EXTS } from './office-preview'
+import { OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 
 /**
  * D76 产物归属 turn 与产物面板分型(G-103/G-105,2026-09-24 立;
@@ -29,7 +29,7 @@ import { SUPPORTED_EXTS } from './office-preview'
  *  2. ArtifactTurnNav:逐 turn 前后跳导航(step-back/step-forward,←/→ 键盘支持);
  *  3. ihui:scroll-to-message / ihui:focus-artifact 双通道与 tryFocusArtifactFromLink
  *     发起端接线(残余②,2026-09-25:正文产物链接 → 反向聚焦产物卡);
- *  4. assertOfficeExtAlignment:D41 SUPPORTED_EXTS(web 定义)与共享分型表的对齐守卫。
+ *  4. assertOfficeExtAlignment:D41 OFFICE_RENDER_EXTS(唯一能力表)与共享分型表的对齐守卫。
  * 派生(artifactKindOf / collectArtifactTurns / assistantTurnOf / artifactTurnIndex)
  * 唯一真相源在共享层,此处原样 re-export(§3 各端只做薄接线,禁止端内复制派生)。
  *
@@ -85,10 +85,10 @@ const KIND_META: Readonly<Record<ArtifactKind, KindMeta>> = {
  *  SUPPORTED_EXTS 定义在 web 的 office-preview,故此守卫留在端内(跨端消费方
  *  各自有对齐义务时应在端内跑同形守卫,不得复制分型表)。 */
 export function assertOfficeExtAlignment(): void {
-  for (const ext of SUPPORTED_EXTS) {
+  for (const ext of OFFICE_RENDER_EXTS) {
     if (ARTIFACT_KIND_BY_EXT[ext] === undefined) {
       throw new Error(
-        `artifact-turn: ext "${ext}" 缺失于 ARTIFACT_KIND_BY_EXT,须与 office-preview SUPPORTED_EXTS 对齐`,
+        `artifact-turn: ext "${ext}" 缺失于 ARTIFACT_KIND_BY_EXT,须与 OFFICE_RENDER_EXTS 对齐`,
       )
     }
   }

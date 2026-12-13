@@ -109,4 +109,22 @@ describe('办公能力单一真相源', () => {
     expect(source).toContain("from '@/lib/file-preview-kind'")
     expect(source).toContain('previewKindOf(resolvedExt)')
   })
+
+  it('Office 能力表只允许在 file-preview-kind 定义', () => {
+    const office = readFileSync(path.join(WEB_ROOT, 'src/components/media/office-preview.tsx'), 'utf8')
+    expect(office).toContain('SUPPORTED_EXTS = OFFICE_RENDER_EXTS')
+    expect(office).not.toMatch(/export const SUPPORTED_EXTS = new Set/)
+
+    const universal = readFileSync(
+      path.join(WEB_ROOT, 'src/components/media/universal-file-preview.tsx'),
+      'utf8',
+    )
+    expect(universal).toContain('OFFICE_RENDER_EXTS.has(resolvedExt)')
+    expect(universal).toContain('OFFICE_CONVERT_EXTS.has(resolvedExt)')
+    expect(universal).not.toMatch(/CONVERTIBLE_OFFICE_EXTS|SUPPORTED_EXTS/)
+
+    const kind = readFileSync(path.join(WEB_ROOT, 'src/lib/file-preview-kind.ts'), 'utf8')
+    expect(kind).toContain('export const OFFICE_RENDER_EXTS')
+    expect(kind).toContain('export const OFFICE_CONVERT_EXTS')
+  })
 })

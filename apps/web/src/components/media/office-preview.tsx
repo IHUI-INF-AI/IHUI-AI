@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Loader2, Sparkles, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { OFFICE_RENDER_EXTS } from '@/lib/file-preview-kind'
 import {
   reviewDocumentBlocks,
   saveAiFindings,
@@ -60,10 +61,9 @@ export const OFFICE_HARD_MAX = 50 * 1024 * 1024
 /** xlsx 表格默认最多渲染行数(防巨表)。 */
 export const XLSX_PREVIEW_MAX_ROWS = 200
 
-/** 支持富预览的扩展名(小写、不带点)。
- *  D76(2026-09-24 立)导出供 artifact-turn-badge 分型判据 import 复用——
- *  docx/xlsx/xls/pptx 四型的 kind 判据唯一真相源在此,禁止第二套。 */
-export const SUPPORTED_EXTS = new Set(['docx', 'xlsx', 'xls', 'pptx'])
+/** 支持富预览的扩展名(单一真相源在 lib/file-preview-kind 的 OFFICE_RENDER_EXTS)。
+ *  这里保留同名导出供既有测试与分型守卫复用,不得另起第二张表。 */
+export const SUPPORTED_EXTS = OFFICE_RENDER_EXTS
 
 export type OfficePreviewStatus =
   'probing' | 'lazy' | 'loading' | 'ready' | 'too-large' | 'expired' | 'unsupported'
