@@ -9,19 +9,12 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft, ShieldCheck, Check, X } from 'lucide-react'
+import { ChevronLeft, ShieldCheck, Check, X } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { Button } from '@ihui/ui-react'
 
 interface Applicant {
   id: string
@@ -64,9 +57,63 @@ export default function EduTeacherReviewPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
   const noEndpoint = isNotFound(error)
+
+  const columns: Column<Applicant>[] = [
+    {
+      key: 'applicant',
+      title: t('colApplicant'),
+      render: (a) => (
+        <div>
+          <div className="font-medium">{a.nickname}</div>
+          {a.phone && <div className="text-label text-muted-foreground">{a.phone}</div>}
+        </div>
+      ),
+    },
+    { key: 'title', title: t('colTitle'), render: (a) => a.title },
+    {
+      key: 'intro',
+      title: t('colIntro'),
+      render: (a) => (
+        <div className="max-w-xs break-words text-label text-muted-foreground">{a.intro ?? '-'}</div>
+      ),
+    },
+    {
+      key: 'appliedAt',
+      title: t('colAppliedAt'),
+      render: (a) => <span className="text-label text-muted-foreground">{a.appliedAt}</span>,
+    },
+    {
+      key: 'action',
+      title: t('colAction'),
+      align: 'right',
+      render: (a) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => reviewMut.mutate({ id: a.id, approved: true })}
+            disabled={reviewMut.isPending}
+            className="text-emerald-600 hover:text-emerald-700"
+          >
+            <Check className="h-4 w-4" />
+            {t('approve')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => reviewMut.mutate({ id: a.id, approved: false })}
+            disabled={reviewMut.isPending}
+            className="text-destructive hover:text-destructive"
+          >
+            <X className="h-4 w-4" />
+            {t('reject')}
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -82,94 +129,20 @@ export default function EduTeacherReviewPage() {
           </Link>
         </Button>
       </div>
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colApplicant')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colIntro')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colAppliedAt')}</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">{t('colAction')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : noEndpoint ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <ShieldCheck className="empty-state-icon" />
-                  {t('endpointNotConfigured')}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <ShieldCheck className="empty-state-icon" />
-                  {t('noApplicants')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((a) => (
-                <TableRow key={a.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5">
-                    <div className="font-medium">{a.nickname}</div>
-                    {a.phone && <div className="text-label text-muted-foreground">{a.phone}</div>}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{a.title}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <div className="max-w-xs break-words text-label text-muted-foreground">
-                      {a.intro ?? '-'}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {a.appliedAt}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => reviewMut.mutate({ id: a.id, approved: true })}
-                        disabled={reviewMut.isPending}
-                        className="text-emerald-600 hover:text-emerald-700"
-                      >
-                        <Check className="h-4 w-4" />
-                        {t('approve')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => reviewMut.mutate({ id: a.id, approved: false })}
-                        disabled={reviewMut.isPending}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <X className="h-4 w-4" />
-                        {t('reject')}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <ListPager
-        summary={t('totalItems', { count: total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('pageInfo', { page, totalPages })}
-        prevLabel={t('prevPage')}
-        nextLabel={t('nextPage')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(a) => a.id}
+        loading={isLoading}
+        // 404 与“暂无申请人”含义不同：前者是接口未部署，不能让人以为没人报名。
+        emptyState={
+          <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
+            <ShieldCheck className="empty-state-icon" />
+            {noEndpoint ? t('endpointNotConfigured') : t('noApplicants')}
+          </span>
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </AdminPageContainer>
   )
