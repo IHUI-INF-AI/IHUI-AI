@@ -84,7 +84,10 @@ const ROOTS = [
   'packages/ui-react/src',
 ]
 const EXCLUDE_FILE = 'packages/ui-react/src/components/button.tsx' // size 档位定义文件
-const FALLBACK_SIZES = ['xs', 'sm', 'default', 'lg', 'icon-2xs', 'icon-xs', 'icon-sm', 'icon']
+// 兜底表必须与 button.tsx 的 size 表同名同数(2026-12-13 补 2xs):
+// 解析失败时才用它,缺项会让合法档位在兜底路径上被误报「不在档位表」。
+// 它只是"解析不到时的最后一道防线",不是第二真相源 —— 真源仍是 button.tsx。
+const FALLBACK_SIZES = ['2xs', 'xs', 'sm', 'default', 'lg', 'icon-2xs', 'icon-xs', 'icon-sm', 'icon', 'icon-lg']
 
 /**
  * 档位白名单:从 button.tsx 的 size 表动态解析(2026-09-21 起,此前为硬编码)。
