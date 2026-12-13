@@ -109,9 +109,7 @@ function parseValidSizes(src) {
   const body = (end > 0 ? tail.slice(0, end) : tail)
     .replace(/\/\/[^\n]*/g, '') // 去行注释(注释中的 `key:` 形态会污染键名解析)
     .replace(/\/\*[\s\S]*?\*\//g, '')
-  // 键名允许数字开头:'2xs' / '3xl' 这类在 JS 对象里是合法字符串键(Tailwind 生态同形,
-  // 本项目已有 icon-2xs)。首字符若限定 [A-Za-z],立档了也解析不到 ⇒ 合法用法被误报"不在档位表"。
-  const names = [...body.matchAll(/^\s*'?([A-Za-z0-9][A-Za-z0-9_-]*)'?\s*:/gm)].map((x) => x[1])
+  const names = [...body.matchAll(/^\s*'?([A-Za-z][A-Za-z0-9_-]*)'?\s*:/gm)].map((x) => x[1])
   return names.length > 0 ? new Set(names) : new Set(FALLBACK_SIZES)
 }
 

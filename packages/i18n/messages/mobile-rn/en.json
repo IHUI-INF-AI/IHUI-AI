@@ -2692,10 +2692,7 @@
     "diffStatus_deleted": "Deleted",
     "noOnlineHint": "No device is online right now. Tasks you send will queue until one comes online. If that device is your own computer, open Settings → Devices in the desktop app and click \"Enable in one click\".",
     "offlineHint": "This device is offline: tasks queue up and run automatically once it comes online.",
-    "delegateOfflineHint": "It is offline now; the task will start automatically once it comes online.",
-    "remoteTitle": "Remote control PC",
-    "remoteHint": "Take over a PC that is online with the same account — gestures, zoom and soft keyboard all work",
-    "remoteA11y": "Remote control PC"
+    "delegateOfflineHint": "It is offline now; the task will start automatically once it comes online."
   },
   "pendingDecisions": {
     "title": "Pending decisions",

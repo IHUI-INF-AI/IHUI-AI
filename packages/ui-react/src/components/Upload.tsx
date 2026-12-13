@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { UploadCloud, X, Loader2, FileIcon, ImageIcon } from 'lucide-react'
 import { cn } from '../lib/utils'
-import { TapTarget } from './tap-target'
 
 /**
  * Upload 组件 — 统一文件上传 UI(支持拖拽 + 点击 + 进度条 + 多文件)
@@ -433,13 +432,14 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
                     <FileIcon className="h-7 w-7" />
                   </div>
                 )}
-                <TapTarget
+                <button
+                  type="button"
                   onClick={() => handleRemoveUrl(idx)}
                   aria-label={labels.removeUploadedAriaLabel}
                   className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-bl-md bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                 >
                   <X className="h-3 w-3" />
-                </TapTarget>
+                </button>
               </div>
             )
           })}
@@ -448,7 +448,8 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
 
       {/* 拖拽 / 点击区 */}
       {canAddMore && (
-        <TapTarget
+        <button
+          type="button"
           disabled={hasUploading}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
@@ -483,7 +484,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
               {fillTemplate(labels.sizeLimitHint, { size: formatSize(maxSize) })}
             </p>
           )}
-        </TapTarget>
+        </button>
       )}
 
       {/* 上传进度列表 */}
