@@ -18,6 +18,7 @@ vi.mock('../src/context/ThemeContext', () => ({
 }))
 
 import { LaunchScreen, resolveLaunchLocale } from '../src/components/LaunchScreen'
+import { I18nProvider } from '../src/i18n'
 
 const ROOT = join(__dirname, '..')
 
@@ -88,6 +89,18 @@ describe('LaunchScreen(品牌启动屏)', () => {
     expect(getByText('AI')).toBeTruthy()
     expect(getByText('One entry. Every agent.')).toBeTruthy()
     expect(getByText('AI Super App')).toBeTruthy()
+  })
+
+  it('App 内语言已选英文时,启动屏跟 Provider 走而不是固守系统中文', () => {
+    const { getByText, queryByText } = render(
+      <I18nProvider initialLocale="en">
+        <LaunchScreen />
+      </I18nProvider>,
+    )
+    expect(getByText('IHUI')).toBeTruthy()
+    expect(getByText('One entry. Every agent.')).toBeTruthy()
+    expect(getByText('AI Super App')).toBeTruthy()
+    expect(queryByText('智汇')).toBeNull()
   })
 
   it.each([

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 品牌启动屏(2026-12-13:克劳德式极简,原 logo 字标回归)。
  *
@@ -25,6 +24,7 @@ import { NativeModules, Platform, StyleSheet, Text, useWindowDimensions, View } 
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
+import { useOptionalI18n } from '../i18n'
 import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
@@ -69,9 +69,8 @@ export function resolveLaunchLocale(locale: string | null | undefined): LaunchLo
  */
 export function detectLaunchLocale(): LaunchLocale {
   try {
-    const nativeLocale = (
-      NativeModules.I18nManager as { localeIdentifier?: unknown } | undefined
-    )?.localeIdentifier
+    const nativeLocale = (NativeModules.I18nManager as { localeIdentifier?: unknown } | undefined)
+      ?.localeIdentifier
     if (typeof nativeLocale === 'string' && nativeLocale.trim()) {
       return resolveLaunchLocale(nativeLocale)
     }
@@ -98,9 +97,14 @@ export function LaunchScreen({
   const dark = resolvedTheme === 'dark'
   const palette = paletteFor(dark)
   const insets = useContext(SafeAreaInsetsContext)
+  const i18n = useOptionalI18n()
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const compact = viewportHeight < 560
-  const copy = LAUNCH_COPY[locale ?? detectLaunchLocale()]
+  // 语言优先级:显式 prop(测试/特制包)> I18nProvider 当前语言(含用户在本机选的
+  // 语言,冷启会从 AsyncStorage 水合)> 系统语言兜底。启动屏挂在 Provider 内时,
+  // 用户选英文后即使系统是中文,水合完成也会跟登录页一起切英文。
+  const resolvedLocale = locale ?? (i18n ? resolveLaunchLocale(i18n.locale) : detectLaunchLocale())
+  const copy = LAUNCH_COPY[resolvedLocale]
   const isZh = copy.primary === LAUNCH_COPY.zh.primary
 
   const markSize = Math.min(124, Math.max(96, Math.round(viewportWidth * 0.28)))
@@ -220,16 +224,10 @@ export function LaunchScreen({
       </View>
 
       <View style={[styles.footer, { bottom: footerBottom }]}>
-        <Text
-          allowFontScaling={false}
-          style={[styles.footerBrand, { color: palette.mark }]}
-        >
+        <Text allowFontScaling={false} style={[styles.footerBrand, { color: palette.mark }]}>
           IHUI AI
         </Text>
-        <Text
-          allowFontScaling={false}
-          style={[styles.footerMeta, { color: palette.tagline }]}
-        >
+        <Text allowFontScaling={false} style={[styles.footerMeta, { color: palette.tagline }]}>
           {copy.footerMeta}
         </Text>
       </View>

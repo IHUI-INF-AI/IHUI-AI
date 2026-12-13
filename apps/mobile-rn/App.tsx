@@ -726,17 +726,16 @@ function AppContent({
           只在该皮肤生效时挂载,其它主题不渲染(零成本);pointerEvents="none",不吃点击。 */}
       <InkBackdrop active={skin === 'ink'} dark={resolvedTheme === 'dark'} />
       <SafeAreaProvider>
-        <I18nProvider initialLocale={detectDeviceLocale()}>
-          <AuthProvider>
-            <NetworkProvider>
-              <AppInner privacyResolved={privacyResolved} onAppReady={onAppReady} />
-            </NetworkProvider>
-          </AuthProvider>
-          {/* 全局确认弹层宿主:承载 appAlert(替代原生 Alert.alert)。RN Modal 恒渲染在最顶层,
+        <AuthProvider>
+          <NetworkProvider>
+            <AppInner privacyResolved={privacyResolved} onAppReady={onAppReady} />
+          </NetworkProvider>
+        </AuthProvider>
+        {/* 全局确认弹层宿主:承载 appAlert(替代原生 Alert.alert)。RN Modal 恒渲染在最顶层,
               树内位置不影响视觉层级;放在 Provider 子树内是硬要求 —— AppConfirmHost 调
               useI18n 取默认确认按钮文案,挂在子树外会直接抛 useI18n 上下文错误。 */}
-          <AppConfirmHost />
-          {/* 全局浮窗:赚米/客服/反馈,覆盖在 RootNavigator 之上(右下角悬浮)。
+        <AppConfirmHost />
+        {/* 全局浮窗:赚米/客服/反馈,覆盖在 RootNavigator 之上(右下角悬浮)。
               对齐历史 Uniapp FloatBox.vue:靠右竖条 + 左滑展开,非箭头按钮显隐。
               未登录时这三个功能页不在导航器里(token 条件分支),先引导到登录页。
               2026-10-25 修启动即崩:i18n 扫尾批给它加了 useI18n(accessibilityLabel 取译文),
@@ -744,25 +743,24 @@ function AppContent({
               (AppConfirmHost 同型问题的第二次发生,真机 boot 崩溃栈实证)。
               2026-12-10 再收一处:会话页(Route 'Master')不挂 —— 收起态竖条正好压住
               聊天输入行的发送键(横屏 1640 实测),判据单源 src/lib/float-box-visibility.ts。 */}
-          {immersiveWebview || shouldHideGlobalFloatBox(focusedRoute) ? null : (
-            <GlobalFloatBox
-              onPromote={() => goFloat('Promote')}
-              onConsult={() => goFloat('CustomerService')}
-              onFeedback={() => goFloat('Feedback')}
-            />
-          )}
-          <HostToastLayer />
-          {/* 首启隐私政策弹窗(RN Modal 恒在最顶层):未同意不可继续使用(对齐历史 App.vue privacy-modal);
+        {immersiveWebview || shouldHideGlobalFloatBox(focusedRoute) ? null : (
+          <GlobalFloatBox
+            onPromote={() => goFloat('Promote')}
+            onConsult={() => goFloat('CustomerService')}
+            onFeedback={() => goFloat('Feedback')}
+          />
+        )}
+        <HostToastLayer />
+        {/* 首启隐私政策弹窗(RN Modal 恒在最顶层):未同意不可继续使用(对齐历史 App.vue privacy-modal);
               同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。
               启动屏未到淡出时机时先不挂(2026-12-12 模拟器终验):RN Modal 是独立原生窗口,
               会盖在品牌屏上面;若等覆盖层卸载再挂,淡出 280ms 会先露出下面的登录页再弹窗
               (录屏 v_036 双曝光帧)。privacyGateOpen 在品牌屏开始淡出的同一刻翻 true,
               弹窗先盖上来,底下只透出正在淡出的品牌屏。 */}
-          <PrivacyPolicyModal
-            visible={privacyVisible && privacyGateOpen}
-            onAgree={handlePrivacyAgree}
-          />
-        </I18nProvider>
+        <PrivacyPolicyModal
+          visible={privacyVisible && privacyGateOpen}
+          onAgree={handlePrivacyAgree}
+        />
         {/* 状态栏图标明暗必须跟 App 已解析的主题走,不能用 auto:
             auto 依赖 RN useColorScheme 的异步回填,浅色档首帧会先按深色给白图标,
             在纸白启动屏上闪一下白字(模拟器 1.31.8 实测 c04 帧)。 */}
@@ -880,28 +878,30 @@ export default function App() {
   }, [launchGatePassed, launchVisible, launchOpacity])
 
   return (
-    <ThemeProvider>
-      {/* 单实例启动屏:AppContent 在它下面提前挂载(字体门通过后),认证/导航/隐私
-          读取都在品牌屏背后完成;四道门齐了才淡出,不存在两份启动屏交界的空窗。 */}
-      <View style={{ flex: 1 }}>
+    <I18nProvider initialLocale={detectDeviceLocale()}>
+      <ThemeProvider>
+        {/* 单实例启动屏:AppContent 在它下面提前挂载(字体门通过后),认证/导航/隐私
+            读取都在品牌屏背后完成;四道门齐了才淡出,不存在两份启动屏交界的空窗。 */}
         <View style={{ flex: 1 }}>
-          {fontReady ? (
-            <AppContent
-              onAppReady={() => setAppReady(true)}
-              privacyGateOpen={launchGatePassed || !launchVisible}
-            />
+          <View style={{ flex: 1 }}>
+            {fontReady ? (
+              <AppContent
+                onAppReady={() => setAppReady(true)}
+                privacyGateOpen={launchGatePassed || !launchVisible}
+              />
+            ) : null}
+          </View>
+          {launchVisible ? (
+            <Animated.View
+              style={[LAUNCH_OVERLAY_STYLE, { opacity: launchOpacity }]}
+              pointerEvents="none"
+            >
+              <LaunchScreen fullBleed />
+            </Animated.View>
           ) : null}
         </View>
-        {launchVisible ? (
-          <Animated.View
-            style={[LAUNCH_OVERLAY_STYLE, { opacity: launchOpacity }]}
-            pointerEvents="none"
-          >
-            <LaunchScreen fullBleed />
-          </Animated.View>
-        ) : null}
-      </View>
-    </ThemeProvider>
+      </ThemeProvider>
+    </I18nProvider>
   )
 }
 
