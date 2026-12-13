@@ -193,6 +193,24 @@ function nextCandidate() {
 }
 
 /**
+ * 票面点名的相对路径必须真实存在,否则“清理某临时文件”会在文件早已删除后
+ * 造出一张永远做不掉的空票(2026-12-13 实测 Q40 清理 mine-work.fix.tmp.mjs)。
+ * 只拦“明确带项目相对路径”的条目;没有路径的条目仍按原逻辑交给下游预检。
+ */
+function backlogTargetsGone(item) {
+  const text = `${item?.title ?? ''}\n${item?.evidence ?? ''}`
+  const paths = [
+    ...new Set(
+      [...text.matchAll(/(?:^|[\s(（'"`])((?:scripts|apps|packages|docs|src|tests|tools)\/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+)/g)].map(
+        (m) => m[1],
+      ),
+    ),
+  ]
+  if (paths.length === 0) return false
+  return paths.some((p) => !existsSync(join(ROOT, p)))
+}
+
+/**
  * 第三类缺口(2026-12-13 立):需求挖掘器写下的 `work-backlog.json`。
  * 挖掘器只找缺口、不写计划;造票仍由本器统一走 live-doc-edit 取号/去重/落地。
  * 只取第一条尚未在册的候选,一次一张,避免一轮灌爆派单面。
@@ -208,6 +226,7 @@ function backlogCandidate() {
   for (const item of data.items ?? []) {
     if (!item?.title || !item?.marker) continue
     if (!Array.isArray(item.classes) || item.classes.length === 0) continue
+    if (backlogTargetsGone(item)) continue
     if (hasOpen(item.marker) || hasClosedSince(item.marker)) continue
     return {
       kind: 'backlog',
@@ -305,6 +324,14 @@ function selfTest() {
   assert('取号令牌是唯一出口', a.includes(`{{NEXT_ID:${ID_FAMILY}}}`))
   assert('日报票不写绝对路径', !/[A-Za-z]:\\/.test(a))
   assert('自测票题面含测试类词', selfTestTicketText('mainline-sync.mjs').includes('测试:'))
+  assert(
+    '票面目标已删除的 backlog 不造空票',
+    backlogTargetsGone({ title: '清理 scripts/ops/mine-work.fix.tmp.mjs 的 18 处 TODO/FIXME' }) === true,
+  )
+  assert(
+    '票面目标仍在的 backlog 放行',
+    backlogTargetsGone({ title: '清理 scripts/ops/mine-work.mjs 的 1 处 TODO/FIXME' }) === false,
+  )
   const cand = nextCandidate()
   assert(
     '候选要么为空要么类词合法',
