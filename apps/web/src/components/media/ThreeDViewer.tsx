@@ -14,6 +14,7 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { IconButton } from '@ihui/ui-react'
 
 interface ThreeDViewerProps {
   url: string
@@ -91,15 +92,16 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
         />
       </Canvas>
       <Tooltip content={autoRotate ? t('stopAutoRotate') : t('autoRotate')}>
-        <button
+        <IconButton
+          size="compact"
           onClick={() => setAutoRotate((v) => !v)}
           className={cn(
-            'absolute right-2 top-2 rounded-md border border-input bg-background p-1.5 shadow-elevation-sm transition-colors hover:bg-accent',
+            'absolute right-2 top-2 border border-input bg-background shadow-elevation-sm',
             autoRotate && 'text-primary',
           )}
         >
           <RotateCcw className="h-4 w-4" />
-        </button>
+        </IconButton>
       </Tooltip>
     </div>
   )

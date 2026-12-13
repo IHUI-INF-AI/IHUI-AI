@@ -17,7 +17,7 @@ import {
   ImageOff,
   Loader2,
 } from 'lucide-react'
-import { CloseButton, TapTarget } from '@ihui/ui-react'
+import { CloseButton, IconButton, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -205,20 +205,20 @@ export function ImageViewer({
         </div>
         {list.length > 1 && (
           <>
-            <button
+            <IconButton
               onClick={prev}
               aria-label={t('previous')}
-              className="absolute left-2 top-1/2 -translate-y-1/2 rounded-md bg-black/60 p-2 text-white hover:bg-black/80"
+              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white"
             >
               <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
               onClick={next}
               aria-label={t('next')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md bg-black/60 p-2 text-white hover:bg-black/80"
+              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white"
             >
               <ChevronRight className="h-5 w-5" />
-            </button>
+            </IconButton>
           </>
         )}
       </div>

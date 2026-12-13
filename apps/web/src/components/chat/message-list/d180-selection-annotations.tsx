@@ -14,7 +14,7 @@ import { Eraser, MessageSquareText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, IconButton } from '@ihui/ui-react'
 import {
   EMPTY_SELECTION_ANNOTATIONS,
   selectionAnnotationKey,
@@ -73,19 +73,15 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
             {annotations.length}
           </span>
         </Button>
-        <button
-          type="button"
+        <IconButton
+          size="compact"
           onClick={() => removeAllAnnotations(conversationId, messageId)}
           aria-label={t('selectionAnnotations.removeAll')}
           data-testid={`selection-annotation-remove-all-${messageId}`}
-          className={cn(
-            'inline-flex items-center rounded-md border border-border bg-card p-1 text-muted-foreground',
-            'shadow-elevation-sm transition-colors hover:border-destructive/40 hover:text-destructive',
-            ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
-          )}
+          className="border border-border bg-card shadow-elevation-sm hover:border-destructive/40 hover:text-destructive"
         >
           <Eraser className="h-3 w-3" aria-hidden />
-        </button>
+        </IconButton>
       </div>
       {open && (
         <div

@@ -11,6 +11,7 @@ import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { useClipboard } from '@/hooks/use-clipboard'
 import { rnRadius } from '@ihui/design-tokens'
+import { IconButton } from '@ihui/ui-react'
 
 interface CodeViewerProps {
   code: string
@@ -39,12 +40,13 @@ export function CodeViewer({
   return (
     <div className={cn('group relative overflow-hidden rounded-lg', className)}>
       {showCopyButton && (
-        <button
+        <IconButton
+          size="compact"
           onClick={handleCopy}
-          className="absolute right-2 top-2 z-10 rounded-md bg-black/60 p-1.5 text-white opacity-0 transition-opacity hover:bg-black/80 group-hover:opacity-100 group-focus-within:opacity-100"
+          className="absolute right-2 top-2 z-10 bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 hover:text-white group-hover:opacity-100 group-focus-within:opacity-100"
         >
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-        </button>
+        </IconButton>
       )}
       <SyntaxHighlighter
         language={language}

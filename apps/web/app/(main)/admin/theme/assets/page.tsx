@@ -9,7 +9,7 @@ import { confirmDialog } from '@/components/feedback'
 import Image from 'next/image'
 import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, IconButton } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -109,7 +109,12 @@ export default function AssetsPage() {
                       上传
                     </Button>
                     {cur && (
-                      <Button aria-label="删除" variant="ghost" size="icon" onClick={() => remove(cur.id)}>
+                      <Button
+                        aria-label="删除"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => remove(cur.id)}
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
@@ -171,13 +176,13 @@ export default function AssetsPage() {
                     className="object-cover"
                     unoptimized
                   />
-                  <button
-                    type="button"
+                  <IconButton
+                    size="compact"
                     onClick={() => remove(a.id)}
-                    className="absolute right-1 top-1 rounded-md bg-background p-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    className="absolute right-1 top-1 bg-background opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </IconButton>
                 </div>
               ))}
             </div>
