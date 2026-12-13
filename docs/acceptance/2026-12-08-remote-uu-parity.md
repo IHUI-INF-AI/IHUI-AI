@@ -396,7 +396,8 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 ### 装机与待命
 - `adb -s <手机序列号> install -r` → `Success`；`dumpsys package zh.ai.sq` 现读 `versionCode=26160202 / versionName=1.33.1`。
 - 无障碍服务以 `settings put secure enabled_accessibility_services 'zh.ai.sq/zh.ai.sq.remotehost.RemoteControlService'` + `accessibility_enabled 1` 重建并生效。
-- App 内路径：我的 → 远程控制电脑 → 让这台手机被接管 → 开启。系统录屏授权**必须把「应用范围」从默认「共享一个应用」改成「共享整个屏幕」**，否则只有单应用共享。页面显示「待命，等待控制端连接」+「停止」，状态栏出现「屏幕共享中」。截图 `rc-new-13.png`。
+- App 内路径：我的 → 远程控制电脑 → 让这台手机被接管 → 开启。系统录屏授权**必须把「应用范围」从默认「共享一个应用」改成「共享整个屏幕」**，否则只有单应用共享。页面显示「待命，等待控制端连接」+「停止」，状态栏出现「屏幕共享中」。
+  证据四张（真机 `adb screencap`，非模拟）：`assets/2026-12-14-remote-1.33.1/02-待命关闭态.png`（进页初始态）、`assets/2026-12-14-remote-1.33.1/03-系统录屏授权-应用范围.png`（默认「共享一个应用」）、`assets/2026-12-14-remote-1.33.1/04-选择共享整个屏幕.png`（切到整个屏幕）、`assets/2026-12-14-remote-1.33.1/01-待命-屏幕共享中.png`（待命生效 + 状态栏「屏幕共享中」）。
 
 ### 出帧复验（修复前 vs 修复后）
 | 状态 | 探针读数（`api.aizhs.top`） |
