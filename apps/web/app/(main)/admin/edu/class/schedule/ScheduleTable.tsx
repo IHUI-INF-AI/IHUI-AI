@@ -34,7 +34,7 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
   const noEndpoint = isNotFound(error)
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">{t('colCourse')}</TableHead>

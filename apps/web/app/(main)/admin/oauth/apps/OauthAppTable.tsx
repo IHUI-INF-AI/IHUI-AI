@@ -29,7 +29,7 @@ interface Props {
 export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDelete }: Props) {
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader>
           <TableRow className="bg-muted/50">
             <TableHead className="text-label uppercase">应用名称</TableHead>

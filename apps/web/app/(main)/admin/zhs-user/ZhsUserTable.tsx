@@ -28,7 +28,7 @@ interface Props {
 export function ZhsUserTable({ list, isLoading, onEdit, onDelete }: Props) {
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">昵称</TableHead>

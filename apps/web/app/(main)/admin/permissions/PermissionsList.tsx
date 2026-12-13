@@ -70,7 +70,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
             </span>
           </header>
           <div className="overflow-x-auto">
-            <Table className="text-body">
+            <Table className="admin-table text-body">
               <TableHeader className="bg-muted/30 text-left text-label uppercase text-muted-foreground">
                 <TableRow>
                   <TableHead className="px-4 py-2 font-medium">{t('name')}</TableHead>

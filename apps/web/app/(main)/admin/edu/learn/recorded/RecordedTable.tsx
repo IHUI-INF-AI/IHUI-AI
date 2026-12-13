@@ -52,7 +52,7 @@ export function RecordedTable({
   const t = useTranslations('admin.edu.learn.recorded')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-3 py-2.5 w-10">

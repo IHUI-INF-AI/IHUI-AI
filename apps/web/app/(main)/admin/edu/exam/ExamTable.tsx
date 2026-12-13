@@ -40,7 +40,7 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
   const t = useTranslations('admin.edu.exam.index')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>

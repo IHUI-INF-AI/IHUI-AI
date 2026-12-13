@@ -23,7 +23,7 @@ export function BillingRecordsTable({ list, isLoading, isError = false, onRetry 
   const locale = useLocale()
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader>
           <TableRow className="bg-muted/50">
             <TableHead className="text-label uppercase">{t('colApp')}</TableHead>

@@ -31,7 +31,7 @@ export function IdentityProportionTable({ list, isLoading, onEdit, onDelete }: P
   const tc = useTranslations('common')
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="px-4 py-2.5">{t('identityType')}</TableHead>
