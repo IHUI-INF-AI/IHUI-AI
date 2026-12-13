@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
  * 这里不测渲染细节,只钉住"入口只有一套":
  *  - 业务页面不得绕过统一查看器直接引 PDF/Office 底层渲染器;
  *  - 已删除的 PdfFilePreview 不得复活;
- *  - RichFilePreview 只能是对 UniversalFilePreview 的无判型纯别名;
+ *  - RichFilePreview 别名层与 file-preview barrel 已删除,不得回潮;
  *  - 统一派发器仍以 file-preview-kind.ts 为唯一判型入口。
  */
 
@@ -28,11 +28,7 @@ const ALLOWED_PDF_VIEWER_IMPORTERS = new Set([
   `${MEDIA_DIR}office-convert-preview.tsx`,
 ])
 const ALLOWED_OFFICE_PREVIEW_IMPORTERS = new Set([`${MEDIA_DIR}FilePreview.tsx`])
-const ALLOWED_RICH_FILE_PREVIEW_USERS = new Set([
-  'src/components/file-preview/rich-file-preview.tsx',
-  'src/components/file-preview/index.ts',
-  'src/components/ai/markdown-stream.tsx',
-])
+
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return []
@@ -81,19 +77,34 @@ describe('办公能力单一真相源', () => {
     expect(violations).toEqual([])
   })
 
-  it('RichFilePreview 只能作为统一派发器的纯别名', () => {
-    const source = readFileSync(
-      path.join(WEB_ROOT, 'src/components/file-preview/rich-file-preview.tsx'),
-      'utf8',
-    )
-    expect(source).toContain('import { UniversalFilePreview }')
-    expect(source).toContain('<UniversalFilePreview')
-    expect(source).not.toMatch(/SUPPORTED_EXTS|previewKindOf|PDFViewer|OfficePreview|\bswitch\s*\(/)
+  it('RichFilePreview 别名层已删除且不得回潮', () => {
+    expect(
+      existsSync(path.join(WEB_ROOT, 'src/components/file-preview/rich-file-preview.tsx')),
+    ).toBe(false)
+    const violations = sourceFiles()
+      .filter((file) => /\bRichFilePreview\b/.test(readFileSync(file, 'utf8')))
+      .map(relativeOf)
+    expect(violations).toEqual([])
   })
 
-  it('新增使用 RichFilePreview 的入口必须走统一派发器', () => {
-    const violations = violationsOf(/\bRichFilePreview\b/, ALLOWED_RICH_FILE_PREVIEW_USERS)
-    expect(violations, `只允许 ${[...ALLOWED_RICH_FILE_PREVIEW_USERS].join(', ')}`).toEqual([])
+  it('file-preview barrel 已删除,业务只可按文件直引', () => {
+    expect(existsSync(path.join(WEB_ROOT, 'src/components/file-preview/index.ts'))).toBe(false)
+    const violations = sourceFiles()
+      .filter((file) =>
+        /from\s+['"][^'"]*\/components\/file-preview['"]/.test(readFileSync(file, 'utf8')),
+      )
+      .map(relativeOf)
+    expect(violations).toEqual([])
+  })
+
+  it('会话流直连统一派发器,不得回到别名层', () => {
+    const wired = readFileSync(
+      path.join(WEB_ROOT, 'src/components/ai/markdown-stream.tsx'),
+      'utf8',
+    )
+    expect(wired).toContain("from '@/components/media/universal-file-preview'")
+    expect(wired).toContain('<UniversalFilePreview')
+    expect(wired).not.toContain('RichFilePreview')
   })
 
   it('知识库上传 accept 覆盖后端可解析格式,不把图片/压缩包写成可入库', () => {
