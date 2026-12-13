@@ -14,7 +14,7 @@ import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, Database, Download, History, RefreshCw, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { CenteredText, Skeleton } from '@/components/common'
+import { CenteredText, Skeleton, AdminTable, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 
 import { ConfirmActionDialog } from '../../_components/ConfirmActionDialog'
@@ -111,10 +111,10 @@ export default function TenantBackupsPage() {
         {/* 顶部标题 + 创建按钮 */}
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="flex items-center gap-2 page-title">
+            <AdminPageTitle className="flex items-center gap-2 page-title">
               <Database className="h-6 w-6 text-primary" />
               <CenteredText>{t('title', { slug })}</CenteredText>
-            </h1>
+            </AdminPageTitle>
             <p className="mt-1 text-label text-muted-foreground">{t('subtitle')}</p>
           </div>
           <Button
@@ -228,7 +228,7 @@ function BackupsTable({ backups, dateFmt, pending, onRestore, onDelete }: Backup
   const t = useTranslations('admin.saas.backups')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/40 text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 text-left font-medium">{t('table.timestamp')}</th>
@@ -300,7 +300,7 @@ function BackupsTable({ backups, dateFmt, pending, onRestore, onDelete }: Backup
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

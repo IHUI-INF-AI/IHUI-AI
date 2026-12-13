@@ -34,6 +34,7 @@ import {
   type ProviderCode,
 } from '../account-pool-shared'
 import { importRelayAccounts, providerFromPayload } from '../account-import'
+import { AdminTable } from '@/components/common'
 
 /**
  * 导入账号弹窗(2026-12-12 从 3000 行页面抽出)
@@ -270,7 +271,7 @@ export function ImportAccountDialog({
                 </span>
               </div>
               <div className="max-h-60 overflow-auto rounded-md border border-border">
-                <table className="w-full text-label">
+                <AdminTable className="w-full text-label">
                   <thead className="bg-muted/50 text-muted-foreground">
                     <tr>
                       <th className="px-2 py-1 text-left">#</th>
@@ -303,7 +304,7 @@ export function ImportAccountDialog({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             </div>
           )}

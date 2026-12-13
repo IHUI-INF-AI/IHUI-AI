@@ -19,7 +19,7 @@ import type { Paper, PaperForm } from './types'
 import { ExamFilter } from './ExamFilter'
 import { ExamTable } from './ExamTable'
 import { ExamDialog } from './ExamDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 function StatCard({
   icon: Icon,
@@ -169,7 +169,7 @@ export default function EduExamPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

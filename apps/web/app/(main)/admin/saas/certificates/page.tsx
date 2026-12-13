@@ -29,10 +29,11 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { CenteredText, Skeleton } from '@/components/common'
+import { CenteredText, Skeleton, AdminPageTitle } from '@/components/common'
 
 import { useCertificatesQuery } from '@/hooks/use-saas-tenants'
 import type { CertStatus, TenantCertificate as Certificate } from '@ihui/api-client'
+import { AdminPageContainer } from '@/components/common'
 
 function StatusBadge({ status }: { status: CertStatus }) {
   const t = useTranslations('admin.saas.certificates')
@@ -106,21 +107,21 @@ export default function CertificatesPage() {
 
   if (error) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <BackBar />
         <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
           {error.message}
         </div>
-      </div>
+      </AdminPageContainer>
     )
   }
 
   if (isLoading || !data) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <BackBar />
         <Skeleton variant="card" count={2} />
-      </div>
+      </AdminPageContainer>
     )
   }
 
@@ -137,16 +138,16 @@ export default function CertificatesPage() {
   } = data
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <BackBar />
 
       {/* 标题 + 刷新 */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Lock className="h-6 w-6 text-primary" />
             <CenteredText>{t('title')}</CenteredText>
-          </h1>
+          </AdminPageTitle>
           <p className="mt-1 text-label text-muted-foreground">
             <CenteredText>{t('subtitle')}</CenteredText>
           </p>
@@ -217,7 +218,7 @@ export default function CertificatesPage() {
         <Clock className="mr-1 inline h-3 w-3" />
         {t('generatedAt', { time: dateFmt.format(new Date(generatedAt)) })}
       </p>
-    </div>
+    </AdminPageContainer>
   )
 }
 

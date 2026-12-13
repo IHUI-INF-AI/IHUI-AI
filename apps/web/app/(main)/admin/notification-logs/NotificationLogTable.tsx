@@ -7,7 +7,7 @@
 import { Loader2, Bell } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { th, maskUserId, STATUS_BADGE } from './helpers'
 import type { NotificationLog } from './types'
 
@@ -53,7 +53,7 @@ export function NotificationLogTable({
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colId')}</th>
@@ -124,7 +124,7 @@ export function NotificationLogTable({
             })
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

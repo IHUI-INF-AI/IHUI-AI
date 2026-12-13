@@ -18,7 +18,7 @@ import { SelectUserTable } from './SelectUserTable'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE } from './helpers'
 import type { ListResp, SearchState } from './types'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminPageTitle } from '@/components/common'
 
 export default function SelectUserPage() {
   const router = useRouter()
@@ -85,10 +85,10 @@ export default function SelectUserPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <UserPlus className="h-6 w-6 text-primary" />
           选择授权用户
-        </h1>
+        </AdminPageTitle>
         <Button
           size="sm"
           variant="outline"

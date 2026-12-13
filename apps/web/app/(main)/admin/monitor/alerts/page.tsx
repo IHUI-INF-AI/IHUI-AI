@@ -14,7 +14,7 @@ import { AlertTable } from './AlertTable'
 import { AlertRules } from './AlertDialog'
 import { apiOrThrow } from '@/lib/api'
 import type { Alert, AlertRule } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminMonitorAlertsPage() {
   const qc = useQueryClient()
@@ -65,10 +65,10 @@ export default function AdminMonitorAlertsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <AlertTriangle className="h-6 w-6 text-primary" />
           告警管理
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">监控告警处理与规则管理</p>
       </div>
 

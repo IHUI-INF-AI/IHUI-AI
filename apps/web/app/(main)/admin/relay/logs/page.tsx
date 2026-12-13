@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { LogDetailDialog } from './LogDetailDialog'
 
@@ -130,10 +130,10 @@ export default function AdminRelayLogsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <FileText className="h-6 w-6 text-primary" />
           调用日志
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">中转站请求日志与按维度聚合统计</p>
       </div>
 
@@ -255,7 +255,7 @@ export default function AdminRelayLogsPage() {
           </Select>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
               <tr>
                 <th className="px-3 py-2 text-left">分组</th>
@@ -308,7 +308,7 @@ export default function AdminRelayLogsPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
 
@@ -317,7 +317,7 @@ export default function AdminRelayLogsPage() {
           调用明细
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="text-label uppercase text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left">时间</th>
@@ -399,7 +399,7 @@ export default function AdminRelayLogsPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       </div>
 

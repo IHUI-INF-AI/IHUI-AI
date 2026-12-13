@@ -22,7 +22,7 @@ import { StatCard } from '@/components/data'
 import { DataTable, type Column } from '@/components/data'
 import { Badge } from '@/components/data'
 import { cn } from '@/lib/utils'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 async function fetchStats(): Promise<AiSkillStatsData> {
   const r = await getAiSkillStats()
@@ -117,7 +117,7 @@ export default function AdminAiSkillStatsPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-6 w-6 text-primary" />
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>

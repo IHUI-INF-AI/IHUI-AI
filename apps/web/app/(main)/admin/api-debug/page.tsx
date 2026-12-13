@@ -16,7 +16,7 @@ import { ApiDebugFilter } from './ApiDebugFilter'
 import { ApiDebugTable } from './ApiDebugTable'
 import { ApiDebugRequestPanel } from './ApiDebugRequestPanel'
 import type { Method, HistoryItem, ResponseState } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function ApiDebugPage() {
   const t = useTranslations('adminTools')
@@ -97,10 +97,10 @@ export default function ApiDebugPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Terminal className="h-6 w-6 text-primary" />
           {t('apiDebug.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('apiDebug.subtitle')}</p>
       </div>
 

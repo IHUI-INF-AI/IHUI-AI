@@ -8,6 +8,7 @@ import { Loader2, Building2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import type { AuthDept } from './types'
+import { AdminTable } from '@/components/common'
 
 const th = 'px-4 py-2.5 font-medium'
 
@@ -23,7 +24,7 @@ export function AuthDeptTable({ list, isLoading, perm, onEdit, onDelete }: Props
   const t = useTranslations('adminAuthDept')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>ID</th>
@@ -74,7 +75,7 @@ export function AuthDeptTable({ list, isLoading, perm, onEdit, onDelete }: Props
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

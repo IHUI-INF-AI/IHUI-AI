@@ -17,6 +17,7 @@ import { PAGE_SIZE } from './types'
 import type { ListData } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
   try {
@@ -67,8 +68,7 @@ export default function AdminDistributionOrdersPage() {
   }
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <Link
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -77,7 +77,7 @@ export default function AdminDistributionOrdersPage() {
       </Link>
 
       <div>
-        <h1 className="page-title">分销订单</h1>
+        <AdminPageTitle className="page-title">分销订单</AdminPageTitle>
         <p className="page-subtitle">查看佣金订单明细与状态</p>
       </div>
 
@@ -109,7 +109,6 @@ export default function AdminDistributionOrdersPage() {
         fmtDate={fmtDate}
         onPageChange={setPage}
       />
-    </div>
     </AdminPageContainer>
   )
 }

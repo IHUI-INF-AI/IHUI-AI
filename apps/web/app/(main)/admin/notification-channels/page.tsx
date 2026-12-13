@@ -20,7 +20,7 @@ import {
 } from '@ihui/ui-react'
 import { ChannelsTable } from './ChannelsTable'
 import { ChannelDialog } from './ChannelDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import {
   RESOURCE,
@@ -123,10 +123,10 @@ export default function NotificationChannelsPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Bell className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('description')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>

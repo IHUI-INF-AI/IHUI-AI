@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=29f2e4ddc5fc3f84fc2dd993648943f7f43aff25c87b4634f911ae2df2c9f56b navigator=28b02fedf16b0ab39a27db201249a8218c0fbdbcf0a108fad38db028b5e5a609 overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
+// inputSha256: contract=98ae979d1fd5d38c581c4477e59528572102962324111ca7580e89d1ea2d10ad navigator=28b02fedf16b0ab39a27db201249a8218c0fbdbcf0a108fad38db028b5e5a609 overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -55,7 +55,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   BusinessLicense: 'business-license',
   Carte: 'carte',
   CertDetail: 'certificate/:id',
-  CertList: { path: 'edu/certificates', alias: ['student/certificates'] },
+  CertList: 'student/certificates',
   CertVerify: 'certificate/verify',
   Chat: { path: 'chat', alias: ['chat/history'] },
   ChatTemplates: 'chat/templates',
@@ -119,13 +119,13 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ExamIntro: 'exam/:id',
   ExamQuestion: 'edu/exam/:id',
   ExamResult: { path: 'exam/:id/result', alias: ['edu/exam/:id/result'] },
-  Favorite: { path: 'favorites', alias: ['member/favorites'] },
-  Feedback: { path: 'feedback', alias: ['member/feedback'] },
+  Favorite: 'favorites',
+  Feedback: 'feedback',
   FeedbackDetail: 'feedback/:id',
   FinanceAi: 'finance-ai',
   Follow: 'following',
   Groups: 'groups',
-  Help: { path: 'help', alias: ['help/:slug', 'member/help'] },
+  Help: { path: 'help', alias: ['help/:slug'] },
   History: 'member/history',
   Home: 'dashboard',
   IcpRecord: 'settings/icp-record',
@@ -162,7 +162,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Login: 'login',
   McpStore: { path: 'registry', alias: ['mcp-store'] },
   MemberDashboard: 'member/dashboard',
-  MemberSettings: 'member/settings',
   Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryNew: 'memory/new',
   MessageCenter: 'messages/:type',

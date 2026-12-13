@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/form'
 import { LogPager } from '@/components/common/log-pager'
+import { AdminTable } from '@/components/common/AdminTable'
 
 export interface Column<T> {
   key: string
@@ -123,7 +124,7 @@ function DataTableImpl<T>({
   return (
     <div className={cn('w-full', className)}>
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-body" aria-busy={loading || undefined}>
+        <AdminTable aria-busy={loading || undefined}>
           <thead className="bg-muted/50">
             <tr>
               {selectable && (
@@ -220,7 +221,7 @@ function DataTableImpl<T>({
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
       {pagination && (
         <div className="mt-3">

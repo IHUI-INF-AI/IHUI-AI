@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { METHOD_COLOR } from './helpers'
 import type { HistoryItem } from './types'
 
@@ -25,7 +25,7 @@ export function ApiDebugTable({ list }: Props) {
   }
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2 font-medium">{t('apiDebug.colMethod')}</th>
@@ -64,7 +64,7 @@ export function ApiDebugTable({ list }: Props) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

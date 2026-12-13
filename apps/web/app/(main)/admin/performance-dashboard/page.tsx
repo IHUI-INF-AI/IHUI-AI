@@ -12,7 +12,7 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 interface Stats {
   cpu: number
@@ -95,10 +95,10 @@ export default function PerformanceDashboardPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Gauge className="h-6 w-6 text-primary" />
           {t('performance.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('performance.subtitle')}</p>
       </div>
 
@@ -147,7 +147,7 @@ export default function PerformanceDashboardPage() {
           </div>
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">{t('performance.colEndpoint')}</th>
@@ -203,7 +203,7 @@ export default function PerformanceDashboardPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

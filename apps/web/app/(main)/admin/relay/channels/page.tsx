@@ -24,9 +24,32 @@ import {
 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input, Label, Switch, Badge, Checkbox, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  Button,
+  Input,
+  Label,
+  Switch,
+  Badge,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { Tooltip, confirmDialog } from '@/components/feedback'
 
 type Strategy = 'weight' | 'round-robin' | 'least-latency'
@@ -370,12 +393,10 @@ export default function AdminRelayChannelsPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Layers className="h-6 w-6 text-primary" /> 渠道统一管理
-          </h1>
-          <p className="page-subtitle">
-            聚合渠道组、一键测速与熔断状态可视化
-          </p>
+          </AdminPageTitle>
+          <p className="page-subtitle">聚合渠道组、一键测速与熔断状态可视化</p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> 新建渠道组
@@ -487,16 +508,14 @@ export default function AdminRelayChannelsPage() {
                             onCheckedChange={() => toggleSelect(g.id)}
                             aria-label={`选择 ${g.name}`}
                           />
-                          <Button size="icon-3xs"
+                          <Button
+                            size="icon-3xs"
 
                             onClick={() => setExpanded(isOpen ? null : g.id)}
                             aria-label={isOpen ? '收起' : '展开'}
-                           variant="icon-muted">
-                            {isOpen ? (
-                              <ChevronDown />
-                            ) : (
-                              <ChevronRight />
-                            )}
+                            variant="icon-muted"
+                          >
+                            {isOpen ? <ChevronDown /> : <ChevronRight />}
                           </Button>
                           <CardTitle className="min-w-0 flex-1 truncate text-base">
                             {g.name}
@@ -581,7 +600,7 @@ export default function AdminRelayChannelsPage() {
                         </div>
                         <div className="rounded-md border border-border">
                           <div className="overflow-x-auto">
-                            <table className="w-full text-body">
+                            <AdminTable className="w-full text-body">
                               <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
                                 <tr>
                                   <th className="px-3 py-2 text-left">Key Pool</th>
@@ -695,7 +714,7 @@ export default function AdminRelayChannelsPage() {
                                   ))
                                 )}
                               </tbody>
-                            </table>
+                            </AdminTable>
                           </div>
                         </div>
                       </div>

@@ -11,7 +11,7 @@ import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ColorScheme {
@@ -80,7 +80,7 @@ export default function ColorsPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">颜色方案</h1>
+          <AdminPageTitle className="page-title">颜色方案</AdminPageTitle>
           <p className="page-subtitle">管理可复用的颜色方案</p>
         </div>
         <Button size="sm" onClick={openCreate}>
@@ -108,7 +108,12 @@ export default function ColorsPage() {
                   <Button aria-label="编辑" variant="ghost" size="icon" onClick={() => openEdit(c)}>
                     <Edit className="h-4 w-4" />
                   </Button>
-                  <Button aria-label="删除" variant="ghost" size="icon" onClick={() => remove(c.id)}>
+                  <Button
+                    aria-label="删除"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => remove(c.id)}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -153,7 +158,8 @@ export default function ColorsPage() {
                         }
                         className="h-8 w-10 cursor-pointer rounded-md border border-input bg-transparent"
                       />
-                      <Button aria-label="删除"
+                      <Button
+                        aria-label="删除"
                         type="button"
                         variant="ghost"
                         size="icon"

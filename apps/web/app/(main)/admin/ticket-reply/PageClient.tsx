@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import { MessageSquare, Loader2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import type { TicketReply, TicketReplyListData } from './types'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminTable, AdminPageTitle } from '@/components/common'
 
 export default function AdminTicketReplyPage() {
   const locale = useLocale()
@@ -33,15 +33,15 @@ export default function AdminTicketReplyPage() {
 
   return (
     <PageShell adminSurface className="space-y-4">
-      <h1 className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2 page-title">
         <MessageSquare className="h-6 w-6 text-primary" />
         工单回复
-      </h1>
+      </AdminPageTitle>
       <p className="text-body text-muted-foreground">
         工单 ID:{ticketId || '—'} · 共 {total} 条回复
       </p>
       <div className="table-shell bg-card">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">回复人</th>
@@ -89,7 +89,7 @@ export default function AdminTicketReplyPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
     </PageShell>
   )

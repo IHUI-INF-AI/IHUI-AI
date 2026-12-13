@@ -7,15 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  Activity,
-  Database,
-  Crown,
-  AlertCircle,
-  Loader2,
-  RefreshCw,
-  Code2,
-} from 'lucide-react'
+import { Activity, Database, Crown, AlertCircle, Loader2, RefreshCw, Code2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { getFimMetricsSummary } from '@ihui/api-client'
@@ -35,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 interface SseMetrics {
   timeouts: number
@@ -187,14 +180,13 @@ export default function AiMetricsPage() {
   const showError = error && !sse && !pc && !vip
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Link
@@ -367,7 +359,6 @@ export default function AiMetricsPage() {
           </Card>
         </>
       )}
-    </div>
     </AdminPageContainer>
   )
 }

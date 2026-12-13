@@ -12,7 +12,7 @@ import { Loader2, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
   Button,
@@ -208,7 +208,7 @@ export default function AdminInvoiceApplicationsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">发票申请管理</h1>
+        <AdminPageTitle className="page-title">发票申请管理</AdminPageTitle>
         <p className="page-subtitle">审核用户发票申请并管理开票流程</p>
       </div>
 
@@ -257,11 +257,7 @@ export default function AdminInvoiceApplicationsPage() {
             <DialogHeader>
               <DialogTitle>审核发票申请</DialogTitle>
             </DialogHeader>
-            {err && (
-              <div className="form-error">
-                {err}
-              </div>
-            )}
+            {err && <div className="form-error">{err}</div>}
             {target && (
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
                 <div className="font-medium">{currencyFmt.format(Number(target.amount))}</div>

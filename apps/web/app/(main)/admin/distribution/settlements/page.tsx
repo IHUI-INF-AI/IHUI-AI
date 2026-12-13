@@ -15,6 +15,7 @@ import { formatPrice } from '@ihui/shared/utils/format'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { DataTable, type Column } from '@/components/data'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 interface Settlement {
   id: string
@@ -152,8 +153,7 @@ export default function AdminDistributionSettlementsPage() {
   ]
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <Link
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -162,7 +162,7 @@ export default function AdminDistributionSettlementsPage() {
       </Link>
 
       <div>
-        <h1 className="page-title">结算记录</h1>
+        <AdminPageTitle className="page-title">结算记录</AdminPageTitle>
         <p className="page-subtitle">佣金结算单与周期记录</p>
       </div>
 
@@ -184,7 +184,6 @@ export default function AdminDistributionSettlementsPage() {
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
-    </div>
     </AdminPageContainer>
   )
 }

@@ -30,7 +30,7 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 type DocCategory = 'api' | 'guide' | 'development' | 'faq'
@@ -175,10 +175,10 @@ export default function AdminDocsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <FileText className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={openCreate}>
@@ -188,7 +188,7 @@ export default function AdminDocsPage() {
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className={th}>{t('colTitle')}</th>
@@ -279,7 +279,7 @@ export default function AdminDocsPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
@@ -289,11 +289,7 @@ export default function AdminDocsPage() {
               <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
               <DialogDescription>{t('createDesc')}</DialogDescription>
             </DialogHeader>
-            {err && (
-              <div className="form-error">
-                {err}
-              </div>
-            )}
+            {err && <div className="form-error">{err}</div>}
             <div className="space-y-2">
               <Label htmlFor="d-title">{t('fieldTitle')}</Label>
               <Input

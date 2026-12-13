@@ -176,16 +176,16 @@ export default function AdminTopupConfigPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-64 w-full" />
-      </div>
+      </AdminPageContainer>
     )
   }
 
   if (error) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-heading font-semibold">充值阶梯折扣配置</h1>
@@ -203,7 +203,7 @@ export default function AdminTopupConfigPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </AdminPageContainer>
     )
   }
 
@@ -472,9 +472,7 @@ export default function AdminTopupConfigPage() {
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
               <div className="rounded-md border border-border bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">命中倍率</div>
-                <div className="section-title tabular-nums">
-                  ×{previewResult.multiplier}
-                </div>
+                <div className="section-title tabular-nums">×{previewResult.multiplier}</div>
               </div>
               <div className="rounded-md border border-border bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">额外赠送</div>

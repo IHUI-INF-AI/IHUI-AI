@@ -19,7 +19,7 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 interface DarkConfig {
   enabled: boolean
@@ -97,16 +97,16 @@ export default function DarkModePage() {
 
   if (loading)
     return (
-      <div className="px-4 py-4">
+      <div>
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     )
 
   return (
-    <form onSubmit={save} className="space-y-4 px-4 py-4">
+    <form onSubmit={save} className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">暗色模式</h1>
+          <AdminPageTitle className="page-title">暗色模式</AdminPageTitle>
           <p className="page-subtitle">配置站点暗色主题</p>
         </div>
         <Button type="submit" size="sm" disabled={saving}>

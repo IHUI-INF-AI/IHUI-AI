@@ -18,7 +18,7 @@ import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
 import { cn } from '@/lib/utils'
 
@@ -77,7 +77,7 @@ export default function InsightsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <BrainCircuit className="h-5 w-5" aria-hidden />
             运营洞察
             {live && (
@@ -89,7 +89,7 @@ export default function InsightsPage() {
                 实时
               </span>
             )}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             基于实测数据自动诊断:错误突增、成本异常、容量预警、慢调用与免费敞口。
           </p>

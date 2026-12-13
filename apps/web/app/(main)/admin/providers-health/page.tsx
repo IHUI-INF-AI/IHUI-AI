@@ -22,7 +22,7 @@ import {
 import { fetchProvidersAvailability } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 
 /** 状态 → 显示配置 */
@@ -74,10 +74,10 @@ export default function ProvidersHealthPage() {
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Activity className="h-6 w-6 text-primary" />
             Provider 余额与健康状态
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             实时检测各 LLM Provider 的可用性、余额和错误状态,账户没钱的 Provider
             自动隐藏不显示给用户。
@@ -122,7 +122,7 @@ export default function ProvidersHealthPage() {
           </div>
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Provider</th>
@@ -209,7 +209,7 @@ export default function ProvidersHealthPage() {
                   )
                 })}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

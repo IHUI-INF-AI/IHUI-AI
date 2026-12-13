@@ -12,6 +12,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
+import { AdminTable } from '@/components/common'
 
 // ---- 类型 ----
 interface TopUser {
@@ -123,7 +124,7 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
           <p className="py-8 text-center text-body text-muted-foreground">{t('noUserData')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead>
                 <tr className="text-left text-label text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">#</th>
@@ -146,7 +147,7 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </CardContent>
@@ -274,7 +275,7 @@ export function VipQuotasSection() {
           <p className="py-8 text-center text-body text-muted-foreground">{t('noVipData')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead>
                 <tr className="text-left text-label text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">{t('vipLevel')}</th>
@@ -308,7 +309,7 @@ export function VipQuotasSection() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </CardContent>

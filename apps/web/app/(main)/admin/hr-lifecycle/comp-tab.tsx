@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, th, td } from './ui'
+import { AdminTable } from '@/components/common'
 
 /**
  * 人事补口页(2026-11-24):排班 / 社保增减员 / 年终奖 / 经济补偿 / 算薪复核。
@@ -207,7 +208,7 @@ export function CompTab() {
           <Empty text="本月暂无排班" />
         ) : (
           <div className="overflow-auto">
-            <table className="w-full">
+            <AdminTable className="w-full">
               <thead>
                 <tr>
                   <th className={th}>员工</th>
@@ -233,7 +234,7 @@ export function CompTab() {
                   )),
                 )}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </Card>

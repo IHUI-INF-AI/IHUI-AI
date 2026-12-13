@@ -14,6 +14,7 @@ import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, DEPT_RESOURCE, type HrCandidate, type HrProbationDue } from './types'
 import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
+import { AdminTable } from '@/components/common'
 
 /** 面试方式 → 文案键(const 字面量映射;守门 213/235 禁止渲染侧内联拼接 t(`mode_${x}`)) */
 const MODE_KEY = {
@@ -190,7 +191,7 @@ export function InterviewTab() {
           <Empty text={t('noInterviews')} />
         ) : (
           <div className="max-h-72 overflow-auto">
-            <table className="w-full">
+            <AdminTable className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('candidateName')}</th>
@@ -250,7 +251,7 @@ export function InterviewTab() {
                   )
                 })}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -304,7 +305,7 @@ export function InterviewTab() {
           <Empty text={t('noReviews')} />
         ) : (
           <div className="max-h-64 overflow-auto">
-            <table className="w-full">
+            <AdminTable className="w-full">
               <thead>
                 <tr>
                   <th className={th}>{t('employeeName')}</th>
@@ -334,7 +335,7 @@ export function InterviewTab() {
                   )
                 })}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-1">

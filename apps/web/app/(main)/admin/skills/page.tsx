@@ -14,7 +14,7 @@ import { SkillFilter } from './SkillFilter'
 import { SkillMarketDialog } from './SkillMarketDialog'
 import { fetchSkills, postSkill, removeSkill, EMPTY_FORM, skillToForm } from './helpers'
 import type { Skill, SkillForm } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminSkillsPage() {
   const t = useTranslations('admin.skills')
@@ -86,7 +86,7 @@ export default function AdminSkillsPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
       </div>

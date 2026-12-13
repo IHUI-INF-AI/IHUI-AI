@@ -22,14 +22,17 @@ export function AdminPageContainer({
   children,
   className,
   padded = true,
+  back = true,
 }: {
   children: React.ReactNode
   className?: string
   /** 页面自身已带留白时传 false，避免与外壳重复。 */
   padded?: boolean
+  /** 后台首页/全屏工作台不需要返回键时传 false。 */
+  back?: boolean
 }) {
   return (
-    <PageShell adminSurface padded={padded} className={className}>
+    <PageShell adminSurface padded={padded} back={back} className={className}>
       {children}
     </PageShell>
   )

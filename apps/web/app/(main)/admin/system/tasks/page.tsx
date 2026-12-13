@@ -35,7 +35,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 interface Task {
   id: string
@@ -110,10 +110,10 @@ export default function AdminSystemTasksPage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <ListChecks className="h-6 w-6 text-primary" />
             {t('tasks.title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('tasks.subtitle')}</p>
         </div>
         <div className="flex items-center gap-3 text-label">

@@ -20,7 +20,7 @@ import { ProductIdentityDialog } from './ProductIdentityDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, EMPTY_FORM, EXPORT_COLUMNS, productIdentityToForm } from './helpers'
 import type { ProductIdentity, ProductIdentityForm, ListData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function ProductIdentityPage() {
   const qc = useQueryClient()
@@ -136,7 +136,7 @@ export default function ProductIdentityPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="page-title">产品身份管理</h1>
+        <AdminPageTitle className="page-title">产品身份管理</AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />

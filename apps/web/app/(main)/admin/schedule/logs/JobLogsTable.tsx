@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, FileClock } from 'lucide-react'
 import { th, normalizeStatus } from './helpers'
 import type { JobLog } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: JobLog[]
@@ -48,7 +49,7 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colJobLogId')}</th>
@@ -118,7 +119,7 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
             })
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

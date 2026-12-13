@@ -20,7 +20,7 @@ import { PayLogFilter } from './PayLogFilter'
 import { PayLogTable } from './PayLogTable'
 import { PayLogDialog } from './PayLogDialog'
 import { PaymentRecordDialog } from './PaymentRecordDialog'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduFinancePage() {
   const t = useTranslations('admin.edu.finance.index')
@@ -143,7 +143,7 @@ export default function EduFinancePage() {
     <AdminPageContainer>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="page-title">{t('title')}</h1>
+          <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => setPayOpen(true)}>

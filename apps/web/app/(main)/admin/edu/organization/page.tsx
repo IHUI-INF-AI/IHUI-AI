@@ -18,7 +18,7 @@ import { EduOrganizationTable } from './EduOrganizationTable'
 import { EduOrganizationDialog } from './EduOrganizationDialog'
 import { PAGE_SIZE, EMPTY_FORM, EMPTY_SEARCH, EXPORT_COLS, organizationToForm } from './helpers'
 import type { Organization, OrganizationForm, OrganizationSearch } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduOrganizationPage() {
   const t = useTranslations('admin.edu.organization')
@@ -109,7 +109,7 @@ export default function EduOrganizationPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

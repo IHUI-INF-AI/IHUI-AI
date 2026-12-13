@@ -28,7 +28,7 @@ import {
 } from '@ihui/ui-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { ListPager, PageShell } from '@/components/common'
+import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
 import { confirmDialog, Tooltip } from '@/components/feedback'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { apiOrThrow } from '@/lib/api'
@@ -261,13 +261,12 @@ export function BannerAdminPage({
   const list = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const colCount =
-    5 + (hasPosition ? 1 : 0) + (showLinkColumn ? 1 : 0) + (showCreatedAt ? 1 : 0)
+  const colCount = 5 + (hasPosition ? 1 : 0) + (showLinkColumn ? 1 : 0) + (showCreatedAt ? 1 : 0)
 
   return (
     <PageShell adminSurface className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="page-title">{copy.title}</h1>
+        <AdminPageTitle className="page-title">{copy.title}</AdminPageTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />
@@ -300,29 +299,21 @@ export function BannerAdminPage({
               {showLinkColumn && <TableHead className="px-4 py-2.5">{copy.colLink}</TableHead>}
               <TableHead className="px-4 py-2.5">{copy.colSort}</TableHead>
               <TableHead className="px-4 py-2.5">{copy.colStatus}</TableHead>
-              {showCreatedAt && (
-                <TableHead className="px-4 py-2.5">{copy.colCreatedAt}</TableHead>
-              )}
+              {showCreatedAt && <TableHead className="px-4 py-2.5">{copy.colCreatedAt}</TableHead>}
               <TableHead className="px-4 py-2.5 text-right">{copy.colActions}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell
-                  colSpan={colCount}
-                  className="empty-state"
-                >
+                <TableCell colSpan={colCount} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {copy.loading}
                 </TableCell>
               </TableRow>
             ) : list.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={colCount}
-                  className="empty-state"
-                >
+                <TableCell colSpan={colCount} className="empty-state">
                   <EmptyIcon className="empty-state-icon" />
                   {copy.noData}
                 </TableCell>
@@ -414,11 +405,7 @@ export function BannerAdminPage({
             <DialogHeader>
               <DialogTitle>{editing ? copy.editTitle : copy.createTitle}</DialogTitle>
             </DialogHeader>
-            {err && (
-              <div className="form-error">
-                {err}
-              </div>
-            )}
+            {err && <div className="form-error">{err}</div>}
             <div className="space-y-2">
               <Label>{copy.labelTitle}</Label>
               <Input
@@ -478,7 +465,12 @@ export function BannerAdminPage({
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeDialog} disabled={saveMut.isPending}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeDialog}
+                disabled={saveMut.isPending}
+              >
                 {copy.cancel}
               </Button>
               <Button type="submit" disabled={saveMut.isPending}>
@@ -493,5 +485,3 @@ export function BannerAdminPage({
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-

@@ -18,7 +18,7 @@ import { NewsArticleTable } from './NewsArticleTable'
 import { NewsArticleDialog } from './NewsArticleDialog'
 import { NewsInfoTable } from './NewsInfoTable'
 import { NewsInfoDialog } from './NewsInfoDialog'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminNewsPage() {
   const t = useTranslations('admin.news')
@@ -39,7 +39,7 @@ export default function AdminNewsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="page-title">{t('articlesTitle')}</h1>
+          <AdminPageTitle className="page-title">{t('articlesTitle')}</AdminPageTitle>
           <p className="page-subtitle">{t('articlesSubtitle')}</p>
         </div>
         <Button asChild variant="outline" size="sm">

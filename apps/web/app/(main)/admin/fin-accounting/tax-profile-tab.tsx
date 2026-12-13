@@ -14,6 +14,7 @@ import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 interface FinTaxProfile {
   id: string
@@ -241,7 +242,7 @@ export function TaxProfileTab({
               <Empty text={t('noTaxProfiles')} />
             ) : (
               <div className="max-h-64 overflow-auto">
-                <table className="w-full">
+                <AdminTable className="w-full">
                   <thead>
                     <tr>
                       <th className={th}>{t('taxType')}</th>
@@ -301,7 +302,7 @@ export function TaxProfileTab({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             )}
 

@@ -12,7 +12,7 @@ import { ChevronLeft, Download, Layers, Loader2, Upload } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   Button,
   SearchInput,
@@ -105,7 +105,7 @@ export default function AdminLearnSignupBatchPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">批量报名管理</h1>
+        <AdminPageTitle className="page-title">批量报名管理</AdminPageTitle>
         <p className="page-subtitle">管理批量报名记录,支持导入与导出</p>
       </div>
 

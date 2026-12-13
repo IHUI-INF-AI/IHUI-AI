@@ -12,6 +12,7 @@ import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import type { Skill } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   skills: Skill[]
@@ -76,7 +77,7 @@ export function SkillTable({
 
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('name')}</th>
@@ -148,7 +149,7 @@ export function SkillTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
       <div className="flex items-center justify-between px-4 py-2.5 text-body text-muted-foreground">
         <span>{t('total', { total })}</span>
       </div>

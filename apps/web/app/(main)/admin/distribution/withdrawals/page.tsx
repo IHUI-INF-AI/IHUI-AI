@@ -17,7 +17,7 @@ import { WithdrawalsFilter } from './WithdrawalsFilter'
 import { WithdrawalsTable } from './WithdrawalsTable'
 import { PAGE_SIZE, fetchWithdrawals } from './helpers'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 export default function AdminDistributionWithdrawalsPage() {
   const locale = useLocale()
@@ -66,7 +66,7 @@ export default function AdminDistributionWithdrawalsPage() {
   })
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <Link
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -76,7 +76,7 @@ export default function AdminDistributionWithdrawalsPage() {
       </Link>
 
       <div>
-        <h1 className="page-title">提现申请</h1>
+        <AdminPageTitle className="page-title">提现申请</AdminPageTitle>
         <p className="page-subtitle">审核用户提现请求</p>
       </div>
 
@@ -115,7 +115,7 @@ export default function AdminDistributionWithdrawalsPage() {
           onNext={() => setPage((p) => p + 1)}
         />
       )}
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

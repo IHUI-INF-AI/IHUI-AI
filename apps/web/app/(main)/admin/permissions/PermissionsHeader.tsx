@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Key, Shield, Boxes, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   total: number
@@ -39,10 +40,10 @@ export function PermissionsHeader({ total, resourceCount, actionCount }: Props) 
   return (
     <>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Key className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">

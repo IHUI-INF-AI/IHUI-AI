@@ -21,7 +21,7 @@ import { WithdrawalFailDialog } from './WithdrawalFailDialog'
 import { WithdrawalFlowTable } from './WithdrawalFlowTable'
 import { WithdrawalFlowDialog } from './WithdrawalFlowDialog'
 import { WithdrawalConflictTable } from './WithdrawalConflictTable'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminShopWithdrawalsPage() {
   const t = useTranslations('admin.shop')
@@ -41,10 +41,10 @@ export default function AdminShopWithdrawalsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Wallet className="h-6 w-6 text-primary" />
           {t('withdrawals.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('withdrawals.subtitle')}</p>
       </div>
 

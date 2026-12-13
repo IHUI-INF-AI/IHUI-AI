@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
   BarChart3,
   Button,
@@ -65,7 +65,7 @@ export default function EduReportsSignupPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">报名统计</h1>
+        <AdminPageTitle className="page-title">报名统计</AdminPageTitle>
         <p className="page-subtitle">汇总课程报名、完成、在学与退款人数</p>
       </div>
 

@@ -28,7 +28,7 @@ import {
   Trash2,
 } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 
 interface Course {
@@ -92,7 +92,7 @@ export default function EduCourseTrashPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

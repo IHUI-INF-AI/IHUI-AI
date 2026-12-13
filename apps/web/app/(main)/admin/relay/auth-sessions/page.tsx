@@ -23,7 +23,7 @@ import { toast } from 'sonner'
 import { Badge, Button } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 import {
@@ -154,10 +154,10 @@ export default function RelayAuthSessionsPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <RadioTower aria-hidden="true" />
             自助授权入池
-          </h1>
+          </AdminPageTitle>
           <p className="text-body text-muted-foreground">
             免客户端把上游账号捞进号池:设备授权(扫码/输码)或个人访问令牌直贴。凭证不外显,终局全部留审计。
           </p>

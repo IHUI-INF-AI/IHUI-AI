@@ -30,7 +30,7 @@ import {
 } from '@/lib/api/admin-tool-gen'
 import { FieldEditor, TemplateSelector } from '@/components/admin/tool/gen/field-editor'
 import { GenResultViewer } from '@/components/admin/tool/gen/result-viewer'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export default function ToolGenPage() {
@@ -101,10 +101,10 @@ export default function ToolGenPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <MagicIcon className="h-6 w-6 text-primary" />
           <span>{t('title')}</span>
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('description')}</p>
       </div>
 

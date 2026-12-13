@@ -8,6 +8,7 @@ import { Loader2, Edit, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { COLS, th } from './helpers'
 import type { AiGcItem } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: AiGcItem[]
@@ -21,7 +22,7 @@ export function AiGcTable({ list, isLoading, delPending, onEdit, onDelete }: Pro
   const t = useTranslations('admin.aiGc')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colCover')}</th>
@@ -36,20 +37,14 @@ export function AiGcTable({ list, isLoading, delPending, onEdit, onDelete }: Pro
         <tbody>
           {isLoading ? (
             <tr>
-              <td
-                colSpan={COLS.length + 2}
-                className="empty-state"
-              >
+              <td colSpan={COLS.length + 2} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </td>
             </tr>
           ) : list.length === 0 ? (
             <tr>
-              <td
-                colSpan={COLS.length + 2}
-                className="empty-state"
-              >
+              <td colSpan={COLS.length + 2} className="empty-state">
                 {t('noData')}
               </td>
             </tr>
@@ -94,7 +89,7 @@ export function AiGcTable({ list, isLoading, delPending, onEdit, onDelete }: Pro
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

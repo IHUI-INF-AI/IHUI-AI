@@ -12,6 +12,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '
 import { fetchApi } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 interface ThemeForm {
   name: string
@@ -95,9 +96,8 @@ export default function CreateThemePage() {
   }
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 px-4 py-4">
-      <h1 className="page-title">创建主题</h1>
+    <AdminPageContainer>
+      <AdminPageTitle className="page-title">创建主题</AdminPageTitle>
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>
@@ -241,7 +241,6 @@ export default function CreateThemePage() {
           </CardContent>
         </Card>
       </form>
-    </div>
     </AdminPageContainer>
   )
 }

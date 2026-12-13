@@ -37,7 +37,7 @@ import {
 } from '@ihui/ui-react'
 import type { TreeNode } from '@ihui/ui-react'
 
-import { PageShell } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
@@ -269,11 +269,7 @@ export function AdminCategoryDialog({
           <DialogHeader>
             <DialogTitle>{editing ? labels.editTitle : labels.createTitle}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           {showParent && (
             <div className="space-y-2">
               <Label>{labels.fieldParent}</Label>
@@ -372,8 +368,7 @@ export function AdminCategoryPage({
 
   const { data, isLoading, error } = useQuery({
     queryKey: [namespace, 'categories', 'all'],
-    queryFn: () =>
-      apiOrThrow<{ list: AdminCategory[] }>(apiBase).then((d) => d.list ?? []),
+    queryFn: () => apiOrThrow<{ list: AdminCategory[] }>(apiBase).then((d) => d.list ?? []),
   })
 
   const saveMut = useMutation({
@@ -456,9 +451,9 @@ export function AdminCategoryPage({
             {backLabel}
           </Link>
         </Button>
-        ) : null}
+      ) : null}
       <div>
-        <h1 className="page-title">{t('categoriesTitle')}</h1>
+        <AdminPageTitle className="page-title">{t('categoriesTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('categoriesSubtitle')}</p>
       </div>
 
@@ -525,4 +520,3 @@ export function AdminCategoryPage({
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

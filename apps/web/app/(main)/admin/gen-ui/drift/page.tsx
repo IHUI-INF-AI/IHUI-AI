@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminTable } from '@/components/common'
 
 type DriftStatus = 'ok' | 'warning' | 'error' | 'unavailable'
 
@@ -397,7 +397,7 @@ export default function GenUiDriftPage() {
               </label>
             </div>
             <div className="overflow-x-auto">
-              <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-body">
+              <AdminTable className="font-[weight:inherit] w-full min-w-[860px] text-left text-body">
                 <thead className="font-[weight:inherit] bg-muted/40 text-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 font-medium">specId</th>
@@ -457,7 +457,7 @@ export default function GenUiDriftPage() {
                     )
                   })}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
             {items.length === 0 && (
               <p className="font-[weight:inherit] px-4 py-8 text-center text-body text-muted-foreground">

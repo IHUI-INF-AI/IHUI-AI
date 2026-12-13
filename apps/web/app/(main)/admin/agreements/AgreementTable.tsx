@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, FileText } from 'lucide-react'
 import { th } from './helpers'
 import type { Agreement } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: Agreement[]
@@ -21,7 +22,7 @@ export function AgreementTable({ list, isLoading, deletePending, onEdit, onDelet
   const tc = useTranslations('common')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colType')}</th>
@@ -69,7 +70,7 @@ export function AgreementTable({ list, isLoading, deletePending, onEdit, onDelet
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

@@ -23,7 +23,7 @@ import type { EChartsOption } from 'echarts'
 import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { DOWNLOADS_CONFIG, PLATFORM_META } from '@/config/downloads.config'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminTable } from '@/components/common'
 
 type PlatformKey =
   'web' | 'desktop' | 'ios' | 'android-apk' | 'mobile' | 'wechat-miniapp' | 'extension' | 'cli'
@@ -276,7 +276,7 @@ export default function DownloadsPage() {
                 <CardTitle className="text-base">{t('detail')}</CardTitle>
               </CardHeader>
               <CardContent>
-                <table className="w-full text-body">
+                <AdminTable className="w-full text-body">
                   <thead>
                     <tr className="text-left text-label text-muted-foreground">
                       <th className="pb-2 font-medium">{t('platform')}</th>
@@ -295,7 +295,7 @@ export default function DownloadsPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </CardContent>
             </Card>
           </div>
@@ -308,7 +308,7 @@ export default function DownloadsPage() {
           <p className="text-label text-muted-foreground">{t('pendingDesc')}</p>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead>
               <tr className="text-left text-label text-muted-foreground">
                 <th className="pb-2 font-medium">{t('platform')}</th>
@@ -347,7 +347,7 @@ export default function DownloadsPage() {
                 )
               })}
             </tbody>
-          </table>
+          </AdminTable>
           <p className="mt-3 text-label text-muted-foreground">
             {t('pendingConfigFile')}:{' '}
             <code className="rounded bg-muted px-1.5 py-0.5">

@@ -29,7 +29,7 @@ import {
   buildParams,
 } from './helpers'
 import type { AuthVeriCode, AuthVeriCodeForm, AuthVeriCodeSearch, ListData } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AuthVeriCodesPage() {
   const t = useTranslations('adminAuthVeriCode')
@@ -117,10 +117,10 @@ export default function AuthVeriCodesPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <KeyRound className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={`${PERM}:export`}>
             <Button variant="outline" size="sm" onClick={handleExport}>

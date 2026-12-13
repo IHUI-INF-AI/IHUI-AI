@@ -17,7 +17,7 @@ import { OperationLogsTable } from './OperationLogsTable'
 import { OperationLogsDetailDialog } from './OperationLogsDetailDialog'
 import { RESOURCE, BIZ_TYPE, STATUS_LABEL, api } from './helpers'
 import type { OperLog } from './types'
-import { LogPager, AdminPageContainer } from '@/components/common'
+import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useLogList } from '@/hooks/use-log-list'
 
@@ -79,10 +79,10 @@ export default function OperationLogsPage() {
 
   return (
     <AdminPageContainer>
-      <h1 className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2 page-title">
         <Activity className="h-6 w-6 text-primary" />
         {t('operationLogs.title')}
-      </h1>
+      </AdminPageTitle>
 
       <OperationLogsFilter
         value={search}

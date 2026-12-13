@@ -64,7 +64,7 @@ vi.mock('@ihui/ui-react', () => ({
     </button>
   ),
   Input: (props: React.ComponentProps<'input'>) => <input {...props} />,
-  Table: ({ children }: { children?: React.ReactNode }) => <table>{children}</table>,
+  Table: ({ children }: { children?: React.ReactNode }) => <AdminTable>{children}</AdminTable>,
   TableHeader: ({ children }: { children?: React.ReactNode }) => <thead>{children}</thead>,
   TableBody: ({ children }: { children?: React.ReactNode }) => <tbody>{children}</tbody>,
   TableRow: ({
@@ -91,6 +91,7 @@ vi.mock('lucide-react', () => {
 })
 
 import OrgGovernancePage from '../page'
+import { AdminTable } from '@/components/common'
 
 const SUMMARY = {
   orgId: 'org-1',
@@ -146,7 +147,10 @@ const EMPTY_SUMMARY = {
   byMember: [],
   byModel: [],
   byDay: [],
-  agentBillings: { note: 'agent_billings 为 智能体平台级账单,无组织归属列,按模型汇总仅作参考', byModel: [] },
+  agentBillings: {
+    note: 'agent_billings 为 智能体平台级账单,无组织归属列,按模型汇总仅作参考',
+    byModel: [],
+  },
 }
 
 function ok<T>(data: T) {
@@ -164,10 +168,7 @@ function mockRoutes(overrides: { summary?: unknown; policies?: unknown; put?: un
     }
     // PUT /api/org/policies/:key
     return Promise.resolve(
-      ok(
-        overrides.put ??
-          policyRow('model_allowlist', {}, 4, true, '2026-10-30T09:00:00.000Z'),
-      ),
+      ok(overrides.put ?? policyRow('model_allowlist', {}, 4, true, '2026-10-30T09:00:00.000Z')),
     )
   })
 }
@@ -215,9 +216,7 @@ describe('企业治理控制台(G6)', () => {
     expect(screen.getByTestId('org-policy-trail')).toBeTruthy()
 
     // 组织概览:orgId 与默认最近 30 天周期(加载态有同 testid 占位,须等文本落定)
-    await waitFor(() =>
-      expect(screen.getByTestId('org-overview-org-id').textContent).toBe('org-1'),
-    )
+    await waitFor(() => expect(screen.getByTestId('org-overview-org-id').textContent).toBe('org-1'))
     expect(screen.getByTestId('org-period-from')).toBeTruthy()
     expect(screen.getByTestId('org-period-to')).toBeTruthy()
 
@@ -284,14 +283,14 @@ describe('企业治理控制台(G6)', () => {
     // 文本域按行回填 modelIds,下拉回填 mode
     const input = screen.getByTestId('policy-model_allowlist-input') as HTMLTextAreaElement
     expect(input.value).toBe('gpt-4o')
-    expect(
-      (screen.getByTestId('policy-model_allowlist-mode') as HTMLSelectElement).value,
-    ).toBe('block')
+    expect((screen.getByTestId('policy-model_allowlist-mode') as HTMLSelectElement).value).toBe(
+      'block',
+    )
 
     // feature_flags 文本域按 flag=value 回填
-    expect(
-      (screen.getByTestId('policy-feature_flags-input') as HTMLTextAreaElement).value,
-    ).toBe('betaSearch=true')
+    expect((screen.getByTestId('policy-feature_flags-input') as HTMLTextAreaElement).value).toBe(
+      'betaSearch=true',
+    )
   })
 
   it('⑤ 保存 model_allowlist:PUT body 与逐键契约完全一致', async () => {

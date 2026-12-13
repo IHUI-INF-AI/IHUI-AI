@@ -29,7 +29,7 @@ import {
   TooltipTrigger,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 /** 安装状态 → 展示样式(active/removed 之外的状态按原样展示,兜底灰) */
 function statusTone(status: string): string {
@@ -68,10 +68,10 @@ export default function GithubAppAdminPage() {
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <GitBranch className="h-6 w-6 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
@@ -125,7 +125,7 @@ export default function GithubAppAdminPage() {
           </div>
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">{t('colInstallation')}</th>
@@ -142,7 +142,7 @@ export default function GithubAppAdminPage() {
                   <InstallationRow key={row.installationId} row={row} t={t} />
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

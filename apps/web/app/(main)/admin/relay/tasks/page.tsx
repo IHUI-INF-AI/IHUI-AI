@@ -40,7 +40,7 @@ import {
   type WorkbuddyTaskKind,
   type WorkbuddyTaskRunView,
 } from '@/lib/relay-task-center'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminTable } from '@/components/common'
 
 interface RelayTask {
   id: string
@@ -137,7 +137,7 @@ export default function RelayTasksPage() {
         </div>
       ) : (
         <div className="rounded-lg border">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead>
               <tr className="text-muted-foreground text-left even:bg-muted/30">
                 <th className="px-3 py-2 font-medium">任务</th>
@@ -223,7 +223,7 @@ export default function RelayTasksPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       )}
 
@@ -349,7 +349,7 @@ function WorkbuddyAutomation() {
           <p className="text-muted-foreground text-body">{t('wbNoTasks')}</p>
         ) : (
           <div className="rounded-lg border">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead>
                 <tr className="text-muted-foreground text-left even:bg-muted/30">
                   <th className="px-3 py-2 font-medium">{t('wbColTask')}</th>
@@ -393,7 +393,7 @@ function WorkbuddyAutomation() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
 

@@ -21,6 +21,7 @@ import { FileCheck2 } from 'lucide-react'
 
 import { api, FIN_RESOURCE, type FinClient } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
+import { AdminTable } from '@/components/common'
 
 interface ReturnRow {
   id: string
@@ -228,7 +229,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
         <Empty text={t('filingEmpty')} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('colPeriod')}</th>
@@ -322,7 +323,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       )}
     </Card>

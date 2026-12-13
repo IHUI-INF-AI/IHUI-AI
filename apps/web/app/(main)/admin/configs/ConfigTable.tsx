@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Loader2, Edit, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { th, CATEGORY_KEY } from './helpers'
 import type { Config } from './types'
@@ -25,7 +25,7 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
   const t = useTranslations('admin.configs')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={th}>{t('colKey')}</th>
@@ -116,7 +116,7 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

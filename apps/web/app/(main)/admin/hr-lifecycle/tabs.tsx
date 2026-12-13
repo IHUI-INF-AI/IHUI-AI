@@ -28,6 +28,7 @@ import {
 
 // 共享小组件在 ui.tsx;离职/发薪两 tab 在各自文件(单文件行数门)
 import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
+import { AdminTable } from '@/components/common'
 
 /** 看板:今天该干什么(合同到期 / 试用到期 / 招聘缺口 / 离职在途) */
 export function BoardTab() {
@@ -90,7 +91,7 @@ export function BoardTab() {
         {ov.probationDue.employees.length === 0 ? (
           <Empty text={t('probationNone')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('employeeNo')}</th>
@@ -109,7 +110,7 @@ export function BoardTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
     </div>
@@ -230,7 +231,7 @@ export function ContractsTab() {
         {contracts.length === 0 ? (
           <Empty text={t('noContracts')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('contractNo')}</th>
@@ -301,7 +302,7 @@ export function ContractsTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
@@ -324,7 +325,7 @@ export function ContractsTab() {
         {due.length === 0 ? (
           <Empty text={t('probationNone')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('employeeNo')}</th>
@@ -373,7 +374,7 @@ export function ContractsTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
     </div>
@@ -508,7 +509,7 @@ export function RecruitTab() {
         {openings.length === 0 ? (
           <Empty text={t('noOpenings')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('openingCode')}</th>
@@ -531,7 +532,7 @@ export function RecruitTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
 
@@ -567,7 +568,7 @@ export function RecruitTab() {
         {cands.length === 0 ? (
           <Empty text={t('noCandidates')} />
         ) : (
-          <table className="w-full">
+          <AdminTable className="w-full">
             <thead>
               <tr>
                 <th className={th}>{t('candidateName')}</th>
@@ -640,7 +641,7 @@ export function RecruitTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </Card>
     </div>

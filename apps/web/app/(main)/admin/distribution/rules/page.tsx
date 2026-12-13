@@ -26,6 +26,7 @@ import { Drawer } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 interface Rule {
   id: string
@@ -108,8 +109,7 @@ export default function AdminDistributionRulesPage() {
   }
 
   return (
-    <AdminPageContainer padded={false}>
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <Link
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -119,7 +119,7 @@ export default function AdminDistributionRulesPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title">佣金规则</h1>
+          <AdminPageTitle className="page-title">佣金规则</AdminPageTitle>
           <p className="page-subtitle">配置分级佣金比例</p>
         </div>
         <Button onClick={openCreate}>
@@ -246,7 +246,6 @@ export default function AdminDistributionRulesPage() {
           </div>
         </div>
       </Drawer>
-    </div>
     </AdminPageContainer>
   )
 }

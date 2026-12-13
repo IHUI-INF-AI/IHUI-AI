@@ -18,7 +18,7 @@ import { MaterialsTable } from './MaterialsTable'
 import { MaterialsDialog } from './MaterialsDialog'
 import { PAGE_SIZE, EMPTY, materialToForm } from './helpers'
 import type { Material, MForm } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduLearnMaterialsPage() {
   const t = useTranslations('admin.edu.learn.materials')
@@ -112,7 +112,7 @@ export default function EduLearnMaterialsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <MaterialsFilter typeFilter={typeFilter} onTypeChange={setTypeFilter} onCreate={openCreate} />

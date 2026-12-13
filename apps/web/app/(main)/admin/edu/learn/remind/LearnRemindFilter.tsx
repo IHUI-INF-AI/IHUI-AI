@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { Plus, ChevronLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   onCreate: () => void
@@ -18,7 +19,7 @@ export function LearnRemindFilter({ onCreate }: Props) {
   return (
     <>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <div className="flex items-center gap-2">

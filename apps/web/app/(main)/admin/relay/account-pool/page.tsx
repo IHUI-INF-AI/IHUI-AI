@@ -10,10 +10,42 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
-import { Button, CalendarCheck, Checkbox, Copy, FileText, Loader2, LogIn, MonitorDown, PartyPopper, Pencil, Power, RefreshCw, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ShieldAlert, ShieldCheck, Switch, Plus, Tabs, TabsContent, TabsList, TabsTrigger, Trash2, TriangleAlert, Users, Wallet, Cpu } from '@ihui/ui-react'
+import {
+  Button,
+  CalendarCheck,
+  Checkbox,
+  Copy,
+  FileText,
+  Loader2,
+  LogIn,
+  MonitorDown,
+  PartyPopper,
+  Pencil,
+  Power,
+  RefreshCw,
+  SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  ShieldAlert,
+  ShieldCheck,
+  Switch,
+  Plus,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Trash2,
+  TriangleAlert,
+  Users,
+  Wallet,
+  Cpu,
+} from '@ihui/ui-react'
 import { Globe } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
@@ -871,13 +903,11 @@ export default function AdminRelayAccountPoolPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Users className="h-6 w-6 text-primary" />
             账号池管理
-          </h1>
-          <p className="page-subtitle">
-            第三方 AI IDE 账号导入、调度与健康检查
-          </p>
+          </AdminPageTitle>
+          <p className="page-subtitle">第三方 AI IDE 账号导入、调度与健康检查</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
@@ -1061,7 +1091,7 @@ export default function AdminRelayAccountPoolPage() {
 
           <div className="rounded-lg border border-border bg-card">
             <div className="overflow-x-auto">
-              <table className="w-full text-body">
+              <AdminTable className="w-full text-body">
                 <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
                   <tr>
                     <th className="px-3 py-2 text-left">
@@ -1219,10 +1249,12 @@ export default function AdminRelayAccountPoolPage() {
                                 </span>
                                 <Tooltip content="复制 uid">
                                   <span className="inline-flex">
-                                    <Button size="icon-3xs"
+                                    <Button
+                                      size="icon-3xs"
 
                                       onClick={() => copyUid(k.uid!)}
-                                     variant="icon-muted">
+                                      variant="icon-muted"
+                                    >
                                       <Copy />
                                     </Button>
                                   </span>
@@ -1658,7 +1690,7 @@ export default function AdminRelayAccountPoolPage() {
                     })
                   )}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
           </div>
 
@@ -1708,7 +1740,7 @@ export default function AdminRelayAccountPoolPage() {
 
           <div className="rounded-lg border border-border bg-card">
             <div className="overflow-x-auto">
-              <table className="w-full text-body">
+              <AdminTable className="w-full text-body">
                 <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
                   <tr>
                     <th className="px-3 py-2 text-left">平台</th>
@@ -1848,7 +1880,7 @@ export default function AdminRelayAccountPoolPage() {
                     })
                   )}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
           </div>
 

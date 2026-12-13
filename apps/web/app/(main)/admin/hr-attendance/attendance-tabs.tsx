@@ -17,6 +17,7 @@ import { api, PERM, RESOURCE } from './helpers'
 import { inputCls } from './ui'
 import { Section } from './section'
 import type { HrAttendanceRecord, HrAttendanceRuleDto, ListData } from './types'
+import { AdminTable } from '@/components/common'
 
 export function RuleTab({
   t,
@@ -163,7 +164,7 @@ export function RecordsTab({
       ) : list.length === 0 ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <table className="font-[weight:inherit] w-full text-body">
+        <AdminTable className="font-[weight:inherit] w-full text-body">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-2 py-1">{t('colDate')}</th>
@@ -188,7 +189,7 @@ export function RecordsTab({
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
     </Section>
   )

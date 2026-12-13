@@ -8,7 +8,7 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Checkbox } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { th } from './helpers'
 import type { LoginLog } from './types'
 import { formatDate } from '@/lib/date-utils'
@@ -35,7 +35,7 @@ export function LoginLogTable({
   const t = useTranslations('admin.system')
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="w-10 px-4 py-2.5">
@@ -102,7 +102,7 @@ export function LoginLogTable({
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

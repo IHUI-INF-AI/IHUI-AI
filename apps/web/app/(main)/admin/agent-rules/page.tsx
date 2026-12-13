@@ -26,7 +26,7 @@ import {
   PARAMS_EXPORT_COLS,
 } from './helpers'
 import type { AgentRule, RuleParam, RuleForm } from './types'
-import { ListPager, PageShell } from '@/components/common'
+import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
 
 export default function AgentRulesPage() {
   const t = useTranslations('admin.agentRules')
@@ -168,7 +168,7 @@ export default function AgentRulesPage() {
   return (
     <PageShell className="max-w-6xl mx-auto space-y-4">
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

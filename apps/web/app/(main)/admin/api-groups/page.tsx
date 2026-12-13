@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { FolderTree, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { TruncatedText, AdminPageContainer } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 interface ApiGroup {
   id: string
@@ -37,10 +37,10 @@ export default function ApiGroupsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <FolderTree className="h-6 w-6 text-primary" />
           {t('apiGroups.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('apiGroups.subtitle')}</p>
       </div>
 
@@ -59,7 +59,7 @@ export default function ApiGroupsPage() {
         </div>
       ) : (
         <div className="table-shell">
-          <table className="w-full text-body">
+          <AdminTable className="w-full text-body">
             <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
               <tr>
                 <th className={th}>{t('apiGroups.colName')}</th>
@@ -84,7 +84,7 @@ export default function ApiGroupsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AdminTable>
         </div>
       )}
     </AdminPageContainer>

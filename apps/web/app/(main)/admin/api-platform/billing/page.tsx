@@ -8,13 +8,20 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Receipt, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Button } from '@ihui/ui-react'
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+  Button,
+} from '@ihui/ui-react'
 
 import { BillingSummaryCards } from './BillingSummaryCards'
 import { BillingRecordsTable } from './BillingRecordsTable'
 import { selectClass, api } from './helpers'
 import type { BillingRecord, BillingSummary } from './types'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function AdminApiPlatformBillingPage() {
   const t = useTranslations('adminApiBilling')
@@ -82,10 +89,10 @@ export default function AdminApiPlatformBillingPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <Receipt className="h-6 w-6 text-primary" />
           {t('title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

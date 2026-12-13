@@ -8,6 +8,7 @@ import * as React from 'react'
 import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { AdminPageTitle } from './AdminPageTitle'
 
 /**
  * 后台页面标题区唯一实现（2026-12-13 收敛）。
@@ -31,10 +32,10 @@ export function AdminPageHeader({
   return (
     <div className={cn('flex flex-wrap items-start justify-between gap-2', className)}>
       <div className="min-w-0">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle>
           {Icon ? <Icon className="h-6 w-6 shrink-0 text-primary" aria-hidden /> : null}
           <span className="min-w-0 break-words">{title}</span>
-        </h1>
+        </AdminPageTitle>
         {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

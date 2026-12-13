@@ -19,6 +19,7 @@ import {
   type AccountRow,
   type UsageData,
 } from '../account-pool-shared'
+import { AdminTable } from '@/components/common'
 
 /**
  * 调用日志侧滑(2026-12-12 从 3000 行页面抽出)
@@ -105,7 +106,7 @@ export function UsageDetailSheet({
                 <p className="py-8 text-center text-body text-muted-foreground">暂无调用明细</p>
               ) : (
                 <div className="overflow-x-auto rounded-md border border-border">
-                  <table className="w-full text-label">
+                  <AdminTable className="w-full text-label">
                     <thead className="bg-muted/50 text-muted-foreground [&>tr>th]:whitespace-nowrap">
                       <tr>
                         {detailCols.map((c) => (
@@ -129,7 +130,7 @@ export function UsageDetailSheet({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               )}
             </>

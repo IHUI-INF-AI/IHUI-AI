@@ -27,6 +27,7 @@ import {
   withAlpha,
 } from '@ihui/design-tokens'
 import type { NativeDashboard, NativePanel, PanelTarget } from './dashboard-config.generated'
+import { AdminTable } from '@/components/common'
 
 // ---------- 数据形状(与 /api/admin/monitor-panels/query 响应对齐) ----------
 
@@ -576,7 +577,7 @@ function TableBody({
   rows.sort((a, b) => (b.raw ?? -Infinity) - (a.raw ?? -Infinity))
   return (
     <div className="max-h-[220px] overflow-auto">
-      <table className="w-full text-left text-size-caption">
+      <AdminTable className="w-full text-left text-size-caption">
         <thead>
           <tr className="text-muted-foreground">
             <th className="px-2 py-1 font-normal">序列</th>
@@ -591,7 +592,7 @@ function TableBody({
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

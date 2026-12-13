@@ -22,7 +22,7 @@ import type {
   TicketReply,
   TicketReplyListData,
 } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 
 const PAGE_SIZE = 15
 const STATUS_BADGE: Record<TicketStatus, string> = {
@@ -109,10 +109,10 @@ export default function AdminTicketPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <LifeBuoy className="h-6 w-6 text-primary" />
           客服工单
-        </h1>
+        </AdminPageTitle>
         <select
           value={status}
           onChange={(e) => {
@@ -130,7 +130,7 @@ export default function AdminTicketPage() {
         </select>
       </div>
       <div className="table-shell bg-card">
-        <table className="w-full text-body">
+        <AdminTable className="w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">工单号</th>
@@ -212,7 +212,7 @@ export default function AdminTicketPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
       <ListPager
         summary={`共 ${total} 条`}
@@ -232,9 +232,7 @@ export default function AdminTicketPage() {
               工单对话
             </h2>
             <span className="text-label text-muted-foreground">
-              {repliesQuery.isLoading
-                ? '读取回复…'
-                : `共 ${repliesQuery.data?.total ?? 0} 条回复`}
+              {repliesQuery.isLoading ? '读取回复…' : `共 ${repliesQuery.data?.total ?? 0} 条回复`}
             </span>
           </div>
           {repliesQuery.isError ? (

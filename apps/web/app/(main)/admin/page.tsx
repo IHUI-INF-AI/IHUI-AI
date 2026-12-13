@@ -15,6 +15,7 @@ import { AdminOverviewCharts } from './AdminOverviewCharts'
 import { AdminDistributionCharts } from './AdminDistributionCharts'
 import { AdminExtraCharts } from './AdminExtraCharts'
 import { AdminDataMonitor } from './AdminDataMonitor'
+import { AdminPageContainer } from '@/components/common'
 
 export default function AdminDashboardPage() {
   const t = useTranslations('dashboard.admin')
@@ -34,7 +35,7 @@ export default function AdminDashboardPage() {
   })
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <PageHeader
         title={t('title')}
         subtitle={t('subtitle')}
@@ -58,7 +59,7 @@ export default function AdminDashboardPage() {
       <AdminDistributionCharts stats={stats} numFmt={numFmt} curFmt={curFmt} />
 
       <AdminExtraCharts stats={stats} />
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

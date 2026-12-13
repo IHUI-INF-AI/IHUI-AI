@@ -17,7 +17,7 @@ import { CourseAuditTable } from './CourseAuditTable'
 import { CourseAuditDialog } from './CourseAuditDialog'
 import { PAGE_SIZE, EXPORT_COLS, EMPTY_SEARCH } from './helpers'
 import type { Audit, CompareData, CourseAuditSearch, Snapshot } from './types'
-import { ListPager, AdminPageContainer } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 export default function EduCourseAuditPage() {
   const t = useTranslations('admin.edu.course.audit')
@@ -108,7 +108,7 @@ export default function EduCourseAuditPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="page-title">{t('title')}</h1>
+        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
       <CourseAuditFilter

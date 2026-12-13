@@ -13,7 +13,7 @@ import { apiOrThrow } from '@/lib/api'
 import { formatShortDateTime } from '@/lib/date-utils'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { type RefreshMemoryResult, refreshMemory } from '@ihui/api-client/endpoints/control-frames'
 
@@ -181,10 +181,10 @@ export default function MetaLearnerPage() {
     <AdminPageContainer>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Brain className="h-7 w-7 text-primary" />
             {t('title')}
-          </h1>
+          </AdminPageTitle>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -453,7 +453,7 @@ export default function MetaLearnerPage() {
                     />
                   ) : (
                     <div className="table-shell">
-                      <table className="w-full text-body">
+                      <AdminTable className="w-full text-body">
                         <thead className="bg-muted/50">
                           <tr>
                             <th className="px-3 py-2 text-left font-medium">{t('errorType')}</th>
@@ -476,7 +476,7 @@ export default function MetaLearnerPage() {
                             </tr>
                           ))}
                         </tbody>
-                      </table>
+                      </AdminTable>
                     </div>
                   )}
                 </div>
@@ -561,7 +561,7 @@ export default function MetaLearnerPage() {
           />
         ) : (
           <div className="table-shell">
-            <table className="w-full text-body">
+            <AdminTable className="w-full text-body">
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">{t('lessonType')}</th>
@@ -606,7 +606,7 @@ export default function MetaLearnerPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </AdminTable>
           </div>
         )}
       </section>

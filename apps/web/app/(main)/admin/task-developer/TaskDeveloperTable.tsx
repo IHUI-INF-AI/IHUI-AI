@@ -9,6 +9,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { STATUS_MAP, TH_CLS, fmtDate } from './helpers'
 import { PERMS } from './helpers'
 import type { TaskDeveloper } from './types'
+import { AdminTable } from '@/components/common'
 
 interface Props {
   list: TaskDeveloper[]
@@ -33,7 +34,7 @@ export function TaskDeveloperTable({
 }: Props) {
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5">
@@ -131,7 +132,7 @@ export function TaskDeveloperTable({
             })
           )}
         </tbody>
-      </table>
+      </AdminTable>
     </div>
   )
 }

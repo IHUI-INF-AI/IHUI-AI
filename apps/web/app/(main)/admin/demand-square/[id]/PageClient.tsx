@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 
 import { STATUS_CLASS, STATUS_KEY, fmtDate, fmtPrice } from '../helpers'
 import type { DemandRow } from '../types'
+import { AdminPageContainer } from '@/components/common'
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -93,16 +94,16 @@ export default function DemandSquareDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <div className="h-8 w-48 animate-pulse rounded bg-muted" />
         <div className="h-48 animate-pulse rounded-lg bg-muted" />
-      </div>
+      </AdminPageContainer>
     )
   }
 
   if (error || !demand) {
     return (
-      <div className="space-y-4 px-4 py-4">
+      <AdminPageContainer>
         <Link
           href="/admin/demand-square"
           className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
@@ -112,14 +113,14 @@ export default function DemandSquareDetailPage() {
         <p className="font-[weight:inherit] rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-body text-destructive">
           {error?.message ?? t('empty')}
         </p>
-      </div>
+      </AdminPageContainer>
     )
   }
 
   const pending = demand.status === 'pending'
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <AdminPageContainer>
       <Link
         href="/admin/demand-square"
         className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
@@ -271,7 +272,7 @@ export default function DemandSquareDetailPage() {
           </div>
         )}
       </div>
-    </div>
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

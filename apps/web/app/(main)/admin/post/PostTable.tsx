@@ -9,7 +9,7 @@ import { Loader2, Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, AdminTable } from '@/components/common'
 import { th } from './helpers'
 import type { Post } from './types'
 import { formatDate } from '@/lib/date-utils'
@@ -37,7 +37,7 @@ export function PostTable({
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   return (
     <div className="table-shell">
-      <table className="w-full text-body">
+      <AdminTable className="w-full text-body">
         <thead className="bg-muted/50">
           <tr>
             <th className="w-10 px-4 py-2.5">
@@ -129,7 +129,7 @@ export function PostTable({
             ))
           )}
         </tbody>
-      </table>
+      </AdminTable>
       <ConfirmDialogRenderer />
     </div>
   )

@@ -6,6 +6,7 @@
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { AdminPageTitle } from '@/components/common'
 
 interface Props {
   onCreate: () => void
@@ -16,7 +17,7 @@ export function AgreementFilter({ onCreate }: Props) {
   const tc = useTranslations('common')
   return (
     <div className="flex items-center justify-between">
-      <h1 className="page-title">{t('title')}</h1>
+      <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
       <Button size="sm" onClick={onCreate}>
         <Plus className="h-4 w-4" />
         {tc('create')}

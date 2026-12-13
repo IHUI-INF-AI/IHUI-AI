@@ -21,7 +21,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 interface SystemMetrics {
   cpu: number
@@ -98,10 +98,10 @@ export default function AdminSystemMonitorPage() {
   return (
     <AdminPageContainer>
       <div>
-        <h1 className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2 page-title">
           <MonitorCog className="h-6 w-6 text-primary" />
           {t('monitor.title')}
-        </h1>
+        </AdminPageTitle>
         <p className="page-subtitle">{t('monitor.subtitle')}</p>
       </div>
 

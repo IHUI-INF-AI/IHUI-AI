@@ -21,7 +21,7 @@ import { Database, Eraser, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface TableStat {
@@ -116,10 +116,10 @@ export default function DataManagementPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2 page-title">
             <Database className="h-5 w-5" aria-hidden />
             数据保留与清理
-          </h1>
+          </AdminPageTitle>
           <p className="page-subtitle">
             日志与事件流保留期管理:按表统计行数与最老记录,按保留天数批量清理,防磁盘膨胀。
           </p>
@@ -152,7 +152,7 @@ export default function DataManagementPage() {
       </div>
 
       <div className="table-shell">
-        <table className="w-full text-label" style={{ tableLayout: 'fixed' }}>
+        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
           <thead className="bg-muted/50 text-left text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">表</th>
@@ -219,7 +219,7 @@ export default function DataManagementPage() {
               ))
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </div>
 
       {lastResult && (
