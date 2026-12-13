@@ -119,42 +119,46 @@ export function HostGitSection() {
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('hostGit.title')}
         </span>
-        <Button variant="outline"
+        <Button
+        size="2xs" variant="outline"
           type="button"
           onClick={() => void authorize(root)}
           disabled={!root || busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-authorize-btn"
           data-has-root={root ? 'true' : 'false'}
         >
           <ShieldCheck className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.authorize')}</span>
         </Button>
-        <Button variant="outline"
+        <Button
+        size="2xs" variant="outline"
           type="button"
           onClick={() => void refresh()}
           disabled={busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-refresh-btn"
         >
           <RefreshCw className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.refresh')}</span>
         </Button>
-        <Button variant="outline"
+        <Button
+        size="2xs" variant="outline"
           type="button"
           onClick={() => void scanIndex()}
           disabled={busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-index-btn"
         >
           <FolderTree className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.indexScan')}</span>
         </Button>
-        <Button variant="outline"
+        <Button
+        size="2xs" variant="outline"
           type="button"
           onClick={() => void buildFulltext()}
           disabled={!root || busy !== null}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-build-btn"
         >
           <Database className="h-3 w-3" aria-hidden />
@@ -178,10 +182,11 @@ export function HostGitSection() {
           className="h-6 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground/60 disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-input"
         />
-        <Button variant="outline"
+        <Button
+        size="2xs" variant="outline"
           type="submit"
           disabled={!root || busy !== null || query.trim() === ''}
-          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-search-btn"
         >
           <Search className="h-3 w-3" aria-hidden />

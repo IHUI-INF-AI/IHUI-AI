@@ -569,8 +569,8 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && row.status === 'ready' && (
                       <Button
                         variant="ghost"
-                        size="xs"
-                        className="h-6 px-2 text-label text-emerald-600 hover:text-emerald-600"
+                        size="2xs"
+                        className="text-emerald-600 hover:text-emerald-600"
                         disabled={startTask.isPending}
                         onClick={() => startTask.mutate(row.id)}
                         data-testid="unified-start-btn"
@@ -583,8 +583,8 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && row.status === 'in_progress' && (
                       <Button
                         variant="ghost"
-                        size="xs"
-                        className="h-6 px-2 text-label text-red-600 hover:text-red-600"
+                        size="2xs"
+                        className="text-red-600 hover:text-red-600"
                         disabled={stopKanban.isPending}
                         onClick={() => stopKanban.mutate(row.id)}
                         data-testid="unified-stop-btn"
@@ -597,8 +597,8 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'background' && row.kind === 'running' && (
                       <Button
                         variant="ghost"
-                        size="xs"
-                        className="h-6 px-2 text-label text-red-600 hover:text-red-600"
+                        size="2xs"
+                        className="text-red-600 hover:text-red-600"
                         onClick={() => cancelDispatch.mutate(row.id)}
                         data-testid="unified-stop-btn"
                       >
@@ -610,8 +610,8 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && (
                       <Button
                         variant="ghost"
-                        size="xs"
-                        className="h-6 px-2 text-label"
+                        size="2xs"
+
                         onClick={() => {
                           setEditingKey(row.key)
                           setEditDraft(row.name)
@@ -626,9 +626,8 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && (
                       <Button
                         variant="ghost"
-                        size="xs"
+                        size="2xs"
                         className={cn(
-                          'h-6 px-2 text-label',
                           selected?.key === row.key && 'text-primary',
                         )}
                         onClick={() => setSelected((cur) => (cur?.key === row.key ? null : row))}

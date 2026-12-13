@@ -166,13 +166,13 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
         const Icon = tab.icon
         return (
           <Button
+        size="2xs"
             variant="bare"
             key={tab.mode}
             type="button"
             onClick={() => p.setTabMode(tab.mode)}
             className={cn(
-              'h-auto',
-              'flex h-6 items-center gap-1 rounded-md px-2 text-label font-medium transition-colors',
+              'flex items-center gap-1 rounded-md font-medium transition-colors',
               isActive
                 ? 'bg-primary/10 text-primary'
                 : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -231,13 +231,13 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
       <Eye className="h-3 w-3 text-muted-foreground" />
       <span className="text-label text-muted-foreground">文件监听</span>
       <Button
+        size="2xs"
         variant="bare"
         type="button"
         onClick={p.handleStartWatch}
         disabled={p.watchLoading || !p.activeWorkspacePath}
         className={cn(
-          'h-auto',
-          'flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60',
+          'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background text-foreground hover:bg-muted/60',
           (p.watchLoading || !p.activeWorkspacePath) && 'cursor-not-allowed opacity-60',
         )}
       >
@@ -245,11 +245,12 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         <span>启动</span>
       </Button>
       <Button
+        size="2xs"
         variant="outline"
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}
-        className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60 disabled:opacity-60"
+        className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
       >
         <EyeOff className="h-3 w-3" />
         <span>刷新</span>

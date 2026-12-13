@@ -71,9 +71,10 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <Button
+        size="2xs"
           variant="default"
           onClick={handleInstall}
-          className="h-6 rounded-md bg-cta px-2 text-label font-medium text-cta-foreground hover:bg-cta/90"
+          className="rounded-md bg-cta font-medium text-cta-foreground hover:bg-cta/90"
         >
           {t('action')}
         </Button>

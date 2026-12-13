@@ -326,8 +326,8 @@ export function BackgroundAgentsPanel({
                         {view.action === 'stop' && (
                           <Button
                             variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-label text-red-600 hover:text-red-600"
+                            size="2xs"
+                            className="text-red-600 hover:text-red-600"
                             onClick={() => void handleStop(agent.agent_id)}
                           >
                             {t('cancel')}
@@ -337,16 +337,16 @@ export function BackgroundAgentsPanel({
                           <>
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-6 px-2 text-label text-red-600 hover:text-red-600"
+                              size="2xs"
+                              className="text-red-600 hover:text-red-600"
                               onClick={() => void handleStop(agent.agent_id)}
                             >
                               {tb('action.retryStop')}
                             </Button>
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-6 px-2 text-label"
+                              size="2xs"
+
                               onClick={() => ignoreStopFailure(agent.agent_id)}
                             >
                               {tb('action.ignore')}
@@ -356,8 +356,8 @@ export function BackgroundAgentsPanel({
                         {agent.status === 'completed' && (
                           <Button
                             variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-label"
+                            size="2xs"
+
                             onClick={() => onViewResult?.(agent.agent_id)}
                           >
                             {t('viewResult')}
@@ -366,8 +366,8 @@ export function BackgroundAgentsPanel({
                         {agent.status !== 'running' && (
                           <Button
                             variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-label"
+                            size="2xs"
+
                             onClick={() => onPurge?.(agent.agent_id)}
                           >
                             {t('delete')}

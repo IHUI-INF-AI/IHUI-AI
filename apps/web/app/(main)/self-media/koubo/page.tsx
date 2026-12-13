@@ -355,9 +355,9 @@ export default function KouboPage() {
                         </h4>
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="2xs"
                           onClick={() => copyArticle(a.index, a.content)}
-                          className="h-6 px-2 text-label"
+
                         >
                           {copiedIdx === a.index ? (
                             <>

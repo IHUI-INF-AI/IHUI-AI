@@ -125,23 +125,25 @@ export function AgentResultFooter({
             {isPaused ? t('agentPane.paused') : t('agentPane.running')}
           </span>
         )}
-        <Button variant="outline"
+        <Button
+        size="2xs" variant="outline"
           type="button"
           onClick={onStop}
           disabled={!isRunning}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="agent-pane-stop-btn"
         >
           <Square className="h-3 w-3" aria-hidden />
           <span>{t('agentPane.stop')}</span>
         </Button>
         {showPause && (
-          <Button variant="outline"
+          <Button
+        size="2xs" variant="outline"
             type="button"
             onClick={onPause}
             disabled={!pauseAvailable || pending !== null}
             aria-busy={pending === 'pause' || undefined}
-            className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             data-testid="agent-pane-pause-btn"
           >
             <Pause className="h-3 w-3" aria-hidden />
@@ -149,23 +151,25 @@ export function AgentResultFooter({
           </Button>
         )}
         {showResume && (
-          <Button variant="outline"
+          <Button
+        size="2xs" variant="outline"
             type="button"
             onClick={onResume}
             disabled={pending !== null}
             aria-busy={pending === 'resume' || undefined}
-            className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             data-testid="agent-pane-resume-btn"
           >
             <Play className="h-3 w-3" aria-hidden />
             <span>{t('agentPane.resume')}</span>
           </Button>
         )}
-        <Button variant="outline"
+        <Button
+        size="2xs" variant="outline"
           type="button"
           onClick={onClear}
           disabled={isRunning}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="agent-pane-clear-btn"
         >
           <Trash2 className="h-3 w-3" aria-hidden />
