@@ -115,7 +115,7 @@ export default function ExportPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">导出 / 导入</AdminPageTitle>
+        <AdminPageTitle>导出 / 导入</AdminPageTitle>
         <p className="page-subtitle">主题配置的导出与导入</p>
       </div>
 

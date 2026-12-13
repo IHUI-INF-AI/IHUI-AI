@@ -140,7 +140,7 @@ export default function AdminMemberCompaniesPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('companiesTitle')}</AdminPageTitle>
+        <AdminPageTitle>{t('companiesTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('companiesSubtitle')}</p>
       </div>
 

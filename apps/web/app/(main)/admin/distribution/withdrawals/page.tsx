@@ -76,7 +76,7 @@ export default function AdminDistributionWithdrawalsPage() {
       </Link>
 
       <div>
-        <AdminPageTitle className="page-title">提现申请</AdminPageTitle>
+        <AdminPageTitle>提现申请</AdminPageTitle>
         <p className="page-subtitle">审核用户提现请求</p>
       </div>
 

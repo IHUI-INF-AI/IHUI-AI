@@ -79,7 +79,7 @@ export default function OperationLogsPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageTitle className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2">
         <Activity className="h-6 w-6 text-primary" />
         {t('operationLogs.title')}
       </AdminPageTitle>

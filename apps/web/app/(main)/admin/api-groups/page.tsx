@@ -37,7 +37,7 @@ export default function ApiGroupsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <FolderTree className="h-6 w-6 text-primary" />
           {t('apiGroups.title')}
         </AdminPageTitle>

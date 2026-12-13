@@ -105,7 +105,7 @@ export default function RedisMonitorPage() {
           />
         </div>
       )}
-      <AdminPageTitle className="flex items-center gap-2 page-title">
+      <AdminPageTitle className="flex items-center gap-2">
         <Cpu className="h-6 w-6 text-primary" />
         Redis 监控
       </AdminPageTitle>

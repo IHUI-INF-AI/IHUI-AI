@@ -162,7 +162,7 @@ export default function AdminDistributionSettlementsPage() {
       </Link>
 
       <div>
-        <AdminPageTitle className="page-title">结算记录</AdminPageTitle>
+        <AdminPageTitle>结算记录</AdminPageTitle>
         <p className="page-subtitle">佣金结算单与周期记录</p>
       </div>
 

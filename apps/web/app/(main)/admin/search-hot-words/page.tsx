@@ -118,7 +118,7 @@ export default function AdminSearchHotWordsPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+      <AdminPageTitle>{t('title')}</AdminPageTitle>
 
       <form onSubmit={onAdd} className="flex items-center gap-2">
         <input

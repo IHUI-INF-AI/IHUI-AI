@@ -137,7 +137,7 @@ export default function CrewPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <Bot className="h-6 w-6 text-primary" /> Crew 多智能体协作
           </AdminPageTitle>
           <p className="page-subtitle">

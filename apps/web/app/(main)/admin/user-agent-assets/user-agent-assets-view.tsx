@@ -48,7 +48,7 @@ export function UserAgentAssetsView({ initialTab }: { initialTab?: string }) {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Boxes className="h-6 w-6 text-primary" />
           用户智能体资产
         </AdminPageTitle>

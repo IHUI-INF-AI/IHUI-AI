@@ -119,7 +119,7 @@ export default function AdminDistributionRulesPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <AdminPageTitle className="page-title">佣金规则</AdminPageTitle>
+          <AdminPageTitle>佣金规则</AdminPageTitle>
           <p className="page-subtitle">配置分级佣金比例</p>
         </div>
         <Button onClick={openCreate}>

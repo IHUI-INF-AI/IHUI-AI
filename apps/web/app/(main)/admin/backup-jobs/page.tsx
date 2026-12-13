@@ -209,7 +209,7 @@ export default function BackupJobsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <HardDriveDownload className="h-5 w-5" aria-hidden />
             数据库备份作业
           </AdminPageTitle>

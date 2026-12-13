@@ -82,7 +82,7 @@ export default function FontsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">字体配置</AdminPageTitle>
+        <AdminPageTitle>字体配置</AdminPageTitle>
         <p className="page-subtitle">管理自定义与系统字体</p>
       </div>
 

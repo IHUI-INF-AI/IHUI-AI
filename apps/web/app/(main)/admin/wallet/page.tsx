@@ -66,7 +66,7 @@ export default function AdminWalletPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <WalletIcon className="h-6 w-6 text-primary" />
           {t('title')}
         </AdminPageTitle>

@@ -107,7 +107,7 @@ export default function AdminTaxPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <AdminPageTitle className="flex min-w-0 items-center gap-2 page-title">
+        <AdminPageTitle className="flex min-w-0 items-center gap-2">
           <FileText className="h-6 w-6 shrink-0 text-primary" />
           <span className="truncate">税率规则</span>
         </AdminPageTitle>

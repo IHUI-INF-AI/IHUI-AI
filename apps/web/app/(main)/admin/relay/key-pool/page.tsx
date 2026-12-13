@@ -173,7 +173,7 @@ export default function AdminRelayKeyPoolPage() {
     <AdminPageContainer>
       <div className="flex items-end justify-between">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <KeyRound className="h-6 w-6 text-primary" />
             Key 池管理
           </AdminPageTitle>

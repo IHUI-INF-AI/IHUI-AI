@@ -75,7 +75,7 @@ export default function PrivateLettersPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+      <AdminPageTitle>{t('title')}</AdminPageTitle>
       <DataTable
         columns={columns}
         data={list}

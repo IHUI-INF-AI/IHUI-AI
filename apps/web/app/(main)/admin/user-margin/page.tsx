@@ -120,7 +120,7 @@ export default function UserMarginPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Wallet className="h-6 w-6 text-primary" />
           用户额度
         </AdminPageTitle>

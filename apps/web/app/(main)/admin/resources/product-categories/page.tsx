@@ -109,7 +109,7 @@ export default function AdminProductCategoriesPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <AdminPageTitle className="page-title">商品分类树</AdminPageTitle>
+          <AdminPageTitle>商品分类树</AdminPageTitle>
           <p className="page-subtitle">按父子层级查看产品、价格与上架状态；增删改仍在产品管理。</p>
         </div>
         <Button asChild variant="ghost" size="sm">

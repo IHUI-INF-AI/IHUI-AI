@@ -168,7 +168,7 @@ export default function AgentRulesPage() {
   return (
     <PageShell className="max-w-6xl mx-auto space-y-4">
       <div>
-        <AdminPageTitle className="page-title">{t('title')}</AdminPageTitle>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 

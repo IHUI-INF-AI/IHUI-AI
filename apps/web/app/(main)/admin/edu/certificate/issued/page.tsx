@@ -82,7 +82,7 @@ export default function EduCertificateIssuedPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('issuedTitle')}</AdminPageTitle>
+        <AdminPageTitle>{t('issuedTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('issuedSubtitle')}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-4">

@@ -122,7 +122,7 @@ export default function AdminPointRecordsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">{t('recordsTitle')}</AdminPageTitle>
+        <AdminPageTitle>{t('recordsTitle')}</AdminPageTitle>
         <p className="page-subtitle">{t('recordsSubtitle')}</p>
       </div>
 

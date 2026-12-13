@@ -39,7 +39,7 @@ export default function AdminNewsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <AdminPageTitle className="page-title">{t('articlesTitle')}</AdminPageTitle>
+          <AdminPageTitle>{t('articlesTitle')}</AdminPageTitle>
           <p className="page-subtitle">{t('articlesSubtitle')}</p>
         </div>
         <Button asChild variant="outline" size="sm">

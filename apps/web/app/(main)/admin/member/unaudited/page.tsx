@@ -154,7 +154,7 @@ export default function AdminMemberUnauditedPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="flex items-center gap-2 page-title">
+        <AdminPageTitle className="flex items-center gap-2">
           <Users className="h-6 w-6 text-primary" />
           未审核会员
         </AdminPageTitle>

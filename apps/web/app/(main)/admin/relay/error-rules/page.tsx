@@ -185,7 +185,7 @@ export default function ErrorRulesPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <AdminPageTitle className="flex items-center gap-2 page-title">
+          <AdminPageTitle className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5" aria-hidden />
             上游错误透传规则
           </AdminPageTitle>

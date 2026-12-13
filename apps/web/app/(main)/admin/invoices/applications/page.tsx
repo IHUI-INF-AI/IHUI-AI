@@ -208,7 +208,7 @@ export default function AdminInvoiceApplicationsPage() {
   return (
     <AdminPageContainer>
       <div>
-        <AdminPageTitle className="page-title">发票申请管理</AdminPageTitle>
+        <AdminPageTitle>发票申请管理</AdminPageTitle>
         <p className="page-subtitle">审核用户发票申请并管理开票流程</p>
       </div>
 
