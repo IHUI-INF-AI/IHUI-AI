@@ -3394,6 +3394,12 @@ class AgentLoopV2:
         # 首次结果并带 `duplicate_skipped=true`,让模型看到"这件事已经做过了",
         # 不再把同一张工单/同一封提醒发两遍。
         self._tool_idempotency: dict[str, Any] = {}
+        # 状态纪元(2026-12-13):每发生一次新的成功写动作就 +1。台账条目记住
+        # 写入时的纪元,只有"纪元未变"才允许回放。中间若已成功执行过别的写
+        # (登录成功、车门锁上),同参重试必须真执行 —— 否则 base_51/53 里
+        # "失败→修前置→同参重试"永远拿回旧错误。
+        self._write_state_epoch: int = 0
+        self._write_state_epoch_dirty: bool = False
         # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
         # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
         self._write_intent_nudges: int = 0
@@ -3956,6 +3962,8 @@ class AgentLoopV2:
         # 幂等台账按 run 重置:同一 run 内的重复写要回放,跨 run 的"再建一张"
         # 是用户的真实意图,不能被上一轮缓存吞掉。
         self._tool_idempotency = {}
+        self._write_state_epoch = 0
+        self._write_state_epoch_dirty = False
         self._multi_action_nudges = 0
         self._directory_removal_nudges = 0
         # 上一条 run 可能为“删目录”目标临时抬过预算；本轮先回到构造档。
@@ -4054,7 +4062,39 @@ class AgentLoopV2:
                 return False
             if res.get("success") is False:
                 return False
+            if AgentLoopV2._business_error_in_output(res):
+                return False
         return True
+
+    @staticmethod
+    def _business_error_in_output(res: dict[str, Any]) -> bool:
+        """官方类把业务失败塞进 `output` 字符串里,顶层仍是 ok。
+
+        BFCL 多轮集实测(2026-12-13):`send_message` 未登录时回
+        `{"output": "{\\"error\\": \\"Sender not logged in\\"}"}`,
+        `startEngine` 未拉手刹时回 `{"output": "{\\"error\\": \\"Brake pedal...\\"}"}`。
+        旧判据只看顶层 `ok`,把失败记成成功并写进幂等台账,模型修好前置条件
+        后同参重试被回放旧错误 —— 消息永远发不出、引擎永远起不来(base_51/53)。
+        """
+        raw = res.get("output")
+        if not isinstance(raw, str):
+            return False
+        text = raw.strip()
+        if not text.startswith("{"):
+            return False
+        try:
+            inner = json.loads(text)
+        except (ValueError, TypeError):
+            return False
+        if not isinstance(inner, dict):
+            return False
+        if inner.get("error"):
+            return True
+        if inner.get("ok") is False:
+            return True
+        if inner.get("success") is False:
+            return True
+        return False
 
     # ── 写操作幂等台账(2026-12-11)────────────────────────────────────────────
     _IDEMPOTENCY_MAX_ENTRIES = 256
@@ -4109,6 +4149,15 @@ class AgentLoopV2:
                     duration_ms=0.0,
                 )
             return None
+        if isinstance(cached, tuple):
+            cached_result, cached_epoch = cached
+        else:  # 兼容非本实现写入的台账(单测直接塞 ToolResult)
+            cached_result, cached_epoch = cached, self._write_state_epoch
+        if cached_epoch != self._write_state_epoch:
+            # 记账之后又有新的成功写动作:状态已变,同参重试必须真执行,
+            # 不能回放旧回执把刚修好的前置条件再打回失败态。
+            return None
+        cached = cached_result
         logger.info(
             "写操作幂等回放: tool=%s, 原调用=%s, 本次调用=%s, session=%s",
             tc.name,
@@ -4157,7 +4206,16 @@ class AgentLoopV2:
             self._tool_idempotency = ledger
         if len(ledger) >= self._IDEMPOTENCY_MAX_ENTRIES and key not in ledger:
             ledger.pop(next(iter(ledger)), None)
-        ledger[key] = tr
+        ledger[key] = (tr, self._write_state_epoch)
+        # 本轮有过新的成功写:回合结束时推进纪元,让下一轮的同参重试
+        # 看见"状态已变"而真执行,而不是回放本轮回执。
+        self._write_state_epoch_dirty = True
+
+    def _advance_write_state_epoch(self) -> None:
+        """一个模型回合的工具批次结束后推进状态纪元(无新写则不推进)。"""
+        if getattr(self, "_write_state_epoch_dirty", False):
+            self._write_state_epoch += 1
+            self._write_state_epoch_dirty = False
 
     def _note_executed_tools(
         self,
@@ -8590,6 +8648,8 @@ class AgentLoopV2:
                 # 计划台账:登记本轮的 run_tool_plan 与内层终态,供收尾守卫判
                 # “计划有没有跑完”;独立工具成功可回填计划里同名失败步骤。
                 self._observe_plan(tool_calls, tool_results)
+                # 状态纪元:本回合有新的成功写就 +1,下一轮同参重试才真执行。
+                self._advance_write_state_epoch()
 
                 # 6. 把工具结果加入 messages
                 #    先 settle 耐久回执,再把 tool 消息写进历史 —— 崩溃时只有两种

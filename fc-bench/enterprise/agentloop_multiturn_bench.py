@@ -763,6 +763,9 @@ class OpenAICompatLLM:
         self.timeout = max(5.0, float(timeout))
         self.attempts = max(1, int(attempts))
         self.calls = 0
+        # 2026-12-13:记下最后一次上游错误。网关断连时异常被主循环吞成"空回合",
+        # 评测侧据此把该回合标成 infra,不让供给故障冒充模型能力分。
+        self.last_error = ""
 
     _tool_payload = staticmethod(OllamaLLM._tool_payload)
 
@@ -829,13 +832,19 @@ class OpenAICompatLLM:
         response = None
         for attempt in range(self.attempts):
             # 同 OllamaLLM:绕过系统残留代理,否则外部通道全部 ConnectError。
-            async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
-                response = await client.post(
-                    f"{self.base_url}/chat/completions", json=body, headers=headers
-                )
+            try:
+                async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
+                    response = await client.post(
+                        f"{self.base_url}/chat/completions", json=body, headers=headers
+                    )
+            except Exception as exc:  # noqa: BLE001 - 供給故障要留痕,不吞
+                self.last_error = f"{type(exc).__name__}: {exc}"
+                raise
             if response.status_code == 200:
+                self.last_error = ""
                 break
             last_error = f"openai_compat_http_{response.status_code}: {response.text[:200]}"
+            self.last_error = last_error
             if response.status_code == 400 and "tool_choice" in body:
                 # 部分 OpenAI 兼容网关不认 required，且 400 正文只有
                 # “Invalid request”不点名字段；剥掉 tool_choice 再试一次，
@@ -870,6 +879,9 @@ class OpenAICompatLLM:
                     "args": arguments or {},
                 }
             )
+        if not calls and not (message.get("content") or ""):
+            # 200 但正文与工具调用都为空:上游/网关的异常形态,按供给故障留痕。
+            self.last_error = self.last_error or "openai_compat_empty_message"
         return {"content": message.get("content") or "", "tool_calls": calls or None}
 
 

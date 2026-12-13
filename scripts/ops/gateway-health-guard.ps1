@@ -35,14 +35,47 @@ function Set-FailCount([int]$n) {
 }
 
 # 健康探针:必须先 /health 200,再真打一条 8 token 对话
+# 2026-12-13:本脚本由 Windows PowerShell 5.1 调度,5.1 既没有 -NoProxy 也没有
+# -SkipHttpErrorCheck —— 旧探针每一轮都抛参数错误,守卫因此把**健康的**网关
+# 判成卡死并每轮重启,长跑评测被自己的守卫打断(第二轮全量 60 个空回合的真因)。
+# 改用 .NET HttpClient 探针,显式关代理、PS5.1/7 双兼容。
+function Get-HttpStatus([string]$url, [int]$timeoutSec) {
+  try {
+    Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    $handler.UseProxy = $false
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $client.Timeout = [TimeSpan]::FromSeconds($timeoutSec)
+    $resp = $client.GetAsync($url).GetAwaiter().GetResult()
+    return [int]$resp.StatusCode
+  } catch {
+    return -1
+  }
+}
+
+function Invoke-ChatProbe([string]$url, [string]$body, [string]$cred, [int]$timeoutSec) {
+  try {
+    Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    $handler.UseProxy = $false
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $client.Timeout = [TimeSpan]::FromSeconds($timeoutSec)
+    $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post, $url)
+    $req.Headers.Add('Authorization', "Bearer $cred")
+    $req.Content = [System.Net.Http.StringContent]::new($body, [System.Text.Encoding]::UTF8, 'application/json')
+    $resp = $client.SendAsync($req).GetAwaiter().GetResult()
+    return [int]$resp.StatusCode
+  } catch {
+    return -1
+  }
+}
+
 $healthy = $false
-try {
-  $h = Invoke-WebRequest -Uri "$gatewayUrl/health" -TimeoutSec 8 -NoProxy -ErrorAction Stop
-  if ($h.StatusCode -ne 200) { throw "health=$($h.StatusCode)" }
+$healthCode = Get-HttpStatus "$gatewayUrl/health" 8
+if ($healthCode -eq 200) {
   $healthy = $true
-} catch {
-  Write-Log "health 失败: $($_.Exception.Message)"
-  $healthy = $false
+} else {
+  Write-Log "health 失败: status=$healthCode"
 }
 
 if (-not $healthy) {
@@ -50,15 +83,9 @@ if (-not $healthy) {
 } else {
   $cred = 'ihui_f0ab016d09fa379a44777912.sk_ed1d62b8e50e4a5db8fa1e3737d506fb'
   $body = '{"model":"Doubao-Seed-Code","messages":[{"role":"user","content":"hi"}],"max_tokens":4}'
-  try {
-    $r = Invoke-WebRequest -Uri "$gatewayUrl/v1/chat/completions" -Method POST -Body $body -NoProxy `
-      -ContentType 'application/json' -Headers @{ Authorization = "Bearer $cred" } `
-      -TimeoutSec 60 -SkipHttpErrorCheck -ErrorAction Stop
-    if ($r.StatusCode -eq 200) { $healthy = $true }
-    else { Write-Log "对话探针非 200: $($r.StatusCode) $($r.Content.Substring(0,[Math]::Min(120,$r.Content.Length)))" }
-  } catch {
-    Write-Log "对话探针超时/异常: $($_.Exception.Message)"
-  }
+  $chatCode = Invoke-ChatProbe "$gatewayUrl/v1/chat/completions" $body $cred 60
+  if ($chatCode -eq 200) { $healthy = $true }
+  else { Write-Log "对话探针非 200: $chatCode" }
 }
 
 if ($healthy) {
@@ -96,10 +123,7 @@ Start-Process -FilePath 'node' `
 $ok = $false
 for ($i = 0; $i -lt 45; $i++) {
   Start-Sleep -Seconds 2
-  try {
-    $h = Invoke-WebRequest -Uri "$gatewayUrl/health" -TimeoutSec 3 -NoProxy -ErrorAction Stop
-    if ($h.StatusCode -eq 200) { $ok = $true; break }
-  } catch { }
+  if ((Get-HttpStatus "$gatewayUrl/health" 3) -eq 200) { $ok = $true; break }
 }
 
 if ($ok) {

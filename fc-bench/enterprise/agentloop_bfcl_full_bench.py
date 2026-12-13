@@ -334,6 +334,8 @@ async def run_case(
         calls: list[dict[str, Any]] = []
         error_text = ""
         final_text = ""
+        if hasattr(llm, "last_error"):
+            llm.last_error = ""
         try:
             result = await asyncio.wait_for(
                 loop.run(messages), timeout=args.turn_timeout
@@ -373,6 +375,13 @@ async def run_case(
         except Exception as exc:  # noqa: BLE001 - 单回合失败不拖垮整题
             error_text = f"{type(exc).__name__}: {exc}"
             first_error = first_error or error_text
+        # 2026-12-13:网关断连时 httpx 抛异常被主循环吞掉,回合变成"零调用零文本",
+        # 会被当成模型能力失败(第二轮 60 个空回合的真因)。LLM 客户端记下最后
+        # 一次上游错误,这里把这类空回合明确标成 infra,不记进模型分。
+        if not calls and not final_text:
+            llm_last_error = str(getattr(llm, "last_error", "") or "")
+            if llm_last_error:
+                error_text = error_text or llm_last_error
         call_strings = [
             _call_to_str(str(call.get("name") or ""), call.get("args") or {})
             for call in calls
