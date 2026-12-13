@@ -28,7 +28,7 @@ interface Props {
 
 export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDelete }: Props) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">

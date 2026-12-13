@@ -24,7 +24,7 @@ interface Props {
 
 export function SignupTable({ rows, isLoading, error, pending, onStatusChange, t }: Props) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="table-shell">
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>
@@ -39,7 +39,7 @@ export function SignupTable({ rows, isLoading, error, pending, onStatusChange, t
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <TableCell colSpan={6} className="empty-state">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
               </TableCell>
@@ -52,8 +52,8 @@ export function SignupTable({ rows, isLoading, error, pending, onStatusChange, t
             </TableRow>
           ) : rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                <ClipboardList className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <TableCell colSpan={6} className="empty-state">
+                <ClipboardList className="empty-state-icon" />
                 {t('signupsNoData')}
               </TableCell>
             </TableRow>

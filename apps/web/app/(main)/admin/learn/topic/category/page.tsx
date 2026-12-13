@@ -192,7 +192,7 @@ export default function AdminLearnTopicCategoryPage() {
     if (isLoading)
       return (
         <TableRow>
-          <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+          <TableCell colSpan={5} className="empty-state">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
             加载中...
           </TableCell>
@@ -209,8 +209,8 @@ export default function AdminLearnTopicCategoryPage() {
     if (list.length === 0)
       return (
         <TableRow>
-          <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-            <FolderTree className="mx-auto mb-2 h-8 w-8 opacity-40" />
+          <TableCell colSpan={5} className="empty-state">
+            <FolderTree className="empty-state-icon" />
             暂无数据
           </TableCell>
         </TableRow>
@@ -290,7 +290,7 @@ export default function AdminLearnTopicCategoryPage() {
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -330,7 +330,7 @@ export default function AdminLearnTopicCategoryPage() {
               <DialogTitle>{editing ? '编辑分类' : '新建分类'}</DialogTitle>
             </DialogHeader>
             {err && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+              <div className="form-error">
                 {err}
               </div>
             )}

@@ -189,7 +189,7 @@ export default function AdminMemberUnauditedPage() {
             <div className="text-destructive">{(error as Error).message}</div>
           ) : (
             <div className="py-3">
-              <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <Users className="empty-state-icon" />
               暂无待审核会员
             </div>
           )

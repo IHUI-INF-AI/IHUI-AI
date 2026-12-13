@@ -553,7 +553,7 @@ export default function OrgGovernancePage() {
                 {t('emptyMembers')}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="table-shell">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -598,7 +598,7 @@ export default function OrgGovernancePage() {
                 {t('emptyModels')}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="table-shell">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -631,7 +631,7 @@ export default function OrgGovernancePage() {
                 </p>
               ) : null}
               {agentModels.length > 0 ? (
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="table-shell">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -741,7 +741,7 @@ export default function OrgGovernancePage() {
                 {t('emptyTrail')}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="table-shell">
                 <Table>
                   <TableHeader>
                     <TableRow>

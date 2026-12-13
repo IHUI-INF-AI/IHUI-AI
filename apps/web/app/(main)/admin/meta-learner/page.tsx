@@ -110,7 +110,7 @@ function EmptyState({
 
 function LoadingRow({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-center py-8 text-muted-foreground">
+    <div className="empty-state-center">
       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
       {label}
     </div>
@@ -452,7 +452,7 @@ export default function MetaLearnerPage() {
                       label={t('noFailures')}
                     />
                   ) : (
-                    <div className="overflow-x-auto rounded-lg border">
+                    <div className="table-shell">
                       <table className="w-full text-body">
                         <thead className="bg-muted/50">
                           <tr>
@@ -560,7 +560,7 @@ export default function MetaLearnerPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50">
                 <tr>

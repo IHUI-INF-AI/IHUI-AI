@@ -85,7 +85,7 @@ export default function EventBusMonitorPage() {
       {/* 统计卡片 */}
       <section>
         {isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {tc('search')}
           </div>
@@ -114,13 +114,13 @@ export default function EventBusMonitorPage() {
 
       {/* 事件列表 */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('eventBus.eventList')}</h2>
+        <h2 className="section-title">{t('eventBus.eventList')}</h2>
         {eventsList.length === 0 ? (
           <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
             {t('eventBus.noData')}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="table-shell">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>

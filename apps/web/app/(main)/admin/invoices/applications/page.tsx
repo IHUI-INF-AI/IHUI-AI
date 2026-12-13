@@ -242,7 +242,7 @@ export default function AdminInvoiceApplicationsPage() {
             <div className="text-destructive">接口未配置或加载失败</div>
           ) : (
             <div className="py-3">
-              <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <FileText className="empty-state-icon" />
               暂无发票申请
             </div>
           )
@@ -258,7 +258,7 @@ export default function AdminInvoiceApplicationsPage() {
               <DialogTitle>审核发票申请</DialogTitle>
             </DialogHeader>
             {err && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+              <div className="form-error">
                 {err}
               </div>
             )}

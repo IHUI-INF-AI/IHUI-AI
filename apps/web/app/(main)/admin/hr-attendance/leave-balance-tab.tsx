@@ -59,7 +59,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
 
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{t('tabLeaveBalance')}</h2>
+      <h2 className="section-title">{t('tabLeaveBalance')}</h2>
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
         <label className="text-body">
           {t('colEmployee')}

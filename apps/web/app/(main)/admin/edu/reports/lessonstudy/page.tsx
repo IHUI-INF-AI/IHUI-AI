@@ -159,14 +159,14 @@ export default function EduReportsLessonStudyPage() {
         emptyState={
           noEndpoint ? (
             <div className="py-3">
-              <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <BarChart3 className="empty-state-icon" />
               报表接口未配置
             </div>
           ) : error ? (
             <div className="text-destructive">{(error as Error).message}</div>
           ) : (
             <div className="py-3">
-              <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              <BarChart3 className="empty-state-icon" />
               暂无数据
             </div>
           )

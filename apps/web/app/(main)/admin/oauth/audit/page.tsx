@@ -100,7 +100,7 @@ export default function AdminOAuthAuditPage() {
         </Select>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="table-shell">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
@@ -123,7 +123,7 @@ export default function AdminOAuthAuditPage() {
             ) : list.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  <ScrollText className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                  <ScrollText className="empty-state-icon" />
                   暂无授权记录
                 </TableCell>
               </TableRow>

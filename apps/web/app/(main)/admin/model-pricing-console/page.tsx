@@ -553,7 +553,7 @@ export default function PricingConsolePage() {
     <div className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-semibold">定价管控台</h1>
+          <h1 className="section-title">定价管控台</h1>
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             价格单位:分/千 token(括号内为 元/百万 token)。零价 = 白送,兜底 = 猜价待复核。
           </p>
