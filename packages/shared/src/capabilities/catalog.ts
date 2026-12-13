@@ -964,7 +964,7 @@ export const CAPABILITY_CATALOG: readonly Capability[] = [
     status: 'ui-only',
     surfaces: WEB,
     agentTool: null,
-    uiHref: '/edu-ai',
+    uiHref: '/edu-ai/certification',
   },
   {
     id: 'edu.practice',
@@ -990,7 +990,7 @@ export const CAPABILITY_CATALOG: readonly Capability[] = [
     status: 'agent-ready',
     surfaces: WEB_AGENT,
     agentTool: 'ai_tutor',
-    uiHref: '/edu-ai',
+    uiHref: '/edu-ai/certification',
   },
   {
     id: 'edu.report',
@@ -1013,7 +1013,7 @@ export const CAPABILITY_CATALOG: readonly Capability[] = [
     status: 'planned',
     surfaces: WEB,
     agentTool: null,
-    uiHref: '/edu-ai',
+    uiHref: '/edu-ai/certification',
   },
   {
     id: 'edu.parent',
@@ -1035,7 +1035,7 @@ export const CAPABILITY_CATALOG: readonly Capability[] = [
     status: 'planned',
     surfaces: WEB,
     agentTool: null,
-    uiHref: '/edu-ai',
+    uiHref: '/edu-ai/certification',
   },
 
   // ── 工具（Agent 已可调用）───────────────────────────────────────────────

@@ -418,7 +418,7 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     key: 'messageCenter',
     label: '消息中心',
     iconKey: 'bell',
-    webHref: '/messages',
+    webHref: '/messages/notice',
     rn: { kind: 'route', name: 'MessageCenter' },
     miniapp: '/pkg-user/message/index',
     requiresAuth: true,

@@ -95,7 +95,7 @@ export const NAV_GROUPS: readonly SettingsNavGroup[] = [
       { href: '/settings/usage', labelKey: 'usageTitle', icon: BarChart3 },
       { href: '/settings/data-export', labelKey: 'dataExportTitle', icon: Download },
       // 2026-12-11:/settings/dashboard 的索引已并入 /settings「全部设置」,
-      // 旧地址 301;此处不再重复挂「总览」入口。
+      // 旧页已删除;此处不再重复挂「总览」入口。
     ],
   },
 ]

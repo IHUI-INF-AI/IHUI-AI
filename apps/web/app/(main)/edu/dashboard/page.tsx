@@ -69,7 +69,7 @@ export default function EduDashboardPage() {
       error={!allow ? tc('loginRequired') : error ? tc('loadFailed') : ''}
       onRetry={() => void refetch()}
       onBack={() => (window.history.length <= 1 ? router.push('/') : router.back())}
-      onPressCourse={(id) => router.push(`/edu/courses/${id}`)}
+      onPressCourse={(id) => router.push(`/learn/${id}`)}
       onPressViewAll={() => router.push('/learn')}
       viewAllLabel={t('viewAll')}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}

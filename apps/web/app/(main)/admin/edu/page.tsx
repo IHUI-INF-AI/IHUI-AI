@@ -39,7 +39,7 @@ const MODULES: Module[] = [
     gradient: 'from-indigo-500 to-purple-600',
   },
   {
-    href: '/admin/edu/answer',
+    href: '/admin/edu/answer/online',
     title: 'answerTitle',
     desc: 'answerDesc',
     icon: ClipboardCheck,

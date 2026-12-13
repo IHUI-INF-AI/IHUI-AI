@@ -64,7 +64,7 @@ const PAGES: Array<{
   { path: '/agent-workbench', changeFrequency: 'weekly', priority: 0.7 },
 
   // 内容/社区
-  // /article 是 /articles 的永久跳转别名,不进 sitemap,避免同一内容两条 URL。
+  // 旧 /article 已删除,只收录规范页 /articles。
   { path: '/articles', changeFrequency: 'daily', priority: 0.8 },
   { path: '/news', changeFrequency: 'daily', priority: 0.8 },
   { path: '/ai-news', changeFrequency: 'daily', priority: 0.7 },
@@ -218,7 +218,7 @@ const PAGES: Array<{
   // （未登录 307 → /sso/login，公网与本地 8801 双面实测），sitemap 收录它只会把爬虫送到登录页。
   // 同批 7 条（deep-research / cost-dashboard / memory-manager / context-compaction / computer-use
   // / agent-plan / cloud-run）未登录均 200，保留。
-  // /cloud-agent 与 /cloud-run 是同一份 CloudRunsView;/cloud-agent 已永久跳转,只收录规范页。
+  // 旧 /cloud-agent 已删除,只收录规范页 /cloud-run。
   { path: '/cloud-run', changeFrequency: 'weekly', priority: 0.6 },
 ]
 

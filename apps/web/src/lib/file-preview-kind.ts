@@ -95,6 +95,32 @@ export const MARKDOWN_CONVERT_EXTS: ReadonlySet<string> = new Set([
   'markdown',
 ])
 
+/** AI 修订稿可按原扩展名安全回写的文本类格式。 */
+export const TEXT_REVISION_EXTS: ReadonlySet<string> = new Set([
+  'txt',
+  'text',
+  'md',
+  'markdown',
+  'csv',
+  'tsv',
+  'log',
+  'jsonl',
+  'json',
+  'html',
+  'htm',
+])
+/** AI 修订入口可接的文档面:doc/docx/pdf/纯文本;xlsx/pptx 走导出兜底,不在正文改写面。 */
+export const REVISE_EXTS: ReadonlySet<string> = new Set([
+  'doc',
+  'docx',
+  'pdf',
+  ...TEXT_REVISION_EXTS,
+])
+export function canReviseDocumentName(name: string): boolean {
+  const ext = previewExtOf(name)
+  return ext.length > 0 && REVISE_EXTS.has(ext)
+}
+
 /** 3D 档(与 FilePreview 的 ThreeDViewer 分支同集)。 */
 const THREE_EXTS: ReadonlySet<string> = new Set(['glb', 'gltf', 'obj', 'stl'])
 /** 文本档(含代码与网页源码;html 只按源码读,不当 HTML 执行)。 */

@@ -15,7 +15,7 @@ import { SchemaDrivenSections } from '@/components/marketing/SchemaDrivenSection
  * 营销/工作区首页共用的 section 渲染(P3-4.3 Server-Driven UI 改造)。
  *
  * 2026-07-28:从 (marketing)/page.tsx 抽出,工作区版 (/home) 共用同一份内容。
- * 2026-12-07 收敛:/home 已删除并 301 回 /,本组件只剩营销首页一个调用方。
+ * 2026-12-07 收敛:/home 已删除,本组件只剩营销首页一个调用方。
  * 2026-08-01 P3-4.3:硬编码 7-section → schema 驱动。section 顺序/显隐可由后端
  * system_configs(category='home_schema')配置,admin 可编辑,前端渲染时加载。
  *

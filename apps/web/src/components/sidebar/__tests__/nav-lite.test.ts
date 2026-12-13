@@ -20,10 +20,10 @@ function navDict(locale: string): Record<string, unknown> {
 describe('NAV_LITE_PRIMARY', () => {
   it('严格五项,顺序固定', () => {
     expect(NAV_LITE_PRIMARY.map((i) => i.href)).toEqual([
-      '/start',
+      '/master',
       '/publish/history',
       '/assets',
-      '/messages',
+      '/messages/notice',
       '/user/profile',
     ])
     expect(NAV_LITE_PRIMARY).toHaveLength(5)

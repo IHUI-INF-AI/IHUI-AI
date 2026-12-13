@@ -1,7 +1,3 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { vueToNextRedirects } from '../src/config/redirects.config'
+import { UI_ROUTES } from '../src/lib/ui-routes.generated'
 
 /**
  * 旧地址零保留守卫（机主 2026-12-13 强制）。
@@ -54,6 +51,68 @@ const legacySources = [
   '/admin/user-center',
 ] as const
 
+const legacyExactPaths = [
+  '/admin/certificate',
+  '/admin/certificate/templates',
+  '/admin/clawdbot/analytics',
+  '/admin/clawdbot/bots',
+  '/admin/clawdbot/health',
+  '/admin/clawdbot/messages',
+  '/admin/clawdbot',
+  '/admin/clawdbot/permissions',
+  '/admin/clawdbot/sessions',
+  '/admin/clawdbot/tools',
+  '/admin/dashboard-stat',
+  '/admin/edu/answer',
+  '/admin/edu/learn/progress',
+  '/admin/edu/learn/ranking',
+  '/admin/exam/categories',
+  '/admin/exam',
+  '/admin/invoices',
+  '/admin/learn',
+  '/admin/login-logs',
+  '/admin/member/permissions',
+  '/admin/member/roles',
+  '/admin/member/users',
+  '/admin/message-templates',
+  '/admin/monitoring-dashboard',
+  '/admin/oauth-apps',
+  '/admin/operlog',
+  '/admin/relay/account-proxy',
+  '/admin/sensitive-words',
+  '/admin/shop/payments',
+  '/admin/zhs-activity',
+  '/admin/zhs-agent',
+  '/admin/zhs-user',
+  '/ask',
+  '/certificate',
+  '/cloud-agent',
+  '/developer/keys',
+  '/edu',
+  '/edu-ai',
+  '/edu/certificates',
+  '/edu/certificates/:id',
+  '/edu/courses',
+  '/edu/courses/:id',
+  '/learn/map',
+  '/messages',
+  '/models/api-docs',
+  '/models/billing',
+  '/models/chats',
+  '/models/groups',
+  '/models/keys',
+  '/models/logs',
+  '/models/overview',
+  '/models/redeem',
+  '/models/referral',
+  '/models/skills',
+  '/models/users',
+  '/skills',
+  '/start',
+  '/settings/dashboard',
+  '/student/my-comments',
+] as const
+
 const adminDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(main)', 'admin')
 
 describe('旧后台页与旧地址零保留', () => {
@@ -81,6 +140,13 @@ describe('旧后台页与旧地址零保留', () => {
       expect(existsSync(join(adminDir, '..', file)), `旧页面壳不得回潮: ${file}`).toBe(false)
     }
   })
+
+  it('54 条纯跳转旧路由不得重新出现在真实路由清单', () => {
+    const routes = new Set(UI_ROUTES.map((route) => route.path))
+    for (const path of legacyExactPaths) {
+      expect(routes.has(path), `旧路由不得回潮: ${path}`).toBe(false)
+    }
+  })
 })
 describe('agent.md 强制规则固化', () => {
   it('旧地址零保留规则不得被并发合并丢掉', () => {
@@ -91,4 +157,3 @@ describe('agent.md 强制规则固化', () => {
     expect(text).toContain('旧目录不得回潮')
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

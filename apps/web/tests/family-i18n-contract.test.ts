@@ -237,7 +237,7 @@ const FAMILIES: Family[] = [
     ],
     minReferenced: 80,
   },
-  // certificate.detail(canonical): /edu/certificates list+detail redirect to /certificate
+  // certificate.detail(canonical): 旧 /edu/certificates 列表与详情已删除,统一走 /certificate/verify 与 /certificate/[id]
   // (/certificate/[id] preserves the id). The edu pages no longer reference any i18n keys,
   // so this entry governs the canonical detail ns instead: CertificateDetailClient +
   // CertificateTemplate (its only two consumers) reference all 24 detail leaves.

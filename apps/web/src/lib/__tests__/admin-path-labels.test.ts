@@ -69,7 +69,6 @@ const adminPaths = [
   '/admin/edu/course/audit',
   '/admin/system/login-logs',
   '/admin/user-agent-audio',
-  '/admin/zhs-user',
   '/admin/exam-marking',
 ]
 

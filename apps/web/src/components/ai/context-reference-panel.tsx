@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 import type { ReferenceType, ReferenceItem } from '@/hooks/use-message-references'
-import { canReviseDocumentName } from '@/lib/document-revision'
+import { canReviseDocumentName } from '@/lib/file-preview-kind'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface ContextReferencePanelProps {

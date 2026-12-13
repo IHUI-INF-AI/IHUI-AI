@@ -128,7 +128,7 @@ export const START_SERVICES: readonly StartService[] = [
     capabilityIds: ['edu.practice', 'edu.lesson'],
     title: 'AI 教育',
     desc: '按知识点讲解与出题，家长可看进度',
-    href: '/edu-ai',
+    href: '/edu-ai/certification',
     icon: 'cap',
     surfaces: ['web'],
     agentTool: 'ai_tutor',

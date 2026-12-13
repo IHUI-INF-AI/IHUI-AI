@@ -90,7 +90,7 @@ export default function AdminMemberUnauditedPage() {
       key: 'contact',
       title: '联系方式',
       render: (u) => (
-        <div className="text-label text-muted-foreground">
+        <div className="meta-text">
           <div>{u.phone || '-'}</div>
           <div className="text-muted-foreground/80">{u.email || '-'}</div>
         </div>
@@ -117,7 +117,7 @@ export default function AdminMemberUnauditedPage() {
       key: 'createdAt',
       title: '申请时间',
       render: (u) => (
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           {u.createdAt ? formatDateOnly(u.createdAt) : '-'}
         </span>
       ),
@@ -165,7 +165,7 @@ export default function AdminMemberUnauditedPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
-          <Link href="/admin/member/users">
+          <Link href="/admin/users">
             <ChevronLeft className="h-4 w-4" />
             返回会员列表
           </Link>

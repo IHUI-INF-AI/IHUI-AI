@@ -82,7 +82,7 @@ export default function SettingsPage() {
               <Palette className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <div className="text-body font-medium">{ta('title')}</div>
-                <p className="mt-0.5 text-label text-muted-foreground">{ta('subtitle')}</p>
+                <p className="mt-0.5 meta-text">{ta('subtitle')}</p>
               </div>
               <ChevronRight
                 className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
@@ -103,7 +103,7 @@ export default function SettingsPage() {
                 <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <div className="text-body font-medium">企业应用凭据</div>
-                  <p className="mt-0.5 text-label text-muted-foreground">
+                  <p className="mt-0.5 meta-text">
                     飞书/钉钉/企微/微信自建应用按租户隔离，终端成员扫码接入
                   </p>
                 </div>
@@ -129,7 +129,7 @@ export default function SettingsPage() {
         </TabsContent>
 
         {/* 全部设置:直接消费 helpers 的 SUB_PAGES(唯一事实源),
-            原 /settings/dashboard 的 17 条索引并入本页,旧地址 301 到 /settings。 */}
+            原 /settings/dashboard 的 17 条索引并入本页,旧页已删除。 */}
         <TabsContent value="all" className="min-h-0">
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
             {SUB_PAGES.map((item) => {
@@ -143,7 +143,7 @@ export default function SettingsPage() {
                   <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <div className="text-body font-medium">{t(item.titleKey)}</div>
-                    <p className="mt-0.5 line-clamp-2 text-label text-muted-foreground">
+                    <p className="mt-0.5 line-clamp-2 meta-text">
                       {t(item.descKey)}
                     </p>
                   </div>

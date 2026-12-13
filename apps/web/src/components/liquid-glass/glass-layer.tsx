@@ -7,7 +7,7 @@
 // GlassLayer — turns any positioned element (a button, a link, a pill) into liquid glass.
 // Put it as the FIRST child of the host and mark the host with `data-glass-host`:
 //
-//   <a data-glass-host href="/start" className="… rounded-full px-6 h-12">
+//   <a data-glass-host href="/master" className="… rounded-full px-6 h-12">
 //     <GlassLayer material="clear" />
 //     Get started <ArrowRight />
 //   </a>

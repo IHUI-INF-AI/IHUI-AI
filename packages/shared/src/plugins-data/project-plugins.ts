@@ -57,7 +57,7 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     id: 'skills',
     name: 'AI 技能',
     description: '平台技能市场,管理与配置 AI 模型可调用的技能模板',
-    href: '/models/skills',
+    href: '/skills/market',
     icon: Sparkles,
     tags: ['技能', '模板'],
     category: 'tool',
