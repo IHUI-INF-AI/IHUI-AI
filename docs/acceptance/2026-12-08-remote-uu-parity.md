@@ -407,8 +407,9 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 
 结论：被控端恢复持续出帧（1 帧 → 5~6 帧），断线重连后线程自愈修复在真机闭环。
 
-### 待补（下次 `pnpm install` 后）
-- `node_modules/expo/android/build.gradle` 的 `implementation project(':expo-updates')` 会被覆盖。治本做法：仓库侧用 `pnpm patch expo@57.0.13` 固化该补丁，或在 `app.config.js` 的 config plugin 里向 `:expo` 注入依赖；本轮先记录事实，避免重复踩坑。
+### 已治本（postinstall 自动补，不再依赖手工）
+- 不采用 `pnpm patch`：`pnpm patch-commit` 对本 workspace 生成的 patch 目录报 `ERR_PNPM_INVALID_PATCH_DIR`，且引入 `patchedDependencies` 会让全量 `pnpm install` 变重。改走仓库既有单一真相源：扩展 `scripts/mobile/patch-rn-gradle-toolchain.mjs`，在 `postinstall` 里扫描 `node_modules/.pnpm/expo@57.*` 与根符号链接，向 `expo/android/build.gradle` 幂等注入 `implementation project(':expo-updates')`（附解释注释）。
+- 回归证据：把该文件恢复为 npm 官方 tarball（`expo-57.0.13.tgz`）原版 → 跑该脚本 → 补丁两行自动补回；重复跑 `patched 0`（幂等）。
 
 ## 后续工作
 
