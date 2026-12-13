@@ -11,6 +11,7 @@
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 - [ ] Q38 质量: 告警“scheduler-health-breach”7 天 7 次未纳入自愈(证据:最近 2026-12-13T08:12:46.213Z;样本主题: [严重] [IHUI 调度] breach — 5 条失效;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 ## 号段租约登记区(取号器专用,千段租约制)
+- [x] O68 〔千段租约〕 本机=lichunchuan-a47da79b 段=O59~O68(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O79 〔千段租约〕 本机=lichunchuan-a47da79b 段=O70~O79(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] G-76 〔千段租约〕 本机=lichunchuan-a47da79b 段=G-67~G-76(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] Q44 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=Q35~Q44(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
@@ -22,3 +23,5 @@
 - [ ] O70 [auto-triage] API 5xx 错误签名聚类(POST /v:n/chat/completions 503)(登记@2026-12-13/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 430 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /v1/chat/completions → 503 POST /v1/chat/completions -> 503)
 
 - [ ] O78 [auto-triage] API 5xx 错误签名聚类(POST /api/ai/chat/stream 503)(登记@2026-12-13/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 5 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/ai/chat/stream → 503 POST /api/ai/chat/stream -> 503)
+
+- [ ] O59 [auto-triage] API 5xx 错误签名聚类(GET /api/notifications 500)(登记@2026-12-13/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 4 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/notifications → 500 GET /api/notifications -> 500 / Error: Failed query: select COUNT(*) from "notifications" where ("notifications"."user_id" = $1 and "notifications"."ar)
