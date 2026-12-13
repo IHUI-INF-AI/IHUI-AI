@@ -272,7 +272,7 @@ export default function StatsDashboard() {
                 <CardTitle className="text-body font-medium">{t('topTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <Table className="admin-table">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-12 text-center">{t('rank')}</TableHead>

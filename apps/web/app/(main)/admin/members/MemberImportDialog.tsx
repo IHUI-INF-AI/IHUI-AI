@@ -165,7 +165,7 @@ export function MemberImportDialog({
               </div>
               {result.resultItemList.length > 0 ? (
                 <div className="overflow-x-auto rounded-md border">
-                  <Table>
+                  <Table className="admin-table">
                     <TableHeader className="bg-muted/50">
                       <TableRow>
                         <TableHead className="px-3 py-2">{t('colSerial')}</TableHead>

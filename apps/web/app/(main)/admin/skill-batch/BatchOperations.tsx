@@ -348,7 +348,7 @@ export function BatchOperations() {
               {tab === 'market' ? t('noMarketSkills') : t('noUserSkills')}
             </div>
           ) : (
-            <Table>
+            <Table className="admin-table">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">

@@ -33,7 +33,7 @@ export function ApiPackageTable({ list, isLoading, onEdit, onDelete }: Props) {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   return (
     <div className="table-shell">
-      <Table>
+      <Table className="admin-table">
         <TableHeader>
           <TableRow className="bg-muted/50">
             <TableHead className="text-label uppercase">{t('colName')}</TableHead>
