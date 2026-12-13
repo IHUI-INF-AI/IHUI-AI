@@ -67,6 +67,37 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 截图：`docs/acceptance/assets/2026-12-08-remote-uu-parity/online-remote-page.png`（1280×960，124,715 字节）。
 - 环境缺口（已解）：生产 refs 里一个坏引用 `refs/heads/main.lock.stale-203924` 让 fetch 每轮报 `bad object`；隔离该文件后 HEAD 与 origin 对齐到 `7720168fb`，部署环恢复。
 
+## 2026-12-13 追加：Android 被控端文字/按键注入与画面复用（真机实证）
+
+被控机型 Redmi K90 Max（2411DRN47C，720×1600），包名 `zh.ai.sq`，版本 1.32.9 / versionCode 26160200，arm64-v8a 正式包；产出来自 `scripts/build-mobile-rn-release.ps1`（门链 `mobile-release-gate.mjs` 4/4 全绿后出包），多轮采样均对生产 `wss://api.aizhs.top/ws/remote?role=viewer`。
+
+### 根因与修复
+
+- 真机日志 `IhuiRemoteHost: 启动编码失败: Don't re-use the resultData ... Don't take multiple captures by invoking MediaProjection#createVirtualDisplay multiple times`：同一个 `MediaProjection` 二次 `createVirtualDisplay` 被 Android 14+ 拒绝，表现就是控制端只收到 2~3 帧、断开再连必黑屏。
+- 修复：`ScreenEncoder` 建好 display 后只做 `pause/resume`，控制端重连不再重建；`RemoteHostService` 收 `stop` 或断连改为 `pause` + 待命（保留采集，不再弹系统授权），空闲 30 分钟才 `stopSelf`；已在共享中再收到 `ACTION_START` 原地返回，避免二次 `getMediaProjection` 把在跑的采集打掉。
+
+### 注入实证（被控端日志 + 手机侧可见结果）
+
+| 控制端事件 | 被控端日志 | 手机侧可见结果 |
+| --- | --- | --- |
+| `mouse_move` + `mouse_button` | `input type=mouse_button handled=true a11y=true`、`IhuiTouch: gesture completed` | Chrome 地址栏聚焦，光标出现 |
+| `text`（`ihui remote 输入测试`） | `recv input text`、`handled=true a11y=true` | 地址栏出现该串文字 |
+| `key Backspace` ×3 | 连续三条 `input type=key handled=true` | 文本退掉 3 个汉字，只剩「输」 |
+| `key Enter` | `input type=key handled=true` | 跳转 `m.sogou.com/web/s` 搜索结果页 |
+| `key Escape` | `handled=true`（GLOBAL_ACTION_BACK） | 退出搜索页 |
+| `key Home` | `handled=true`（GLOBAL_ACTION_HOME） | 回到桌面 |
+
+### 画面复用实证（每次 8 秒采样）
+
+- 首次建链 + 画面滚动：`frames_received=123`（≈15fps，含节流与丢旧保新）。
+- 控制端断开 → `pause（保留屏幕采集，等待控制端重连）`；再次连接 → `resume（复用已建立的 VirtualDisplay）` + 反向滚动：`frames_received=48`，全程无「启动编码失败」。
+- 无障碍绑定：`dumpsys accessibility` → `Bound services: Service[label=AI丨智汇社, capabilities=33]`、`Enabled services: {{zh.ai.sq/zh.ai.sq.remotehost.RemoteControlService}}`。
+
+### 截图（真机 adb 截屏）
+
+`docs/acceptance/assets/2026-12-13-remote-android-inject/01-sharing-ready.png`（待命共享，状态栏「屏幕共享中」）、`02-text-injected.png`（文字注入）、`03-backspace.png`（退格生效）、`04-enter-search.png`（回车触发搜索）、`05-home.png`（Home 回桌面）。
+
+
 ## 被控端声音回传（本轮新增）
 
 - 采集：`host.py` 用 WASAPI loopback（`soundcard`）以 48kHz 抓默认扬声器输出，2:1 降到 24kHz 单声道 s16le，20ms 一包，经 `{"type":"audio"}` 推送。
