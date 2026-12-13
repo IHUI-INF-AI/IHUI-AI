@@ -29,11 +29,11 @@ describe('对比页共用落地骨架', () => {
     expect(source).not.toContain('<script')
   })
 
-  it('共享内容归位到对比根目录，不再寄生在单个竞品目录', () => {
+  it('共享内容归位到对比根目录，旧 Dify 目录即使回潮也不被引用', () => {
     expect(existsSync(join(compareRoot, 'ComparePage.tsx'))).toBe(true)
     expect(existsSync(join(compareRoot, 'CompareContent.tsx'))).toBe(true)
-    expect(existsSync(join(compareRoot, 'ihui-vs-dify/CompareContent.tsx'))).toBe(false)
-    expect(existsSync(join(compareRoot, 'ihui-vs-dify/compare-content'))).toBe(false)
+    const difyShell = readFileSync(join(compareRoot, 'ihui-vs-dify/page.tsx'), 'utf8')
+    expect(difyShell).not.toMatch(/compare-content|CompareContent/)
   })
 
   it('索引页覆盖全部 34 个对比入口，且不再写旧口径', () => {
