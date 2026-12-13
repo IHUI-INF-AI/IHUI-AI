@@ -212,6 +212,7 @@ import { AutomationsScreen } from '../screens/AutomationsScreen'
 import { DashboardScreen } from '../screens/DashboardScreen'
 // 人事部 · 考勤(RN 员工自助骨架,2026-11-09 立)
 import HrAttendanceScreen from '../screens/HrAttendanceScreen'
+import { VoiceLibraryScreen } from '../screens/VoiceLibraryScreen'
 import { AgentPlanProgressScreen } from '../screens/AgentPlanProgressScreen'
 import { ScheduleTasksScreen } from '../screens/ScheduleTasksScreen'
 import { HrSelfServiceScreen } from '../screens/HrSelfServiceScreen'
@@ -473,6 +474,7 @@ export type RootStackParamList = {
   Dashboard: undefined
   /** 人事部 · 考勤(RN 员工自助骨架,2026-11-09 立) */
   HrAttendance: { employeeId?: string; departmentId?: string } | undefined
+  VoiceLibrary: undefined
   AgentPlanProgress: undefined
   ScheduleTasks: undefined
   HrSelfService: { tab?: 'payroll' | 'leave' | 'perf' | 'training' | 'expense' } | undefined
@@ -1608,6 +1610,11 @@ function RootNavigatorInner() {
               name="HrAttendance"
               component={HrAttendanceScreen}
               options={{ title: t('hrAttendance.title') }}
+            />
+            <RootStack.Screen
+              name="VoiceLibrary"
+              component={VoiceLibraryScreen}
+              options={{ title: t('webViewPortal.voices') }}
             />
             <RootStack.Screen
               name="AgentPlanProgress"

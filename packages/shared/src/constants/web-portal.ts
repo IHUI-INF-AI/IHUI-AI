@@ -92,14 +92,6 @@ export const WEB_PORTAL_SECTIONS = [
       // 2026-11-26 取证、2026-11-28 落地:hr/my-perf、hr/my-training、hr/my-expense 与
       // publish/account-pool 均按同族走 WebView 门户承载(HR 三条已另行建条目;本条补
       // account-pool 与 ai-draft,titleKey 十份词包齐备)。
-
-      {
-        key: 'self-voices',
-        titleKey: 'webViewPortal.voices',
-        path: '/voices',
-        domain: 'self-media',
-        fallbackLabel: '语音资源',
-      },
     ],
   },
   {

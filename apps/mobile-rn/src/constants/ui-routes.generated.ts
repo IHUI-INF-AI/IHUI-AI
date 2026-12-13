@@ -411,6 +411,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Automations', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Dashboard', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'HrAttendance', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'VoiceLibrary', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentPlanProgress', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ScheduleTasks', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'HrSelfService', tab: false, requiresParams: false, requiredParams: [] },
