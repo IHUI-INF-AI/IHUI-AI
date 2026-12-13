@@ -68,7 +68,7 @@ describe('后台标题与表格单一实现', () => {
       .filter((file) => /(?:page|PageClient)\.tsx$/.test(file))
       .filter((file) => {
         const source = readFileSync(file, 'utf8')
-        return /<Table(?![^>]*className="[^"]*admin-table)[^>]*>/.test(source)
+        return /<Table(?=[\s>])(?![^>]*className="[^"]*admin-table)[^>]*>/.test(source)
       })
       .map((file) => relative(webRoot, file).replaceAll('\\', '/'))
     expect(offenders).toEqual([])
