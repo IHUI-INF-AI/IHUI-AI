@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "note": "曾收编为共享薄壳的 RN 屏：行数只许降不许涨。基线 = 收编后形态的真实读数（含水印与注释行）；tolerance 只留给注释/导出微调，回滚级回涨（如 98→916）必红。基线只允许在「重新收编」的那一笔手改，禁止自动更新——否则回滚后谁都能拿 --update-baseline 抹平。",
+  "entries": [
+    {
+      "file": "apps/mobile-rn/src/screens/DevicesScreen.tsx",
+      "maxLines": 106,
+      "tolerance": 12,
+      "mustContain": [],
+      "collapsedBy": "a38587ae0",
+      "restoredBy": "91bbba3da",
+      "reason": "设备管理屏收编为共享薄壳（916 行自包含屏 → 98 行宿主壳）；41bf6dfc5 曾整块回滚，91bbba3da 修回"
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/PatrolScreen.tsx",
+      "maxLines": 184,
+      "tolerance": 12,
+      "mustContain": [],
+      "collapsedBy": "785b1f347",
+      "reason": "主动巡逻屏收编为共享薄壳（501 行 → 170 行代码）"
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/RepoWikiScreen.tsx",
+      "maxLines": 139,
+      "tolerance": 12,
+      "mustContain": [],
+      "collapsedBy": "94130ee51",
+      "reason": "仓库文档屏收编为共享薄壳（278 行 → 126 行代码）"
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx",
+      "maxLines": 219,
+      "tolerance": 12,
+      "mustContain": [],
+      "collapsedBy": "c2b25d1ab",
+      "reason": "团队知识屏收编为共享薄壳（551 行 → 204 行代码）"
+    },
+    {
+      "file": "packages/app/src/features/devices/DevicesScreen.tsx",
+      "maxLines": 800,
+      "tolerance": 12,
+      "mustContain": ["renderTopSlot?: () => ReactNode"],
+      "collapsedBy": "a38587ae0",
+      "restoredBy": "91bbba3da",
+      "reason": "共享设备屏须保留 renderTopSlot 插槽（远程控制电脑卡片位置）；41bf6dfc5 曾删掉该插槽"
+    }
+  ]
+}
