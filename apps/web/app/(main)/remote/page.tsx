@@ -60,7 +60,7 @@ export default function RemotePage() {
   const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
   const [latency, setLatency] = React.useState<number | null>(null)
   // 画质 / 多屏 / 剪贴板 / 文件传输：入口在会话工具条与悬浮球面板
-  const [quality, setQuality] = React.useState<QualityKey>('uhd')
+  const [quality, setQuality] = React.useState<QualityKey>('smooth')
   const [monitor, setMonitor] = React.useState(0)
   const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
   const [clipboardOn, setClipboardOn] = React.useState(false)
@@ -110,7 +110,7 @@ export default function RemotePage() {
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   // start 的 fps/码率/宽度、当前显示器、延迟心跳：都是事件回调里要读的最新值
-  const qualityRef = React.useRef({ fps: 60, bitrateMbps: 20, width: 1920 })
+  const qualityRef = React.useRef({ fps: 30, bitrateMbps: 1.2, width: 960 })
   const monitorRef = React.useRef(0)
   const pingTimerRef = React.useRef(0)
   const fileInputRef = React.useRef<HTMLInputElement>(null)

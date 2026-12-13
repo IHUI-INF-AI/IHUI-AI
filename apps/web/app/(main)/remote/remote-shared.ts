@@ -57,9 +57,12 @@ export interface QualityPreset {
 }
 
 export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPreset> = {
-  smooth: { label: '流畅', fps: 30, bitrateMbps: 4, width: 1280, hint: '弱网 / 手机流量' },
-  hd: { label: '高清', fps: 30, bitrateMbps: 8, width: 1920, hint: '日常办公' },
-  uhd: { label: '超清', fps: 60, bitrateMbps: 20, width: 1920, hint: '看代码 / 剪片' },
+  // 2026-12-13 生产实测：公网经 Cloudflare Tunnel 的 WS 单连接实际吞吐约 0.7~1.2Mbps，
+  // 旧默认「超清 20Mbps / 原画 1440p」实测只有 1fps，用户看到的是冻屏。默认改走
+  // 960x540/1.2Mbps（同一台 2560x1440 被控端实测 25.9fps、1.04Mbps），局域网再手动升档。
+  smooth: { label: '流畅', fps: 30, bitrateMbps: 1.2, width: 960, hint: '弱网 / 手机流量' },
+  hd: { label: '高清', fps: 30, bitrateMbps: 3, width: 1280, hint: '日常办公' },
+  uhd: { label: '超清', fps: 30, bitrateMbps: 8, width: 1920, hint: '局域网 / 看代码' },
   origin: { label: '原画', fps: 60, bitrateMbps: 30, width: 0, hint: '局域网 / 大屏' },
 }
 
