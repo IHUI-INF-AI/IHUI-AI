@@ -8412,5 +8412,8 @@
     "progress": "進度",
     "tasks": "任務",
     "noTasks": "暫無任務"
+  },
+  "voiceLibrary": {
+    "createdAt": "建立時間"
   }
 }

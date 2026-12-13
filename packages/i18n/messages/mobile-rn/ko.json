@@ -8412,5 +8412,8 @@
     "progress": "진행",
     "tasks": "작업",
     "noTasks": "작업 없음"
+  },
+  "voiceLibrary": {
+    "createdAt": "생성 시간"
   }
 }
