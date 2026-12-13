@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
 import { Button, Input } from '@ihui/ui-react'
-import { Check, ChevronDown, ChevronUp, Lightbulb, Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Lightbulb, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PendingQuestion, PendingSubQuestion } from '@/stores/chat'
 import type {
@@ -455,9 +455,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                         />
                         <span className="min-w-0">
                           <span className="flex flex-wrap items-center gap-1.5">
-                            {checked && (
-                              <Check className="size-3.5 shrink-0 text-primary" aria-hidden />
-                            )}
+                            {/* 选中态由原生 radio/checkbox 的实心点/勾表达,不再叠第二个 Check 图标 */}
                             <span className="break-words">{option.label}</span>
                             {isRecommended && (
                               <span
