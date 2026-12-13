@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius } from '@ihui/design-tokens'
 import { GlassPage } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import { BlurTargetView } from '@/platform/blur'
@@ -167,7 +167,8 @@ const styles = StyleSheet.create({
   cardSummary: { fontSize: 11.5, lineHeight: 17, marginTop: 5 },
   cta: {
     marginTop: 8,
-    height: 46,
+    // 主按钮档取 touch(44):无障碍最小边,不写裸数(门 331 CONTROL_HEIGHT_TOKEN)
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
