@@ -12,7 +12,16 @@ import { toast } from '@/components/common'
 
 import { fetchApi } from '@/lib/api'
 import { useClipboard } from '@/hooks/use-clipboard'
-import { Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+  TapTarget,
+  IconButton,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface ApiKey {
@@ -358,9 +367,10 @@ export function SdkExamples(): React.JSX.Element {
                       >
                         <code className="font-mono">{code}</code>
                       </pre>
-                      <button
+                      <IconButton
+                        size="compact"
                         onClick={() => handleCopy(id, code)}
-                        className="absolute right-2 top-2 rounded-md bg-zinc-800 p-1.5 text-zinc-300 transition-colors hover:bg-zinc-700 hover:text-zinc-100"
+                        className="absolute right-2 top-2 bg-zinc-800 p-1.5 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"
                         aria-label={t('copyCodeAriaLabel')}
                       >
                         {copied ? (
@@ -368,7 +378,7 @@ export function SdkExamples(): React.JSX.Element {
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
-                      </button>
+                      </IconButton>
                     </div>
                   </div>
                 )

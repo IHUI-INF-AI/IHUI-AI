@@ -32,6 +32,11 @@
 export const ICON_BUTTON_SIZES = {
   default: { box: 'h-8 w-8', icon: 'h-4 w-4' },
   compact: { box: 'h-6 w-6', icon: 'h-3.5 w-3.5' },
+  // 2026-12-13 立档:40×40。此前 40px 的图标钮只能靠 className="h-10 w-10"
+  // 在调用点硬覆盖(AGENTS §4 明令禁止 className 覆盖高度)。web 端实测有两处
+  // 真实需求:分享页图片浮层的左右翻页钮 —— 压在照片上,32 太小按不准、
+  // 48 会盖住画面,40 是这类「浮在图片上的翻页」的常用档。
+  large: { box: 'h-10 w-10', icon: 'h-5 w-5' },
 } as const
 
 /** 图标按钮尺寸档名 */

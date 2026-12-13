@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { PERM, RESOURCE as ATT_RESOURCE } from './helpers'
 
@@ -311,22 +311,21 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
         <Settings className="h-4 w-4 text-primary" />
         {t('tabSalaryConfig')}
       </h2>
-      <div className="flex gap-1">
-        {subTabs.map((st) => (
-          <button
-            key={st.key}
-            onClick={() => setSubTab(st.key)}
-            className={`px-2 py-1 text-body ${
-              subTab === st.key
-                ? 'border-b-2 border-stroke-selected font-medium text-primary'
-                : 'text-muted-foreground'
-            }`}
-          >
-            {st.icon}
-            {st.label}
-          </button>
-        ))}
-      </div>
+      {/* 2026-12-13 收编:同页的子 Tab 组,原手写 <button> → Tabs underline 档。 */}
+      <Tabs value={subTab} onValueChange={setSubTab}>
+        <TabsList variant="underline" className="border-b-0">
+          {subTabs.map((st) => (
+            <TabsTrigger
+              key={st.key}
+              value={st.key}
+              className="gap-1 data-[state=active]:text-primary"
+            >
+              {st.icon}
+              {st.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {subTab === 'emp' && (
         <div className="space-y-2">

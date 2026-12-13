@@ -20,6 +20,7 @@ import {
   CalendarRange,
 } from 'lucide-react'
 
+import { Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 
 import { DepartmentsTab, EmployeesTab } from './org-tabs'
@@ -73,22 +74,25 @@ export default function HrAttendancePage() {
     // 自动带上「人事部」返回 chip(取 hrHub.title,与域入口页大标题恒等)。
     // 10 个 tabs 内容区原样保留。
     <FeaturePageShell title={t('title')} icon={Users} domain="hr">
-      <div className="flex flex-wrap gap-1">
-        {tabs.map((tb) => (
-          <button
-            key={tb.key}
-            onClick={() => setTab(tb.key)}
-            className={`flex items-center gap-1 px-3 py-2 text-body ${
-              tab === tb.key
-                ? 'border-b-2 border-stroke-selected font-medium text-primary'
-                : 'text-muted-foreground'
-            }`}
-          >
-            {tb.icon}
-            {tb.label}
-          </button>
-        ))}
-      </div>
+      {/* 2026-12-13 收编:原先这里是一组 useState + 手写 <button> 的「下划线选中」Tab。
+          它语义上就是 Tab(该有 role=tab、方向键切换、aria-selected 那套契约),但因为
+          TabsList 当时只有胶囊一档,只能手写。Tabs 补上 underline 档后,mount 进来:
+          受控 value 与 setTab 一一对应,内容区仍走各自的 {tab === 'x' && <XTab/>} 不变。
+          border-b-0 压掉 underline 档自带的容器底边线 —— 本页 Tab 组原本没有那条线。 */}
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList variant="underline" className="flex-wrap border-b-0">
+          {tabs.map((tb) => (
+            <TabsTrigger
+              key={tb.key}
+              value={tb.key}
+              className="gap-1 data-[state=active]:text-primary"
+            >
+              {tb.icon}
+              {tb.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {tab === 'departments' && <DepartmentsTab t={t} />}
       {tab === 'employees' && <EmployeesTab t={t} />}

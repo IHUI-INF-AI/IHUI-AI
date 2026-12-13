@@ -37,7 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -698,23 +698,17 @@ function TabsBlock(props: BlockProps) {
   const current = block.tabs[active] ?? block.tabs[0]
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-1">
-        {block.tabs.map((tab, index) => (
-          <button
-            key={`${index}-${tab.label}`}
-            type="button"
-            onClick={() => setActive(index)}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-1.5 text-body',
-              index === active
-                ? 'border-stroke-selected font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* 2026-12-13 收编:能力应用渲染器里的 tabs 块,原 index + 手写 <button>。
+          active 是数字下标,而 Tabs 的 value 是字符串,故进出各转一次。 */}
+      <Tabs value={String(active)} onValueChange={(v) => setActive(Number(v))}>
+        <TabsList variant="underline" className="flex-wrap border-b-0">
+          {block.tabs.map((tab, index) => (
+            <TabsTrigger key={`${index}-${tab.label}`} value={String(index)}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       {current ? (
         <BlockList blocks={current.blocks} bindings={props.bindings} runAction={props.runAction} />
       ) : null}

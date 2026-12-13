@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, SelectableCard } from '@ihui/ui-react'
 import {
   Dialog,
   DialogContent,
@@ -174,16 +174,13 @@ export function WorkspacePermissionDialog({
               const isSel = selectedMode === opt.value
               const tierText = permissionTierText(opt.value, tTier)
               return (
-                <button
+                <SelectableCard
                   key={opt.value}
-                  type="button"
+                  layout="row"
+                  variant="ring"
+                  selected={isSel}
                   onClick={() => setSelectedMode(opt.value)}
-                  className={cn(
-                    'flex items-start gap-3 rounded-md border p-3 text-left transition-colors',
-                    isSel
-                      ? 'outline outline-1 outline-border bg-primary/5'
-                      : 'border-border hover:bg-muted/40',
-                  )}
+                  className="items-start gap-3 p-3 hover:bg-muted/40"
                 >
                   <Icon
                     className={cn(
@@ -211,7 +208,7 @@ export function WorkspacePermissionDialog({
                       {tierText.desc}
                     </p>
                   </div>
-                </button>
+                </SelectableCard>
               )
             })}
           </div>

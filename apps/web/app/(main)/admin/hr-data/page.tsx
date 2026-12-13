@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Upload, Calculator, Wallet, FileSpreadsheet, ClipboardCheck } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 
 import { IMPORT_RESOURCE, IMPORT_PERM, currentMonth } from './helpers'
@@ -92,22 +92,23 @@ export default function HrDataPage() {
         </label>
       </div>
 
-      <div className="flex flex-wrap gap-1">
-        {tabs.map((tb) => (
-          <button
-            key={tb.key}
-            onClick={() => setTab(tb.key)}
-            className={`flex items-center gap-1 px-3 py-2 text-body ${
-              tab === tb.key
-                ? 'border-b-2 border-stroke-selected font-medium text-primary'
-                : 'text-muted-foreground'
-            }`}
-          >
-            {tb.icon}
-            {tb.label}
-          </button>
-        ))}
-      </div>
+      {/* 2026-12-13 收编:原 useState + 手写 <button> 的下划线 Tab → Tabs underline 档。
+          受控 value 与 setTab 一一对应,内容区仍是 {tab === 'x' && <XTab/>},不动。
+          border-b-0 压掉 underline 档自带的容器底边线(本页原本没有)。 */}
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList variant="underline" className="flex-wrap border-b-0">
+          {tabs.map((tb) => (
+            <TabsTrigger
+              key={tb.key}
+              value={tb.key}
+              className="gap-1 data-[state=active]:text-primary"
+            >
+              {tb.icon}
+              {tb.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {tab === 'import' && <ImportTab t={t} periodMonth={periodMonth} />}
       {tab === 'settle' && <SettleTab t={t} periodMonth={periodMonth} />}

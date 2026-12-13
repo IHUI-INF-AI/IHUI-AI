@@ -21,6 +21,7 @@ import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import Link from 'next/link'
 import { ListChecks, ShoppingBag } from 'lucide-react'
+import { Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 
 export default function PointsPage() {
   const t = useTranslations('points')
@@ -113,22 +114,22 @@ export default function PointsPage() {
         levelLoading={levelQ.isLoading}
       />
 
-      <div className="flex flex-nowrap gap-1 overflow-x-auto">
-        {(['tx', 'lb', 'redeem'] as const).map((k) => (
-          <button
-            key={k}
-            onClick={() => setTab(k)}
-            className={cn(
-              'shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-body font-medium transition-colors',
-              tab === k
-                ? 'border-brand-accent-deep text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t(TAB_KEY[k] ?? 'tab.unknown')}
-          </button>
-        ))}
-      </div>
+      {/* 2026-12-13 收编:三个积分快筛原本是手写 <button> 的下划线 Tab。
+          选中底边取的是品牌深档(border-brand-accent-deep),不是默认的 stroke-selected,
+          所以这里显式覆盖那一档,保住原来的品牌色语义。 */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as 'tx' | 'lb' | 'redeem')}>
+        <TabsList variant="underline" className="flex-nowrap overflow-x-auto border-b-0">
+          {(['tx', 'lb', 'redeem'] as const).map((k) => (
+            <TabsTrigger
+              key={k}
+              value={k}
+              className="shrink-0 px-4 data-[state=active]:border-brand-accent-deep data-[state=active]:text-primary"
+            >
+              {t(TAB_KEY[k] ?? 'tab.unknown')}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
         {!allow ? (

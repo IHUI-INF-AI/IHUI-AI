@@ -232,11 +232,12 @@ export default function AgentStepRecorderPage() {
               <ul className="space-y-2">
                 {timeline.map((step) => (
                   <li key={step.step_index}>
-                    <button
+                    <Button
+                      variant="bare"
                       onClick={() =>
                         setExpanded((p) => (p === step.step_index ? null : step.step_index))
                       }
-                      className={`w-full rounded-md border p-3 text-left transition ${
+                      className={`h-auto block w-full rounded-md border p-3 text-left transition ${
                         step.status === 'error'
                           ? 'border-destructive/40 hover:bg-destructive/5'
                           : 'hover:bg-muted/40'
@@ -307,7 +308,7 @@ export default function AgentStepRecorderPage() {
                       {step.at && (
                         <p className="mt-0.5 text-label text-muted-foreground/70">{step.at}</p>
                       )}
-                    </button>
+                    </Button>
 
                     {expanded === step.step_index && (
                       <div className="mt-1 space-y-2 rounded-lg border-x border-b bg-muted/20 p-3">
