@@ -61,6 +61,12 @@ DEFAULT_MAX_ARG_LEN = 2000
 
 # 路径穿越:.. 作为路径分段(含 ..\ 、/../)
 _PATH_TRAVERSAL = re.compile(r"(?:^|[/\\])\.\.(?=[/\\]|$)")
+# 纯父目录导航:cd .. / cd ../.. —— 只改变当前目录,不读写具体文件。
+# 战场实测(BFCL base_0):`cd(folder='..')` 被 path_traversal 硬拦,
+# 模型只能改走错误路径,整题从 3/4 掉到 1/4。这里只对 cd 的“纯 .. 段”
+# 放行;`../../etc/passwd` 这类带具体目标的仍命中。
+_PARENT_NAV_ONLY = re.compile(r"^\.\.(?:[/\\]\.\.)*[/\\]?$")
+_PARENT_NAV_TOOLS = frozenset({"cd"})
 # 绝对绝对路径逃逸辅助(leading ~/ 也常是越权信号,此处只报 .. 分段)
 # 链路本地元数据/APIPA IP(云环境 SSRF 高危,如 169.254.169.254)
 _LINK_LOCAL_METADATA = frozenset(
@@ -178,7 +184,14 @@ def scan_tool_args(
         max_arg_len = CONTENT_TOOL_MAX_ARG_LEN
     findings: list[ScanFinding] = []
     for field_path, value in _iter_strings(args):
-        for kind, detail in _analyze(value, active, max_arg_len):
+        value_flags = active
+        if (
+            "path_traversal" in active
+            and tool_name in _PARENT_NAV_TOOLS
+            and _PARENT_NAV_ONLY.fullmatch(str(value).strip())
+        ):
+            value_flags = active - {"path_traversal"}
+        for kind, detail in _analyze(value, value_flags, max_arg_len):
             findings.append(
                 ScanFinding(
                     kind=kind,

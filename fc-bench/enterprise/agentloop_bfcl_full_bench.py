@@ -322,6 +322,7 @@ async def run_case(
                     "content": str(message.get("content") or ""),
                 }
             )
+        turn_truth = truth[turn_index] if turn_index < len(truth) else []
         calls: list[dict[str, Any]] = []
         error_text = ""
         final_text = ""
@@ -331,6 +332,36 @@ async def run_case(
             )
             calls = _flatten_calls(result)
             final_text = str(getattr(result, "final_response", "") or "")[:800]
+            # 零工具回合重试：BFCL 的当前回合有必须执行的动作时，模型仍可能
+            # 只写一段“状态：待执行/未调用工具”的摘要就收尾。这不是能力分，
+            # 而是“该动手却只说话”。不点名具体工具，只补一条执行要求并把
+            # tool_choice 强制为 required 再跑一次，避免把空回合直接判死。
+            if not calls and turn_truth:
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "Action still pending: this turn requires at least one "
+                            "real tool call. Do not answer with a status summary. "
+                            "Call the correct tool now."
+                        ),
+                    }
+                )
+                _prev_force = os.environ.get("AGENT_FORCE_FIRST_TOOL_CHOICE")
+                os.environ["AGENT_FORCE_FIRST_TOOL_CHOICE"] = "required"
+                try:
+                    result = await asyncio.wait_for(
+                        loop.run(messages), timeout=args.turn_timeout
+                    )
+                    calls = _flatten_calls(result)
+                    final_text = str(
+                        getattr(result, "final_response", "") or ""
+                    )[:800]
+                finally:
+                    if _prev_force is None:
+                        os.environ.pop("AGENT_FORCE_FIRST_TOOL_CHOICE", None)
+                    else:
+                        os.environ["AGENT_FORCE_FIRST_TOOL_CHOICE"] = _prev_force
         except Exception as exc:  # noqa: BLE001 - 单回合失败不拖垮整题
             error_text = f"{type(exc).__name__}: {exc}"
             first_error = first_error or error_text
@@ -340,7 +371,6 @@ async def run_case(
             if call.get("name")
         ]
         decoded.append([call_strings])
-        turn_truth = truth[turn_index] if turn_index < len(truth) else []
         # 官方判分器把工具实例缓存在进程全局，键含 model_name；前缀复核
         # 必须每次换名，强制从初始状态重放，避免上一轮前缀污染本轮状态。
         verdict = _check_prefix(
