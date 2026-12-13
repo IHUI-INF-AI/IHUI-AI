@@ -8382,5 +8382,17 @@
     "uploadFailed": "画像のアップロードに失敗しました",
     "needInput": "まず宿題を撮影するか、問題文を入力してください",
     "modelPick": "採点モデルを選択"
+  },
+  "hrSelf": {
+    "title": "人事セルフサービス",
+    "payroll": "給与明細",
+    "leave": "休暇",
+    "perf": "パフォーマンス",
+    "training": "研修",
+    "expense": "経費",
+    "loading": "読み込み中…",
+    "empty": "レコードなし",
+    "retry": "再試行",
+    "record": "レコード"
   }
 }

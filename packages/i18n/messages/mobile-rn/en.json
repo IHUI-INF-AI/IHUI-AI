@@ -8382,5 +8382,17 @@
     "uploadFailed": "Image upload failed",
     "needInput": "Take a photo first, or type the requirements",
     "modelPick": "Choose a grading model"
+  },
+  "hrSelf": {
+    "title": "HR Self-Service",
+    "payroll": "Payroll",
+    "leave": "Leave",
+    "perf": "Performance",
+    "training": "Training",
+    "expense": "Expense",
+    "loading": "Loading…",
+    "empty": "No records",
+    "retry": "Retry",
+    "record": "Record"
   }
 }

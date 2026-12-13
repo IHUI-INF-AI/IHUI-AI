@@ -8382,5 +8382,17 @@
     "uploadFailed": "图片上传失败",
     "needInput": "先拍一张作业照片,或写下题目要求",
     "modelPick": "选择批改模型"
+  },
+  "hrSelf": {
+    "title": "人事自助",
+    "payroll": "工资单",
+    "leave": "请假",
+    "perf": "绩效",
+    "training": "培训",
+    "expense": "报销",
+    "loading": "加载中…",
+    "empty": "暂无记录",
+    "retry": "重试",
+    "record": "记录"
   }
 }

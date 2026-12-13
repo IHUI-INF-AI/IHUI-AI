@@ -201,43 +201,6 @@ export const WEB_PORTAL_SECTIONS = [
         domain: 'agent-plan',
         fallbackLabel: '计划进度',
       },
-
-      {
-        key: 'hr-leave',
-        titleKey: 'webViewPortal.hrLeave',
-        path: '/hr/my-leave',
-        domain: 'hr',
-        fallbackLabel: '我的请假',
-      },
-      {
-        key: 'hr-payroll',
-        titleKey: 'webViewPortal.hrPayroll',
-        path: '/hr/my-payroll',
-        domain: 'hr',
-        fallbackLabel: '工资条',
-      },
-
-      {
-        key: 'hrMyPerf',
-        titleKey: 'webViewPortal.hrMyPerf',
-        path: '/hr/my-perf',
-        domain: 'hr',
-        fallbackLabel: '我的绩效',
-      },
-      {
-        key: 'hrMyTraining',
-        titleKey: 'webViewPortal.hrMyTraining',
-        path: '/hr/my-training',
-        domain: 'hr',
-        fallbackLabel: '我的培训',
-      },
-      {
-        key: 'hrMyExpense',
-        titleKey: 'webViewPortal.hrMyExpense',
-        path: '/hr/my-expense',
-        domain: 'hr',
-        fallbackLabel: '我的报销',
-      },
     ],
   },
   {

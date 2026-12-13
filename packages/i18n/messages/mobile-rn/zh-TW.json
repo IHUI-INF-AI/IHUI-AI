@@ -8382,5 +8382,17 @@
     "uploadFailed": "圖片上傳失敗",
     "needInput": "先拍一張作業照片,或寫下題目要求",
     "modelPick": "選擇批改模型"
+  },
+  "hrSelf": {
+    "title": "人事自助",
+    "payroll": "薪資單",
+    "leave": "請假",
+    "perf": "績效",
+    "training": "培訓",
+    "expense": "報銷",
+    "loading": "載入中…",
+    "empty": "暫無記錄",
+    "retry": "重試",
+    "record": "記錄"
   }
 }
