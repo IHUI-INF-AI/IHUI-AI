@@ -53,15 +53,7 @@ export const WEB_PORTAL_SECTIONS = [
   {
     titleKey: 'webViewPortal.sections.company',
     fallbackLabel: 'OPC 公司',
-    entries: [
-      {
-        key: 'company-opc',
-        titleKey: 'webViewPortal.company',
-        path: '/company',
-        domain: 'company',
-        fallbackLabel: '我的公司',
-      },
-    ],
+    entries: [],
   },
   // 2026-12-03:AI 总管是超级 App 的统一管理入口(产物/任务/审批/智能体)。移动端不原生镜像
   // 桌面三栏工作台,统一走移动专用单页 /m/master(对话 + 我的任务 + 交付物),与桌面
