@@ -25,6 +25,7 @@ from app.core.tool_timeout_policy import (
     LOOP_GUARD_GRACE_S,
     MCP_GUARD_GRACE_S,
     OFFICE_DOCUMENT_BUDGET_S,
+    SUBAGENT_DEFAULT_TIMEOUT_S,
     resolve_tool_timeout_budget,
     run_command_budget_s,
 )
@@ -197,6 +198,27 @@ def test_office_declared_budget():
     assert budget.source == "declared"
     assert budget.tool_budget_s == OFFICE_DOCUMENT_BUDGET_S
     assert budget.loop_timeout_s == OFFICE_DOCUMENT_BUDGET_S + LOOP_GUARD_GRACE_S
+
+
+def test_agent_ops_uses_orchestration_budget():
+    """总管派活不能走默认档(2026-12-14 实测:MCP 全局 120s 把 dispatch 掐断)。
+
+    dispatch 与 dispatch_subagent 是同一语义 —— 等子智能体跑完才回话,所以沿用
+    同一预算:单 agent 300s,多步编排按波次放大,最终夹在硬上限。
+    """
+    single = resolve_tool_timeout_budget("agent_ops", {"action": "dispatch", "mode": "single"})
+    assert single.source == "declared"
+    assert single.tool_budget_s == float(SUBAGENT_DEFAULT_TIMEOUT_S)
+    assert single.loop_timeout_s == SUBAGENT_DEFAULT_TIMEOUT_S + LOOP_GUARD_GRACE_S
+
+    pipeline = resolve_tool_timeout_budget(
+        "agent_ops", {"action": "dispatch", "mode": "pipeline", "steps": [{}, {}, {}, {}]}
+    )
+    assert pipeline.tool_budget_s == HARD_CEILING_S
+
+    run_get = resolve_tool_timeout_budget("agent_ops", {"action": "run_get"})
+    assert run_get.source == "declared"
+    assert run_get.tool_budget_s == float(SUBAGENT_DEFAULT_TIMEOUT_S)
 
 
 def test_hard_ceiling_applies_everywhere(monkeypatch):

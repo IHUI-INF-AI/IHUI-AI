@@ -18,7 +18,7 @@ from __future__ import annotations
 import base64
 import binascii
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .agent_definition import RuntimeAgentDefinition
 
@@ -43,6 +43,11 @@ class RegistrySnapshot:
     tombstones: frozenset[str]
     fetched_at: float
     degraded: bool = False
+    #: 中文显示名索引(2026-12-14 立)。`agent_registry.list` 回给模型的是 displayName
+    #: (「DevOps 工程师」),模型照抄中文名派活,而 by_name 只按英文 name 建索引 ⇒
+    #: 裸名永远解析不到、落成 AGENT_NOT_FOUND。两条索引并存:英文名先命中(历史行为
+    #: 不变),未命中再按显示名回退;同显示名多条仍走 AGENT_AMBIGUOUS,不取第一个。
+    by_display_name: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
     def empty(
@@ -52,6 +57,7 @@ class RegistrySnapshot:
             version=version,
             definitions={},
             by_name={},
+            by_display_name={},
             tombstones=frozenset(),
             fetched_at=fetched_at,
             degraded=degraded,
@@ -107,6 +113,10 @@ class AgentResolver:
             raise AgentResolveError("AGENT_NOT_FOUND", "定义不存在或不可见", {"ref": text})
 
         candidates = self._visible_by_name(text)
+        if not candidates:
+            # 模型拿到的可派活清单给的是中文显示名(displayName),它会照抄这个名字派活。
+            # 英文 name 未命中时按显示名回退;同显示名多条仍报歧义,绝不取第一个。
+            candidates = self._visible_by_display_name(text)
         if not candidates:
             raise AgentResolveError("AGENT_NOT_FOUND", f"没有可见的定义 {text}", {"ref": text})
         if len(candidates) > 1:
@@ -228,6 +238,17 @@ class AgentResolver:
         candidates.sort(key=lambda item: (priority.get(item.scope, 9), item.name, item.id))
         return candidates
 
+    def _visible_by_display_name(self, display_name: str) -> list[RuntimeAgentDefinition]:
+        """按中文显示名回退解析；与 by_name 同一可见性判据、同一优先级排序。"""
+        candidates = [
+            self._snapshot.definitions[item_id]
+            for item_id in self._snapshot.by_display_name.get(display_name, ())
+            if self._is_visible(self._snapshot.definitions[item_id])
+        ]
+        priority = {"personal": 0, "team": 1, "system": 2}
+        candidates.sort(key=lambda item: (priority.get(item.scope, 9), item.name, item.id))
+        return candidates
+
     def _is_visible(self, definition: RuntimeAgentDefinition) -> bool:
         if definition.id in self._snapshot.tombstones:
             return False
@@ -263,10 +284,21 @@ def build_snapshot(
         by_name[name] = tuple(
             definition.id for definition in items.values() if definition.name == name
         )
+    # 显示名索引只收「有显示名」的定义;显示名与英文名相同时不重复建键(by_name 已覆盖)。
+    by_display_name: dict[str, tuple[str, ...]] = {}
+    for display in {
+        item.display_name
+        for item in items.values()
+        if item.display_name and item.display_name != item.name
+    }:
+        by_display_name[display] = tuple(
+            item.id for item in items.values() if item.display_name == display
+        )
     return RegistrySnapshot(
         version=version,
         definitions=items,
         by_name=by_name,
+        by_display_name=by_display_name,
         tombstones=frozenset(str(item) for item in tombstones),
         fetched_at=fetched_at,
         degraded=degraded,

@@ -145,6 +145,8 @@ export function SharedMasterTasksView({
           grouped
           showStats
           statusGroup={statusGroup}
+          emptyAskAiLabel="问总管怎么办"
+          emptyAskAiPrompt="我的总管任务列表是空的。请结合运行账本告诉我现在该怎么开始：如果确实一件都没派过，给我一句最小、可直接派发的活；如果派过但列表被清掉了，告诉我怎么查回来。"
           filteredHint={
             statusGroup
               ? `没有「${STATUS_GROUP_TEXT[statusGroup]}」的任务，点上面的「看全部」看全部任务。`

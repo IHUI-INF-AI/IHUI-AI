@@ -1363,8 +1363,16 @@ class ConversationService:
                     })
 
                 # 5.3.1 全部 tool 失败时直接构造失败响应,不让 LLM 总结(防止幻觉"已完成")
+                # 2026-12-14 收窄:此前"本轮全失败"就短路 ⇒ 模型只调错一次(比如把 name
+                # 写成 devops-engineer),总管立刻吐「这次操作没有跑通」,一句话的机会都不给。
+                # 现在只在**最后一轮**仍全失败时才短路;还有余量时把错误原样回灌给模型
+                # (上面已 append 进 messages),让它按 suggestion 换参数重试。
                 round_calls = tool_calls[-len(round_exec):] if round_exec else []
-                if round_calls and all(not tc.ok for tc in round_calls):
+                if (
+                    round_calls
+                    and all(not tc.ok for tc in round_calls)
+                    and it == max_iterations - 1
+                ):
                     failed_details: list[str] = []
                     hint_lines: list[str] = []
                     for tc in round_calls:

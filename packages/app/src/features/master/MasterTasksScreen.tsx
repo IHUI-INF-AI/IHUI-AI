@@ -44,6 +44,13 @@ export interface MasterTasksScreenProps {
   error?: string | null
   /** 自定义空态说明；不传用默认文案。 */
   emptyHint?: string
+  /**
+   * 空态交给总管接手（2026-12-14）：只留一句「还没有任务」等于让人自己猜怎么开第一步。
+   * 显式传标签才画那枚 AI 按钮；不传保持历史形态（RN 窄屏宿主可继续不传）。
+   */
+  emptyAskAiLabel?: string | false
+  /** 点 AI 按钮时预填进对话框的那句话；不传用通用兜底。 */
+  emptyAskAiPrompt?: string | false
   title?: string
   onRefresh?: () => void
   /** 页头返回键；导航栈 headerShown:false 时必须给，否则等于没有返回入口。 */
@@ -85,6 +92,8 @@ export function MasterTasksScreen({
   loading = false,
   error = null,
   emptyHint,
+  emptyAskAiLabel,
+  emptyAskAiPrompt,
   title,
   onRefresh,
   onBack,
@@ -213,6 +222,10 @@ export function MasterTasksScreen({
           glyph="◎"
           title={t('masterTasks.empty')}
           desc={emptyHint ?? t('masterTasks.emptyHint')}
+          // 不传就明确关掉：EmptyState 在 AI 桥可用时会默认补一枚「问 AI」，
+          // 泛化到所有宿主等于悄悄改观感，所以这里显式 false。
+          askAiLabel={emptyAskAiLabel ?? false}
+          aiPrompt={emptyAskAiPrompt}
           colorScheme={colorScheme}
         />
       ) : (
