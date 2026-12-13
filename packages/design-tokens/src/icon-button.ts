@@ -3,55 +3,63 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 图标按钮统一样式 token — 全项目图标按钮尺寸/交互单一真相源
+ * 图标按钮尺寸档表 — 全项目图标按钮尺寸的**唯一真相源**。
  *
- * 2026-09-17 定稿(用户指令):全项目图标按钮以 **32×32 为默认档**,
- * 收敛掉历史上 sm/md 多档并存(28/32 两档曾导致关闭按钮与图标按钮不一致)。
+ * 2026-12-13 重构成「一份表、两个组件共用」:
+ *   此前 <IconButton>(本文件) 与 <Button size="icon-*">(button.tsx 的 cva size 表)
+ *   **各写一份**档位 —— 24/32/40 两处重复声明、28/36 只在 Button 那侧有。
+ *   两份平行表的直接后果是「同一高度只有一种组件能给」,以及新增档必然漂移。
+ *   现在五档只在这里定义一次,Button 的 icon-* 逐档引用本表的 box/svg 字段。
  *
- * 2026-12-11 修订(用户授权「按最优建议执行」):承认 **两档制**——
- * 现实里表格行/侧栏嵌套项/密集工具条有 24px 图标按钮 56 处、20px 20 处、16px 12 处,
- * 一刀切改成 32px 会把紧凑容器整体撑宽(坏影响)。故:
- *   - default 32×32:默认档,用于工具栏/对话框关闭/主界面
- *   - compact 24×24:行内紧凑档,只用于表格行、嵌套项、密集列表
- * 20px/16px 不在档内,须收编到 compact 或 default,不得新起第三档。
+ * 五档(容器px / 图标px / 图标填充率):
+ *   3xs  24 / 14 (58%)   行内密集工具条、表格行、嵌套项
+ *   2xs  28 / 16 (57%)   与 Button 的 xs 同高,工具栏次级动作
+ *   sm   32 / 16 (50%)   默认档 —— 工具栏、对话框关闭
+ *   lg   36 / 16 (44%)   与同排 default 高按钮齐平(运行时"硬停"类)
+ *   xl   40 / 20 (50%)   浮在图片上的翻页钮(32 太小按不准、48 会盖画面)
  *
- * 规范:
- * - default 容器 h-8 w-8,图标 h-4 w-4;compact 容器 h-6 w-6,图标 h-3.5 w-3.5
- * - 默认态无背景(纯图标 + muted-foreground),hover/active 用 bg-accent 高亮
- * - CloseButton 与 Button 组件 icon 档全部同源本文件
+ * 字段说明:
+ *   box  = 容器类名
+ *   icon = 图标类名,**直接给子元素**(IconButton 的 cloneElement 用)
+ *   svg  = 图标类名,**父级选择器形态**(Button 的 [&_svg]:size-* 用);
+ *          空串 = 继承 Button 基座的 [&_svg]:size-4(即 16px)
  *
  * 消费方式:
- * - React:import { IconButton } from '@ihui/ui-react',<IconButton size="compact" />
- * - 仅要类名:import { ICON_BUTTON_SIZES, ICON_BUTTON_SIZE, ICON_BUTTON_ICON_SIZE } from '@ihui/design-tokens'
- *
- * 主行动档(2026-10-08 用户指令):发送/停止/Steer 等 CTA 图标按钮收编本文件,
- * 尺寸同源 default 档;差异仅保留 rounded-md 方形(2026-09-30 用户规则:禁止圆形发送按钮)与状态配色块(消费点给)。
+ *   - React: import { IconButton } from '@ihui/ui-react'  → <IconButton size="compact" />
+ *   - React: import { Button } from '@ihui/ui-react'      → <Button size="icon-3xs" />
+ *   - 仅要类名: import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
  */
 
-/** 图标按钮尺寸档表:default 32×32(默认)、compact 24×24(行内紧凑)、large 40×40(浮层翻页) */
 export const ICON_BUTTON_SIZES = {
-  default: { box: 'h-8 w-8', icon: 'h-4 w-4' },
-  compact: { box: 'h-6 w-6', icon: 'h-3.5 w-3.5' },
-  // 2026-12-13 立档后又同日删除:28×28 曾为 work-panel 的 ToolbarButton 而立(它靠
-  // `h-7 w-7` 在调用点硬覆盖,§4 禁止)。同日 ToolbarButton 整体迁到 <Button> 的
-  // icon-muted 变体 + icon-2xs 档(28px,与 xs 同高同图标 16px),本档因此 0 消费 ——
-  // 按 §4「新增角色必须同笔有消费方」的反面删除,不留孤儿档。
-  // 28px 需求现在只有一个家:@ihui/ui-react 的 Button `size="icon-2xs"`。
-  // 2026-12-13 立档:40×40。此前 40px 的图标钮只能靠 className="h-10 w-10"
-  // 在调用点硬覆盖(AGENTS §4 明令禁止 className 覆盖高度)。web 端实测有两处
-  // 真实需求:分享页图片浮层的左右翻页钮 —— 压在照片上,32 太小按不准、
-  // 48 会盖住画面,40 是这类「浮在图片上的翻页」的常用档。
-  large: { box: 'h-10 w-10', icon: 'h-5 w-5' },
+  '3xs': { box: 'h-6 w-6', icon: 'h-3.5 w-3.5', svg: '[&_svg]:size-3.5' },
+  '2xs': { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
+  sm: { box: 'h-8 w-8', icon: 'h-4 w-4', svg: '' },
+  lg: { box: 'h-9 w-9', icon: 'h-4 w-4', svg: '' },
+  xl: { box: 'h-10 w-10', icon: 'h-5 w-5', svg: '[&_svg]:size-5' },
 } as const
 
-/** 图标按钮尺寸档名 */
-export type IconButtonSize = keyof typeof ICON_BUTTON_SIZES
+/** 档名(五档) */
+export type IconButtonTierName = keyof typeof ICON_BUTTON_SIZES
+
+/**
+ * IconButton 组件对外的 size 三档 —— 与上表五档的别名映射。
+ * 保留 default/compact/large 三个名字是为了不破坏 81 处既有调用;
+ * 名字只是别名,值与上表同源(compact→3xs / default→sm / large→xl)。
+ */
+export const ICON_BUTTON_SIZE_ALIAS = {
+  default: 'sm',
+  compact: '3xs',
+  large: 'xl',
+} as const
+
+/** IconButton 组件接受的 size 档 */
+export type IconButtonSize = keyof typeof ICON_BUTTON_SIZE_ALIAS
 
 /** 图标按钮容器类名(default 档,32×32) — 向后兼容别名 */
-export const ICON_BUTTON_SIZE = ICON_BUTTON_SIZES.default.box
+export const ICON_BUTTON_SIZE = ICON_BUTTON_SIZES.sm.box
 
 /** 图标按钮内图标类名(default 档,16×16) — 向后兼容别名 */
-export const ICON_BUTTON_ICON_SIZE = ICON_BUTTON_SIZES.default.icon
+export const ICON_BUTTON_ICON_SIZE = ICON_BUTTON_SIZES.sm.icon
 
 /** 图标按钮基础类名(尺寸之外共享的视觉) */
 export const ICON_BUTTON_BASE_CLASS =
@@ -66,11 +74,11 @@ export const ICON_BUTTON_ACTION_DISABLED_CLASS =
 
 /** 完整容器类名(基础 + 尺寸档,默认 default 32×32) */
 export function iconButtonClasses(size: IconButtonSize = 'default'): string {
-  return `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES[size].box}`
+  return `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES[ICON_BUTTON_SIZE_ALIAS[size]].box}`
 }
 
 /** 图标类名(随尺寸档,默认 default) */
 export function iconButtonIconClasses(size: IconButtonSize = 'default'): string {
-  return ICON_BUTTON_SIZES[size].icon
+  return ICON_BUTTON_SIZES[ICON_BUTTON_SIZE_ALIAS[size]].icon
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

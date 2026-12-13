@@ -9,7 +9,6 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Check, Code2, Eye, History } from 'lucide-react'
 import { Button, CloseButton, IconButton, SelectableChip, TapTarget } from '@ihui/ui-react'
 
-import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
 import { PortalPanel } from '@/components/feedback/portal-panel'

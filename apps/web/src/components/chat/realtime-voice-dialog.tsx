@@ -161,6 +161,10 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             实时对话
           </span>
         </div>
+        {/* 2026-12-13 全项目唯一保留的 IconButton(其余 73 处已迁到 Button size="icon-*")。
+            理由:40px 容器里刻意用 16px 图标 —— 与左侧 h-8 w-8 圆标里的 AudioLines(16px)
+            同高,视觉重量才匹配。Button 的 icon-xl 档固定 [&_svg]:size-5(20px),迁过去
+            会破坏这条横向对齐;而 icon 档(32px)会把圆形按钮改小。故保留 large 档。 */}
         <IconButton
           size="large"
           aria-label="关闭实时语音"

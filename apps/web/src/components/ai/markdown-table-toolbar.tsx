@@ -93,7 +93,7 @@ export function buildCsvText(rows: string[][]): string {
 }
 
 // 原实现是本文件私有的一份图标按钮样式:漏 shrink-0 与 disabled 三件、hover 用 bg-muted、焦点环写裸 outline(一旦被 cn() 合并就会被 twMerge 吞掉,环直接画不出来)。改走共享层。
-const ICON_BUTTON_BASE = `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES.compact.box}`
+const ICON_BUTTON_BASE = `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES['3xs'].box}`
 
 /** 工具栏按钮:文案走 §19 五语言词表 chat.markdownTable.*,hover 提示用项目 Tooltip(禁原生 title) */
 function ToolbarButton({

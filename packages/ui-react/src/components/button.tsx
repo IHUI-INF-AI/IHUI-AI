@@ -7,6 +7,7 @@ import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
   ICON_BUTTON_SIZE,
+  ICON_BUTTON_SIZES,
   SHARED_BUTTON_BASE_CLASS,
   SHARED_BUTTON_SIZE_CLASSES,
   SHARED_BUTTON_VARIANT_CLASSES,
@@ -110,30 +111,30 @@ const buttonVariants = cva(
         // AGENTS.md §4「禁止 className 覆盖高度」,又因 check-button-height 是全仓扫描,
         // 使全仓存在此类违规时**所有会话都提交不了**(实测 UnifiedTaskDashboard 3 处)。
         // 按 §4「需要新高度先在 size 表立档」立档,禁止继续逐处打补丁。
-        'icon-2xs': 'h-7 w-7',
+        // 2026-12-13 全量归一到「一份表」:下面五档的容器/图标值全部引用
+        // @ihui/design-tokens icon-button.ts 的 ICON_BUTTON_SIZES,不再在处内各写一份。
+        // 此前 24/32/40 在 IconButton 与 Button 两处重复声明、28/36 只在 Button 有。
+        'icon-2xs': ICON_BUTTON_SIZES['2xs'].box,
         // 2026-12-13 立档:24px 图标档,补「IconButton compact」那一段刻度。
-        // 此前 24px 需求的图标钮只能走 <IconButton size="compact">(<Button> 没有 24px
-        // 的 icon 档,最近的 icon-2xs 是 28px),这就是两族刻度的错位点之一。
-        // 图标随档缩到 14px:基座写的是 [&_svg]:size-4,这里 [&_svg]:size-3.5 覆盖它 ——
-        // 已实测 tailwind-merge 把两者当同组冲突(后写胜出),不会两个都留着。
-        'icon-3xs': 'h-6 w-6 [&_svg]:size-3.5',
+        // 图标随档缩到 14px(58% 填充率),比 32px 档的 50% 略大 —— 小按钮里图标要更醒目。
+        'icon-3xs': `${ICON_BUTTON_SIZES['3xs'].box} ${ICON_BUTTON_SIZES['3xs'].svg}`,
         // 注意:icon-xs/icon-sm/icon 三档当前同值(ICON_BUTTON_SIZE = 'h-8 w-8'),
         // 仅保留名称以兼容既有调用。AGENTS.md §4 曾把它们描述成 h-7/h-8/h-9 三个
         // 不同高度,属文档与实现的漂移,已于同日一并修正(误按文档用 icon-xs 期望
-        // 28px 是上述「覆盖补丁」的成因之一)。
+        // 28px 是「覆盖补丁」的成因之一)。
         'icon-xs': ICON_BUTTON_SIZE,
         'icon-sm': ICON_BUTTON_SIZE,
         icon: ICON_BUTTON_SIZE,
         // 2026-12-12 立档:36px 图标档。此前仅 agent-runtime-panel 的"硬停"钮用 h-9 w-9
         // 覆盖(运行时掐断本地流,视觉上要与同排 default 高按钮齐平,32 太小 40 太大),
         // 按 §4 立档收编,禁止继续用 className 覆盖。
-        'icon-lg': 'h-9 w-9',
+        'icon-lg': ICON_BUTTON_SIZES.lg.box,
         // 2026-12-13 立档:40px 图标档,补「IconButton large」那一段刻度。
-        // 补完这段,两族图标钮的刻度才算真正对齐:24(icon-3xs)/28(icon-2xs)/32(icon-*)
-        // /36(icon-lg)/40(icon-xl) 五段全部落在 <Button> 一处;IconButton 那边删掉 xs 后
-        // 只剩 24/32/40 三档,成为 Button 的子集(不再有"某个高度只有 IconButton 能给")。
-        // 图标随档到 20px:基座 [&_svg]:size-4 被 size-5 覆盖(同组冲突,后写胜出,已实测)。
-        'icon-xl': 'h-10 w-10 [&_svg]:size-5',
+        // 对齐关系(现已归一到 ICON_BUTTON_SIZES 一份表):24(icon-3xs)/28(icon-2xs)/
+        // 32(icon-*)/36(icon-lg)/40(icon-xl) 五段全部落在 <Button> 一处;
+        // IconButton 的 default/compact/large 是 32/24/40 三个别名,值同源同表。
+        // 图标随档到 20px(svg 字段给 [&_svg]:size-5,覆盖基座的 size-4 —— 同组冲突后写胜出,已实测)。
+        'icon-xl': `${ICON_BUTTON_SIZES.xl.box} ${ICON_BUTTON_SIZES.xl.svg}`,
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
