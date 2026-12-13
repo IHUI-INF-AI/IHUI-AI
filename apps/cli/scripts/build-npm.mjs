@@ -25,6 +25,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -77,7 +78,22 @@ const buildMinVersion =
   pkg.engines && typeof pkg.engines.minimumVersion === 'string' ? pkg.engines.minimumVersion : ''
 
 console.log('[build-npm] 1/4 esbuild 打包(CJS 单文件,首行 shebang)')
-rmSync(outDir, { recursive: true, force: true })
+// 旧产物先改名让路:Windows 上 dist/messages 可能被正在运行的会话占用,
+// 直接 rmSync 会 ENOTEMPTY 把整次构建打断。改名成功即让出目标路径,
+// 删不掉就留作 .stale-* 垃圾(下次启动清理),绝不让旧目录挡住新包。
+if (existsSync(outDir)) {
+  const staleDir = `${outDir}.stale-${Date.now()}`
+  try {
+    renameSync(outDir, staleDir)
+    try {
+      rmSync(staleDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    } catch {
+      // 旧产物删不掉不影响新包;留给后续清理
+    }
+  } catch {
+    rmSync(outDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  }
+}
 mkdirSync(distDir, { recursive: true })
 const esbuildBin = join(esbuildDir, 'bin', 'esbuild')
 // 入口 src/index.ts 自带 shebang 时,esbuild 会把它提升到产物首行;此时 banner 里再放一份

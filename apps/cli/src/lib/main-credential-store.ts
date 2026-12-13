@@ -321,14 +321,41 @@ function withStoreLock<T>(fn: () => T): T {
       const info = readLockInfo(lockPath);
       const ageMs = lockAgeMs(lockPath);
       if (isLockStale(info, ageMs)) {
-        // 陈旧锁(含"空/坏锁但已过期"的崩溃残留):先删再抢。
-        // 删不掉不是"再试一次就好"——Windows 上文件被外部句柄占着时 unlink 会一直 EPERM/EBUSY,
-        // 老写法在 continue 前既不看 deadline 也不 sleep ⇒ 100% CPU 空转,CLI 启动永久挂死
-        // (2026-12-04 实测:锁文件被占用后 --version 跑 3 分钟不返回)。这里必须受 deadline 约束。
+        // 陈旧锁(含"空/坏锁但已过期"的崩溃残留)必须让路。
+        // Windows 上 unlink 可能返回成功但目录项仍在(delete-pending),随后 writeFile('wx')
+        // 继续 EEXIST,最后白等满 10s;安全软件/崩溃句柄也会让 unlink 直接失败。
+        // 因此优先 rename:改名成功即目录项已让出,能立刻建新锁;改不掉才退回 unlink/等待。
+        let cleared = false;
+        const stalePath = `${lockPath}.stale-${process.pid}-${Date.now()}`;
         try {
-          fs.unlinkSync(lockPath);
+          fs.renameSync(lockPath, stalePath);
+          cleared = true;
+          try {
+            fs.unlinkSync(stalePath);
+          } catch {
+            // 摘掉后删不掉不影响新锁;留给后续清理
+          }
         } catch {
-          // ignore
+          // rename 失败再退回 unlink(某些文件系统不允许改名但允许删除)
+        }
+        if (!cleared) {
+          try {
+            fs.unlinkSync(lockPath);
+            cleared = true;
+          } catch {
+            // 真被活句柄占用,按 deadline 等待
+          }
+        }
+        if (cleared) {
+          try {
+            fs.writeFileSync(lockPath, JSON.stringify({ pid: process.pid, token, at: Date.now() }), {
+              flag: 'wx',
+              mode: 0o600,
+            });
+            break;
+          } catch (retryError) {
+            if (errCode(retryError) !== 'EEXIST') throw retryError;
+          }
         }
         if (Date.now() >= deadline) {
           throw new MainCredentialStoreError({
