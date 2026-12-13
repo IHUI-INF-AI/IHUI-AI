@@ -37,7 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
-import { Button, TapTarget, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -580,7 +580,8 @@ function ButtonBlock({ block, runAction }: BlockProps) {
   if (block.kind !== 'button') return null
   const variant = block.variant ?? 'primary'
   return (
-    <TapTarget
+    <Button
+      variant="bare"
       type="button"
       disabled={pending}
       onClick={() => {
@@ -589,6 +590,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
         void runAction(block.action).finally(() => setPending(false))
       }}
       className={cn(
+        'h-auto',
         'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
         pending && 'opacity-60',
         variant === 'primary'
@@ -599,7 +601,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
       )}
     >
       {block.label}
-    </TapTarget>
+    </Button>
   )
 }
 

@@ -25,7 +25,7 @@ import { Check, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { PortalPanel } from '@/components/feedback/portal-panel'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /** 菜单里一行的版本读数 —— 由宿主按 versionFamilyPosition 的 members 派生 */
 export interface MessageVersionEntry {
@@ -57,17 +57,18 @@ export function MessageVersionMenu({ versions, activeId, onSelect }: MessageVers
   return (
     <div ref={rootRef} className="relative">
       <Tooltip content={t('canvasVersions')} side="top">
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-label={t('canvasVersions')}
           aria-expanded={open}
           data-testid="message-version-menu"
-          className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-size-caption tabular-nums text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          className="h-auto inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-size-caption tabular-nums text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <History className="h-3.5 w-3.5" aria-hidden />
           <span>{`${activeIndex + 1}/${versions.length}`}</span>
-        </TapTarget>
+        </Button>
       </Tooltip>
       <PortalPanel
         open={open}

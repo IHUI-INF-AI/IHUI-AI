@@ -66,7 +66,8 @@ export function MemoryCards() {
           const Icon = CATEGORY_ICON[cat]
           const count = entries.filter((e) => e.category === cat).length
           return (
-            <TapTarget
+            <Button
+              variant="bare"
               key={cat}
               type="button"
               role="tab"
@@ -74,6 +75,7 @@ export function MemoryCards() {
               data-testid={`memory-tab-${cat}`}
               onClick={() => setActive(cat)}
               className={cn(
+                'h-auto',
                 'flex items-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
                 active === cat
                   ? 'bg-accent font-medium text-accent-foreground'
@@ -87,7 +89,7 @@ export function MemoryCards() {
                   {count}
                 </span>
               )}
-            </TapTarget>
+            </Button>
           )
         })}
       </div>

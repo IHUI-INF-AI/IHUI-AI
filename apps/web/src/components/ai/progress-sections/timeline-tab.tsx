@@ -302,7 +302,8 @@ export const TimelineTab = React.memo(function TimelineTab({
           const Icon = tab.Icon
           const active = activeTab === tab.id
           return (
-            <TapTarget
+            <Button
+              variant="bare"
               key={tab.id}
               type="button"
               role="tab"
@@ -310,6 +311,7 @@ export const TimelineTab = React.memo(function TimelineTab({
               aria-controls={`tab-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
+                'h-auto',
                 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge font-medium transition-colors',
                 active
                   ? 'bg-background text-foreground shadow-elevation-sm'
@@ -319,7 +321,7 @@ export const TimelineTab = React.memo(function TimelineTab({
             >
               <Icon className="h-3 w-3" aria-hidden />
               {t(tab.labelKey)}
-            </TapTarget>
+            </Button>
           )
         })}
         {events.length > 0 && (

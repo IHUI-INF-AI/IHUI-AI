@@ -366,10 +366,12 @@ function PathNav({
                   {idx > 0 && <span className="select-none text-muted-foreground/30">/</span>}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <TapTarget
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => onNavigate(bc.path)}
                         className={cn(
+                          'h-auto',
                           'inline-flex h-6 max-w-[12rem] shrink-0 items-center truncate rounded-md px-1.5 text-label transition-colors',
                           isLast
                             ? 'font-medium text-foreground'
@@ -377,7 +379,7 @@ function PathNav({
                         )}
                       >
                         {bc.label}
-                      </TapTarget>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>{bc.path}</TooltipContent>
                   </Tooltip>

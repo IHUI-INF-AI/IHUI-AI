@@ -10,7 +10,7 @@ import { AlertCircle, Loader2, RefreshCw, SquareTerminal, Link2 } from 'lucide-r
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useAgentTerminalFace } from '@/hooks/use-agent-terminal-face'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * 「模型终端屏面」只读视图(2026-11-21 立)。
@@ -43,14 +43,15 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
         <span className="text-label text-muted-foreground">
           {t('agentTerminal.failed')}: {error}
         </span>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-        </TapTarget>
+        </Button>
       </div>
     )
   }
@@ -66,11 +67,13 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           const on = term.terminal_id === activeId
           return (
             <Tooltip key={term.terminal_id} content={term.command}>
-              <TapTarget
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => select(term.terminal_id)}
                 aria-pressed={on}
                 className={cn(
+                  'h-auto',
                   'inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-label transition-colors',
                   on
                     ? 'bg-card text-foreground'
@@ -84,7 +87,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
                     ({term.exit_code ?? '-'})
                   </span>
                 )}
-              </TapTarget>
+              </Button>
             </Tooltip>
           )
         })}
@@ -118,7 +121,9 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
               </span>
             )}
             <span>{face.running ? t('agentTerminal.running') : t('agentTerminal.exited')}</span>
-            {face.dropped_chunks > 0 && <span className="tabular-nums">Δ{face.dropped_chunks}</span>}
+            {face.dropped_chunks > 0 && (
+              <span className="tabular-nums">Δ{face.dropped_chunks}</span>
+            )}
           </div>
 
           {/* 屏面:整块按行,行内空白保留(用 pre,不用白空格塌陷的 div) */}
@@ -127,10 +132,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
               {face.screen.map((row, i) => (
                 <div
                   key={i}
-                  className={cn(
-                    'whitespace-pre',
-                    i === cursorRow && 'rounded-xs bg-accent/40',
-                  )}
+                  className={cn('whitespace-pre', i === cursorRow && 'rounded-xs bg-accent/40')}
                 >
                   {row || ' '}
                 </div>

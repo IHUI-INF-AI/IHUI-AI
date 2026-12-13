@@ -25,7 +25,7 @@ import { useProgressJumpStoreForPane } from '@/stores/progress-jump-store'
 import { firstFailedStepId } from './plan-step-failure'
 import { toast } from '@/components/common'
 import type { PlanStep, PlanStepStatus } from '@/hooks/use-agent-progress'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 interface PlanStepsCardProps {
   steps: PlanStep[]
@@ -428,13 +428,15 @@ function PlanStepItem({
     isThinking && expanded && explanation ? (
       <div className="flex justify-end">
         <Tooltip side="bottom" content={t('plan.copyReasoning')}>
-          <TapTarget
+          <Button
+            variant="bare"
             type="button"
             onClick={handleCopyReasoning}
             onMouseDown={(e) => e.stopPropagation()}
             aria-label={t('plan.copyReasoning')}
             data-testid={`${rootTestId}-copy-reasoning-${s.id}`}
             className={cn(
+              'h-auto',
               'inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-label',
               'text-muted-foreground/70 transition-colors',
               'hover:bg-accent/60 hover:text-foreground',
@@ -447,7 +449,7 @@ function PlanStepItem({
               <Copy className="h-3.5 w-3.5" aria-hidden />
             )}
             <span>{copied ? t('copied') : t('plan.copyReasoning')}</span>
-          </TapTarget>
+          </Button>
         </Tooltip>
       </div>
     ) : null

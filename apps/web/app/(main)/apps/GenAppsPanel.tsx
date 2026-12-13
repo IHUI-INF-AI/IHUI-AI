@@ -15,7 +15,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -291,19 +291,20 @@ export function GenAppsPanel() {
                     {t('publicPage')}
                   </Link>
                 ) : null}
-                <TapTarget
+                <Button
+                  variant="bare"
                   type="button"
                   aria-label={t('deleteAppAria', { name: app.name })}
                   disabled={busyId === app.id}
                   onClick={() => void onDelete(app)}
-                  className="ml-auto inline-flex h-8 items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                  className="h-auto ml-auto inline-flex h-8 items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                 >
                   {busyId === app.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Trash2 className="h-3.5 w-3.5" />
                   )}
-                </TapTarget>
+                </Button>
               </div>
             </article>
           ))}

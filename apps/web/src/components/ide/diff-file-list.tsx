@@ -26,7 +26,7 @@ import {
   ListChecks,
   AlertTriangle,
 } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 const STATUS_LABEL: Record<DiffFileStatus, string> = {
   added: 'A',
@@ -202,27 +202,29 @@ export function DiffFileList({
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             {onMarkAllReviewed && (
-              <TapTarget
+              <Button
+                variant="bare"
                 type="button"
                 onClick={onMarkAllReviewed}
                 disabled={reviewedCount >= diffFiles.length}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                 data-testid="diff-review-mark-all"
               >
                 <ListChecks className="h-3 w-3" aria-hidden />
                 <span>{t('diffReview.markAllViewed')}</span>
-              </TapTarget>
+              </Button>
             )}
             {onClearReviewed && reviewedCount > 0 && (
-              <TapTarget
+              <Button
+                variant="bare"
                 type="button"
                 onClick={onClearReviewed}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
+                className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
                 data-testid="diff-review-clear"
               >
                 <EyeOff className="h-3 w-3" aria-hidden />
                 <span>{t('diffReview.unmarkAll')}</span>
-              </TapTarget>
+              </Button>
             )}
           </div>
         </div>

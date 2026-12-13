@@ -41,12 +41,13 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             role="tablist"
             aria-label="审批记录"
           >
-            <TapTarget
+            <Button
+              variant="bare"
               type="button"
               role="tab"
               aria-selected={ctx.approvalTab === 'pending'}
               onClick={() => ctx.switchApprovalTab('pending')}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-size-caption transition ${
+              className={`h-auto inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-size-caption transition ${
                 ctx.approvalTab === 'pending'
                   ? 'bg-master-soft-3 text-master-ink-muted'
                   : 'text-master-ink-subtle hover:bg-master-canvas'
@@ -58,7 +59,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   {ctx.pendingApprovalCount}
                 </span>
               )}
-            </TapTarget>
+            </Button>
             <TapTarget
               type="button"
               role="tab"

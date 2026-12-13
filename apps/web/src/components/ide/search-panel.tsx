@@ -9,7 +9,7 @@ import { toast } from '@/components/common'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { grepFiles } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
 import {
   Search,
   CaseSensitive,
@@ -259,10 +259,12 @@ export function SearchPanel() {
         {FILE_TYPE_FILTERS.map((f) => {
           const Icon = f.icon
           return (
-            <TapTarget
+            <Button
+              variant="bare"
               key={f.id}
               onClick={() => setFileType(f.id)}
               className={cn(
+                'h-auto',
                 'flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label transition-colors',
                 fileType === f.id
                   ? 'bg-muted text-foreground'
@@ -273,7 +275,7 @@ export function SearchPanel() {
               <span>
                 {f.commonKey ? tcommon(f.commonKey) : f.labelKey ? t(f.labelKey) : f.label}
               </span>
-            </TapTarget>
+            </Button>
           )
         })}
       </div>

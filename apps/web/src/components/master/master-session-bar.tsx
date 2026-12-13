@@ -20,7 +20,7 @@ import { History, Plus, Search, X } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
 import { MasterSessionList } from './master-session-list'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
 
 export interface MasterSessionBarProps {
@@ -136,15 +136,16 @@ export function MasterSessionBar({
         {open ? (
           <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
         ) : null}
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
-          className="font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+          className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
         >
           <History className="h-3.5 w-3.5" aria-hidden />
           <span>历史对话</span>
-        </TapTarget>
+        </Button>
         {open ? (
           <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
             {sessionsQuery.isPending ? (
@@ -208,14 +209,15 @@ export function MasterSessionBar({
           </div>
         ) : null}
       </div>
-      <TapTarget
+      <Button
+        variant="bare"
         type="button"
         onClick={startNew}
-        className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+        className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
         <span>新对话</span>
-      </TapTarget>
+      </Button>
     </div>
   )
 }

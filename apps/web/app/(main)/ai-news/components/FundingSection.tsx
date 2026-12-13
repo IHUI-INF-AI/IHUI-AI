@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { TrendingUp, Building2, Calendar, ArrowUp, ArrowDown } from 'lucide-react'
-import { Card, CardContent, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, SearchInput, Button } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
 import { getFormatters } from '@/lib/date-utils'
 import type { AiFundingItem } from '@/lib/ai-news-api'
@@ -114,11 +114,12 @@ export function FundingSection({ items }: Props) {
             {t('funding.sortLabel')}:
           </span>
           {(['date', 'amount'] as const).map((field) => (
-            <TapTarget
+            <Button
+              variant="bare"
               key={field}
               type="button"
               onClick={() => toggleSort(field)}
-              className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
+              className={`h-auto inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                 sortField === field
                   ? 'bg-foreground text-background'
                   : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -132,7 +133,7 @@ export function FundingSection({ items }: Props) {
                   <ArrowDown className="h-2 w-2" />
                 )
               ) : null}
-            </TapTarget>
+            </Button>
           ))}
           <span className="ml-auto text-size-badge text-muted-foreground/80">
             {t('funding.resultCount', { count: filtered.length, total: items.length })}

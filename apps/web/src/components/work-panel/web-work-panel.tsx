@@ -1215,14 +1215,15 @@ export function WebWorkPanel() {
           </TapTarget>
         </Tooltip>
         <Tooltip content="重置为 100%（Ctrl+0）">
-          <TapTarget
+          <Button
+            variant="bare"
             type="button"
             aria-label={`当前页面缩放 ${zoomPct}%，点击重置`}
             onClick={() => void applyZoom('reset')}
-            className="inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1 text-[10px] tabular-nums text-muted-foreground hover:bg-background/60"
+            className="h-auto inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1 text-[10px] tabular-nums text-muted-foreground hover:bg-background/60"
           >
             {zoomPct}%
-          </TapTarget>
+          </Button>
         </Tooltip>
         <Tooltip content="放大页面（Ctrl++）">
           <TapTarget

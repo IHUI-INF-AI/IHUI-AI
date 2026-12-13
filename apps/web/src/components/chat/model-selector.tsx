@@ -22,7 +22,7 @@ import {
   Sparkles,
   TriangleAlert,
 } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -1328,13 +1328,15 @@ export function ModelSelector({
   return (
     <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenu.Trigger asChild>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           disabled={disabled || loading}
           aria-label={label}
           // 2026-11-11 用户定档:工具栏模型按钮去描边去底色(ghost 化),与「添加」等
           // 工具栏按钮同一视觉语言;hover 才出底色。
           className={cn(
+            'h-auto',
             'inline-flex h-8 min-w-0 items-center gap-1 rounded-md px-2 text-body font-medium transition-colors',
             'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-60',
           )}
@@ -1366,7 +1368,7 @@ export function ModelSelector({
             />
           )}
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        </TapTarget>
+        </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

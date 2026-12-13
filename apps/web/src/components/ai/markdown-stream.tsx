@@ -291,14 +291,15 @@ function InlineHtmlPreview({ code }: { code: string }) {
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('artifactPreview')}
         </span>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={() => openCanvas(code)}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <Maximize2 className="h-3 w-3" />
           {t('canvasOpenInCanvas')}
-        </TapTarget>
+        </Button>
       </div>
       <iframe
         title="inline-html-preview"

@@ -47,7 +47,7 @@ import {
   type MicErrorKind,
   type SummaryView,
 } from '@ihui/shared/chat/voice-subtitles'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export interface VoiceSubtitleBarProps {
   /** 播报(TTS)进行中 ← VoiceStreamSpeaker 播放态 */
@@ -140,13 +140,15 @@ export function VoiceSubtitleBar({
           className="flex items-center gap-1"
         >
           {SUMMARY_VIEWS.map((v) => (
-            <TapTarget
+            <Button
+              variant="bare"
               key={v}
               type="button"
               data-view={v}
               aria-pressed={v === view}
               onClick={() => onViewChange?.(toggleSummaryView(view))}
               className={cn(
+                'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
                 v === view
                   ? 'bg-primary/10 font-medium text-primary'
@@ -159,7 +161,7 @@ export function VoiceSubtitleBar({
                 <ListChecks className="h-3 w-3" aria-hidden="true" />
               )}
               {t(summaryViewLabelKey(v))}
-            </TapTarget>
+            </Button>
           ))}
         </div>
       )}

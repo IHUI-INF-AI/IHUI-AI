@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import type { Tab } from './types'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 interface Props {
   tab: Tab
@@ -31,9 +31,11 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
       </header>
 
       <div className="flex gap-1 rounded-lg border bg-muted/30 p-1 w-fit">
-        <TapTarget
+        <Button
+          variant="bare"
           onClick={() => setTab('circles')}
           className={cn(
+            'h-auto',
             'flex items-center gap-1.5 rounded-md px-4 py-1.5 text-body font-medium transition-colors',
             tab === 'circles'
               ? 'bg-background text-foreground shadow-elevation-sm'
@@ -45,10 +47,12 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
           {circlesTotal !== undefined && (
             <span className="text-label text-muted-foreground">{circlesTotal}</span>
           )}
-        </TapTarget>
-        <TapTarget
+        </Button>
+        <Button
+          variant="bare"
           onClick={() => setTab('asks')}
           className={cn(
+            'h-auto',
             'flex items-center gap-1.5 rounded-md px-4 py-1.5 text-body font-medium transition-colors',
             tab === 'asks'
               ? 'bg-background text-foreground shadow-elevation-sm'
@@ -60,7 +64,7 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
           {asksTotal !== undefined && (
             <span className="text-label text-muted-foreground">{asksTotal}</span>
           )}
-        </TapTarget>
+        </Button>
       </div>
     </>
   )

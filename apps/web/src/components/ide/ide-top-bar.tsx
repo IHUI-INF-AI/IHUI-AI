@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { IDETabType } from '@ihui/types'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 const TAB_LABELS: Record<IDETabType, { icon: typeof Code2; labelKey?: string; label?: string }> = {
   editor: { icon: Code2, labelKey: 'topBar.editor' },
@@ -65,9 +65,11 @@ export function IDETopBar() {
 
   return (
     <div className="flex h-9 shrink-0 items-center gap-1 bg-muted/30 px-2">
-      <TapTarget
+      <Button
+        variant="bare"
         onClick={() => setActiveTopTab('editor')}
         className={cn(
+          'h-auto',
           'flex items-center gap-1.5 rounded-md px-3 py-1 text-label font-medium transition-colors',
           activeTopTab === 'editor'
             ? 'bg-background text-foreground'
@@ -76,7 +78,7 @@ export function IDETopBar() {
       >
         <Code2 className="h-3.5 w-3.5" />
         <span>{t('topBar.editor')}</span>
-      </TapTarget>
+      </Button>
       <ViewSwitcher />
       {activeTopTab !== 'editor' && (
         <div className="group flex items-center gap-1.5 rounded-md bg-background px-3 py-1 text-label font-medium text-foreground [&>span]:translate-y-[0.7px]">

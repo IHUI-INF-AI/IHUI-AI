@@ -50,7 +50,7 @@ import {
   type ThreeWayBlock,
   type ThreeWayMerge,
 } from '@/lib/diff-three-way'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 // ============================================================================
 // 共用行原语
@@ -771,15 +771,16 @@ export function ThreeWayMergeView({
             <span className="flex-1 text-size-badge text-muted-foreground">
               {t('diffViewer.mergedResult')}
             </span>
-            <TapTarget
+            <Button
+              variant="bare"
               type="button"
               onClick={handleCopyMerged}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-copy"
             >
               <Copy className="h-3 w-3" aria-hidden />
               <span>{t('diffViewer.copyMerged')}</span>
-            </TapTarget>
+            </Button>
           </div>
           <pre className="overflow-x-auto whitespace-pre text-size-caption text-foreground">
             {merged}

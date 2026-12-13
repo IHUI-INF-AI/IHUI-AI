@@ -13,7 +13,7 @@ import { FileText, Menu, PanelLeft, Plus, Search, Sparkles } from 'lucide-react'
 
 import { MasterConsoleNav } from './MasterConsoleNav'
 import type { RegistryConsoleData } from './registry-console-data'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -127,13 +127,14 @@ export function RegistryConsoleTabs({
         variant="tabs"
       />
       {onCloseWorkspace && !keepPanelOpen && (
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={onCloseWorkspace}
-          className="ml-auto inline-flex shrink-0 items-center rounded-md px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
+          className="h-auto ml-auto inline-flex shrink-0 items-center rounded-md px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
         >
           关闭工作区
-        </TapTarget>
+        </Button>
       )}
     </div>
   )

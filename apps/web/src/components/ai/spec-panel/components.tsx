@@ -69,11 +69,13 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           className="h-7 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
         />
       )}
-      <TapTarget
+      <Button
+        variant="bare"
         type="button"
         onClick={p.handleGenerate}
         disabled={p.loading}
         className={cn(
+          'h-auto',
           'flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md px-3 text-label font-medium transition-colors',
           'bg-cta text-cta-foreground hover:bg-cta/90',
           p.loading && 'cursor-not-allowed opacity-60',
@@ -85,7 +87,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           <Sparkles className="h-3 w-3" />
         )}
         <span>{p.loading ? '生成中' : '生成'}</span>
-      </TapTarget>
+      </Button>
     </div>
   )
 }
@@ -162,11 +164,13 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
         const isActive = p.tabMode === tab.mode
         const Icon = tab.icon
         return (
-          <TapTarget
+          <Button
+            variant="bare"
             key={tab.mode}
             type="button"
             onClick={() => p.setTabMode(tab.mode)}
             className={cn(
+              'h-auto',
               'flex h-6 items-center gap-1 rounded-md px-2 text-label font-medium transition-colors',
               isActive
                 ? 'bg-primary/10 text-primary'
@@ -175,7 +179,7 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
           >
             <Icon className="h-3 w-3" />
             <span>{t(tab.label)}</span>
-          </TapTarget>
+          </Button>
         )
       })}
     </div>

@@ -114,11 +114,12 @@ export function MasterAgentEditor({
 
         <div className="flex shrink-0 gap-1 px-4 pt-2">
           {(['edit', 'versions'] as const).map((key) => (
-            <TapTarget
+            <Button
+              variant="bare"
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`inline-flex items-center gap-1 rounded-t-md px-3 py-2 text-size-label transition ${
+              className={`h-auto inline-flex items-center gap-1 rounded-t-md px-3 py-2 text-size-label transition ${
                 tab === key
                   ? 'bg-master-canvas font-medium text-master-ink'
                   : 'text-master-ink-muted hover:bg-master-soft-2'
@@ -130,7 +131,7 @@ export function MasterAgentEditor({
                 <History className="h-3.5 w-3.5" />
               )}
               {key === 'edit' ? '基本信息' : '版本历史'}
-            </TapTarget>
+            </Button>
           ))}
         </div>
 

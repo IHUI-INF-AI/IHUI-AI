@@ -18,7 +18,7 @@ import {
   useIntegrationsStore,
   type IntegrationChannel,
 } from '@/stores/integrations'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * IntegrationsPanel — 多入口集成面板(W30,2026-09-14 立,遵循统一工程规范)。
@@ -294,16 +294,17 @@ export function IntegrationsPanel() {
       <div className="space-y-1">
         <div className="flex items-center justify-between">
           <span className="text-label font-medium">{t('forwardLog')}</span>
-          <TapTarget
+          <Button
+            variant="bare"
             type="button"
             data-testid="integrations-log-clear"
             onClick={clearLog}
             disabled={log.length === 0}
-            className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-auto flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Trash2 className="h-3 w-3" />
             {t('clearLog')}
-          </TapTarget>
+          </Button>
         </div>
         {droppedLog > 0 ? (
           // G-641:溢出丢弃必须可见 —— 残缺的转发日志不得伪装成完整

@@ -27,10 +27,14 @@ import { useMentionWiring } from '@/hooks/use-mention-wiring'
 // 粘贴引用有效性预览;"旧三浮层入口不回归"为硬验收,FileMentionPopover /
 // ContextSelectorPopover / SlashCommandPalette 的挂载与触发一律原样保留。
 
-import { capReferences, previewPastedReferences, type PastedReferencePreview, type UnifiedSuggestionItem } from '@/components/chat/unified-suggestion-sources'
+import {
+  capReferences,
+  previewPastedReferences,
+  type PastedReferencePreview,
+  type UnifiedSuggestionItem,
+} from '@/components/chat/unified-suggestion-sources'
 import { useUnifiedSuggestions } from '@/hooks/use-unified-suggestions'
 import { isHighRiskPermissionMode } from '@/components/ai/permission-mode-popover'
-
 
 // D130(2026-09-30 立):推理强度第三轴 —— 输入区的档位控件。摘掉下面 JSX 里那一行挂载,
 // 档位就永远进不了请求(展示件、store、发送链全都还在,typecheck/lint 一路绿),
@@ -41,7 +45,10 @@ import { isHighRiskPermissionMode } from '@/components/ai/permission-mode-popove
 // D06 审查对象选择器(2026-10-27 装车):选择条 + 发送正文判定。此前两个文件只有测试引用
 // (生产面零引用 = 票面「审查对象选择器」格未装车),装车点在下方 JSX 与 submitAndDismissLinkPreview。
 
-import { isReviewSelectionReady, type ReviewSourceSelection } from '@/components/chat/review-context'
+import {
+  isReviewSelectionReady,
+  type ReviewSourceSelection,
+} from '@/components/chat/review-context'
 import { planReviewSend } from '@/components/chat/review-target-send'
 import { runManualCompact } from '@/hooks/use-chat/manual-compact'
 // P3 #30 diff 意见条 / D154 MCP 状态行(2026-09-30 起)由 InputStatusSlot 统一按优先级挂载
@@ -53,7 +60,12 @@ import { dataUrlToFile } from '@/components/chat/image-annotator'
 import { useSlashCommands } from '@/hooks/use-slash-commands'
 import { usePermissionModeCycle } from '@/hooks/use-permission-mode-cycle'
 import { useSlashAction } from '@/hooks/use-slash-action'
-import { CHAT_ATTACHMENT_MAX_FILES, CHAT_ATTACHMENT_MAX_SIZE_BYTES, canSendReferences, useMessageReferences } from '@/hooks/use-message-references'
+import {
+  CHAT_ATTACHMENT_MAX_FILES,
+  CHAT_ATTACHMENT_MAX_SIZE_BYTES,
+  canSendReferences,
+  useMessageReferences,
+} from '@/hooks/use-message-references'
 import { useContextSelector } from '@/hooks/use-context-selector'
 // V3 第 61 票:`@` 与 `#` 的「有哪些维度」与「触发符怎么解」都归到引擎那一份表,
 // 本组件不再自写触发正则、不再自持九类目表、也不再自持一份 # 侧 chip 局部 state。
@@ -83,7 +95,11 @@ import { answerSideQuestion } from '@/hooks/use-chat/slash-commands'
 // 过期与清理判据一律走 @ihui/shared/chat/side-task-lifecycle(端内不重算 TTL)。
 
 import { sideTaskFromQueueItem } from '@/lib/side-task-projection'
-import { needsCloseConfirm, type CleanedSideTaskEntry, type SideTaskAction } from '@ihui/shared/chat/side-task-lifecycle'
+import {
+  needsCloseConfirm,
+  type CleanedSideTaskEntry,
+  type SideTaskAction,
+} from '@ihui/shared/chat/side-task-lifecycle'
 // V3 #69 额度条 / D155 下行告警条 / D131 连接状态位(2026-09-30 起)由 InputStatusSlot 统一挂载
 
 // Runtime 插话能力声明的**唯一回落判点**(未声明 ⇒ false,与写死 false 同形)
@@ -103,7 +119,6 @@ import { MARKET_PLUGINS, PROJECT_PLUGINS, getPluginIntegration } from '@ihui/sha
 // connector_capabilities/connector_call_read(只读)+ connector_write_capabilities/
 // connector_call_write(写,后端判 high 走审批)。ID 字面量保留兼容已存会话状态,
 // 语义已含读写;改名须两处同步。
-
 
 export const CONNECTORS_TOOL_ID = 'connectors-readonly'
 import type { AiSkillMeta, AiSkillInvokeResponse } from '@ihui/api-client/endpoints/ai-skills'
@@ -125,7 +140,7 @@ import {
 } from '@ihui/shared/chat/prompt-polish'
 
 // A 节单状态槽(2026-09-30 深度对齐二轮):六源通知按优先级单槽展开 + +N 弹层
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** D82:从失败对象里取「需重启生效」原因码。后端未给则 null —— **不臆造**重启提示。 */
 function polishRestartReasonOf(error: unknown): string | null {
@@ -192,7 +207,8 @@ export function PromptPolishEntry({
     )
   }
   return (
-    <TapTarget
+    <Button
+      variant="bare"
       type="button"
       data-testid="prompt-polish-entry"
       data-polish-phase={state.phase}
@@ -202,11 +218,11 @@ export function PromptPolishEntry({
       onClick={onPolish}
       aria-label={t('ariaLabel')}
       title={`${t('entryLabel')} · ${phaseLabel[state.phase]}`}
-      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+      className="h-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
     >
       <PromptPolishIcon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{t('entryLabel')}</span>
-    </TapTarget>
+    </Button>
   )
 }
 
@@ -246,70 +262,63 @@ export interface MessageInputProps {
   focusOnMount?: boolean
 }
 
-
 export function useMessageInputController(props: MessageInputProps) {
-  const {
-  onSend,
-  onStop,
-  isStreaming,
-  placeholder,
-  focusOnMount,
-  } = props
+  const { onSend, onStop, isStreaming, placeholder, focusOnMount } = props
 
-const t = useTranslations('chat')
+  const t = useTranslations('chat')
 
-const tNav = useTranslations('nav')
+  const tNav = useTranslations('nav')
 
-const voiceCompanionId = React.useId()
+  const voiceCompanionId = React.useId()
 
-const tq = useTranslations(QUEUE_OPS_NAMESPACE)
+  const tq = useTranslations(QUEUE_OPS_NAMESPACE)
 
-const chatStore = usePaneChatStore()
+  const chatStore = usePaneChatStore()
 
-const paneId = useOptionalPaneId()
+  const paneId = useOptionalPaneId()
 
-const router = useRouter()
+  const router = useRouter()
 
-const { shortcutsOpen, closeShortcuts, cyclePermissionMode } = usePermissionModeCycle()
+  const { shortcutsOpen, closeShortcuts, cyclePermissionMode } = usePermissionModeCycle()
 
-const activeWorkspace = useAiPanelStore((s) => s.activeWorkspace)
+  const activeWorkspace = useAiPanelStore((s) => s.activeWorkspace)
 
-const activeWorkspaceMode = activeWorkspace?.mode
+  const activeWorkspaceMode = activeWorkspace?.mode
 
-const isHighRisk = isHighRiskPermissionMode(activeWorkspaceMode)
+  const isHighRisk = isHighRiskPermissionMode(activeWorkspaceMode)
 
-const conversationId = chatStore((s) => s.conversationId)
+  const conversationId = chatStore((s) => s.conversationId)
 
-const draftKey = conversationId ? `chat:draft:${conversationId}` : 'chat:draft'
+  const draftKey = conversationId ? `chat:draft:${conversationId}` : 'chat:draft'
 
-const [value, setValue] = React.useState('')
+  const [value, setValue] = React.useState('')
 
-React.useEffect(() => {
+  React.useEffect(() => {
     const convId = chatStore.getState().conversationId
     const draft = peekInitialDraft(convId ? `chat:draft:${convId}` : 'chat:draft')
     if (draft) setValue(draft)
     // chatStore 是模块级单例(引用稳定),列进依赖只为满足 exhaustive-deps;仍只跑一次。
   }, [chatStore])
 
-const [slashOpen, setSlashOpen] = React.useState(false)
+  const [slashOpen, setSlashOpen] = React.useState(false)
 
-const [mentionOpen, setMentionOpen] = React.useState(false)
+  const [mentionOpen, setMentionOpen] = React.useState(false)
 
-const tSuggest = useTranslations('unifiedSuggestion')
+  const tSuggest = useTranslations('unifiedSuggestion')
 
-const [unifiedOpen, setUnifiedOpen] = React.useState(false)
+  const [unifiedOpen, setUnifiedOpen] = React.useState(false)
 
-const [unifiedCapRejected, setUnifiedCapRejected] = React.useState(false)
+  const [unifiedCapRejected, setUnifiedCapRejected] = React.useState(false)
 
-const [pastedRefPreviews, setPastedRefPreviews] = React.useState<PastedReferencePreview[]>([])
+  const [pastedRefPreviews, setPastedRefPreviews] = React.useState<PastedReferencePreview[]>([])
 
-const linkPreview = useLinkPreview()
+  const linkPreview = useLinkPreview()
 
-const [reviewSelection, setReviewSelection] = React.useState<ReviewSourceSelection | null>(null)
+  const [reviewSelection, setReviewSelection] = React.useState<ReviewSourceSelection | null>(null)
 
-const unifiedAddedIdsRef = React.useRef<Set<string>>(new Set())
+  const unifiedAddedIdsRef = React.useRef<Set<string>>(new Set())
 
-const {
+  const {
     references,
     addFileReference,
     addFileReferences,
@@ -323,15 +332,15 @@ const {
     getPendingFile,
   } = useMessageReferences()
 
-const autoSendAfterReference = React.useRef<string | null>(null)
+  const autoSendAfterReference = React.useRef<string | null>(null)
 
-const referencesBeforeAutoSend = React.useRef(references.length)
+  const referencesBeforeAutoSend = React.useRef(references.length)
 
-const agentMdRefs = useAgentMdReference()
+  const agentMdRefs = useAgentMdReference()
 
-const [dismissedAgentIds, setDismissedAgentIds] = React.useState<Set<string>>(new Set())
+  const [dismissedAgentIds, setDismissedAgentIds] = React.useState<Set<string>>(new Set())
 
-const handleRemoveReference = React.useCallback(
+  const handleRemoveReference = React.useCallback(
     (id: string) => {
       if (id.startsWith(AGENT_REF_PREFIX)) {
         setDismissedAgentIds((prev) => {
@@ -346,14 +355,14 @@ const handleRemoveReference = React.useCallback(
     [removeReference],
   )
 
-const handleRemoveLastAttachment = React.useCallback(() => {
+  const handleRemoveLastAttachment = React.useCallback(() => {
     const last = references[references.length - 1]
     if (!last) return false
     removeReference(last.id)
     return true
   }, [references, removeReference])
 
-const handleReviseReference = React.useCallback(
+  const handleReviseReference = React.useCallback(
     (id: string) => {
       const file = getPendingFile(id)
       if (!file) return
@@ -362,16 +371,16 @@ const handleReviseReference = React.useCallback(
     [getPendingFile, value],
   )
 
-const chatRevisionRequest = useChatDocRevisionStore((s) => s.request)
+  const chatRevisionRequest = useChatDocRevisionStore((s) => s.request)
 
-const [annotateTargetId, setAnnotateTargetId] = React.useState<string | null>(null)
+  const [annotateTargetId, setAnnotateTargetId] = React.useState<string | null>(null)
 
-const annotateTarget = React.useMemo(
+  const annotateTarget = React.useMemo(
     () => (annotateTargetId ? (references.find((r) => r.id === annotateTargetId) ?? null) : null),
     [annotateTargetId, references],
   )
 
-const handleApplyAnnotation = React.useCallback(
+  const handleApplyAnnotation = React.useCallback(
     (dataUrl: string) => {
       if (!annotateTarget) return
       const baseName = annotateTarget.label.replace(/\.[^.]+$/, '') || 'image'
@@ -383,31 +392,31 @@ const handleApplyAnnotation = React.useCallback(
     [annotateTarget, removeReference, commitFileReference],
   )
 
-const allReferences = React.useMemo(() => {
+  const allReferences = React.useMemo(() => {
     const visibleAgentRefs = agentMdRefs.filter((r) => !dismissedAgentIds.has(r.id))
     return [...visibleAgentRefs, ...references]
   }, [agentMdRefs, dismissedAgentIds, references])
 
-const inputCoreRef = React.useRef<WebInputCoreHandle>(null)
+  const inputCoreRef = React.useRef<WebInputCoreHandle>(null)
 
-React.useEffect(() => {
+  React.useEffect(() => {
     if (!focusOnMount) return
     const frame = window.requestAnimationFrame(() => inputCoreRef.current?.focus())
     return () => window.cancelAnimationFrame(frame)
   }, [focusOnMount])
 
-const mentionWiring = useMentionWiring({ setValue, inputRef: inputCoreRef })
+  const mentionWiring = useMentionWiring({ setValue, inputRef: inputCoreRef })
 
-const mentionStore = usePaneMentionStore()
+  const mentionStore = usePaneMentionStore()
 
-const hasMentions = mentionStore((s) => s.mentions.length > 0)
+  const hasMentions = mentionStore((s) => s.mentions.length > 0)
 
-const getHistoryKey = React.useCallback(
+  const getHistoryKey = React.useCallback(
     () => (conversationId ? `chat:prompt-history:${conversationId}` : 'chat:prompt-history'),
     [conversationId],
   )
 
-const applyHistoryText = React.useCallback(
+  const applyHistoryText = React.useCallback(
     (text: string) => {
       setValue(text)
       requestAnimationFrame(() => {
@@ -420,15 +429,15 @@ const applyHistoryText = React.useCallback(
     [setValue],
   )
 
-const promptHistory = usePromptHistory({
+  const promptHistory = usePromptHistory({
     getHistoryKey,
     getCaretPosition: () => inputCoreRef.current?.getCaretPosition() ?? 0,
     applyText: applyHistoryText,
   })
 
-const awaitingApproval = useToolApprovalPending()
+  const awaitingApproval = useToolApprovalPending()
 
-const {
+  const {
     isDragOver,
     reportAttachmentRejections,
     handleDragOver,
@@ -469,7 +478,7 @@ const {
     awaitingApproval,
   })
 
-const submitAndDismissLinkPreview = (overrideValue?: string): Promise<void> => {
+  const submitAndDismissLinkPreview = (overrideValue?: string): Promise<void> => {
     const base = overrideValue ?? value
     const plan = planReviewSend(base, reviewSelection, reviewTargetReady)
     const result = submit(plan.mode === 'plain' ? base : plan.text)
@@ -493,18 +502,18 @@ const submitAndDismissLinkPreview = (overrideValue?: string): Promise<void> => {
     return result
   }
 
-const contextSelector = useContextSelector({
+  const contextSelector = useContextSelector({
     value,
     setValue,
     inputRef: inputCoreRef,
     onSelect: mentionWiring.addMention,
   })
 
-const { aiSkills, skillsLoading } = useAiSkills(slashOpen)
+  const { aiSkills, skillsLoading } = useAiSkills(slashOpen)
 
-const { mentionFiles } = useMentionFiles(mentionOpen || unifiedOpen)
+  const { mentionFiles } = useMentionFiles(mentionOpen || unifiedOpen)
 
-const unifiedFileItems = React.useMemo<UnifiedSuggestionItem[]>(
+  const unifiedFileItems = React.useMemo<UnifiedSuggestionItem[]>(
     () =>
       mentionFiles.map((f) => ({
         id: `file:${f.id}`,
@@ -515,52 +524,52 @@ const unifiedFileItems = React.useMemo<UnifiedSuggestionItem[]>(
     [mentionFiles],
   )
 
-const unifiedSuggestions = useUnifiedSuggestions(unifiedOpen, unifiedFileItems)
+  const unifiedSuggestions = useUnifiedSuggestions(unifiedOpen, unifiedFileItems)
 
-const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
 
-const inputAreaRef = React.useRef<HTMLDivElement>(null)
+  const inputAreaRef = React.useRef<HTMLDivElement>(null)
 
-const [addMenuOpen, setAddMenuOpen] = React.useState(false)
+  const [addMenuOpen, setAddMenuOpen] = React.useState(false)
 
-const [modelMenuOpen, setModelMenuOpen] = React.useState(false)
+  const [modelMenuOpen, setModelMenuOpen] = React.useState(false)
 
-const [samplingOpen, setSamplingOpen] = React.useState(false)
+  const [samplingOpen, setSamplingOpen] = React.useState(false)
 
-const [addMenuMode, setAddMenuMode] = React.useState<
+  const [addMenuMode, setAddMenuMode] = React.useState<
     'menu' | 'prompt' | 'skill' | 'voice' | 'tools'
   >('menu')
 
-const sideQueue = chatStore((s) =>
+  const sideQueue = chatStore((s) =>
     conversationId ? s.sideQueueByConversation[conversationId] : undefined,
   )
 
-const queuePaused = chatStore((s) => {
+  const queuePaused = chatStore((s) => {
     if (!conversationId) return null
     const pauseMap = s.capacityQueuePausedByConversation
     if (pauseMap === null || pauseMap === undefined) return null
     return pauseMap[conversationId] === true
   })
 
-const sideTask = React.useMemo(() => {
+  const sideTask = React.useMemo(() => {
     const bucket = sideQueue ?? []
     const last = bucket[bucket.length - 1]
     return last ? sideTaskFromQueueItem(last) : null
   }, [sideQueue])
 
-const [sideTaskConfirmOpen, setSideTaskConfirmOpen] = React.useState(false)
+  const [sideTaskConfirmOpen, setSideTaskConfirmOpen] = React.useState(false)
 
-const [cleanedSideTasks, setCleanedSideTasks] = React.useState<CleanedSideTaskEntry[]>([])
+  const [cleanedSideTasks, setCleanedSideTasks] = React.useState<CleanedSideTaskEntry[]>([])
 
-const followUpQueueMode = chatStore((s) => s.followUpQueueMode)
+  const followUpQueueMode = chatStore((s) => s.followUpQueueMode)
 
-const runtimeInterjection = chatStore((s) => s.runtimeInterjection)
+  const runtimeInterjection = chatStore((s) => s.runtimeInterjection)
 
-const runtimeSupportsInterjection = resolveInterjectionSupport(runtimeInterjection)
+  const runtimeSupportsInterjection = resolveInterjectionSupport(runtimeInterjection)
 
-const [editQueueDrift, setEditQueueDrift] = React.useState(false)
+  const [editQueueDrift, setEditQueueDrift] = React.useState(false)
 
-const answerWithToast = React.useCallback(
+  const answerWithToast = React.useCallback(
     (text: string, queuedItemId?: string) => {
       void answerSideQuestion(text, t, chatStore, {
         conversationId: conversationId ?? undefined,
@@ -585,13 +594,13 @@ const answerWithToast = React.useCallback(
     [t, conversationId, chatStore],
   )
 
-const answerCurrentSideQuestion = React.useCallback(() => {
+  const answerCurrentSideQuestion = React.useCallback(() => {
     if (!conversationId) return
     const item = chatStore.getState().peekPendingSideQuestion(conversationId)
     if (item) answerWithToast(item.text, item.id)
   }, [conversationId, chatStore, answerWithToast])
 
-const handleSideTaskAction = React.useCallback(
+  const handleSideTaskAction = React.useCallback(
     (action: SideTaskAction) => {
       if (!conversationId || !sideTask) return
       const store = chatStore.getState()
@@ -616,9 +625,9 @@ const handleSideTaskAction = React.useCallback(
     [conversationId, chatStore, sideTask],
   )
 
-const wasStreamingRef = React.useRef(isStreaming)
+  const wasStreamingRef = React.useRef(isStreaming)
 
-React.useEffect(() => {
+  React.useEffect(() => {
     // isStreaming 从 true 变为 false:流式结束,发送队首预备消息
     if (wasStreamingRef.current && !isStreaming) {
       wasStreamingRef.current = false
@@ -640,7 +649,7 @@ React.useEffect(() => {
     queuePaused,
   ])
 
-usePromptDrafts({
+  usePromptDrafts({
     draftKey,
     value,
     setValue,
@@ -649,23 +658,23 @@ usePromptDrafts({
     }, []),
   })
 
-const draftInput = chatStore((s) => s.draftInput)
+  const draftInput = chatStore((s) => s.draftInput)
 
-const clearDraftInput = chatStore((s) => s.clearDraftInput)
+  const clearDraftInput = chatStore((s) => s.clearDraftInput)
 
-const draftAutoSend = chatStore((s) => s.draftAutoSend)
+  const draftAutoSend = chatStore((s) => s.draftAutoSend)
 
-const clearDraftAutoSend = chatStore((s) => s.clearDraftAutoSend)
+  const clearDraftAutoSend = chatStore((s) => s.clearDraftAutoSend)
 
-const selectedToolsIds = chatStore((s) => s.selectedTools)
+  const selectedToolsIds = chatStore((s) => s.selectedTools)
 
-const removeSelectedTool = chatStore((s) => s.removeSelectedTool)
+  const removeSelectedTool = chatStore((s) => s.removeSelectedTool)
 
-const quotedMessage = chatStore((s) => s.quotedMessage)
+  const quotedMessage = chatStore((s) => s.quotedMessage)
 
-const setQuotedMessage = chatStore((s) => s.setQuotedMessage)
+  const setQuotedMessage = chatStore((s) => s.setQuotedMessage)
 
-React.useEffect(() => {
+  React.useEffect(() => {
     const onAddTextRef = (e: Event) => {
       const detail = (
         e as CustomEvent<{
@@ -690,11 +699,11 @@ React.useEffect(() => {
       window.removeEventListener('ihui:add-text-reference', onAddTextRef as EventListener)
   }, [addTextReference, paneId])
 
-const submitLatestRef = React.useRef(submitAndDismissLinkPreview)
+  const submitLatestRef = React.useRef(submitAndDismissLinkPreview)
 
-submitLatestRef.current = submitAndDismissLinkPreview
+  submitLatestRef.current = submitAndDismissLinkPreview
 
-React.useEffect(() => {
+  React.useEffect(() => {
     const prompt = autoSendAfterReference.current
     if (prompt !== null && references.length > referencesBeforeAutoSend.current) {
       autoSendAfterReference.current = null
@@ -703,7 +712,7 @@ React.useEffect(() => {
     referencesBeforeAutoSend.current = references.length
   }, [references.length])
 
-React.useEffect(() => {
+  React.useEffect(() => {
     const onAddSelectionAttachment = (e: Event) => {
       const detail = (e as CustomEvent<{ text?: string; paneId?: string | null }>).detail
       if (!matchesPaneEvent(detail?.paneId, paneId)) return
@@ -731,9 +740,9 @@ React.useEffect(() => {
       )
   }, [addFileReferences, t, paneId])
 
-const pendingFileHandoffs = useFileHandoffStore((s) => s.pending)
+  const pendingFileHandoffs = useFileHandoffStore((s) => s.pending)
 
-React.useEffect(() => {
+  React.useEffect(() => {
     if (pendingFileHandoffs.length === 0) return
     const items = useFileHandoffStore.getState().consumeForPane(paneId)
     if (items.length === 0) return
@@ -773,11 +782,11 @@ React.useEffect(() => {
     })
   }, [pendingFileHandoffs, addFileReferences, paneId, setValue, t])
 
-const CONVERSATION_DRAG_TYPE = 'application/x-ihui-conversation'
+  const CONVERSATION_DRAG_TYPE = 'application/x-ihui-conversation'
 
-const [isConvDragOver, setIsConvDragOver] = React.useState(false)
+  const [isConvDragOver, setIsConvDragOver] = React.useState(false)
 
-const handleDragOverWithConversation = React.useCallback(
+  const handleDragOverWithConversation = React.useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       if (!isStreaming && e.dataTransfer.types.includes(CONVERSATION_DRAG_TYPE)) {
         e.preventDefault()
@@ -791,7 +800,7 @@ const handleDragOverWithConversation = React.useCallback(
     [isStreaming, handleDragOver],
   )
 
-const handleDragLeaveWithConversation = React.useCallback(
+  const handleDragLeaveWithConversation = React.useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       if (e.currentTarget === e.target) setIsConvDragOver(false)
       handleDragLeave(e)
@@ -799,7 +808,7 @@ const handleDragLeaveWithConversation = React.useCallback(
     [handleDragLeave],
   )
 
-const handleDropWithConversation = React.useCallback(
+  const handleDropWithConversation = React.useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       if (isStreaming || !e.dataTransfer.types.includes(CONVERSATION_DRAG_TYPE)) {
         setIsConvDragOver(false)
@@ -841,21 +850,21 @@ const handleDropWithConversation = React.useCallback(
     [isStreaming, handleDrop, addTextReference, t],
   )
 
-const refsReady = canSendReferences(references).canSend
+  const refsReady = canSendReferences(references).canSend
 
-const reviewTargetReady = isReviewSelectionReady(reviewSelection)
+  const reviewTargetReady = isReviewSelectionReady(reviewSelection)
 
-const canSend = (value.trim().length > 0 || reviewTargetReady) && refsReady
+  const canSend = (value.trim().length > 0 || reviewTargetReady) && refsReady
 
-const [skillInvokeSkill, setSkillInvokeSkill] = React.useState<AiSkillMeta | null>(null)
+  const [skillInvokeSkill, setSkillInvokeSkill] = React.useState<AiSkillMeta | null>(null)
 
-const [skillInvokeResult, setSkillInvokeResult] = React.useState<AiSkillInvokeResponse | null>(
+  const [skillInvokeResult, setSkillInvokeResult] = React.useState<AiSkillInvokeResponse | null>(
     null,
   )
 
-const [skillInvokeError, setSkillInvokeError] = React.useState<string | null>(null)
+  const [skillInvokeError, setSkillInvokeError] = React.useState<string | null>(null)
 
-const selectedToolItems: SelectedToolItem[] = React.useMemo(() => {
+  const selectedToolItems: SelectedToolItem[] = React.useMemo(() => {
     const all = [...PROJECT_PLUGINS, ...MARKET_PLUGINS]
     const byId = new Map(all.map((p) => [p.id, p]))
     return selectedToolsIds.map((id) => {
@@ -871,7 +880,7 @@ const selectedToolItems: SelectedToolItem[] = React.useMemo(() => {
     })
   }, [selectedToolsIds, tNav])
 
-React.useEffect(() => {
+  React.useEffect(() => {
     if (draftInput) {
       setValue(draftInput)
       // 先落盘同桶再清内存态:紧随其后的 clearDraftInput 会让「登录态刷新导致的重挂载」
@@ -897,11 +906,11 @@ React.useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- submitAndDismissLinkPreview 是每次渲染新建的箭头,补进依赖会让这段键盘监听每渲染重挂一次
   }, [draftInput, clearDraftInput, draftAutoSend, clearDraftAutoSend, submit])
 
-const [infoMode, setInfoMode] = React.useState<WorkspacePermissionMode | null>(null)
+  const [infoMode, setInfoMode] = React.useState<WorkspacePermissionMode | null>(null)
 
-const slashCommands = useSlashCommands(aiSkills, skillsLoading)
+  const slashCommands = useSlashCommands(aiSkills, skillsLoading)
 
-const { promptTemplates, handleCommandSelect, handleCommandArgsSelect } = useSlashAction(
+  const { promptTemplates, handleCommandSelect, handleCommandArgsSelect } = useSlashAction(
     setValue,
     inputCoreRef,
     onSend,
@@ -917,7 +926,7 @@ const { promptTemplates, handleCommandSelect, handleCommandArgsSelect } = useSla
     ),
   )
 
-const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     // 2026-11-16 用户定档:输入不设字数上限,原样接收。
     const next = e.target.value
     // D36:用户手动编辑即脱离翻历史态,清空游标 / 草稿备份(避免 ↑ 误用旧游标)
@@ -937,7 +946,7 @@ const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     }
   }
 
-const handleUnifiedSelect = (item: UnifiedSuggestionItem) => {
+  const handleUnifiedSelect = (item: UnifiedSuggestionItem) => {
     const { kept, rejected } = capReferences(unifiedAddedIdsRef.current.size, [item])
     if (rejected.length > 0) {
       setUnifiedCapRejected(true)
@@ -960,7 +969,7 @@ const handleUnifiedSelect = (item: UnifiedSuggestionItem) => {
     })
   }
 
-const handlePasteWithReferencePreview = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+  const handlePasteWithReferencePreview = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const text = e.clipboardData?.getData('text') ?? ''
     const previews = previewPastedReferences(text, {
       paths: mentionFiles.map((f) => f.path),
@@ -972,7 +981,7 @@ const handlePasteWithReferencePreview = (e: React.ClipboardEvent<HTMLTextAreaEle
     handlePaste(e)
   }
 
-const fillInput = (text: string) => {
+  const fillInput = (text: string) => {
     setValue(text)
     requestAnimationFrame(() => {
       inputCoreRef.current?.focus()
@@ -981,11 +990,11 @@ const fillInput = (text: string) => {
     })
   }
 
-const handleTemplateSelect = (content: string) => {
+  const handleTemplateSelect = (content: string) => {
     fillInput(content)
   }
 
-const handleVoiceTranscript = (text: string) => {
+  const handleVoiceTranscript = (text: string) => {
     // P3 #46 阶段3-a 连续语音会话:免手模式开 → 转写段落直接自动发送
     // (说→自动发→自动朗读;发送失败回填输入框由用户手动发)
     if (readHandsFree()) {
@@ -1007,13 +1016,13 @@ const handleVoiceTranscript = (text: string) => {
     requestAnimationFrame(() => inputCoreRef.current?.resize())
   }
 
-const [polish, setPolish] = React.useState<PromptPolishState>(() => createPolishState(''))
+  const [polish, setPolish] = React.useState<PromptPolishState>(() => createPolishState(''))
 
-React.useEffect(() => {
+  React.useEffect(() => {
     setPolish((prev) => (prev.draft === value ? prev : { ...prev, draft: value }))
   }, [value])
 
-const handlePolish = React.useCallback(async () => {
+  const handlePolish = React.useCallback(async () => {
     const started = beginPolish({ ...polish, draft: value })
     if (started.phase !== 'polishing') {
       // 空草稿被拒:写 rejection 后返回,绝不触碰草稿
@@ -1039,13 +1048,13 @@ const handlePolish = React.useCallback(async () => {
     }
   }, [polish, value, t, setValue])
 
-const handleScreenshot = React.useCallback(() => {
+  const handleScreenshot = React.useCallback(() => {
     if (isStreaming) return
     fileInputRef.current?.click()
     toast.info(t('screenshotHint'))
   }, [isStreaming, t])
 
-React.useEffect(() => {
+  React.useEffect(() => {
     const onOpenSlash = () => {
       if (isStreaming) return
       setSlashOpen(true)
@@ -1075,9 +1084,9 @@ React.useEffect(() => {
     }
   }, [isStreaming, value, handleScreenshot])
 
-const [compacting, setCompacting] = React.useState(false)
+  const [compacting, setCompacting] = React.useState(false)
 
-const handleCompact = React.useCallback(async () => {
+  const handleCompact = React.useCallback(async () => {
     const id = chatStore.getState().conversationId
     if (!id || compacting || isStreaming) return
     setCompacting(true)
@@ -1088,7 +1097,7 @@ const handleCompact = React.useCallback(async () => {
     }
   }, [compacting, isStreaming, t, chatStore])
 
-const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>, localComposing = false) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>, localComposing = false) => {
     // G-862 IME 组合守卫**必须在 contextSelector 之前**。原先它落在
     // `contextSelector.handleKeyDown(e)` 之后(只在 ↑↓ 历史那档的条件下被读到),
     // 于是中文输入法候选窗开着时按 Enter、且 # 面板有匹配项:第一行先被
@@ -1140,7 +1149,7 @@ const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>, localComposi
     }
   }
 
-const handleQueueRemove = (i: number) => {
+  const handleQueueRemove = (i: number) => {
     const item = pendingMessages[i]
     if (!item) return
     removePendingMessage(i)
@@ -1148,7 +1157,7 @@ const handleQueueRemove = (i: number) => {
     requestAnimationFrame(() => inputCoreRef.current?.resize())
   }
 
-const handleInterruptAndRun = React.useCallback(
+  const handleInterruptAndRun = React.useCallback(
     (plan: { readonly stopFirst: boolean; readonly thenRun: string | null }) => {
       if (!conversationId || !plan.thenRun) return
       if (plan.stopFirst) onStop()
@@ -1160,9 +1169,9 @@ const handleInterruptAndRun = React.useCallback(
     [conversationId, onStop, answerWithToast, chatStore],
   )
 
-const streamingHint = t('streamingIndicatorHint')
+  const streamingHint = t('streamingIndicatorHint')
 
-const effectivePlaceholder = isStreaming ? `${streamingHint}…` : placeholder
+  const effectivePlaceholder = isStreaming ? `${streamingHint}…` : placeholder
 
   return {
     ...props,
@@ -1330,9 +1339,3 @@ const effectivePlaceholder = isStreaming ? `${streamingHint}…` : placeholder
     effectivePlaceholder,
   }
 }
-
-
-
-
-
-

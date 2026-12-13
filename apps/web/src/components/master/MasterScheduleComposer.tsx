@@ -385,15 +385,16 @@ export function MasterScheduleComposer({
         >
           取消
         </TapTarget>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={() => void submit()}
           disabled={busy}
-          className="inline-flex items-center gap-1 rounded-md bg-master-gold px-2.5 py-1 text-size-label font-medium text-master-surface hover:opacity-90 disabled:opacity-60"
+          className="h-auto inline-flex items-center gap-1 rounded-md bg-master-gold px-2.5 py-1 text-size-label font-medium text-master-surface hover:opacity-90 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
           {isEdit ? '存好' : '建好'}
-        </TapTarget>
+        </Button>
       </div>
     </div>
   )

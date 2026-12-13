@@ -27,7 +27,7 @@ import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { usePrompt } from '@/hooks/use-confirm'
-import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 import { toast } from 'sonner'
 
 const SORTS = [
@@ -243,11 +243,13 @@ export default function AppSquarePage() {
           {SORTS.map((item) => {
             const Icon = item.icon
             return (
-              <TapTarget
+              <Button
+                variant="bare"
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}
                 className={cn(
+                  'h-auto',
                   'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-label font-medium transition',
                   sort === item.key
                     ? 'bg-slate-900 text-white'
@@ -256,7 +258,7 @@ export default function AppSquarePage() {
               >
                 <Icon className="h-3.5 w-3.5" />
                 {item.label}
-              </TapTarget>
+              </Button>
             )
           })}
         </div>

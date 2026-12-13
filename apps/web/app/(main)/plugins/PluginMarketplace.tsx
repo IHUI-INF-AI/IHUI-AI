@@ -41,6 +41,7 @@ import {
   type PluginCategory,
   getPluginIntegration,
 } from '@ihui/shared/plugins-data'
+import { cn } from '@/lib/utils'
 
 type Filter = 'all' | 'builtin' | 'market' | 'installed' | 'pinned' | PluginCategory
 type Sort = 'default' | 'name' | 'installed'
@@ -369,11 +370,13 @@ export function PluginMarketplace() {
       {/* 分类筛选标签 */}
       <div className="flex flex-wrap gap-1.5">
         {categories.map((cat) => (
-          <TapTarget
+          <Button
+            variant="bare"
             key={cat.key}
             type="button"
             onClick={() => setUiPrefs((prev) => ({ ...prev, filter: cat.key }))}
             className={cn(
+              'h-auto',
               'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
               filter === cat.key
                 ? 'bg-foreground/10 text-foreground'
@@ -382,7 +385,7 @@ export function PluginMarketplace() {
           >
             <span>{cat.label}</span>
             <span className="text-size-badge opacity-70">{cat.count}</span>
-          </TapTarget>
+          </Button>
         ))}
       </div>
 
@@ -910,10 +913,5 @@ function MarketPluginCard({
       {card}
     </a>
   )
-}
-
-// 局部 cn 工具(避免引入额外依赖,保持最小化)
-function cn(...classes: (string | false | undefined | null)[]): string {
-  return classes.filter(Boolean).join(' ')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

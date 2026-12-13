@@ -36,9 +36,11 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
   return (
     <div className="flex items-center gap-3 px-3 py-1.5 text-label">
       <div className="flex items-center gap-1">
-        <TapTarget
+        <Button
+          variant="bare"
           onClick={() => setDiffViewMode('split')}
           className={cn(
+            'h-auto',
             'flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
             diffViewMode === 'split'
               ? 'bg-muted text-foreground'
@@ -47,10 +49,12 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         >
           <Columns2 className="h-3.5 w-3.5" />
           <span>{t('diffStats.split')}</span>
-        </TapTarget>
-        <TapTarget
+        </Button>
+        <Button
+          variant="bare"
           onClick={() => setDiffViewMode('unified')}
           className={cn(
+            'h-auto',
             'flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
             diffViewMode === 'unified'
               ? 'bg-muted text-foreground'
@@ -59,7 +63,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         >
           <Rows2 className="h-3.5 w-3.5" />
           <span>{t('diffStats.unified')}</span>
-        </TapTarget>
+        </Button>
       </div>
       <div className="flex h-1.5 w-20 overflow-hidden rounded-md bg-muted">
         <div className="h-full bg-green-500/70" style={{ width: `${addPct}%` }} />

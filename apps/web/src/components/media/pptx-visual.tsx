@@ -18,6 +18,7 @@ import {
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 
 /**
  * PPTX 版式化预览(2026-11-26 立)。
@@ -1185,7 +1186,8 @@ function VisualSlideView({
             ? Math.min(88, Math.max(4, shape.y * 100 + 2 + stack * 6))
             : 6 + stack * 7
           return (
-            <TapTarget
+            <Button
+              variant="bare"
               key={pin.id}
               type="button"
               aria-label={`${pin.label}: ${pin.body}`}
@@ -1198,16 +1200,19 @@ function VisualSlideView({
               data-annotation-id={pin.id}
               data-annotation-status={pin.status}
               data-annotation-focused={focusedAnnotationId === pin.id ? 'true' : undefined}
-              className={[
-                'absolute z-30 flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
-                pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                focusedAnnotationId === pin.id ? 'ring-4 ring-violet-300' : '',
-              ].join(' ')}
+              className={cn(
+                'h-auto',
+                [
+                  'absolute z-30 flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
+                  pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
+                  focusedAnnotationId === pin.id ? 'ring-4 ring-violet-300' : '',
+                ].join(' '),
+              )}
               style={{ left: `${left}%`, top: `${top}%` }}
             >
               <MessageSquare className="h-3.5 w-3.5" />
               <span className="tabular-nums">{stack + 1}</span>
-            </TapTarget>
+            </Button>
           )
         })}
         {slide.shapes.length === 0 ? (

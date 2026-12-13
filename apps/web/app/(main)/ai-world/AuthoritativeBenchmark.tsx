@@ -18,7 +18,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
-import { Button, Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ihui/ui-react'
 import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
 import raw from '@/data/authoritative-leaderboard.json'
 import { apiOrThrow } from '@/lib/api'
@@ -348,7 +348,8 @@ function OverallAllTable({ data }: { data: Data }) {
       </div>
       {rows.length > visible ? (
         <div className="flex justify-center">
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => setVisible((value) => value + 50)}
             className="font-[weight:inherit] rounded-md border border-stroke-default bg-card px-3 py-1.5 text-label text-muted-foreground hover:text-foreground"
@@ -497,7 +498,8 @@ function AaTable({ data }: { data: Data }) {
                   <PriceCell row={r} />
                 </TableCell>
                 <TableCell>
-                  <Button variant="outline"
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => setSelected(r)}
                     className="rounded-md border border-stroke-default px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -685,7 +687,8 @@ function LmarenaTable({ data }: { data: Data }) {
         </Table>
       </div>
       {visible < rows.length ? (
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
           className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -911,7 +914,8 @@ function BoardsTable({ data }: { data: Data }) {
         <p className="font-[weight:inherit] text-label text-muted-foreground">没有匹配的模型。</p>
       ) : null}
       {visible < rows.length ? (
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
           className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -1085,11 +1089,12 @@ export function AuthoritativeBenchmark() {
             const Icon = v.icon
             const active = view === v.key
             return (
-              <TapTarget
+              <Button
+                variant="bare"
                 key={v.key}
                 type="button"
                 onClick={() => setView(v.key)}
-                className={`font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label transition-colors ${
+                className={`h-auto font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label transition-colors ${
                   active
                     ? 'bg-accent text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
@@ -1097,7 +1102,7 @@ export function AuthoritativeBenchmark() {
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{v.label}</span>
-              </TapTarget>
+              </Button>
             )
           })}
         </div>

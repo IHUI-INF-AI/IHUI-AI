@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { fetchVisualization } from '@/lib/context-api'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import { TokenHistoryChart } from '@/components/context/TokenHistoryChart'
@@ -45,18 +45,17 @@ export default function ContextVisualizationPage() {
             {t('backToOverview')}
           </Link>
           <h1 className="mt-1 text-heading font-bold tracking-tight">{t('vizTitle')}</h1>
-          <p className="mt-0.5 text-body text-muted-foreground">
-            {t('vizSubtitle')}
-          </p>
+          <p className="mt-0.5 text-body text-muted-foreground">{t('vizSubtitle')}</p>
         </div>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={() => void vizQ.refetch()}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
           {t('refresh')}
-        </TapTarget>
+        </Button>
       </div>
 
       <Card>
@@ -85,7 +84,9 @@ export default function ContextVisualizationPage() {
       ) : vizQ.error ? (
         <div className="flex items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{t('loadFailed')}: {(vizQ.error as Error).message}</span>
+          <span>
+            {t('loadFailed')}: {(vizQ.error as Error).message}
+          </span>
         </div>
       ) : !data ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
@@ -116,11 +117,15 @@ export default function ContextVisualizationPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-body">{t('compressEvents', { count: events.length })}</CardTitle>
+              <CardTitle className="text-body">
+                {t('compressEvents', { count: events.length })}
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {events.length === 0 ? (
-                <div className="py-8 text-center text-body text-muted-foreground">{t('noCompressEvents')}</div>
+                <div className="py-8 text-center text-body text-muted-foreground">
+                  {t('noCompressEvents')}
+                </div>
               ) : (
                 <ol className="space-y-2">
                   {events.map((e, i) => {

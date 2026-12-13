@@ -256,17 +256,18 @@ export function SourceControlPanel() {
     <div className="flex w-72 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <div ref={branchRef} className="relative">
-          <TapTarget
+          <Button
+            variant="bare"
             onClick={() => setBranchOpen(!branchOpen)}
             disabled={switchingBranch}
-            className="flex items-center gap-1 rounded-md px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
+            className="h-auto flex items-center gap-1 rounded-md px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
           >
             <GitBranch
               className={cn('h-3.5 w-3.5 text-muted-foreground', switchingBranch && 'animate-spin')}
             />
             <span>{branch}</span>
             <ChevronDown className="h-3 w-3 text-muted-foreground" />
-          </TapTarget>
+          </Button>
           {/* 2026-07-28 修复(边界态空容器):原 `{branchOpen && (<div>{gitBranches.map(...)}</div>)}`
               只判断外层 branchOpen,没判断内层实际有无可显示项。
               当 gitBranches 长度为 0(空仓库 / fetch 失败 / 未加载)时,外层 div 仍渲染,

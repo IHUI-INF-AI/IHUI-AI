@@ -101,10 +101,11 @@ export function StreamInspector() {
   return (
     <div className="flex flex-col gap-2" data-testid="stream-inspector">
       <div className="flex flex-wrap items-center gap-2">
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={toggle}
-          className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-label font-medium transition-colors ${
+          className={`h-auto inline-flex h-7 items-center gap-1 rounded-md px-2 text-label font-medium transition-colors ${
             on
               ? 'bg-red-500/10 text-red-600 dark:text-red-400'
               : 'bg-muted text-foreground hover:bg-accent'
@@ -116,7 +117,7 @@ export function StreamInspector() {
             <Play className="h-3.5 w-3.5" aria-hidden />
           )}
           <span>{on ? t('stop') : t('start')}</span>
-        </TapTarget>
+        </Button>
         <select
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value)}

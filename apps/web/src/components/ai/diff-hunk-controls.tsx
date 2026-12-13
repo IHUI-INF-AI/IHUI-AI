@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DiffHunk } from '@/lib/hunk-diff'
 import { computeHunkDiff } from '@/lib/hunk-diff'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * Hunk 级 diff 控制条(2026-09-18 立,W5:hunk 级接受/拒绝/部分应用)。
@@ -148,11 +148,13 @@ export function HunkToolbar({
       className="flex flex-wrap items-center gap-2 bg-muted/30 px-3 py-2"
       data-testid="diff-hunk-toolbar"
     >
-      <TapTarget
+      <Button
+        variant="bare"
         type="button"
         onClick={onApplySelected}
         disabled={!canApply}
         className={cn(
+          'h-auto',
           'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-size-badge font-medium',
           canApply
             ? 'bg-green-600 text-white hover:bg-green-700'
@@ -167,7 +169,7 @@ export function HunkToolbar({
             ? t('diffHunk.applyingSelected')
             : t('diffHunk.applySelected', { count: acceptedCount })}
         </span>
-      </TapTarget>
+      </Button>
       <span className="shrink-0 text-size-badge text-muted-foreground/70">
         {t('diffHunk.selectedSummary', { accepted: acceptedCount, total })}
       </span>

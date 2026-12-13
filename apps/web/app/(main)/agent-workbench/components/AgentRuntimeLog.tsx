@@ -19,7 +19,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react'
-import { Button, cn, TapTarget } from '@ihui/ui-react'
+import { Button, cn } from '@ihui/ui-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useAuthStore } from '@/stores/auth'
 import { Tooltip } from '@/components/feedback'
@@ -248,17 +248,18 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                   </span>
                 </Tooltip>
               )}
-              <TapTarget
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => {
                   setUsingFallback(false)
                   setConnectionError(null)
                   setRetryKey((k) => k + 1)
                 }}
-                className="ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
+                className="h-auto ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
               >
                 <RotateCw className="h-2.5 w-2.5" aria-hidden /> {t('retry')}
-              </TapTarget>
+              </Button>
             </span>
           ) : running ? (
             <span className="flex items-center gap-1 text-muted-foreground">
@@ -294,7 +295,8 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               {connectionError && (
                 <p className="mt-1 text-size-badge text-muted-foreground/60">{connectionError}</p>
               )}
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 onClick={() => setRetryKey((k) => k + 1)}
                 className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-size-caption hover:bg-accent/40"

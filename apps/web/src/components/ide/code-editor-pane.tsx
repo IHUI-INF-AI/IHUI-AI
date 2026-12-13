@@ -24,7 +24,7 @@ import {
 } from '@/lib/line-attribution-store'
 import { ChevronRight, Plus, Minus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 const LANG_LABELS: Record<string, string> = {
   ts: 'TypeScript',
@@ -366,9 +366,11 @@ export function CodeEditorPane() {
                   <Plus className="h-3 w-3" />
                 </TapTarget>
                 {/* 行级归因开关:开启时 AI 行/改后行整行着色,关闭时清空 decoration */}
-                <TapTarget
+                <Button
+                  variant="bare"
                   onClick={() => setAttributionEnabled((v) => !v)}
                   className={cn(
+                    'h-auto',
                     'flex items-center gap-0.5 rounded-md px-1 py-0.5 text-label',
                     attributionEnabled
                       ? 'text-foreground hover:bg-muted'
@@ -380,7 +382,7 @@ export function CodeEditorPane() {
                 >
                   <Sparkles className="h-3 w-3" />
                   AI
-                </TapTarget>
+                </Button>
               </div>
             )}
           </div>

@@ -20,7 +20,7 @@ import {
   MediaTaskStatusBadge,
   type MediaTask,
 } from './task-parts'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * TaskKanban — 媒体任务三列看板(P3 #31 全局任务看板,2026-09-16 立,遵循统一工程规范)。
@@ -246,11 +246,12 @@ function TaskKanbanCard({
         )}
         <span className="flex-1" />
         {isInFlight(task.status) && (
-          <TapTarget
+          <Button
+            variant="bare"
             type="button"
             onClick={() => onCancel(task.task_id)}
             disabled={cancelling}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+            className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
             data-testid={`kanban-cancel-${task.task_id || task.id}`}
           >
             {cancelling ? (
@@ -259,7 +260,7 @@ function TaskKanbanCard({
               <X className="h-2.5 w-2.5" />
             )}
             <span>{cancelling ? t('cancelling') : t('cancel')}</span>
-          </TapTarget>
+          </Button>
         )}
         <TapTarget
           type="button"

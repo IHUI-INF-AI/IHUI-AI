@@ -29,16 +29,7 @@ import {
   Wrench,
 } from 'lucide-react'
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import {
   ensureAgentDefaultWorkspace,
   getRecentWorkspaces,
@@ -420,11 +411,13 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
             <section className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center rounded-lg border border-border bg-muted/30 p-1">
-                  <TapTarget
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => changeMode('current')}
                     data-testid="agent-task-mode-current"
                     className={cn(
+                      'h-auto',
                       'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
                       !historyMode
                         ? 'bg-background text-foreground shadow-elevation-sm'
@@ -437,12 +430,14 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                         {count}
                       </span>
                     ) : null}
-                  </TapTarget>
-                  <TapTarget
+                  </Button>
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => changeMode('history')}
                     data-testid="agent-task-mode-history"
                     className={cn(
+                      'h-auto',
                       'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
                       historyMode
                         ? 'bg-background text-foreground shadow-elevation-sm'
@@ -455,7 +450,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                         {count}
                       </span>
                     ) : null}
-                  </TapTarget>
+                  </Button>
                 </div>
                 <div className="flex items-center gap-2">
                   {loading ? (

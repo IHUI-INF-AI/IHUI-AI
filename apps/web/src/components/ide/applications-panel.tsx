@@ -145,10 +145,12 @@ export function ApplicationsPanel() {
             {(Object.keys(TYPE_META) as ConfigType[]).map((typeKey) => {
               const Icon = TYPE_META[typeKey].icon
               return (
-                <TapTarget
+                <Button
+                  variant="bare"
                   key={typeKey}
                   onClick={() => setForm({ ...form, type: typeKey })}
                   className={cn(
+                    'h-auto',
                     'flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label transition-colors',
                     form.type === typeKey
                       ? 'bg-muted text-foreground'
@@ -157,7 +159,7 @@ export function ApplicationsPanel() {
                 >
                   <Icon className={cn('h-3 w-3', TYPE_META[typeKey].color)} />
                   <span>{getTypeLabel(typeKey, t)}</span>
-                </TapTarget>
+                </Button>
               )
             })}
           </div>

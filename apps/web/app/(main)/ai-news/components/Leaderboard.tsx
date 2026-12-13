@@ -468,11 +468,12 @@ export function Leaderboard({ entries }: Props) {
       {/* 分类 Tab */}
       <div className="flex flex-wrap items-center gap-1 bg-muted/20 px-3 py-2">
         {CATEGORY_TABS.map((tab) => (
-          <TapTarget
+          <Button
+            variant="bare"
             key={tab.key}
             type="button"
             onClick={() => setActiveCategory(tab.key)}
-            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
+            className={`h-auto inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
               activeCategory === tab.key
                 ? 'bg-cta text-cta-foreground'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -480,7 +481,7 @@ export function Leaderboard({ entries }: Props) {
           >
             <tab.icon className="h-3.5 w-3.5" />
             {t(tab.labelKey)}
-          </TapTarget>
+          </Button>
         ))}
       </div>
 

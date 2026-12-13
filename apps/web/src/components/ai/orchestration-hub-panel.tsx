@@ -373,14 +373,15 @@ function EventFeedTab() {
           ))}
         </div>
         <div className="ml-auto">
-          <TapTarget
+          <Button
+            variant="bare"
             type="button"
             onClick={refresh}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-label transition-colors hover:bg-accent"
+            className="h-auto inline-flex h-7 items-center gap-1 rounded-md px-2 text-label transition-colors hover:bg-accent"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{t('events.refresh')}</span>
-          </TapTarget>
+          </Button>
         </div>
       </div>
 
@@ -1077,12 +1078,14 @@ export function OrchestrationHubPanel() {
         {TABS.map((tab) => {
           const active = activeTab === tab.key
           return (
-            <TapTarget
+            <Button
+              variant="bare"
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
               aria-pressed={active}
               className={cn(
+                'h-auto',
                 'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-label transition-colors',
                 active
                   ? 'bg-cta text-cta-foreground'
@@ -1091,7 +1094,7 @@ export function OrchestrationHubPanel() {
             >
               {tab.icon}
               <span>{t(TAB_KEY[tab.key] ?? 'tabs.unknown')}</span>
-            </TapTarget>
+            </Button>
           )
         })}
       </nav>

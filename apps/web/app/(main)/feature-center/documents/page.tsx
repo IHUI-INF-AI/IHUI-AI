@@ -204,15 +204,16 @@ function CodeBlock({ children, ...props }: React.ComponentProps<'pre'>) {
     <div className="group relative my-3 overflow-hidden rounded-md bg-muted/60">
       <div className="flex items-center justify-between bg-muted px-3 py-1">
         <span className="font-mono text-xs text-muted-foreground">{lang || 'text'}</span>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
           aria-label="复制代码"
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           {copied ? '已复制' : '复制'}
-        </TapTarget>
+        </Button>
       </div>
       <pre className="overflow-x-auto p-3 text-xs leading-relaxed" {...props}>
         <code className={className}>{codeEl.props.children}</code>

@@ -79,10 +79,12 @@ export function ArticleTable(props: ArticleTableProps) {
       render: (a) => {
         const published = a.status === 'published'
         return (
-          <TapTarget
+          <Button
+            variant="bare"
             onClick={() => onToggle(a)}
             disabled={togglePending}
             className={cn(
+              'h-auto',
               'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium transition-colors',
               published
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 hover:bg-emerald-500/20'
@@ -96,7 +98,7 @@ export function ArticleTable(props: ArticleTableProps) {
               )}
             />
             {published ? '已发布' : '草稿'}
-          </TapTarget>
+          </Button>
         )
       },
     },

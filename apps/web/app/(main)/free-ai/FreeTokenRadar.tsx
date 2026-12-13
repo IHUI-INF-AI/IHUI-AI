@@ -53,7 +53,7 @@ import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -718,11 +718,13 @@ export function FreeTokenRadar() {
                         {t('claimAgentOpen')}
                       </Button>
                     )}
-                    <TapTarget
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => void toggleClaim(offer)}
                       disabled={busyId === offer.id}
                       className={cn(
+                        'h-auto',
                         'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
                         offer.claimed
                           ? 'border text-muted-foreground hover:text-foreground'
@@ -737,7 +739,7 @@ export function FreeTokenRadar() {
                         <Gift className="h-3 w-3" />
                       )}
                       {offer.claimed ? t('radarRevoke') : t('radarMarkClaimed')}
-                    </TapTarget>
+                    </Button>
                   </div>
                 </footer>
               </article>

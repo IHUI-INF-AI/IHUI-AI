@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Upload, FileText, AlertCircle } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Button, Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription, Input, TapTarget } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription, Input } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { cn } from '@/lib/utils'
 
@@ -117,10 +117,12 @@ export function UploadDialog({
         </DialogHeader>
 
         <div className="flex gap-1 rounded-md bg-muted/40 p-1">
-          <TapTarget
+          <Button
+            variant="bare"
             type="button"
             onClick={() => setMode('file')}
             className={cn(
+              'h-auto',
               'flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
               mode === 'file'
                 ? 'bg-background font-medium shadow-elevation-sm'
@@ -129,11 +131,13 @@ export function UploadDialog({
           >
             <Upload className="h-3.5 w-3.5" />
             {t('modeFile')}
-          </TapTarget>
-          <TapTarget
+          </Button>
+          <Button
+            variant="bare"
             type="button"
             onClick={() => setMode('text')}
             className={cn(
+              'h-auto',
               'flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
               mode === 'text'
                 ? 'bg-background font-medium shadow-elevation-sm'
@@ -142,7 +146,7 @@ export function UploadDialog({
           >
             <FileText className="h-3.5 w-3.5" />
             {t('modeText')}
-          </TapTarget>
+          </Button>
         </div>
 
         <div className="space-y-1.5">

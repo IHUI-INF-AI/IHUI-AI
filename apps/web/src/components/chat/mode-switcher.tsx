@@ -30,7 +30,7 @@ import {
   COMPOSER_MENU_ROW_ICON_CLASS,
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 对话模式切换器(2026-09-13 矩阵 A #24):同会话模式切换的可见控件,
@@ -84,7 +84,8 @@ export function ModeSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           disabled={disabled}
           aria-label={
@@ -99,6 +100,7 @@ export function ModeSwitcher({
           data-mode={currentMode}
           data-variant={variant}
           className={cn(
+            'h-auto',
             variant === 'row'
               ? COMPOSER_MENU_ROW_CLASS
               : cn(
@@ -124,7 +126,7 @@ export function ModeSwitcher({
               <ChevronDown className="h-3 w-3 opacity-60" />
             </>
           )}
-        </TapTarget>
+        </Button>
       </DropdownMenuTrigger>
       {/* 触发器现嵌在 + 菜单(z-[2200])第一层,默认 z-popover 会被外层盖住;
           层级走 floating-layer 唯一源。 */}

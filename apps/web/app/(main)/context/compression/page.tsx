@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
 import { CompressionStatsTable } from '@/components/context/CompressionStatsTable'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -40,18 +40,17 @@ export default function ContextCompressionPage() {
             {t('backToOverview')}
           </Link>
           <h1 className="mt-1 text-heading font-bold tracking-tight">{t('compressTitle')}</h1>
-          <p className="mt-0.5 text-body text-muted-foreground">
-            {t('compressSubtitle')}
-          </p>
+          <p className="mt-0.5 text-body text-muted-foreground">{t('compressSubtitle')}</p>
         </div>
-        <TapTarget
+        <Button
+          variant="bare"
           type="button"
           onClick={() => void statsQ.refetch()}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
           {t('refresh')}
-        </TapTarget>
+        </Button>
       </div>
 
       {!allow ? (
@@ -64,7 +63,9 @@ export default function ContextCompressionPage() {
       ) : statsQ.error ? (
         <div className="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{t('loadFailed')}: {(statsQ.error as Error).message}</span>
+          <span>
+            {t('loadFailed')}: {(statsQ.error as Error).message}
+          </span>
         </div>
       ) : !stats ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
@@ -93,7 +94,9 @@ export default function ContextCompressionPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-body">{t('recentCompressions', { count: stats.recent.length })}</CardTitle>
+              <CardTitle className="text-body">
+                {t('recentCompressions', { count: stats.recent.length })}
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               <CompressionStatsTable stats={stats} />

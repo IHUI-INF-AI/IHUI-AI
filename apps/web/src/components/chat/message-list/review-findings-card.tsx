@@ -30,7 +30,7 @@ import type { FileNode } from '@ihui/types'
 import type { DispatchPreset } from '@/components/ai/dispatch-subagent-dialog'
 import { cn } from '@/lib/utils'
 import { EXT_LANG, useIDEWorkspace } from '@/stores/ide-workspace'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /** 线帧 `review-finding` 的端内投影(唯一 schema 在 shared contract,这里只取类型)。 */
 export type ReviewFinding = Extract<SSEEventPayload, { type: 'review-finding' }>
@@ -196,19 +196,21 @@ export function ReviewFindingsCard({
                       </p>
                     )}
                     {onDispatchFix && (
-                      <TapTarget
+                      <Button
+                        variant="bare"
                         type="button"
                         data-testid={`review-dispatch-${finding.findingId}`}
                         aria-label={`dispatch-fix:${location}`}
                         onClick={() => onDispatchFix(finding)}
                         className={cn(
+                          'h-auto',
                           'mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5',
                           'text-size-badge text-muted-foreground/80 transition-colors',
                           'hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:outline-none',
                         )}
                       >
                         <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      </TapTarget>
+                      </Button>
                     )}
                   </li>
                 )

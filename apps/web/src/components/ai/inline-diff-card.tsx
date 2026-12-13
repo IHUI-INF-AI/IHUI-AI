@@ -390,11 +390,13 @@ export function InlineDiffCard({
             className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5"
             data-testid="inline-diff-mode"
           >
-            <TapTarget
+            <Button
+              variant="bare"
               type="button"
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
               className={cn(
+                'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 mode === 'unified'
                   ? 'bg-muted text-foreground'
@@ -404,12 +406,14 @@ export function InlineDiffCard({
             >
               <Rows2 className="h-3 w-3" aria-hidden />
               <span>{tIde('diffStats.unified')}</span>
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
               className={cn(
+                'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 mode === 'split'
                   ? 'bg-muted text-foreground'
@@ -419,7 +423,7 @@ export function InlineDiffCard({
             >
               <Columns2 className="h-3 w-3" aria-hidden />
               <span>{tIde('diffStats.split')}</span>
-            </TapTarget>
+            </Button>
           </div>
           {/* D98①:单卡已审阅切换(Tooltip 给已审态文案,不占用行内空间) */}
           <Tooltip

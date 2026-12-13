@@ -15,7 +15,7 @@ import { Brain, LayoutGrid, MessageSquare, PanelRightOpen, SlidersHorizontal } f
 
 import { MasterStatusBar } from './MasterStatusBar'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 
 export type CockpitPane = 'agents' | 'pulse'
@@ -59,12 +59,14 @@ export function MasterCockpitHeader({
           const Icon = item.icon
           const active = pane === item.key
           return (
-            <TapTarget
+            <Button
+              variant="bare"
               key={item.key}
               type="button"
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
               className={cn(
+                'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition',
                 active
                   ? 'bg-master-ink font-medium text-master-ink-foreground'
@@ -73,7 +75,7 @@ export function MasterCockpitHeader({
             >
               <Icon className="h-3 w-3" aria-hidden />
               {item.label}
-            </TapTarget>
+            </Button>
           )
         })}
       </nav>
@@ -97,9 +99,12 @@ export function MasterCockpitHeader({
         工作台
       </button>
 
-      <MasterButton tone="inkSolid" size="label"
+      <MasterButton
+        tone="inkSolid"
+        size="label"
         onClick={onOpenChat}
-        aria-label="打开总管对话（右侧 AI 面板）" className="h-8 shrink-0 gap-1"
+        aria-label="打开总管对话（右侧 AI 面板）"
+        className="h-8 shrink-0 gap-1"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
         总管对话
