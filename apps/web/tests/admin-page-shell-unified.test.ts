@@ -25,6 +25,7 @@ describe('后台页面外壳统一守门（2026-12-13）', () => {
     expect(src).toContain("from './PageContainer'")
     expect(src).toContain("from './BackButton'")
     expect(src).toContain('<PageContainer')
+    expect(src).toContain('data-admin-page')
     expect(src).toContain('<BackButton />')
   })
 
@@ -41,10 +42,10 @@ describe('后台页面外壳统一守门（2026-12-13）', () => {
     for (const file of walk(adminRoot)) {
       const src = fs.readFileSync(file, 'utf8')
       const rel = path.relative(root, file).replaceAll('\\', '/')
-      if (!src.includes('<AdminPageContainer>')) continue
+      if (!src.includes('<AdminPageContainer')) continue
       if (src.includes('<BackButton')) offenders.push(`${rel}: 外壳内又手写了 BackButton`)
       if (!src.includes("from '@/components/common'")) offenders.push(`${rel}: 未从公共出口导入`)
-      const opens = (src.match(/<AdminPageContainer>/g) ?? []).length
+      const opens = (src.match(/<AdminPageContainer(?:\s|>)/g) ?? []).length
       const closes = (src.match(/<\/AdminPageContainer>/g) ?? []).length
       if (opens !== 1 || closes !== 1) offenders.push(`${rel}: 外壳开闭标签不唯一 (${opens}/${closes})`)
     }

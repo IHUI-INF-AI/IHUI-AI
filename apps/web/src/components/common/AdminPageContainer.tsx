@@ -27,7 +27,7 @@ export function AdminPageContainer({
   className?: string
 }) {
   return (
-    <PageContainer className={cn('space-y-4', className)}>
+    <PageContainer data-admin-page className={cn('space-y-4', className)}>
       <BackButton />
       {children}
     </PageContainer>
