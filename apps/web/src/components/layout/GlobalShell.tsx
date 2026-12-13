@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { TooltipProvider } from '@/components/feedback'
 // 2026-09-30 用户强制要求(0ms 在场):AISidePanel 回归静态 import(见下方大段注释的 2026-09-30 修订)
 import { AISidePanel as AISidePanelImpl } from '@/components/ai/ai-side-panel'
+import { AIQuestionAutoOpen } from '@/components/ai/ai-question-auto-open'
 // 移动端实时语音常驻入口(2026-12-03):桌面输入框整片挂在 ai-panel-root(hidden min-[640px]:block),
 // 手机宽度下连按钮一起被 display:none,必须挂在面板树之外才有得点。
 import { MobileVoiceFab } from '@/components/chat/mobile-voice-fab'
@@ -504,6 +505,9 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             不再需要 padding-left 避让,TagsView 永不被压缩。
             flex-row 保证三者横向并列:AISidePanel(左,可折叠)→ work-area(flex-1)→ WebWorkPanel(右)。 */}
           <div className="flex min-h-0 flex-1 flex-row overflow-hidden">
+            {/* 提问自动唤起常驻挂载(2026-12-13):不渲染 DOM,只在 WS 收到 ai_question 时
+                切会话并打开面板。不能放进 AISidePanel 内容树 —— 面板收起时那棵树会卸载。 */}
+            {!isLightShell && <AIQuestionAutoOpen />}
             {/* output: 'export' 模式:Sidebar 内部 useSearchParams() 需 Suspense 包裹 */}
             {/*
             AISidePanel(2026-07-30 彻底根治:从 fixed 改为 flex 流内布局)
