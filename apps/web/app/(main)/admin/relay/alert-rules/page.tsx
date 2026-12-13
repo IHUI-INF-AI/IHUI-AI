@@ -36,7 +36,6 @@ import {
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
 import { TruncatedText, AdminPageContainer } from '@/components/common'
-import { BackButton } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface AlertRule {
