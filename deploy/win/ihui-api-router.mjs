@@ -937,7 +937,7 @@ const HTML_CACHE_MAX_ENTRIES = Number(process.env.IHUI_HTML_CACHE_MAX_ENTRIES ||
 const HTML_CACHE_PATHS = new Set(['/', '/en'])
 const HTML_CACHE = new Map()
 
-function htmlCacheKey(req) {
+function htmlCacheKey(req, encodingOverride = '') {
   if (String(process.env.IHUI_HTML_CACHE || '1') === '0') return ''
   if (req.method !== 'GET' && req.method !== 'HEAD') return ''
   const path = String(req.url || '/').split('?')[0]
@@ -947,7 +947,7 @@ function htmlCacheKey(req) {
   if (req.headers.rsc || req.headers['next-router-prefetch']) return ''
   const host = String(req.headers.host || '').split(':')[0].trim().toLowerCase()
   if (host !== 'www.aizhs.top' && host !== 'fast.aizhs.top') return ''
-  return `${host}|${path}|${pickEncoding(req)}`
+  return `${host}|${path}|${encodingOverride || pickEncoding(req)}`
 }
 
 function maybeServeHtmlCache(req, res) {
@@ -973,9 +973,9 @@ function maybeServeHtmlCache(req, res) {
   return true
 }
 
-function maybeStoreHtmlCache(req, status, headers, body) {
+function maybeStoreHtmlCache(req, status, headers, body, encodingOverride = '') {
   if (req.method !== 'GET') return
-  const key = htmlCacheKey(req)
+  const key = htmlCacheKey(req, encodingOverride)
   if (!key || status !== 200) return
   if (!/^text\/html/i.test(String(headers['content-type'] || ''))) return
   if (headers['set-cookie']) return
@@ -1047,7 +1047,7 @@ function bufferHtmlResponse(req, res, upRes, key) {
     if (abandoned) return
     const body = Buffer.concat(chunks, size)
     const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
-    maybeStoreHtmlCache(req, upRes.statusCode || 200, headers, body)
+    maybeStoreHtmlCache(req, upRes.statusCode || 200, headers, body, String(upRes.headers['content-encoding'] || ''))
     res.writeHead(upRes.statusCode || 200, headers)
     res.end(body)
   })
