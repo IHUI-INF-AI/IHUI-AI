@@ -4716,6 +4716,10 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
               picked = retry
               break
             }
+            if (retry.action === 'session-no-write') {
+              console.log(`⚠ ${fallback} 仍只读未写 ⇒ 继续换下一腿(不把“只读”当整票失败)`)
+              continue
+            }
             if (!quota) {
               console.log(`⚠ 换模型重试仍未动手(${retry.action}) ⇒ 本轮收口`)
               break
