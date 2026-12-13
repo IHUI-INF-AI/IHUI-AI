@@ -384,6 +384,32 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 新 APK 已按 `-PversionCode=26121317 -PversionName=1.33.1` 重新打包，但手机 Wi-Fi 在断网复验中被关闭且只能人工恢复；adb over Wi-Fi 通道断开期间无法装机 ⇒ **修复的真机效果需手机恢复 Wi-Fi 后装包复验**（先断网 → 恢复 → 控制端出画）。
 - 无障碍服务当前未开（App 内提示「电脑能看画面但点不动屏幕」），输入注入需在装机后按引导重新开启。
 
+## 2026-12-14 1.33.1 装机与「待命」开启后出画复验（续章）
+
+### 出包
+- 构建命令：`gradlew.bat assembleRelease -PversionCode=26160202 -PversionName=1.33.1 --no-daemon`（在 `apps/mobile-rn/android`）。
+- `:expo:compileReleaseKotlin` 曾失败于 `ExpoModulesPackageList.kt` 引用 `expo.modules.updates.UpdatesPackage / UpdatesModule`。**根因**：Expo 57 的 codegen 在 `:expo` 内生成模块清单，但 `:expo` 的 `dependencies` 未声明 `:expo-updates`（`:expo-updates` 项目本身存在）。
+- **本机补丁**（会被 `pnpm install` 覆盖，需重打）：`node_modules/expo/android/build.gradle` 的 `dependencies` 增补 `implementation project(':expo-updates')`。
+- `react-native-restart` 的 `verified_library_resources` 中间产物被并发 clean 清空，AAPT 报 `failed to open file`；删除该目录重编解决。
+- 产物：`app-arm64-v8a-release.apk` 109,473,179 字节 / versionCode 26160202 / versionName 1.33.1（aapt2 现读）。
+
+### 装机与待命
+- `adb -s <手机序列号> install -r` → `Success`；`dumpsys package zh.ai.sq` 现读 `versionCode=26160202 / versionName=1.33.1`。
+- 无障碍服务以 `settings put secure enabled_accessibility_services 'zh.ai.sq/zh.ai.sq.remotehost.RemoteControlService'` + `accessibility_enabled 1` 重建并生效。
+- App 内路径：我的 → 远程控制电脑 → 让这台手机被接管 → 开启。系统录屏授权**必须把「应用范围」从默认「共享一个应用」改成「共享整个屏幕」**，否则只有单应用共享。页面显示「待命，等待控制端连接」+「停止」，状态栏出现「屏幕共享中」。截图 `rc-new-13.png`。
+
+### 出帧复验（修复前 vs 修复后）
+| 状态 | 探针读数（`api.aizhs.top`） |
+|---|---|
+| 修复前（旧包） | `msg#1 binary69` → `final frames=1` |
+| 修复后（1.33.1 装机 + 待命开启） | `msg#1 binary69`、`msg#2 binary104`、`msg#3 binary14665` → `final frames=6` |
+| 同上（`www.aizhs.top` 域名对照） | `msg#2 binary26553`、`msg#3 binary29529` → `final frames=5` |
+
+结论：被控端恢复持续出帧（1 帧 → 5~6 帧），断线重连后线程自愈修复在真机闭环。
+
+### 待补（下次 `pnpm install` 后）
+- `node_modules/expo/android/build.gradle` 的 `implementation project(':expo-updates')` 会被覆盖。治本做法：仓库侧用 `pnpm patch expo@57.0.13` 固化该补丁，或在 `app.config.js` 的 config plugin 里向 `:expo` 注入依赖；本轮先记录事实，避免重复踩坑。
+
 ## 后续工作
 
 
