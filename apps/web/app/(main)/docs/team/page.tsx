@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/docs/team`,
     type: 'article',
     images: [
-      { url: '/images/logo.png?v=20261021', width: 1200, height: 630, alt: '智汇 AI 团队协作' },
+      { url: '/images/logo.png?v=20261213c', width: 1200, height: 630, alt: '智汇 AI 团队协作' },
     ],
   },
 }

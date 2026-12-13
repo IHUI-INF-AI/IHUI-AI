@@ -29,7 +29,7 @@ const aboutJsonLd = {
       about: { '@id': 'https://www.aizhs.top/#organization' },
       primaryImageOfPage: {
         '@type': 'ImageObject',
-        url: 'https://www.aizhs.top/images/logo.png?v=20261021',
+        url: 'https://www.aizhs.top/images/logo.png?v=20261213c',
       },
     },
     {
