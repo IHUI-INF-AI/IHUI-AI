@@ -22,7 +22,7 @@ const BUCKETS: { id: SiteMapBucket; label: string }[] = [
 ]
 
 /** 内部 POC 工具在生产环境直接 404,索引页不再列出,避免用户点开即报错。 */
-const POC_ADMIN_PREFIXES = ['/admin/configs-spec', '/admin/gen-ui']
+const POC_ADMIN_PREFIXES = ['/admin/gen-ui']
 
 /** 已配置 308/307 的旧地址不再当作独立页面展示,避免索引里出现点了就跳走的重复项。 */
 const REDIRECT_SOURCES = new Set(vueToNextRedirects.map((route) => route.source))

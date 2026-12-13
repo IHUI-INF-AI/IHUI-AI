@@ -276,7 +276,7 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     key: 'fans',
     label: '我的粉丝',
     iconKey: 'users',
-    webHref: '/user/fans',
+    webHref: '/following?tab=followers',
     rn: { kind: 'route', name: 'UserFans' },
     miniapp: '/pkg-user/fans/index',
     requiresAuth: true,
@@ -294,16 +294,8 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     hubSection: 'study',
     webSidebar: 'learning',
   }),
-  entry({
-    key: 'webFollow',
-    label: '关注我的',
-    iconKey: 'userPlus',
-    webHref: '/user/follow',
-    requiresAuth: true,
-    hubSection: 'study',
-    webSidebar: 'account',
-    webOnly: true,
-  }),
+  // 2026-12-13 收敛:旧 /user/follow 已删除,关注关系统一在 /following 的页签内,
+  // 不再单列一条同义入口。
   // —— 我的内容 ——
   entry({
     key: 'userArticles',
@@ -319,7 +311,7 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     key: 'myComments',
     label: '我的评论',
     iconKey: 'messageSquare',
-    webHref: '/user/comment',
+    webHref: '/comments',
     rn: { kind: 'route', name: 'MyComments' },
     miniapp: '/pkg-mirror2/my-comments/index',
     requiresAuth: true,
@@ -379,18 +371,8 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     webSidebar: 'account',
     webOnly: true,
   }),
-  // 2026-11-24:「分享星球」退出底部 tab(第 5 位让给「动态」),入口下沉到「我的」页;
-  // 三端各有原生页(web /share、RN Share 路由、小程序 pages/share/index),故不设 webOnly
-  entry({
-    key: 'sharePlanet',
-    label: '分享星球',
-    iconKey: 'star',
-    webHref: '/share',
-    rn: { kind: 'route', name: 'Share' },
-    miniapp: '/pkg-share/share/index',
-    hubSection: 'content',
-    webSidebar: 'account',
-  }),
+  // 2026-12-13 删除:旧 /share 根页只是 redirect('/'),不是真实功能页;
+  // 分享结果页 /share/[code] 仍保留,但不再在“我的”里投放一个会跳回首页的入口。
   // —— 账号与安全 ——
   entry({
     key: 'profileEdit',
@@ -440,7 +422,7 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     key: 'securitySettings',
     label: '安全设置',
     iconKey: 'lock',
-    webHref: '/user/security',
+    webHref: '/settings/login-security',
     rn: { kind: 'route', name: 'SecuritySettings' },
     miniapp: '/pkg-mirror3/security-settings/index',
     requiresAuth: true,

@@ -37,6 +37,18 @@ const legacyPageDirs = [
   'user/resource',
   'user/learn-record',
   'user/exam',
+  'admin/configs-spec',
+  'admin/exam/questions',
+  'admin/exam/records',
+  'admin/finance-ai',
+  'admin/monitor/wallboard',
+  'master/agents',
+  'master/tasks',
+  'publish',
+  'user/comment',
+  'user/fans',
+  'user/follow',
+  'user/security',
 ] as const
 
 const legacyPageFiles = [
@@ -44,6 +56,7 @@ const legacyPageFiles = [
   'skills-market/page.tsx',
   'member/page.tsx',
   'user/page.tsx',
+  'share/page.tsx',
 ] as const
 
 const legacySources = [
@@ -66,12 +79,16 @@ const legacyExactPaths = [
   '/admin/clawdbot/permissions',
   '/admin/clawdbot/sessions',
   '/admin/clawdbot/tools',
+  '/admin/configs-spec',
   '/admin/dashboard-stat',
   '/admin/edu/answer',
   '/admin/edu/learn/progress',
   '/admin/edu/learn/ranking',
   '/admin/exam/categories',
   '/admin/exam',
+  '/admin/exam/questions',
+  '/admin/exam/records',
+  '/admin/finance-ai',
   '/admin/invoices',
   '/admin/learn',
   '/admin/login-logs',
@@ -80,6 +97,7 @@ const legacyExactPaths = [
   '/admin/member/users',
   '/admin/message-templates',
   '/admin/monitoring-dashboard',
+  '/admin/monitor/wallboard',
   '/admin/oauth-apps',
   '/admin/operlog',
   '/admin/relay/account-proxy',
@@ -99,6 +117,8 @@ const legacyExactPaths = [
   '/edu/courses',
   '/edu/courses/:id',
   '/learn/map',
+  '/master/agents',
+  '/master/tasks',
   '/messages',
   '/models/api-docs',
   '/models/billing',
@@ -111,6 +131,8 @@ const legacyExactPaths = [
   '/models/referral',
   '/models/skills',
   '/models/users',
+  '/publish',
+  '/share',
   '/skills',
   '/skills-market',
   '/skills-market/:id',
@@ -119,6 +141,10 @@ const legacyExactPaths = [
   '/start',
   '/settings/dashboard',
   '/student/my-comments',
+  '/user/comment',
+  '/user/fans',
+  '/user/follow',
+  '/user/security',
 ] as const
 
 const adminDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(main)', 'admin')
@@ -149,7 +175,7 @@ describe('旧后台页与旧地址零保留', () => {
     }
   })
 
-  it('54 条纯跳转旧路由不得重新出现在真实路由清单', () => {
+  it('纯跳转旧路由不得重新出现在真实路由清单', () => {
     const routes = new Set(UI_ROUTES.map((route) => route.path))
     for (const path of legacyExactPaths) {
       expect(routes.has(path), `旧路由不得回潮: ${path}`).toBe(false)

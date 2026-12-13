@@ -426,7 +426,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/points/mall', spec: { ns: 'points', key: 'redeemSuccess' } },
   { href: '/points/tasks', spec: { ns: 'points.tasks', key: 'title' } },
   { href: '/products', spec: { ns: 'products', key: 'title' } },
-  { href: '/publish', spec: { ns: 'publish', key: 'title' } },
+  // 2026-12-13 删除:旧 /share 根页与 /publish 根页均已被真实页面替代,不再留标签项。
   { href: '/ranking', spec: { ns: 'ranking', key: 'title' } },
   { href: '/refund/[id]', spec: { ns: 'refundDetailPage', key: 'notFound' } },
   { href: '/resources/[id]', spec: { ns: 'resources', key: 'loading' } },
@@ -451,7 +451,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/settings/preferences', spec: { ns: 'settings', key: 'cacheCleanSuccess' } },
   { href: '/settings/privacy', spec: { ns: 'settings', key: 'privacyLoadFailed' } },
   { href: '/settings/usage', spec: { ns: 'settings', key: 'title' } },
-  { href: '/share', spec: { ns: 'share', key: 'title' } },
+  // 2026-12-13 删除:旧 /share 根页只是 redirect('/'),不再保留标签项。
   { href: '/share/[code]', spec: { ns: 'share', key: 'detail' } },
   { href: '/skills/market', spec: { ns: 'admin.skills', key: 'title' } },
   { href: '/spec/[id]', spec: { ns: 'spec', key: 'detail' } },

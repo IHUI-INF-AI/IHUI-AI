@@ -338,8 +338,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: Workflow,
     dynamicLabel: '请假审批',
   },
-  // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai(旧 /admin/finance-ai 仅保留兼容转发),
-  // 后台导航不再重复挂第二枚入口。
+  // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai;旧 /admin/finance-ai 已删除,后台导航不挂重复入口。
   { href: '/admin/tags', labelKey: 'tags', icon: Tag },
   { href: '/admin/skills', labelKey: 'adminSkills', icon: semanticIconComponent('skill') },
   {

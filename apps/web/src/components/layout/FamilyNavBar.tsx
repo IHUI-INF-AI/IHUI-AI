@@ -221,12 +221,11 @@ const FAMILIES: Family[] = [
     ariaLabel: '发布工作台导航',
     ariaLabelKey: 'publishNavAria',
     items: [
-      { href: '/publish', label: '发布总览', labelKey: 'publishOverview' },
+      { href: '/publish/history', label: '发布历史', labelKey: 'publishHistory' },
       { href: '/publish/new', label: '新建发布', labelKey: 'publishNew' },
       { href: '/publish/workspace', label: '发布工作区', labelKey: 'publishWorkspace' },
       { href: '/publish/ai-draft', label: 'AI 草稿', labelKey: 'aiDraft' },
       { href: '/publish/calendar', label: '发布日历', labelKey: 'publishCalendar' },
-      { href: '/publish/history', label: '发布历史', labelKey: 'publishHistory' },
       { href: '/publish/analytics', label: '数据分析', labelKey: 'publishAnalytics' },
       { href: '/publish/monitor', label: '发布监控', labelKey: 'publishMonitor' },
       { href: '/publish/accounts', label: '账号管理', labelKey: 'accountManage' },

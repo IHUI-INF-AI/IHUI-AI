@@ -678,7 +678,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
   { href: '/workspace', labelKey: 'workspace', icon: FolderOpen, quick: true },
   // 2026-11-16 财务部从 AI_HUB_ITEMS 移出,改为侧边栏独立入口(financeGroup)。
   // 页面零 admin API(纯前端 + MCP 工具 ai_bookkeeping/ai_tax_filing,白名单按会话
-  // 自动并入,不按角色门),故所有登录用户可用;旧 URL /admin/finance-ai 已随迁页取消。
+  // 自动并入,不按角色门),故所有登录用户可用;旧 URL /admin/finance-ai 已删除。
   // 知识库三合一(2026-08-30):知识库/RAG/图谱 三个入口概念重叠,收进"知识库"子清单
   {
     href: '/knowledge-base',
