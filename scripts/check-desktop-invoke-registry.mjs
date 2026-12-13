@@ -26,7 +26,9 @@ const REGISTRY = 'apps/web/src/lib/desktop-commands.ts'
 const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 /** L04 暴露面预算:注册表就是 web→Rust 的完整暴露面。
  *  2026-12-06 增 3 个 remote_transport_* + embedded_browser_dock_tabs,预算 20→24。 */
-const BRIDGE_BUDGET = 24
+// 2026-12-13:增 embedded_browser_dock_repair(浏览器停靠页修复)与 set_home_wallpaper_mode
+// (首页常驻桌面一键设置),预算 24→28;两侧清单已同步收敛。
+const BRIDGE_BUDGET = 28
 
 function gitGrepLines(pattern, paths) {
   try {

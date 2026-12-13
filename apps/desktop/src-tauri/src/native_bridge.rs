@@ -45,6 +45,10 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "update_v2_stage",
     "update_v2_restart",
     "get_native_bridge_manifest",
+    // 2026-12-13:内嵌浏览器停靠页修复(他人已入 web 注册表,本轮补齐壳侧清单)
+    "embedded_browser_dock_repair",
+    // 2026-12-13:首页常驻桌面一键设置(普通用户自助;admin 大屏仍走系统服务装配)
+    "set_home_wallpaper_mode",
 ];
 
 #[derive(Debug, Serialize)]
@@ -73,6 +77,7 @@ pub fn bridge_method_digest(methods: &[&str]) -> String {
     format!("{hash:08x}")
 }
 
+/// 返回壳侧桥清单（协议版本、方法名与摘要），供 web 启动握手。
 #[tauri::command]
 pub fn get_native_bridge_manifest(app: tauri::AppHandle) -> NativeBridgeManifest {
     NativeBridgeManifest {
@@ -90,7 +95,8 @@ mod tests {
     #[test]
     fn digest_matches_web_contract() {
         // 这个常量由 web 侧同名算法算出;两边任何一侧改算法/改清单都会在这里红。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "5f4a083d");
+        // 2026-12-13:清单并集到 28 项(补 embedded_browser_dock_repair 与 set_home_wallpaper_mode)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "6d93aaf1");
     }
 
     #[test]
