@@ -1356,6 +1356,10 @@
       "owner": null
     },
     {
+      "script": "check-rn-screen-collapse-regression.mjs",
+      "owner": null
+    },
+    {
       "script": "check-rn-type-floor.mjs",
       "owner": null
     },
