@@ -8,6 +8,7 @@ import * as React from 'react'
 import { X } from 'lucide-react'
 
 import { Input } from '../input'
+import { TapTarget } from '../tap-target'
 import { isTopOverlay, popOverlay, pushOverlay } from '../../lib/overlay-stack'
 import { cn } from '../../lib/utils'
 import {
@@ -208,8 +209,7 @@ export function AccountHistoryInput({
                   >
                     {account}
                   </button>
-                  <button
-                    type="button"
+                  <TapTarget
                     onClick={(e) => {
                       e.stopPropagation()
                       setLoginHistory(removeFromLoginHistory(account))
@@ -219,12 +219,11 @@ export function AccountHistoryInput({
                     aria-label={t('auth.removeAccount')}
                   >
                     <X className="h-3.5 w-3.5" />
-                  </button>
+                  </TapTarget>
                 </div>
               ))}
               {/* 常驻操作(只要列表非空就在)→ 不加 tabIndex={-1},否则键盘永远够不到 */}
-              <button
-                type="button"
+              <TapTarget
                 onClick={() => {
                   clearLoginHistory()
                   setLoginHistory([])
@@ -234,7 +233,7 @@ export function AccountHistoryInput({
                 className="mt-1 w-full px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               >
                 {t('auth.clearHistory')}
-              </button>
+              </TapTarget>
             </>
           ) : (
             <div className="px-3 py-2 text-sm text-muted-foreground">{t('auth.noHistory')}</div>

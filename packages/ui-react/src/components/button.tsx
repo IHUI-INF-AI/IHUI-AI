@@ -83,6 +83,10 @@ const buttonVariants = cva(
         sm: `${SHARED_BUTTON_SIZE_CLASSES.sm} rounded-md text-xs`,
         lg: `${SHARED_BUTTON_SIZE_CLASSES.lg} rounded-md`,
         // web 独占档位
+        // 2026-12-13 立档:24px 紧凑档。全项目 68 处"小标签按钮"此前只能写
+        // `h-6 px-2 text-label` 这类 className 拼装(门 361 靠 h-5/h-6 豁免口径放行),
+        // 没有档位可落 —— 这不是"已统一",是"没有家"。立档后它们有了唯一归属。
+        '2xs': 'h-6 rounded-md px-2 py-1 text-xs',
         xs: 'h-7 rounded-md px-3 text-xs',
         default: 'h-9 px-4 py-2',
         // 2026-09-21 立档:28px 紧凑图标档(表格行内操作钮 / 密集工具条)。

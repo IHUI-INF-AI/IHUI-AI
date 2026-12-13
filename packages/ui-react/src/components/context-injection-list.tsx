@@ -8,6 +8,7 @@ import { ChevronDown, Layers } from 'lucide-react'
 import { injectionKindKey } from '@ihui/shared/constants/injection-kinds'
 
 import { cn } from '../lib/utils'
+import { TapTarget } from './tap-target'
 
 /**
  * 本轮上下文注入交代列表(D34;第 43 轮从 apps/web 沉到共享层)。
@@ -57,8 +58,7 @@ function InjectionItemRow({
 
   return (
     <div className="rounded-md">
-      <button
-        type="button"
+      <TapTarget
         onClick={() => canExpand && setOpen((v) => !v)}
         aria-expanded={canExpand ? open : undefined}
         disabled={!canExpand}
@@ -80,7 +80,7 @@ function InjectionItemRow({
           <span className="w-3 shrink-0" aria-hidden />
         )}
         <span className="min-w-0 flex-1 truncate">{label}</span>
-      </button>
+      </TapTarget>
       {open && injection.fullText ? (
         <pre className="mx-1 mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 font-mono text-size-caption leading-relaxed text-muted-foreground">
           {injection.fullText}
@@ -105,8 +105,7 @@ export function ContextInjectionList({ injections, t, className }: ContextInject
       )}
       data-testid="injection-bar"
     >
-      <button
-        type="button"
+      <TapTarget
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={multi ? expanded : undefined}
         disabled={!multi}
@@ -127,7 +126,7 @@ export function ContextInjectionList({ injections, t, className }: ContextInject
               : t('injectionExpand', { count: injections.length - 1 })}
           </span>
         ) : null}
-      </button>
+      </TapTarget>
       <div className="mt-0.5">
         {shown.map((injection, i) => (
           <InjectionItemRow key={`${injection.kind}-${i}`} injection={injection} t={t} />
