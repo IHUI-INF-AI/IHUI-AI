@@ -159,7 +159,12 @@ describe('巡逻类型全集单一实现', () => {
   it('共享屏与端内屏都不得再各自定义', () => {
     const pairs = [
       ['packages/app/src/features/patrol/PatrolScreen.tsx', "from './patrol-types'"],
-      ['apps/mobile-rn/src/screens/PatrolScreen.tsx', 'from \'@ihui/rn-app/features/patrol/patrol-types\''],
+      // 2026-12-13 端内巡逻屏已收成宿主壳,巡逻类型/表单枚举经共享屏 re-export 进来
+      // (壳里只剩数据编排与 NavBar),所以"接上共用实现"的落点从 patrol-types 上移到共享屏模块。
+      [
+        'apps/mobile-rn/src/screens/PatrolScreen.tsx',
+        "from '@ihui/rn-app/features/patrol/PatrolScreen'",
+      ],
     ] as const
     for (const [f, imp] of pairs) {
       const src = read(f)

@@ -14,7 +14,12 @@ import { describe, expect, it } from 'vitest'
 const SCREENS = join(__dirname, '..')
 const read = (name: string) => readFileSync(join(SCREENS, name), 'utf8')
 
-const DEVICES = read('DevicesScreen.tsx')
+// 2026-12-13 端内设备屏收成宿主壳,渲染与取数(含三条异步链路的序号守卫)全在共享屏
+// @ihui/rn-app/features/devices/DevicesScreen ⇒ 判据跟着实现走,否则量到的是壳里根本不存在的三行。
+const DEVICES = readFileSync(
+  join(__dirname, '../../../../..', 'packages/app/src/features/devices/DevicesScreen.tsx'),
+  'utf8',
+)
 const DIST = read('DistributionOrderListScreen.tsx')
 const PURCHASE = read('PurchaseScreen.tsx')
 const AIWORLD = read('AiWorldScreen.tsx')

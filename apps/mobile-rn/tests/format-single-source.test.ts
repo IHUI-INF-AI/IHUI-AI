@@ -115,10 +115,18 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
       expect(src, rel).not.toContain('formatDateByTemplate')
       expect(src, rel).toContain(argType)
     }
-    for (const rel of ['screens/AutomationsScreen.tsx', 'screens/PatrolScreen.tsx']) {
+    for (const rel of ['screens/AutomationsScreen.tsx']) {
       const src = readFileSync(resolve(RN_SRC, rel), 'utf8')
       expect(src, rel).not.toMatch(/function formatDateTime\s*\(/)
       expect(src, rel).toContain('formatDateTimeYmdHm(')
+    }
+    // 2026-12-13 端内巡逻屏已收成宿主壳(渲染与格式化都在共享屏 features/patrol/PatrolScreen.tsx,
+    // 上面 cases 已钉住那份实现) ⇒ 壳这一层只守"不得再自己写一份"。
+    {
+      const src = readFileSync(resolve(RN_SRC, 'screens/PatrolScreen.tsx'), 'utf8')
+      expect(src, 'screens/PatrolScreen.tsx 壳里又出现本地 formatDateTime').not.toMatch(
+        /function formatDateTime\s*\(/,
+      )
     }
     expect(formatDateTimeYmdHm('2026-12-13T10:05:00+08:00')).toBe('2026-12-13 10:05')
     expect(formatDateTimeYmdHm(null)).toBe('-')
@@ -140,7 +148,6 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
     const rnScreens = [
       'screens/ConnectedAccountsScreen.tsx',
       'screens/DataRightsScreen.tsx',
-      'screens/DevicesScreen.tsx',
       'screens/SecurityCenterScreen.tsx',
     ]
     for (const rel of appScreens) {
@@ -152,6 +159,11 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
       const src = readFileSync(resolve(RN_SRC, rel), 'utf8')
       expect(src, rel).not.toMatch(/function fmt\s*\(/)
       expect(src, rel).toContain('formatLocalDateTime(')
+    }
+    // 端内设备屏壳:格式化随共享屏走,壳里只守"不得再写一份 fmt"
+    {
+      const src = readFileSync(resolve(RN_SRC, 'screens/DevicesScreen.tsx'), 'utf8')
+      expect(src, 'screens/DevicesScreen.tsx 壳里又出现本地 fmt').not.toMatch(/function fmt\s*\(/)
     }
     // 三处不能顺手改成共享 formatDate:那个带秒、锁 Asia/Shanghai、且 hour12:false
     expect(formatLocalDateTime('2026-12-13T10:05:00+08:00', 'zh-CN')).not.toMatch(

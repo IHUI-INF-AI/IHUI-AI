@@ -63,9 +63,20 @@ describe('两版 DevicesScreen 不得再各养一份', () => {
     expect(src).not.toContain('function mmss(')
     expect(src).not.toContain('const TASK_STATUS_KEY')
     expect(src).not.toMatch(/const fmt = \(iso/)
-    // 反向:必须真的消费共享实现
-    expect(src).toContain('formatMmSs(')
-    expect(src).toContain('DEVICE_TASK_STATUS_KEY')
+  })
+
+  // 2026-12-13 端内屏已收成"宿主壳 + 共享屏"(@ihui/rn-app/features/devices/DevicesScreen),
+  // 渲染/取数/配对码全在共享屏 ⇒ "反向消费"断言不能再挂在壳上,否则删掉的 916 行实现
+  // 反倒被当成必须存在的证据。分层钉:共享屏消费共享实现,壳只做宿主注入。
+  it('共享屏消费共享实现,端内壳只做宿主注入', () => {
+    const shared = fs.readFileSync(SCREENS[0], 'utf8')
+    expect(shared).toContain('formatMmSs(')
+    expect(shared).toContain('DEVICE_TASK_STATUS_KEY')
+    const shell = fs.readFileSync(SCREENS[1], 'utf8')
+    expect(shell, '端内壳没委托共享屏').toContain(
+      "from '@ihui/rn-app/features/devices/DevicesScreen'",
+    )
+    expect(shell, '端内壳又在自己实现格式化').not.toContain('formatMmSs(')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

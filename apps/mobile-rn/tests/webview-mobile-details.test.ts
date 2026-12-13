@@ -129,8 +129,11 @@ describe('WebView 手机承载细节', () => {
   })
 
   it('加载遮罩不透明,不与 Web 页自身 spinner 叠成双转圈', () => {
-    expect(src).toContain('bg-white dark:bg-neutral-900')
-    expect(src).not.toContain('bg-white/70')
+    // 2026-12-13 遮罩底色从 tailwind 字面量(bg-white dark:bg-neutral-900)改成主题令牌
+    // tokens.surface.bg —— 语义不变:必须是"实底、不透明",否则 Web 页自己的 spinner 会透上来叠成双转圈。
+    const opaque = src.includes('backgroundColor: tokens.surface.bg') || src.includes('bg-white dark:bg-neutral-900')
+    expect(opaque, '加载遮罩没有实底色(既不是 tokens.surface.bg 也不是 bg-white dark:bg-neutral-900)').toBe(true)
+    expect(src, '加载遮罩用了半透明底').not.toMatch(/bg-white\/(\d+)|\btokens\.surface\.bg[^,)]*withAlpha/)
     const chat = readFileSync(CHAT, 'utf-8')
     expect(chat).not.toContain('bg-white/70')
   })

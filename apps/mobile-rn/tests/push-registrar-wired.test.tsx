@@ -88,11 +88,17 @@ vi.mock('../src/context/AuthContext', () => ({
   AuthProvider: ({ children }: { children: unknown }) => children,
   useAuth: () => ({ token: env.token }),
 }))
-vi.mock('../src/i18n', () => ({
-  t: (key: string) => key,
-  I18nProvider: ({ children }: { children: unknown }) => children,
-  useI18n: () => ({ t: (key: string) => key }),
-}))
+// 2026-12-13 App.tsx 启动链新增 detectDeviceLocale()(i18n 出口),整体替换模块会把它抹掉;
+// 一律 importOriginal 后再覆盖,只桩本用例关心的四件。
+vi.mock('../src/i18n', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    t: (key: string) => key,
+    I18nProvider: ({ children }: { children: unknown }) => children,
+    useI18n: () => ({ t: (key: string) => key }),
+  }
+})
 vi.mock('../src/context/NetworkContext', () => ({
   NetworkProvider: ({ children }: { children: unknown }) => children,
   useNetwork: () => ({ banner: 'none', reason: 'online' }),

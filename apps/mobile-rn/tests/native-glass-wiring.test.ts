@@ -62,14 +62,15 @@ describe('原生玻璃接线', () => {
     )
     // 材质走 CLEAR(自身 0 alpha),底栏另补不透明 tint + 24px 模糊保证可读性。
     // 2026-12-09 二修(真机实测):"页面底色 32% + 14px"在白页面与页面融成一片,
-    // 改冷蓝 #c7e0f5(常量 GLASS_TAB_TINT_LIGHT) 52% + 16px;
-    // 2026-12-10 二轮真机定谳(资讯页卡片/我的页整行文字透上来与标签叠字):暗 0.90 / 亮 0.84,
-    // 颜色评估改由 resolvedTheme 二选一(tokens.surface.dark 或 GLASS_TAB_TINT_LIGHT)。
-    // 锁的是"可读性 tint 仍在 + 亮档常量仍是那枚冷蓝 + 24px 模糊",不锁三元表达式的排版。
+    // 改冷蓝 #c7e0f5 52% + 16px;
+    // 2026-12-10 二轮真机定谳(资讯页卡片/我的页整行文字透上来与标签叠字):暗 0.90 / 亮 0.84;
+    // 2026-12-13 常量归位到 theme/glass-bar-surface 的 GLASS_TAB_SCRIM_DARK / GLASS_TAB_SCRIM_LIGHT
+    // (与遮罩同源,原 GLASS_TAB_TINT_LIGHT 改名并随同族收口)。
+    // 锁的是"可读性 tint 仍在 + 亮档取那枚 scrim 常量 + 24px 模糊",不锁三元表达式的排版。
     expect(tabBar, '底栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
     expect(tabBar, '底栏原生玻璃丢了可读性 tint').toMatch(/tintColor=\{withAlpha\(/)
-    expect(tabBar, '底栏原生玻璃的亮档冷蓝常量丢了(GLASS_TAB_TINT_LIGHT)').toMatch(
-      /GLASS_TAB_TINT_LIGHT/,
+    expect(tabBar, '底栏原生玻璃的亮档 scrim 常量丢了(GLASS_TAB_SCRIM_LIGHT)').toMatch(
+      /GLASS_TAB_SCRIM_LIGHT/,
     )
     expect(tabBar, '亮档 tint 不得再退回 52% —— 会与页面内容叠字').not.toMatch(/,\s*0\.52,?\s*\)/)
     expect(tabBar, '底栏原生玻璃丢了 24px 模糊').toMatch(/blurRadius=\{24\}/)

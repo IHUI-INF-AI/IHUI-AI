@@ -98,11 +98,17 @@ vi.mock('../src/context/AuthContext', () => ({
   AuthProvider: ({ children }: { children: unknown }) => children,
   useAuth: () => ({ token: null }),
 }))
-vi.mock('../src/i18n', () => ({
-  t: (key: string) => key,
-  I18nProvider: ({ children }: { children: unknown }) => children,
-  useI18n: () => ({ t: (key: string) => `KEY:${key}` }),
-}))
+// 2026-12-13 App.tsx 启动链新增 detectDeviceLocale()(i18n 出口),整体替换模块会把它抹掉;
+// 一律 importOriginal 后再覆盖(与 push-registrar-wired 同一条处置)。
+vi.mock('../src/i18n', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    t: (key: string) => key,
+    I18nProvider: ({ children }: { children: unknown }) => children,
+    useI18n: () => ({ t: (key: string) => `KEY:${key}` }),
+  }
+})
 // 档位直接喂 slow:被测的是"上屏形态",档位判据属共享层,另有 connectivity-grading 用例。
 vi.mock('../src/context/NetworkContext', () => ({
   NetworkProvider: ({ children }: { children: unknown }) => children,
