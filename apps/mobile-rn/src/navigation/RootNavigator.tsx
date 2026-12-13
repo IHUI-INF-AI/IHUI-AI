@@ -212,12 +212,9 @@ import { AutomationsScreen } from '../screens/AutomationsScreen'
 import { DashboardScreen } from '../screens/DashboardScreen'
 // 人事部 · 考勤(RN 员工自助骨架,2026-11-09 立)
 import HrAttendanceScreen from '../screens/HrAttendanceScreen'
+import { SkillEarningsScreen } from '../screens/SkillEarningsScreen'
 import { ExchangeRatesScreen } from '../screens/ExchangeRatesScreen'
-import {
-  VipCreditsScreen,
-  VipEnterpriseScreen,
-  VipRefundScreen,
-} from '../screens/VipServiceScreens'
+import { VipCreditsScreen, VipEnterpriseScreen, VipRefundScreen } from '../screens/VipServiceScreen'
 import { DouyinWorkspaceScreen } from '../screens/DouyinWorkspaceScreen'
 import { PluginMarketScreen } from '../screens/PluginMarketScreen'
 import { DramaScreen } from '../screens/DramaScreen'
@@ -493,6 +490,7 @@ export type RootStackParamList = {
   VipEnterprise: undefined
   VipRefund: undefined
   ExchangeRates: undefined
+  SkillEarnings: undefined
   StockAnalysis: undefined
   VoiceLibrary: undefined
   AgentPlanProgress: undefined
@@ -1670,6 +1668,11 @@ function RootNavigatorInner() {
               name="ExchangeRates"
               component={ExchangeRatesScreen}
               options={{ title: t('fxScreen.title') }}
+            />
+            <RootStack.Screen
+              name="SkillEarnings"
+              component={SkillEarningsScreen}
+              options={{ title: t('earningsScreen.title') }}
             />
             <RootStack.Screen
               name="StockAnalysis"

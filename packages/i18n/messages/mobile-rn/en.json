@@ -8525,5 +8525,15 @@
     "convert": "Convert",
     "asOf": "Effective at",
     "amountInvalid": "Enter an amount greater than 0"
+  },
+  "earningsScreen": {
+    "title": "Skill Earnings",
+    "net": "Net earnings",
+    "available": "Withdrawable",
+    "thisMonth": "This month",
+    "suggested": "Suggested payout",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "empty": "No earnings yet"
   }
 }

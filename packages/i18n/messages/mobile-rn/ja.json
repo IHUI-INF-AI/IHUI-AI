@@ -8525,5 +8525,15 @@
     "convert": "換算",
     "asOf": "適用時刻",
     "amountInvalid": "0 より大きい金額を入力してください"
+  },
+  "earningsScreen": {
+    "title": "スキル収益",
+    "net": "累計純収益",
+    "available": "出金可能額",
+    "thisMonth": "今月の純額",
+    "suggested": "推奨決済額",
+    "paid": "決済済み",
+    "refunded": "返金済み",
+    "empty": "収益記録なし"
   }
 }
