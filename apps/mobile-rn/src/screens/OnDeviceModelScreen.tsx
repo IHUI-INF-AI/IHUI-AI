@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -272,13 +272,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   secondaryBtn: {
-    minHeight: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    ...buttonAppearance(tokens, 'secondary', 'touch'),
   },
   secondaryText: { ...rnType.body, color: tokens.text.primary },
   deleteBtn: { minHeight: rnControlHeight.medium, alignItems: 'center', justifyContent: 'center' },
