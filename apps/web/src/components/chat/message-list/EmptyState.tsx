@@ -139,7 +139,7 @@ export function EmptyState({
             替代此前的纯图标版 logo.png。这里用原始「招手」动图,空态是唯一需要"打招呼"的位;
             其余位置用矢量化静态版。alt="" —— 下方标题+提示已是同一信息的可读文本。
             compact 档隐去:短容器里它是第一个被裁掉的装饰件。 */}
-        {!compact && <Xiaofang variant="wave" size={144} alt="" priority />}
+        {!compact && <Xiaofang variant="wave" size={144} alt="" />}
         {isLoading && <Loader2 className="h-7 w-7 animate-spin" />}
         {isLoading ? (
           <p className="text-body text-muted-foreground">{loadingLabel}</p>
