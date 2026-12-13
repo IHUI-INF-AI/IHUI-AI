@@ -161,7 +161,7 @@ export function PricingContent(): React.JSX.Element {
   }, [levels])
 
   return (
-    <PageShell as="main" className="mx-auto w-full max-w-7xl">
+    <PageShell as="main" className="@container mx-auto w-full max-w-7xl">
       <section className="space-y-3 text-center">
         <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -188,8 +188,11 @@ export function PricingContent(): React.JSX.Element {
 
       {/* 2026-09-18:移除月付/年付切换——后端无年付商品,年价展示与实付金额不符 */}
 
-      {/* 4 档对比卡片 */}
-      <section className="mt-8 grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4 min-[1024px]:items-start">
+      {/* 4 档对比卡片
+          2026-12-13：断点从视口(min-[1024px])改为**容器查询**。桌面工作区右栏只有约 760px 宽，
+          视口仍是 1360 ⇒ 旧写法强制排 4 列、每卡 ~160px，档位名与权益值全被挤成两行。
+          现在按主容器实际宽度分档：<600px 一列、600-1000px 两列、≥1000px 四列。 */}
+      <section className="mt-8 grid grid-cols-1 gap-4 @md:grid-cols-2 @4xl:grid-cols-4 @4xl:items-start">
         {isLoading && levels.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
             <span className="flex items-center">

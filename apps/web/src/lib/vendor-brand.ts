@@ -137,6 +137,9 @@ export const VENDOR_BRANDS: Record<string, VendorBrand> = {
   shanghai: { key: 'shanghai', label: 'Shanghai AI Lab', src: '/brands/models/shanghai.png' },
   huawei: { key: 'huawei', label: 'Huawei', src: '/brands/models/huawei-lobe.svg' },
   aws: { key: 'aws', label: 'AWS', src: '/brands/models/aws.svg' },
+  // 2026-12-13 补：Cloudflare Workers AI 是本仓模型数最多的分组（71 个），
+  // 缺素材会整组落到 generic 黑块；这里用官方 logo（simple-icons CC0 素材，橙云）。
+  cloudflare: { key: 'cloudflare', label: 'Cloudflare', src: '/brands/models/cloudflare.svg' },
   naver: { key: 'naver', label: 'Naver', src: '/brands/models/naver.svg' },
   kuaishou: { key: 'kuaishou', label: 'Kuaishou', src: '/brands/models/kuaishou.svg' },
   openbmb: { key: 'openbmb', label: 'OpenBMB', src: '/brands/models/openbmb.png' },
@@ -292,6 +295,9 @@ const VENDOR_ALIASES: Record<string, string> = {
   'sk telecom': 'sktelecom',
   sktelecom: 'sktelecom',
   aws: 'aws',
+  'cloudflare workers ai': 'cloudflare',
+  'cloudflare workers': 'cloudflare',
+  cloudflare: 'cloudflare',
   naver: 'naver',
   kuaishou: 'kuaishou',
   'kwai kat': 'kwaikat',
@@ -309,6 +315,11 @@ const VENDOR_ALIASES: Record<string, string> = {
   livebench: 'livebench',
   'nex agi': 'nexagi',
   nexagi: 'nexagi',
+  // 2026-12-13：LoRA 是「低秩微调适配器」的统称，不是厂商；价目表里 LoRA/ 前缀的模型
+  // 底层可能是任意基座（Qwen/Llama…）。此前按模型名反推会把整组挂上 Qwen 的 logo，
+  // 等于用别的厂商图标冒充，明确降为「无厂商」通用图标。
+  lora: 'generic',
+  'lora/': 'generic',
   longcat: 'longcat',
   'byte dance seed': 'bytedanceseed',
   'bytedance seed': 'bytedanceseed',
