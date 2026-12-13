@@ -19,13 +19,18 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
 const UPSTREAM_HOST = '127.0.0.1'
 const UPSTREAM_PORT = Number(process.env.IHUI_LOCAL_EDGE_UPSTREAM_PORT || 8801)
-const LISTEN_HOST_V4 = '127.0.0.1'
-const LISTEN_HOST_V6 = '::1'
+const LISTEN_HOST_V4 = process.env.IHUI_LOCAL_EDGE_HOST_V4 || '127.0.0.1'
+const LISTEN_HOST_V6 = process.env.IHUI_LOCAL_EDGE_HOST_V6 || '::1'
 const LISTEN_PORT = Number(process.env.IHUI_LOCAL_EDGE_PORT || 443)
 const USE_H2 = process.env.IHUI_LOCAL_EDGE_H2 !== '0'
-const HOST = 'www.aizhs.top'
+const HOST = process.env.IHUI_LOCAL_EDGE_HOST || 'www.aizhs.top'
+const CERT_PEM = process.env.IHUI_LOCAL_EDGE_CERT_PEM || ''
+const KEY_PEM = process.env.IHUI_LOCAL_EDGE_KEY_PEM || ''
 
-function loadPfx() {
+function loadTls() {
+  if (CERT_PEM && KEY_PEM) {
+    return { cert: readFileSync(CERT_PEM), key: readFileSync(KEY_PEM) }
+  }
   const pfx = readFileSync(join(EDGE_DIR, 'local-edge.pfx'))
   const passphrase = readFileSync(join(EDGE_DIR, 'local-edge.pfx.pass'), 'utf8').trim()
   return { pfx, passphrase }
@@ -99,8 +104,7 @@ function handle(req, res) {
 }
 
 function createServer(host) {
-  const { pfx, passphrase } = loadPfx()
-  const tls = { pfx, passphrase, minVersion: 'TLSv1.2' }
+  const tls = { ...loadTls(), minVersion: 'TLSv1.2' }
   const server = USE_H2 ? http2.createSecureServer({ ...tls, allowHTTP1: true }, handle) : https.createServer(tls, handle)
   server.keepAliveTimeout = 65000
   server.headersTimeout = 70000
@@ -139,9 +143,9 @@ function createServer(host) {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n')
     else socket.destroy()
   })
-  server.listen(LISTEN_PORT, host, () => console.log(`IHUI local edge listening https://${host}:443 -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
+  server.listen(LISTEN_PORT, host, () => console.log(`IHUI edge listening https://${host}:${LISTEN_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
   return server
 }
 
 createServer(LISTEN_HOST_V4)
-createServer(LISTEN_HOST_V6)
+if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
