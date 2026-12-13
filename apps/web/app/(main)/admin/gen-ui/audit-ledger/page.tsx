@@ -140,7 +140,12 @@ export default function GenUiAuditLedgerPage() {
   const firstIssue = lastPatrol?.issues[0]
 
   return (
-    <PageShell adminSurface padded={false} back={false} className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
+    <PageShell
+      adminSurface
+      padded={false}
+      back={false}
+      className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6"
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <a
@@ -155,7 +160,8 @@ export default function GenUiAuditLedgerPage() {
             跨页面汇总数据库事件与 API 主机本地 JSONL 账本；只读，不会清账本或修改事件。
           </p>
         </div>
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
@@ -196,7 +202,8 @@ export default function GenUiAuditLedgerPage() {
               服务端定时重跑跨页账本校验，结果写入 configs；本页只读展示，不清理账本。
             </p>
           </div>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             data-testid="gen-ui-ledger-patrol-run"
             onClick={() => runPatrol.mutate()}
