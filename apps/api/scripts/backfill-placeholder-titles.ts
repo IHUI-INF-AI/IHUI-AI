@@ -106,7 +106,7 @@ for (const p of plans) {
   const r = await sql`
     update chat_conversations
        set title = ${p.after},
-           metadata = ${sql.json(p.metadata)},
+           metadata = ${sql.json(p.metadata as Parameters<typeof sql.json>[0])},
            updated_at = now()
      where id = ${p.id} and title = ${DEFAULT_TITLE}`
   if (r.count > 0) done++
