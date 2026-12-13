@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, TapTarget } from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, IconButton, TapTarget } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Maximize2, Minimize2, PictureInPicture2, Plus, X, Search, ChevronUp, ChevronDown, Download, Printer, ShieldCheck, FolderOpen, FileText } from 'lucide-react'
@@ -1142,21 +1142,21 @@ export function WebWorkPanel() {
       </TapTarget>
       <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
         <Tooltip content="站点权限">
-          <button
-            type="button"
+          <IconButton
+            size="compact"
             aria-label="站点权限"
             onClick={openPermissions}
             className={
               permissionHint
-                ? 'relative inline-flex h-6 w-6 items-center justify-center rounded-md bg-amber-500/15 text-amber-600 hover:bg-amber-500/25'
-                : 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60'
+                ? 'relative bg-amber-500/15 text-amber-600 hover:bg-amber-500/25'
+                : 'text-muted-foreground hover:bg-background/60'
             }
           >
-            <ShieldCheck className="h-3.5 w-3.5" />
+            <ShieldCheck />
             {permissionHint ? (
               <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
             ) : null}
-          </button>
+          </IconButton>
         </Tooltip>
         <Tooltip content={downloadingCount ? `${downloadingCount} 个下载进行中` : '下载'}>
           <TapTarget
@@ -1214,38 +1214,34 @@ export function WebWorkPanel() {
           </TapTarget>
         </Tooltip>
         <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
-          <button
-            type="button"
+          <IconButton
+            size="compact"
             aria-label={panelLayout === 'float' ? '退出悬浮' : '悬浮'}
             aria-pressed={panelLayout === 'float'}
             onClick={() => setPanelLayout(panelLayout === 'float' ? 'dock' : 'float')}
             className={
               panelLayout === 'float'
-                ? 'inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted text-foreground'
-                : 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60'
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:bg-background/60'
             }
           >
-            <PictureInPicture2 className="h-3.5 w-3.5" />
-          </button>
+            <PictureInPicture2 />
+          </IconButton>
         </Tooltip>
         <Tooltip content={panelLayout === 'full' ? '退出全屏' : '全屏'}>
-          <button
-            type="button"
+          <IconButton
+            size="compact"
             aria-label={panelLayout === 'full' ? '退出全屏' : '全屏'}
             aria-pressed={panelLayout === 'full'}
             onClick={() => setPanelLayout(panelLayout === 'full' ? 'dock' : 'full')}
             className={
               panelLayout === 'full'
-                ? 'inline-flex h-6 w-6 items-center justify-center rounded-md bg-muted text-foreground'
-                : 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60'
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:bg-background/60'
             }
           >
-            {panelLayout === 'full' ? (
-              <Minimize2 className="h-3.5 w-3.5" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" />
-            )}
-          </button>
+            {panelLayout === 'full' ? <Minimize2 /> : <Maximize2 />}
+          </IconButton>
         </Tooltip>
       </div>
     </div>

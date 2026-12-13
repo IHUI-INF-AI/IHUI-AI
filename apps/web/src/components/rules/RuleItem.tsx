@@ -104,17 +104,16 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
           <Pencil />
         </IconButton>
         {confirmDel ? (
-          <button
-            type="button"
+          <IconButton
             onClick={async () => {
               await onDelete()
               setConfirmDel(false)
             }}
             aria-label={t('confirmDelete')}
-            className="flex h-9 w-9 items-center justify-center rounded-md bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20"
+            className="bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
           >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+            <Trash2 />
+          </IconButton>
         ) : (
           <IconButton
             onClick={() => setConfirmDel(true)}

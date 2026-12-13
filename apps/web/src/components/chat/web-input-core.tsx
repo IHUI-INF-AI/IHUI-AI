@@ -26,7 +26,7 @@ import {
   noteKeyDown,
   noteKeyUp,
 } from '@ihui/shared/chat/enter-submit'
-import { TapTarget } from '@ihui/ui-react'
+import { IconButton, TapTarget } from '@ihui/ui-react'
 
 // 2026-11-16 用户定档:输入不设字数上限(移除 MAX_LENGTH 截断),字符计数仅作参考。
 const MAX_HEIGHT_PX = 320 // 拖拽上限,超出后内部滚动
@@ -382,22 +382,21 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
           不挡字符计数(字符计数在 bottom-2)。 */}
         {text.length > 0 && (
           <Tooltip content={t('clearInputTitle')}>
-            <button
-              type="button"
+            <IconButton
+              size="compact"
               aria-label={t('clearInputAriaLabel')}
               onClick={onClear}
               disabled={isStreaming}
               className={cn(
                 // bg-card:悬浮在正文上时用卡片底色遮住其后的文字,避免图标和文字叠在一起
-                'absolute right-6 top-1 inline-flex h-6 w-6 items-center justify-center rounded-md bg-card',
-                'text-muted-foreground transition-opacity',
+                'absolute right-6 top-1 bg-card',
+                'transition-opacity',
                 'opacity-0 hover:bg-accent hover:text-accent-foreground',
                 'group-hover:opacity-100 touch-reveal focus-visible:opacity-100',
-                'disabled:pointer-events-none',
               )}
             >
-              <Brush className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+              <Brush aria-hidden="true" />
+            </IconButton>
           </Tooltip>
         )}
         {/* 字符计数(2026-09-30 立):空输入时不渲染 —— 对齐统一规范

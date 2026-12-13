@@ -27,7 +27,7 @@ import {
   timeText,
 } from './dispatch-inspector-meta'
 import type { SubagentDispatch } from '@ihui/shared/subagents'
-import { TapTarget } from '@ihui/ui-react'
+import { IconButton, TapTarget } from '@ihui/ui-react'
 
 interface MasterDispatchInspectorProps {
   onClose: () => void
@@ -94,23 +94,21 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
+            <IconButton
               onClick={() => void loadList(false)}
               disabled={listLoading}
               aria-label="刷新派单列表"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-master-line bg-master-surface text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              className="border border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${listLoading ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              type="button"
+              <RefreshCw className={listLoading ? 'animate-spin' : ''} />
+            </IconButton>
+            <IconButton
               onClick={onClose}
               aria-label="关闭派单实况"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-master-line bg-master-surface text-master-ink-muted transition hover:bg-master-soft-2"
+              className="border border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
             >
-              <X className="h-4 w-4" />
-            </button>
+              <X />
+            </IconButton>
           </div>
         </header>
 

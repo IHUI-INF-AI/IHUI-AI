@@ -19,6 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
   Button,
+  IconButton,
   Input,
   Label,
 } from '@ihui/ui-react'
@@ -120,18 +121,19 @@ export function CategoryFormDialog({
                 const selected = form.icon === iconName
                 return (
                   <Tooltip key={iconName} content={iconName}>
-                    <button
-                      type="button"
+                    <IconButton
+                      aria-pressed={selected}
+                      aria-label={iconName}
                       onClick={() => update('icon', iconName)}
                       className={cn(
-                        'flex h-8 w-8 items-center justify-center rounded-md border transition-colors',
+                        'border',
                         selected
                           ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                          : 'border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                          : 'border-input',
                       )}
                     >
                       {renderPreviewIcon(iconName)}
-                    </button>
+                    </IconButton>
                   </Tooltip>
                 )
               })}
