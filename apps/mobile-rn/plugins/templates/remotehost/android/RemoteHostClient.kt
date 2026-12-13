@@ -30,10 +30,24 @@ class RemoteHostClient(
   private val onState: (String) -> Unit,
   /** 非主动断开时回调一次：没人看了就不该继续采集屏幕（2026-12-11 补）。 */
   private val onDisconnect: (() -> Unit)? = null,
+  /** 断线后自动重连成功时回调：服务层据此重发 avcC 并恢复采集（2026-12-13 补）。 */
+  private val onReconnected: (() -> Unit)? = null,
 ) {
   private var ws: WebSocket? = null
   private val closedByUs = java.util.concurrent.atomic.AtomicBoolean(false)
   private val disconnectNotified = java.util.concurrent.atomic.AtomicBoolean(false)
+
+  // —— 断线自动重连（2026-12-13）——
+  // 以前 onFailure/onClosed 只置 open=false 就完事：网络抖动、服务端重启、手机换网
+  // 都会让这台设备从「在线设备」列表里消失，用户必须回 App 手动重开屏幕共享。
+  // 现在按 1/2/4/8/16/30 秒退避重连，直到主动 close()。
+  private val main = android.os.Handler(android.os.Looper.getMainLooper())
+  private val reconnectTask = Runnable {
+    if (closedByUs.get()) return@Runnable
+    Log.i(TAG, "开始第 $retry 次重连")
+    connectInternal()
+  }
+  @Volatile private var retry = 0
 
   private fun notifyDisconnect() {
     if (closedByUs.get()) return
@@ -48,54 +62,86 @@ class RemoteHostClient(
 
   @Volatile private var open = false
 
-  fun connect() {
+  private fun connectInternal() {
+    if (closedByUs.get()) return
     val request = Request.Builder().url(wsUrl).build()
-    ws = http.newWebSocket(request, object : WebSocketListener() {
-      override fun onOpen(webSocket: WebSocket, response: Response) {
-        open = true
-        onState("已连上服务器，等待控制端接管")
-      }
+    ws = http.newWebSocket(request, listener)
+  }
 
-      override fun onMessage(webSocket: WebSocket, text: String) {
-        val msg = try {
-          JSONObject(text)
-        } catch (_: Throwable) {
-          return
+  /** 退避重连：1/2/4/8/16/30 秒封顶；主动 close() 后不再重连。 */
+  private fun scheduleReconnect() {
+    if (closedByUs.get()) return
+    val delayMs = (1000L shl minOf(retry, 5)).coerceAtMost(30_000L)
+    retry = minOf(retry + 1, 6)
+    Log.i(TAG, "websocket 断开，${delayMs}ms 后重连")
+    main.removeCallbacks(reconnectTask)
+    main.postDelayed(reconnectTask, delayMs)
+  }
+
+  private val listener = object : WebSocketListener() {
+    override fun onOpen(webSocket: WebSocket, response: Response) {
+      open = true
+      retry = 0
+      val resumed = disconnectNotified.getAndSet(false)
+      if (resumed) {
+        Log.i(TAG, "websocket 已重连，恢复采集")
+        onReconnected?.invoke()
+      }
+      onState(if (resumed) "已重连服务器，等待控制端接管" else "已连上服务器，等待控制端接管")
+    }
+
+    override fun onMessage(webSocket: WebSocket, text: String) {
+      val msg = try {
+        JSONObject(text)
+      } catch (_: Throwable) {
+        return
+      }
+      when (msg.optString("type")) {
+        "start" -> onStart()
+        "stop" -> onStop()
+        "input" -> {
+          val ev = msg.optJSONObject("event")
+          Log.i(TAG, "recv input ${ev?.optString("type")}")
+          ev?.let(onInput)
         }
-        when (msg.optString("type")) {
-          "start" -> onStart()
-          "stop" -> onStop()
-          "input" -> {
-            val ev = msg.optJSONObject("event")
-            Log.i(TAG, "recv input ${ev?.optString("type")}")
-            ev?.let(onInput)
-          }
-          "host_ready" -> {
-            val viewers = msg.optInt("viewers", 0)
-            onState(if (viewers > 0) "控制端已进入" else "待命，等待控制端连接")
-          }
-          "viewer_joined" -> onState("控制端已进入")
-          "viewer_left" -> onState("控制端已离开，画面暂停")
+        "host_ready" -> {
+          val viewers = msg.optInt("viewers", 0)
+          onState(if (viewers > 0) "控制端已进入" else "待命，等待控制端连接")
         }
+        "viewer_joined" -> onState("控制端已进入")
+        "viewer_left" -> onState("控制端已离开，画面暂停")
       }
+    }
 
-      override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-        // 被控端不接收二进制
-      }
+    override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+      // 被控端不接收二进制
+    }
 
-      override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-        open = false
-        Log.w(TAG, "连接断开: ${t.message}")
-        onState("连接断开：${t.message ?: "网络异常"}")
-        notifyDisconnect()
-      }
+    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+      open = false
+      Log.w(TAG, "连接断开: ${t.message}")
+      onState("连接断开，正在重连…")
+      notifyDisconnect()
+      scheduleReconnect()
+    }
 
-      override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-        open = false
+    override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+      open = false
+      if (closedByUs.get()) {
         onState("连接已关闭")
-        notifyDisconnect()
+        return
       }
-    })
+      Log.w(TAG, "连接被关闭 code=$code reason=$reason")
+      onState("连接被关闭，正在重连…")
+      notifyDisconnect()
+      scheduleReconnect()
+    }
+  }
+
+  fun connect() {
+    closedByUs.set(false)
+    retry = 0
+    connectInternal()
   }
 
   /** 告诉控制端编码参数与 avcC，控制端据此 configure 解码器。 */
@@ -122,6 +168,7 @@ class RemoteHostClient(
   fun close() {
     closedByUs.set(true)
     open = false
+    main.removeCallbacks(reconnectTask)
     try {
       ws?.close(1000, "bye")
     } catch (_: Throwable) {

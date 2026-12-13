@@ -2160,7 +2160,20 @@ export default function RemotePage() {
         termOpen={termOpen}
         miniOn={miniOn}
         padPanel={padPanel}
-        onConnect={() => void connect()}
+        // 不对：不带 deviceId 时服务端按「第一台在线设备」配对，多设备账号下会把手机用户
+        // 甩到电脑那台上，表现为「一直在等待画面」。单设备直连、多设备要求显式选择（2026-12-13）。
+        onConnect={() => {
+          const only = devices.length === 1 ? devices[0] : undefined
+          if (only) {
+            void connect(only.deviceId)
+            return
+          }
+          if (devices.length > 1) {
+            setMessage('同账号有多台在线设备，请从下方「同账号在线设备」里选一台')
+            return
+          }
+          void connect()
+        }}
         onDisconnect={disconnect}
         onToggleFullscreen={toggleFullscreen}
         onSendCombo={sendCombo}

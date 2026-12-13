@@ -129,6 +129,18 @@ class ScreenEncoder(
     sender = Thread({ senderLoop() }, "ihui-frame-sender").also { it.start() }
   }
 
+  /**
+   * 控制端重连后重发 avcC：服务端会把新的控制端接到同一条 host 连接上，
+   * 它没收到 ready 就没有 description，解不出画面（2026-12-13 真机：断线重连后控制端一直"等待画面"）。
+   */
+  @Synchronized
+  fun resendReady(): Boolean {
+    val s = sps ?: return false
+    val p = pps ?: return false
+    onReady("avc1." + hex(s[1]) + hex(s[2]) + hex(s[3]), Base64.encodeToString(buildAvcC(s, p), Base64.NO_WRAP))
+    return true
+  }
+
   /** 控制端走了：保留 VirtualDisplay / 编码器，只停发帧，下次连接直接 resume（不再弹授权）。 */
   @Synchronized
   fun pause() {

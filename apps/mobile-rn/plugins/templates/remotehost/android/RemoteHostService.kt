@@ -215,6 +215,17 @@ class RemoteHostService : Service() {
         idleHandler.removeCallbacks(idleStop)
         idleHandler.postDelayed(idleStop, IDLE_STOP_MS)
       },
+      // 断线自动重连成功：控制端要重拿 avcC 才解得出画，采集同步恢复（2026-12-13）。
+      onReconnected = {
+        idleHandler.removeCallbacks(idleStop)
+        val resent = enc.resendReady()
+        try {
+          enc.start()
+        } catch (e: Throwable) {
+          Log.w(TAG, "重连后恢复编码失败: ${e.message}")
+        }
+        statusText = if (resent) "已重连，画面已就绪" else "已重连，等待画面就绪"
+      },
     )
     client = c
     c.connect()
