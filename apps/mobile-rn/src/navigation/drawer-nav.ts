@@ -111,7 +111,7 @@ import type { DrawerTab } from '../components/Drawer'
  *  - 分组**命名/图标**与 web nav-data 同义(热门 hot 变体、AI、教育/内容/交易域、个人);
  *  - web 用 href + children 表达的层级,本端用 route target + children 表达 ——
  *    故本文件引入 `children`,让「知识库 / 我的学习 / 用户中心」像 web 一样可展开;
- *  - web 有而 RN **无原生路由**的项(插件市场 /plugins、媒体任务 /media-tasks、
+ *  - web 有而 RN **无原生路由**的项(媒体任务 /media-tasks、
  *    生态 /ecosystem、学生 /student)一律不渲染 —— 不放假入口(既有纪律,见下方注释);
  *  - RN 独有的分组(社区域、推广组)与新增项(高级工具 / 开发者 / 工作区 / 对话历史)
  *    按用户授权"可以增加移动端独立选项"保留,统一排在 web 骨架之后,不打断 web 顺序。
