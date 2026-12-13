@@ -13,7 +13,8 @@
  * 两格:
  *   格1 FK 无索引(131) → 草案 CREATE INDEX IF NOT EXISTS(列名/表名可从 audit 推,行数待现场)
  *   格4 列类型冲突(15,含 8 破坏性) → 草案 ALTER TABLE ... ALTER COLUMN ... TYPE 模板,
- *       **ALTER 方向(以 schema 为准 vs 以现网为准)未定 ⇒ 生成两分支候选,标 TODO 待现场查**
+ *       **ALTER 方向(以 schema 为准 vs 以现网为准)未定 ⇒ 生成两分支候选;
+ *       待办:现场查 information_schema 后择一(Q37/2026-12-12 登记,落地专票跟进;草案内文案已同步改为「待现场查」)**
  *
  * 现场核到实际类型/行数后,把结果填进 audit.json 的 `prodFacts` 字段再重跑本器,
  * 草案即自动带上真实 CONCURRENTLY 判定与最终 ALTER 方向——不让数字靠手抄。
@@ -22,12 +23,11 @@
  *   --check  仅校验 audit.json 可解析 + 草案可生成,不落盘(给门禁用)
  * 退出码:0 成功 / 1 audit.json 缺失或不可解析 / 2 生成失败
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT = resolve(HERE, '..', '..', '..') // scripts/data/bug29-patch-draft → 仓根
 const AUDIT = join(HERE, '..', 'bug29-index-audit.json')
 const OUT_DIR = HERE
 
@@ -65,7 +65,7 @@ function buildGrid1(audit, fkPairs) {
   let n = 0
   for (const p of fkPairs) {
     const idxName = `${p.table}_${snake(p.column)}_idx`
-    lines.push(`CREATE INDEX IF NOT EXISTS "${idxName}" ON "${p.table}" ("${snake(p.column)}"); -- TODO: 行数>1e7 改 CONCURRENTLY`)
+    lines.push(`CREATE INDEX IF NOT EXISTS "${idxName}" ON "${p.table}" ("${snake(p.column)}"); -- 待现场查行数:>1e7 改 CONCURRENTLY`)
     n++
   }
   lines.push(``)
@@ -91,8 +91,8 @@ function buildGrid4(audit) {
     for (const [t, files] of types) {
       lines.push(`- 现读 \`${t}\` ← ${files.join(', ')}`)
     }
-    lines.push(`- **TODO 现场查** \`SELECT data_type, udt_name, character_maximum_length, numeric_precision, numeric_scale FROM information_schema.columns WHERE table_name='${c.table}' AND column_name='${c.column}';\``)
-    lines.push(`- **TODO 现场查行数** \`SELECT count(*) FROM "${c.table}";\`(定是否需 CONCURRENTLY/建新列回填)`)
+    lines.push(`- **待现场查类型** \`SELECT data_type, udt_name, character_maximum_length, numeric_precision, numeric_scale FROM information_schema.columns WHERE table_name='${c.table}' AND column_name='${c.column}';\``)
+    lines.push(`- **待现场查行数** \`SELECT count(*) FROM "${c.table}";\`(定是否需 CONCURRENTLY/建新列回填)`)
     lines.push(`- 分支 A(以 schema 为准):\`ALTER TABLE "${c.table}" ALTER COLUMN "${c.column}" TYPE <schema_type>;\``)
     lines.push(`- 分支 B(以现网为准):修 schema packages/database/src/schema/*.ts 对齐现网,再 generate 迁移`)
     lines.push(``)
