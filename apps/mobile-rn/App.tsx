@@ -64,7 +64,7 @@ import {
   type OAuthRedirectResult,
 } from './src/lib/oauth-deeplink'
 import { rnAuthStore } from './src/stores/auth-store'
-import { tokens, currentRnTheme } from './src/theme/active-tokens'
+import { tokens, currentRnTheme, consumeThemeRelaunchMark } from './src/theme/active-tokens'
 import { RN_FONT_FAMILIES, type RnThemeTokens } from '@ihui/design-tokens'
 import { isVideoImmersive, subscribeVideoImmersive } from './src/lib/video-immersive'
 import type { LoginResult } from '@ihui/api-client'
@@ -820,7 +820,13 @@ export default function App() {
   })
   // 启动屏地板:从**挂载**起至少展示 MIN_LAUNCH_HOLD_MS —— 冷启动 JS 初始化约 1s,
   // 若从字体门通过起算,品牌屏会被初始化吃掉,实拍只剩一闪而过。
-  const [launchHold, setLaunchHold] = useState(Platform.OS !== 'web')
+  /**
+   * 切主题重启不是冷启动(2026-12-13):那一次重启只为让 86 个 StyleSheet 重新取色,
+   * 用户已经在用 App,再硬等 2.2s 品牌开屏等于"点了主题 = App 重启了一次"。
+   * 标记读即消费(consumeThemeRelaunchMark 内部删除),只影响这一次重启。
+   */
+  const [themeRelaunch] = useState(() => Platform.OS !== 'web' && consumeThemeRelaunchMark())
+  const [launchHold, setLaunchHold] = useState(() => Platform.OS !== 'web' && !themeRelaunch)
   const [fontGateExpired, setFontGateExpired] = useState(false)
   useEffect(() => {
     if (Platform.OS === 'web' || fontsLoaded || fontError) return

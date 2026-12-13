@@ -61,6 +61,16 @@
 
 不适用：本轮是四个存量屏的展示层收编（把端内自写的第二份实现换成共享薄壳），没有新增页面、入口、接口或智能体能力；用户的可见结果与收编前一致，五问所指的产品增量在本次交付里确实不存在。唯一的行为增强是巡查表单多出了 Web 端同源的「原始执行计划（结构化 rrule）」编辑能力，它让「一句话交代、AI 自己排期」这条链路在移动端也能落地，但不构成新入口。
 
+## 形态对账（本报告与代码的一致性防线）
+
+本报告全部结论对应的代码形态 = 设备屏 98 行宿主壳 + 共享屏 `renderTopSlot?` 插槽（收编笔 `a38587ae0`，恢复笔 `91bbba3da`）。**若日后 HEAD 上设备屏又变回 900 行以上的自包含实现，或共享包 `DevicesScreen.tsx` 里搜不到 `renderTopSlot?`，那不是本报告失效，而是收编被并发合并的旧基线盖回来了**——按 `a38587ae0` 重新恢复即可。这已真实发生过一次：`41bf6dfc5`（perf(web) 首屏词库）基于旧基线合并，把设备屏四组产物整块盖回旧版，`91bbba3da` 已逐件修回。
+
+对账命令（PowerShell，期望输出 `行数=98 renderTopSlot=true`，否则 exit 1）：
+
+```powershell
+node -e "const cp=require('child_process');const s='apps/mobile-rn/src/screens/DevicesScreen.tsx';const t='packages/app/src/features/devices/DevicesScreen.tsx';const a=cp.execSync('git show HEAD:'+s,{encoding:'utf8'});const b=cp.execSync('git show HEAD:'+t,{encoding:'utf8'});const n=a.split(/\r?\n/).filter(Boolean).length;const ok=b.includes('renderTopSlot?');console.log('行数='+n+' renderTopSlot='+ok);if(n>200||!ok){console.error('收编被回滚,按 a38587ae0 恢复');process.exit(1)}"
+```
+
 ## 后续工作
 
 - 真机 `zh.ai.sq.audit` 与主包的争用需要有人认领：若它是自动审计工具，应在跑审计前 `am force-stop` 自己的包而不是主包，或在 `scheduler-roster` 登记互斥窗口。

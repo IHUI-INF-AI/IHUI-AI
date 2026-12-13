@@ -68,6 +68,17 @@ export function listInternalSessionPrefixes(): string[] {
   return [...internalSessionPrefixes()]
 }
 
+/**
+ * 拼 SQL 用的 LIKE 模式串（百分号必须落在**参数值内部**）。
+ *
+ * 2026-12-13 实测事故：写成 sql`${prefix}%` 会渲染成 `$1%`，PostgreSQL 只认 `$1`，
+ * 紧跟的 `%` 直接报 syntax error at or near ","，接口 500。单测只覆盖纯函数时抓不到，
+ * 所以把"带百分号的模式串"做成可断言的出口，SQL 侧只负责按顺序绑定。
+ */
+export function listInternalSessionLikePatterns(): string[] {
+  return internalSessionPrefixes().map((prefix) => `${prefix}%`)
+}
+
 /** session id 是否属于评测/自检产物（这些绝不能进用户画像）。 */
 export function isInternalSessionId(sessionId: string | null | undefined): boolean {
   const value = (sessionId ?? '').trim().toLowerCase()
