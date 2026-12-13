@@ -212,6 +212,7 @@ import { AutomationsScreen } from '../screens/AutomationsScreen'
 import { DashboardScreen } from '../screens/DashboardScreen'
 // 人事部 · 考勤(RN 员工自助骨架,2026-11-09 立)
 import HrAttendanceScreen from '../screens/HrAttendanceScreen'
+import { VipCreditsScreen, VipEnterpriseScreen, VipRefundScreen } from '../screens/VipServiceScreens'
 import { DouyinWorkspaceScreen } from '../screens/DouyinWorkspaceScreen'
 import { PluginMarketScreen } from '../screens/PluginMarketScreen'
 import { DramaScreen } from '../screens/DramaScreen'
@@ -483,6 +484,9 @@ export type RootStackParamList = {
   Drama: undefined
   PluginMarket: undefined
   DouyinWorkspace: undefined
+  VipCredits: undefined
+  VipEnterprise: undefined
+  VipRefund: undefined
   StockAnalysis: undefined
   VoiceLibrary: undefined
   AgentPlanProgress: undefined
@@ -1641,6 +1645,9 @@ function RootNavigatorInner() {
               component={DouyinWorkspaceScreen}
               options={{ title: t('webViewPortal.publish.workspace') }}
             />
+            <RootStack.Screen name="VipCredits" component={VipCreditsScreen} options={{ title: t('vipService.creditsTitle') }} />
+            <RootStack.Screen name="VipEnterprise" component={VipEnterpriseScreen} options={{ title: t('vipService.enterpriseTitle') }} />
+            <RootStack.Screen name="VipRefund" component={VipRefundScreen} options={{ title: t('vipService.refundTitle') }} />
             <RootStack.Screen
               name="StockAnalysis"
               component={StockAnalysisScreen}

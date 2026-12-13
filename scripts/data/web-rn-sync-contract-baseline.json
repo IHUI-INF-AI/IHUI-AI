@@ -7,9 +7,6 @@
   "deadLinksExpiry": "2026-12-31",
   "unmapped": 0,
   "gapRoutes": [
-    "vip/credits",
-    "vip/enterprise",
-    "vip/refund",
     "tools/exchange-rates",
     "skills/market/earnings"
   ],
