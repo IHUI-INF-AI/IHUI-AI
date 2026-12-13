@@ -25,8 +25,8 @@ import {
   Languages,
   GraduationCap,
 } from 'lucide-react'
-import { BackButton } from '@/components/common'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { PageShell } from '@/components/common'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -192,8 +192,7 @@ export default function UseCasesIndexPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        <BackButton />
+      <PageShell as="main" className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
           <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -245,7 +244,7 @@ export default function UseCasesIndexPage() {
             </div>
           </section>
         ))}
-      </main>
+      </PageShell>
     </>
   )
 }

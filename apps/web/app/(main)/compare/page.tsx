@@ -8,8 +8,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Layers, ArrowRight, Check, X, Sparkles, Code } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { PageShell } from '@/components/common'
 
 const compareJsonLd = {
   '@context': 'https://schema.org',
@@ -316,8 +316,7 @@ export default function CompareIndexPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(compareJsonLd) }}
       />
-      <main className="py-4 mx-auto w-full max-w-6xl px-4">
-        <BackButton />
+      <PageShell as="main" className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
           <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Layers className="h-3.5 w-3.5 text-primary" />
@@ -460,7 +459,7 @@ export default function CompareIndexPage() {
             </Button>
           </div>
         </section>
-      </main>
+      </PageShell>
     </>
   )
 }
