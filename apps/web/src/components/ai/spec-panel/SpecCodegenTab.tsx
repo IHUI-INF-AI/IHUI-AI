@@ -53,7 +53,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
           </Button>
         )}
         {p.applyResult?.summary && (
-          <span className="text-label text-muted-foreground">{p.applyResult.summary}</span>
+          <span className="meta-text">{p.applyResult.summary}</span>
         )}
       </div>
       {p.applyResult?.patch && (
@@ -62,7 +62,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
         </div>
       )}
       {!p.applyResult?.patch && (
-        <p className="text-label text-muted-foreground p-2">
+        <p className="meta-text p-2">
           点击「生成 patch」对比新旧 spec 生成代码补丁
         </p>
       )}

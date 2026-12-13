@@ -216,7 +216,7 @@ export function AcceptancePanel() {
             )
           })}
           {rows.length === 0 && (
-            <p className="font-[weight:inherit] py-4 text-center text-label text-muted-foreground">
+            <p className="font-[weight:inherit] py-4 text-center meta-text">
               暂无平台
             </p>
           )}

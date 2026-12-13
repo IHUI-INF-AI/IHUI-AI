@@ -195,7 +195,7 @@ export function NotificationFeed({ tab, partition, view }: NotificationFeedProps
     return (
       <div className="space-y-1 py-10 text-center">
         <p className="text-body font-medium text-destructive">{t('unavailable')}</p>
-        <p className="text-label text-muted-foreground">{(error as Error).message}</p>
+        <p className="meta-text">{(error as Error).message}</p>
       </div>
     )
   }

@@ -27,7 +27,7 @@ export default function SelfMediaLayout({ children }: { children: React.ReactNod
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('title')}</h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="meta-text">{t('subtitle')}</p>
       </header>
       <nav className="flex items-center gap-1 pb-2">
         {TABS.map((tab) => {

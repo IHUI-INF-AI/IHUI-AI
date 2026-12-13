@@ -57,7 +57,7 @@ export function GlobalErrorBanner() {
         // G-641:溢出丢弃必须可见 —— 残缺的错误列表不得伪装成完整,计数行随列表同现
         <div
           data-testid="error-banner-dropped"
-          className="text-label text-muted-foreground"
+          className="meta-text"
           role="status"
         >
           {droppedNotice(dropped)}
@@ -67,7 +67,7 @@ export function GlobalErrorBanner() {
         <button
           type="button"
           onClick={clearAll}
-          className="self-end text-label text-muted-foreground transition-colors hover:text-foreground"
+          className="self-end meta-text transition-colors hover:text-foreground"
         >
           {t('clearAll')}
         </button>

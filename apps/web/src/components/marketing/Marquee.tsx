@@ -44,7 +44,7 @@ export function Marquee({ items }: MarqueeProps) {
           {loop.map((item, idx) => (
             <span
               key={`${item.id}-${idx}`}
-              className="mx-6 inline-flex items-center text-body text-muted-foreground"
+              className="mx-6 inline-flex items-center body-muted"
             >
               <span className="mr-2 h-1.5 w-1.5 rounded-full bg-primary/50" />
               {item.text}

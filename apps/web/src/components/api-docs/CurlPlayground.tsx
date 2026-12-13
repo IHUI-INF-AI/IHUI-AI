@@ -125,7 +125,7 @@ export function CurlPlayground(): React.JSX.Element {
           <MagicIcon className="h-4 w-4 text-primary" />
           <p className="section-title-sm">{t('curlLinkTitle')}</p>
         </div>
-        <p className="text-label text-muted-foreground">{t('curlLinkDesc')}</p>
+        <p className="meta-text">{t('curlLinkDesc')}</p>
 
         <textarea
           value={curl}

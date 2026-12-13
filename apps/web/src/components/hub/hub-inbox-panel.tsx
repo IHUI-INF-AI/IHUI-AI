@@ -193,7 +193,7 @@ export function HubInboxPanel(): React.ReactElement {
       ) : null}
 
       {view !== undefined && view.counts.total === 0 ? (
-        <p className="mt-3 text-body text-muted-foreground" data-testid="hub-empty">
+        <p className="mt-3 body-muted" data-testid="hub-empty">
           {t('emptyTitle')} {t('emptyBody')}
         </p>
       ) : null}

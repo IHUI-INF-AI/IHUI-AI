@@ -522,7 +522,7 @@ function ToolArtifactMountBlock({
               {t('toolOutputMore')}
             </Button>
           )}
-          <p className="text-size-badge text-muted-foreground/70">
+          <p className="badge-muted/70">
             {failed
               ? t('toolOutputOpenFailed')
               : nextOffset > 0
@@ -618,13 +618,13 @@ function ArtifactPathCard({
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background px-1.5 py-0.5 badge-muted transition-colors hover:bg-muted/40 hover:text-foreground"
           >
             {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
             <span>{copied ? t('pathCopied') : t('copyPath')}</span>
           </Button>
         </div>
-        <p className="mt-1 truncate font-mono text-size-badge text-muted-foreground/70">
+        <p className="mt-1 truncate font-mono badge-muted/70">
           <span className="mr-1 text-muted-foreground/50">{t('filePathLabel')}:</span>
           {filePath}
         </p>
@@ -874,7 +874,7 @@ function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) {
                 {fileMentionBasename(file.path)}
               </span>
               {file.description ? (
-                <span className="block truncate text-size-badge text-muted-foreground">
+                <span className="block truncate badge-muted">
                   {file.description}
                 </span>
               ) : null}
@@ -1438,16 +1438,16 @@ function PendingTaskBlock({
         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
         <span className="font-medium text-muted-foreground">{t('pendingTaskTitle')}</span>
         {checkedAt && (
-          <span className="text-size-caption text-muted-foreground/50">
+          <span className="caption-muted/50">
             {checking ? t('pendingAutoChecking') : t('pendingAutoChecked')}
           </span>
         )}
       </div>
-      <p className="text-label text-muted-foreground">
+      <p className="meta-text">
         {t('pendingTaskSubmitted', { tool: toolLabel })}
       </p>
       <div className="flex items-center gap-1.5">
-        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
+        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono caption-muted">
           {taskId}
         </code>
         <Button
@@ -1468,7 +1468,7 @@ function PendingTaskBlock({
         </Button>
       </div>
       {pollStatus === 'stopped' && (
-        <p className="text-size-caption text-muted-foreground/60">{t('pendingStopped')}</p>
+        <p className="caption-muted/60">{t('pendingStopped')}</p>
       )}
       {pollStatus === 'failed' && (
         <p className="text-size-caption text-amber-600">{t('pendingFailed')}</p>
@@ -1518,7 +1518,7 @@ function SummaryResultBlock({ data }: { data: NonNullable<ToolCallCardProps['sum
               </li>
             ))}
             {data.sources.length > 5 && (
-              <li className="text-size-caption text-muted-foreground">
+              <li className="caption-muted">
                 {t('moreItems', { count: data.sources.length - 5 })}
               </li>
             )}

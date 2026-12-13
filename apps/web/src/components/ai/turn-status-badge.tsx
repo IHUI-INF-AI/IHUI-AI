@@ -74,7 +74,7 @@ export function TurnStatusBadge({
       data-turn-waits-user={view.waitsUser ? 'true' : 'false'}
       data-turn-off-turn={view.offTurn ? 'true' : 'false'}
     >
-      <span className="text-size-caption text-muted-foreground" data-turn-title>
+      <span className="caption-muted" data-turn-title>
         {t('title')}
       </span>
       <span
@@ -85,7 +85,7 @@ export function TurnStatusBadge({
       </span>
 
       {view.hintKey ? (
-        <span className="text-size-caption text-muted-foreground/80" data-turn-hint={view.hintKey}>
+        <span className="caption-muted/80" data-turn-hint={view.hintKey}>
           {t(view.hintKey)}
         </span>
       ) : null}

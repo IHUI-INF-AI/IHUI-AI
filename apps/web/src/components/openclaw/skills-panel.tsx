@@ -90,7 +90,7 @@ export function SkillsPanel() {
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             </div>
           ) : installedList.length === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted/40 px-3 py-6 text-center body-muted">
               {t('noInstalledSkills')}
             </p>
           ) : (
@@ -104,7 +104,7 @@ export function SkillsPanel() {
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-body font-medium">{s.name}</p>
                     {s.description && (
-                      <p className="break-words text-label text-muted-foreground">
+                      <p className="break-words meta-text">
                         {s.description}
                       </p>
                     )}
@@ -147,11 +147,11 @@ export function SkillsPanel() {
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             </div>
           ) : noMatch ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted/40 px-3 py-6 text-center body-muted">
               {t('noMatchSkills')}
             </p>
           ) : filtered.length === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted/40 px-3 py-6 text-center body-muted">
               {t('noSkills')}
             </p>
           ) : (
@@ -167,7 +167,7 @@ export function SkillsPanel() {
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-body font-medium">{s.name}</p>
                       {s.description && (
-                        <p className="break-words text-label text-muted-foreground">
+                        <p className="break-words meta-text">
                           {s.description}
                         </p>
                       )}

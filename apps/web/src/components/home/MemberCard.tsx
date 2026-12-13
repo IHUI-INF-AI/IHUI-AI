@@ -209,7 +209,7 @@ export function MemberCard() {
                           <strong className="section-title text-muted-foreground">
                             {t('usageUnavailable')}
                           </strong>
-                          <span className="text-label text-muted-foreground">{s.label}</span>
+                          <span className="meta-text">{s.label}</span>
                           <span className="text-label text-destructive">
                             {t('usageFailedAttempts', { count: s.droppedCount })}
                           </span>
@@ -217,7 +217,7 @@ export function MemberCard() {
                       ) : (
                         <>
                           <strong className="section-title text-primary">{s.value}</strong>
-                          <span className="text-label text-muted-foreground">{s.label}</span>
+                          <span className="meta-text">{s.label}</span>
                         </>
                       )}
                     </Link>
@@ -233,7 +233,7 @@ export function MemberCard() {
                 <UserCircle2 className="h-8 w-8" />
               </div>
               <p className="mt-3 text-base font-medium">{t('welcome')}</p>
-              <p className="mt-1 text-label text-muted-foreground">{t('loginHint')}</p>
+              <p className="mt-1 meta-text">{t('loginHint')}</p>
               <Button
                 size="sm"
                 className="mt-4 w-full"
@@ -248,7 +248,7 @@ export function MemberCard() {
                 <Link
                   key={q.href}
                   href={q.href}
-                  className="flex flex-col items-center gap-1 rounded-lg bg-muted/50 py-3 text-label text-muted-foreground transition-colors hover:bg-cta/10 hover:text-primary"
+                  className="flex flex-col items-center gap-1 rounded-lg bg-muted/50 py-3 meta-text transition-colors hover:bg-cta/10 hover:text-primary"
                 >
                   {q.label}
                 </Link>

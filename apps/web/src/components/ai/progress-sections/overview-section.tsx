@@ -217,7 +217,7 @@ export const OverviewSection = React.memo(function OverviewSection({
         {/* 统计行 */}
         {stats.map((s) => (
           <div key={s.label} className="flex items-center gap-1.5">
-            <span className="w-8 shrink-0 text-size-badge text-muted-foreground/60">{s.label}</span>
+            <span className="w-8 shrink-0 badge-muted/60">{s.label}</span>
             <span className={cn('flex-1 break-all text-muted-foreground tabular-nums', s.cls)}>
               {s.value}
             </span>

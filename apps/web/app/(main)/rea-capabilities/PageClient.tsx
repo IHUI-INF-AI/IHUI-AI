@@ -89,7 +89,7 @@ export default function ReaCapabilitiesPageClient() {
           <h1 className="page-title">REA 逆向能力目录</h1>
           <Badge variant="default">{items.length} 项</Badge>
         </div>
-        <p className="text-label text-muted-foreground">
+        <p className="meta-text">
           每条能力均锚定 REA 取证实测函数名,不写臆测。证据目录:
           <code className="font-[weight:inherit] text-label">
             .ihui-agent/evidence/rea-reverse/
@@ -164,12 +164,12 @@ export default function ReaCapabilitiesPageClient() {
                   </div>
 
                   {/* 摘要 */}
-                  <p className="font-[weight:inherit] text-body text-muted-foreground">
+                  <p className="font-[weight:inherit] body-muted">
                     {c.summary}
                   </p>
 
                   {/* 证据(REA 现场取证:版本 + sha8 + 实测要点)+ 落位 */}
-                  <div className="font-[weight:inherit] space-y-1 text-label text-muted-foreground">
+                  <div className="font-[weight:inherit] space-y-1 meta-text">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Search className="h-3 w-3 shrink-0" />
                       <span className="font-mono">{c.evidence.probe}</span>
@@ -221,13 +221,13 @@ export default function ReaCapabilitiesPageClient() {
           )
         })}
         {items.length === 0 && (
-          <li className="font-[weight:inherit] rounded-md border border-dashed p-8 text-center text-body text-muted-foreground">
+          <li className="font-[weight:inherit] rounded-md border border-dashed p-8 text-center body-muted">
             无匹配能力,请调整筛选条件。
           </li>
         )}
       </ul>
 
-      <footer className="font-[weight:inherit] pt-2 text-label text-muted-foreground">
+      <footer className="font-[weight:inherit] pt-2 meta-text">
         <p>
           本目录是逆向复用的静态展示,不含运行时代码;每条能力的实际实现进度以
           <code className="mx-1 font-mono">PROJECT_PLAN.md</code>

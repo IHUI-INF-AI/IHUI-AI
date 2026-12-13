@@ -867,7 +867,7 @@ return (
         {/* AI 免责提示行放输入卡片外(2026-09-30 用户指定:对齐 ChatGPT "can make mistakes" 在框外,
             不进圆角描边卡内;字号 text-size-badge + muted;上下间距对称各 1px:上方 mt-px(卡→字),
             下方由 wrapper pb-px 承担(字→底),2026-09-30 用户指定 6px→1px) */}
-        <p className="mt-px text-center text-size-badge text-muted-foreground">
+        <p className="mt-px text-center badge-muted">
           {t('aiDisclaimer')}
         </p>
         {/* 2026-07-28 用户规则调整:删除外层 hint 行,字符数固定在输入框第三行末尾(不随内容滚动),

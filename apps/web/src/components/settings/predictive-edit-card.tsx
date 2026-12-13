@@ -37,7 +37,7 @@ export function PredictiveEditCard() {
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-3">
-          <span className="font-[weight:inherit] min-w-0 flex-1 text-body text-muted-foreground">
+          <span className="font-[weight:inherit] min-w-0 flex-1 body-muted">
             {t('predictiveEditSettingDesc')}
           </span>
           <Switch

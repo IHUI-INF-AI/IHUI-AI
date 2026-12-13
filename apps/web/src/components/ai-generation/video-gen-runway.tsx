@@ -112,7 +112,7 @@ export function VideoGenRunway() {
     <Card>
       <CardHeader>
         <CardTitle>{t('runwayVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('runwayVideoSubtitle')}</p>
+        <p className="body-muted">{t('runwayVideoSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -189,11 +189,11 @@ export function VideoGenRunway() {
 
         {taskId && (
           <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
+            <div className="body-muted">
               {t('taskId')}: {taskId} · {t('status')}: {statusLabel(task?.status)}
             </div>
             {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <div className="flex items-center gap-2 body-muted">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('polling')}
               </div>
@@ -211,7 +211,7 @@ export function VideoGenRunway() {
               </div>
             ) : null}
             {task?.status === 'succeeded' && videos.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
+              <p className="body-muted">{t('noResult')}</p>
             ) : null}
             {videos.map((url) => (
               <video

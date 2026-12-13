@@ -301,7 +301,7 @@ export function SourceControlPanel() {
             ))}
           </PortalPanel>
         </div>
-        <div className="flex items-center gap-1 text-label text-muted-foreground">
+        <div className="flex items-center gap-1 meta-text">
           <span className="flex items-center gap-0.5 text-green-600 dark:text-green-400">
             <ArrowUp className="h-3 w-3" />
             {ahead}
@@ -370,7 +370,7 @@ export function SourceControlPanel() {
       </div>
 
       <div className="px-2 py-1.5">
-        <div className="mb-1 flex items-center gap-1 text-label text-muted-foreground">
+        <div className="mb-1 flex items-center gap-1 meta-text">
           <span>{t('sourceControl.changeStats')}</span>
           <span className="ml-auto flex items-center gap-1">
             <span className="text-green-600 dark:text-green-400">+{totalAdd}</span>
@@ -399,7 +399,7 @@ export function SourceControlPanel() {
           {unstagedFiles.length > 0 ? (
             unstagedFiles.map((f) => renderFile(f, false))
           ) : (
-            <div className="px-2 py-1 text-label text-muted-foreground">
+            <div className="px-2 py-1 meta-text">
               {t('sourceControl.noChanges')}
             </div>
           )}

@@ -347,7 +347,7 @@ export default function AutomationPage() {
             <Sparkles className="h-4 w-4" />
             {t('examplesTitle')}
           </CardTitle>
-          <p className="text-label text-muted-foreground">{t('examplesDesc')}</p>
+          <p className="meta-text">{t('examplesDesc')}</p>
         </CardHeader>
         <CardContent className="min-[640px]:p-3 p-3">
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -364,8 +364,8 @@ export default function AutomationPage() {
                     </div>
                     <h4 className="section-title-sm leading-tight">{t(ex.nameKey)}</h4>
                   </div>
-                  <p className="line-clamp-2 text-label text-muted-foreground">{t(ex.descKey)}</p>
-                  <div className="space-y-1 text-size-caption text-muted-foreground">
+                  <p className="line-clamp-2 meta-text">{t(ex.descKey)}</p>
+                  <div className="space-y-1 caption-muted">
                     <div className="flex items-center gap-1.5">
                       <Clock className="h-3 w-3 shrink-0" />
                       <span>{t(ex.scheduleKey)}</span>
@@ -647,7 +647,7 @@ export default function AutomationPage() {
         </CardHeader>
         <CardContent className="min-[640px]:p-2 p-2">
           {history.length === 0 ? (
-            <p className="px-2 py-4 text-label text-muted-foreground">{t('historyEmpty')}</p>
+            <p className="px-2 py-4 meta-text">{t('historyEmpty')}</p>
           ) : (
             <div role="list" className="space-y-1">
               {history.map((h, idx) => {
@@ -681,7 +681,7 @@ export default function AutomationPage() {
                       </pre>
                     )}
                     {h.status === 'success' && h.extra && Object.keys(h.extra).length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1.5 text-size-badge text-muted-foreground">
+                      <div className="mt-1 flex flex-wrap gap-1.5 badge-muted">
                         {Object.entries(h.extra)
                           .slice(0, 5)
                           .map(([k, v]) => (

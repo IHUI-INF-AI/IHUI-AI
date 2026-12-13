@@ -71,7 +71,7 @@ export function PlanVersionDiff({
   )
 
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-3">
+    <div className="space-y-3 card-compact">
       <div className="flex items-center justify-between gap-2">
         <span className="text-body font-medium">Compare versions</span>
         <Button size="sm" variant="ghost" onClick={onClose} aria-label="Close version diff">
@@ -93,7 +93,7 @@ export function PlanVersionDiff({
           {versions.map((v) => renderOption(v.version, v.label))}
           {renderOption(null, liveSnapshot?.label ?? 'Latest')}
         </select>
-        <span className="text-label text-muted-foreground">vs</span>
+        <span className="meta-text">vs</span>
         <select
           value={toVersion === null ? 'live' : String(toVersion)}
           onChange={(e) => {
@@ -109,9 +109,9 @@ export function PlanVersionDiff({
       </div>
 
       {diff === null ? (
-        <p className="text-body text-muted-foreground">Select two versions to view the diff</p>
+        <p className="body-muted">Select two versions to view the diff</p>
       ) : sameVersion ? (
-        <p className="text-body text-muted-foreground">
+        <p className="body-muted">
           {labelOf(versions, liveSnapshot, fromVersion)} is identical; select two different versions
         </p>
       ) : (
@@ -131,7 +131,7 @@ export function PlanVersionDiff({
             </span>
           </div>
           {(diff.goalChanged || diff.scopeChanged) && (
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {[
                 diff.goalChanged ? 'Goal changed' : null,
                 diff.scopeChanged ? 'Scope/constraints changed' : null,
@@ -141,7 +141,7 @@ export function PlanVersionDiff({
             </p>
           )}
           {diff.changes.length === 0 ? (
-            <p className="text-body text-muted-foreground">Steps are identical in both versions</p>
+            <p className="body-muted">Steps are identical in both versions</p>
           ) : (
             diff.changes.map((change) => {
               const meta = KIND_META[change.kind]

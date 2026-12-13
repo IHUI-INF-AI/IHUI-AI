@@ -162,7 +162,7 @@ export function PlanReviewPanel({
             href={pullRequestUrl}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+            className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 meta-text transition-colors hover:bg-accent/40 hover:text-foreground"
             data-testid="plan-review-pr-link"
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -199,7 +199,7 @@ export function PlanReviewPanel({
       <div className="space-y-3 p-3">
         {plan.steps.length === 0 && !plan.summary ? (
           <p
-            className="py-6 text-center text-body text-muted-foreground"
+            className="py-6 text-center body-muted"
             data-testid="plan-review-empty"
           >
             {t('empty')}
@@ -207,7 +207,7 @@ export function PlanReviewPanel({
         ) : (
           <>
             {plan.summary && (
-              <p className="rounded-md bg-muted/40 px-3 py-2 text-body text-muted-foreground">
+              <p className="rounded-md bg-muted/40 px-3 py-2 body-muted">
                 {plan.summary}
               </p>
             )}

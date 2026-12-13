@@ -76,7 +76,7 @@ export default function TenantAppCard({
               <span>删除</span>
             </Button>
           )}
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             {app.configured ? (app.enabled ? '已启用' : '已停用') : '未配置'}
           </span>
         </div>

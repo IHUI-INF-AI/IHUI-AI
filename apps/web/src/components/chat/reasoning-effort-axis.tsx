@@ -307,14 +307,14 @@ export function ReasoningEffortAxis({
         </p>
       ) : railDisabled ? (
         <p
-          className="mt-1.5 text-label text-muted-foreground"
+          className="mt-1.5 meta-text"
           data-testid="reasoning-effort-unsupported"
         >
           {t('reasoningEffortUnsupported')}
         </p>
       ) : outsideLevels ? (
         <p
-          className="mt-1.5 text-label text-muted-foreground"
+          className="mt-1.5 meta-text"
           data-testid="reasoning-effort-outside-levels"
         >
           {t('reasoningEffortFallback', {

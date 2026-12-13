@@ -129,7 +129,7 @@ export function AgentResultFooter({
           type="button"
           onClick={onStop}
           disabled={!isRunning}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="agent-pane-stop-btn"
         >
           <Square className="h-3 w-3" aria-hidden />
@@ -141,7 +141,7 @@ export function AgentResultFooter({
             onClick={onPause}
             disabled={!pauseAvailable || pending !== null}
             aria-busy={pending === 'pause' || undefined}
-            className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             data-testid="agent-pane-pause-btn"
           >
             <Pause className="h-3 w-3" aria-hidden />
@@ -154,7 +154,7 @@ export function AgentResultFooter({
             onClick={onResume}
             disabled={pending !== null}
             aria-busy={pending === 'resume' || undefined}
-            className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             data-testid="agent-pane-resume-btn"
           >
             <Play className="h-3 w-3" aria-hidden />
@@ -165,7 +165,7 @@ export function AgentResultFooter({
           type="button"
           onClick={onClear}
           disabled={isRunning}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="agent-pane-clear-btn"
         >
           <Trash2 className="h-3 w-3" aria-hidden />
@@ -173,7 +173,7 @@ export function AgentResultFooter({
         </Button>
         {taskId && (
           <Tooltip content={taskId}>
-            <span className="ml-auto truncate text-size-badge text-muted-foreground/60">
+            <span className="ml-auto truncate badge-muted/60">
               {t('agentPane.taskId')}: {taskId.slice(0, 8)}
             </span>
           </Tooltip>

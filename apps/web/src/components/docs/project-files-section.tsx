@@ -105,7 +105,7 @@ export function ProjectFilesSection() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center gap-2 p-4 text-body text-muted-foreground">
+        <CardContent className="flex items-center gap-2 p-4 body-muted">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </CardContent>
@@ -120,11 +120,11 @@ export function ProjectFilesSection() {
         <div className="flex items-center gap-2">
           <FolderOpen className="h-4 w-4 text-muted-foreground" />
           <h2 className="section-title">{t('title')}</h2>
-          <span className="text-body text-muted-foreground">
+          <span className="body-muted">
             {t('count', { count: data.length })}
           </span>
         </div>
-        <p className="text-label text-muted-foreground">{t('description')}</p>
+        <p className="meta-text">{t('description')}</p>
         <ul className="grid grid-cols-1 gap-2 min-[768px]:grid-cols-2">
           {data.map((file) => (
             <li
@@ -133,7 +133,7 @@ export function ProjectFilesSection() {
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body">{file.name}</p>
-                <p className="truncate text-label text-muted-foreground">
+                <p className="truncate meta-text">
                   {file.projectName} · {formatSize(file.size)}
                   {file.createdAt ? ` · ${formatDateOnly(file.createdAt)}` : ''}
                 </p>

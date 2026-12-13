@@ -444,7 +444,7 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
             aria-expanded={showSecondaryGroups}
             aria-controls={moreGroupContentId}
             data-testid="sidebar-more-toggle"
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-none"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left meta-text transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-none"
           >
             <ChevronDown
               className={cn(

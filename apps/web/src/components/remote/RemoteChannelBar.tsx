@@ -64,7 +64,7 @@ export function RemoteChannelBar({
           {busy ? '正在检测通道…' : online ? '通道在线' : '通道离线'}
         </span>
         {online && typeof channel?.latencyMs === 'number' && (
-          <span className="font-[weight:inherit] text-label text-muted-foreground">
+          <span className="font-[weight:inherit] meta-text">
             {channel.latencyMs}ms · 端口 {channel.port}
           </span>
         )}
@@ -77,7 +77,7 @@ export function RemoteChannelBar({
           variant="bare"
           type="button"
           onClick={onRefresh}
-          className="h-auto font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="h-auto font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 meta-text hover:bg-accent hover:text-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
           刷新
@@ -93,7 +93,7 @@ export function RemoteChannelBar({
           </Button>
         )}
       </div>
-      <div className="font-[weight:inherit] ml-auto flex items-center gap-2 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] ml-auto flex items-center gap-2 meta-text">
         <Cloud className="h-3.5 w-3.5" />
         {serverBacked
           ? '主机库已上云,换设备也能一键连'

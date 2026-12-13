@@ -283,7 +283,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
                 e.stopPropagation()
                 setDeleting(false)
               }}
-              className="rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-muted"
+              className="rounded-md px-1.5 py-0.5 meta-text hover:bg-muted"
             >
               {t('fileTreeNode.cancel')}
             </TapTarget>

@@ -15,13 +15,13 @@ import { rnRadius } from '@ihui/design-tokens'
 
 const ReactMarkdown = dynamic(() => import('react-markdown'), {
   ssr: false,
-  loading: () => <div className="animate-pulse text-body text-muted-foreground">…</div>,
+  loading: () => <div className="animate-pulse body-muted">…</div>,
 })
 
 // MermaidDiagram 仅在客户端加载,不影响首屏 bundle
 const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram'), {
   ssr: false,
-  loading: () => <div className="animate-pulse text-label text-muted-foreground">…</div>,
+  loading: () => <div className="animate-pulse meta-text">…</div>,
 })
 
 interface MarkdownViewerProps {

@@ -77,7 +77,7 @@ function CourseCardImpl({
       </div>
       <div className="space-y-2 p-3">
         <h3 className="font-medium">{title}</h3>
-        <div className="flex items-center gap-3 text-label text-muted-foreground">
+        <div className="flex items-center gap-3 meta-text">
           {instructor && (
             <span className="flex items-center gap-1">
               <User className="h-3 w-3" />
@@ -106,7 +106,7 @@ function CourseCardImpl({
               </span>
             )}
             {originalPrice !== undefined && (
-              <span className="text-body text-muted-foreground line-through">
+              <span className="body-muted line-through">
                 {typeof originalPrice === 'number'
                   ? formatCny(originalPrice, { digits: 0 })
                   : originalPrice}

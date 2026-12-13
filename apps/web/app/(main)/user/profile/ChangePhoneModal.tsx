@@ -249,7 +249,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
 
         {error && <p className={cn('text-label text-destructive')}>{error}</p>}
 
-        <p className="text-label text-muted-foreground">{t('mergeHint')}</p>
+        <p className="meta-text">{t('mergeHint')}</p>
       </div>
     </Modal>
   )

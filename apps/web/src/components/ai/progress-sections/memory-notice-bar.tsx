@@ -49,7 +49,7 @@ export const MemoryNoticeBar = React.memo(function MemoryNoticeBar({
       headerExtra={
         <Link
           href="/memory-manager"
-          className="inline-flex items-center gap-1 rounded-md px-1 py-px text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-md px-1 py-px badge-muted transition-colors hover:bg-accent/40 hover:text-foreground"
           data-testid="memory-notice-manage"
         >
           <Settings2 className="h-2.5 w-2.5 shrink-0" />
@@ -66,7 +66,7 @@ export const MemoryNoticeBar = React.memo(function MemoryNoticeBar({
         </span>
         {moreCount > 0 && (
           <span
-            className="text-size-badge text-muted-foreground/70"
+            className="badge-muted/70"
             data-testid="memory-notice-more"
           >
             {t('memoryNoticeBar.moreItems', { count: moreCount })}

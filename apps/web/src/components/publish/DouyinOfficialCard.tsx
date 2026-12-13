@@ -74,7 +74,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <p className="text-label text-muted-foreground">{t('needAuthHint')}</p>
+          <p className="meta-text">{t('needAuthHint')}</p>
         </CardContent>
       </Card>
     )
@@ -112,13 +112,13 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
             <h3 className="text-body font-medium">{t('title')}</h3>
-            <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+            <p className="meta-text">{t('subtitle')}</p>
           </div>
           <div className="flex items-center gap-3">
             {onRefresh && (
               <button
                 type="button"
-                className="inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground disabled:opacity-50"
+                className="inline-flex items-center gap-1 meta-text hover:text-foreground disabled:opacity-50"
                 onClick={onRefresh}
                 disabled={refreshing}
               >
@@ -139,7 +139,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {stats.map((item) => (
             <div key={item.key} className="rounded-md bg-muted/50 px-3 py-2">
-              <p className="text-label text-muted-foreground">{item.label}</p>
+              <p className="meta-text">{item.label}</p>
               <p className="text-base font-semibold tabular-nums">
                 {item.key === 'videos' ? item.value : formatCount(item.value)}
               </p>
@@ -149,7 +149,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
 
         {trendPoints && (
           <div className="space-y-1">
-            <p className="text-label text-muted-foreground">{t('trend')}</p>
+            <p className="meta-text">{t('trend')}</p>
             <svg
               viewBox="0 0 100 28"
               preserveAspectRatio="none"
@@ -168,7 +168,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 meta-text">
           <span>{t('capturedAt', { date: latest.snapshotDate })}</span>
           {diggDelta !== null && (
             <span className={diggDelta >= 0 ? 'text-emerald-600' : 'text-red-500'}>

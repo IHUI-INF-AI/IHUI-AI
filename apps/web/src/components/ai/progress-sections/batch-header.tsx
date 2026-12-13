@@ -153,7 +153,7 @@ export const BatchHeader = React.memo(function BatchHeader({
           <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground/90">
             {title}
           </span>
-          <span className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground/80">
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1 py-0.5 badge-muted/80">
             <Users className="h-2.5 w-2.5" aria-hidden />
             {completedCount}/{agentCount}
             {runningCount > 0 && status === 'running' && (
@@ -162,11 +162,11 @@ export const BatchHeader = React.memo(function BatchHeader({
             {failedCount > 0 && <span className="text-destructive">·{failedCount} 失败</span>}
           </span>
           {meta && (
-            <span className="shrink-0 text-size-badge text-muted-foreground/60">{meta}</span>
+            <span className="shrink-0 badge-muted/60">{meta}</span>
           )}
         </TapTarget>
         {subtitle && !collapsed && (
-          <div className="px-2 py-1 text-size-badge text-muted-foreground/60">
+          <div className="px-2 py-1 badge-muted/60">
             <Bot className="mr-0.5 inline h-2.5 w-2.5" aria-hidden />
             {subtitle}
           </div>

@@ -40,7 +40,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
         <AlertCircle className="h-4 w-4 text-destructive" />
-        <span className="text-label text-muted-foreground">
+        <span className="meta-text">
           {t('agentTerminal.failed')}: {error}
         </span>
         <Button
@@ -48,7 +48,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 meta-text transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
@@ -104,7 +104,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
       {face ? (
         <div className="flex min-h-0 flex-1 flex-col">
           {/* 提示符/尺寸/光标一行:机器的读数,不猜提示符长相 */}
-          <div className="flex shrink-0 flex-wrap items-center gap-2 px-2 py-1 text-label text-muted-foreground">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 px-2 py-1 meta-text">
             <span className="tabular-nums">
               {face.cols}×{face.rows}
             </span>
@@ -142,7 +142,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
 
           {face.links.length > 0 && (
             <div className="shrink-0 px-2 pb-1">
-              <div className="flex items-center gap-1 text-label text-muted-foreground">
+              <div className="flex items-center gap-1 meta-text">
                 <Link2 className="h-3 w-3" />
                 <span>{t('agentTerminal.links')}</span>
                 {face.link_truncated && (
@@ -153,7 +153,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
               </div>
               <ul className="mt-0.5 space-y-0.5">
                 {face.links.map((link, i) => (
-                  <li key={i} className="truncate text-label text-muted-foreground">
+                  <li key={i} className="truncate meta-text">
                     <span className="tabular-nums">{link.line_no}</span>
                     {'  '}
                     <span className="text-foreground">{link.text}</span>
@@ -181,7 +181,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
 function Hint({ text }: { text: string }) {
   return (
     <div className="flex h-full items-center justify-center px-4 text-center">
-      <span className="text-label text-muted-foreground">{text}</span>
+      <span className="meta-text">{text}</span>
     </div>
   )
 }

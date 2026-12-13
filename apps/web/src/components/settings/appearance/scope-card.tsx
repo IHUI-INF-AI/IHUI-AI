@@ -77,7 +77,7 @@ export function ScopeCard() {
         <div className="flex items-center justify-between gap-3">
           <span className="text-body font-medium">{t('workspaceCurrent')}</span>
           <span
-            className="max-w-[60%] truncate text-label text-muted-foreground"
+            className="max-w-[60%] truncate meta-text"
             title={workspacePath ?? ''}
           >
             {activeWorkspace?.name || workspacePath || t('workspaceNone')}
@@ -136,7 +136,7 @@ export function ScopeCard() {
       <div className="space-y-2 rounded-md border p-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-body font-medium">{t('messageStylesLabel')}</span>
-          <span className="text-label text-muted-foreground">{messageOverrideCount}</span>
+          <span className="meta-text">{messageOverrideCount}</span>
         </div>
         <p className="text-size-caption leading-snug text-muted-foreground">
           {t('messageStylesHint')}
@@ -173,7 +173,7 @@ export function ScopeCard() {
           }}
           testId="appearance-cloud-sync"
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 meta-text">
           <span className="flex items-center gap-1.5">
             <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
             {statusText} · {lastSyncedText}

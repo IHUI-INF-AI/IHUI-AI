@@ -138,7 +138,7 @@ export function CreditsHeatmapCard({
               )
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 caption-muted">
             <span>{t('legendLabel')}</span>
             {HEATMAP_BUCKETS.map((bucket) => (
               <span
@@ -163,7 +163,7 @@ export function CreditsHeatmapCard({
       ) : (
         <div className="flex flex-col gap-1" data-testid="credits-session-list">
           {sessionEntries.length === 0 ? (
-            <p className="text-size-caption text-muted-foreground" data-session-empty>
+            <p className="caption-muted" data-session-empty>
               {t('sessionsEmpty')}
             </p>
           ) : (

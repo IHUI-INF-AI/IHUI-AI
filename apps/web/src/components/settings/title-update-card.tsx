@@ -46,7 +46,7 @@ export function TitleUpdateCard() {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-body font-medium">{t('label')}</p>
-            <p className="mt-0.5 text-body text-muted-foreground">{t('desc')}</p>
+            <p className="mt-0.5 body-muted">{t('desc')}</p>
           </div>
           <Switch
             checked={enabled}

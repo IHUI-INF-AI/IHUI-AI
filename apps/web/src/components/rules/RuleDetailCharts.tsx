@@ -8,7 +8,7 @@ import { rnRadius } from '@ihui/design-tokens'
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-background px-2 py-1.5">
-      <p className="text-size-badge text-muted-foreground">{label}</p>
+      <p className="badge-muted">{label}</p>
       <p className="text-body font-medium">{value}</p>
     </div>
   )

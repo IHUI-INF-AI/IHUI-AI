@@ -83,7 +83,7 @@ export function ImageGenZhipu() {
     <Card>
       <CardHeader>
         <CardTitle>{t('zhipuImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('zhipuImageSubtitle')}</p>
+        <p className="body-muted">{t('zhipuImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

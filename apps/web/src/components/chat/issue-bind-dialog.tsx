@@ -112,7 +112,7 @@ function LinkedIssueStripInner({ conversationId }: { conversationId: string | nu
   return (
     <div
       data-testid="task-monitor-linked-issue"
-      className="flex items-center gap-1.5 px-3 pb-1.5 text-label text-muted-foreground"
+      className="flex items-center gap-1.5 px-3 pb-1.5 meta-text"
     >
       <span className="shrink-0 font-medium text-foreground/80">{t('issueBinding')}</span>
       <a
@@ -218,15 +218,15 @@ export function IssueBindDialog({
   if (submitted !== null && search.isSuccess) {
     if (!search.data.configured) {
       emptyState = (
-        <div className="px-2 py-3 text-label text-muted-foreground">{t('issueNotConfigured')}</div>
+        <div className="px-2 py-3 meta-text">{t('issueNotConfigured')}</div>
       )
     } else if (items.length === 0) {
       emptyState = (
-        <div className="px-2 py-3 text-label text-muted-foreground">{t('noMatchingIssues')}</div>
+        <div className="px-2 py-3 meta-text">{t('noMatchingIssues')}</div>
       )
     }
   } else if (submitted === null) {
-    emptyState = <div className="px-2 py-3 text-label text-muted-foreground">{t('noIssues')}</div>
+    emptyState = <div className="px-2 py-3 meta-text">{t('noIssues')}</div>
   }
 
   return (

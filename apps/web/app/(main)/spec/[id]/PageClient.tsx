@@ -118,7 +118,7 @@ export default function SpecDetailPage() {
           </Link>
           <div>
             <h1 className="text-heading font-bold tracking-tight">Spec 详情</h1>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {formatDate(spec.generatedAt)} · 分析 {spec.stats?.filesAnalyzed ?? 0} 个文件
             </p>
           </div>

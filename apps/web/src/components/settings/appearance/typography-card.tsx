@@ -49,7 +49,7 @@ export function TypographyCard() {
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-body font-medium">{t('sizePreset')}</span>
           {sizePreset === 'custom' ? (
-            <span className="text-label text-muted-foreground">{t('sizeCustom')}</span>
+            <span className="meta-text">{t('sizeCustom')}</span>
           ) : null}
         </div>
         <OptionGrid

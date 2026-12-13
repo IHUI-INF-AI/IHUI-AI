@@ -116,7 +116,7 @@ export function ImageViewer({
     <span
       role="status"
       data-image-viewer-state="loading"
-      className="absolute inset-0 flex items-center justify-center gap-1.5 text-label text-muted-foreground"
+      className="absolute inset-0 flex items-center justify-center gap-1.5 meta-text"
     >
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
       {t('loading')}

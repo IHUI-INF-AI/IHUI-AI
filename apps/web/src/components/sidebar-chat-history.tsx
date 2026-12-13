@@ -544,7 +544,7 @@ export function SidebarChatHistory({
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
-        <div className="font-[weight:inherit] flex items-center gap-1.5 px-2 py-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] flex items-center gap-1.5 px-2 py-3 meta-text">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
           <span className="min-w-0 flex-1 truncate">{t('loading')}</span>
         </div>
@@ -562,7 +562,7 @@ export function SidebarChatHistory({
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
-        <div className="font-[weight:inherit] flex items-center gap-1.5 px-2 py-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] flex items-center gap-1.5 px-2 py-3 meta-text">
           <LogIn className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('loginRequired')}</span>
         </div>
@@ -1002,7 +1002,7 @@ export function SidebarChatHistory({
               </span>
             )}
           </span>
-          <span className="relative mt-0.5 flex items-center gap-1.5 text-size-badge text-muted-foreground">
+          <span className="relative mt-0.5 flex items-center gap-1.5 badge-muted">
             <span className="min-w-0 truncate">{item.model}</span>
             {item.lastMessageAt && (
               <span className="shrink-0 whitespace-nowrap tabular-nums">
@@ -1491,14 +1491,14 @@ export function SidebarChatHistory({
         )}
 
         {isLoading ? (
-          <div className="font-[weight:inherit] flex items-center gap-2 px-2 py-3 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center gap-2 px-2 py-3 meta-text">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             <span>{t('loading')}</span>
           </div>
         ) : queryError && rawItems.length === 0 ? (
           // D190:仅首屏失败(无任何已加载数据)才整块显示加载失败;
           // 翻页失败时 data 仍在(react-query v5 置 error 但保留 data),列表保持 + 底部重试入口
-          <div className="font-[weight:inherit] px-2 py-3 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] px-2 py-3 meta-text">
             {tCommon('loadFailed')}
           </div>
         ) : filteredOut ? (
@@ -1506,14 +1506,14 @@ export function SidebarChatHistory({
           // 而不是"暂无任务记录"。此前判据顺序是 items.length===0 在前,所以搜不到时
           // 界面喊的是"你没有任何任务",清空关键词后文案又变回来 —— 两个完全不同的事实
           // 被同一句文案覆盖(判据 1 的"空态有明确文案"要求正是这一格)。
-          <div className="font-[weight:inherit] px-2 py-4 text-center text-label text-muted-foreground">
+          <div className="font-[weight:inherit] px-2 py-4 text-center meta-text">
             {t('noResults')}
           </div>
         ) : items.length === 0 ? (
           // 真的一条会话都没有(首屏空库),给新建引导而不是"未找到"
           <div className="flex flex-col items-center gap-1.5 px-2 py-4 text-center">
             <MessageCirclePlus className="h-5 w-5 text-muted-foreground/50" />
-            <span className="font-[weight:inherit] text-label text-muted-foreground">
+            <span className="font-[weight:inherit] meta-text">
               {tc('noHistory')}
             </span>
           </div>
@@ -1549,7 +1549,7 @@ export function SidebarChatHistory({
               )}
               {isFetchingNextPage ? (
                 // D190:翻页加载态补文案(此前仅 Loader 图标,对齐竞品 sidebarView.loadingMore)
-                <div className="flex items-center justify-center gap-1.5 py-1.5 text-size-badge text-muted-foreground">
+                <div className="flex items-center justify-center gap-1.5 py-1.5 badge-muted">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span>{t('loadingMore')}</span>
                 </div>
@@ -1560,7 +1560,7 @@ export function SidebarChatHistory({
                     type="button"
                     onClick={() => fetchNextPage()}
                     data-testid="conversation-load-more-retry"
-                    className="text-size-caption text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+                    className="caption-muted underline-offset-2 transition-colors hover:text-foreground hover:underline"
                   >
                     {t('retryLoadMore')}
                   </button>
@@ -1569,7 +1569,7 @@ export function SidebarChatHistory({
             </div>
             <Link
               href="/chat/history"
-              className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1 caption-muted transition-colors hover:bg-muted hover:text-foreground"
             >
               <span>{t('viewAll')}</span>
               {total > 0 && <span className="tabular-nums">{total}</span>}
@@ -1596,7 +1596,7 @@ export function SidebarChatHistory({
         title={t('archiveChatTitle', { title: plainTitleText(pendingArchive?.title ?? '') ?? '' })}
         content={
           <label
-            className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground"
+            className="font-[weight:inherit] flex items-center gap-2 meta-text"
             data-testid="archive-confirm-no-ask"
           >
             <Checkbox

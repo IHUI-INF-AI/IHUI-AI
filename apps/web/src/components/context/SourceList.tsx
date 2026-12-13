@@ -45,7 +45,7 @@ export function SourceList({ sources, onToggle, onBudgetChange, className }: Sou
         return (
           <div
             key={s.type}
-            className="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-accent/40"
+            className="flex items-center gap-3 card-compact transition-colors hover:bg-accent/40"
           >
             <Icon className={cn('h-4 w-4 shrink-0', TYPE_COLOR[s.type])} />
             <div className="min-w-0 flex-1">
@@ -55,7 +55,7 @@ export function SourceList({ sources, onToggle, onBudgetChange, className }: Sou
                   {s.budgetPercent}%
                 </span>
               </div>
-              <p className="truncate text-label text-muted-foreground">{s.description}</p>
+              <p className="truncate meta-text">{s.description}</p>
               <input
                 type="range"
                 min={0}
@@ -76,7 +76,7 @@ export function SourceList({ sources, onToggle, onBudgetChange, className }: Sou
           </div>
         )
       })}
-      <p className="px-1 text-label text-muted-foreground">
+      <p className="px-1 meta-text">
         {t('totalBudget')}
         <span className="ml-1 font-medium tabular-nums">{enabledTotal}%</span>
       </p>

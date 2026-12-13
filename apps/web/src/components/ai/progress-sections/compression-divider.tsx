@@ -69,7 +69,7 @@ export const CompressionDivider = React.memo(function CompressionDivider({
   return (
     <div
       className={cn(
-        'flex items-center justify-center gap-1.5 py-2 text-size-badge text-muted-foreground/50',
+        'flex items-center justify-center gap-1.5 py-2 badge-muted/50',
         className,
       )}
       data-testid={testId ?? 'compression-divider'}

@@ -136,7 +136,7 @@ export default function SubscriptionPage() {
           <Crown className="h-6 w-6 text-amber-500" />
           {t('subscription.title')}
         </h1>
-        <p className="mt-0.5 text-label text-muted-foreground">{t('subscription.subtitle')}</p>
+        <p className="mt-0.5 meta-text">{t('subscription.subtitle')}</p>
       </div>
 
       {!allow ? (
@@ -156,11 +156,11 @@ export default function SubscriptionPage() {
                   <Crown className="h-6 w-6 text-emerald-600 dark:text-emerald-500" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-body text-muted-foreground">{t('subscription.current')}</p>
+                  <p className="body-muted">{t('subscription.current')}</p>
                   <p className="section-title">
                     {status?.vipLevel ?? 'VIP'} {t('subscription.activated')}
                   </p>
-                  <div className="flex flex-wrap items-center gap-4 text-label text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-4 meta-text">
                     <span>
                       {t('subscription.expireTime')}：
                       {status?.expireTime ? formatDate(status.expireTime) : '-'}
@@ -191,7 +191,7 @@ export default function SubscriptionPage() {
                 </div>
                 <div className="space-y-1">
                   <p className="section-title">{t('subscription.notSubscribed')}</p>
-                  <p className="text-body text-muted-foreground">
+                  <p className="body-muted">
                     {t('subscription.notSubscribedHint')}
                   </p>
                 </div>
@@ -262,7 +262,7 @@ export default function SubscriptionPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="space-y-1">
                     <p className="text-body font-medium">{t('subscription.autoRenewOpened')}</p>
-                    <p className="text-label text-muted-foreground">
+                    <p className="meta-text">
                       {t('subscription.nextCharge')}
                       {sub.data.contract?.nextChargeTime
                         ? formatDate(sub.data.contract.nextChargeTime)
@@ -275,7 +275,7 @@ export default function SubscriptionPage() {
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-body text-muted-foreground">
+                  <p className="body-muted">
                     {t('subscription.autoRenewClosed')}
                   </p>
                   <Button

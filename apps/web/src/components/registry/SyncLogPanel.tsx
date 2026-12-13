@@ -50,9 +50,9 @@ export function SyncLogPanel({ logs, loading }: SyncLogPanelProps) {
       <CollapsibleContent className="mt-3">
         <div className="rounded-lg border bg-card">
           {loading ? (
-            <div className="font-[weight:inherit] p-3 text-body text-muted-foreground">加载中…</div>
+            <div className="font-[weight:inherit] p-3 body-muted">加载中…</div>
           ) : logs.length === 0 ? (
-            <div className="font-[weight:inherit] p-3 text-body text-muted-foreground">
+            <div className="font-[weight:inherit] p-3 body-muted">
               暂无同步记录
             </div>
           ) : (

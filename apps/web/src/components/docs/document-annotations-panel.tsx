@@ -226,7 +226,7 @@ export function DocumentAnnotationsPanel({
             </span>
           </div>
           {documentTitle ? (
-            <p className="mt-0.5 truncate text-size-caption text-muted-foreground" title={documentTitle}>
+            <p className="mt-0.5 truncate caption-muted" title={documentTitle}>
               {documentTitle}
             </p>
           ) : null}
@@ -302,7 +302,7 @@ export function DocumentAnnotationsPanel({
           data-testid="annotation-composer"
         />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-size-badge text-muted-foreground">选中正文后“添加到任务”会自动存为锚点批注</span>
+          <span className="badge-muted">选中正文后“添加到任务”会自动存为锚点批注</span>
           <Button
             size="xs"
             onClick={() => void submitRoot()}
@@ -323,12 +323,12 @@ export function DocumentAnnotationsPanel({
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
-          <div className="font-[weight:inherit] flex items-center justify-center py-8 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center justify-center py-8 meta-text">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             正在加载批注
           </div>
         ) : roots.length === 0 ? (
-          <div className="font-[weight:inherit] flex flex-col items-center justify-center gap-2 py-8 text-center text-label text-muted-foreground">
+          <div className="font-[weight:inherit] flex flex-col items-center justify-center gap-2 py-8 text-center meta-text">
             <MessageSquare className="h-5 w-5 opacity-40" />
             <p>还没有批注</p>
             <p className="text-size-badge">点查看器里的「AI 预审」让 AI 自动落点,也可选中文字留下人工上下文</p>
@@ -353,7 +353,7 @@ export function DocumentAnnotationsPanel({
                 data-annotation-status={root.status}
                 data-annotation-focused={focused ? 'true' : undefined}
               >
-                <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-1.5 badge-muted">
                   <span className="font-medium text-foreground">{root.author}</span>
                   {root.origin === 'ai' ? (
                     <span className="rounded bg-violet-500/10 px-1 py-0.5 font-medium text-violet-700 dark:text-violet-300">
@@ -373,7 +373,7 @@ export function DocumentAnnotationsPanel({
                   </span>
                 ) : null}
                 {root.excerpt ? (
-                  <blockquote className="mt-1.5 line-clamp-2 border-l-2 border-stroke-subtle pl-2 text-size-badge text-muted-foreground">
+                  <blockquote className="mt-1.5 line-clamp-2 border-l-2 border-stroke-subtle pl-2 badge-muted">
                     {root.excerpt}
                   </blockquote>
                 ) : null}
@@ -385,7 +385,7 @@ export function DocumentAnnotationsPanel({
                   <div className="mt-2 space-y-1.5 border-l border-stroke-subtle pl-2">
                     {rootReplies.map((reply) => (
                       <div key={reply.id} className="text-size-caption">
-                        <div className="flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-1 badge-muted">
                           <span className="font-medium text-foreground">{reply.author}</span>
                           <span>{formatTime(reply.createdAt)}</span>
                         </div>
@@ -495,7 +495,7 @@ export function DocumentAnnotationsPanel({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="ml-auto h-6 gap-1 px-1.5 text-size-badge text-muted-foreground hover:text-rose-600"
+                    className="ml-auto h-6 gap-1 px-1.5 badge-muted hover:text-rose-600"
                     onClick={() => void removeRoot(root)}
                     aria-label="删除批注"
                     title="删除批注"

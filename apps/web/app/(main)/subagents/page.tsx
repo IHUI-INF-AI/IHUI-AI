@@ -102,7 +102,7 @@ export default function SubagentsListPage() {
                 加载中...
               </div>
             ) : dispatches.length === 0 ? (
-              <p className="py-10 text-center text-body text-muted-foreground">无活跃派单</p>
+              <p className="py-10 text-center body-muted">无活跃派单</p>
             ) : (
               <ul className="space-y-1.5">
                 {dispatches.map((d) => (
@@ -130,7 +130,7 @@ export default function SubagentsListPage() {
                       </span>
                     )}
                     <span className="flex-1 truncate text-body">{d.goal}</span>
-                    <span className="shrink-0 text-label text-muted-foreground">
+                    <span className="shrink-0 meta-text">
                       {dateFmt.format(new Date(d.createdAt))}
                     </span>
                     <Button

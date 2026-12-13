@@ -328,8 +328,8 @@ export function SlashCommandPalette({
           // 参数补全模式:候选列表(无分组)
           argSuggestions.length === 0 ? (
             <div className="flex flex-col items-center gap-1 py-8 text-center">
-              <p className="text-body text-muted-foreground">{t('noMatchArgs')}</p>
-              <p className="text-size-badge text-muted-foreground/60">{t('noMatchArgsHint')}</p>
+              <p className="body-muted">{t('noMatchArgs')}</p>
+              <p className="badge-muted/60">{t('noMatchArgsHint')}</p>
             </div>
           ) : (
             argSuggestions.map((suggestion, idx) => {
@@ -377,8 +377,8 @@ export function SlashCommandPalette({
         ) : // 普通模式:分组命令列表
         flatItems.length === 0 ? (
           <div className="flex flex-col items-center gap-1 py-8 text-center">
-            <p className="text-body text-muted-foreground">{t('noMatchCommands')}</p>
-            <p className="text-size-badge text-muted-foreground/60">{t('noMatchCommandsHint')}</p>
+            <p className="body-muted">{t('noMatchCommands')}</p>
+            <p className="badge-muted/60">{t('noMatchCommandsHint')}</p>
           </div>
         ) : (
           grouped.map((group) => (
@@ -453,7 +453,7 @@ export function SlashCommandPalette({
                           {cmd.label}
                         </span>
                         {cmd.hasArgs && cmd.usage && (
-                          <span className="ml-auto shrink-0 font-mono text-size-badge text-muted-foreground/60">
+                          <span className="ml-auto shrink-0 font-mono badge-muted/60">
                             {cmd.usage}
                           </span>
                         )}
@@ -473,7 +473,7 @@ export function SlashCommandPalette({
       </div>
       {/* 底部快捷键提示(2026-07-29 立,带 kbd 样式)
        * 参数补全模式下提示 ESC 返回;普通模式提示 ESC 关闭 */}
-      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
+      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 badge-muted">
         <span className="flex items-center gap-1">
           <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             ↑↓

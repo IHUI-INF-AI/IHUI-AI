@@ -50,7 +50,7 @@ function Clock() {
     return () => clearInterval(id)
   }, [locale])
   return (
-    <span className="ml-auto shrink-0 tabular-nums text-size-caption text-muted-foreground">
+    <span className="ml-auto shrink-0 tabular-nums caption-muted">
       {time}
     </span>
   )

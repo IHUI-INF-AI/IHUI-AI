@@ -175,7 +175,7 @@ export function FullAccessConfirmDialog({
             />
             <span className="leading-snug">{t('firstTimeConfirmAcknowledge')}</span>
           </label>
-          <label className="flex cursor-pointer items-start gap-2 text-label text-muted-foreground">
+          <label className="flex cursor-pointer items-start gap-2 meta-text">
             <input
               type="checkbox"
               checked={neverShow}

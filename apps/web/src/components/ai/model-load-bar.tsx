@@ -79,7 +79,7 @@ export function ModelLoadBar({
       data-model-load-state={view.state}
       data-model-load-inducement-risk={view.inducementRisk ? 'true' : 'false'}
     >
-      <span className="text-label text-muted-foreground" data-model-load-label={view.labelKey}>
+      <span className="meta-text" data-model-load-label={view.labelKey}>
         {label}
       </span>
     </div>

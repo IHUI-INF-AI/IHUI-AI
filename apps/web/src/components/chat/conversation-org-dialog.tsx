@@ -99,7 +99,7 @@ export function ConversationOrgDialog({
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
         {conversationTitle && (
-          <p className="truncate text-label text-muted-foreground" data-testid="org-dialog-title">
+          <p className="truncate meta-text" data-testid="org-dialog-title">
             {/* 2026-11-23:弹窗里回显的会话标题也是纯文本面 —— 与侧栏同一份净化兜底。 */}
             {plainTitleText(conversationTitle) ?? DEFAULT_CONVERSATION_TITLE}
           </p>

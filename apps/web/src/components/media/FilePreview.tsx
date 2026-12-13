@@ -202,7 +202,7 @@ function TextPreview({ url, className }: { url: string; className?: string }) {
     window.open(url, '_blank', 'noopener')
   }, [url])
 
-  if (feed.loading) return <div className="p-3 text-body text-muted-foreground">{t('loading')}</div>
+  if (feed.loading) return <div className="p-3 body-muted">{t('loading')}</div>
 
   // D163 五态·expired:地址/记录已失效 —— 给"重试 + 打开原文"
   if (feed.notice === 'expired')
@@ -571,13 +571,13 @@ function ImagePreview({
             loading/ready/unsupported 三态;解码失败只收口当前画廊项,预览壳与翻页不塌。 */}
         {currentIsVideo ? (
           videoState === 'unsupported' ? (
-            <p role="alert" className="px-6 text-center text-body text-muted-foreground">
+            <p role="alert" className="px-6 text-center body-muted">
               {t('videoLoadFailed')}
             </p>
           ) : (
             <>
               {videoState === 'loading' ? (
-                <p role="status" className="text-body text-muted-foreground">
+                <p role="status" className="body-muted">
                   {t('loading')}
                 </p>
               ) : null}
@@ -620,7 +620,7 @@ function ImagePreview({
       {/* 控件条:多图才给翻页;缩放与保存/复制是图片专属,G-856 起 video 项不渲染
           (对位上游 !activeItemIsVideo 才给下载 —— 不给出注定失败的复制/缩放路径)。 */}
       <div
-        className="flex flex-wrap items-center gap-1 px-1 py-1 text-size-caption text-muted-foreground"
+        className="flex flex-wrap items-center gap-1 px-1 py-1 caption-muted"
         data-image-toolbar="true"
       >
         {total > 1 ? (

@@ -258,7 +258,7 @@ export default function WorkspacePage() {
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-          <p className="text-body text-muted-foreground">{t('noProjects')}</p>
+          <p className="body-muted">{t('noProjects')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'workspace.no_projects' }} />
         </div>
       )}

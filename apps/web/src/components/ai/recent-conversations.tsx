@@ -68,7 +68,7 @@ export function RecentConversations({ onSelect, limit = 3, className }: RecentCo
               type="button"
               onClick={() => onSelect(item.id)}
               data-testid={`recent-conversation-${item.id}`}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left body-muted transition-colors hover:bg-muted/50 hover:text-foreground"
             >
               <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">

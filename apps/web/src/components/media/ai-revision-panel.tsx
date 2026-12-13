@@ -495,7 +495,7 @@ export function AiRevisionPanel({
           </span>
           <div className="min-w-0">
             <h3 className="section-title-sm leading-5">{t('reviseTitle')}</h3>
-            <p className="truncate text-size-caption text-muted-foreground">{name}</p>
+            <p className="truncate caption-muted">{name}</p>
           </div>
         </div>
         {onClose ? (
@@ -573,12 +573,12 @@ export function AiRevisionPanel({
             <Button variant="outline"
               type="button"
               onClick={stop}
-              className="rounded-md border border-stroke-default px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
+              className="rounded-md border border-stroke-default px-2.5 py-1.5 caption-muted hover:bg-muted"
             >
               {t('reviseStop')}
             </Button>
           ) : null}
-          <span className="text-size-caption text-muted-foreground">{t('reviseLimit')}</span>
+          <span className="caption-muted">{t('reviseLimit')}</span>
         </div>
       </div>
 
@@ -596,14 +596,14 @@ export function AiRevisionPanel({
       ) : null}
 
       {running ? (
-        <div className="font-[weight:inherit] mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed p-3 meta-text">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {t('reviseReading')}
         </div>
       ) : null}
 
       {!running && !result && !error ? (
-        <div className="font-[weight:inherit] m-3 space-y-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] m-3 space-y-2 rounded-lg border border-dashed p-3 meta-text">
           <p>{t('reviseHint')}</p>
           <p className="text-size-caption">{t('reviseSteps')}</p>
         </div>
@@ -779,7 +779,7 @@ export function AiRevisionPanel({
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}
                       >
-                        <span className="w-4 shrink-0 select-none text-center font-mono text-size-badge text-muted-foreground/70">
+                        <span className="w-4 shrink-0 select-none text-center font-mono badge-muted/70">
                           {row.op === 'insert' ? '+' : row.op === 'delete' ? '−' : ' '}
                         </span>
                         <span
@@ -942,15 +942,15 @@ export function AiRevisionPanel({
             </div>
           ) : null}
           {totalHunks === 0 ? (
-            <p className="px-3 pb-2 text-size-caption text-muted-foreground">
+            <p className="px-3 pb-2 caption-muted">
               {t('reviseNoChanges')}
             </p>
           ) : accepted.size === 0 ? (
-            <p className="px-3 pb-2 text-size-caption text-muted-foreground">
+            <p className="px-3 pb-2 caption-muted">
               {t('reviseNothingAccepted')}
             </p>
           ) : (
-            <p className="px-3 pb-2 text-size-caption text-muted-foreground">
+            <p className="px-3 pb-2 caption-muted">
               {ext === 'docx' ? t('reviseExportDocxNote') : t('reviseExportNote')}
             </p>
           )}

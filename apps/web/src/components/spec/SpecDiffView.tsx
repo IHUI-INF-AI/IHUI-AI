@@ -37,12 +37,12 @@ function changeStyle(ct: SpecDiffSection['changeType']): { label: string; cls: s
 export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
   if (loading) {
     return (
-      <div className="font-[weight:inherit] text-body text-muted-foreground">正在生成 diff…</div>
+      <div className="font-[weight:inherit] body-muted">正在生成 diff…</div>
     )
   }
   if (!diff) {
     return (
-      <div className="font-[weight:inherit] text-body text-muted-foreground">
+      <div className="font-[weight:inherit] body-muted">
         点击「对比变更」查看与上一版本的差异
       </div>
     )

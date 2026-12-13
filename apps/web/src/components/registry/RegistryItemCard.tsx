@@ -95,7 +95,7 @@ export function RegistryItemCard({
               </Tooltip>
             </div>
             {item.description && (
-              <p className="font-[weight:inherit] line-clamp-2 text-body text-muted-foreground">
+              <p className="font-[weight:inherit] line-clamp-2 body-muted">
                 {item.description}
               </p>
             )}
@@ -107,13 +107,13 @@ export function RegistryItemCard({
       </CardHeader>
 
       <CardContent className="flex-1 min-w-0 space-y-3 pb-3">
-        <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 meta-text">
           <span className={cn('rounded-md px-1.5 py-0.5 font-medium', src.cls)}>{src.label}</span>
           {item.version && <span>v{item.version}</span>}
           {item.author && <span className="truncate">· {item.author}</span>}
         </div>
 
-        <div className="font-[weight:inherit] flex items-center gap-4 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] flex items-center gap-4 meta-text">
           <span>下载 {formatCount(item.installCount)}</span>
           <span>热度 {formatCount(item.heatScore)}</span>
           <span>质量 {item.qualityScore > 0 ? item.qualityScore.toFixed(1) : '-'}</span>
@@ -124,7 +124,7 @@ export function RegistryItemCard({
             {item.tags.slice(0, 5).map((tag) => (
               <span
                 key={tag}
-                className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 meta-text"
               >
                 {tag}
               </span>
@@ -156,7 +156,7 @@ export function RegistryItemCard({
           </Button>
         )}
         {installStatus === 'installed' && (
-          <span className="font-[weight:inherit] w-full text-center text-label text-muted-foreground">
+          <span className="font-[weight:inherit] w-full text-center meta-text">
             已是最新版本
           </span>
         )}

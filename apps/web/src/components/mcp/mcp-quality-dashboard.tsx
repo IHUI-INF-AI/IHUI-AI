@@ -46,7 +46,7 @@ export function McpQualityDashboard() {
         <h2 className="section-title-sm">{t('dashboardTitle')}</h2>
         <Badge variant="default">{data.count}</Badge>
       </div>
-      <p className="text-label text-muted-foreground">{t('dashboardSubtitle')}</p>
+      <p className="meta-text">{t('dashboardSubtitle')}</p>
       <div className="table-shell bg-card">
         <table className="w-full text-label">
           <thead>

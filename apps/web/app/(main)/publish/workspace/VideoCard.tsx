@@ -99,11 +99,11 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
         )}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="line-clamp-2 text-body font-medium">{video.title || '—'}</p>
-          <p className="text-label text-muted-foreground">
+          <p className="meta-text">
             {formatDate(video.createTimeMs)}
             {video.author ? ` · ${video.author}` : ''}
           </p>
-          <div className="flex flex-wrap gap-3 text-label text-muted-foreground">
+          <div className="flex flex-wrap gap-3 meta-text">
             <span>
               {t('statDigg')} {formatCount(video.digg)}
             </span>
@@ -132,7 +132,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
                 href={video.shareUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
+                className="inline-flex items-center gap-1 meta-text hover:text-foreground"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Douyin
@@ -145,12 +145,12 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
       {expanded && (
         <div className="mt-3 rounded-md bg-muted/40 p-3">
           {transcript?.loading ? (
-            <p className="flex items-center gap-2 text-label text-muted-foreground">
+            <p className="flex items-center gap-2 meta-text">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               {t('transcriptLoading')}
             </p>
           ) : transcript?.empty ? (
-            <p className="text-label text-muted-foreground">{t('emptyTranscript')}</p>
+            <p className="meta-text">{t('emptyTranscript')}</p>
           ) : (
             <>
               <div className="mb-2 flex items-center justify-between gap-2">

@@ -241,7 +241,7 @@ export function Select({
               />
             )}
             {filtered.length === 0 ? (
-              <div className="py-4 text-center text-body text-muted-foreground">
+              <div className="py-4 text-center body-muted">
                 {t('noMatchOption')}
               </div>
             ) : (

@@ -66,7 +66,7 @@ export function ConversationFolderAdmin() {
   if (state !== 'synced') {
     return (
       <div className="space-y-1.5" data-testid="org-admin-notice">
-        <p className="text-label text-muted-foreground">{t('adminPending')}</p>
+        <p className="meta-text">{t('adminPending')}</p>
         {state === 'failed' && reason ? (
           <div className="flex items-center gap-2">
             <span className="text-label text-destructive">{t(REASON_KEY[reason])}</span>
@@ -122,7 +122,7 @@ export function ConversationFolderAdmin() {
       </div>
 
       {folders.length === 0 ? (
-        <p className="text-label text-muted-foreground" data-testid="org-admin-empty">
+        <p className="meta-text" data-testid="org-admin-empty">
           {t('adminEmpty')}
         </p>
       ) : (
@@ -164,7 +164,7 @@ export function ConversationFolderAdmin() {
               ) : (
                 <>
                   <span className="min-w-0 flex-1 truncate text-label">{f.name}</span>
-                  <span className="shrink-0 tabular-nums text-size-caption text-muted-foreground">
+                  <span className="shrink-0 tabular-nums caption-muted">
                     {t('folderCount', { count: f.conversationCount })}
                   </span>
                   <TapTarget
@@ -221,7 +221,7 @@ export function ConversationFolderAdmin() {
         </ul>
       )}
 
-      <p className="text-size-caption text-muted-foreground">{t('adminDeleteHint')}</p>
+      <p className="caption-muted">{t('adminDeleteHint')}</p>
     </div>
   )
 }

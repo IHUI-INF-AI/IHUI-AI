@@ -142,7 +142,7 @@ export function HunkToolbar({
   const t = useTranslations('ai.pane')
   const canApply = acceptedCount > 0 && acceptedCount < total && !disabled && !applying
   const linkCls =
-    'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50'
+    'shrink-0 rounded-md px-1.5 py-0.5 badge-muted transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50'
   return (
     <div
       className="flex flex-wrap items-center gap-2 bg-muted/30 px-3 py-2"
@@ -170,7 +170,7 @@ export function HunkToolbar({
             : t('diffHunk.applySelected', { count: acceptedCount })}
         </span>
       </Button>
-      <span className="shrink-0 text-size-badge text-muted-foreground/70">
+      <span className="shrink-0 badge-muted/70">
         {t('diffHunk.selectedSummary', { accepted: acceptedCount, total })}
       </span>
       <button type="button" onClick={onClearSelection} disabled={disabled} className={linkCls}>

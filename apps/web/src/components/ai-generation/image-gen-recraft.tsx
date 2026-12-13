@@ -74,7 +74,7 @@ export function ImageGenRecraft() {
     <Card>
       <CardHeader>
         <CardTitle>{t('recraftImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('recraftImageSubtitle')}</p>
+        <p className="body-muted">{t('recraftImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

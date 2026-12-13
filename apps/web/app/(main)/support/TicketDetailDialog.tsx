@@ -100,7 +100,7 @@ export function TicketDetailDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span>{ticket.title}</span>
-            <span className="font-mono text-label text-muted-foreground">{ticket.ticketNo}</span>
+            <span className="font-mono meta-text">{ticket.ticketNo}</span>
           </DialogTitle>
           <DialogDescription>
             {t('statusPrefix')}
@@ -136,7 +136,7 @@ export function TicketDetailDialog({
           <div className="space-y-2">
             <div className="text-body font-medium">{t('commentsLabel')}</div>
             {comments.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noComments')}</p>
+              <p className="body-muted">{t('noComments')}</p>
             ) : (
               <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border p-2">
                 {comments.map((c) => (
@@ -147,7 +147,7 @@ export function TicketDetailDialog({
                       c.isAdmin ? 'bg-primary/5' : 'bg-muted/40',
                     )}
                   >
-                    <div className="mb-0.5 flex items-center gap-2 text-label text-muted-foreground">
+                    <div className="mb-0.5 flex items-center gap-2 meta-text">
                       <span className="font-medium">
                         {c.isAdmin ? t('adminRole') : t('userRole')}
                       </span>

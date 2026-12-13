@@ -67,11 +67,11 @@ export function CoverageApiRow({ api, override }: ApiRowProps) {
           {api.event && <Badge variant="default">事件</Badge>}
         </div>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 truncate font-mono text-size-caption text-muted-foreground">
+          <code className="min-w-0 truncate font-mono caption-muted">
             {api.path}
           </code>
           {api.scope ? (
-            <span className="hidden min-w-0 truncate text-size-badge text-muted-foreground min-[720px]:inline">
+            <span className="hidden min-w-0 truncate badge-muted min-[720px]:inline">
               权限点:{api.scope}
             </span>
           ) : null}

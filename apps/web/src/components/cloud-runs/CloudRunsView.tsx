@@ -153,7 +153,7 @@ export function CloudRunsView() {
               {selected.output}
             </pre>
           ) : (
-            <p className="text-body text-muted-foreground">
+            <p className="body-muted">
               {selected.status === 'running' ? t('runningHint') : t('noOutput')}
             </p>
           )}
@@ -191,18 +191,18 @@ export function CloudRunsView() {
         </Button>
       </div>
 
-      <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
+      <p className="mb-4 body-muted">{t('subtitle')}</p>
 
       {error && (
         <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-body text-destructive">{error}</p>
       )}
 
       {loading && !data ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-16 body-muted">
           <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
         </div>
       ) : !data || data.list.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 body-muted">
           <Cloud className="h-5 w-5" /> {t('empty')}
         </div>
       ) : (
@@ -215,7 +215,7 @@ export function CloudRunsView() {
                   className="w-full rounded-md border border-input p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
-                    <code className="truncate rounded bg-muted px-1 text-label text-muted-foreground">
+                    <code className="truncate rounded bg-muted px-1 meta-text">
                       {run.run_id.slice(0, 18)}
                     </code>
                     <span className="inline-flex items-center gap-1.5 text-label font-medium">
@@ -226,7 +226,7 @@ export function CloudRunsView() {
                   <p className="mb-1 line-clamp-2 text-body font-medium">
                     {run.task ? run.task : t('noTask')}
                   </p>
-                  <div className="flex items-center gap-3 text-label text-muted-foreground">
+                  <div className="flex items-center gap-3 meta-text">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3 w-3" /> {run.started_at || '-'}
                     </span>

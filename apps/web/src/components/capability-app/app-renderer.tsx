@@ -440,10 +440,10 @@ function StatBlock({ block, bindings }: BlockProps) {
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {items.map((item) => (
         <div key={item.label} className="rounded-lg border border-border bg-card px-3 py-2">
-          <div className="font-[weight:inherit] text-label text-muted-foreground">{item.label}</div>
+          <div className="font-[weight:inherit] meta-text">{item.label}</div>
           <div className="mt-0.5 text-heading font-semibold tabular-nums">{item.value}</div>
           {item.hint ? (
-            <div className="mt-0.5 text-size-caption text-muted-foreground">{item.hint}</div>
+            <div className="mt-0.5 caption-muted">{item.hint}</div>
           ) : null}
         </div>
       ))}
@@ -457,7 +457,7 @@ function ProgressBlock({ block }: BlockProps) {
   const pct = Math.max(0, Math.min(100, (block.value / max) * 100))
   return (
     <div className="space-y-1">
-      <div className="font-[weight:inherit] flex justify-between text-label text-muted-foreground">
+      <div className="font-[weight:inherit] flex justify-between meta-text">
         <span>{block.label}</span>
         <span className="tabular-nums">
           {block.value}/{max}
@@ -567,7 +567,7 @@ function ImageBlock({ block }: BlockProps) {
         className="max-h-80 w-auto rounded-lg border border-border"
       />
       {block.caption ? (
-        <figcaption className="font-[weight:inherit] text-label text-muted-foreground">
+        <figcaption className="font-[weight:inherit] meta-text">
           {block.caption}
         </figcaption>
       ) : null}
@@ -928,10 +928,10 @@ export function CapabilityAppRenderer({ app, className }: CapabilityAppRendererP
   return (
     <div className={cn('space-y-3', className)}>
       {app.description ? (
-        <p className="font-[weight:inherit] text-body text-muted-foreground">{app.description}</p>
+        <p className="font-[weight:inherit] body-muted">{app.description}</p>
       ) : null}
       {loading ? (
-        <div className="font-[weight:inherit] text-label text-muted-foreground">
+        <div className="font-[weight:inherit] meta-text">
           {t('dataLoading')}
         </div>
       ) : null}

@@ -71,7 +71,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                 {t('downloadWinGuideIntro')}
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-2 py-1 text-label text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-2 py-1 meta-text">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
               {t('downloadWinGuideTime')}
             </span>

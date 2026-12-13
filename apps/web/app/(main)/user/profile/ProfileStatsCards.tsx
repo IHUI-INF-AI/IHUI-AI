@@ -31,7 +31,7 @@ export function ProfileStatsCards({ stats, isError }: Props) {
           <span className="text-heading font-bold tabular-nums whitespace-nowrap">
             {isError ? <span className="text-body text-destructive">--</span> : (item.value ?? 0)}
           </span>
-          <span className="mt-0.5 whitespace-nowrap text-label text-muted-foreground">
+          <span className="mt-0.5 whitespace-nowrap meta-text">
             {item.label}
           </span>
         </Link>

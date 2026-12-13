@@ -141,7 +141,7 @@ export function MoveToWorktreeDialog({
 
           {precheck === 'loading' ? (
             <p
-              className="flex items-center gap-2 py-2 text-body text-muted-foreground"
+              className="flex items-center gap-2 py-2 body-muted"
               data-precheck-line="loading"
             >
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -198,14 +198,14 @@ export function MoveToWorktreeDialog({
               ) : null}
 
               <div className="space-y-1" data-slot="local-checkout">
-                <span className="text-label text-muted-foreground" data-slot="local-checkout-label">
+                <span className="meta-text" data-slot="local-checkout-label">
                   {t('localCheckoutLabel')}
                 </span>
                 {list.statusKey ? (
                   <div className="flex items-center gap-2">
                     <span
                       data-branches-status={list.statusKey}
-                      className="text-label text-muted-foreground"
+                      className="meta-text"
                     >
                       {t(list.statusKey)}
                     </span>
@@ -216,7 +216,7 @@ export function MoveToWorktreeDialog({
                     ) : null}
                   </div>
                 ) : list.empty ? (
-                  <p className="text-label text-muted-foreground" data-empty="noTargetBranch">
+                  <p className="meta-text" data-empty="noTargetBranch">
                     {t('noTargetBranch')}
                   </p>
                 ) : (

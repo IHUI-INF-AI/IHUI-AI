@@ -352,7 +352,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                 {STATUS_LABEL[task.status] ?? task.status}
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-label text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 meta-text">
               <span>
                 {t('history.time')}:{' '}
                 {task.createdAt ? TIME_FMT.format(new Date(task.createdAt)) : '-'}
@@ -484,7 +484,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
             {task.status === 'draft' && editing && (
               <div className="space-y-2 rounded-md border border-input bg-background p-3">
                 <label
-                  className="block text-label text-muted-foreground"
+                  className="block meta-text"
                   htmlFor={`draft-title-${task.id}`}
                 >
                   {t('history.editTitle')}
@@ -499,7 +499,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                 {editTextEnabled ? (
                   <>
                     <label
-                      className="block text-label text-muted-foreground"
+                      className="block meta-text"
                       htmlFor={`draft-text-${task.id}`}
                     >
                       {t('history.editText')}
@@ -514,7 +514,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                     />
                   </>
                 ) : (
-                  <p className="text-label text-muted-foreground">{t('history.fileEditHint')}</p>
+                  <p className="meta-text">{t('history.fileEditHint')}</p>
                 )}
                 {editError && (
                   <p role="alert" className="text-label text-rose-600 dark:text-rose-400">
@@ -551,7 +551,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                   className="flex flex-wrap items-center gap-2"
                   htmlFor={`reschedule-${task.id}`}
                 >
-                  <span className="text-label text-muted-foreground">
+                  <span className="meta-text">
                     {t('history.rescheduleAt')}
                   </span>
                   <input

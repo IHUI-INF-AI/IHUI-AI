@@ -178,7 +178,7 @@ export function SkillDetailDialog({
               </span>
               {ownership && !ownership.enabled && <Badge variant="default">{t('unlisted')}</Badge>}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 meta-text">
               <span className="inline-flex items-center gap-1">
                 <RatingStars score={entry.rating} />
                 {entry.rating.toFixed(1)} · {t('ratingCount', { count: entry.ratingCount })}
@@ -245,13 +245,13 @@ export function SkillDetailDialog({
         <div className="mt-5 space-y-2 pt-4">
           <h3 className="section-title-sm text-foreground">{t('ratingsTitle')}</h3>
           {ratingsLoading && (
-            <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
+            <div className="flex items-center gap-2 py-2 meta-text">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               {t('loading')}
             </div>
           )}
           {!ratingsLoading && (ratings ?? []).length === 0 && (
-            <p className="text-label text-muted-foreground">{t('noRatings')}</p>
+            <p className="meta-text">{t('noRatings')}</p>
           )}
           {(ratings ?? []).map((r) => (
             <div key={r.id} className="rounded-md border bg-muted/30 p-2.5">

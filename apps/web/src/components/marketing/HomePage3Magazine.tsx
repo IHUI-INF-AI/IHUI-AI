@@ -126,11 +126,11 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
         </span>
         <h3 className="line-clamp-2 text-label font-semibold leading-snug">{item.title}</h3>
         <div className="mt-auto flex items-center justify-between gap-1.5">
-          <p className="truncate text-label text-muted-foreground">
+          <p className="truncate meta-text">
             {item.authorName || item.title}
           </p>
           {item.createdAt && (
-            <time className="flex-shrink-0 text-label text-muted-foreground/70">
+            <time className="flex-shrink-0 meta-text/70">
               {formatDate(item.createdAt)}
             </time>
           )}
@@ -165,11 +165,11 @@ function MiniCard({ item }: { item: NewsItem }) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-2">
         <h4 className="line-clamp-2 text-label font-semibold leading-snug">{item.title}</h4>
         <div className="mt-auto flex items-center justify-between gap-1">
-          <p className="truncate text-label text-muted-foreground">
+          <p className="truncate meta-text">
             {item.authorName || item.title}
           </p>
           {item.createdAt && (
-            <time className="flex-shrink-0 text-label text-muted-foreground/70">
+            <time className="flex-shrink-0 meta-text/70">
               {formatDate(item.createdAt)}
             </time>
           )}
@@ -324,12 +324,12 @@ export function HomePage3Magazine() {
           <h3 className="text-label font-medium uppercase tracking-[0.3em] text-muted-foreground/70">
             {t('titleEn')}
           </h3>
-          <p className="text-body text-muted-foreground/80">{t('subtitle')}</p>
+          <p className="body-muted/80">{t('subtitle')}</p>
           {/* 2026-08-12 新增:展示"今日精选 X 条 / 最后更新 Y 分钟前"
               headerMeta 来自 /api/admin/news status 端点(LLM 自动生成统计)。
               没数据(status 加载失败/无生成)时整段不渲染,保持视觉简洁。 */}
           {headerMeta && (
-            <p className="flex items-center gap-1.5 text-label text-muted-foreground/70">
+            <p className="flex items-center gap-1.5 meta-text/70">
               <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500/80" />
               <span>今日精选 {headerMeta.todayTotal} 条</span>
               <span className="text-muted-foreground/40">·</span>
@@ -358,7 +358,7 @@ export function HomePage3Magazine() {
       {isLoading ? (
         <Skeleton />
       ) : isError && items.length === 0 ? (
-        <Card className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-body text-muted-foreground">
+        <Card className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 body-muted">
           <p>{t('error')}</p>
           <Button variant="outline"
             type="button"
@@ -376,7 +376,7 @@ export function HomePage3Magazine() {
           </Button>
         </Card>
       ) : items.length === 0 ? (
-        <Card className="flex min-h-0 flex-1 items-center justify-center text-body text-muted-foreground">
+        <Card className="flex min-h-0 flex-1 items-center justify-center body-muted">
           {t('empty')}
         </Card>
       ) : items.length < 3 ? (

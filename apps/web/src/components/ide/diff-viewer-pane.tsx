@@ -513,7 +513,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         </SelectableChip>
         {threeWayOpen && threeWayContents && (
           <span
-            className="shrink-0 text-size-badge text-muted-foreground"
+            className="shrink-0 badge-muted"
             data-testid="diff-3way-source"
           >
             {threeWayContents.conflicted
@@ -654,7 +654,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
           <div className="flex-1 overflow-auto">
             {isLoading && (
               <div
-                className="flex h-full items-center justify-center text-label text-muted-foreground"
+                className="flex h-full items-center justify-center meta-text"
                 data-testid="diff-content-loading"
               >
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -663,7 +663,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             )}
             {threeWayOpen && effectiveDiff && threeWayBusy && (
               <div
-                className="flex items-center gap-1.5 px-3 py-2 text-label text-muted-foreground"
+                className="flex items-center gap-1.5 px-3 py-2 meta-text"
                 data-testid="diff-3way-loading"
               >
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -714,7 +714,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                 />
               )}
             {!isLoading && !effectiveDiff && (
-              <div className="flex h-full items-center justify-center text-label text-muted-foreground">
+              <div className="flex h-full items-center justify-center meta-text">
                 {t('diffViewer.selectToCompare')}
               </div>
             )}

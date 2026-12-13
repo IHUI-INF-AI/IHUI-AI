@@ -108,7 +108,7 @@ export function WorldsCompare({ onAdopt, currentModel }: WorldsCompareProps) {
           <div className="flex items-center gap-2">
             <TruncatedText
               value={task}
-              className="min-w-0 flex-1 text-label text-muted-foreground"
+              className="min-w-0 flex-1 meta-text"
             />
             {running && (
               <span className="inline-flex shrink-0 items-center gap-1 text-label text-primary">
@@ -152,7 +152,7 @@ export function WorldsCompare({ onAdopt, currentModel }: WorldsCompareProps) {
       )}
 
       {!hasWorld && !running && (
-        <p className="py-2 text-center text-body text-muted-foreground">{t('empty')}</p>
+        <p className="py-2 text-center body-muted">{t('empty')}</p>
       )}
     </div>
   )
@@ -193,7 +193,7 @@ function WorldBranchCard({
       {isError ? (
         <p className="line-clamp-3 text-label text-red-500/90">{branch.error}</p>
       ) : branch.status === 'running' ? (
-        <p className="py-3 text-center text-label text-muted-foreground">{t('branchRunning')}</p>
+        <p className="py-3 text-center meta-text">{t('branchRunning')}</p>
       ) : (
         <p className="line-clamp-6 min-h-[3rem] whitespace-pre-wrap text-label leading-relaxed text-muted-foreground">
           {branch.content || t('emptyReply')}

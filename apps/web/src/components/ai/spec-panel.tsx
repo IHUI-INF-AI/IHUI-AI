@@ -79,7 +79,7 @@ export function SpecPanel({ className }: { className?: string }) {
                 {p.diffResult?.diff ? (
                   <DiffView diff={p.diffResult.diff} className="text-label leading-5" />
                 ) : (
-                  <p className="text-label text-muted-foreground p-2">点击「对比当前」生成 diff</p>
+                  <p className="meta-text p-2">点击「对比当前」生成 diff</p>
                 )}
               </div>
             )}

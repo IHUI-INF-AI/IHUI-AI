@@ -90,7 +90,7 @@ export function McpToolParameterForm({
   if (schema.length === 0) {
     return (
       <form onSubmit={handleSubmit} className="space-y-3">
-        <p className="text-body text-muted-foreground">{t('noParameters')}</p>
+        <p className="body-muted">{t('noParameters')}</p>
         <div className="flex justify-end gap-2">
           {onCancel && (
             <Button type="button" variant="ghost" size="sm" className="bg-muted" onClick={onCancel}>
@@ -114,7 +114,7 @@ export function McpToolParameterForm({
             {p.required && <span className="text-destructive">*</span>}
             <span className="text-label font-normal text-muted-foreground">({p.type})</span>
           </Label>
-          {p.description && <p className="text-label text-muted-foreground">{p.description}</p>}
+          {p.description && <p className="meta-text">{p.description}</p>}
           {p.enum ? (
             <Select value={(values[p.name] as string) ?? ''} onValueChange={(v) => set(p.name, v)}>
               <SelectTrigger id={`param-${p.name}`}>

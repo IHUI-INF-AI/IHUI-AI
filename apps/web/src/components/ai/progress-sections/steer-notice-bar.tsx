@@ -197,7 +197,7 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
         ))}
         {notices.length > 3 && (
           <span
-            className="text-size-badge text-muted-foreground/70"
+            className="badge-muted/70"
             data-testid="steer-notice-more"
           >
             {t('steerNoticeBar.moreItems', { count: notices.length - 3 })}

@@ -85,7 +85,7 @@ export default function WorkspacePermissionsPage() {
       ) : !permissions || permissions.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Shield className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <p className="body-muted">{t('empty')}</p>
           <Link href="/workspace">
             <Button variant="outline" size="sm" className="mt-2">
               {t('goToWorkspace')}
@@ -100,7 +100,7 @@ export default function WorkspacePermissionsPage() {
             return (
               <li
                 key={perm.id}
-                className="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-muted/30"
+                className="flex items-center gap-3 card-compact transition-colors hover:bg-muted/30"
               >
                 <ModeIcon className={cn('h-5 w-5 shrink-0', Mode.color)} />
                 <div className="flex-1 min-w-0 space-y-1">
@@ -119,11 +119,11 @@ export default function WorkspacePermissionsPage() {
                       {permissionTierText(perm.mode, tTier).title}
                     </span>
                   </div>
-                  <p className="font-mono text-label text-muted-foreground truncate">
+                  <p className="font-mono meta-text truncate">
                     {perm.workspacePath}
                   </p>
                   {perm.techStack && (
-                    <p className="text-label text-muted-foreground">
+                    <p className="meta-text">
                       {perm.techStack.split(',').join(' / ')}
                     </p>
                   )}

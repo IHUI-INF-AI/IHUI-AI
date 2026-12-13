@@ -111,7 +111,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
   const buildPreviewContent = React.useCallback(
     (data: PlanStepPreviewData) => (
       <div className="space-y-1">
-        <div className="text-size-badge text-muted-foreground/70">
+        <div className="badge-muted/70">
           {t('previewStepNumberAndName', { n: data.index + 1, step: data.step.step })}
         </div>
         {data.step.explanation && (
@@ -119,7 +119,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
             {data.step.explanation}
           </div>
         )}
-        <div className="flex flex-wrap gap-x-2 text-size-badge text-muted-foreground/60">
+        <div className="flex flex-wrap gap-x-2 badge-muted/60">
           {data.step.durationMs !== undefined && (
             <span>{t('previewDuration', { duration: formatDuration(data.step.durationMs) })}</span>
           )}
@@ -131,7 +131,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
           )}
         </div>
         {data.linkedMessagePreview && (
-          <div className="pt-1 text-size-badge text-muted-foreground/60">
+          <div className="pt-1 badge-muted/60">
             <span className="font-medium text-foreground/70">{t('previewRelatedMessage')}</span>{' '}
             {data.linkedMessagePreview}
           </div>
@@ -282,7 +282,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
             )}
           </div>
           {step.status === 'in_progress' && step.explanation && (
-            <div className="mt-0.5 break-all text-size-badge text-muted-foreground/60">
+            <div className="mt-0.5 break-all badge-muted/60">
               {step.explanation}
             </div>
           )}
@@ -291,7 +291,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
             <div className="mt-0.5">
               <Checklist items={checklistItems} dense data-testid={`plan-step-tools-${step.id}`} />
               {relatedTools.length > PREVIEW_TOOL_LIMIT && (
-                <div className="pl-3 text-size-badge text-muted-foreground/50">
+                <div className="pl-3 badge-muted/50">
                   {t('moreItems', { n: relatedTools.length - PREVIEW_TOOL_LIMIT })}
                 </div>
               )}
@@ -357,7 +357,7 @@ export function AgentTaskPlanList(props: AgentTaskPlanListProps) {
         })}
       </div>
       <div
-        className="mx-2 mt-1.5 flex items-center justify-between text-size-badge text-muted-foreground/60"
+        className="mx-2 mt-1.5 flex items-center justify-between badge-muted/60"
         aria-live="polite"
         aria-atomic="true"
       >

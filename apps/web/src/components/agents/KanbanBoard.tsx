@@ -378,7 +378,7 @@ export function KanbanBoard() {
           计数与列分开渲染,原始状态串不进界面文案位(它是外部可写的值 —— 文案位即注入面)。 */}
       {unrecognizedCount > 0 && (
         <div
-          className="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-label text-muted-foreground"
+          className="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 meta-text"
           data-testid="kanban-unrecognized-summary"
         >
           {/* 数字计数徽章按 AGENTS §4 的确定性居中模板(inline-flex + justify-center +

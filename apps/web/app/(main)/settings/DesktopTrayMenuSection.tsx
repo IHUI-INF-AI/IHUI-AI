@@ -55,7 +55,7 @@ export function DesktopTrayMenuSection({ items, disabled, onToggle }: DesktopTra
               <div className="min-w-0">
                 <p className="truncate text-label">{t(MENU_LABEL_KEYS[key])}</p>
                 {locked ? (
-                  <p className="truncate text-size-caption text-muted-foreground">
+                  <p className="truncate caption-muted">
                     {t('desktopMenuQuitLocked')}
                   </p>
                 ) : null}

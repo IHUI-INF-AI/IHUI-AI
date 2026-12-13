@@ -57,6 +57,12 @@ describe('页面标题排版令牌统一守门（2026-12-13）', () => {
       '.section-title',
       '.section-title-sm',
       '.page-heading',
+      '.meta-text',
+      '.body-muted',
+      '.caption-muted',
+      '.badge-muted',
+      '.card-compact',
+      '.card-surface',
     ]) {
       expect(css, token).toContain(token)
     }
@@ -70,6 +76,12 @@ describe('页面标题排版令牌统一守门（2026-12-13）', () => {
       'text-lg font-semibold',
       'text-body font-semibold',
       'text-heading font-bold tracking-tight min-[768px]:text-display',
+      'text-label text-muted-foreground',
+      'text-body text-muted-foreground',
+      'text-size-caption text-muted-foreground',
+      'text-size-badge text-muted-foreground',
+      'rounded-lg border bg-card p-3',
+      'rounded-lg border bg-card p-4',
     ]
     const offenders: string[] = []
     for (const file of [...walk(path.join(root, 'app')), ...walk(path.join(root, 'src'))]) {

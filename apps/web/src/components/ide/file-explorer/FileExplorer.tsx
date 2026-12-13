@@ -331,7 +331,7 @@ export function FileExplorer() {
         {subTab === 'files' &&
           (search ? (
             matched.length === 0 ? (
-              <div className="px-3 py-2 text-label text-muted-foreground">
+              <div className="px-3 py-2 meta-text">
                 {t('fileExplorer.noMatch')}
               </div>
             ) : (
@@ -401,7 +401,7 @@ export function FileExplorer() {
                             e.stopPropagation()
                             setDeletingNode(null)
                           }}
-                          className="rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-muted"
+                          className="rounded-md px-1.5 py-0.5 meta-text hover:bg-muted"
                         >
                           {t('fileExplorer.cancel')}
                         </TapTarget>
@@ -414,15 +414,15 @@ export function FileExplorer() {
               })
             )
           ) : !workspacePath ? (
-            <div className="px-3 py-2 text-label text-muted-foreground">
+            <div className="px-3 py-2 meta-text">
               {t('editorEmpty.subtitle')}
             </div>
           ) : loading ? (
-            <div className="px-3 py-2 text-label text-muted-foreground">...</div>
+            <div className="px-3 py-2 meta-text">...</div>
           ) : error ? (
             <div className="px-3 py-2 text-label text-red-500">{error}</div>
           ) : fileTree.length === 0 ? (
-            <div className="px-3 py-2 text-label text-muted-foreground">
+            <div className="px-3 py-2 meta-text">
               {t('fileExplorer.noMatch')}
             </div>
           ) : (

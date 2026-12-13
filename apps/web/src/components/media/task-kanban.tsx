@@ -141,12 +141,12 @@ export function TaskKanban({
         >
           <div className="mb-2 flex items-center gap-1.5 px-1">
             <h3 className={cn('text-label font-medium', col.accentCls)}>{col.label}</h3>
-            <span className="tabular-nums text-size-caption text-muted-foreground">
+            <span className="tabular-nums caption-muted">
               {col.items.length}
             </span>
           </div>
           {col.items.length === 0 ? (
-            <p className="px-1 py-4 text-center text-size-caption text-muted-foreground/60">
+            <p className="px-1 py-4 text-center caption-muted/60">
               {t('colEmpty')}
             </p>
           ) : (
@@ -221,13 +221,13 @@ function TaskKanbanCard({
         />
       )}
       {!imageThumb && urls.video_url && (
-        <span className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
+        <span className="inline-flex items-center gap-1 badge-muted">
           <Video className="h-3 w-3" />
           {t('playable')}
         </span>
       )}
       {!imageThumb && !urls.video_url && urls.audio_url && (
-        <span className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
+        <span className="inline-flex items-center gap-1 badge-muted">
           <Music className="h-3 w-3" />
           {t('playable')}
         </span>
@@ -237,7 +237,7 @@ function TaskKanbanCard({
         {canJump && (
           <Link
             href={`/chat?conversationId=${encodeURIComponent(task.chat_id!)}`}
-            className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 badge-muted transition-colors hover:bg-accent/40 hover:text-foreground"
             data-testid={`kanban-jump-${task.task_id || task.id}`}
           >
             <ExternalLink className="h-2.5 w-2.5" />
@@ -251,7 +251,7 @@ function TaskKanbanCard({
             type="button"
             onClick={() => onCancel(task.task_id)}
             disabled={cancelling}
-            className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+            className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 badge-muted transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
             data-testid={`kanban-cancel-${task.task_id || task.id}`}
           >
             {cancelling ? (

@@ -49,7 +49,7 @@ export function InstallGuideContent({
     }
     return (
       <div className="space-y-3">
-        <p className="whitespace-pre-line text-body text-muted-foreground">{guideText}</p>
+        <p className="whitespace-pre-line body-muted">{guideText}</p>
         <div className="flex items-center gap-2">
           <code className="flex-1 rounded-md bg-muted px-3 py-2 font-mono text-body text-foreground">
             {CLI_INSTALL_COMMAND}
@@ -58,7 +58,7 @@ export function InstallGuideContent({
             {copied ? t('downloadCopied') : t('downloadCopy')}
           </Button>
         </div>
-        <p className="text-label text-muted-foreground">
+        <p className="meta-text">
           {t('downloadCliUsageHint')} <code className="font-mono">ihui --help</code>
         </p>
       </div>
@@ -69,8 +69,8 @@ export function InstallGuideContent({
   if (platform === 'extension') {
     return (
       <div className="space-y-3">
-        <p className="whitespace-pre-line text-body text-muted-foreground">{guideText}</p>
-        <ol className="ml-4 list-decimal space-y-1 text-body text-muted-foreground">
+        <p className="whitespace-pre-line body-muted">{guideText}</p>
+        <ol className="ml-4 list-decimal space-y-1 body-muted">
           <li>{t('downloadExtensionStep1')}</li>
           <li>{t('downloadExtensionStep2')}</li>
           <li>{t('downloadExtensionStep3')}</li>
@@ -82,7 +82,7 @@ export function InstallGuideContent({
 
   // 其他:纯文本
   return (
-    <p className="px-4 py-4 whitespace-pre-line text-body text-muted-foreground">{guideText}</p>
+    <p className="px-4 py-4 whitespace-pre-line body-muted">{guideText}</p>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

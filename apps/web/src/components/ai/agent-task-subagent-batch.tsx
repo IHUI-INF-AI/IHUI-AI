@@ -101,7 +101,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
       {/* 深化I:跨子代理聚合对比 —— 有 token 或有已完成 durationMs 时显示一行摘要 */}
       {(stats.totalTokens > 0 || stats.avgDurationMs !== null) && (
         <div
-          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md bg-muted/40 px-2 py-0.5 text-size-badge text-muted-foreground/70"
+          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md bg-muted/40 px-2 py-0.5 badge-muted/70"
           data-testid="subagent-batch-aggregate"
         >
           {stats.totalTokens > 0 && (

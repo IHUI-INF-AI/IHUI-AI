@@ -92,7 +92,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
               }
             >
               <span
-                className="shrink-0 rounded-md border border-stroke-subtle px-1 py-px text-size-badge text-muted-foreground cursor-default"
+                className="shrink-0 rounded-md border border-stroke-subtle px-1 py-px badge-muted cursor-default"
                 data-testid={`delivery-review-steps-${i}`}
               >
                 S{f.stepIds.length}
@@ -120,7 +120,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
     if (loading) {
       return (
         <div
-          className="flex items-center justify-center gap-1.5 py-6 text-label text-muted-foreground"
+          className="flex items-center justify-center gap-1.5 py-6 meta-text"
           data-testid="delivery-review-loading"
         >
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -130,7 +130,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
     }
     return (
       <div
-        className="flex items-center justify-center py-6 text-label text-muted-foreground"
+        className="flex items-center justify-center py-6 meta-text"
         data-testid="delivery-review-empty"
       >
         {t('empty')}
@@ -153,18 +153,18 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
           {deliverables.outputSummary}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          <span className="text-size-badge text-muted-foreground/70">{t('toolsSummary')}</span>
+          <span className="badge-muted/70">{t('toolsSummary')}</span>
           {toolBadges.map(([tool, count]) => (
             <span
               key={tool}
-              className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
+              className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1.5 py-0.5 font-mono badge-muted"
               data-testid={`delivery-review-tool-${tool}`}
             >
               {tool}
               <span className="tabular-nums opacity-70">×{count}</span>
             </span>
           ))}
-          <span className="tabular-nums text-size-badge text-muted-foreground/70">
+          <span className="tabular-nums badge-muted/70">
             Σ{deliverables.toolsSummary.total}
           </span>
         </div>
@@ -195,7 +195,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
                 <TruncatedText value={f.path} className="min-w-0 flex-1 text-size-caption" mono />
                 {f.description && (
                   <span
-                    className="max-w-[45%] truncate text-size-badge text-muted-foreground"
+                    className="max-w-[45%] truncate badge-muted"
                     data-testid={`delivery-review-presented-desc-${i}`}
                   >
                     {f.description}
@@ -216,7 +216,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
           </span>
         </div>
         {deliverables.filesChanged.length === 0 ? (
-          <div className="rounded-md border border-dashed py-3 text-center text-label text-muted-foreground">
+          <div className="rounded-md border border-dashed py-3 text-center meta-text">
             {t('filesEmpty')}
           </div>
         ) : (
@@ -226,7 +226,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
 
       {/* 5. 生成时间(相对时间) */}
       <div
-        className="text-right text-size-badge text-muted-foreground/70"
+        className="text-right badge-muted/70"
         data-testid="delivery-review-generated-at"
       >
         {t('generatedAt', { time: generatedAtLabel })}

@@ -119,7 +119,7 @@ export function ReviewTargetSelector({
       className={cn('flex flex-col gap-1.5 rounded-md bg-muted/40 p-1.5', className)}
     >
       <div className="flex flex-wrap items-center gap-1">
-        <span className="px-1 text-label text-muted-foreground">{t('reviewTargetLabel')}</span>
+        <span className="px-1 meta-text">{t('reviewTargetLabel')}</span>
         {KIND_OPTIONS.map(({ kind, labelKey, Icon }) => (
           <Button
             key={kind}

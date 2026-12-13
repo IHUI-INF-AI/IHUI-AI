@@ -79,7 +79,7 @@ export function ContextReferencePanel({
       </div>
       <ul className="space-y-1">
         {references.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">
+          <p className="py-8 text-center body-muted">
             {t('contextUsage.noReferences')}
           </p>
         ) : (
@@ -242,7 +242,7 @@ export function ContextReferencePanel({
                   </div>
                 )}
                 {!hasThumbnail && ref.preview && isOpen && (
-                  <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-muted/40 px-2.5 py-1.5 text-label text-muted-foreground">
+                  <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-muted/40 px-2.5 py-1.5 meta-text">
                     {ref.preview}
                   </p>
                 )}

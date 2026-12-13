@@ -143,7 +143,7 @@ export function MessageCommentPanel({
               <div className="min-w-0">
                 <span className="mr-2 font-medium">{c.authorName ?? c.userId}</span>
                 <span className="break-words">{c.body}</span>
-                <div className="text-label text-muted-foreground">
+                <div className="meta-text">
                   {formatMessageTimestamp(Date.parse(c.createdAt))}
                 </div>
               </div>

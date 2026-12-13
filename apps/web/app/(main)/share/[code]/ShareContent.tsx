@@ -68,7 +68,7 @@ export function ShareContent({ shareData, copy, copied }: ShareContentProps) {
           )}
 
           {/* 底部信息 */}
-          <div className="mt-4 flex items-center gap-4 mt-3 pt-3 text-label text-muted-foreground/70">
+          <div className="mt-4 flex items-center gap-4 mt-3 pt-3 meta-text/70">
             <span>{t('aiGenerated')}</span>
             {typeof tokenCost === 'number' && tokenCost > 0 && (
               <span>{t('tokenCostLabel', { cost: formatTokens(tokenCost) })}</span>

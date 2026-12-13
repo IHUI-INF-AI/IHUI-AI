@@ -23,7 +23,7 @@ export function CallStackSection() {
         {t('debug.callStack')}
       </div>
       {stackFrames.length === 0 ? (
-        <div className="px-3 py-0.5 text-label text-muted-foreground">{loading ? '…' : '—'}</div>
+        <div className="px-3 py-0.5 meta-text">{loading ? '…' : '—'}</div>
       ) : (
         stackFrames.map((f) => (
           <TapTarget

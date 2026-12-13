@@ -111,7 +111,7 @@ export function AnnotationAnchorLabel({
         </span>
         {label.secondary ? (
           <span
-            className="text-size-caption text-muted-foreground"
+            className="caption-muted"
             data-anchor-secondary={label.secondary.key}
           >
             {labelText[label.secondary.id]}
@@ -145,7 +145,7 @@ export function AnnotationAnchorLabel({
                 onCancel?.(anchor)
                 run('cancel')
               }}
-              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+              className="rounded-md px-2 py-0.5 badge-muted transition-colors hover:bg-muted/60"
               data-action="cancel"
             >
               {t('cancel')}
@@ -156,7 +156,7 @@ export function AnnotationAnchorLabel({
                 onDelete?.(anchor)
                 run('delete')
               }}
-              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="rounded-md px-2 py-0.5 badge-muted/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
               data-action="delete"
             >
               {t('delete')}
@@ -165,7 +165,7 @@ export function AnnotationAnchorLabel({
               <TapTarget
                 type="button"
                 onClick={() => run('relabel')}
-                className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+                className="rounded-md px-2 py-0.5 badge-muted transition-colors hover:bg-muted/60"
                 data-action="relabel"
               >
                 {t('relabel')}

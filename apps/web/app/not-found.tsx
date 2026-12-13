@@ -37,7 +37,7 @@ export default function NotFoundPage() {
         <div className="flex flex-col items-center gap-3">
           {liveUrl ? (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-stroke-subtle bg-muted/40 px-4 py-3">
-              <p className="text-label text-muted-foreground">{t('staticPreviewHint')}</p>
+              <p className="meta-text">{t('staticPreviewHint')}</p>
               <Button asChild variant="outline" size="sm">
                 <a href={liveUrl} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4" aria-hidden />

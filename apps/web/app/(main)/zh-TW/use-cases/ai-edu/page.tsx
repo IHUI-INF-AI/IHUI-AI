@@ -209,7 +209,7 @@ export default function AiEduPage() {
                 <div className="text-display font-bold text-primary min-[768px]:text-3xl">
                   {m.value}
                 </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
+                <div className="mt-1 meta-text min-[768px]:text-body">
                   {m.label}
                 </div>
               </div>
@@ -218,7 +218,7 @@ export default function AiEduPage() {
         </section>
 
         {/* 痛點 */}
-        <section className="mt-16 rounded-lg border bg-card p-3">
+        <section className="mt-16 card-compact">
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-6 w-6 text-destructive" />
             <h2 className="page-heading">
@@ -245,7 +245,7 @@ export default function AiEduPage() {
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
+              <div key={c.title} className="card-compact shadow-elevation-sm">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                   {i + 1}
                 </div>
@@ -263,7 +263,7 @@ export default function AiEduPage() {
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
             {cases.map((cs, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
+              <div key={i} className="card-compact">
                 <h3 className="text-base font-semibold">{cs.title}</h3>
                 <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
               </div>
@@ -279,12 +279,12 @@ export default function AiEduPage() {
               技術棧與工具鏈
             </h2>
           </div>
-          <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mx-auto mt-3 max-w-3xl text-center body-muted min-[768px]:text-base">
             基於 IHUI AI 全棧 AI 作業系統,8 端同源,核心元件全部開源,K12/高校/職業訓練全場景覆蓋。
           </p>
           <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
             {toolchain.map((t, i) => (
-              <div key={i} className="rounded-lg border bg-card p-3">
+              <div key={i} className="card-compact">
                 <h3 className="section-title-sm">{t.name}</h3>
                 <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
               </div>
@@ -293,12 +293,12 @@ export default function AiEduPage() {
         </section>
 
         {/* 聯絡/CTA */}
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
+        <section className="mt-16 card-compact text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 page-heading">
             開始搭建你的 AI 智慧教育助手
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
+          <p className="mx-auto mt-2 max-w-xl body-muted min-[768px]:text-base">
             註冊即得 1000 積分,從智慧教育場景模板一鍵 fork,30 分鐘體驗個性化學習。
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -315,7 +315,7 @@ export default function AiEduPage() {
               查看其他用例 <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-muted-foreground">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 meta-text">
             <span className="flex items-center gap-1.5">
               <MessageSquare className="h-3.5 w-3.5" /> 教育諮詢 8801
             </span>

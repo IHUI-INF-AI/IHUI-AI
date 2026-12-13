@@ -44,7 +44,7 @@ export function ServicesContent(): React.JSX.Element {
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
           {t('hero.title')}
         </h1>
-        <p className="mx-auto max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
+        <p className="mx-auto max-w-2xl body-muted min-[768px]:text-base">
           {t('hero.subtitle')}
         </p>
         <div className="flex justify-center pt-2">
@@ -70,12 +70,12 @@ export function ServicesContent(): React.JSX.Element {
                 <h2 className="mt-3 section-title tracking-tight">
                   {t(`cards.${key}.title`)}
                 </h2>
-                <p className="mt-1 text-label text-muted-foreground">{t(`cards.${key}.desc`)}</p>
+                <p className="mt-1 meta-text">{t(`cards.${key}.desc`)}</p>
                 <div className="mt-3 flex items-baseline gap-1">
                   <span className="page-title text-primary">
                     {t(`cards.${key}.price`)}
                   </span>
-                  <span className="text-body text-muted-foreground">{t(`cards.${key}.unit`)}</span>
+                  <span className="body-muted">{t(`cards.${key}.unit`)}</span>
                 </div>
                 <ul className="mt-4 flex-1 min-w-0 space-y-2 text-body">
                   {features.map((f) => (
@@ -121,7 +121,7 @@ export function ServicesContent(): React.JSX.Element {
           {faqItems.slice(0, FAQ_COUNT).map((item, idx) => (
             <details
               key={idx}
-              className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group card-compact transition-colors hover:bg-accent"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                 <h3 className="section-title-sm min-[768px]:text-base">{item.q}</h3>
@@ -139,7 +139,7 @@ export function ServicesContent(): React.JSX.Element {
           <h2 className="page-heading">
             {t('inquiry.title')}
           </h2>
-          <p className="text-body text-muted-foreground">{t('inquiry.subtitle')}</p>
+          <p className="body-muted">{t('inquiry.subtitle')}</p>
         </div>
       </section>
     </PageShell>

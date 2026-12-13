@@ -131,10 +131,10 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
 
         {/* 选区 */}
         <div className="space-y-2 rounded-md border bg-muted/20 p-3">
-          <p className="text-label text-muted-foreground">{t('pickHint', { max: MAX_COMPARE })}</p>
+          <p className="meta-text">{t('pickHint', { max: MAX_COMPARE })}</p>
           <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
             {allOptions.length === 0 ? (
-              <p className="text-label text-muted-foreground">{t('noModels')}</p>
+              <p className="meta-text">{t('noModels')}</p>
             ) : (
               allOptions.map(({ model, provider }) => {
                 const checked = selected.has(model.id)
@@ -165,7 +165,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
 
         {/* 对比表 */}
         {compared.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <div className="flex flex-col items-center gap-2 py-8 text-center body-muted">
             <Sparkles className="h-6 w-6" />
             {t('empty')}
           </div>
@@ -189,7 +189,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                         <button
                           type="button"
                           onClick={() => toggle(model.id)}
-                          className="text-size-badge text-muted-foreground hover:text-destructive"
+                          className="badge-muted hover:text-destructive"
                         >
                           <X className="inline h-2.5 w-2.5" /> {t('remove')}
                         </button>

@@ -34,7 +34,7 @@ export function TerminalStatusIndicators({
   const t = useTranslations('ide')
   return (
     // 底栏本身 pointer-events-none,避免遮挡 xterm 底部交互;按钮单独恢复 pointer-events
-    <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 flex h-6 items-center gap-2 bg-float-indicator-bg px-2 text-size-caption text-muted-foreground">
+    <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 flex h-6 items-center gap-2 bg-float-indicator-bg px-2 caption-muted">
       {/* 连接状态点 + 文案 */}
       <span className="flex shrink-0 items-center gap-1.5">
         <span

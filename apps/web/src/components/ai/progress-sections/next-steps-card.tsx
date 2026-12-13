@@ -194,7 +194,7 @@ function NextStepsCardBase({
             key={s.key}
             type="button"
             onClick={() => handleSuggestionClick(s.label)}
-            className="flex w-full items-center gap-1.5 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-left text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="flex w-full items-center gap-1.5 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-left caption-muted transition-colors hover:bg-accent hover:text-accent-foreground"
             data-testid={`${testId}-suggestion-${s.key}`}
           >
             <s.icon className="h-3 w-3 shrink-0 text-primary" aria-hidden />

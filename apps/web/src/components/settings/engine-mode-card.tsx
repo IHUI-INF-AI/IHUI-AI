@@ -53,7 +53,7 @@ export function EngineModeCard() {
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-3">
-          <span className="font-[weight:inherit] min-w-0 flex-1 text-body text-muted-foreground">
+          <span className="font-[weight:inherit] min-w-0 flex-1 body-muted">
             选择 agent 执行编排所在位置。「本地」在本机跑编排与工具,不占用线上服务器资源;
             浏览器端选择本地需本机运行 ai-service(8803)。
           </span>

@@ -36,7 +36,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           )}
           <span>{p.pipelineLoading ? '执行中' : '启动全流程'}</span>
         </Button>
-        <label className="flex items-center gap-1 text-label text-muted-foreground">
+        <label className="flex items-center gap-1 meta-text">
           <input
             type="checkbox"
             checked={p.autoCommit}
@@ -78,7 +78,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
       </div>
       {/* 5 阶段进度条 */}
       {stages.length === 0 ? (
-        <p className="text-label text-muted-foreground p-2">
+        <p className="meta-text p-2">
           点击「启动全流程」执行 apply_spec → apply_patch → typecheck → test → commit,
           失败时自动备份可回滚
         </p>
@@ -99,20 +99,20 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
                   {p.stageStatusLabel[stage.status] || stage.status}
                 </span>
                 {stage.finishedAt && stage.startedAt && (
-                  <span className="text-size-badge text-muted-foreground">
+                  <span className="badge-muted">
                     {new Date(stage.finishedAt).getTime() - new Date(stage.startedAt).getTime()}ms
                   </span>
                 )}
               </div>
               {stage.log && (
-                <pre className="mt-1 max-h-20 overflow-auto whitespace-pre-wrap break-all text-size-badge text-muted-foreground">
+                <pre className="mt-1 max-h-20 overflow-auto whitespace-pre-wrap break-all badge-muted">
                   {stage.log.slice(0, 800)}
                 </pre>
               )}
             </div>
           ))}
           <div className="flex items-center gap-2 pt-1">
-            <span className="text-label text-muted-foreground">整体:</span>
+            <span className="meta-text">整体:</span>
             <span
               className={cn(
                 'rounded px-1.5 py-0.5 text-size-badge font-bold',
@@ -124,14 +124,14 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
                 p.pipelineResult?.overallStatus}
             </span>
             {p.pipelineResult?.commitSha && (
-              <span className="text-size-badge text-muted-foreground">
+              <span className="badge-muted">
                 commit: {p.pipelineResult.commitSha.slice(0, 8)}
               </span>
             )}
           </div>
           {/* 日志区域 */}
           {(p.pipelineStatus?.logs?.length || 0) > 0 && (
-            <pre className="mt-2 max-h-32 overflow-auto rounded bg-muted/30 p-2 text-size-badge text-muted-foreground">
+            <pre className="mt-2 max-h-32 overflow-auto rounded bg-muted/30 p-2 badge-muted">
               {p.pipelineStatus?.logs?.join('\n')}
             </pre>
           )}

@@ -851,7 +851,7 @@ export function CdpBrowserView({
           <button
             type="button"
             onClick={() => setHintDismissed(true)}
-            className="shrink-0 text-size-badge text-muted-foreground hover:text-foreground"
+            className="shrink-0 badge-muted hover:text-foreground"
             aria-label={ta('closeAlert')}
           >
             {t('gotIt')}
@@ -863,7 +863,7 @@ export function CdpBrowserView({
         variant="bare"
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="h-auto absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
+        className="h-auto absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 badge-muted shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>
@@ -918,7 +918,7 @@ export function CdpBrowserView({
             <button
               type="button"
               onClick={() => setDevToolsOpen(false)}
-              className="text-size-badge text-muted-foreground hover:text-foreground"
+              className="badge-muted hover:text-foreground"
             >
               {ta('close')}
             </button>
@@ -934,7 +934,7 @@ export function CdpBrowserView({
               // G-641:溢出丢弃必须可见 —— 残缺的控制台日志不得伪装成完整
               <div
                 data-testid="cdp-console-dropped"
-                className="text-size-badge text-muted-foreground"
+                className="badge-muted"
               >
                 {droppedNotice(droppedLogs)}
               </div>

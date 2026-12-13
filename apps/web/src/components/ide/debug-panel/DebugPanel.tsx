@@ -336,7 +336,7 @@ export function DebugPanel() {
 
       <div className="flex-1 overflow-auto">
         {debugState === 'stopped' ? (
-          <div className="px-3 py-2 text-label text-muted-foreground">{t('debug.noSession')}</div>
+          <div className="px-3 py-2 meta-text">{t('debug.noSession')}</div>
         ) : (
           <>
             <div className="mb-2">
@@ -344,7 +344,7 @@ export function DebugPanel() {
                 {t('debug.variables')}
               </div>
               {scopes.length === 0 ? (
-                <div className="px-3 py-1 text-label text-muted-foreground">
+                <div className="px-3 py-1 meta-text">
                   {loading ? '…' : '—'}
                 </div>
               ) : (

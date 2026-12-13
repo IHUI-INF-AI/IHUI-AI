@@ -128,7 +128,7 @@ export default async function AiEduPage() {
                 <div className="text-display font-bold text-primary min-[768px]:text-3xl">
                   {m.value}
                 </div>
-                <div className="mt-1 text-label text-muted-foreground min-[768px]:text-body">
+                <div className="mt-1 meta-text min-[768px]:text-body">
                   {m.label}
                 </div>
               </div>
@@ -139,7 +139,7 @@ export default async function AiEduPage() {
         {/* 痛点 */}
         <section className="mt-12 space-y-4">
           <h2 className="page-title">教培行业面临的真实挑战</h2>
-          <ul className="space-y-2 text-body text-muted-foreground min-[768px]:text-base">
+          <ul className="space-y-2 body-muted min-[768px]:text-base">
             <li className="flex gap-2">
               <span className="text-rose-500">•</span>
               教师 70% 时间用于备课/批改/答疑,真正教学时间被挤压
@@ -168,12 +168,12 @@ export default async function AiEduPage() {
           <h2 className="page-title">IHUI AI 教育 Agent 解决方案</h2>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             {capabilities.map((c) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3">
+              <div key={c.title} className="card-compact">
                 <div className="flex items-center gap-2 section-title-sm">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
                   {c.title}
                 </div>
-                <p className="mt-2 text-body text-muted-foreground">{c.desc}</p>
+                <p className="mt-2 body-muted">{c.desc}</p>
               </div>
             ))}
           </div>
@@ -204,28 +204,28 @@ export default async function AiEduPage() {
 
         {/* 核心收益 */}
         <section className="mt-12 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <BookOpen className="h-5 w-5 text-primary" />
             <div className="mt-3 text-display font-bold">60%</div>
-            <div className="mt-1 text-label text-muted-foreground">教师辅导工作量降低</div>
+            <div className="mt-1 meta-text">教师辅导工作量降低</div>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <Users className="h-5 w-5 text-primary" />
             <div className="mt-3 text-display font-bold">25%</div>
-            <div className="mt-1 text-label text-muted-foreground">学员留存率提升</div>
+            <div className="mt-1 meta-text">学员留存率提升</div>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="card-compact">
             <BarChart3 className="h-5 w-5 text-primary" />
             <div className="mt-3 text-display font-bold">95%+</div>
-            <div className="mt-1 text-label text-muted-foreground">智能批改准确率</div>
+            <div className="mt-1 meta-text">智能批改准确率</div>
           </div>
         </section>
 
         {/* CTA */}
-        <section className="mt-12 rounded-lg border bg-card p-3 text-center">
+        <section className="mt-12 card-compact text-center">
           <Wrench className="mx-auto h-6 w-6 text-primary" />
           <h2 className="mt-3 page-title">30 分钟搭建 AI 教育 Agent</h2>
-          <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">
+          <p className="mx-auto mt-2 max-w-xl body-muted">
             注册即用,Apache 2.0 开源,可私有化部署;Web/API/AI
             Service/Desktop/Extension/Mobile/Miniapp/CLI 8 端同源。
           </p>

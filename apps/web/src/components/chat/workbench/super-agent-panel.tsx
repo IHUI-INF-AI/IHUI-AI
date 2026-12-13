@@ -45,7 +45,7 @@ export function SuperAgentPanel() {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'flex w-full items-center gap-2 px-3 py-1.5 text-label text-muted-foreground',
+          'flex w-full items-center gap-2 px-3 py-1.5 meta-text',
           'hover:text-foreground',
         )}
         data-super-agent-toggle=""
@@ -63,7 +63,7 @@ export function SuperAgentPanel() {
       {(open || count > 0) && (
         <div className="flex flex-col gap-1 px-3 pb-2" data-super-agent-body="">
           {count === 0 && (
-            <p className="text-label text-muted-foreground">{t('superAgentEmpty')}</p>
+            <p className="meta-text">{t('superAgentEmpty')}</p>
           )}
 
           {needs.map((row) => (
@@ -81,7 +81,7 @@ export function SuperAgentPanel() {
                 <p className="truncate text-label" title={row.scope}>
                   {row.scope}
                 </p>
-                <p className="truncate text-size-caption text-muted-foreground">
+                <p className="truncate caption-muted">
                   {row.stage.stage === 'person'
                     ? t(PERSON_ACTION_KEYS[row.stage.action])
                     : t('superAgentStageIdle')}
@@ -145,7 +145,7 @@ export function SuperAgentPanel() {
           ))}
 
           {panel && panel.quietDrops > 0 && (
-            <p className="text-size-caption text-muted-foreground" data-super-agent-quiet="">
+            <p className="caption-muted" data-super-agent-quiet="">
               {t('superAgentQuietDrops', { count: panel.quietDrops })}
             </p>
           )}

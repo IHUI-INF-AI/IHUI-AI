@@ -83,14 +83,14 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
           })}
           {summary.removedRangeText ? (
             <p
-              className="text-size-caption text-muted-foreground"
+              className="caption-muted"
               data-testid="compaction-boundary-removed-range"
             >
               {summary.removedRangeText}
             </p>
           ) : null}
           {typeof boundary.durationMs === 'number' ? (
-            <p className="text-size-caption text-muted-foreground">{boundary.durationMs} ms</p>
+            <p className="caption-muted">{boundary.durationMs} ms</p>
           ) : null}
         </div>
       )}

@@ -29,7 +29,7 @@ export function OutlineTab({ source }: OutlineTabProps) {
 
   if (outline.length === 0) {
     return (
-      <div className="px-3 py-2 text-label text-muted-foreground">{t('fileExplorer.noMatch')}</div>
+      <div className="px-3 py-2 meta-text">{t('fileExplorer.noMatch')}</div>
     )
   }
   return (
@@ -49,7 +49,7 @@ export function OutlineTab({ source }: OutlineTabProps) {
               return (
                 <div
                   key={c.id}
-                  className="flex cursor-pointer items-center gap-1 rounded-md pl-7 pr-2 py-0.5 text-label text-muted-foreground hover:bg-muted/50"
+                  className="flex cursor-pointer items-center gap-1 rounded-md pl-7 pr-2 py-0.5 meta-text hover:bg-muted/50"
                 >
                   <CIcon className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{c.label}</span>

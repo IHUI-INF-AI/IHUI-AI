@@ -70,7 +70,7 @@ export function CredentialGuide({ platformId, value, onChange, disabled }: Crede
 
   if (!schema) {
     return (
-      <p className="font-[weight:inherit] text-label text-muted-foreground">
+      <p className="font-[weight:inherit] meta-text">
         暂不支持该平台的可视化配置,请使用 JSON 模式。
       </p>
     )
@@ -90,7 +90,7 @@ export function CredentialGuide({ platformId, value, onChange, disabled }: Crede
         />
         <div className="min-w-0 flex-1">
           <div className="text-body font-medium">{schema.platformName}</div>
-          <div className="font-[weight:inherit] text-label text-muted-foreground">
+          <div className="font-[weight:inherit] meta-text">
             {schema.helpText}
           </div>
         </div>
@@ -121,7 +121,7 @@ export function CredentialGuide({ platformId, value, onChange, disabled }: Crede
 
       {/* 折叠常见问题 */}
       <Collapsible>
-        <CollapsibleTrigger className="font-[weight:inherit] flex items-center gap-1 text-label text-muted-foreground hover:text-foreground">
+        <CollapsibleTrigger className="font-[weight:inherit] flex items-center gap-1 meta-text hover:text-foreground">
           <HelpCircle className="h-3 w-3" />
           常见问题
           <ChevronDown className="h-3 w-3" />

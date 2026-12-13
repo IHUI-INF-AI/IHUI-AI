@@ -232,7 +232,7 @@ export function CustomNavDialog({
           {q ? (
             // 搜索态:拍平 + 分组桶头
             searchBuckets.length === 0 ? (
-              <div className="font-[weight:inherit] flex h-[200px] items-center justify-center text-body text-muted-foreground/60">
+              <div className="font-[weight:inherit] flex h-[200px] items-center justify-center body-muted/60">
                 {t('customNoResults')}
               </div>
             ) : (
@@ -254,7 +254,7 @@ export function CustomNavDialog({
             )
           ) : // 浏览态:三级结构,与侧边栏心智一致 —— 顶级分组头 → 父项 → 缩进子项
           browseBuckets.length === 0 ? (
-            <div className="font-[weight:inherit] flex h-[200px] items-center justify-center text-body text-muted-foreground/60">
+            <div className="font-[weight:inherit] flex h-[200px] items-center justify-center body-muted/60">
               {t('customNoResults')}
             </div>
           ) : (

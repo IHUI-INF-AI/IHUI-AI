@@ -131,7 +131,7 @@ export function ChangeRequestPanel() {
   if (!path) {
     placeholder = (
       <p
-        className="text-size-caption text-muted-foreground"
+        className="caption-muted"
         data-testid="change-request-state-no-workspace"
       >
         {t('noWorkspace')}
@@ -140,7 +140,7 @@ export function ChangeRequestPanel() {
   } else if (!snapshot && loading) {
     placeholder = (
       <p
-        className="text-size-caption text-muted-foreground"
+        className="caption-muted"
         data-testid="change-request-state-loading"
       >
         {t('loading')}
@@ -162,7 +162,7 @@ export function ChangeRequestPanel() {
   } else if (snapshot && !snapshot.supported) {
     placeholder = (
       <p
-        className="text-size-caption text-muted-foreground"
+        className="caption-muted"
         data-testid="change-request-state-unsupported"
       >
         {snapshot.unsupportedReason === 'no-remote' ? t('noRemote') : t('unsupportedProvider')}
@@ -174,7 +174,7 @@ export function ChangeRequestPanel() {
         className="flex items-center gap-2"
         data-testid="change-request-state-credentials-missing"
       >
-        <span className="text-size-caption text-muted-foreground">{t('credentialsMissing')}</span>
+        <span className="caption-muted">{t('credentialsMissing')}</span>
         <Button
           variant="bare"
           type="button"
@@ -188,7 +188,7 @@ export function ChangeRequestPanel() {
   } else if (snapshot && snapshot.items.length === 0) {
     placeholder = (
       <p
-        className="text-size-caption text-muted-foreground"
+        className="caption-muted"
         data-testid="change-request-state-empty"
       >
         {t('empty')}
@@ -202,7 +202,7 @@ export function ChangeRequestPanel() {
         <GitPullRequest className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="text-label font-medium">{t('title')}</span>
         {snapshot?.repo ? (
-          <span className="truncate text-size-caption text-muted-foreground">
+          <span className="truncate caption-muted">
             {snapshot.repo.owner}/{snapshot.repo.repo}
           </span>
         ) : null}
@@ -226,7 +226,7 @@ export function ChangeRequestPanel() {
       </div>
 
       {snapshot ? (
-        <div className="flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1 badge-muted">
           <span className="rounded-md bg-muted px-1.5 py-0.5">
             {providerLabel[snapshot.provider]}
           </span>
@@ -271,7 +271,7 @@ export function ChangeRequestPanel() {
             {creating ? t('creating') : t('create')}
           </Button>
           {current ? null : (
-            <span className="text-size-badge text-muted-foreground">{t('createHint')}</span>
+            <span className="badge-muted">{t('createHint')}</span>
           )}
         </div>
       ) : null}
@@ -333,7 +333,7 @@ function ChangeRequestRow({
           aria-hidden="true"
         />
       </div>
-      <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
+      <div className="flex items-center gap-1.5 badge-muted">
         {item.headBranch ? (
           <span className="truncate font-mono">
             {item.headBranch}

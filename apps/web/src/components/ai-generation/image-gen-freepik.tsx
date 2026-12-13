@@ -113,7 +113,7 @@ export function ImageGenFreepik() {
     <Card>
       <CardHeader>
         <CardTitle>{t('freepikImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('freepikImageSubtitle')}</p>
+        <p className="body-muted">{t('freepikImageSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -149,11 +149,11 @@ export function ImageGenFreepik() {
 
         {poll && (
           <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
+            <div className="body-muted">
               {t('taskId')}: {poll.taskId} · {t('status')}: {statusLabel(status)}
             </div>
             {status !== 'COMPLETED' && status !== 'FAILED' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <div className="flex items-center gap-2 body-muted">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('polling')}
               </div>
@@ -162,7 +162,7 @@ export function ImageGenFreepik() {
               <p className="text-body text-destructive">{t('statusFailed')}</p>
             ) : null}
             {status === 'COMPLETED' && images.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
+              <p className="body-muted">{t('noResult')}</p>
             ) : null}
             <div className="grid grid-cols-2 gap-3">
               {images.map((url) => (

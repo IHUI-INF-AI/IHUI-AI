@@ -43,7 +43,7 @@ export function MessageBubble({ message, isSelf }: Props) {
 
   if (message.type === 'system') {
     return (
-      <div className="my-1 text-center text-label text-muted-foreground">{message.content}</div>
+      <div className="my-1 text-center meta-text">{message.content}</div>
     )
   }
 
@@ -86,7 +86,7 @@ export function MessageBubble({ message, isSelf }: Props) {
             <p className="whitespace-pre-wrap break-words">{message.content}</p>
           </div>
         )}
-        <span className="mt-0.5 px-1 text-label text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+        <span className="mt-0.5 px-1 meta-text opacity-0 transition-opacity group-hover:opacity-100">
           {formatTimeOnly(message.createdAt)}
         </span>
       </div>

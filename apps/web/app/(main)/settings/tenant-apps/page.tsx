@@ -220,7 +220,7 @@ export default function TenantAppsPage() {
 
       {loading ? (
         <Card>
-          <CardContent className="flex items-center gap-2 py-10 text-body text-muted-foreground">
+          <CardContent className="flex items-center gap-2 py-10 body-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
             正在读取…
           </CardContent>

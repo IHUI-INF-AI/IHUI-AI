@@ -263,7 +263,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
             </div>
           ))}
           {steps.length === 0 && (
-            <div className="rounded-md border border-dashed py-6 text-center text-body text-muted-foreground">
+            <div className="rounded-md border border-dashed py-6 text-center body-muted">
               暂无步骤,点击"添加步骤"开始规划
             </div>
           )}

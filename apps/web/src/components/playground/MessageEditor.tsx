@@ -84,7 +84,7 @@ export function MessageEditor({ messages, onChange, disabled }: MessageEditorPro
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <div className="flex items-center justify-between">
           <Label className="text-body font-medium">{t('messageList')}</Label>
-          <span className="text-label text-muted-foreground">
+          <span className="meta-text">
             {t('messageCount', { n: messages.length })}
           </span>
         </div>

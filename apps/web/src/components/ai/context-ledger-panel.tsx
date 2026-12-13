@@ -54,13 +54,13 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
         </span>
         <span className="min-w-0 truncate text-muted-foreground">{ledger.model ?? '模型未知'}</span>
         <span
-          className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
+          className="rounded-md bg-muted px-1 py-0.5 badge-muted"
           data-testid="context-ledger-tokenizer"
         >
           计量：{tokenizerLabel(ledger.tokenizer)}
         </span>
         {ledger.compacted ? (
-          <span className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
+          <span className="rounded-md bg-muted px-1 py-0.5 badge-muted">
             本轮已压缩
           </span>
         ) : null}
@@ -170,7 +170,7 @@ export function ContextLedgerPanel({
   if (!conversationId) {
     return (
       <p
-        className="mt-3 text-size-caption text-muted-foreground"
+        className="mt-3 caption-muted"
         data-testid="context-ledger-unavailable"
       >
         服务端账本不可得，以下为客户端估算。
@@ -181,7 +181,7 @@ export function ContextLedgerPanel({
   if (loading && !shown) {
     return (
       <p
-        className="mt-3 text-size-caption text-muted-foreground"
+        className="mt-3 caption-muted"
         data-testid="context-ledger-loading"
       >
         正在读取服务端账本…
@@ -192,7 +192,7 @@ export function ContextLedgerPanel({
   if (!shown) {
     return (
       <p
-        className="mt-3 text-size-caption text-muted-foreground"
+        className="mt-3 caption-muted"
         data-testid="context-ledger-unavailable"
       >
         服务端账本不可得，以下为客户端估算。{error ? '（查询失败已静默处理）' : ''}
@@ -210,7 +210,7 @@ export function ContextLedgerPanel({
   return (
     <div data-testid="context-ledger-panel">
       {selected ? (
-        <div className="mt-2 flex items-center justify-between text-size-badge text-muted-foreground">
+        <div className="mt-2 flex items-center justify-between badge-muted">
           <span>正在回看第 {selected.turnIndex} 轮账本</span>
           <button
             type="button"

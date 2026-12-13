@@ -53,14 +53,14 @@ export function AgentMessageList({ messages, isLoading }: AgentMessageListProps)
             加载中...
           </div>
         ) : list.length === 0 ? (
-          <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
+          <p className="font-[weight:inherit] py-6 text-center body-muted">
             暂无消息
           </p>
         ) : (
           <ul className="space-y-2">
             {list.map((msg) => (
               <li key={msg.id} className="rounded-md bg-muted/40 p-2.5">
-                <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
+                <div className="font-[weight:inherit] flex items-center gap-2 meta-text">
                   <span className="font-medium text-foreground">{msg.fromAgent}</span>
                   <ArrowRight className="h-3 w-3" />
                   <span className="font-medium text-foreground">{msg.toAgent}</span>

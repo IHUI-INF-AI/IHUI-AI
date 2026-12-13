@@ -116,7 +116,7 @@ export function MessageStepSections({
             className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-1.5"
             data-testid={`batch-diff-bar-${m.id}`}
           >
-            <span className="text-label text-muted-foreground">
+            <span className="meta-text">
               {diffStats.applying
                 ? t('batchDiff.applying')
                 : diffStats.pending === 0
@@ -161,7 +161,7 @@ export function MessageStepSections({
             流式中不出(此刻组头已经在说"正在做什么",再叠一句会打架)。 */}
         {!streamingThis && foldSummaryLine !== '' && (
           <p
-            className="text-label text-muted-foreground/80"
+            className="meta-text/80"
             data-testid={`message-fold-summary-${m.id}`}
           >
             {foldSummaryLine}
@@ -193,7 +193,7 @@ export function MessageStepSections({
             type="button"
             size="xs"
             variant="ghost"
-            className="px-2 text-label text-muted-foreground"
+            className="px-2 meta-text"
             onClick={() => setActivityExpanded(true)}
             data-testid={`activity-expand-more-${m.id}`}
           >
@@ -208,7 +208,7 @@ export function MessageStepSections({
             type="button"
             size="xs"
             variant="ghost"
-            className="px-2 text-label text-muted-foreground"
+            className="px-2 meta-text"
             onClick={() => setFoldedView((prev) => !prev)}
             aria-expanded={foldedView}
             data-testid={`activity-fold-toggle-${m.id}`}

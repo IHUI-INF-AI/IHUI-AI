@@ -42,7 +42,7 @@ export function PasswordSection({ pwMsg, pwLoading, onSubmit }: Props) {
             pattern={'^[^<>"\'|\\\\]+$'}
             autoComplete="new-password"
           />
-          <p className="text-label text-muted-foreground">{t('passwordHint')}</p>
+          <p className="meta-text">{t('passwordHint')}</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="confirm">{t('confirmPassword')}</Label>

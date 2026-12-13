@@ -202,7 +202,7 @@ export function GlobalSearchPalette() {
             aria-label={t('globalSearchPlaceholder')}
             className={INPUT_CLASS}
           />
-          <kbd className="shrink-0 rounded border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground">
+          <kbd className="shrink-0 rounded border border-border px-1.5 py-0.5 badge-muted">
             ESC
           </kbd>
         </div>
@@ -222,7 +222,7 @@ export function GlobalSearchPalette() {
               {t(`filter_${key}` as 'filter_all')}
             </TapTarget>
           ))}
-          <span className="font-[weight:inherit] ml-auto text-label text-muted-foreground">
+          <span className="font-[weight:inherit] ml-auto meta-text">
             {busy ? t('loading') : `${total}`}
           </span>
         </div>
@@ -233,7 +233,7 @@ export function GlobalSearchPalette() {
           aria-label={t('globalSearchTitle')}
         >
           {emptyHint ? (
-            <p className="font-[weight:inherit] px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="font-[weight:inherit] px-3 py-6 text-center body-muted">
               {emptyHint}
             </p>
           ) : (
@@ -254,20 +254,20 @@ export function GlobalSearchPalette() {
                   <span className="truncate text-body font-medium text-foreground">
                     {item.title || item.path}
                   </span>
-                  <span className="ml-auto shrink-0 text-size-caption text-muted-foreground">
+                  <span className="ml-auto shrink-0 caption-muted">
                     {item.bm25.toFixed(2)}
                   </span>
                 </div>
                 <p className="font-[weight:inherit] line-clamp-2 text-label leading-relaxed text-muted-foreground">
                   <Highlighted text={item.snippet} spans={item.highlights} />
                 </p>
-                <p className="truncate text-size-caption text-muted-foreground">{item.path}</p>
+                <p className="truncate caption-muted">{item.path}</p>
               </button>
             ))
           )}
         </div>
 
-        <div className="flex items-center gap-3 px-4 py-2 text-size-caption text-muted-foreground">
+        <div className="flex items-center gap-3 px-4 py-2 caption-muted">
           <span>{t('globalSearchHint')}</span>
           <span className="ml-auto">{t('modelCalls')}: 0</span>
         </div>

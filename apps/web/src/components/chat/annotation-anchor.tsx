@@ -199,7 +199,7 @@ export function AnnotationAnchorCapture({
           {coords.main}
         </span>
         {coords.secondary ? (
-          <span className="text-size-caption text-muted-foreground" data-anchor-label="secondary">
+          <span className="caption-muted" data-anchor-label="secondary">
             {coords.secondary}
           </span>
         ) : null}
@@ -231,7 +231,7 @@ export function AnnotationAnchorCapture({
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'cancel'))
               }}
-              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+              className="rounded-md px-2 py-0.5 badge-muted transition-colors hover:bg-muted/60"
               data-action="cancel"
             >
               {t('cancel')}
@@ -242,7 +242,7 @@ export function AnnotationAnchorCapture({
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'delete'))
               }}
-              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="rounded-md px-2 py-0.5 badge-muted/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
               data-action="delete"
             >
               {t('delete')}
@@ -251,7 +251,7 @@ export function AnnotationAnchorCapture({
               <TapTarget
                 type="button"
                 onClick={() => setState((prev) => applyAnchorAction(prev, 'relabel'))}
-                className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
+                className="rounded-md px-2 py-0.5 badge-muted transition-colors hover:bg-muted/60"
                 data-action="relabel"
               >
                 {t('relabel')}

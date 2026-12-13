@@ -49,7 +49,7 @@ export function SwitchRow(props: {
         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0">
           <p className="whitespace-nowrap text-body font-medium">{title}</p>
-          <p className="line-clamp-2 text-label text-muted-foreground">{desc}</p>
+          <p className="line-clamp-2 meta-text">{desc}</p>
         </div>
       </div>
       <Switch
@@ -114,7 +114,7 @@ export function ChoiceRow<T extends string>(props: {
         })}
       </div>
       {disabledValue === undefined ? null : disabledHint ? (
-        <p className="line-clamp-2 text-size-caption text-muted-foreground">{disabledHint}</p>
+        <p className="line-clamp-2 caption-muted">{disabledHint}</p>
       ) : null}
     </div>
   )

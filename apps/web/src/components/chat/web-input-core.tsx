@@ -284,7 +284,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
         {predictionVisible ? (
           <div
             data-testid="predictive-edit-suggestion"
-            className="mb-1 flex items-center gap-2 rounded-md border border-dashed border-stroke-subtle px-2 py-1 text-size-caption text-muted-foreground"
+            className="mb-1 flex items-center gap-2 rounded-md border border-dashed border-stroke-subtle px-2 py-1 caption-muted"
           >
             <span aria-live="polite" className="min-w-0 flex-1 truncate">
               {t('predictiveEditHint')}

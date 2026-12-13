@@ -215,7 +215,7 @@ export function CrudFormDialog(props: {
         <div className="space-y-3">
           {props.fields.map((f) => (
             <label key={f.key} className="block space-y-1">
-              <span className="text-body text-muted-foreground">{f.label}</span>
+              <span className="body-muted">{f.label}</span>
               {f.type === 'select' ? (
                 <Select value={values[f.key] ?? ''} onValueChange={(v) => set(f.key, v)}>
                   <SelectTrigger className={inputCls}>

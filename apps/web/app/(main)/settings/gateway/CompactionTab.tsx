@@ -156,7 +156,7 @@ export function CompactionTab() {
           )}
 
           {!result && !error && !loading && (
-            <p className="py-8 text-center text-label text-muted-foreground">{t('empty')}</p>
+            <p className="py-8 text-center meta-text">{t('empty')}</p>
           )}
 
           {loading && (
@@ -171,7 +171,7 @@ export function CompactionTab() {
                 <MetricCard label={t('original')} value={String(result.original_tokens)} />
                 <MetricCard label={t('compressed')} value={String(result.compressed_tokens)} />
                 <div className="rounded-md border p-2">
-                  <p className="text-size-caption text-muted-foreground">{t('ratio')}</p>
+                  <p className="caption-muted">{t('ratio')}</p>
                   <div className="flex items-center gap-1">
                     <p className="text-lg font-bold text-emerald-600 dark:text-emerald-500">
                       {ratioPct}%
@@ -201,7 +201,7 @@ export function CompactionTab() {
                 )}
               </div>
 
-              <p className="text-size-caption text-muted-foreground">
+              <p className="caption-muted">
                 {t('rtkMapSize')}:{' '}
                 <span className="font-medium text-foreground">{result.rtk_map_size}</span>
               </p>
@@ -230,7 +230,7 @@ export function CompactionTab() {
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border p-2">
-      <p className="text-size-caption text-muted-foreground">{label}</p>
+      <p className="caption-muted">{label}</p>
       <p className="text-lg font-bold tabular-nums">{value}</p>
     </div>
   )

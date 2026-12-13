@@ -106,7 +106,7 @@ export function VideoGenOneClick() {
     <Card>
       <CardHeader>
         <CardTitle>{t('oneClickVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('oneClickVideoSubtitle')}</p>
+        <p className="body-muted">{t('oneClickVideoSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -142,11 +142,11 @@ export function VideoGenOneClick() {
 
         {taskId && (
           <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
+            <div className="body-muted">
               {t('taskId')}: {taskId} · {t('status')}: {statusLabel(task?.status)}
             </div>
             {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <div className="flex items-center gap-2 body-muted">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('polling')}
               </div>

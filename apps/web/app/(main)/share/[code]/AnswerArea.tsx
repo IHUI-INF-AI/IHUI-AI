@@ -293,7 +293,7 @@ function AudioPlayer({ audio }: { audio: NonNullable<ShareContent['answer']['aud
         className="mx-5 h-1.5 flex-1 cursor-pointer accent-primary"
       />
       <Volume2 className="mr-1 h-4 w-4 shrink-0 text-muted-foreground/70" />
-      <span className="shrink-0 text-label text-muted-foreground">
+      <span className="shrink-0 meta-text">
         {formatAudioTime(currentTime)}
       </span>
     </div>

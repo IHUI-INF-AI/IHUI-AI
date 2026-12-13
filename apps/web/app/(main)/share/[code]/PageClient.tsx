@@ -29,7 +29,7 @@ export default function ShareCodePage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="mt-4 text-body text-muted-foreground">加载中...</p>
+        <p className="mt-4 body-muted">加载中...</p>
       </div>
     )
   }
@@ -38,7 +38,7 @@ export default function ShareCodePage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center bg-background px-10 text-center">
         <AlertCircle className="mb-6 h-16 w-16 text-muted-foreground/50" />
-        <p className="mb-8 text-body text-muted-foreground">
+        <p className="mb-8 body-muted">
           {(error as Error)?.message || '分享链接无效'}
         </p>
         <Button

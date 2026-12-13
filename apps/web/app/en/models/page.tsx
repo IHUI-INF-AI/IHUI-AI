@@ -143,7 +143,7 @@ export default function ModelsLandingPage() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base">{p.name}</CardTitle>
-                    <span className="text-label text-muted-foreground">{p.count}</span>
+                    <span className="meta-text">{p.count}</span>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -151,7 +151,7 @@ export default function ModelsLandingPage() {
                     {p.models.map((m) => (
                       <li
                         key={m}
-                        className="flex items-center gap-2 text-body text-muted-foreground"
+                        className="flex items-center gap-2 body-muted"
                       >
                         <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
                         {m}
@@ -212,7 +212,7 @@ export default function ModelsLandingPage() {
             <h2 className="text-heading font-bold tracking-tight text-foreground md:text-display">
               Ready to build with 176+ AI models?
             </h2>
-            <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground md:text-base">
+            <p className="mx-auto mt-2 max-w-xl body-muted md:text-base">
               Get your API key and start building in minutes. Free tier available.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

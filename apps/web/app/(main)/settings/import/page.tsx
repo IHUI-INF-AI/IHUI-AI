@@ -81,7 +81,7 @@ export default function ImportPage() {
           <PackagePlus className="h-6 w-6 text-primary" />
           {convT('pageTitle')}
         </h1>
-        <p className="text-label text-muted-foreground">{convT('pageDesc')}</p>
+        <p className="meta-text">{convT('pageDesc')}</p>
       </header>
 
       <Tabs defaultValue="cli" className="flex min-h-0 flex-1 flex-col">
@@ -197,7 +197,7 @@ function CliImportSection() {
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <p className="text-body font-medium">{t('sources')}</p>
           {sourcesLoading ? (
-            <div className="flex items-center text-label text-muted-foreground">
+            <div className="flex items-center meta-text">
               <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
               {t('parsing')}
             </div>
@@ -231,10 +231,10 @@ function CliImportSection() {
         <Card>
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <p className="text-body font-medium">{t('upload')}</p>
-            <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
+            <p className="meta-text">{t('uploadHint')}</p>
             <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-border p-3 text-center transition-colors hover:bg-accent">
               <FileUp className="h-6 w-6 text-muted-foreground" />
-              <span className="text-label text-muted-foreground">{t('dragDrop')}</span>
+              <span className="meta-text">{t('dragDrop')}</span>
               <input
                 type="file"
                 className="hidden"
@@ -242,7 +242,7 @@ function CliImportSection() {
               />
             </label>
             {file && (
-              <p className="text-label text-muted-foreground">
+              <p className="meta-text">
                 {t('fileSelected', { name: file.name, size: formatSize(file.size) })}
               </p>
             )}
@@ -274,7 +274,7 @@ function CliImportSection() {
                 {selected.size === preview.providers.length ? t('deselectAll') : t('selectAll')}
               </button>
             </div>
-            <p className="text-label text-muted-foreground">
+            <p className="meta-text">
               {t('selected', { count: selected.size, total: preview.providers.length })}
             </p>
 
@@ -310,7 +310,7 @@ function CliImportSection() {
                     <div className="flex-1 min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{p.name}</span>
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                        <span className="rounded bg-muted px-1.5 py-0.5 badge-muted">
                           {p.providerCode}
                         </span>
                         {p.isCurrent && (
@@ -380,12 +380,12 @@ function CliImportSection() {
             {t('historyTitle')}
           </p>
           {historyLoading ? (
-            <div className="flex items-center text-label text-muted-foreground">
+            <div className="flex items-center meta-text">
               <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
               {t('parsing')}
             </div>
           ) : history.length === 0 ? (
-            <p className="text-label text-muted-foreground">{t('historyEmpty')}</p>
+            <p className="meta-text">{t('historyEmpty')}</p>
           ) : (
             <div className="space-y-2">
               {history.map((h) => (
@@ -410,7 +410,7 @@ function CliImportSection() {
                     </div>
                     <p className="truncate text-muted-foreground">{h.sourcePath}</p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 text-size-caption text-muted-foreground">
+                  <div className="flex shrink-0 items-center gap-3 caption-muted">
                     <span>
                       {t('historyImported')}: {h.importedCount}
                     </span>

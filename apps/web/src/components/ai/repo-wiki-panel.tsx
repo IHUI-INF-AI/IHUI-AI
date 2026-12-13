@@ -140,7 +140,7 @@ export function RepoWikiPanel() {
               <Icon className="h-3 w-3" />
               {t(cat)}
               {count > 0 && (
-                <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
+                <span className="rounded-md bg-muted px-1 badge-muted">
                   {count}
                 </span>
               )}
@@ -164,7 +164,7 @@ export function RepoWikiPanel() {
         {items.length === 0 ? (
           <p
             data-testid="wiki-empty"
-            className="rounded-lg border border-dashed px-3 py-4 text-center text-label text-muted-foreground"
+            className="rounded-lg border border-dashed px-3 py-4 text-center meta-text"
           >
             {t('empty')}
           </p>
@@ -229,7 +229,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-export"
           onClick={() => void handleExport()}
           disabled={cards.length === 0}
-          className="flex items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 meta-text transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Copy className="h-3 w-3" />
           {t('export')}
@@ -240,7 +240,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-clear"
           onClick={() => useRepoWikiStore.getState().clear()}
           disabled={cards.length === 0}
-          className="h-auto flex items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-auto flex items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 meta-text transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Trash2 className="h-3 w-3" />
           {t('clear')}
