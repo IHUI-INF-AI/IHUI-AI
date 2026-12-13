@@ -16,15 +16,23 @@
  * 2026-12-11 用户授权:承认两档制 —— default 32×32 / compact 24×24,
  * compact 只用于表格行、嵌套项、密集列表;20px/16px 须收编到这两档,不得新起第三档。
  * 2026-12-13 增 large 40×40(浮在图片上的翻页钮)。
+ * 2026-12-13 收编为 <Button size="icon-*" variant="icon-muted"> 的薄壳 —— 不再自画一套外观,
+ * 焦点环 / 禁用透明度 / 图标尺寸全部由 Button 基座承担;全项目图标按钮只剩一份实现。
  *
- * 与 <Button size="icon-*"> 的差别只剩「图标尺寸怎么落到子元素上」:
- *   本组件用 cloneElement 把 icon 类直接写进子元素(可被调用方自定义覆盖);
- *   Button 用 [&_svg]:size-* 父级选择器(会压过子元素自定义,这是二者机制上的真实差异)。
- * 尺寸之外的自定义类(定位/状态高亮等)走 className 合并。
+ * 何时仍用本组件而非直接写 Button:调用方需要「同一处代码里换尺寸档」或
+ * 需要 cloneElement 把自定义类写进子图标(Button 的 [&_svg]:size-* 父级选择器会压过子元素覆盖)。
  */
 import * as React from 'react'
-import { iconButtonClasses, iconButtonIconClasses, type IconButtonSize } from '@ihui/design-tokens'
+import { iconButtonClasses, type IconButtonSize } from '@ihui/design-tokens'
 import { cn } from '../lib/utils'
+import { Button } from './button'
+
+/** 旧三档 → Button icon-* 档:32 → icon-sm(=icon-xs=icon,同一份 32px 表) */
+const SIZE_TO_BUTTON_SIZE: Record<IconButtonSize, 'icon-sm' | 'icon-3xs' | 'icon-xl'> = {
+  default: 'icon-sm',
+  compact: 'icon-3xs',
+  large: 'icon-xl',
+}
 
 export type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   /** 尺寸档:default 32×32(默认) / compact 24×24(行内紧凑) / large 40×40(浮层翻页) */
@@ -33,17 +41,16 @@ export type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
   ({ className, children, type = 'button', size = 'default', ...props }, ref) => (
-    <button ref={ref} type={type} className={cn(iconButtonClasses(size), className)} {...props}>
-      {React.Children.map(children, (child) => {
-        if (React.isValidElement<{ className?: string }>(child)) {
-          const cls = child.props.className
-          return React.cloneElement(child as React.ReactElement<{ className?: string }>, {
-            className: cn(iconButtonIconClasses(size), cls),
-          })
-        }
-        return child
-      }) ?? null}
-    </button>
+    <Button
+      ref={ref}
+      type={type}
+      variant="icon-muted"
+      size={SIZE_TO_BUTTON_SIZE[size]}
+      className={cn(iconButtonClasses(size), className)}
+      {...props}
+    >
+      {children}
+    </Button>
   ),
 )
 IconButton.displayName = 'IconButton'
