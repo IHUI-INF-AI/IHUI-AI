@@ -21,7 +21,7 @@
  * 所有动画都跟随同一个 level 变量,不会各演各的。
  */
 import * as React from 'react'
-import { Button, IconButton } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 import { createPortal } from 'react-dom'
 import { AudioLines, Mic, Square, X } from 'lucide-react'
@@ -161,21 +161,20 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             实时对话
           </span>
         </div>
-        {/* 2026-12-13 全项目唯一保留的 IconButton(其余 73 处已迁到 Button size="icon-*")。
-            理由:40px 容器里刻意用 16px 图标 —— 与左侧 h-8 w-8 圆标里的 AudioLines(16px)
-            同高,视觉重量才匹配。Button 的 icon-xl 档固定 [&_svg]:size-5(20px),迁过去
-            会破坏这条横向对齐;而 icon 档(32px)会把圆形按钮改小。故保留 large 档。 */}
-        <IconButton
-          size="large"
+        {/* 40px 圆形容器刻意配 16px 图标 —— 与左侧 h-8 w-8 圆标里的 AudioLines(16px)同高,
+            视觉重量才匹配。故用 icon-xl(40px)档 + [&_svg]:size-4 覆盖补偿,不换档。 */}
+        <Button
+          size="icon-xl"
+          variant="icon-muted"
           aria-label="关闭实时语音"
-          className="rounded-full border border-stroke-subtle bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95"
+          className="rounded-full border border-stroke-subtle bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95 [&_svg]:size-4"
           onClick={() => {
             voice.stop()
             onClose()
           }}
         >
-          <X className="h-4 w-4" />
-        </IconButton>
+          <X />
+        </Button>
       </header>
 
       {/* 状态胶囊:一个会呼吸的色点 + 一句话 */}

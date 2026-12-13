@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { Button, IconButton, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useRouter } from 'next/navigation'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
@@ -488,14 +488,16 @@ function LocalServersSection({
             <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           )}
         </TapTarget>
-        <IconButton
+        <Button
+          size="icon-3xs"
+          variant="icon-muted"
           onClick={() => void probe()}
           aria-label={t('refreshLocalServers')}
           data-testid="env-info-local-servers-refresh"
-          className="h-6 w-6 shrink-0 rounded-md"
+          className="shrink-0 rounded-md [&_svg]:size-3"
         >
-          <RefreshCw className={cn('h-3 w-3', probing && 'animate-spin')} aria-hidden />
-        </IconButton>
+          <RefreshCw className={cn(probing && 'animate-spin')} aria-hidden />
+        </Button>
       </div>
       {expanded && (
         <div
