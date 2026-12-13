@@ -38,6 +38,7 @@
  *   ③ 回归网: --self-test(真仓库演练,正反用例) + scripts/tests/ 下镜像测试(§22c)。
  */
 import { execFileSync } from 'node:child_process'
+import { checkWorktreeLeaseForWriter } from './lib/worktree-write-lease.mjs'
 import {
   mkdirSync,
   openSync,
@@ -2248,6 +2249,18 @@ function main() {
   const explicitBranch = brReq.present ? brReq.value : null
   const maxRounds = Number(getOpt('--rounds', 3, '轮数参数'))
   const dryRun = argv.includes('--dry-run')
+  // 2026-12-13:自治会话持有工作树写租约时,本器只读等待,不许 checkout/merge 把
+  // 会话刚落盘的改动回退。--dry-run/--status 不写树,照常放行;同一 nonce 的落账腿放行。
+  if (!dryRun && !argv.includes('--status')) {
+    const lease = checkWorktreeLeaseForWriter({ root: process.cwd() })
+    if (!lease.allow) {
+      log(
+        C.yellow,
+        `⏭ 工作树写租约被 ${lease.holder?.owner ?? '?'}(pid ${lease.holder?.pid ?? '?'}) 持有 ⇒ 本轮收敛让路,不 checkout`,
+      )
+      process.exit(0)
+    }
+  }
   // `--no-proxy`(2026-10-26 立):显式临时绕开仓库配的代理。
   // 立因:当天给的出路"手打 `git -c http.proxy= …`"在本器上**跑不通**(本器自己派生 git,不吃调用方的 argv),
   // 违反 AGENTS §0.8「文档不得写跑不通的出路」。旗标只置 env(`IHUI_GIT_NO_PROXY=1`),
