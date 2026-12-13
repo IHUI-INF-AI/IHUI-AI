@@ -20,6 +20,7 @@ import type { SettingsScreenProps, SharedNotificationToggles } from '../../types
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
 import { PasswordField } from '../../components/PasswordField'
+import { groupedListCardStyle, groupedListRowStyle } from '../../components/grouped-list/GroupedList'
 
 import { AppImage, AppModal, Switch, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
@@ -524,23 +525,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     subText: { fontSize: rnType.body.size, color: tk.text.secondary },
     section: { gap: rnSpacing.sm },
     sectionTitle: { fontSize: rnType.body.size, color: sectionTitleColor },
-    sectionCard: {
-      borderRadius: rnRadius.lg,
-      backgroundColor: 'transparent',
-      overflow: 'hidden',
-      // 行间发丝缝 1(底色透出,非描边线):整组连着又是一整块,同时留可辨的行边界。
-      // 不用 border 分隔(AGENTS §4 禁纯分割线);原 4 的缝过宽,视觉上把每组切成一堆小块。
-      gap: 1,
-    },
-    plainRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 60,
-      paddingVertical: rnSpacing['md-loose'],
-      paddingHorizontal: rnSpacing.md,
-      backgroundColor: cardBg,
-    },
+    // 分组卡片与行壳的唯一来源 = grouped-list 工厂:
+    // 改 GROUPED_LIST_HAIRLINE / groupedListRowStyle 一处,所有引用它的屏同时变。
+    sectionCard: groupedListCardStyle(),
+    plainRow: { ...groupedListRowStyle(tk, colorScheme) },
     rowLabel: { fontSize: rnType.title.size, color: rowLabelColor },
     /** 行首字形 + 文案容器(仅传 icon 时进布局;RN 不传 ⇒ 该格不进树) */
     rowLead: {
@@ -558,15 +546,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.brandAccent.deep,
       fontWeight: FONT_WEIGHTS.bold,
     },
-    switchRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 60,
-      paddingVertical: rnSpacing['md-loose'],
-      paddingHorizontal: rnSpacing.md,
-      backgroundColor: cardBg,
-    },
+    switchRow: { ...groupedListRowStyle(tk, colorScheme) },
     logoutBtn: {
       marginTop: rnSpacing.sm,
       height: 50,
