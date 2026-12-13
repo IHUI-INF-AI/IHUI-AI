@@ -603,10 +603,14 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             <AppVersionGatePrompt />
           </div>
           <div className="pointer-events-auto w-full max-w-md">
-            <PWAInstallPrompt />
-          </div>
-          <div className="pointer-events-auto w-full max-w-md">
             <PWAUpdatePrompt onUpdate={() => window.location.reload()} />
+          </div>
+        </div>
+
+        {/* 2026-12-13 机主要求：PWA 安装提示移到整个界面右下角，小尺寸并 30 秒自动关闭 */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-modal flex justify-end px-4">
+          <div className="pointer-events-auto w-full max-w-[320px]">
+            <PWAInstallPrompt />
           </div>
         </div>
         {/* SW 更新侦测(PWAUpdatePrompt 的派发端):此前只有消费端没有生产者,
@@ -637,3 +641,4 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

@@ -38,6 +38,13 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
     return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [promptEvent])
 
+  // 2026-12-13 机主要求：PWA 安装提示弹出后 30 秒自动关闭
+  React.useEffect(() => {
+    if (!visible) return
+    const timer = window.setTimeout(() => setVisible(false), 30000)
+    return () => window.clearTimeout(timer)
+  }, [visible])
+
   const handleInstall = async () => {
     if (!deferredPrompt) return
     await deferredPrompt.prompt()
@@ -49,19 +56,21 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
   if (!visible) return null
 
   return (
-    <div className={cn('flex items-center gap-3 rounded-lg border bg-card p-3 shadow-elevation-md', className)}>
-      <Download className="h-5 w-5 shrink-0 text-primary" />
-      <div className="flex-1 min-w-0 text-body">
-        <p className="font-medium">{t('title')}</p>
-        <p className="text-label text-muted-foreground">{t('body')}</p>
+    <div className={cn('flex items-center gap-2 rounded-lg border bg-card px-2.5 py-2 shadow-elevation-md', className)}>
+      <Download className="h-4 w-4 shrink-0 text-primary" />
+      <div className="flex-1 min-w-0">
+        <p className="text-label font-medium leading-tight">{t('title')}</p>
+        <p className="truncate text-xs text-muted-foreground">{t('body')}</p>
       </div>
-      <Button
-        onClick={handleInstall}
-        className="rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground hover:bg-cta/90"
-      >
-        {t('action')}
-      </Button>
-      <CloseButton aria-label={t('close')} onClick={() => setVisible(false)} />
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          onClick={handleInstall}
+          className="h-6 rounded bg-cta px-2 text-xs font-medium text-cta-foreground hover:bg-cta/90"
+        >
+          {t('action')}
+        </Button>
+        <CloseButton aria-label={t('close')} onClick={() => setVisible(false)} className="h-6 w-6" />
+      </div>
     </div>
   )
 }
