@@ -3070,7 +3070,9 @@ fn apply_monitor_memory(window: &tauri::WebviewWindow, label: &str) -> Option<bo
     let scale = window.scale_factor().unwrap_or(1.0);
     let pw = ((lw * scale as f64) as u32).max(1);
     let ph = ((lh * scale as f64) as u32).max(1);
-    let (cw, ch) = clamp_dynamic(window, pw, ph);
+    // 2026-12-14 同源根治:显示器记忆恢复也不能走 96% 自适应上限
+    // (1536 逻辑 × 1.25 = 1920，再乘 0.96 就是 1843，首帧右侧必缺 77px)。
+    let (cw, ch) = clamp_to_work_area(window, pw, ph);
     log::info!(
         "[desktop] 按显示器记忆恢复尺寸:逻辑 {}x{} → 物理 {}x{}",
         lw,
