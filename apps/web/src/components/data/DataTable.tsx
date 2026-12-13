@@ -177,7 +177,7 @@ function DataTableImpl<T>({
                       <div
                         aria-hidden
                         className={cn(
-                          'h-4 animate-pulse rounded bg-muted',
+                          'h-4 animate-pulse rounded-md bg-muted',
                           col.align === 'right' ? 'ml-auto w-16' : 'w-full max-w-[12rem]',
                         )}
                       />
