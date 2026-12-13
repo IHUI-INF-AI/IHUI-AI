@@ -183,7 +183,10 @@ export function buildScaffold(specRel, { required = [], optional = [] } = {}) {
   }
   if (needsState) {
     hooks.push('')
-    hooks.push('  // TODO: 接数据源 —— 以下状态是空骨架,接上取数后补 setter(setter 缺失非缺陷,是刻意留的接入点)')
+    hooks.push(
+      '  // TODO(接数据源|负责人:李春川|2026-12-12): 以下状态是空骨架,接上取数后补 setter,' +
+        'setter 缺失非缺陷,是刻意留的接入点',
+    )
     for (const leg of orderedState) hooks.push(`  const [${leg}] = useState(${STATE_DEFAULTS[leg]})`)
   }
 
@@ -557,7 +560,8 @@ function selfTest() {
       "import { DemoNewScreen as SharedDemoNewScreen } from '@ihui/rn-app'",
       'export function DemoNewScreen()',
       'useHostPorts',
-      'TODO: 接数据源',
+        // 契约串:改动即破坏用例②形状断言(负责人:李春川|2026-12-12)
+        'TODO: 接数据源',
       'onBack={() => navigation.goBack()}',
       "items={pending('items')}",
     ]) {
