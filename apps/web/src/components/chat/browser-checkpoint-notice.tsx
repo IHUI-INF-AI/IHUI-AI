@@ -34,6 +34,9 @@ export function BrowserCheckpointNotice() {
   const [rows, setRows] = useState<BrowserCheckpointAttention[]>([])
 
   useEffect(() => {
+    // 2026-12-14 游客守卫：没 token 不轮询（/api/browser/sessions/attention 对游客是 401，
+    // 且每 5 秒一次的 401 会顶掉首屏其它请求的并发槽位）。
+    if (!token) return
     let cancelled = false
     let timer: number | undefined
 
@@ -63,7 +66,7 @@ export function BrowserCheckpointNotice() {
       cancelled = true
       if (timer) window.clearTimeout(timer)
     }
-  }, [])
+  }, [token])
 
   // 画中画里点「已处理,继续」后，同一窗口立即撤掉提示；失败时下一次轮询会把它带回来。
   // 原生画中画是独立 Tauri 窗口，本地 CustomEvent 出不了那个 webview，所以桌面端

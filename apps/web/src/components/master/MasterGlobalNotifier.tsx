@@ -20,6 +20,7 @@ import { toast } from '@/components/common/Toaster'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { fetchApi } from '@ihui/api-client'
+import { isPollingLoggedIn } from '@/lib/auth-poll-guard'
 import { useSmartPoll } from './master-poll'
 import {
   advanceReportWatermark,
@@ -60,6 +61,12 @@ export function MasterGlobalNotifier() {
 
   const load = React.useCallback(async () => {
     if (inMasterArea) return
+    // 2026-12-14 游客守卫：未登录不拉运行账本（/api/agent-registry/runs 对游客是 401，
+    // 且公开页首屏的并发槽位不该被它占掉）。
+    if (!isPollingLoggedIn()) {
+      setRuns(null)
+      return
+    }
     try {
       const body = await fetchApi<{ items?: MasterRunView[] }>(
         '/api/agent-registry/runs?limit=20&excludeHidden=1',

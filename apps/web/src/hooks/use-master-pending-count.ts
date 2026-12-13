@@ -19,6 +19,7 @@
 
 import * as React from 'react'
 import { fetchApi } from '@ihui/api-client'
+import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
 const ACTIVE_MS = 2_500
 const IDLE_MS = 12_000
@@ -35,6 +36,12 @@ function cadenceFor(value: number | null): number {
 }
 
 async function load(): Promise<void> {
+  // 2026-12-14 游客守卫：未登录不打 /agent-registry/approvals（会 401 并占首屏并发）。
+  if (!isPollingLoggedIn()) {
+    snapshot = null
+    listeners.forEach((listener) => listener(snapshot))
+    return
+  }
   if (inFlight) return
   inFlight = true
   try {
@@ -71,6 +78,7 @@ async function runOnce(): Promise<void> {
 }
 
 function start(): void {
+  if (!isPollingLoggedIn()) return
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
   void runOnce()
 }
@@ -112,6 +120,17 @@ function subscribe(onChange: () => void): () => void {
   listeners.add(onChange)
   if (subscribers === 1) start()
 
+  // 登录态翻转时开/停轮询：游客阶段不发请求，登录后立即补一拍。
+  const unsubAuth = onPollingAuthChange((loggedIn) => {
+    if (loggedIn) {
+      kick()
+    } else {
+      stop()
+      snapshot = null
+      listeners.forEach((listener) => listener(snapshot))
+    }
+  })
+
   const onFocus = () => kick()
   const onVisibility = () => {
     if (document.visibilityState === 'visible') {
@@ -126,6 +145,7 @@ function subscribe(onChange: () => void): () => void {
   return () => {
     subscribers -= 1
     listeners.delete(onChange)
+    unsubAuth()
     window.removeEventListener('focus', onFocus)
     document.removeEventListener('visibilitychange', onVisibility)
     if (subscribers === 0) stop()

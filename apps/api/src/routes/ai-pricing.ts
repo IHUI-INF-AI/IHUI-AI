@@ -15,7 +15,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, ilike, or, asc, sql, type SQL } from 'drizzle-orm'
+import { eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiPricing, chatConversations } from '@ihui/database'
 import { success, error, emptyToUndefined, paginatedSuccess } from '../utils/response.js'
@@ -335,38 +335,55 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
           ? whereClauses[0]
           : sql.join(whereClauses, sql` AND `)
 
-    const rows = await db
-      .select({
-        id: aiPricing.id,
-        modelId: aiPricing.modelId,
-        inputTokenPrice: aiPricing.inputTokenPrice,
-        outputTokenPrice: aiPricing.outputTokenPrice,
-        billingMode: aiPricing.billingMode,
-        perUnitPrice: aiPricing.perUnitPrice,
-        tieredCallPrices: aiPricing.tieredCallPrices,
-        videoUnit: aiPricing.videoUnit,
-        regionPricing: aiPricing.regionPricing,
-        discount: aiPricing.discount,
-        currency: aiPricing.currency,
-        effectiveAt: aiPricing.effectiveAt,
-        expiresAt: aiPricing.expiresAt,
-      })
-      .from(aiPricing)
-      .where(where)
-      .orderBy(asc(aiPricing.modelId))
-      .limit(pageSize)
-      .offset(offset)
+    // 2026-12-14 李总定案(价目表对外口径):一个模型只出一行、只出"现行未过期价"。
+    // 背景:表内 19,375 行里 86 个 model_id 重复(同模型多版本),10 条已过期;
+    // 旧实现 DB 层直接 limit/offset + count(*),首屏会翻出历史版本与过期价,
+    // 前端虽有去重兜底,但 total(19,375)与实际模型数对不上,分页会跳。
+    // 修法:DISTINCT ON (model_id) 取每个模型的"现行行"(未过期优先、生效时间最新),
+    // 外层过滤过期后再分页;total 改数去重后模型数。model_id 上有索引,走 index scan。
+    const distinctCurrent = sql`
+      select distinct on (model_id)
+        id, model_id, input_token_price, output_token_price, billing_mode,
+        per_unit_price, tiered_call_prices, video_unit, region_pricing,
+        discount, currency, effective_at, expires_at
+      from ai_pricing
+      ${where ? sql`where ${where}` : sql``}
+      order by model_id, (expires_at is null) desc, effective_at desc
+    `
 
-    const countRows = await db
-      .select({ c: sql<number>`count(*)::int` })
-      .from(aiPricing)
-      .where(where)
+    const rows = (await db.execute(sql`
+      select * from (${distinctCurrent}) t
+      where t.expires_at is null or t.expires_at > now()
+      order by t.model_id
+      limit ${pageSize} offset ${offset}
+    `)) as Record<string, unknown>[]
+
+    const countRows = (await db.execute(sql`
+      select count(*)::int as c from (${distinctCurrent}) t
+      where t.expires_at is null or t.expires_at > now()
+    `)) as { c: number }[]
     const total = countRows[0]?.c ?? 0
 
     // 附加 vendor 字段(前端分组用)
     // 注意:响应字段用别名 inputPrice/outputPrice(去掉 "Token" 子串),
     // 否则 response-sanitizer 会因字段名包含 "token" 把值脱敏为 "***"
-    const items = rows.map(toPricingItem)
+    const items = rows.map((r) =>
+      toPricingItem({
+        id: String(r.id),
+        modelId: String(r.model_id),
+        inputTokenPrice: r.input_token_price,
+        outputTokenPrice: r.output_token_price,
+        billingMode: (r.billing_mode as string | null) ?? 'token',
+        perUnitPrice: r.per_unit_price,
+        tieredCallPrices: r.tiered_call_prices,
+        videoUnit: (r.video_unit as string | null) ?? null,
+        regionPricing: r.region_pricing,
+        discount: r.discount,
+        currency: (r.currency as string | null) ?? 'CNY',
+        effectiveAt: r.effective_at,
+        expiresAt: r.expires_at,
+      }),
+    )
 
     // 2026-12-04:公开列表首屏优先挂「近期在用模型」的现行价行。
     // 价目表 1.8 万行而 pageSize 上限 200,老客户端只拉一页就按精确名匹配;
@@ -418,10 +435,19 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
 
   // GET /api/ai-pricing/stats — 厂商分组统计(用于前端分组 Tab)
   server.get('/ai-pricing/stats', async (_request, reply) => {
-    const rows = await db.select({ modelId: aiPricing.modelId }).from(aiPricing)
+    // 2026-12-14:与列表同一口径(一个模型一行、只数现行未过期价),
+    // 否则分组 Tab 的数字里混着历史版本与过期行,与列表实际条数对不上。
+    const rows = (await db.execute(sql`
+      select t.model_id from (
+        select distinct on (model_id) model_id, expires_at, effective_at
+        from ai_pricing
+        order by model_id, (expires_at is null) desc, effective_at desc
+      ) t
+      where t.expires_at is null or t.expires_at > now()
+    `)) as { model_id: string }[]
     const vendorCount = new Map<string, { vendor: string; label: string; count: number }>()
     for (const r of rows) {
-      const { vendor, label } = detectVendor(r.modelId)
+      const { vendor, label } = detectVendor(r.model_id)
       const existing = vendorCount.get(vendor)
       if (existing) {
         existing.count++
